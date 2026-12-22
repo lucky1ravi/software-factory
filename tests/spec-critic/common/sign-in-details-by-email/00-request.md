@@ -1,0 +1,1 @@
+New users never get their sign-in details. The administrator sees the one-time password on the screen once and has to read it out on the phone. Send it to the new user by email. Please keep a copy of every email we send, so that support can look it up later. But a password must never be stored anywhere.

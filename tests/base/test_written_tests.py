@@ -19,6 +19,8 @@ AGENT = "product-analyst"
 INTAKE = "request: Add a list\ntype: change\n"
 QUESTION = {"question": "Who sees it?", "suggested": "Everyone"}
 ASKS = {"status": "needs_answer", "summary": "One question.", "questions": [QUESTION]}
+PLACES = r"REQ-\d+|Must stay the same|Out of scope"
+SHORT_PRD = "## Requirements\n\n### REQ-1: Add a list\nShow what was asked, 3 lines."
 NOTHING = {AGENT: [{"writes": False}] * 3}
 Play = Callable[..., tuple[WrittenReport, dict[str, Any]]]
 
@@ -39,6 +41,8 @@ def play(bench: Factory, tmp_path: Path) -> Play:
 
     def run(
         *cases: Case,
+        agent: str = AGENT,
+        places: str = PLACES,
         moves: dict[str, Any] | None = None,
         grade: dict[str, Any] | None = None,
         max_usd: float = 10,
@@ -48,8 +52,9 @@ def play(bench: Factory, tmp_path: Path) -> Play:
         factory = bench.engine.factory
         workflow = load_workflow(factory, bench.home / ".factory" / "workflow.yaml")
         tests = Bench(factory, workflow, bench.apps, bench.claude, tmp_path / "out")
-        marks = {"known": 0.9, "hidden": 0}
-        case_set = CaseSet(AGENT, tmp_path / "common", marks, cases)
+        marks = {"known": 0.9, "wrong": 0}
+        common = tmp_path / "common"
+        case_set = CaseSet(agent, common, marks, cases, "Be strict.", places)
         played = tests.play_all(case_set, max_usd)
         return score_written(case_set, played), played
 
@@ -66,6 +71,24 @@ def test_a_case_runs_from_the_questions_to_the_grade(play: Play) -> None:
     # Two sessions of the agent, one of the client and one of the grader.
     assert entry["usd"] == pytest.approx(0.4)
     assert "one: 1 of 1, 2 sessions, US$0.40" in report.text()
+
+
+def test_a_review_is_graded_as_it_is(play: Play) -> None:
+    issue = {"where": "REQ-1", "what": "Nobody asked for 3 lines"}
+    move = {"note": {"verdict": "fix", "issues": [issue]}}
+    files = {**case("one").files, "02-prd.md": SHORT_PRD}
+    review = Case("one", files, {"document": "03-spec-review.md", "known": ["3 lines"]})
+    found = {"number": 1, "found": True, "where": "Issue 1", "words": issue["what"]}
+    report, played = play(
+        review,
+        agent="spec-critic",
+        places=r"\d+",
+        moves={"spec-critic": [move]},
+        grade={"points": [found]},
+    )
+    assert report.ready
+    # In real work it would go back to the author. Here, its first review counts.
+    assert [a["agent"] for a in played["one"]["attempts"]] == ["spec-critic"]
 
 
 def test_a_point_that_is_not_found_counts_as_missing(play: Play) -> None:
@@ -99,18 +122,18 @@ def test_the_evidence_of_the_grader_is_looked_up(
 
 def test_an_invented_requirement_keeps_the_agent_back(play: Play) -> None:
     added = [{"where": "REQ-1", "what": "Export", "words": "3 lines"}]
-    report, _ = play(case("one"), grade={"added": added})
+    report, _ = play(case("one"), grade={"wrong": added})
     assert report.share == 1
     assert not report.ready
-    assert "added without a mark: REQ-1: Export (3 lines)" in report.text()
+    assert "wrong: REQ-1: Export (3 lines)" in report.text()
 
 
 def test_an_addition_with_a_mark_is_shown_but_not_held_against_it(play: Play) -> None:
     moves = {AGENT: [{"suggested": "- Suggested: at most 15 photos"}]}
     added = [{"where": "REQ-1", "what": "A limit", "words": "at most 15 photos"}]
-    report, _ = play(case("one"), moves=moves, grade={"added": added})
+    report, _ = play(case("one"), moves=moves, grade={"wrong": added})
     assert report.ready
-    assert "not needed: REQ-1: A limit" in report.text()
+    assert "marked, but not needed: REQ-1: A limit" in report.text()
 
 
 def test_a_case_that_does_not_finish_is_shown_with_its_reason(play: Play) -> None:
@@ -124,7 +147,8 @@ def test_a_case_that_does_not_finish_is_shown_with_its_reason(play: Play) -> Non
 def test_one_unfinished_case_is_enough_to_keep_the_agent_back(play: Play) -> None:
     long = case("long", *["Staff can do it"] * 20)
     played = play(long)[1] | play(case("short"), moves=NOTHING)[1]
-    both = CaseSet(AGENT, Path(), {"known": 0.9, "hidden": 0}, (long, case("short")))
+    marks = {"known": 0.9, "wrong": 0}
+    both = CaseSet(AGENT, Path(), marks, (long, case("short")), places=PLACES)
     report = score_written(both, played)
     assert report.share > 0.9
     assert not report.ready
@@ -163,7 +187,7 @@ def test_the_client_never_sees_the_right_answers(play: Play, bench: Factory) -> 
 
 
 def test_answers_for_unknown_cases_are_refused(tmp_path: Path) -> None:
-    empty = CaseSet(AGENT, tmp_path, {"known": 0.9, "hidden": 0}, ())
+    empty = CaseSet(AGENT, tmp_path, {"known": 0.9, "wrong": 0}, ())
     with pytest.raises(ConfigError, match="belong to no case"):
         score_written(empty, {"one": {}})
 

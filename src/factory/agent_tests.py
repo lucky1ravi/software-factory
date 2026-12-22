@@ -37,12 +37,18 @@ class Case:
 
 @dataclass(frozen=True)
 class CaseSet:
-    """All tests of one agent, and how many must be right."""
+    """All tests of one agent, and how many must be right.
+
+    For an agent that writes documents, `grader` says how to grade them, and `places`
+    is a pattern for the headings under which a point counts.
+    """
 
     agent: str
     common: Path
     ready_when: Mapping[str, float]
     cases: tuple[Case, ...]
+    grader: str = ""
+    places: str = ""
 
     def only(self, names: str) -> CaseSet:
         """Just these cases, such as "one,two". Empty text means all of them."""
@@ -91,25 +97,41 @@ def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
     if agent not in factory.agents:
         raise ConfigError(f"There is no agent called {agent}")
     folder = factory.home / "tests" / agent
-    raw = read_yaml(folder / f"{name}.yaml")
+    raw, grader = read_yaml(folder / f"{name}.yaml"), folder / "grader.md"
     try:
-        cases = tuple(_case(entry, folder / "common") for entry in raw["cases"])
-        return CaseSet(agent, folder / "common", raw["ready_when"], cases)
+        cases = tuple(_case(entry, folder / "common", raw) for entry in raw["cases"])
+        text = grader.read_text(encoding="utf-8") if grader.is_file() else ""
+        marks, places = raw["ready_when"], raw.get("places", "")
+        return CaseSet(agent, folder / "common", marks, cases, text, places)
     except (KeyError, TypeError, OSError) as error:
         raise ConfigError(f"The test cases of {agent} are wrong: {error}") from error
 
 
-def _case(entry: Mapping[str, Any], common: Path) -> Case:
-    """Read one case. `uses` names files that several cases share."""
-    files = {
-        name: (common / name).read_text(encoding="utf-8")
-        for name in entry.get("uses", [])
-    }
-    for name, content in entry["files"].items():
+def _case(entry: Mapping[str, Any], common: Path, shared: Mapping[str, Any]) -> Case:
+    """Read one case.
+
+    `uses` names files that several cases share, and `base` a folder with a whole set of
+    them. `planted` lists faults, each with the changes that put it there.
+    """
+    paths = {name: common / name for name in entry.get("uses", [])}
+    if "base" in entry:
+        paths |= {
+            path.name: path for path in sorted((common / entry["base"]).iterdir())
+        }
+    files = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
+    for name, content in entry.get("files", {}).items():
         # A form is easier to read as part of the YAML than as text inside it.
         is_text = isinstance(content, str)
         files[name] = content if is_text else yaml.safe_dump(content, sort_keys=False)
-    return Case(entry["id"], files, entry["right"], entry.get("client", ""))
+    planted = entry.get("planted", [])
+    for change in (change for fault in planted for change in fault["changes"]):
+        name, old = change.get("file", shared.get("document")), change["old"]
+        if files[name].count(old) != 1:
+            raise ConfigError(f"{entry['id']}: {name} must have this once: {old!r}")
+        files[name] = files[name].replace(old, change["new"])
+    faults = {"known": [fault["fault"] for fault in planted]}
+    right = {"document": shared.get("review"), **faults, **entry.get("right", {})}
+    return Case(entry["id"], files, right, entry.get("client", ""))
 
 
 def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFolder:

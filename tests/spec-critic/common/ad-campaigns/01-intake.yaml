@@ -1,0 +1,14 @@
+request: Show which ads bring enquiries, visits and applications, and what each costs
+app: PropertyOS
+type: change
+size: M
+reason: One new feature that follows visitors from an ad
+touches:
+- personal_data
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- How do you know that someone came from an ad?
+confidence: 0.88

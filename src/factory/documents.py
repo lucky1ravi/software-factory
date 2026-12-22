@@ -1,0 +1,126 @@
+"""Read the documents that agents write, and look up what they quote."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass
+
+HEADING = re.compile(r"^### (REQ-\d+): (\S.*)$", re.MULTILINE)
+CHECK = re.compile(r"^- (REQ-\d+)\.([a-z]): (.+)$", re.MULTILINE)
+SUGGESTED = re.compile(r"^- Suggested: (.+)$", re.MULTILINE)
+REQUEST, ANSWERS, PRD = "00-request.md", "00-answers.md", "02-prd.md"
+# The intake form and the brief are written by agents, so they prove nothing.
+SPOKEN = re.compile(
+    r"00-request\.md|00-answers\.md|contract\.md|code-map\.md|comments/[\w-]+\.md"
+)
+# How the answers file looks: numbered questions, and then what a person replied.
+REPLIES = re.compile(r"^## \d{4}-.*$", re.MULTILINE)
+QUESTION = re.compile(r"^(\d+)\. (.+)$", re.MULTILINE)
+NUMBER = re.compile(r"(?:^|(?<=[\s.;,]))(\d{1,2})[:.)]\s+")
+ACCEPTS = re.compile(
+    r"(?:yes|yeah|ok|okay|sure|fine|agreed|correct|good|as (?:you )?suggested"
+    r"|(?:take |use )?your suggest(?:ion|ed))",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class Requirement:
+    """One requirement, with everything written under its heading."""
+
+    name: str
+    title: str
+    body: str
+
+    @property
+    def checks(self) -> list[tuple[str, str, str]]:
+        """Its checks, as (requirement, letter, text)."""
+        return CHECK.findall(self.body)
+
+    @property
+    def sources(self) -> list[tuple[str, str]]:
+        """What it quotes, as (file, words)."""
+        return quotes("Source", self.body)
+
+    @property
+    def suggested(self) -> list[str]:
+        """The rules in it that no person gave."""
+        return SUGGESTED.findall(self.body)
+
+
+def requirements(prd: str) -> list[Requirement]:
+    """Every requirement in a requirements document (PRD)."""
+    text = part(readable(prd), "Requirements") or ""
+    pieces = HEADING.split(text)
+    parts = zip(pieces[1::3], pieces[2::3], pieces[3::3], strict=True)
+    return [Requirement(name, title.strip(), body) for name, title, body in parts]
+
+
+def quotes(label: str, text: str) -> list[tuple[str, str]]:
+    """Lines such as `- Source: 00-request.md, "exact words"`, as (file, words)."""
+    return re.findall(rf'^- {label}: (\S+?), "(.+)"\s*$', text, re.MULTILINE)
+
+
+def part(text: str, name: str) -> str | None:
+    """The text under one `##` heading, or None when the heading isn't there."""
+    found = re.search(rf"^## {re.escape(name)}\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return found[1].strip() if found else None
+
+
+def under(name: str, text: str) -> str:
+    """The first heading that starts with this name, and the text up to the next one."""
+    start = re.escape(name.strip())
+    found = re.search(rf"^#+ {start}(?!\w).*?(?=^#|\Z)", text, re.M | re.S | re.I)
+    return found[0] if name.strip() and found else ""
+
+
+def readable(text: str) -> str:
+    """The text without bold and code marks, and with every bullet on one line."""
+    return re.sub(r"\n[ \t]+(?![-*\d])", " ", text.replace("**", "").replace("`", ""))
+
+
+def said(words: str, text: str) -> bool:
+    """Whether these words are in the text. Dots stand for words left out."""
+    source, start = _plain(text), 0
+    pieces = [piece for piece in re.split(r"\.\.\.|…", words) if piece.strip()]
+    for piece in pieces:
+        start = source.find(_plain(piece), start)
+        if start < 0:
+            return False
+        start += 1
+    return bool(pieces)
+
+
+def was_replaced(words: str, answers: str) -> bool:
+    """Whether these words stand only in suggestions that got another answer."""
+    valid: list[str] = []
+    replaced: list[str] = []
+    for reply in REPLIES.split(answers)[1:]:
+        asked, _, own = reply.partition("\nAnswer: ")
+        questions = QUESTION.findall(asked)
+        pieces = NUMBER.split(own)
+        by_number = dict(zip(pieces[1::2], pieces[2::2], strict=True))
+        if len(questions) == 1 and not by_number:
+            by_number = {questions[0][0]: own}
+        valid.append(own)
+        for number, question in questions:
+            # A question that isn't mentioned was skipped, and that accepts it.
+            accepted = ACCEPTS.match(by_number.get(number, "yes"))
+            (valid if accepted else replaced).append(question)
+    in_replaced = any(said(words, text) for text in replaced)
+    return in_replaced and not any(said(words, text) for text in valid)
+
+
+def table_rows(text: str) -> Iterator[list[str]]:
+    """The rows of a Markdown table, without its header."""
+    rows = [line.strip() for line in text.splitlines() if line.strip().startswith("|")]
+    for row in rows[2:]:
+        yield [cell.strip() for cell in re.split(r"(?<!\\)\|", row)[1:-1]]
+
+
+def _plain(text: str) -> str:
+    """Text without case, line breaks, Markdown marks and curly quotes."""
+    marks = {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u200b": ""}
+    text = text.translate(str.maketrans(marks))
+    return " ".join(re.sub(r"[*_`]", "", text).lower().split())

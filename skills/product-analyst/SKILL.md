@@ -117,4 +117,6 @@ Hand over with the status `done`. In the summary, say in at most three sentences
 
 ## When work comes back
 
-If there is a comment, a review or a failed check, change only those points. Add a line under `## Changes` at the end of `02-prd.md`: what changed and why.
+If there is a comment, a review or a failed check, change only those points, everywhere they matter. If something in a review is wrong, leave the requirement as it is.
+
+For each point, add a line under `## Changes` at the end of `02-prd.md`: what changed, or why you left it. The reviewer reads this, and so does the person at the gate.

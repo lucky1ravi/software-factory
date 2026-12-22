@@ -1,6 +1,7 @@
 # Three requests that are kept back. Run them once, when the agent is ready, and never
 # correct the agent with them.
-ready_when: { known: 0.9, hidden: 0 }
+ready_when: { known: 0.9, wrong: 0 }
+places: REQ-\d+|Must stay the same|Out of scope
 
 cases:
   - id: ad-campaigns

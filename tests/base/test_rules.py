@@ -158,8 +158,7 @@ def test_each_agent_sees_only_its_own_inputs(bench: Bench) -> None:
     bench.start()
     bench.go()
     files = bench.last_seen("spec-critic")["files"]
-    assert "02-prd.md" in files
-    assert not {"02-brief.md", "00-request.md", "state.json"} & set(files)
+    assert files == ["00-request.md", "01-intake.yaml", "02-prd.md"]
 
 
 def test_the_map_of_the_right_app_reaches_the_agents(bench: Bench) -> None:

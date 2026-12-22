@@ -1,0 +1,15 @@
+request: Ask the owner, and for large amounts a manager, before an expensive repair
+app: PropertyOS
+type: change
+size: M
+reason: One new approval step in the repair process
+touches:
+- payments
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- Which amounts?
+- What happens when the owner doesn't answer?
+confidence: 0.92

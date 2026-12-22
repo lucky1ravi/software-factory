@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 FILES = {
-    "spec-critic": ["03-spec-review.md"],
     "prototype-builder": ["prototype/index.html", "04-prototype-notes.md"],
     "architect": ["05-architecture.md", "adr/0001-first.md"],
     "security-reviewer": ["06-threat-model.md"],
@@ -56,6 +55,24 @@ Staff can do what was asked.
 
 ## Later
 - None
+"""
+REVIEW = """# Review
+
+## Issues
+
+{issues}
+
+## Scope
+
+| Requirement | Scope | Why |
+| --- | --- | --- |
+| REQ-1 | in | They asked for it |
+"""
+ISSUE = """### {number}. Blocker: A fault
+- About: {where}
+- Line: 02-prd.md, "what was asked"
+- Problem: {what}
+- Fix: Correct it.
 """
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
@@ -103,6 +120,12 @@ def analyze(questions: list[dict[str, str]], suggested: str) -> None:
     write("02-prd.md", PRD.format(words=" ".join(words), suggested=suggested))
 
 
+def criticize(issues: list[dict[str, str]]) -> None:
+    """Write what the Spec Critic's checks expect."""
+    found = [ISSUE.format(number=n, **issue) for n, issue in enumerate(issues, 1)]
+    write("03-spec-review.md", REVIEW.format(issues="\n".join(found) or "None"))
+
+
 def answer_question(scenario: Path, text: str) -> dict[str, Any]:
     """Play the client, who says yes to everything, or a grader who finds it all."""
     if "answers" in json.loads(option("--json-schema"))["properties"]:
@@ -110,12 +133,12 @@ def answer_question(scenario: Path, text: str) -> dict[str, Any]:
         numbers = re.findall(r"^(\d+)\. ", asked, re.MULTILINE)
         return {"answers": [{"number": int(n), "answer": "Yes."} for n in numbers]}
     grade = json.loads(scenario.read_text(encoding="utf-8")).get("grade", {})
-    known = text.split("<known-points>")[1].split("</known-points>")[0]
+    known = text.split("<points>")[1].split("</points>")[0]
     points = [
         {"number": int(n), "found": True, "where": "REQ-1", "words": "what was asked"}
         for n in re.findall(r"^(\d+)\. ", known, re.MULTILINE)
     ]
-    return {"points": points, "added": [], **grade}
+    return {"points": points, "wrong": [], **grade}
 
 
 def report(answer: Any, move: dict[str, Any], session: str) -> str:
@@ -169,6 +192,8 @@ def main() -> int:
     answer = move.get("answer", answer | move.get("note", {}))
     if agent == "product-analyst" and move.get("writes", True):
         analyze(answer.get("questions", []), move.get("suggested", ""))
+    if agent == "spec-critic" and move.get("writes", True):
+        criticize(answer.get("issues", []))
     if agent == "task-planner":
         write("08-tasks.yaml", move.get("tasks", TASKS))
     for name in move.get("also_writes", []):

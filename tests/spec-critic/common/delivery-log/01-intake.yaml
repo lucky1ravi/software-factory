@@ -1,0 +1,15 @@
+request: Give the platform team a page with every email and SMS that was sent
+app: PropertyOS
+type: change
+size: M
+reason: One new page, with privacy rules
+touches:
+- personal_data
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- What may the platform team see?
+- How long are the entries kept?
+confidence: 0.93

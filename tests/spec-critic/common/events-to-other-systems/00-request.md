@@ -1,0 +1,1 @@
+Our customers keep asking to get PropertyOS events in their own tools, like Slack, Zapier or their CRM. When something important happens, such as a new application or a payment, PropertyOS should send it to an address they give us. It has to be safe, because some of them will get this wrong.

@@ -1,0 +1,15 @@
+request: Let companies pay to show a live listing higher in the public homes search
+app: PropertyOS
+type: change
+size: M
+reason: One new paid feature in an existing app
+touches:
+- payments
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- What does it cost?
+- How long does it last?
+confidence: 0.92

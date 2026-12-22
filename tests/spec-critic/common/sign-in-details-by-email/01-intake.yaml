@@ -1,0 +1,15 @@
+request: Send new users their one-time password by email
+app: PropertyOS
+type: change
+size: M
+reason: One new email, but it carries a password
+touches:
+- login
+- personal_data
+changes:
+- data_model
+client_data: false
+missing:
+- What should the kept copy contain?
+- Does it also apply to password resets?
+confidence: 0.9
