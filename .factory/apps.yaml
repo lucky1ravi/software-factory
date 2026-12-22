@@ -1,0 +1,11 @@
+# The apps that requests can be about. For client work, `consent` says where the
+# client's written permission is recorded. Without it, the run waits.
+apps:
+  - name: smart-queue
+    repo: lucky1ravi/smart-queue
+    about: Digital tokens, appointments, live queue tracking and waiting-time
+      estimates for hospitals, banks and service centres
+  - name: PropertyOS
+    repo: lucky1ravi/property
+    about: Property management for rental companies, with leasing, rent and
+      payments, maintenance, documents, reports and an AI assistant

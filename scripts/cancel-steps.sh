@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Cancels agents that are at work, for one issue or for all of them.
+#
+#   scripts/cancel-steps.sh 7
+#   scripts/cancel-steps.sh all
+set -euo pipefail
+
+runs=$(gh run list --workflow factory.yml --limit 100 \
+  --json databaseId,displayTitle,status \
+  --jq '.[] | select(.status != "completed") | "\(.databaseId) \(.displayTitle)"')
+
+while read -r id title; do
+  if [[ -z "$id" || "$id" == "$GITHUB_RUN_ID" ]]; then
+    continue
+  fi
+  if [[ "$1" != all && "$title" != "Issue $1" ]]; then
+    continue
+  fi
+  # Runs without an agent are left alone. They may hold a command that waits its turn.
+  agents=$(gh run view "$id" --json jobs \
+    --jq '[.jobs[] | select(.name == "agent" and .status != "completed")] | length')
+  if [ "$agents" -gt 0 ]; then
+    gh run cancel "$id"
+  fi
+done <<<"$runs"

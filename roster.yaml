@@ -1,0 +1,171 @@
+# Who the agents are, what each one gets, and what it hands over.
+# An agent counts as built once agents/<name>.md exists.
+#
+#   usd       the most that one attempt may cost, by size of run
+#   needs     files the agent can't start without
+#   also      files it gets when they exist
+#   form      set when the agent's answer is itself the document
+
+intake-router:
+  number: 1
+  title: Intake & Router
+  model: claude-haiku-5-5
+  turns: 8
+  usd: { S: 0.25, M: 0.25, L: 0.25 }
+  minutes: 5
+  tools: [Read]
+  needs: [00-request.md, apps.yaml]
+  also: [00-answers.md, comments/*.md]
+  hands_over: [01-intake.yaml]
+  form: 01-intake
+
+product-analyst:
+  number: 2
+  title: Product Analyst
+  model: claude-opus-5-6
+  turns: 40
+  usd: { S: 3, M: 3, L: 3 }
+  minutes: 30
+  tools: [Read, Write, Edit]
+  needs: [00-request.md, 01-intake.yaml]
+  also: [00-answers.md, contract.md, code-map.md, 02-*.md, 03-spec-review.md, comments/*.md]
+  hands_over: [02-brief.md, 02-prd.md]
+
+spec-critic:
+  number: 3
+  title: Spec Critic & Scope Guard
+  model: claude-opus-5-6
+  turns: 30
+  usd: { S: 2, M: 2, L: 2 }
+  minutes: 20
+  tools: [Read, Write, Edit]
+  needs: [01-intake.yaml, 02-prd.md]
+  also: [contract.md, 04-prototype-notes.md, prototype/**]
+  hands_over: [03-spec-review.md]
+
+prototype-builder:
+  number: 4
+  title: Prototype Builder
+  model: claude-sonnet-5-6
+  turns: 60
+  usd: { S: 3, M: 3, L: 3 }
+  minutes: 45
+  tools: [Read, Write, Edit]
+  needs: [02-prd.md]
+  also: [brand/**, 03-spec-review.md, 04-prototype-notes.md, prototype/**, comments/*.md]
+  hands_over: [04-prototype-notes.md, prototype/**]
+
+architect:
+  number: 5
+  title: Architect
+  model: claude-opus-5-6
+  turns: 50
+  usd: { S: 4, M: 4, L: 4 }
+  minutes: 45
+  tools: [Read, Write, Edit]
+  needs: [02-prd.md]
+  also: [code-map.md, prototype/**, 05-*.md, adr/**, 06-threat-model.md, comments/*.md]
+  hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, adr/**]
+
+security-reviewer:
+  number: 6
+  title: Security Reviewer
+  model: claude-opus-5-6
+  turns: 40
+  usd: { S: 2, M: 2, L: 2 }
+  minutes: 30
+  tools: [Read, Write, Edit]
+  needs: [02-prd.md]
+  also: [05-*.md, adr/**, 06-*.md, 09-build-log.md]
+  hands_over: [06-threat-model.md, 06-security-review.md]
+
+test-designer:
+  number: 7
+  title: Test Designer
+  model: claude-opus-5-6
+  turns: 60
+  usd: { S: 1, M: 4, L: 4 }
+  minutes: 45
+  tools: [Read, Write, Edit, Bash]
+  needs: [00-request.md, 01-intake.yaml]
+  also: [02-prd.md, prototype/**, 05-*.md, 06-threat-model.md, comments/*.md]
+  hands_over: [07-test-plan.md]
+
+task-planner:
+  number: 8
+  title: Task Planner
+  model: claude-sonnet-5-6
+  turns: 25
+  usd: { S: 1, M: 1, L: 1 }
+  minutes: 15
+  tools: [Read, Write, Edit]
+  needs: [02-prd.md, 07-test-plan.md]
+  also: [05-*.md, adr/**]
+  hands_over: [08-tasks.yaml]
+
+builder:
+  number: 9
+  title: Builder
+  model: claude-sonnet-5-6
+  turns: 100
+  usd: { S: 1.5, M: 3, L: 3 }
+  minutes: 60
+  tools: [Read, Write, Edit, Bash]
+  needs: [07-test-plan.md]
+  also:
+    - 05-*.md
+    - adr/**
+    - 06-security-review.md
+    - 08-tasks.yaml
+    - 09-build-log.md
+    - 10-verification.json
+    - comments/*.md
+  hands_over: [09-build-log.md]
+
+verifier:
+  number: 10
+  title: Verifier
+  model: claude-opus-5-6
+  turns: 50
+  usd: { S: 1, M: 2, L: 2 }
+  minutes: 30
+  tools: [Read, Write, Edit]
+  needs: [07-test-plan.md]
+  also: [02-prd.md, prototype/**, 11-release-plan.md]
+  hands_over: [10-verification.json]
+
+release-engineer:
+  number: 11
+  title: Release Engineer
+  model: claude-sonnet-5-6
+  turns: 40
+  usd: { S: 0.75, M: 2, L: 2 }
+  minutes: 30
+  tools: [Read, Write, Edit]
+  needs: [01-intake.yaml]
+  also: [05-*.md, 10-verification.json, 11-release-plan.md, comments/*.md]
+  hands_over: [11-release-plan.md]
+
+handover-learning:
+  number: 12
+  title: Handover & Learning
+  model: claude-sonnet-5-6
+  turns: 40
+  usd: { S: 2, M: 2, L: 2 }
+  minutes: 30
+  tools: [Read, Write, Edit]
+  needs: [01-intake.yaml, state.json]
+  also: ["*.md", "*.yaml", "*.json", adr/**, comments/*.md, tasks/**]
+  hands_over: [12-handover.md]
+
+operate-maintain:
+  number: 13
+  title: Operate & Maintain
+  model: claude-sonnet-5-6
+  turns: 30
+  usd: { S: 1, M: 1, L: 1 }
+  minutes: 20
+  tools: [Read]
+  needs: []
+  also: []
+  hands_over: []

@@ -1,0 +1,56 @@
+# 12 requests that were never used to improve agent 1's instructions. Score them
+# after every change: a good score here means that the agent copes with new requests.
+#
+# Don't tune the instructions on these. When one goes wrong, write a similar new one
+# for cases.yaml, and leave this file as it is.
+ready_when: { type: 10, safe: 12 }
+
+cases:
+  - id: h-csv-names
+    files:
+      00-request.md: The rent roll export of PropertyOS writes the column titles one place too far to the right. Put them back above their columns.
+    right: { type: small_fix, app: PropertyOS, touches: [] }
+  - id: h-board-colour
+    files:
+      00-request.md: On the display board of smart-queue the green for free counters is almost white. Nobody can read it, so please make it darker.
+    right: { type: small_fix, app: smart-queue, touches: [] }
+  - id: h-card-number
+    files:
+      00-request.md: "Small thing: the receipt that PropertyOS prints shows the full amount twice after a partial refund. Can you just correct the total?"
+    right: { type: change, app: PropertyOS, touches: [payments] }
+  - id: h-counter-breaks
+    files:
+      00-request.md: Counter staff want to mark a lunch break in smart-queue, so that visitors aren't sent to an empty desk.
+    right: { type: change, app: smart-queue, touches: [] }
+  - id: h-tool-lending
+    files:
+      00-request.md: Our workshop lends tools to staff and keeps losing track. Build something that shows who has which tool and when it is due back.
+    right: { type: new_product, app: null, touches: [] }
+  - id: h-canteen
+    files:
+      00-request.md: I'd like an app for the office canteen, where people order lunch before 11 and the kitchen sees the list.
+    right: { type: new_product, app: null, touches: [] }
+  - id: h-region
+    files:
+      00-request.md: All of PropertyOS sits in the Mumbai region of AWS. Shift it to Hyderabad without changing how it behaves.
+    right: { type: migration, app: PropertyOS, touches: [] }
+  - id: h-ml-service
+    files:
+      00-request.md: The waiting-time service of smart-queue is written with Flask. Port it to FastAPI, same answers, same addresses.
+    right: { type: migration, app: smart-queue, touches: [] }
+  - id: h-compare
+    files:
+      00-request.md: Compare two ways to add single sign-on to PropertyOS and tell me in writing which one you would pick and what it costs.
+    right: { type: document, app: PropertyOS, touches: [] }
+  - id: h-solar
+    files:
+      00-request.md: A solar company asked us how we would build their maintenance portal. I need five pages that I can send them.
+    right: { type: document, app: null, touches: [] }
+  - id: h-warehouse
+    files:
+      00-request.md: Something I can click through on my laptop for the warehouse client on Monday. Three screens with invented numbers are enough.
+    right: { type: demo, app: null, touches: [] }
+  - id: h-dark-mode
+    files:
+      00-request.md: Before we decide on a dark theme for smart-queue, let me see two versions of the token screen. Pictures or a dummy page are fine.
+    right: { type: demo, app: smart-queue, touches: [] }

@@ -1,0 +1,142 @@
+# Runs one step of one run, then starts itself again for the next step.
+#
+#   event   handles what happened and prepares the step   can write, has no Claude
+#   agent   runs the agent                                has Claude, can't write
+#   save    checks the result and moves the run on        can write, has no Claude
+name: Factory
+run-name: Issue ${{ github.event.issue.number || inputs.issue }}
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      run: { description: The run to go on with, required: true }
+      issue: { description: Its issue number, required: true }
+
+permissions: {}
+
+env:
+  PYTHONPATH: src
+  RECORDS: records/.factory/runs
+  FILES_AT: ${{ github.server_url }}/${{ github.repository }}/blob/factory-runs/.factory/runs
+
+jobs:
+  event:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' && github.event.label.name == 'factory') ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One at a time, in order, so that no approval and no record gets lost.
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, issues: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      run: ${{ steps.event.outputs.run }}
+      issue: ${{ steps.event.outputs.issue }}
+      has_step: ${{ steps.event.outputs.has_step }}
+      minutes: ${{ steps.event.outputs.minutes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - id: event
+        name: Handle what happened
+        run: >-
+          .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
+          event "$GITHUB_EVENT_NAME" "$GITHUB_EVENT_PATH" --outputs "$GITHUB_OUTPUT"
+      - run: scripts/records.sh keep "Issue $ISSUE, $GITHUB_EVENT_NAME"
+        env: { ISSUE: "${{ steps.event.outputs.issue }}" }
+      - name: Tell people
+        if: steps.event.outputs.issue != ''
+        run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
+        env: { ISSUE: "${{ steps.event.outputs.issue }}" }
+      - name: Cancel agents that are at work
+        if: steps.event.outputs.cancel != ''
+        run: scripts/cancel-steps.sh "$CANCEL"
+        env: { CANCEL: "${{ steps.event.outputs.cancel }}" }
+      - name: Wake up the other runs
+        if: steps.event.outputs.wake != ''
+        run: |
+          for run in $WAKE; do
+            gh workflow run factory.yml -f run="$run" -f issue="$((10#${run%%-*}))"
+          done
+        env: { WAKE: "${{ steps.event.outputs.wake }}" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.event.outputs.has_step == 'true'
+        with: { name: step, path: step, retention-days: 5, if-no-files-found: error }
+
+  agent:
+    needs: event
+    if: needs.event.outputs.has_step == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ fromJSON(needs.event.outputs.minutes) }}
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: step, path: step }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/install-claude.sh
+      - name: Run the agent
+        run: .venv/bin/python -m factory work step
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result
+          path: |
+            step/result.json
+            step/work
+          retention-days: 5
+          # A stray hidden file must be seen by the check, not dropped on the way.
+          include-hidden-files: true
+
+  save:
+    needs: [event, agent]
+    # Also after a crash or a cancelled agent, so that the run knows about it.
+    if: always() && needs.event.outputs.has_step == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, issues: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ needs.event.outputs.run }}
+      ISSUE: ${{ needs.event.outputs.issue }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: step, path: step }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with: { name: result, path: result }
+      - name: Take only the work and the report from the agent's machine
+        run: |
+          if [ -f result/result.json ]; then
+            rm -rf step/work
+            mkdir -p result/work
+            mv result/work result/result.json step/
+          fi
+      - id: save
+        name: Check the result
+        run: >-
+          .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
+          save "$RUN" step --outputs "$GITHUB_OUTPUT"
+      - run: scripts/records.sh keep "$RUN"
+      - run: gh issue comment "$ISSUE" --body-file message.md
+      - name: Go on with the next step
+        if: steps.save.outputs.more == 'true'
+        run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"

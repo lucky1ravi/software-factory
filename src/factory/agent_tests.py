@@ -1,0 +1,165 @@
+"""Run an agent's test cases the way real work runs, and score the answers."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from factory.checks import CheckInput, load_checks
+from factory.claude import ClaudeCode
+from factory.config import App, Factory, form_problems, read_yaml
+from factory.engine import HAND_OVER_FORM
+from factory.errors import ConfigError
+from factory.stepfolder import StepFolder, StepOrder
+
+PROMPT = (
+    "Do your step. Your input files are in the current folder. Read them first.\n"
+    "Answer with the filled-in form."
+)
+
+
+@dataclass(frozen=True)
+class Case:
+    """One test: the files an agent gets, and the right answer."""
+
+    name: str
+    files: Mapping[str, str]
+    right: Mapping[str, Any]
+
+
+@dataclass(frozen=True)
+class CaseSet:
+    """All tests of one agent, and how many must be right."""
+
+    agent: str
+    common: Path
+    ready_when: Mapping[str, int]
+    cases: tuple[Case, ...]
+
+
+@dataclass
+class Report:
+    """The scores, and every case that wasn't fully right."""
+
+    total: int
+    ready_when: Mapping[str, int]
+    right: dict[str, int] = field(default_factory=dict)
+    wrong: list[str] = field(default_factory=list)
+    sent_back: list[str] = field(default_factory=list)
+    questions: list[str] = field(default_factory=list)
+
+    @property
+    def ready(self) -> bool:
+        """Whether every pass mark is reached."""
+        marks = self.ready_when.items()
+        return all(self.right.get(name, 0) >= least for name, least in marks)
+
+    def text(self) -> str:
+        """The report in plain words."""
+        marks = [
+            f"{name}: {count} of {self.total} right"
+            + (f" (needs {self.ready_when[name]})" if name in self.ready_when else "")
+            for name, count in self.right.items()
+        ]
+        verdict = "READY" if self.ready else "NOT READY"
+        return "\n".join(
+            [verdict, *marks, *self.wrong]
+            + [f"would go back once: {line}" for line in self.sent_back]
+            + [f"question to a person: {line}" for line in self.questions]
+        )
+
+
+def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
+    """Read one set of an agent's test cases, such as tests/<agent>/cases.yaml."""
+    if agent not in factory.agents:
+        raise ConfigError(f"There is no agent called {agent}")
+    folder = factory.home / "tests" / agent
+    raw = read_yaml(folder / f"{name}.yaml")
+    try:
+        cases = tuple(Case(c["id"], c["files"], c["right"]) for c in raw["cases"])
+        return CaseSet(agent, folder / "common", raw["ready_when"], cases)
+    except (KeyError, TypeError) as error:
+        raise ConfigError(f"The test cases of {agent} are wrong: {error}") from error
+
+
+def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFolder:
+    """Set up the same step folder that a real step gets."""
+    spec = factory.agents[cases.agent]
+    drafts = out / f"{case.name}-files"
+    inputs = {p.name: p for p in sorted(cases.common.glob("*")) if p.is_file()}
+    for name, text in case.files.items():
+        path = drafts / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        inputs[name] = path
+    folder = StepFolder(out / case.name)
+    order = StepOrder(
+        run_id=f"test-{case.name}",
+        agent=spec.name,
+        token="test",
+        model=spec.model,
+        turns=spec.turns,
+        usd=spec.usd["S"],
+        seconds=spec.minutes * 60,
+        tools=spec.tools,
+        form=spec.form or HAND_OVER_FORM,
+        prompt=PROMPT,
+    )
+    folder.prepare(order, inputs)
+    return folder
+
+
+def run_cases(
+    factory: Factory, cases: CaseSet, claude: ClaudeCode, max_usd: float, out: Path
+) -> dict[str, Any]:
+    """Run every case, and stop when the money for this test is used."""
+    answers: dict[str, Any] = {}
+    spent = 0.0
+    for case in cases.cases:
+        if spent >= max_usd:
+            raise ConfigError(f"The test stopped after US${spent:.2f}.")
+        result = claude.run(prepare(factory, cases, case, out))
+        if not result.worth_a_retry:
+            raise ConfigError(f"The test can't go on. {result.problem}")
+        spent += result.usd
+        answers[case.name] = result.answer
+    return answers
+
+
+def score(
+    factory: Factory,
+    cases: CaseSet,
+    answers: Mapping[str, Any],
+    apps: tuple[App, ...],
+    out: Path,
+) -> Report:
+    """Compare first answers with the right ones, using the agent's own checks."""
+    checks = load_checks(factory, cases.agent)
+    if checks is None:
+        raise ConfigError(f"{cases.agent} has no checks yet")
+    form = factory.form(factory.agents[cases.agent].form or HAND_OVER_FORM)
+    report = Report(len(cases.cases), cases.ready_when)
+    for case in cases.cases:
+        answer: Any = answers.get(case.name)
+        problems = form_problems(form, answer)
+        if problems:
+            report.wrong.append(f"{case.name}: no usable answer ({problems[0]})")
+            continue
+        marks = checks.score(case.right, answer)
+        for name, good in marks.items():
+            report.right[name] = report.right.get(name, 0) + good
+        missed = [name for name, good in marks.items() if not good]
+        if missed:
+            report.wrong.append(f"{case.name}: wrong {', '.join(missed)}")
+        folder = prepare(factory, cases, case, out)
+        given = CheckInput(answer, folder.work, apps, person_answered=False)
+        found = checks.check(given)
+        fixes = [finding.text for finding in found if finding.kind == "fix"]
+        report.sent_back += [f"{case.name}: {text}" for text in fixes]
+        asks = any(finding.kind == "ask" for finding in found)
+        if asks != case.right.get("asks", False):
+            verdict = "not needed" if asks else "forgotten"
+            report.questions.append(f"{case.name}, {verdict}")
+    return report

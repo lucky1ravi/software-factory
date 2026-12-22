@@ -1,0 +1,72 @@
+"""The GitHub workflow files keep the rules that only they can keep."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+FOLDER = Path(__file__).parents[2] / ".github" / "workflows"
+FILES = sorted(FOLDER.glob("*.yml"))
+CLAUDE = {"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"}
+
+
+def load(name: str) -> dict[str, Any]:
+    """One workflow file as data."""
+    data: dict[str, Any] = yaml.safe_load((FOLDER / name).read_text(encoding="utf-8"))
+    return data
+
+
+def named_steps() -> Iterator[Any]:
+    """Every step in every workflow, with a name for the test report."""
+    for path in FILES:
+        for job, spec in load(path.name)["jobs"].items():
+            for number, step in enumerate(spec["steps"], 1):
+                yield pytest.param(step, id=f"{path.stem}-{job}-{number}")
+
+
+STEPS = list(named_steps())
+
+
+@pytest.mark.parametrize("step", STEPS)
+def test_no_outside_text_reaches_a_shell(step: dict[str, Any]) -> None:
+    """An issue's title in a shell line could run as a command."""
+    assert "${{" not in step.get("run", "")
+
+
+@pytest.mark.parametrize("step", STEPS)
+def test_building_blocks_are_pinned_and_keep_no_login(step: dict[str, Any]) -> None:
+    if "uses" not in step:
+        return
+    assert re.fullmatch(r"actions/[a-z-]+@[0-9a-f]{40}", step["uses"])
+    if step["uses"].startswith("actions/checkout@"):
+        assert step["with"]["persist-credentials"] is False
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
+def test_a_job_with_claude_can_not_write_to_github(path: Path) -> None:
+    flow = load(path.name)
+    for spec in flow["jobs"].values():
+        names = {name for step in spec["steps"] for name in step.get("env", {})}
+        assert not CLAUDE & {*flow.get("env", {}), *spec.get("env", {})}
+        if CLAUDE & names:
+            assert spec.get("permissions", flow["permissions"]) == {"contents": "read"}
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
+def test_every_job_has_a_time_limit(path: Path) -> None:
+    assert all("timeout-minutes" in spec for spec in load(path.name)["jobs"].values())
+
+
+def test_whatever_changes_the_records_waits_its_turn() -> None:
+    turn = {"group": "factory-records", "queue": "max"}
+    for name in ("factory.yml", "reminders.yml"):
+        for spec in load(name)["jobs"].values():
+            keeps = any(
+                "records.sh keep" in step.get("run", "") for step in spec["steps"]
+            )
+            assert (spec.get("concurrency") == turn) == keeps

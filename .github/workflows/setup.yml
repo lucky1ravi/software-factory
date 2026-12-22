@@ -1,0 +1,20 @@
+# Makes the label that starts a run. It runs by itself when this file is merged.
+name: Set up
+
+on:
+  push:
+    branches: [master]
+    paths: [.github/workflows/setup.yml]
+  workflow_dispatch:
+
+permissions: { issues: write }
+
+jobs:
+  label:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: gh label create factory --force --color 1F6FEB --description "Starts a run"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

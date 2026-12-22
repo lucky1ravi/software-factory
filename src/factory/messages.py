@@ -1,0 +1,162 @@
+"""What people read: plain words, and the exact reply that moves the run on."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+from urllib.parse import quote
+
+from factory.config import Factory, Workflow
+from factory.routes import RouteStep
+from factory.state import RunState
+
+TYPES = {
+    "new_product": "New product",
+    "change": "Change to an existing app",
+    "migration": "Migration",
+    "document": "Solution document or estimate",
+    "demo": "Client demo",
+    "small_fix": "Small fix",
+}
+TOUCHES = {"login": "login", "payments": "payments", "personal_data": "personal data"}
+
+
+def quiet(text: str) -> str:
+    """Text from an agent must not notify anyone, so @ stops being a mention."""
+    return text.replace("@", "@\u200b")
+
+
+def bullets(items: Sequence[str]) -> str:
+    """A Markdown list."""
+    return "\n".join(f"- {quiet(item)}" for item in items)
+
+
+class Messages:
+    """Writes every message, using the agents' and gates' real names."""
+
+    def __init__(
+        self, factory: Factory, workflow: Workflow, files_at: str = ""
+    ) -> None:
+        self.factory = factory
+        self.workflow = workflow
+        self.files_at = files_at
+
+    def agent(self, name: str) -> str:
+        """An agent's number and title."""
+        spec = self.factory.agents[name]
+        return f"agent {spec.number}, {spec.title}"
+
+    def gate(self, name: str) -> str:
+        """A gate's number and title."""
+        return f"{name.replace('gate-', 'Gate ')}: {self.workflow.gates[name].title}"
+
+    def used(self, state: RunState) -> str:
+        """Money and time used so far."""
+        minutes = state.seconds_worked / 60
+        return (
+            f"Used so far: US${state.spent_usd:.2f} of US${state.limit_usd:g}, "
+            f"and {minutes:.0f} of {state.limit_hours * 60:g} minutes."
+        )
+
+    def now(self, state: RunState) -> str:
+        """Where the run is, and what happens next."""
+        match state.status:
+            case "done":
+                return f"**The run is finished.** {self.used(state)}"
+            case "stopped":
+                return (
+                    f"**The run is stopped.** {state.stop_reason}\n\n"
+                    f"{self.used(state)}\n\n"
+                    "Reply `/resume` to go on. To raise the money limit first, "
+                    "reply with the new amount, such as `/limit 60`."
+                )
+            case "waiting":
+                return self._waiting(state)
+            case "working":
+                return f"{_first(self.agent(state.step.name))}, is working."
+            case "ready":
+                return f"Next: {self.agent(state.step.name)}. {self.used(state)}"
+
+    def _waiting(self, state: RunState) -> str:
+        waiting = state.waiting
+        if waiting is None:
+            return "The run is waiting."
+        note = f"\n\n{quiet(waiting.note)}" if waiting.note else ""
+        match waiting.kind:
+            case "gate":
+                return self._gate(state)
+            case "answer":
+                return (
+                    f"**{_first(self.agent(waiting.what))}, needs an answer.**{note}"
+                    "\n\nReply with `/answer` and your answer. If answers are "
+                    "suggested above, `/answer ok` accepts them all."
+                )
+            case "decision":
+                reply = "" if state.last_broke else " with your advice"
+                return (
+                    f"**{_first(self.agent(waiting.what))}, needs your decision.**"
+                    f"{note}\n\n{self.used(state)}\n\n"
+                    f"Reply `/again`{reply} for one more try, or `/stop`."
+                )
+            case "agent":
+                return (
+                    f"Next is {self.agent(waiting.what)}, which isn't built yet, so "
+                    f"the run waits here. {self.used(state)}\n\n"
+                    "If the last result is wrong, reply `/again` and say what is "
+                    "wrong. Once the next agent is built, reply `/resume`."
+                )
+
+    def _gate(self, state: RunState) -> str:
+        name = state.step.name
+        task = f" for task {state.step.task}" if state.step.task else ""
+        files = sorted({f for attempt in state.attempts for f in attempt.files})
+        parts = [f"**{self.gate(name)}{task}. Your decision is needed.**"]
+        if files:
+            links = [self._file(state, name) for name in files]
+            parts.append(f"Files to read:\n{bullets(links)}")
+        if state.open_points:
+            parts.append(f"Still open:\n{bullets(state.open_points)}")
+        parts.append(self.used(state))
+        parts.append(
+            f"Reply `/approve {name}`, or `/send-back {name}` and what to change."
+        )
+        return "\n\n".join(parts)
+
+    def _file(self, state: RunState, name: str) -> str:
+        # Agents choose these names, so nothing in them may act as Markdown.
+        safe = quote(name)
+        if not self.files_at:
+            return f"`{safe}`"
+        return f"[{safe}]({self.files_at}/{state.run_id}/{safe})"
+
+    def intake(self, form: Mapping[str, Any], route: Sequence[RouteStep]) -> str:
+        """The filled-in intake form, as a small table."""
+        touches = ", ".join(TOUCHES[item] for item in form["touches"])
+        rows = {
+            "Request": form["request"],
+            "App": form["app"] or "a new app",
+            "Type": TYPES[form["type"]],
+            "Size": form["size"],
+            "Why": form["reason"],
+            "Touches": touches or "no login, payments or personal data",
+            "Confidence": f"{form['confidence']:.0%}",
+            "Route": " → ".join(self._short(step) for step in route),
+        }
+        lines = [f"| {name} | {_cell(str(text))} |" for name, text in rows.items()]
+        return "\n".join(["| Intake form | |", "| --- | --- |", *lines])
+
+    def _short(self, step: RouteStep) -> str:
+        if step.kind == "gate":
+            return step.name.replace("gate-", "Gate ")
+        if step.kind == "each_task":
+            inner = " → ".join(self._short(item) for item in step.steps)
+            return f"for each task ({inner})"
+        return str(self.factory.agents[step.name].number)
+
+
+def _cell(text: str) -> str:
+    return quiet(text).replace("|", "\\|").replace("\n", " ")
+
+
+def _first(text: str) -> str:
+    return text[:1].upper() + text[1:]

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apps"],
+  "properties": {
+    "apps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "about"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "repo": { "type": "string" },
+          "about": { "type": "string" },
+          "client": { "type": "string" },
+          "consent": { "type": "string" }
+        }
+      }
+    }
+  }
+}

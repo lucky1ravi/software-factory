@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "summary"],
+  "properties": {
+    "status": { "enum": ["done", "needs_answer", "blocked"] },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
+    "verdict": { "enum": ["pass", "fix"] },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["where", "what"],
+        "properties": { "where": { "type": "string" }, "what": { "type": "string" } }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question", "suggested"],
+        "properties": { "question": { "type": "string" }, "suggested": { "type": "string" } }
+      }
+    }
+  }
+}

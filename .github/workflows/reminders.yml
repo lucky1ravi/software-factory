@@ -1,0 +1,37 @@
+# Reminds people about decisions that wait: after 4 hours the approver, and after 24
+# hours the backup too. It looks every two hours in the daytime, because each look uses
+# one of the free GitHub minutes.
+name: Reminders
+
+on:
+  schedule:
+    - cron: "17 8-20/2 * * *"
+      timezone: Asia/Kolkata
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  remind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, issues: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+      FILES_AT: ${{ github.server_url }}/${{ github.repository }}/blob/factory-runs/.factory/runs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - run: .venv/bin/python -m factory --records records/.factory/runs --files-at "$FILES_AT" remind
+      - run: scripts/records.sh keep "Reminders"
+      - name: Post the reminders
+        run: |
+          for file in reminders/*.md; do
+            if [ -f "$file" ]; then
+              gh issue comment "$(basename "$file" .md)" --body-file "$file"
+            fi
+          done

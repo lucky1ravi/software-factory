@@ -1,0 +1,181 @@
+"""Everything the factory knows about one run, as kept in state.json."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
+from typing import Any, Literal
+
+from factory.errors import RecordError
+from factory.routes import RouteStep
+
+Status = Literal["ready", "working", "waiting", "stopped", "done"]
+Outcome = Literal["passed", "failed", "asked", "broken"]
+WaitKind = Literal["gate", "answer", "decision", "agent"]
+Clock = Callable[[], datetime]
+
+
+def utc_now() -> datetime:
+    """The current time, always with its zone."""
+    return datetime.now(UTC)
+
+
+@dataclass
+class Attempt:
+    """One try by one agent, with what it cost and how it ended."""
+
+    agent: str
+    position: int
+    token: str
+    started_at: str
+    limit_usd: float
+    limit_seconds: int
+    task: str | None = None
+    ended_at: str | None = None
+    usd: float = 0.0
+    turns: int = 0
+    session: str | None = None
+    outcome: Outcome | None = None
+    problems: list[str] = field(default_factory=list)
+    files: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def counted_usd(self) -> float:
+        """An unfinished try counts at its limit, because its cost isn't known."""
+        return self.usd if self.ended_at else self.limit_usd
+
+    @property
+    def seconds(self) -> float:
+        """How long the try took, at most its limit.
+
+        A crash may be noticed hours later, and those hours weren't work.
+        """
+        if not self.ended_at:
+            return self.limit_seconds
+        start = datetime.fromisoformat(self.started_at)
+        took = (datetime.fromisoformat(self.ended_at) - start).total_seconds()
+        return min(took, self.limit_seconds)
+
+
+@dataclass
+class Approval:
+    """Who approved a gate, when, and exactly which files they approved."""
+
+    gate: str
+    by: str
+    at: str
+    task: str | None
+    files: dict[str, str]
+
+
+@dataclass
+class Waiting:
+    """What the run is waiting for, and since when."""
+
+    kind: WaitKind
+    what: str
+    since: str
+    note: str = ""
+    back_to: int | None = None
+    reminded: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Event:
+    """One line of the audit log."""
+
+    at: str
+    by: str
+    what: str
+
+
+@dataclass
+class RunState:
+    """One run, from the request to the hand-over."""
+
+    run_id: str
+    started_by: str
+    started_at: str
+    source: str
+    limit_usd: float
+    limit_hours: float
+    route: list[RouteStep]
+    position: int = 0
+    status: Status = "ready"
+    type: str | None = None
+    size: str = "S"
+    app: str | None = None
+    client_work: bool = False
+    fresh_from: int = 0
+    waiting: Waiting | None = None
+    stop_reason: str | None = None
+    attempts: list[Attempt] = field(default_factory=list)
+    approvals: list[Approval] = field(default_factory=list)
+    rounds: dict[str, int] = field(default_factory=dict)
+    failures: dict[str, int] = field(default_factory=dict)
+    to_fix: list[str] = field(default_factory=list)
+    open_points: list[str] = field(default_factory=list)
+    warned: list[str] = field(default_factory=list)
+    log: list[Event] = field(default_factory=list)
+
+    @property
+    def spent_usd(self) -> float:
+        """Money used so far, with unfinished tries counted at their limit."""
+        return sum(attempt.counted_usd for attempt in self.attempts)
+
+    @property
+    def seconds_worked(self) -> float:
+        """Time that agents worked. Waiting for a person doesn't count."""
+        return sum(attempt.seconds for attempt in self.attempts)
+
+    @property
+    def step(self) -> RouteStep:
+        """The step that the run has reached."""
+        return self.route[self.position]
+
+    @property
+    def open_attempt(self) -> Attempt | None:
+        """The try that is still under way, if there is one."""
+        if self.attempts and self.attempts[-1].ended_at is None:
+            return self.attempts[-1]
+        return None
+
+    @property
+    def last_broke(self) -> bool:
+        """Whether the last try ended early, so its work was never judged."""
+        return bool(self.attempts) and self.attempts[-1].outcome == "broken"
+
+    def tries_here(self, outcome: Outcome) -> list[Attempt]:
+        """Tries at this step with this outcome, since a person last stepped in."""
+        return [
+            attempt
+            for attempt in self.attempts[self.fresh_from :]
+            if attempt.position == self.position and attempt.outcome == outcome
+        ]
+
+    def to_json(self) -> dict[str, Any]:
+        """The whole record as plain data."""
+        return asdict(self)
+
+    @staticmethod
+    def from_json(data: Mapping[str, Any]) -> RunState:
+        """Rebuild a record, and refuse one that is damaged."""
+        try:
+            waiting = data["waiting"]
+            return RunState(
+                **{
+                    **data,
+                    "route": [_step(step) for step in data["route"]],
+                    "waiting": Waiting(**waiting) if waiting else None,
+                    "attempts": [Attempt(**item) for item in data["attempts"]],
+                    "approvals": [Approval(**item) for item in data["approvals"]],
+                    "log": [Event(**item) for item in data["log"]],
+                }
+            )
+        except (KeyError, TypeError) as error:
+            raise RecordError(f"A state.json file is damaged: {error}") from error
+
+
+def _step(data: Mapping[str, Any]) -> RouteStep:
+    return RouteStep(**{**data, "steps": tuple(_step(s) for s in data["steps"])})
