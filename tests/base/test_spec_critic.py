@@ -263,7 +263,10 @@ def test_a_missing_review_goes_back(tmp_path: Path) -> None:
 def test_the_test_documents_are_complete(
     name: str, documents: int, faults: int
 ) -> None:
-    cases = load_cases(FACTORY, AGENT_3, name).cases
+    loaded = load_cases(FACTORY, AGENT_3, name)
+    cases = loaded.cases
+    # Each kind of review has its own instructions for the grader.
+    assert f"`{cases[0].right['document']}`" in loaded.grader
     assert len(cases) == documents
     assert sum(len(case.right["known"]) for case in cases) == faults
     for case in cases:
