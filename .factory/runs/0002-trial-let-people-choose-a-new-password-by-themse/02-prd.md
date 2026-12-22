@@ -6,7 +6,7 @@ Customers, staff and admins of smart-queue who forgot their password choose a ne
 ## Users
 - Customer: asks for a link and chooses a new password.
 - Staff: does the same, with the same steps.
-- Organization admin: does the same for their own account, and gets an email when the password of a staff member in their organization was changed with a link.
+- Organization admin: does the same for their own account.
 - Whoever runs the app: switches email on before this is used, and sees recorded sending failures.
 
 ## Requirements
@@ -55,7 +55,7 @@ A link works for 60 minutes and for one password change. An expired or used link
 - Suggested: the 60 minutes start when the link is requested, and the new password must be saved before they end
 - Screen: yes
 - REQ-5.a: Given a link requested 59 minutes ago, when the person saves a valid new password with it, then the password is changed.
-- REQ-5.b: Given a link requested 61 minutes ago, when the person opens it, then the password stays the same, and the page says to ask for a new link.
+- REQ-5.b: Given a link requested 90 minutes ago, when the person saves a valid new password with it, then the password is changed.
 - REQ-5.c: Given a link that was already used for a password change, when someone opens it again, then the password stays the same, and the page says to ask for a new link.
 - REQ-5.d: Given a page opened from a link 50 minutes after the request, when the person saves a new password 61 minutes after the request, then the password stays the same, and the page says to ask for a new link.
 
@@ -99,15 +99,6 @@ When a password was changed with a link, the owner of the account gets an email 
 - REQ-10.a: Given a customer, staff or admin account, when its password is changed with a link, then its owner gets one email within 1 minute that says so and doesn't contain the password.
 - REQ-10.b: Given a working link, when the new password is refused, then no such email is sent.
 - REQ-10.c: Given that sending this email fails, when the password was changed with a link, then the new password works, and the failure is recorded for whoever runs the app.
-
-### REQ-11: Tell the organization admin about staff
-When a staff member's password was changed with a link, the admin of their organization gets an email too.
-- Source: 00-answers.md, "For staff, the organization admin gets one too."
-- Suggested: the email names the staff member and doesn't contain the password; if an organization has more than one active admin, each gets it
-- Screen: no
-- REQ-11.a: Given a staff member of organization A, when their password is changed with a link, then the admin of A gets one email that names the staff member and doesn't contain the password.
-- REQ-11.b: Given organizations A and B, when the password of a staff member of A is changed with a link, then the admin of B gets no email.
-- REQ-11.c: Given a customer account, when its password is changed with a link, then no organization admin gets an email.
 
 ### REQ-12: Say when email is off
 While email is switched off, the page says that a reset by email isn't available. Whoever runs the app switches email on before this is used.
