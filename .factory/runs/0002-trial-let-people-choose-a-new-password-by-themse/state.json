@@ -209,7 +209,7 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -264,20 +264,26 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-22T19:23:31+00:00",
+   "usd": 0.0778692,
+   "turns": 6,
+   "session": "bf213ed2-5423-422f-bdec-458cab470b07",
+   "outcome": "failed",
+   "problems": [
+    "02-brief.md is missing."
+   ],
    "notes": [],
    "files": {}
   }
  ],
  "approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "product-analyst: #-brief.md is missing.": 1
+ },
+ "to_fix": [
+  "02-brief.md is missing."
+ ],
  "open_points": [],
  "warned": [],
  "log": [
