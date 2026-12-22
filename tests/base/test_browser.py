@@ -75,6 +75,7 @@ def test_a_good_prototype_has_no_problems(tmp_path: Path) -> None:
     assert pictures(tmp_path) == [
         "prototype/pictures/laptop-boosts.png",
         "prototype/pictures/laptop-listing.png",
+        "prototype/pictures/overview-1.png",
         "prototype/pictures/phone-1.png",
     ]
     assert report.paths == (f"Path 0: {'; '.join(BUY)}",)
@@ -92,7 +93,7 @@ FAULTS = {
     "internet": "<img src='http://a.example/x.png' alt='x'>",
     "other-file": "<iframe src='file:///etc/passwd'></iframe>",
     "dead": "<p style='height:900px'></p><button>Export</button>"
-    "<button disabled>Off</button>",
+    "<button disabled>Off</button><a href='#dead' aria-current='page'>Off</a>",
     "box": "<button onclick=\"alert('Hi')\">Tell</button>",
     "error": "<button onclick='nothing()'>Break</button>",
     "covered": "<button>Under</button><div style='position:fixed;inset:0'>x</div>",
@@ -167,7 +168,7 @@ def test_too_many_screens_are_cut(tmp_path: Path) -> None:
     assert report.problems == (
         "21 screens are too many to review. Keep the 20 most important ones.",
     )
-    assert len(pictures(tmp_path)) == 20 + 5
+    assert len(pictures(tmp_path)) == 20 + 5 + 5
 
 
 def test_every_visible_reaction_counts(tmp_path: Path) -> None:

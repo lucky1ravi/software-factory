@@ -152,23 +152,23 @@ class Messages:
         return [f"Files: {', '.join(links)}"] if links else []
 
     def _prototype(self, state: RunState) -> str:
-        """Pictures of every screen, for everyone who can see the repository."""
+        """Pictures of all screens, for everyone who can see the repository."""
         text = (
             f"To click through the prototype, open {self._file(state, PAGE)}, download "
             "it with the button at the top right, and open the downloaded file. If "
             f"only the screens should change, reply `/send-back {state.step.name} "
             "prototype-builder:` and what to change."
         )
-        names = [name for name in state.files if name.startswith(f"{PICTURES}/")]
+        sheets = (f"{PICTURES}/overview-", f"{PICTURES}/phone-")
+        names = [name for name in state.files if name.startswith(sheets)]
         if not names or not self.files_at:
             return text
         shots = []
         for name in names:
             address = f"{self.files_at}/{state.run_id}/{quote(name)}"
-            width = 640 if "/phone-" in name else 400
-            image = f'<img src="{address}?raw=true" width="{width}">'
+            image = f'<img src="{address}?raw=true" width="800">'
             shots.append(f'<a href="{address}">{image}</a>')
-        return "\n\n".join([text, "\n".join(shots)])
+        return "\n\n".join([text, *shots])
 
     def _file(self, state: RunState, name: str) -> str:
         # Agents choose these names, so nothing in them may act as Markdown.

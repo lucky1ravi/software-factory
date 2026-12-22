@@ -28,6 +28,7 @@ from playwright.sync_api import (
     Page,
     Request,
     Route,
+    ViewportSize,
     sync_playwright,
 )
 
@@ -74,7 +75,7 @@ LOOK = """() => {
 # Number everything that can be clicked, and return its names.
 NUMBER = """(clickable) => [...document.querySelectorAll(clickable)]
   .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.disabled
-    && e.getAttribute('aria-disabled') !== 'true'
+    && e.getAttribute('aria-disabled') !== 'true' && !e.hasAttribute('aria-current')
     && !/^(mailto|tel):/.test(e.getAttribute('href') || ''))
   .map((e, n) => {
     e.setAttribute('data-number', n);
@@ -162,15 +163,22 @@ class _Visit:
 
     def everything(self) -> PageReport:
         """Open every screen at both sizes, click everything, and play the paths."""
+        shots = []
         with self._page(LAPTOP) as page:
             screens, paths = self._contents(page)
-            screens = [self._screen(page, screen, LAPTOP) for screen in screens]
+            for number, screen in enumerate(screens):
+                screens[number] = self._screen(page, screen, LAPTOP)
+                shots.append((screen.title, page.screenshot(**_whole(page))))
+                picture = self.pictures / f"laptop-{screen.name}.png"
+                picture.write_bytes(shots[-1][1])
+        # Four laptop screens fit on one picture, so a reader sees them all quickly.
+        self._sheets("overview", shots, columns=2, width=768)
+        shots = []
         with self._page(PHONE) as page:
-            shots = []
             for screen in screens:
                 self._screen(page, screen, PHONE)
                 shots.append((screen.title, page.screenshot(**_whole(page))))
-        self._sheets(shots)
+        self._sheets("phone", shots, columns=4, width=PHONE[0])
         with self._page(LAPTOP) as page:
             for screen in screens:
                 self._click_everything(page, screen)
@@ -268,7 +276,7 @@ class _Visit:
         page.wait_for_timeout(SETTLE_MS)
 
     def _screen(self, page: Page, screen: Screen, size: tuple[int, int]) -> Screen:
-        """Open one screen, look at it, and on a laptop take its picture."""
+        """Open one screen, and note what is wrong with it."""
         device = "laptop" if size == LAPTOP else "phone"
         self.notes.where = f'"{screen.title}" on a {device}'
         self._open(page, screen.name)
@@ -286,15 +294,14 @@ class _Visit:
         if seen["broken"]:
             self.notes.here(f"{seen['broken']} pictures don't load.")
         self.notes.tags |= set(seen["tags"])
-        if size == LAPTOP:
-            path = self.pictures / f"laptop-{screen.name}.png"
-            path.write_bytes(page.screenshot(**_whole(page)))
         return replace(screen, tags=tuple(sorted(seen["shown"])))
 
-    def _sheets(self, shots: Sequence[tuple[str, bytes]]) -> None:
-        """Put the phone's pictures side by side. Each file costs the reader money."""
-        width = ON_ONE_SHEET * (PHONE[0] + 16) + 16
-        context = self.browser.new_context(viewport={"width": width, "height": 600})
+    def _sheets(
+        self, name: str, shots: Sequence[tuple[str, bytes]], columns: int, width: int
+    ) -> None:
+        """Put four screens on each picture. Every picture costs a reader money."""
+        size = ViewportSize(width=columns * (width + 16) + 16, height=600)
+        context = self.browser.new_context(viewport=size)
         page = context.new_page()
         for start in range(0, len(shots), ON_ONE_SHEET):
             cells = "".join(
@@ -303,12 +310,12 @@ class _Visit:
                 for title, picture in shots[start : start + ON_ONE_SHEET]
             )
             page.set_content(
-                "<style>body{margin:16px;display:flex;gap:16px;align-items:flex-start;"
-                "background:#888;font:16px sans-serif;color:#fff}figure{margin:0}"
-                f"figcaption{{margin-bottom:8px;width:{PHONE[0]}px}}</style>{cells}"
+                "<style>body{margin:16px;display:grid;gap:16px;align-items:start;"
+                f"grid-template-columns:repeat({columns},{width}px);background:#888;"
+                "font:16px sans-serif;color:#fff}figure{margin:0}figcaption{margin-"
+                f"bottom:8px}}img{{width:{width}px;display:block}}</style>{cells}"
             )
-            number = start // ON_ONE_SHEET + 1
-            path = self.pictures / f"phone-{number}.png"
+            path = self.pictures / f"{name}-{start // ON_ONE_SHEET + 1}.png"
             path.write_bytes(page.screenshot(full_page=True))
         context.close()
 

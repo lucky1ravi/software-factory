@@ -103,13 +103,13 @@ Write the whole review again, with new numbers and the full scope table.
 
 The requirements were reviewed before, and now someone has built a page from them that people can click through. Take the requirements as they are, and compare the page with them. You also get:
 
-- `prototype/pictures/`: every screen as a laptop shows it, and the screens of a phone side by side. Look at every picture.
+- `prototype/pictures/`: each `overview-` picture shows four screens of a laptop, and each `phone-` picture four screens of a phone. Look at all of these. The `laptop-` pictures show one screen in full size, for a closer look when something seems wrong.
 - `prototype/pages.json`: the screens with their roles, and the main paths. A program has opened every screen, clicked every button and played every path, so don't report dead buttons, missing tags or errors.
 - `prototype/index.html`: the page itself. Look there for what the pictures don't show, such as a text after a click.
 - `04-prototype-notes.md`: what the builder decided, and what isn't shown.
 - `04-prototype-review.md`: your own earlier review of the prototype. When it's there, this is your second look, with the same rules as above.
 
-First read all documents in one step, several files at once. Then open all pictures in one step too. One by one takes far longer. Then take these steps:
+First read all documents in one step, several files at once. Then open the `overview-` and `phone-` pictures in one step too. Then take these steps:
 
 1. **Is everything there, and right?** Take each requirement with "Screen: yes". Find it on a screen, and compare texts, numbers, order and roles with the requirement and its checks. A comment in `comments/` counts more than a requirement.
 2. **Is too much there?** Look for buttons, fields, columns, filters and numbers that no requirement asks for. Plain menu items of the existing app are fine.

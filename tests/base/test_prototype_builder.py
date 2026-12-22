@@ -143,17 +143,18 @@ def test_the_gate_shows_the_screens_that_are_still_there(bench: Bench) -> None:
     assert state.waiting is not None
     assert state.waiting.kind == "gate"
     builder = next(a for a in state.attempts if a.agent == AGENT_4)
-    builder.files |= {f"{pictures}/laptop-old.png": "x", f"{pictures}/phone-1.png": "x"}
-    corrected = replace(builder, files={f"{pictures}/laptop-list.png": "x"})
-    corrected.removed = [f"{pictures}/laptop-old.png"]
+    names = ("overview-1", "overview-2", "phone-1", "laptop-list")
+    builder.files |= {f"{pictures}/{name}.png": "x" for name in names}
+    corrected = replace(builder, files={f"{pictures}/overview-1.png": "y"})
+    corrected.removed = [f"{pictures}/overview-2.png"]
     state.attempts.append(corrected)
     messages = Messages(bench.engine.factory, bench.engine.workflow, "https://x/runs")
     text = messages.now(state)
-    assert (
-        f'<img src="https://x/runs/{RUN}/{pictures}/laptop-list.png?raw=true"' in text
-    )
+    shown = f"https://x/runs/{RUN}/{pictures}/overview-1.png?raw=true"
+    assert f'<img src="{shown}"' in text
     assert "phone-1.png" in text
-    assert "laptop-old.png" not in text
+    assert "overview-2.png" not in text
+    assert "laptop-list.png" not in text
     assert "To click through the prototype, open [prototype/index.html]" in text
     assert "pages.json" not in text
 
