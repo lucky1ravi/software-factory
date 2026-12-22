@@ -18,13 +18,20 @@
   }
  ],
  "position": 0,
- "status": "working",
+ "status": "waiting",
  "type": null,
  "size": "S",
  "app": null,
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "decision",
+  "what": "intake-router",
+  "since": "2026-12-22T15:51:05+00:00",
+  "note": "Claude refused the login, so it may have expired. Run `claude setup-token` on your computer, and save the result in this repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN.",
+  "back_to": 0,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -35,12 +42,14 @@
    "limit_usd": 0.25,
    "limit_seconds": 300,
    "task": null,
-   "ended_at": null,
+   "ended_at": "2026-12-22T15:51:05+00:00",
    "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "turns": 1,
+   "session": "ec68ef95-fec4-4e4d-abe6-a941941a9ea7",
+   "outcome": "broken",
+   "problems": [
+    "Claude refused the login, so it may have expired. Run `claude setup-token` on your computer, and save the result in this repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN."
+   ],
    "files": {}
   }
  ],
@@ -55,6 +64,11 @@
    "at": "2026-12-22T15:49:56+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/1"
+  },
+  {
+   "at": "2026-12-22T15:51:05+00:00",
+   "by": "control program",
+   "what": "waits: decision intake-router"
   }
  ]
 }
