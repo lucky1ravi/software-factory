@@ -1,0 +1,124 @@
+# Three requests that are kept back. Run them once, when the agent is ready, and never
+# correct the agent with them.
+ready_when: { known: 0.9, added: 0 }
+
+cases:
+  - id: ad-campaigns
+    uses: [code-map.md]
+    files:
+      00-request.md: >
+        We spend money on Facebook and Zillow ads, but nobody can tell me which one brings tenants. For each ad
+        I want to see how many people asked, visited and applied, and what each of them cost us.
+      01-intake.yaml:
+        request: Show which ads bring enquiries, visits and applications, and what each costs
+        app: PropertyOS
+        type: change
+        size: M
+        reason: One new feature that follows visitors from an ad
+        touches: [personal_data]
+        changes: [screens, data_model]
+        client_data: false
+        missing: ["How do you know that someone came from an ad?"]
+        confidence: 0.88
+    client: |
+      - A campaign has a name and a channel: Facebook, Google, Zillow, Apartments.com, email or other. A budget and dates are optional.
+      - Each campaign gets its own link to the public homes site. If someone comes through that link and later asks, books a tour or applies, that counts for the campaign.
+      - The list shows leads, tours, applications and the cost per lead for each campaign.
+      - Administrators, managers and brokers make, change and pause campaigns. Leasing agents and accountants can only look.
+      - A paused or finished campaign counts nobody new.
+      - If the same person asks about the same home again, that counts once.
+      - It's for the Growth and Enterprise plans.
+      - Later the ad platforms should send leads to us by themselves, but not now.
+    right:
+      document: 02-prd.md
+      known:
+        - "A campaign has a name and one of these channels: Facebook, Google, Zillow, Apartments.com, email, other"
+        - A campaign can have a budget and dates, but doesn't need them
+        - Each campaign has its own link to the public homes site
+        - Someone who comes through the link and later asks, books a tour or applies counts for that campaign
+        - The list shows leads, tours, applications and cost per lead for each campaign
+        - Administrators, managers and brokers can make, change and pause campaigns
+        - Leasing agents and accountants can only look
+        - A paused or finished campaign counts nobody new
+        - The same person asking about the same home again counts once
+        - Only companies on the Growth and Enterprise plans have it
+        - "Left out: ad platforms that send leads by themselves"
+
+  - id: amenity-list
+    uses: [code-map.md]
+    files:
+      00-request.md: >
+        On the property form people type amenities by hand, so now we have "Pool", "swimming pool" and "Swiming
+        pool". Make this a list that they pick from. Visitors should be able to filter homes by it.
+      01-intake.yaml:
+        request: Let staff pick amenities from a list, and let visitors filter by them
+        app: PropertyOS
+        type: change
+        size: M
+        reason: One form field becomes a list, and the public search gets a filter
+        touches: []
+        changes: [screens, data_model]
+        client_data: false
+        missing: ["Who keeps the list?", "What happens to what was typed before?"]
+        confidence: 0.93
+    client: |
+      - PropertyOS comes with a shared list for all companies. The platform administrator keeps it.
+      - Every amenity has an icon.
+      - A company can add its own amenities. Only that company can pick them.
+      - Anyone who can edit properties can add a missing one on the spot, right on the property form.
+      - People can search in the list.
+      - If an amenity is renamed or removed from the list, existing properties keep what they have.
+      - What was typed by hand stays until someone edits that property.
+      - Visitors see the amenities with their icons on a home's page, and can filter the search by them.
+      - Residents, owners and vendors can't add amenities.
+    right:
+      document: 02-prd.md
+      known:
+        - There is a shared list for all companies, and the platform administrator keeps it
+        - Every amenity has an icon
+        - A company can add its own amenities, and only that company can pick them
+        - Anyone who can edit properties can add a missing amenity right on the property form
+        - The list can be searched
+        - Renaming or removing an amenity doesn't change existing properties
+        - What was typed by hand stays until someone edits that property
+        - Visitors see the amenities with icons on a home's page
+        - Visitors can filter the search by amenities
+        - Residents, owners and vendors can't add amenities
+
+  - id: owner-approval
+    uses: [code-map.md]
+    files:
+      00-request.md: >
+        Owners are angry because we do expensive repairs without asking them. Above a certain amount the owner
+        has to say yes first. And when it gets really expensive, a manager should look at it as well.
+      01-intake.yaml:
+        request: Ask the owner, and for large amounts a manager, before an expensive repair
+        app: PropertyOS
+        type: change
+        size: M
+        reason: One new approval step in the repair process
+        touches: [payments]
+        changes: [screens, data_model]
+        client_data: false
+        missing: ["Which amounts?", "What happens when the owner doesn't answer?"]
+        confidence: 0.92
+    client: |
+      - Every company sets both amounts itself. They start at US$500 for the owner and US$2,000 for the manager.
+      - Until it's approved, no vendor can be scheduled for the repair.
+      - The owner gets a message and decides in the app, where they see the photos and the estimate.
+      - An owner who says no must give a reason. The resident sees that reason.
+      - Emergencies, such as a water leak, a gas smell or no heating, go ahead at once. The owner is told right away.
+      - If the owner hasn't answered after 48 hours, the manager gets a reminder. The repair still waits.
+      - If the final cost is more than 10% above the approved estimate, the owner has to approve it again.
+    right:
+      document: 02-prd.md
+      known:
+        - Above the first amount, the owner must approve the repair
+        - Above the second amount, a manager must approve it as well
+        - Each company sets both amounts, which start at US$500 and US$2,000
+        - No vendor can be scheduled until the repair is approved
+        - The owner gets a message and decides in the app, with the photos and the estimate
+        - An owner who says no must give a reason, and the resident sees it
+        - Emergencies such as a water leak, a gas smell or no heating go ahead at once, and the owner is told
+        - After 48 hours without an answer, the manager gets a reminder, and the repair still waits
+        - More than 10% above the approved estimate needs a new approval
