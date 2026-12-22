@@ -304,8 +304,8 @@ class Engine:
             self.flow.go_to(state, state.position + 1, run_folder)
             return f"{done}\n\n{summary}"
         written = self.messages.files(state, attempt.files)
-        parts = [f"{done} {answer['summary']}", *attempt.notes, *written]
-        summary = "\n\n".join(parts)
+        notes = [self.messages.notes(attempt.notes)] if attempt.notes else []
+        summary = "\n\n".join([f"{done} {answer['summary']}", *notes, *written])
         if step.reviews and answer.get("verdict") == "fix":
             return f"{summary}\n\n{self._send_to_maker(state, answer)}"
         self.flow.go_to(state, state.position + 1, run_folder)

@@ -19,6 +19,7 @@ AGENT = "product-analyst"
 INTAKE = "request: Add a list\ntype: change\n"
 QUESTION = {"question": "Who sees it?", "suggested": "Everyone"}
 ASKS = {"status": "needs_answer", "summary": "One question.", "questions": [QUESTION]}
+NOTHING = {AGENT: [{"writes": False}] * 3}
 Play = Callable[..., tuple[WrittenReport, dict[str, Any]]]
 
 
@@ -80,6 +81,8 @@ def test_a_point_that_is_not_found_counts_as_missing(play: Play) -> None:
         ("REQ-1", "Staff can do what was asked", True),
         ("REQ-1, REQ-9", "Staff can do what was asked", True),
         ("Out of scope", "Everything else", True),
+        ("Must stay the same", "The menu", True),
+        ("REQ-1, Out of scope", "the page says so.\n\n## Out of scope\n- Every", True),
         ("REQ-1", "Staff can do what they like", False),
         ("REQ-1", "Everything else", False),
         ("REQ-9", "Staff can do what was asked", False),
@@ -95,20 +98,28 @@ def test_the_evidence_of_the_grader_is_looked_up(
 
 
 def test_an_invented_requirement_keeps_the_agent_back(play: Play) -> None:
-    added = [{"where": "REQ-1", "what": "Export to Excel"}]
+    added = [{"where": "REQ-1", "what": "Export", "words": "3 lines"}]
     report, _ = play(case("one"), grade={"added": added})
     assert report.share == 1
     assert not report.ready
-    assert "added: REQ-1: Export to Excel" in report.text()
+    assert "added: REQ-1: Export (3 lines)" in report.text()
 
 
 def test_a_case_that_does_not_finish_is_shown_with_its_reason(play: Play) -> None:
-    moves = {AGENT: [{"writes": False}, {"writes": False}]}
-    report, _ = play(case("one"), moves=moves)
+    report, _ = play(case("one"), moves=NOTHING)
     assert not report.ready
     assert "one: 0 of 1" in report.text()
     assert "not finished" in report.text()
     assert "None of its files is there" in report.text()
+
+
+def test_one_unfinished_case_is_enough_to_keep_the_agent_back(play: Play) -> None:
+    long = case("long", *["Staff can do it"] * 20)
+    played = play(long)[1] | play(case("short"), moves=NOTHING)[1]
+    both = CaseSet(AGENT, Path(), {"known": 0.9, "added": 0}, (long, case("short")))
+    report = score_written(both, played)
+    assert report.share > 0.9
+    assert not report.ready
 
 
 def test_an_agent_that_never_stops_asking_is_cut_off(play: Play) -> None:

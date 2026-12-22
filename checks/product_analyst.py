@@ -9,23 +9,30 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from factory.checks import CheckInput, Finding, said
-from factory.people import ACCEPTED
 
 BRIEF, PRD = "02-brief.md", "02-prd.md"
 ANSWERS = "00-answers.md"
-BRIEF_WORDS = 500
+BRIEF_WORDS = 600
 PRD_PARTS = ("Goal", "Users", "Requirements", "Out of scope", "Later")
 # The intake form and the brief are written by agents, so they prove nothing.
 SOURCES = re.compile(
     r"00-request\.md|00-answers\.md|contract\.md|code-map\.md|comments/[\w-]+\.md"
 )
 HEADING = re.compile(r"^### (REQ-\d+): \S.*$", re.MULTILINE)
-SOURCE = re.compile(r'^- Source: (\S+?), "(.+)"( \(suggested\))?\s*$', re.MULTILINE)
-# The answers file repeats each question, and then gives the person's own words.
-OWN_WORDS = re.compile(r"^Answer: (.*?)(?=^## \d{4}-|\Z)", re.MULTILINE | re.DOTALL)
+SOURCE = re.compile(r'^- Source: (\S+?), "(.+)"\s*$', re.MULTILINE)
+SUGGESTED = re.compile(r"^- Suggested: (.+)$", re.MULTILINE)
 SCREEN = re.compile(r"^- Screen: (?:yes|no)\b", re.MULTILINE)
 CHECK = re.compile(r"^- (REQ-\d+)\.([a-z]): (.+)$", re.MULTILINE)
 GIVEN_WHEN_THEN = re.compile(r"Given\b.+\bwhen\b.+\bthen\b.+", re.IGNORECASE)
+# How the answers file looks: numbered questions, and then what a person replied.
+REPLIES = re.compile(r"^## \d{4}-.*$", re.MULTILINE)
+QUESTION = re.compile(r"^(\d+)\. (.+)$", re.MULTILINE)
+NUMBER = re.compile(r"(?:^|(?<=[\s.;,]))(\d{1,2})[:.)]\s+")
+ACCEPTS = re.compile(
+    r"(?:yes|yeah|ok|okay|sure|fine|agreed|correct|good|as (?:you )?suggested"
+    r"|(?:take |use )?your suggest(?:ion|ed))",
+    re.IGNORECASE,
+)
 # These words mean something else to every reader, unless a number says how much.
 VAGUE = re.compile(
     r"\b(?:fast(?:er)?|quick(?:ly)?|slow(?:ly)?(?! (?:connection|network|internet))"
@@ -67,21 +74,12 @@ def _fixes(problems: Iterable[str]) -> list[Finding]:
 
 
 def _notes(folder: Path) -> list[Finding]:
-    """Name the requirements that use something only the agent suggested."""
-    if all(answer.strip() == ACCEPTED for answer in _own_words(folder)):
-        return []
-    names = [
-        item.name
+    """Rules that nobody gave, for a person to check."""
+    return [
+        Finding("note", f"{item.name}: {rule}")
         for item in requirements((folder / PRD).read_text(encoding="utf-8"))
-        if any(
-            _only_suggested(name, words, folder)
-            for name, words, _ in SOURCE.findall(item.body)
-        )
+        for rule in SUGGESTED.findall(item.body)
     ]
-    if not names:
-        return []
-    text = "These requirements use the agent's own suggestions, not a person's words"
-    return [Finding("note", f"{text}: {', '.join(names)}.")]
 
 
 def part(text: str, name: str) -> str | None:
@@ -172,27 +170,34 @@ def _sources(item: Requirement, folder: Path) -> Iterator[str]:
     sources = SOURCE.findall(item.body)
     if not sources:
         yield f'{item.name} needs a line like: - Source: 00-request.md, "exact words"'
-    for name, words, mark in sources:
+    for name, words in sources:
         if not SOURCES.fullmatch(name) or not (folder / name).is_file():
             yield f"{item.name}: {name} isn't a file that a requirement can come from."
         elif not said(words, (folder / name).read_text(encoding="utf-8")):
             yield f'{item.name}: "{words}" isn\'t in {name}. Copy the words exactly.'
-        elif not mark and _only_suggested(name, words, folder):
+        elif name == ANSWERS and _was_replaced(words, folder / name):
             yield (
-                f'{item.name}: "{words}" is your own suggestion, not an answer. '
-                "Write (suggested) after it."
+                f'{item.name}: "{words}" is from your own suggestion, but the person '
+                "answered that question in their own words. Take it out. Only if the "
+                "team can't build without this rule, write it as: - Suggested: ..."
             )
 
 
-def _only_suggested(name: str, words: str, folder: Path) -> bool:
-    """Whether these words come from the agent's question, and not from a person."""
-    return name == ANSWERS and not any(
-        said(words, answer) for answer in _own_words(folder)
-    )
-
-
-def _own_words(folder: Path) -> list[str]:
-    """What people answered, without the questions."""
-    path = folder / ANSWERS
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    return OWN_WORDS.findall(text)
+def _was_replaced(words: str, answers: Path) -> bool:
+    """Whether these words stand only in suggestions that got another answer."""
+    valid: list[str] = []
+    replaced: list[str] = []
+    for reply in REPLIES.split(answers.read_text(encoding="utf-8"))[1:]:
+        asked, _, own = reply.partition("\nAnswer: ")
+        questions = QUESTION.findall(asked)
+        pieces = NUMBER.split(own)
+        by_number = dict(zip(pieces[1::2], pieces[2::2], strict=True))
+        if len(questions) == 1 and not by_number:
+            by_number = {questions[0][0]: own}
+        valid.append(own)
+        for number, question in questions:
+            # A question that isn't mentioned was skipped, and that accepts it.
+            accepted = ACCEPTS.match(by_number.get(number, "yes"))
+            (valid if accepted else replaced).append(question)
+    in_replaced = any(said(words, text) for text in replaced)
+    return in_replaced and not any(said(words, text) for text in valid)

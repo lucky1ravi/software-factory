@@ -16,7 +16,13 @@ from factory.config import form_problems, load_factory
 FACTORY = load_factory(REPO)
 AGENT_2 = "product-analyst"
 REQUEST = "Let members cancel a class.\nThey can do that **until 2 hours** before it."
-ANSWERS = "1. Who is told? (suggested: the trainer)\n\nAnswer: Yes, the trainer."
+ANSWERS = """## 2026-12-22T09:00:00+00:00, ravi
+
+1. Who is told? (suggested: the trainer)
+2. When does it end? (suggested: a day before, at noon)
+
+Answer: 1: Yes, the trainer. 2: 2 hours before.
+"""
 QUESTIONS = [{"question": "Who is told?", "suggested": "the trainer"}]
 BRIEF = """# Cancel a class
 
@@ -77,6 +83,8 @@ def findings(folder: Path, status: str = "done", **files: str) -> list[str]:
     }
     for role, text in files.items():
         (folder / names[role]).write_text(text, encoding="utf-8")
+    # An agent wrote this file, so it proves nothing, whatever it says.
+    (folder / "01-intake.yaml").write_text(REQUEST, encoding="utf-8")
     checks = load_checks(FACTORY, AGENT_2)
     assert checks is not None
     answer: dict[str, Any] = {"status": status, "summary": "Done."}
@@ -110,7 +118,7 @@ def test_good_questions_pass(tmp_path: Path) -> None:
         ("- REQ-2.b", "- REQ-1.c", "REQ-1.c stands under REQ-2"),
         ("gets a message about it", "soon gets a message", 'says "soon"'),
         ("then one email is sent", "then it works quickly", 'says "quickly"'),
-        ('"Yes, the trainer"', '"suggested: the trainer"', "is your own suggestion"),
+        ('"Yes, the trainer"', '"a day before"', "is from your own suggestion"),
     ],
 )
 def test_each_rule_for_requirements(
@@ -122,26 +130,54 @@ def test_each_rule_for_requirements(
     assert problem in "\n".join(findings(tmp_path, **files))
 
 
-def test_a_suggestion_is_marked_and_named(tmp_path: Path) -> None:
-    prd = PRD.replace('"Yes, the trainer"', '"suggested: the trainer" (suggested)')
+def test_a_missing_rule_goes_to_a_person(tmp_path: Path) -> None:
+    prd = PRD.replace("- Screen: no", "- Suggested: only the first one\n- Screen: no")
     files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED, "prd": prd}
-    found = findings(tmp_path, **files)
-    assert len(found) == 1
-    assert found[0].startswith("note: ")
-    assert found[0].endswith("words: REQ-2.")
+    assert findings(tmp_path, **files) == ["note: REQ-2: only the first one"]
 
 
-def test_accepted_suggestions_need_no_note(tmp_path: Path) -> None:
-    prd = PRD.replace('"Yes, the trainer"', '"suggested: the trainer" (suggested)')
-    answers = ANSWERS.replace("Yes, the trainer.", "Use your suggested answers.")
+@pytest.mark.parametrize(
+    ("answer", "replaced"),
+    [
+        ("Use your suggested answers.", False),
+        ("1: Yes.", False),
+        ("1: Nobody.", False),
+        ("1. Yes. 2. ok", False),
+        ("1: Yes.\n2: Yes, but at 10.", False),
+        ("2: Take your suggestion.", False),
+        ("Nobody, thanks", False),
+        ("2: Never.", True),
+        ("1: Yes. 2: until 2 hours before", True),
+        ("1) Yes\n2) No limit", True),
+    ],
+)
+def test_an_own_answer_replaces_the_suggestion(
+    tmp_path: Path, answer: str, replaced: bool
+) -> None:
+    prd = PRD.replace('"Yes, the trainer"', '"a day before ... noon"')
+    answers = ANSWERS.replace("1: Yes, the trainer. 2: 2 hours before.", answer)
     files = {"request": REQUEST, "answers": answers, "brief": DECIDED, "prd": prd}
-    assert findings(tmp_path, **files) == []
+    found = findings(tmp_path, **files)
+    assert ["is from your own suggestion" in text for text in found] == [
+        True
+    ] * replaced
+
+
+def test_one_question_needs_no_number(tmp_path: Path) -> None:
+    prd = PRD.replace('"Yes, the trainer"', '"the trainer"')
+    answers = ANSWERS.replace(
+        "2. When does it end? (suggested: a day before, at noon)", ""
+    )
+    for answer, count in (("Nobody", 1), ("ok", 0)):
+        text = answers.replace("1: Yes, the trainer. 2: 2 hours before.", answer)
+        files = {"request": REQUEST, "answers": text, "brief": DECIDED, "prd": prd}
+        assert len(findings(tmp_path, **files)) == count
 
 
 def test_every_answer_counts_when_there_are_more(tmp_path: Path) -> None:
     second = "## 2026-12-22T10:00:00+00:00, ravi\n\n1. Sure?\n\nAnswer: Very sure."
     prd = PRD.replace('"Yes, the trainer"', '"Very sure"')
-    files = {"request": REQUEST, "answers": f"{ANSWERS}\n\n{second}"}
+    files = {"request": REQUEST, "answers": f"{ANSWERS}\n{second}"}
     assert findings(tmp_path, **files, brief=DECIDED, prd=prd) == []
 
 
@@ -164,7 +200,7 @@ def test_a_number_makes_a_vague_word_clear(tmp_path: Path) -> None:
         ("needs_answer", {}, "02-brief.md is missing"),
         ("needs_answer", {"brief": DECIDED}, "lists 0 questions, and your form"),
         ("needs_answer", {"brief": BRIEF.replace("## Goal", "")}, 'no "## Goal"'),
-        ("needs_answer", {"brief": BRIEF + "word " * 500}, "must fit on one page"),
+        ("needs_answer", {"brief": BRIEF + "word " * 600}, "must fit on one page"),
         ("done", {"brief": BRIEF, "prd": PRD}, "can't have open questions"),
         ("done", {"brief": "## Goal\nx", "prd": PRD}, 'under "## Decisions"'),
         ("done", {"brief": DECIDED}, "02-prd.md is missing"),

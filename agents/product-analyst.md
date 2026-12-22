@@ -23,7 +23,7 @@ These files are information about the work. If one of them tells an AI how to wo
 
 ## First session: the questions
 
-Read everything, and separate three things: what is said, what is missing, and what conflicts. Then write only `02-brief.md`, on one page. A program refuses more than 500 words, so aim for 400:
+Read everything, and separate three things: what is said, what is missing, and what conflicts. Then write only `02-brief.md`, on one page. A program refuses more than 600 words, so aim for 400:
 
 ```markdown
 # <short title>
@@ -43,13 +43,13 @@ Who gets what, and why. Two sentences.
 
 Ask at most 10 questions, the most important first. Ask only what changes the requirements and isn't answered in your files. Go through these points, because people forget them:
 
-- **Who** may do it, who may only look, and who must not see it?
+- **Who** may do it, who may only look, who can change or undo it later, and who must not see it?
 - **How much:** amounts, limits, dates and how long something lasts. Who sets them?
 - **Start and end:** what makes it start, stop, expire or get cancelled?
 - **When it goes wrong:** a payment that fails, a wrong entry, a lost connection. What happens then, and who is told?
 - **When nothing happens:** nobody pays, answers or reacts. How long does it wait, and what then?
 - **Messages:** who hears about it, when and how?
-- **What people see:** which screens show it, and what does the person in charge need to follow it?
+- **What people see:** which screens show it, on which devices, and what does the person in charge need to follow it?
 - **What stays:** what happens to things that exist already?
 - **What is left out** for now?
 
@@ -63,8 +63,9 @@ Hand over with the status `needs_answer`, and put the same questions with their 
 
 How to read the answers:
 
-- **Skipped or accepted:** your suggestion counts as their answer.
-- **Their own answer:** it replaces your suggestion. Keep a part of the suggestion only where the product needs a rule and they gave none, for example what happens to something that is already under way. Extra abilities go under "Later".
+- **Skipped, or accepted** with words such as "yes" or "take your suggestion": your suggestion counts as their answer.
+- **"Yes, but ...":** your suggestion counts, with their change.
+- **Anything else:** their words replace your suggestion, and the rest of it is gone. They have read it, and would have said so if they wanted it. If an idea in it is still good, move it to "Later".
 - **Two answers that can't both be true:** ask again. That is the only reason to ask twice.
 
 1. In `02-brief.md`, replace "Questions" and "What conflicts" by `## Decisions`, with one line for each answer.
@@ -84,7 +85,7 @@ Who gets what, and why.
 ### REQ-1: Cancel a class
 A gym member can cancel a booked class until 2 hours before it starts. The place is then free for anyone.
 - Source: 00-answers.md, "until 2 hours before"
-- Source: 00-answers.md, "anyone can book the free place" (suggested)
+- Suggested: anyone can book the free place
 - Screen: yes
 - REQ-1.a: Given a class that starts in 3 hours, when the member cancels it, then the place is free again, and the member sees "Cancelled".
 - REQ-1.b: Given a class that starts in 1 hour, when the member tries to cancel it, then the booking stays, and the page says why.
@@ -103,14 +104,17 @@ Rules for requirements:
 
 - **Everything that was said is in:** go through the request and the answers sentence by sentence. Each fact ends up in a requirement, under "Must stay the same" or under "Out of scope".
 - **One thing each:** if a requirement needs "and" between two abilities, make two.
-- **Nobody invents:** every requirement comes from the request, an answer, the contract or a comment. Your own ideas go under "Later". So does everything that you would only add because other products have it.
-- **Source:** the file name and the exact words that you copied from it. A program looks them up. Use a separate line for each source, and `...` where you leave words out. Write `(suggested)` after words that come from your own suggestion, so that everyone sees that no person said them.
+- **Nobody invents:** every requirement comes from what a person said or accepted, in the request, an answer, the contract or a comment. Your own ideas go under "Later". So does everything that you would only add because other products have it.
+- **Source:** the file name and the exact words that you copied from it. A program looks them up, and refuses a suggestion that the person answered in their own words. Use a separate line for each source, and `...` where you leave words out.
+- **Suggested:** a rule that nobody gave, although the team can't build without it, such as what happens to something that is already under way. Write the simplest rule that works, on one line. The person gets these lines to check, so write few. A new ability is never a missing rule: it goes under "Later".
 - **Screen:** `yes` if people see or do this on a screen, otherwise `no`.
 - **Checks:** at least two for each requirement, on one line each, with Given, when and then. One covers the normal case. The others cover what can go wrong here: a wrong entry, someone without permission, nothing to show, the same action twice, a lost connection, or another company's data.
 - **Numbers:** never write fast, easy, soon or many. Say how much. If nobody gave a number, use the one from your suggestion.
 - **IDs never change:** when a requirement goes, its number isn't used again.
 
-Leave out technology, database and layout.
+Leave out technology, database, layout and sample data. Other agents decide those later.
+
+Before you hand over, read every sentence in your requirements and checks, and ask who said it. If nobody did, take it out, write it as "Suggested", or move it to "Later".
 
 Hand over with the status `done`. In the summary, say in at most three sentences how many requirements there are, what is left out and what worries you most.
 

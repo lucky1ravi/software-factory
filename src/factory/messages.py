@@ -94,10 +94,11 @@ class Messages:
             case "answer":
                 return (
                     f"**{_first(self.agent(waiting.what))} needs an answer.**{note}"
-                    "\n\nReply with `/answer` and your answer. For more than one "
-                    "question, use the numbers: `/answer 1: yes. 3: only managers.` "
-                    "A suggested answer counts when you skip its question, and "
-                    "`/answer ok` accepts them all."
+                    "\n\nReply with `/answer`, the number and your answer, such as "
+                    "`/answer 1: only managers. 3: yes, but 10 days.` Your own words "
+                    'replace the suggestion, and "yes, but" changes a part of it. '
+                    "It counts for every question that you skip. `/answer ok` accepts "
+                    "them all."
                 )
             case "decision":
                 reply = "" if state.last_broke else " with your advice"
@@ -123,7 +124,7 @@ class Messages:
             links = [self._file(state, name) for name in files]
             parts.append(f"Files to read:\n{bullets(links)}")
         if state.notes:
-            parts.append(f"Look here first:\n{bullets(state.notes)}")
+            parts.append(self.notes(state.notes))
         if state.open_points:
             parts.append(f"Still open:\n{bullets(state.open_points)}")
         parts.append(self.used(state))
@@ -131,6 +132,10 @@ class Messages:
             f"Reply `/approve {name}`, or `/send-back {name}` and what to change."
         )
         return "\n\n".join(parts)
+
+    def notes(self, notes: Sequence[str]) -> str:
+        """Rules that an agent chose itself, because nobody gave one."""
+        return f"Nobody gave these rules, so please check them:\n{bullets(notes)}"
 
     def files(self, state: RunState, names: Iterable[str]) -> list[str]:
         """One line with links to these files, or nothing."""

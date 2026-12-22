@@ -42,10 +42,14 @@ A test.
 
 ### REQ-1: Do what was asked
 Staff can do what was asked.
-- Source: {file}, "{words}"{mark}
+- Source: 00-request.md, "{words}"
+{suggested}
 - Screen: yes
 - REQ-1.a: Given a list, when staff open it, then they see 3 lines.
 - REQ-1.b: Given an empty list, when staff open it, then the page says so.
+
+## Must stay the same
+- The menu.
 
 ## Out of scope
 - Everything else.
@@ -84,7 +88,7 @@ def write(name: str, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def analyze(questions: list[dict[str, str]], quotes: dict[str, str]) -> None:
+def analyze(questions: list[dict[str, str]], suggested: str) -> None:
     """Write what the Product Analyst's checks expect."""
     brief = "# Test\n\n## Goal\nA test.\n"
     if questions:
@@ -96,8 +100,7 @@ def analyze(questions: list[dict[str, str]], quotes: dict[str, str]) -> None:
         return
     write("02-brief.md", brief + "\n## Decisions\n- The suggestion counts.\n")
     words = Path("00-request.md").read_text(encoding="utf-8").split()[-4:]
-    source = {"file": "00-request.md", "words": " ".join(words), "mark": ""}
-    write("02-prd.md", PRD.format(**source | quotes))
+    write("02-prd.md", PRD.format(words=" ".join(words), suggested=suggested))
 
 
 def answer_question(scenario: Path, text: str) -> dict[str, Any]:
@@ -164,7 +167,7 @@ def main() -> int:
         answer["verdict"] = "pass"
     answer = move.get("answer", answer | move.get("note", {}))
     if agent == "product-analyst" and move.get("writes", True):
-        analyze(answer.get("questions", []), move.get("quotes", {}))
+        analyze(answer.get("questions", []), move.get("suggested", ""))
     if agent == "task-planner":
         write("08-tasks.yaml", move.get("tasks", TASKS))
     for name in move.get("also_writes", []):

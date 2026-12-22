@@ -18,8 +18,8 @@ from factory.errors import ConfigError
 class Finding:
     """What a check found.
 
-    The agent can `fix` it, a person has to be `ask`ed, or it's a `note` that says
-    where a person should look first.
+    The agent can `fix` it, a person has to be `ask`ed, or it's a `note`: a rule that
+    the agent chose itself, for a person to check.
     """
 
     kind: Literal["fix", "ask", "note"]

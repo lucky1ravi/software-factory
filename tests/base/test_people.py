@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import pytest
 from conftest import FORM, RAVI, RUN, Bench
 
@@ -57,7 +55,7 @@ def test_questions_come_with_numbers_and_with_what_was_written(bench: Bench) -> 
     bench.one_step()
     message = bench.one_step()
     assert "2. Who can change it? (suggested: Managers)" in message
-    assert "`/answer 1: yes. 3: only managers.`" in message
+    assert "`/answer 1: only managers. 3: yes, but 10 days.`" in message
     assert "Files: `02-brief.md`" in message
     assert "02-brief.md" in bench.files()
 
@@ -74,25 +72,18 @@ def test_after_an_answer_the_agent_sees_its_own_brief(bench: Bench) -> None:
     assert {"00-answers.md", "02-brief.md"} <= set(seen)
 
 
-def test_a_gate_says_where_to_look_first(bench: Bench) -> None:
-    question = {"question": "Who sees it?", "suggested": "Everyone sees it"}
-    asks = {"status": "needs_answer", "summary": "One.", "questions": [question]}
-    quote = {
-        "file": "00-answers.md",
-        "words": "Everyone sees it",
-        "mark": " (suggested)",
-    }
-    moves: list[dict[str, Any]] = [{"answer": asks}, {"quotes": quote}]
-    bench.play({"product-analyst": moves}, changes=["design"])
+def test_rules_that_nobody_gave_are_shown_until_the_gate(bench: Bench) -> None:
+    move = {"suggested": "- Suggested: managers see it too"}
+    bench.play({"product-analyst": [move]}, changes=["design"])
     bench.start()
+    bench.one_step()
+    rule = "please check them:\n- REQ-1: managers see it too"
+    assert rule in bench.one_step()
     bench.go()
-    say(bench, RAVI, "/answer 1: only staff.")
-    assert "not a person's words: REQ-1." in bench.one_step()
-    bench.go()
-    assert "Look here first:\n- These requirements use" in bench.plan().message
+    assert rule in bench.plan().message
     say(bench, RAVI, "/approve gate-1")
     assert bench.go().step.name == "gate-2"
-    assert "Look here first" not in bench.plan().message
+    assert rule not in bench.plan().message
 
 
 def test_a_stranger_can_not_answer(bench: Bench) -> None:

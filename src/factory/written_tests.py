@@ -31,7 +31,7 @@ AT_ONCE = 3
 MOST_REPLIES = 3
 CLIENT_MODEL, GRADER_MODEL = "claude-haiku-5-5", "claude-sonnet-5-6"
 CLIENT = "client"
-LEFT_OUT = "Out of scope"
+PLACE = re.compile(r"REQ-\d+|Must stay the same|Out of scope")
 
 CLIENT_TEXT = """\
 You play a client in a test. An analyst asks you numbered questions about your request.
@@ -54,17 +54,21 @@ You grade a requirements document in a test. Be strict and exact.
 First, look for every known point. It is found only if one or more requirements under
 "## Requirements", together with their checks, say it completely. A hint doesn't count,
 and neither does a line under "Later". A point that starts with "Left out:" is found
-only if it stands under "## Out of scope". Give the ID of the requirement, such as
-REQ-3, or "Out of scope". Copy the words from the document that say it, exactly and in
-one piece. For a point that isn't found, leave both empty.
+only if it stands under "## Out of scope". A point about something that stays as it is
+may also stand under "## Must stay the same". Give the place: the ID of the requirement,
+such as REQ-3, "Must stay the same" or "Out of scope". Copy the words from the document
+that say it, exactly and in one piece. For a point that isn't found, leave both empty.
 
-Then list each requirement that adds something that nobody gave: an ability or a rule
-that isn't in the request, the answers or the map of the app. These are not additions:
-- other words for the same thing, or a check of what happens when something goes wrong
-- a suggestion whose question the client skipped, or answered with "Take your suggestion"
-- a rule with the mark (suggested) for something that this feature runs into anyway, such
-  as what happens to a thing that is already under way
-A new ability that only the analyst suggested is an addition, with or without the mark.
+Then list everything in the requirements that nobody gave: an ability or a rule that
+isn't in the request, the answers or the map of the app. Give the ID, and copy the words
+that add it, exactly and in one piece. These aren't additions:
+- other words for the same thing, or a detail that follows from what they said
+- a check of what happens when something goes wrong
+- a suggestion for a question that the client skipped, or answered with "Take your
+  suggestion"
+- a line that starts with "- Suggested:", and the rule that it describes, if the feature
+  can't work without such a rule
+An ability that the feature can do without is always an addition.
 
 <known-points>
 {points}
@@ -114,7 +118,7 @@ GRADER_FORM = _object(
         "points",
         {"number": "integer", "found": "boolean", "where": "string", "words": "string"},
     )
-    | _form("added", {"where": "string", "what": "string"})
+    | _form("added", {"where": "string", "words": "string", "what": "string"})
 )
 
 
@@ -332,7 +336,10 @@ def _score(case: Case, entry: Mapping[str, Any]) -> CaseScore:
         finished=finished,
         known=len(points),
         missing=tuple(p for number, p in enumerate(points, 1) if number not in found),
-        added=tuple(f"{item['where']}: {item['what']}" for item in grade["added"]),
+        added=tuple(
+            f"{item['where']}: {item['what']} ({item['words']})"
+            for item in grade["added"]
+        ),
         usd=entry["usd"],
         tries=len(entry["attempts"]),
         note="" if finished else f", not finished: {entry['note']}",
@@ -340,9 +347,9 @@ def _score(case: Case, entry: Mapping[str, Any]) -> CaseScore:
 
 
 def _proven(point: Mapping[str, Any], document: str) -> bool:
-    """Whether the words really stand in a place that the grader names."""
-    places = re.findall(rf"REQ-\d+|{LEFT_OUT}", point["where"])
-    return any(said(point["words"], _under(place, document)) for place in places)
+    """Whether the words really stand in the places that the grader names."""
+    places = PLACE.findall(point["where"])
+    return said(point["words"], "\n".join(_under(p, document) for p in places))
 
 
 def _under(heading: str, document: str) -> str:
