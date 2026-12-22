@@ -2,7 +2,7 @@
 
 Write down what you need, and a team of 13 AI agents takes it to a tested, released product. People decide at four gates. A control program watches the money, the time and the rules. It is ordinary code with no AI in it, so no agent can talk it round.
 
-**Status, 22 December 2026:** the control program, agent 1 (Intake & Router) and agent 2 (Product Analyst) are built. Agents 3 to 13 aren't, so every run waits after agent 2.
+**Status, 23 December 2026:** the control program and three agents are built: agent 1 (Intake & Router), agent 2 (Product Analyst) and agent 3 (Spec Critic & Scope Guard). Agents 4 to 13 aren't, so every run waits after agent 3.
 
 ## Set up once
 
@@ -15,7 +15,7 @@ This is done here. You only need it again for a copy of this repository.
 
 ## Use it
 
-Open **Issues → New issue → Request** and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, at most 10, each with a suggested answer. You reply on the issue:
+Open **Issues → New issue → Request** and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, at most 10, each with a suggested answer. Agent 3 then looks for faults in the requirements, and agent 2 corrects them. What is still open after the second look comes to you at Gate 1. You reply on the issue:
 
 | Reply | What happens | Who can |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ A reply counts only when it starts with the command.
 - **Your Claude plan:** when it's used up, the run waits and goes on by itself. It looks every two hours in the daytime. `/again` goes on sooner.
 - **Tries:** an agent gets three tries. When the same failure comes back, a person decides.
 - **Files:** an agent sees only its own input files, and can hand over only the files on its list.
-- **Sources:** every requirement quotes what a person said or accepted, and the program looks the words up. If the team needs a rule that nobody gave, you get it to check.
+- **Sources:** every requirement quotes what a person said or accepted, and the program looks the words up. If the team needs a rule that nobody gave, you get it to check. A reviewer has to quote the line that it finds wrong, too.
 - **Logins:** the machine that runs an agent can't write to GitHub. The machines that can write have no Claude access.
 - **Client work:** the person who started a run can't approve its merge. That needs a second approver, and there is none yet. Runs on client apps also wait until the client's permission is recorded in `.factory/apps.yaml`.
 - **Reminders:** you get one after 4 hours. After 24 hours it goes to the backup too.
@@ -61,7 +61,7 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 
 ## Build the next agent
 
-1. Write its instructions, permissions, checks and test requests, in the places above. Agent 1 is the example for an agent that fills in a form, and agent 2 for one that writes documents.
+1. Write its instructions, permissions, checks and test requests, in the places above. Agent 1 is the example for an agent that fills in a form, agent 2 for one that writes documents, and agent 3 for one that reviews.
 2. Run `uv run factory workers`. The agent counts as built once its file is in `agents/`.
 3. Test it with real requests: **Actions → Test an agent → Run workflow**. It must reach the pass marks in its `cases.yaml`. While you correct it, run single requests with `only`.
 4. Open a pull request. Runs that wait for this agent go on after you merge it and reply `/resume`.
