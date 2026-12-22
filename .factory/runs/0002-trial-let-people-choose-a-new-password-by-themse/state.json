@@ -18,13 +18,20 @@
   }
  ],
  "position": 0,
- "status": "working",
+ "status": "waiting",
  "type": null,
  "size": "S",
  "app": null,
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "intake-router",
+  "since": "2026-12-22T18:07:19+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 7:20pm (UTC)",
+  "back_to": 0,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -35,12 +42,14 @@
    "limit_usd": 0.25,
    "limit_seconds": 300,
    "task": null,
-   "ended_at": null,
+   "ended_at": "2026-12-22T18:07:19+00:00",
    "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "turns": 1,
+   "session": "4f43f157-951d-47e7-83a2-1973e2d1262b",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 7:20pm (UTC)"
+   ],
    "notes": [],
    "files": {}
   }
@@ -56,6 +65,11 @@
    "at": "2026-12-22T18:05:55+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/2"
+  },
+  {
+   "at": "2026-12-22T18:07:19+00:00",
+   "by": "control program",
+   "what": "waits: plan intake-router"
   }
  ]
 }
