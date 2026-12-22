@@ -117,7 +117,7 @@ def faults(tmp_path_factory: pytest.TempPathFactory) -> str:
     [
         '"Listing" on a laptop: the words "Sample data" are missing.',
         '"Wide" on a phone: it is too wide. This sticks out: "Too wide".',
-        '"Empty-Picture" on a laptop: 1 pictures don\'t load.',
+        '"Empty-Picture" on a laptop: pictures that don\'t load: 1.',
         "It asks for http://a.example/x.png. Everything must be in the one file",
         "Not allowed to load local resource",
         '"x" on a laptop: #ghost must show the one element',
@@ -169,6 +169,27 @@ def test_too_many_screens_are_cut(tmp_path: Path) -> None:
         "21 screens are too many to review. Keep the 20 most important ones.",
     )
     assert len(pictures(tmp_path)) == 20 + 5 + 5
+
+
+def test_an_open_dialog_may_cover_the_screen(tmp_path: Path) -> None:
+    dialog = """<button>Behind it</button>
+<div style="position:fixed;inset:0"><div role="dialog" aria-label="Pay">
+  <button onclick="this.after('Paid')">Pay</button><button>Dead</button></div></div>"""
+    page = html({"pay": dialog, "list": LISTING})
+    problems = visit(tmp_path, page).problems
+    assert problems == ('"Pay", after a click on "Dead": nothing happens.',)
+
+
+def test_a_path_finds_the_visible_field_with_this_label(tmp_path: Path) -> None:
+    body = """<label hidden>Password <input></label>
+<form aria-label="Choose a new password" onsubmit="return false">
+<label>Old password <input></label><label>Password <input id="right"></label>
+<label>City <select><option>Leeds</option><option>York</option></select></label>
+<button onclick="this.after(document.getElementById('right').value)">Save</button>
+</form>"""
+    steps = ["type: Password = Maple-7", "choose: cit = York"]
+    page = html({"new": body}, [*steps, "click: Save", "see: Maple-7"])
+    assert visit(tmp_path, page).problems == ()
 
 
 def test_every_visible_reaction_counts(tmp_path: Path) -> None:

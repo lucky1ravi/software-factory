@@ -145,6 +145,7 @@ Rules that the program checks:
 - **Every button and link does something** that people can see. If something isn't part of this work, don't make it a button. Only the menu item of the open page may do nothing: give it `aria-current="page"`.
 - **No message boxes** of the browser, such as `alert`. Show messages on the page.
 - **Every field has a label** that belongs to it.
+- **A dialog** that lies over a screen has `role="dialog"`. The program doesn't click what is behind it, so nothing there needs to change.
 - **The dark bar stays** at the top of every screen as it is, with "Sample data", the roles and the screens. It isn't a part of the app, so your styles for labels and fields must not change it.
 - **Hide closed panels and menus** with `display: none`, not by moving them out of sight.
 

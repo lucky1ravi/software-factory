@@ -94,6 +94,15 @@ WATCH = """() => {
   window.somethingHappened = (clicked) => window.happened || now() !== before
     || ![document.body, clicked].includes(document.activeElement);
 }"""
+# Whether this element lies behind an open dialog, where nobody can click it.
+BEHIND = """(e) => {
+  const box = e.getBoundingClientRect();
+  const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+  return !e.contains(top) && [...document.querySelectorAll(
+    'dialog[open], [role=dialog], [role=alertdialog]')]
+    .some((dialog) => dialog.checkVisibility() && !dialog.contains(e));
+}"""
+FIELDS = "input, select, textarea, [contenteditable=true]"
 
 
 @dataclass
@@ -292,7 +301,7 @@ class _Visit:
         if seen["sideways"]:
             self.notes.here(f'it is too wide. This sticks out: "{seen["widest"]}".')
         if seen["broken"]:
-            self.notes.here(f"{seen['broken']} pictures don't load.")
+            self.notes.here(f"pictures that don't load: {seen['broken']}.")
         self.notes.tags |= set(seen["tags"])
         return replace(screen, tags=tuple(sorted(seen["shown"])))
 
@@ -332,6 +341,8 @@ class _Visit:
             try:
                 # The click would scroll there, and that must not count as a reaction.
                 element.scroll_into_view_if_needed()
+                if element.evaluate(BEHIND):
+                    continue
                 handle = element.element_handle()
                 page.evaluate(WATCH)
                 element.click(timeout=1000)
@@ -340,7 +351,10 @@ class _Visit:
                     self.notes.here("nothing happens.")
                 self.notes.tags |= set(page.evaluate(LOOK)["tags"])
             except Error:
-                self.notes.here("it can't be clicked. Something may cover it.")
+                self.notes.here(
+                    "it can't be clicked. Something may cover it. An open dialog may "
+                    'do that, if it has role="dialog".'
+                )
 
     def _play(self, page: Page, path: Mapping[str, Any]) -> None:
         """Play one main path, step by step."""
@@ -377,11 +391,18 @@ def _carry_out(page: Page, action: str, what: str) -> None:
         case "click":
             _named(page, what.strip()).click()
         case "type":
-            page.get_by_label(label).first.fill(value)
+            _field(page, label).fill(value)
         case "choose":
-            page.get_by_label(label).first.select_option(label=value)
+            _field(page, label).select_option(label=value)
         case "see":
             page.get_by_text(what.strip()).locator("visible=true").first.wait_for()
+
+
+def _field(page: Page, label: str) -> Locator:
+    """The visible field with this label. Another one may only contain these words."""
+    fields = page.locator(FIELDS).locator("visible=true")
+    exact = fields.and_(page.get_by_label(label, exact=True))
+    return exact.first if exact.count() else fields.and_(page.get_by_label(label)).first
 
 
 def _named(page: Page, name: str) -> Locator:
