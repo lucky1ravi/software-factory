@@ -209,13 +209,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 1,
- "waiting": null,
+ "waiting": {
+  "kind": "decision",
+  "what": "product-analyst",
+  "since": "2026-12-22T19:24:55+00:00",
+  "note": "The same failure came back:\n- 02-brief.md is missing.",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -283,12 +290,14 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-22T19:24:55+00:00",
+   "usd": 0.0838234,
+   "turns": 7,
+   "session": "59371c7a-a645-4816-bf34-c3bd0594c727",
+   "outcome": "failed",
+   "problems": [
+    "02-brief.md is missing."
+   ],
    "notes": [],
    "files": {}
   }
@@ -296,7 +305,7 @@
  "approvals": [],
  "rounds": {},
  "failures": {
-  "product-analyst: #-brief.md is missing.": 1
+  "product-analyst: #-brief.md is missing.": 2
  },
  "to_fix": [
   "02-brief.md is missing."
@@ -318,6 +327,11 @@
    "at": "2026-12-22T19:20:47+00:00",
    "by": "control program",
    "what": "looks whether the plan works again"
+  },
+  {
+   "at": "2026-12-22T19:24:55+00:00",
+   "by": "control program",
+   "what": "waits: decision product-analyst"
   }
  ]
 }
