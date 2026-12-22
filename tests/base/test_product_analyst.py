@@ -83,8 +83,7 @@ def findings(folder: Path, status: str = "done", **files: str) -> list[str]:
     if status == "needs_answer":
         answer["questions"] = QUESTIONS
     found = checks.check(CheckInput(answer, folder, (), person_answered=False))
-    assert {finding.kind for finding in found} <= {"fix"}
-    return [finding.text for finding in found]
+    return [f"{finding.kind}: {finding.text}" for finding in found]
 
 
 def test_good_documents_pass(tmp_path: Path) -> None:
@@ -111,6 +110,7 @@ def test_good_questions_pass(tmp_path: Path) -> None:
         ("- REQ-2.b", "- REQ-1.c", "REQ-1.c stands under REQ-2"),
         ("gets a message about it", "soon gets a message", 'says "soon"'),
         ("then one email is sent", "then it works quickly", 'says "quickly"'),
+        ('"Yes, the trainer"', '"suggested: the trainer"', "is your own suggestion"),
     ],
 )
 def test_each_rule_for_requirements(
@@ -122,11 +122,34 @@ def test_each_rule_for_requirements(
     assert problem in "\n".join(findings(tmp_path, **files))
 
 
+def test_a_suggestion_is_marked_and_named(tmp_path: Path) -> None:
+    prd = PRD.replace('"Yes, the trainer"', '"suggested: the trainer" (suggested)')
+    files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED, "prd": prd}
+    found = findings(tmp_path, **files)
+    assert len(found) == 1
+    assert found[0].startswith("note: ")
+    assert found[0].endswith("words: REQ-2.")
+
+
+def test_accepted_suggestions_need_no_note(tmp_path: Path) -> None:
+    prd = PRD.replace('"Yes, the trainer"', '"suggested: the trainer" (suggested)')
+    answers = ANSWERS.replace("Yes, the trainer.", "Use your suggested answers.")
+    files = {"request": REQUEST, "answers": answers, "brief": DECIDED, "prd": prd}
+    assert findings(tmp_path, **files) == []
+
+
+def test_every_answer_counts_when_there_are_more(tmp_path: Path) -> None:
+    second = "## 2026-12-22T10:00:00+00:00, ravi\n\n1. Sure?\n\nAnswer: Very sure."
+    prd = PRD.replace('"Yes, the trainer"', '"Very sure"')
+    files = {"request": REQUEST, "answers": f"{ANSWERS}\n\n{second}"}
+    assert findings(tmp_path, **files, brief=DECIDED, prd=prd) == []
+
+
 def test_one_check_is_not_enough(tmp_path: Path) -> None:
     lines = [line for line in PRD.splitlines() if not line.startswith("- REQ-2.b")]
     files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED}
     found = findings(tmp_path, **files, prd="\n".join(lines))
-    assert found == ["REQ-2 needs at least two checks, such as REQ-2.a."]
+    assert found == ["fix: REQ-2 needs at least two checks, such as REQ-2.a."]
 
 
 def test_a_number_makes_a_vague_word_clear(tmp_path: Path) -> None:

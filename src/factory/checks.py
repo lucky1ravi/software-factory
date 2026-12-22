@@ -16,9 +16,13 @@ from factory.errors import ConfigError
 
 @dataclass(frozen=True)
 class Finding:
-    """One problem: the agent can `fix` it, or a person has to be `ask`ed."""
+    """What a check found.
 
-    kind: Literal["fix", "ask"]
+    The agent can `fix` it, a person has to be `ask`ed, or it's a `note` that says
+    where a person should look first.
+    """
+
+    kind: Literal["fix", "ask", "note"]
     text: str
 
 

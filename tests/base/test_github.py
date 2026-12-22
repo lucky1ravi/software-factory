@@ -115,6 +115,7 @@ def machines(bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> M
     )
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "stand-in")
     shutil.copy(REPO / ".factory" / "apps.yaml", bench.home / ".factory")
+    shutil.copytree(REPO / ".factory" / "maps", bench.home / ".factory" / "maps")
     return Machines(bench, tmp_path / "machine")
 
 
@@ -184,3 +185,19 @@ def test_an_agent_test_run_uses_the_stand_in(machines: Machines) -> None:
     assert not kept.exists()
     assert machines.factory(*words, "5") == 1
     assert len(json.loads(kept.read_text())) == 30
+
+
+def test_an_agent_that_writes_is_tested_on_the_bench(
+    machines: Machines, caplog: pytest.LogCaptureFixture
+) -> None:
+    home, name = machines.bench.home, "product-analyst"
+    shutil.copytree(REPO / "tests" / name, home / "tests" / name)
+    kept = machines.folder.with_name("answers.json")
+    words = ("test", name, "--only", "phone-demo", "--keep", str(kept))
+    with caplog.at_level("INFO"):
+        assert machines.factory(*words) == 0
+    assert "phone-demo: 9 of 9" in caplog.text
+    assert "a part of the test" in caplog.text
+    # The same answers can be scored again without any new session.
+    words = ("test", name, "--only", "phone-demo", "--answers", str(kept))
+    assert machines.factory(*words) == 0

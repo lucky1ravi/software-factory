@@ -197,8 +197,12 @@ def test(options: argparse.Namespace) -> None:
     if options.keep:
         options.keep.write_text(json.dumps(answers, indent=1), encoding="utf-8")
     log.info(report.text())
-    if not report.ready:
+    if options.only:
+        log.info("This was a part of the test, so it can't show that it's ready.")
+    elif not report.ready:
         raise FactoryError(f"{options.agent} isn't ready.")
+    else:
+        log.info("%s is ready.", options.agent)
 
 
 def workers(options: argparse.Namespace) -> None:

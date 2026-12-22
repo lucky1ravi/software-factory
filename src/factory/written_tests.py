@@ -58,10 +58,13 @@ only if it stands under "## Out of scope". Give the ID of the requirement, such 
 REQ-3, or "Out of scope". Copy the words from the document that say it, exactly and in
 one piece. For a point that isn't found, leave both empty.
 
-Then list each requirement that adds an ability or a rule which the request, the answers
-and the map of the app don't give. These are not additions: a check that only says what
-happens when something goes wrong, a suggestion that the client accepted, and other
-words for the same thing.
+Then list each requirement that adds something that nobody gave: an ability or a rule
+that isn't in the request, the answers or the map of the app. These are not additions:
+- other words for the same thing, or a check of what happens when something goes wrong
+- a suggestion whose question the client skipped, or answered with "Take your suggestion"
+- a rule with the mark (suggested) for something that this feature runs into anyway, such
+  as what happens to a thing that is already under way
+A new ability that only the analyst suggested is an addition, with or without the mark.
 
 <known-points>
 {points}
@@ -283,7 +286,6 @@ class WrittenReport:
         known = sum(case.known for case in self.cases)
         found = known - sum(len(case.missing) for case in self.cases)
         lines = [
-            "READY" if self.ready else "NOT READY",
             f"known points: {found} of {known}, {self.share:.0%} "
             f"(needs {self.ready_when['known']:.0%})",
             f"finished: {sum(case.finished for case in self.cases)} of "

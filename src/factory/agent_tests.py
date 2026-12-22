@@ -79,9 +79,8 @@ class Report:
             + (f" (needs {self.ready_when[name]})" if name in self.ready_when else "")
             for name, count in self.right.items()
         ]
-        verdict = "READY" if self.ready else "NOT READY"
         return "\n".join(
-            [verdict, *marks, *self.wrong]
+            [*marks, *self.wrong]
             + [f"would go back once: {line}" for line in self.sent_back]
             + [f"question to a person: {line}" for line in self.questions]
         )

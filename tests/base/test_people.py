@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from conftest import FORM, RAVI, RUN, Bench
 
@@ -70,6 +72,27 @@ def test_after_an_answer_the_agent_sees_its_own_brief(bench: Bench) -> None:
     bench.one_step()
     seen = bench.last_seen("product-analyst")["files"]
     assert {"00-answers.md", "02-brief.md"} <= set(seen)
+
+
+def test_a_gate_says_where_to_look_first(bench: Bench) -> None:
+    question = {"question": "Who sees it?", "suggested": "Everyone sees it"}
+    asks = {"status": "needs_answer", "summary": "One.", "questions": [question]}
+    quote = {
+        "file": "00-answers.md",
+        "words": "Everyone sees it",
+        "mark": " (suggested)",
+    }
+    moves: list[dict[str, Any]] = [{"answer": asks}, {"quotes": quote}]
+    bench.play({"product-analyst": moves}, changes=["design"])
+    bench.start()
+    bench.go()
+    say(bench, RAVI, "/answer 1: only staff.")
+    assert "not a person's words: REQ-1." in bench.one_step()
+    bench.go()
+    assert "Look here first:\n- These requirements use" in bench.plan().message
+    say(bench, RAVI, "/approve gate-1")
+    assert bench.go().step.name == "gate-2"
+    assert "Look here first" not in bench.plan().message
 
 
 def test_a_stranger_can_not_answer(bench: Bench) -> None:

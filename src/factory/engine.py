@@ -237,6 +237,7 @@ class Engine:
             )
             read = f"{self._name(attempt)} has read the request."
             return "\n\n".join([read, *self.messages.files(state, attempt.files)])
+        attempt.notes = [found.text for found in findings if found.kind == "note"]
         return self._passed(state, attempt, folder, answer)
 
     def _findings(
@@ -303,7 +304,8 @@ class Engine:
             self.flow.go_to(state, state.position + 1, run_folder)
             return f"{done}\n\n{summary}"
         written = self.messages.files(state, attempt.files)
-        summary = "\n\n".join([f"{done} {answer['summary']}", *written])
+        parts = [f"{done} {answer['summary']}", *attempt.notes, *written]
+        summary = "\n\n".join(parts)
         if step.reviews and answer.get("verdict") == "fix":
             return f"{summary}\n\n{self._send_to_maker(state, answer)}"
         self.flow.go_to(state, state.position + 1, run_folder)

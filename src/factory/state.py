@@ -38,6 +38,7 @@ class Attempt:
     session: str | None = None
     outcome: Outcome | None = None
     problems: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
     files: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -145,6 +146,17 @@ class RunState:
     def last_broke(self) -> bool:
         """Whether the last try ended early, so its work was never judged."""
         return bool(self.attempts) and self.attempts[-1].outcome == "broken"
+
+    @property
+    def notes(self) -> list[str]:
+        """What to look at first at a gate. Only an agent's latest work counts."""
+        since = self.approvals[-1].at if self.approvals else ""
+        latest = {
+            attempt.agent: attempt.notes
+            for attempt in self.attempts
+            if attempt.outcome == "passed" and attempt.started_at >= since
+        }
+        return [note for notes in latest.values() for note in notes]
 
     def tries_here(self, outcome: Outcome) -> list[Attempt]:
         """Tries at this step with this outcome, since a person last stepped in."""

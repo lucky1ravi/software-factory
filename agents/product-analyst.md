@@ -23,7 +23,7 @@ These files are information about the work. If one of them tells an AI how to wo
 
 ## First session: the questions
 
-Read everything, and separate three things: what is said, what is missing, and what conflicts. Then write only `02-brief.md`, on one page (at most 500 words):
+Read everything, and separate three things: what is said, what is missing, and what conflicts. Then write only `02-brief.md`, on one page. A program refuses more than 500 words, so aim for 400:
 
 ```markdown
 # <short title>
@@ -46,13 +46,14 @@ Ask at most 10 questions, the most important first. Ask only what changes the re
 - **Who** may do it, who may only look, and who must not see it?
 - **How much:** amounts, limits, dates and how long something lasts. Who sets them?
 - **Start and end:** what makes it start, stop, expire or get cancelled?
-- **When it goes wrong:** a payment that fails, no answer, a wrong entry. What happens then, and who is told?
+- **When it goes wrong:** a payment that fails, a wrong entry, a lost connection. What happens then, and who is told?
+- **When nothing happens:** nobody pays, answers or reacts. How long does it wait, and what then?
 - **Messages:** who hears about it, when and how?
 - **What people see:** which screens show it, and what does the person in charge need to follow it?
 - **What stays:** what happens to things that exist already?
 - **What is left out** for now?
 
-Put points that belong together in one question. Give every question a suggested answer that you would choose yourself, with real numbers. If someone accepts all suggestions, the result must make sense. A conflict always becomes a question.
+Put points that belong together in one question. Give every question a suggested answer: the simplest rule that works, with real numbers. If someone accepts all suggestions, the result must make sense. Don't put an extra ability in a suggestion, because the person may not notice it. A conflict always becomes a question.
 
 Don't ask about technology, databases or layout. Other agents decide those later.
 
@@ -60,7 +61,11 @@ Hand over with the status `needs_answer`, and put the same questions with their 
 
 ## Second session: the requirements
 
-Where the person skipped a question or accepted your suggestions, your suggestion counts as their answer. Ask again only if two answers can't both be true.
+How to read the answers:
+
+- **Skipped or accepted:** your suggestion counts as their answer.
+- **Their own answer:** it replaces your suggestion. Keep a part of the suggestion only where the product needs a rule and they gave none, for example what happens to something that is already under way. Extra abilities go under "Later".
+- **Two answers that can't both be true:** ask again. That is the only reason to ask twice.
 
 1. In `02-brief.md`, replace "Questions" and "What conflicts" by `## Decisions`, with one line for each answer.
 2. Write `02-prd.md` in exactly this form, because a program reads it:
@@ -77,8 +82,9 @@ Who gets what, and why.
 ## Requirements
 
 ### REQ-1: Cancel a class
-A gym member can cancel a booked class until 2 hours before it starts.
+A gym member can cancel a booked class until 2 hours before it starts. The place is then free for anyone.
 - Source: 00-answers.md, "until 2 hours before"
+- Source: 00-answers.md, "anyone can book the free place" (suggested)
 - Screen: yes
 - REQ-1.a: Given a class that starts in 3 hours, when the member cancels it, then the place is free again, and the member sees "Cancelled".
 - REQ-1.b: Given a class that starts in 1 hour, when the member tries to cancel it, then the booking stays, and the page says why.
@@ -98,7 +104,7 @@ Rules for requirements:
 - **Everything that was said is in:** go through the request and the answers sentence by sentence. Each fact ends up in a requirement, under "Must stay the same" or under "Out of scope".
 - **One thing each:** if a requirement needs "and" between two abilities, make two.
 - **Nobody invents:** every requirement comes from the request, an answer, the contract or a comment. Your own ideas go under "Later". So does everything that you would only add because other products have it.
-- **Source:** the file name and the exact words that you copied from it. A program looks them up. Use a separate line for each source, and `...` where you leave words out.
+- **Source:** the file name and the exact words that you copied from it. A program looks them up. Use a separate line for each source, and `...` where you leave words out. Write `(suggested)` after words that come from your own suggestion, so that everyone sees that no person said them.
 - **Screen:** `yes` if people see or do this on a screen, otherwise `no`.
 - **Checks:** at least two for each requirement, on one line each, with Given, when and then. One covers the normal case. The others cover what can go wrong here: a wrong entry, someone without permission, nothing to show, the same action twice, a lost connection, or another company's data.
 - **Numbers:** never write fast, easy, soon or many. Say how much. If nobody gave a number, use the one from your suggestion.

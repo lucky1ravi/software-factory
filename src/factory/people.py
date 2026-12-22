@@ -13,6 +13,7 @@ from factory.records import Records, StopOrder
 from factory.state import Approval, RunState, WaitKind
 
 ACCEPT_ALL = {"", "ok", "okay", "yes"}
+ACCEPTED = "Use your suggested answers."
 APPROVER, BACKUP = "approver", "backup"
 
 
@@ -84,7 +85,7 @@ class People:
         self._waits_for(state, ("answer",))
         words = text.strip()
         if words.lower() in ACCEPT_ALL:
-            words = "Use your suggested answers."
+            words = ACCEPTED
         note = state.waiting.note if state.waiting else ""
         path = self.records.folder(run_id) / ANSWERS_FILE
         with path.open("a", encoding="utf-8") as file:

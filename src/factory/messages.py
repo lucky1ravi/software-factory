@@ -122,6 +122,8 @@ class Messages:
         if files:
             links = [self._file(state, name) for name in files]
             parts.append(f"Files to read:\n{bullets(links)}")
+        if state.notes:
+            parts.append(f"Look here first:\n{bullets(state.notes)}")
         if state.open_points:
             parts.append(f"Still open:\n{bullets(state.open_points)}")
         parts.append(self.used(state))
