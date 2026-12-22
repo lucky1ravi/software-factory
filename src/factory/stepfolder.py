@@ -44,6 +44,7 @@ class AgentResult:
     answer: dict[str, Any] | None = None
     problem: str | None = None
     worth_a_retry: bool = True
+    plan_used_up: bool = False
     links: tuple[str, ...] = ()
 
 

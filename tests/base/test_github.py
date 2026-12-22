@@ -151,6 +151,19 @@ def test_stopping_cancels_and_resuming_wakes_the_others(machines: Machines) -> N
     assert told["wake"] == "0008-other"
 
 
+def test_the_reminders_wake_a_run_that_waited_for_the_plan(machines: Machines) -> None:
+    report = {"is_error": True, "api_error_status": 429, "result": "resets 3pm"}
+    machines.bench.play({"intake-router": [{"report": report}]})
+    run = machines.event("issues", labeled())["run"]
+    assert machines.work_and_save(run)["more"] == "false"
+    out, outputs = machines.folder / "reminders", machines.folder / "wake"
+    assert machines.factory("remind", "--out", str(out), "--outputs", str(outputs)) == 0
+    assert outputs.read_text() == f"wake={run}\n"
+    assert not list(out.iterdir())
+    told = machines.event("workflow_dispatch", {"inputs": {"run": run}})
+    assert told["has_step"] == "true"
+
+
 def test_an_issue_gets_only_one_run(machines: Machines) -> None:
     machines.event("issues", labeled())
     machines.event("issues", labeled())

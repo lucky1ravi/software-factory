@@ -165,12 +165,14 @@ def save(options: argparse.Namespace) -> None:
 
 
 def remind(options: argparse.Namespace) -> None:
-    """Write one message file for every decision that has waited too long."""
+    """Write a message for every decision that waits too long, and wake up runs."""
     options.out.mkdir(parents=True, exist_ok=True)
-    for reminder in open_desk(options).people.reminders():
+    people = open_desk(options).people
+    for reminder in people.reminders():
         issue = GoOn(reminder.run_id).issue
         (options.out / f"{issue}.md").write_text(reminder.text, encoding="utf-8")
         log.info("Reminder for issue %s", issue)
+    write_outputs(options.outputs, {"wake": " ".join(people.go_on())})
 
 
 def test(options: argparse.Namespace) -> None:
@@ -269,7 +271,9 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--message", type=Path, default=here / "message.md")
     entry.add_argument("--outputs", type=Path)
 
-    add(remind, "remind").add_argument("--out", type=Path, default=here / "reminders")
+    entry = add(remind, "remind")
+    entry.add_argument("--out", type=Path, default=here / "reminders")
+    entry.add_argument("--outputs", type=Path)
 
     entry = add(test, "test")
     entry.add_argument("agent")

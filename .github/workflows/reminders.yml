@@ -1,6 +1,7 @@
 # Reminds people about decisions that wait: after 4 hours the approver, and after 24
-# hours the backup too. It looks every two hours in the daytime, because each look uses
-# one of the free GitHub minutes.
+# hours the backup too. Runs that wait because the Claude plan is used up get another
+# try. It looks every two hours in the daytime, because each look uses one of the free
+# GitHub minutes.
 name: Reminders
 
 on:
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency: { group: factory-records, queue: max }
-    permissions: { contents: write, issues: write }
+    permissions: { contents: write, issues: write, actions: write }
     env:
       GH_TOKEN: ${{ github.token }}
       PYTHONPATH: src
@@ -26,7 +27,10 @@ jobs:
         with: { persist-credentials: false }
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
       - run: scripts/records.sh open
-      - run: .venv/bin/python -m factory --records records/.factory/runs --files-at "$FILES_AT" remind
+      - id: remind
+        run: >-
+          .venv/bin/python -m factory --records records/.factory/runs --files-at "$FILES_AT"
+          remind --outputs "$GITHUB_OUTPUT"
       - run: scripts/records.sh keep "Reminders"
       - name: Post the reminders
         run: |
@@ -35,3 +39,10 @@ jobs:
               gh issue comment "$(basename "$file" .md)" --body-file "$file"
             fi
           done
+      - name: Wake up runs that waited for the Claude plan
+        if: steps.remind.outputs.wake != ''
+        run: |
+          for run in $WAKE; do
+            gh workflow run factory.yml -f run="$run" -f issue="$((10#${run%%-*}))"
+          done
+        env: { WAKE: "${{ steps.remind.outputs.wake }}" }

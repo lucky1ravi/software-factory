@@ -21,7 +21,7 @@ Open **Issues → New issue → Request** and write what you want in plain words
 | --- | --- | --- |
 | `/approve gate-1` | The run goes on | Approvers |
 | `/send-back gate-1 what to change` | The usual agent for that gate does it again | Approvers |
-| `/answer 1: yes. 3: only managers.` | Answers an agent's questions by number. Its suggestion counts for the questions that you skip | Approvers, or whoever started the run |
+| `/answer 1: only managers. 3: yes, but 10 days.` | Answers an agent's questions by number. Your own words replace its suggestion, "yes, but" changes a part of it, and skipping a question accepts it | Approvers, or whoever started the run |
 | `/answer ok` | Accepts all its suggestions | The same people |
 | `/again your advice` | The last agent tries once more | Approvers |
 | `/stop` | Stops this run | Approvers, or whoever started the run |
@@ -34,8 +34,10 @@ A reply counts only when it starts with the command.
 ## The rules it keeps
 
 - **Money and time:** a small run gets US$5 and 1 hour, a medium one US$40 and 6 hours, and a large one US$250 and 24 hours. All runs together get US$150 a day. You get a warning at 80%, and at the limit the run stops.
+- **Your Claude plan:** when it's used up, the run waits and goes on by itself. It looks every two hours in the daytime. `/again` goes on sooner.
 - **Tries:** an agent gets three tries. When the same failure comes back, a person decides.
 - **Files:** an agent sees only its own input files, and can hand over only the files on its list.
+- **Sources:** every requirement quotes what a person said or accepted, and the program looks the words up. If the team needs a rule that nobody gave, you get it to check.
 - **Logins:** the machine that runs an agent can't write to GitHub. The machines that can write have no Claude access.
 - **Client work:** the person who started a run can't approve its merge. That needs a second approver, and there is none yet. Runs on client apps also wait until the client's permission is recorded in `.factory/apps.yaml`.
 - **Reminders:** you get one after 4 hours. After 24 hours it goes to the backup too.

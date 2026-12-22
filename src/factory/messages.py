@@ -107,6 +107,13 @@ class Messages:
                     f"{note}\n\n{self.used(state)}\n\n"
                     f"Reply `/again`{reply} for one more try, or `/stop`."
                 )
+            case "plan":
+                return (
+                    f"**Your Claude plan is used up for now.**{note}\n\n"
+                    "You don't have to do anything: every two hours in the daytime, "
+                    "the run looks whether it can go on. To go on sooner, reply "
+                    "`/again`."
+                )
             case "agent":
                 return (
                     f"Next is {self.agent(waiting.what)}, which isn't built yet, so "

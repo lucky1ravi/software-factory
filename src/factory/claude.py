@@ -31,6 +31,7 @@ PASSED_ON = (
     "CLAUDE_CODE_OAUTH_TOKEN",
 )
 LOGINS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
+USED_UP = 429
 HOW_TO_LOG_IN = (
     "Run `claude setup-token` on your computer, and save the result in this "
     "repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN."
@@ -169,8 +170,7 @@ def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
             ok=False, usd=limit_usd, problem=f"It ended without a report: {last[:300]}"
         )
     problem = _problem(report)
-    # A refused login or a used-up plan gets the same answer a moment later.
-    refused = 400 <= (report.get("api_error_status") or 0) < 500
+    status = report.get("api_error_status") or 0
     return AgentResult(
         ok=problem is None,
         usd=usd,
@@ -178,7 +178,9 @@ def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
         session=report.get("session_id"),
         answer=report.get("structured_output"),
         problem=problem,
-        worth_a_retry=not refused,
+        # A refused login or a used-up plan gets the same answer a moment later.
+        worth_a_retry=not 400 <= status < 500,
+        plan_used_up=status == USED_UP,
     )
 
 
@@ -188,6 +190,8 @@ def _problem(report: Mapping[str, Any]) -> str | None:
         return ENDINGS[ending]
     if report.get("api_error_status") == 401:
         return OLD_LOGIN
+    if report.get("api_error_status") == USED_UP:
+        return str(report.get("result"))[:300]
     if report.get("is_error") or ending != "success":
         return f"It stopped with an error: {str(report.get('result') or ending)[:300]}"
     if not isinstance(report.get("structured_output"), dict):

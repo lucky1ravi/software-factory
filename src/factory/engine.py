@@ -137,7 +137,7 @@ class Engine:
         return Planned(folder, self.messages.now(state))
 
     def save(self, run_id: str, folder: StepFolder) -> str:
-        """Judge a finished step, and move the run on."""
+        """Judge a finished step, and move the run on. Returns what to tell people."""
         state = self.records.load(run_id)
         attempt = state.open_attempt
         if attempt is None or folder.order().token != attempt.token:
@@ -153,7 +153,7 @@ class Engine:
             happened = self._judge(state, attempt, folder, result)
         parts = [happened, *self._warnings(state), self.messages.now(state)]
         self.records.save(state)
-        return "\n\n".join(parts)
+        return "\n\n".join(parts) if happened else ""
 
     # Preparing a step
 
@@ -192,8 +192,13 @@ class Engine:
         reason = "It never reported back."
         if result and result.problem:
             reason = result.problem
+        told = any(old.problems == [reason] for old in state.attempts[-2:-1])
         attempt.outcome, attempt.problems = "broken", [reason]
         text = f"{self._name(attempt)} didn't finish."
+        if result and result.plan_used_up:
+            self.flow.wait(state, "plan", attempt.agent, reason, state.position)
+            # It tries again every few hours, and one message about that is enough.
+            return "" if told else text
         retry = result is None or result.worth_a_retry
         if retry and len(state.tries_here("broken")) < BROKEN_TRIES:
             self.flow.settle(state, self.records.folder(state.run_id))

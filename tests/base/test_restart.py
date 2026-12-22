@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from conftest import RAVI, RUN, Bench
 
@@ -110,16 +112,47 @@ def test_a_missing_login_is_explained_and_not_tried_again(bench: Bench) -> None:
     assert bench.go().step.name == "gate-1"
 
 
-@pytest.mark.parametrize(("status", "said"), [(401, OLD_LOGIN), (429, "resets 3pm")])
-def test_a_refusal_by_claude_is_not_tried_again(
-    bench: Bench, status: int, said: str
-) -> None:
-    text = "You've hit your limit, resets 3pm"
+def refused(status: int, text: str) -> dict[str, Any]:
+    """What a session reports when Claude refuses to start."""
     report = {"is_error": True, "api_error_status": status, "result": text}
-    bench.play({"intake-router": [{"report": report}]})
+    return {"report": report, "usd": 0}
+
+
+def test_an_old_login_is_not_tried_again(bench: Bench) -> None:
+    bench.play({"intake-router": [refused(401, "Unauthorized")]})
     bench.start()
-    assert said in bench.one_step()
+    assert OLD_LOGIN in bench.one_step()
     assert bench.state().status == "waiting"
+    assert bench.people.go_on() == []
+
+
+def test_a_run_goes_on_by_itself_when_the_plan_works_again(bench: Bench) -> None:
+    today = refused(429, "You've hit your limit, resets 3pm")
+    tomorrow = refused(429, "You've hit your limit, resets 8pm")
+    bench.play({"intake-router": [today, today, tomorrow]})
+    bench.start()
+    message = bench.one_step()
+    assert "used up for now.**\n\nYou've hit your limit, resets 3pm" in message
+    assert bench.people.go_on() == [RUN]
+    assert bench.one_step() == ""
+    assert bench.people.go_on() == [RUN]
+    assert "resets 8pm" in bench.one_step()
+    bench.clock.forward(hours=30)
+    assert bench.people.reminders() == []
+    assert bench.people.go_on() == [RUN]
+    assert bench.go().step.name == "gate-1"
+    assert bench.people.go_on() == []
+
+
+def test_nothing_goes_on_while_everything_is_stopped(bench: Bench) -> None:
+    bench.play({"intake-router": [refused(429, "resets 3pm")]})
+    bench.start()
+    bench.one_step()
+    bench.people.stop_all(RAVI, "Wait for me.")
+    assert bench.people.go_on() == []
+    bench.people.resume_all(RAVI)
+    bench.people.again(RUN, RAVI, "")
+    assert bench.state().status == "ready"
 
 
 def test_a_run_waits_when_the_next_agent_is_not_built(bench: Bench) -> None:

@@ -36,9 +36,9 @@ PLACE = re.compile(r"REQ-\d+|Must stay the same|Out of scope")
 CLIENT_TEXT = """\
 You play a client in a test. An analyst asks you numbered questions about your request.
 Answer every question by its number, in plain words, with at most three sentences.
-Use only the facts below. When a question touches a fact, give that fact completely.
-When no fact touches a question, answer exactly: Take your suggestion.
-Never mention a fact that no question touches.
+Use only the facts below. A question touches a fact when the question or its suggestion
+is about the same thing. Then give that fact completely. When no fact touches a question,
+answer exactly: Take your suggestion. Never mention a fact that no question touches.
 
 <facts>
 {facts}

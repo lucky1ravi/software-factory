@@ -97,7 +97,7 @@ class People:
     def again(self, run_id: str, by: str, advice: str) -> str:
         """Give the last agent one more try. After a crash it needs no advice."""
         state = self._for_approver(run_id, by, "ask for another try")
-        self._waits_for(state, ("decision", "agent"))
+        self._waits_for(state, ("decision", "agent", "plan"))
         back = state.waiting.back_to if state.waiting else None
         if back is None:
             raise NotAllowedError("There is no earlier step to try again.")
@@ -169,6 +169,22 @@ class People:
         self.records.lift_stop()
         return "Runs can go on again."
 
+    def go_on(self) -> list[str]:
+        """Give each run that waits for the Claude plan another try."""
+        woken: list[str] = []
+        if self.records.stop_order():
+            return woken
+        for state in self.records.all():
+            waiting = state.waiting
+            if waiting and waiting.kind == "plan" and waiting.back_to is not None:
+                self.flow.log(state, CONTROL, "looks whether the plan works again")
+                self.flow.fresh_start(state)
+                folder = self.records.folder(state.run_id)
+                self.flow.go_to(state, waiting.back_to, folder)
+                self.records.save(state)
+                woken.append(state.run_id)
+        return woken
+
     def reminders(self) -> list[Reminder]:
         """Decisions that have waited too long, and agents that went silent."""
         found = []
@@ -193,7 +209,9 @@ class People:
 
     def _late(self, state: RunState) -> str | None:
         after, waiting = self.workflow.reminders, state.waiting
-        if state.status != "waiting" or waiting is None or waiting.kind == "agent":
+        if state.status != "waiting" or waiting is None:
+            return None
+        if waiting.kind in ("agent", "plan"):
             return None
         since = datetime.fromisoformat(waiting.since)
         hours = (self.flow.clock() - since).total_seconds() / 3600
