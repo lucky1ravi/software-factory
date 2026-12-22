@@ -209,20 +209,13 @@
   }
  ],
  "position": 2,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
- "fresh_from": 7,
- "waiting": {
-  "kind": "agent",
-  "what": "spec-critic",
-  "since": "2026-12-22T19:39:39+00:00",
-  "note": "",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 8,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -398,6 +391,23 @@
     "02-brief.md": "a5fe27e76c82802062702d3d8cc3630bc8ff5ec257a2bb84a0cf46e61e13cfcb",
     "02-prd.md": "6266ae0fd6a904eb1d64e18bac1c1fb8050ff0a21e50c7af21b062967fed9756"
    }
+  },
+  {
+   "agent": "spec-critic",
+   "position": 2,
+   "token": "d077bb9a8234b159",
+   "started_at": "2026-12-22T20:18:57+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {}
   }
  ],
  "approvals": [],
@@ -456,6 +466,11 @@
    "at": "2026-12-22T19:39:39+00:00",
    "by": "control program",
    "what": "waits: agent spec-critic"
+  },
+  {
+   "at": "2026-12-22T20:18:57+00:00",
+   "by": "lucky1ravi",
+   "what": "resumed"
   }
  ]
 }
