@@ -1,0 +1,60 @@
+{
+ "run_id": "0001-trial",
+ "started_by": "lucky1ravi",
+ "started_at": "2026-12-22T15:49:56+00:00",
+ "source": "https://github.com/lucky1ravi/software-factory/issues/1",
+ "limit_usd": 5,
+ "limit_hours": 1,
+ "route": [
+  {
+   "kind": "agent",
+   "name": "intake-router",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  }
+ ],
+ "position": 0,
+ "status": "working",
+ "type": null,
+ "size": "S",
+ "app": null,
+ "client_work": false,
+ "fresh_from": 0,
+ "waiting": null,
+ "stop_reason": null,
+ "attempts": [
+  {
+   "agent": "intake-router",
+   "position": 0,
+   "token": "70571b95b34986d7",
+   "started_at": "2026-12-22T15:49:56+00:00",
+   "limit_usd": 0.25,
+   "limit_seconds": 300,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "files": {}
+  }
+ ],
+ "approvals": [],
+ "rounds": {},
+ "failures": {},
+ "to_fix": [],
+ "open_points": [],
+ "warned": [],
+ "log": [
+  {
+   "at": "2026-12-22T15:49:56+00:00",
+   "by": "lucky1ravi",
+   "what": "started from https://github.com/lucky1ravi/software-factory/issues/1"
+  }
+ ]
+}
