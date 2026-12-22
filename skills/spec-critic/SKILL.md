@@ -109,7 +109,7 @@ The requirements were reviewed before, and now someone has built a page from the
 - `04-prototype-notes.md`: what the builder decided, and what isn't shown.
 - `04-prototype-review.md`: your own earlier review of the prototype. When it's there, this is your second look, with the same rules as above.
 
-Take these steps:
+First read all documents in one step, several files at once. Then open all pictures in one step too. One by one takes far longer. Then take these steps:
 
 1. **Is everything there, and right?** Take each requirement with "Screen: yes". Find it on a screen, and compare texts, numbers, order and roles with the requirement and its checks. A comment in `comments/` counts more than a requirement.
 2. **Is too much there?** Look for buttons, fields, columns, filters and numbers that no requirement asks for. Plain menu items of the existing app are fine.

@@ -152,7 +152,12 @@ class Bench:
                     planned.folder.write_result(sessions[-1])
                     open_in_browser(planned.folder)
                     desk.engine.save(run, planned.folder)
-            elif waiting and waiting.kind == "answer" and replies < MOST_REPLIES:
+            elif (
+                waiting
+                and waiting.kind == "answer"
+                and case.client
+                and replies < MOST_REPLIES
+            ):
                 sessions.append(self._reply(case, waiting.note))
                 replies += 1
                 form = sessions[-1].answer

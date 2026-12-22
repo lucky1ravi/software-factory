@@ -1,6 +1,6 @@
 {
   "permissions": {
-    "allow": ["Read(./**)", "Edit(./03-spec-review.md)"],
+    "allow": ["Read(./**)", "Edit(./03-spec-review.md)", "Edit(./04-prototype-review.md)"],
     "deny": ["Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "mcp__*"]
   }
 }
