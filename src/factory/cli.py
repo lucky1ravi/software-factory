@@ -289,7 +289,7 @@ def parser() -> argparse.ArgumentParser:
 
     entry = add(test, "test")
     entry.add_argument("agent")
-    entry.add_argument("--set", default="cases", choices=["cases", "held-back"])
+    entry.add_argument("--set", default="cases", help="a file in tests/<agent>/")
     entry.add_argument("--only", default="", help="names of cases, with commas")
     entry.add_argument("--answers", type=Path, help="score these answers instead")
     entry.add_argument("--keep", type=Path, help="save the answers here")

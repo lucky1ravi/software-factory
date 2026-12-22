@@ -2,7 +2,7 @@
 
 Each case gets a small factory of its own. A scripted client answers the agent's
 questions, and knows only the facts in the case. A grader then looks for every known
-point in the document, as tests/<agent>/grader.md says. Its evidence counts only when
+point in the document, as a file in tests/<agent>/ says. Its evidence counts only when
 the program finds it there. Without a grader, the next agent judges the work, and what
 is still open after its last round counts as wrong.
 """

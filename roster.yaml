@@ -52,7 +52,7 @@ prototype-builder:
   minutes: 45
   tools: [Read, Write, Edit]
   needs: [02-prd.md]
-  also: [brand.md, code-map.md, 04-prototype-*.md, prototype/**, comments/*.md]
+  also: [brand.md, contract.md, code-map.md, 04-prototype-*.md, prototype/**, comments/*.md]
   hands_over: [04-prototype-notes.md, prototype/**]
 
 architect:

@@ -257,7 +257,8 @@ def test_a_missing_review_goes_back(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "documents", "faults"), [("cases", 10, 14), ("held-back", 5, 6)]
+    ("name", "documents", "faults"),
+    [("cases", 10, 14), ("held-back", 5, 6), ("prototypes", 6, 8)],
 )
 def test_the_test_documents_are_complete(
     name: str, documents: int, faults: int

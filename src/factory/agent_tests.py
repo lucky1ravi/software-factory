@@ -101,7 +101,8 @@ def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
     if agent not in factory.agents:
         raise ConfigError(f"There is no agent called {agent}")
     folder = factory.home / "tests" / agent
-    raw, grader = read_yaml(folder / f"{name}.yaml"), folder / "grader.md"
+    raw = read_yaml(folder / f"{name}.yaml")
+    grader = folder / raw.get("grader", "grader.md")
     try:
         cases = tuple(_case(entry, folder / "common", raw) for entry in raw["cases"])
         text = grader.read_text(encoding="utf-8") if grader.is_file() else ""

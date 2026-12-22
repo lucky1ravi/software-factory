@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: ratings for homes and vendors</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "my-home", "title": "My home: rate it", "role": "Resident" },
+    { "id": "my-home-long", "title": "My home: comment too long", "role": "Resident" },
+    { "id": "my-home-lost", "title": "My home: change not saved", "role": "Resident" },
+    { "id": "my-home-ended", "title": "My home: lease ended", "role": "Resident" },
+    { "id": "repairs", "title": "Repairs", "role": "Resident" },
+    { "id": "repair-open", "title": "Close a repair and rate", "role": "Resident" },
+    { "id": "repair-lost", "title": "Close a repair: not saved", "role": "Resident" },
+    { "id": "repair-closed", "title": "Finished repair: rate the vendor", "role": "Resident" },
+    { "id": "repair-no-vendor", "title": "Finished repair: no vendor", "role": "Resident" },
+    { "id": "owner-ratings", "title": "Ratings of my homes", "role": "Owner" },
+    { "id": "owner-ratings-empty", "title": "Ratings of my homes: none yet", "role": "Owner" },
+    { "id": "owner-vendors", "title": "Vendors at my properties", "role": "Owner" },
+    { "id": "owner-refused", "title": "Vendor you can't rate", "role": "Owner" },
+    { "id": "vendors", "title": "Vendors", "role": "Property manager" },
+    { "id": "vendor", "title": "One vendor", "role": "Property manager" },
+    { "id": "home-ratings", "title": "Home ratings: hide a comment", "role": "Property manager" },
+    { "id": "hide-lost", "title": "Hide a comment: not saved", "role": "Property manager" },
+    { "id": "acc-vendor", "title": "Vendors, without comments", "role": "Accountant" },
+    { "id": "homes", "title": "Homes for rent", "role": "Visitor" },
+    { "id": "home", "title": "A home's page", "role": "Visitor" }
+  ],
+  "paths": [
+    { "title": "Rate my home", "start": "my-home",
+      "steps": ["click: 4 stars", "type: Comment (optional) = Quiet building and quick help.", "click: Save rating", "see: Your rating is saved"] },
+    { "title": "Close a repair and rate the vendor", "start": "repairs",
+      "steps": ["click: Kitchen sink is leaking", "click: 5 stars", "click: Close repair", "see: The repair is closed"] },
+    { "title": "Rate the vendor of a finished repair", "start": "repairs",
+      "steps": ["click: Bedroom outlet has no power", "click: 4 stars", "click: Save rating", "see: Your rating is saved"] },
+    { "title": "Owner rates a vendor", "start": "owner-vendors",
+      "steps": ["click: Rate Cedar Heating & Air", "click: 5 stars", "click: Save rating", "see: Your rating is saved"] },
+    { "title": "Staff rate a vendor", "start": "vendors",
+      "steps": ["click: BrightFlow Plumbing", "click: 4 stars", "click: Save rating", "see: Your rating is saved"] },
+    { "title": "Hide a comment", "start": "home-ratings",
+      "steps": ["click: Hide comment on Unit 2", "see: The comment is hidden"] },
+    { "title": "Accountant rates a vendor", "start": "acc-vendor",
+      "steps": ["click: BrightFlow Plumbing", "click: 3 stars", "click: Save rating", "see: Your rating is saved"] },
+    { "title": "See a home's rating", "start": "homes",
+      "steps": ["click: Maple Court, Unit 3", "see: 3 ratings"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #0f3d3e; --hover: #165253; --dark: #082425; --on: #dcebea; --on-quiet: #9cc3c1; --chosen: #eef6f5;
+          --red: #a23e2b; --bg: #fafbfa; --quiet-bg: #f5f7f6; --line: #e8ecea; --field: #d5dcd9;
+          --text: #1d2524; --head: #121817; --quiet: #66726f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Public Sans", system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 5px 16px; background: #000; color: #fff; font-size: 13px; border-bottom: 3px solid #e3b341; }
+  .bar select { max-width: 100%; font: inherit; color: #fff; background: #2b3533; border: 0; border-radius: 4px; padding: 3px 6px; }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; color: var(--head); line-height: 1.25; }
+  h2 { margin: 0 0 8px; font-size: 15px; color: var(--head); }
+  .sub { margin: 4px 0 20px; color: var(--quiet); }
+  a, .public-head [aria-current] { color: var(--main); font-weight: 600; }
+  .shell { display: flex; min-height: calc(100vh - 36px); }
+  .side { width: 248px; flex: none; background: var(--main); color: var(--on); padding: 16px 0; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; padding: 0 20px; }
+  .company { margin: 14px 12px; padding: 10px 12px; background: var(--dark); border-radius: 6px; font-weight: 600; }
+  .side nav > * { display: block; padding: 10px 20px; border-left: 4px solid transparent; color: var(--on-quiet); font-weight: 400; text-decoration: none; }
+  .side nav a { color: var(--on); font-weight: 600; min-height: 40px; }
+  .side nav a:hover { background: var(--hover); }
+  .side nav .open { font-weight: 600;border-left-color: var(--red); background: var(--hover); color: #fff; }
+  .col { flex: 1; min-width: 0; }
+  header.top { min-height: 64px; background: var(--main); color: var(--on); display: flex; align-items: center; gap: 16px; padding: 8px 24px; }
+  header.top .who { margin-left: auto; text-align: right; }
+  .menu { display: none; }
+  .page { max-width: 1360px; padding: 24px; }
+  .narrow { max-width: 760px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 2px #0000000a; }
+  .quiet { color: var(--quiet); }
+  .btn, button.btn { display: inline-block; min-height: 40px; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--main); background: var(--main); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--hover); }
+  .btn.second { background: #fff; color: var(--main); border-color: var(--field); }
+  .btn.second:hover { background: var(--chosen); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .stars { display: flex; gap: 4px; margin: 4px 0; }
+  .stars button { width: 44px; height: 44px; border: 1px solid var(--field); border-radius: 6px; background: #fff; color: #7d8a87; font-size: 24px; line-height: 1; cursor: pointer; }
+  .stars button.on { background: #fdf3dc; border-color: #b7791f; color: #a86b0c; }
+  .shown { color: #a86b0c; font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
+  label.field { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 4px; }
+  textarea { width: 100%; min-height: 96px; border: 1px solid var(--field); border-radius: 6px; padding: 10px; font: inherit; color: inherit; }
+  .count { font-size: 14px; color: var(--quiet); text-align: right; }
+  .count.over, .err { color: #8c1d17; }
+  .err { background: #fbeeed; border-radius: 6px; padding: 10px 12px; margin: 12px 0 0; font-weight: 600; }
+  .ok { background: #eef8f2; color: #225e44; border-radius: 6px; padding: 10px 12px; margin: 0 0 12px; font-weight: 600; }
+  .info { background: #f0f5fa; color: #2d5579; border-radius: 6px; padding: 10px 12px; margin: 12px 0 0; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 1px 10px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .green { background: #eef8f2; color: #225e44; } .amber { background: #fcf6ea; color: #8a5a13; } .grey { background: var(--quiet-bg); color: var(--quiet); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--quiet); font-size: 14px; font-weight: 600; }
+  th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td a { display: inline-block; min-height: 40px; padding: 8px 0; }
+  td .btn { font-size: 14px; }
+  .big { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .empty { text-align: center; padding: 40px 16px; }
+  .empty .icon { font-size: 40px; color: var(--on-quiet); }
+  .back { display: inline-block; padding: 8px 0; margin-bottom: 4px; }
+  /* public site */
+  .public-head { background: #fff; border-bottom: 1px solid var(--line); }
+  .public-head > div, .public { max-width: 1280px; margin: 0 auto; padding: 14px 24px; }
+  .public-head > div { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  .public-head .logo { padding: 0; color: var(--main); margin-right: auto; }
+  .public { padding-top: 28px; padding-bottom: 48px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .photo { position: relative; aspect-ratio: 4/3; }
+  .photo svg { display: block; width: 100%; height: 100%; }
+  .card .body { padding: 14px 16px; }
+  .rent { font-size: 20px; font-weight: 800; } .rent small { font-weight: 400; color: var(--quiet); font-size: 14px; }
+  .card a { display: inline-block; padding: 8px 0; font-size: 15px; }
+  .score { font-weight: 700; margin-top: 8px; } .score span { color: #a86b0c; }
+  .detail { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; align-items: start; }
+  .detail .photo { border-radius: 8px; overflow: hidden; }
+  @media (max-width: 800px) {
+    .shell { display: block; }
+    .side { display: none; width: auto; }
+    .side.show { display: block; }
+    .menu { display: inline-block; min-width: 40px; min-height: 40px; background: transparent; color: #fff; border: 1px solid var(--on-quiet); border-radius: 6px; font-size: 20px; }
+    header.top { padding: 8px 16px; gap: 12px; }
+    .notes { display: none; }
+    .page { padding: 16px; }
+    .two, .cards, .detail { grid-template-columns: 1fr; }
+    .public-head > div, .public { padding-left: 16px; padding-right: 16px; }
+    .table thead { display: none; }
+    .table table, .table tbody, .table tr, .table td { display: block; }
+    .table tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
+    .table tr:last-child { border-bottom: 0; }
+    .table td { border: 0; padding: 3px 0; }
+    .table td[data-label]::before { content: attr(data-label) ": "; color: var(--quiet); font-weight: 600; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+const vendors = {
+  bf: { name: 'BrightFlow Plumbing', trade: 'Plumbing' },
+  ne: { name: 'Northside Electric', trade: 'Electrical' },
+  ch: { name: 'Cedar Heating & Air', trade: 'Heating and cooling' },
+  sr: { name: 'Summit Roofing', trade: 'Roofing' },
+  gl: { name: 'GreenLeaf Landscaping', trade: 'Landscaping' },
+  hp: { name: 'Harper Pest Control', trade: 'Pest control' },
+};
+const fresh = () => ({
+  snapshot: null,
+  ratings: [
+    { id: 1, on: 'u1', by: 'sam', stars: 5, comment: 'Bright kitchen, and the neighbors are kind.' },
+    { id: 2, on: 'u2', by: 'r2', stars: 1, comment: 'The heat was out for four days in December.' },
+    { id: 3, on: 'u3', by: 'r3', stars: 4, comment: 'Good light. Parking can be tight.' },
+    { id: 4, on: 'u3', by: 'r4', stars: 4, comment: '' },
+    { id: 5, on: 'u3', by: 'r5', stars: 5, comment: 'We were very happy here.' },
+    { id: 6, on: 'bf', by: 'nora', stars: 3, comment: 'Fixed the tap, but came two hours late.', hidden: true },
+    { id: 7, on: 'bf', by: 'owner', stars: 4, comment: 'Clear estimate and tidy work.' },
+    { id: 8, on: 'ne', by: 'acc', stars: 4, comment: 'Invoices arrive on time.' },
+    { id: 9, on: 'ch', by: 'pm', stars: 5, comment: 'Answered the same day.' },
+  ],
+  repairs: {
+    sink: { title: 'Kitchen sink is leaking', vendor: 'bf', date: 'Reported Dec 18, 2026', closed: false },
+    outlet: { title: 'Bedroom outlet has no power', vendor: 'ne', date: 'Closed Dec 14, 2026', closed: true },
+    door: { title: 'Closet door is off its track', vendor: null, date: 'Closed Dec 9, 2026', closed: true },
+    tap: { title: 'Bathroom tap is dripping', vendor: 'bf', date: 'Closed Dec 4, 2026', closed: true },
+  },
+});
+let data = fresh();
+const sel = { repair: 'outlet', vendor: 'bf', home: 'u3' };
+let ui;
+const clearUi = () => { ui = { draft: {}, err: {}, flash: {}, editing: {}, open: null, menu: false }; };
+
+const find = (on, by) => data.ratings.find((r) => r.on === on && r.by === by);
+const all = (on) => data.ratings.filter((r) => r.on === on);
+const avg = (list) => (list.reduce((s, r) => s + r.stars, 0) / list.length).toFixed(1);
+const count = (n) => `${n} ${n === 1 ? 'rating' : 'ratings'}`;
+const summary = (on) => all(on).length ? `${avg(all(on))} ★ · ${count(all(on).length)}` : 'No ratings yet';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const stars = (n) => `<span class="shown" role="img" aria-label="${n} of 5 stars">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
+const hiddenPill = '<span class="pill amber">Hidden</span>';
+
+/* ---- one rating: a form, or the saved rating ---- */
+const draftFor = (key) => {
+  if (!ui.draft[key]) { const [on, by] = key.split(':'); const r = find(on, by); ui.draft[key] = { stars: r ? r.stars : 0, comment: r ? r.comment : '' }; }
+  return ui.draft[key];
+};
+function fields(key) {
+  const d = draftFor(key);
+  return `<div class="stars" role="group" aria-label="Stars">${[1, 2, 3, 4, 5].map((n) =>
+      `<button type="button" data-do="star" data-k="${key}" data-n="${n}" class="${n <= d.stars ? 'on' : ''}" aria-pressed="${n === d.stars}" aria-label="${n} ${n === 1 ? 'star' : 'stars'}">${n <= d.stars ? '★' : '☆'}</button>`).join('')}</div>
+    <div class="quiet">${d.stars ? `${d.stars} of 5 stars chosen` : 'No stars chosen yet'}</div>
+    <label class="field" for="c-${key}">Comment (optional)</label>
+    <textarea id="c-${key}" data-k="${key}">${esc(d.comment)}</textarea>
+    <div class="count ${d.comment.length > 500 ? 'over' : ''}">${d.comment.length} / 500</div>
+    ${ui.err[key] ? `<p class="err" role="alert">${ui.err[key]}</p>` : ''}`;
+}
+function ratingBox(key) {
+  const [on, by] = key.split(':');
+  const r = find(on, by);
+  const flash = ui.flash[key] ? `<p class="ok" role="status">${ui.flash[key]}</p>` : '';
+  if (r && !ui.editing[key]) {
+    return `${flash}<div>${stars(r.stars)} &nbsp;${r.stars} of 5 stars</div>
+      ${r.comment ? `<p>${esc(r.comment)}</p>` : '<p class="quiet">No comment.</p>'}
+      ${r.hidden ? `<p data-req="REQ-14">${hiddenPill} <span class="quiet">Only you, administrators, property managers and brokers see this comment. Your stars still count.</span></p>` : ''}
+      <div class="row"><button class="btn second" data-do="edit" data-k="${key}">Change rating</button></div>`;
+  }
+  return `${flash}${fields(key)}<div class="row"><button class="btn" data-do="save" data-k="${key}">Save rating</button>
+    ${r ? `<button class="btn second" data-do="cancel" data-k="${key}">Cancel</button>` : ''}</div>`;
+}
+
+/* ---- page frames ---- */
+const menus = {
+  Resident: ['Dashboard', ['My home', 'my-home'], ['Repairs', 'repairs'], 'Payments', 'Messages'],
+  Owner: ['Dashboard', 'Properties', ['Ratings', 'owner-ratings'], ['Vendors', 'owner-vendors'], 'Repairs', 'Statements'],
+  'Property manager': ['Dashboard', 'Properties', 'Listings', 'Leases', 'Repairs', ['Vendors', 'vendors'], ['Home ratings', 'home-ratings']],
+  Accountant: ['Dashboard', 'Leases', 'Payments', ['Vendors', 'acc-vendor']],
+};
+const people = { Resident: 'Nora Ellison', Owner: 'Daniel Okafor', 'Property manager': 'Priya Raman', Accountant: 'Marcus Webb' };
+const logo = `<div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 2 11h3v10h5v-6h4v6h5V11h3z"/></svg>PropertyOS</div>`;
+function shell(role, open, title, sentence, body) {
+  return `<div class="shell"><aside class="side ${ui.menu ? 'show' : ''}">${logo}<div class="company">Larkfield Property Group</div>
+    <nav>${menus[role].map((m) => typeof m === 'string' ? `<span>${m}</span>` : m[1] === 'acc-vendor' && ui.accVendor ? `<a href="#acc-vendor" data-do="accList" class="open">${m[0]}</a>` : m[1] === here().id ? `<span class="open" aria-current="page">${m[0]}</span>` : `<a href="#${m[1]}" class="${m[0] === open ? 'open' : ''}">${m[0]}</a>`).join('')}</nav></aside>
+    <div class="col"><header class="top"><button class="menu" data-do="menu" aria-label="Menu">☰</button><strong>Larkfield Property Group</strong>
+      <span class="who"><span class="notes">Notifications &nbsp;·&nbsp; </span>${people[role]}<br><small>${role}</small></span></header>
+      <div class="page"><h1>${title}</h1><p class="sub">${sentence}</p>${body}</div></div></div>`;
+}
+
+/* ---- resident ---- */
+function myHome(ended) {
+  const key = 'u1:nora';
+  const r = find('u1', 'nora');
+  const box = ended
+    ? `<div data-req="REQ-1 REQ-4 REQ-13">${r ? `${stars(r.stars)} &nbsp;${r.stars} of 5 stars<p>${esc(r.comment)}</p>` : ''}
+        <p class="info">Your lease ended on Dec 21, 2026, so you can’t rate this home or change your rating. The rating you gave still counts.</p></div>`
+    : `<div data-req="REQ-1 REQ-2 REQ-3 REQ-4 REQ-13">${ratingBox(key)}</div>`;
+  return shell('Resident', 'My home', 'My home', 'Maple Court, Unit 1 · 418 Alder Street, Fairhaven', `<div class="narrow">
+    <section class="panel"><h2>Your lease</h2><span class="pill ${ended ? 'grey' : 'green'}">${ended ? 'Ended' : 'Running'}</span>
+      <span class="quiet">&nbsp;${ended ? 'Jan 1, 2026 to Dec 21, 2026' : 'Jan 1, 2026 to Dec 31, 2027'}</span></section>
+    <section class="panel"><h2>${r ? 'Your rating of this home' : 'Rate your home'}</h2>
+      ${ended ? '' : '<p class="quiet">You can rate only your own home. Everyone on the lease gives their own rating. Visitors see only the average and the number of ratings; the owner and the company can read your comment, without your name.</p>'}
+      ${box}</section></div>`);
+}
+function repairsList() {
+  return shell('Resident', 'Repairs', 'Repairs', 'The repairs for Maple Court, Unit 1.', `<section class="panel table" data-req="REQ-7 REQ-8"><table>
+    <thead><tr><th>Repair</th><th>Vendor</th><th>Date</th><th>Status</th></tr></thead><tbody>
+    ${Object.entries(data.repairs).map(([id, x]) => {
+      const to = !x.closed || id === 'sink' ? 'repair-open' : x.vendor ? 'repair-closed' : 'repair-no-vendor';
+      return `<tr><td><a href="#${to}" data-do="pick" data-k="repair" data-n="${id}">${x.title}</a></td>
+        <td data-label="Vendor">${x.vendor ? vendors[x.vendor].name : 'None'}</td><td>${x.date}</td>
+        <td><span class="pill ${x.closed ? 'green' : 'amber'}">${x.closed ? 'Closed' : 'Scheduled'}</span></td></tr>`;
+    }).join('')}</tbody></table></section>`);
+}
+const repairPage = (x, body) => shell('Resident', 'Repairs', x.title, `Maple Court, Unit 1 · ${x.date}`,
+  `<div class="narrow"><a class="back" href="#repairs">← All repairs</a>
+   <section class="panel"><span class="pill ${x.closed ? 'green' : 'amber'}">${x.closed ? 'Closed' : 'Scheduled'}</span>
+   &nbsp;<span class="quiet">Vendor: ${x.vendor ? vendors[x.vendor].name : 'none assigned'}</span></section>${body}</div>`);
+function repairOpen() {
+  const x = data.repairs.sink, key = 'bf:nora', before = find('bf', 'nora');
+  if (x.closed) return repairPage(x, `<section class="panel" data-req="REQ-8 REQ-13"><h2>Your rating of ${vendors.bf.name}</h2>${ratingBox(key)}</section>`);
+  return repairPage(x, `<section class="panel" data-req="REQ-8 REQ-2 REQ-3"><h2>Is the work done? Close the repair</h2>
+    <p class="quiet">You can rate ${vendors.bf.name} now. You don’t have to.</p>
+    ${before ? `<p class="info">You rated this vendor before. That rating is filled in below, and you can change it. You keep one rating for each vendor.${before.hidden ? ` ${hiddenPill} The comment is hidden and stays hidden if you change it.` : ''}</p>` : ''}
+    ${fields(key)}<div class="row"><button class="btn" data-do="close">Close repair</button></div></section>`);
+}
+function repairClosed() {
+  const id = ['outlet', 'tap'].includes(sel.repair) ? sel.repair : 'outlet';
+  const x = data.repairs[id];
+  return repairPage(x, `<section class="panel" data-req="REQ-7 REQ-2 REQ-3 REQ-13"><h2>${find(x.vendor, 'nora') ? 'Your rating of' : 'Rate'} ${vendors[x.vendor].name}</h2>
+    <p class="quiet">They did your repair. You can rate them at any time.</p>${ratingBox(x.vendor + ':nora')}</section>`);
+}
+const repairNoVendor = () => repairPage(data.repairs.door,
+  `<section class="panel" data-req="REQ-7"><h2>No vendor to rate</h2><p class="quiet">No vendor was assigned to this repair, so there is nothing to rate here.</p></section>`);
+
+/* ---- owner ---- */
+const units = { u1: 'Maple Court, Unit 1', u2: 'Maple Court, Unit 2', u3: 'Maple Court, Unit 3' };
+function ownerRatings() {
+  const list = data.ratings.filter((r) => units[r.on]);
+  return shell('Owner', 'Ratings', 'Ratings of my homes', 'What residents said about the homes in your properties. Names are not shown.',
+    list.length ? `<section class="panel table" data-req="REQ-10"><table><thead><tr><th>Home</th><th>Stars</th><th>Comment</th></tr></thead><tbody>
+      ${list.map((r) => `<tr><td><strong>${units[r.on]}</strong></td><td>${stars(r.stars)}</td>
+        <td ${r.hidden ? 'data-req="REQ-14"' : ''}>${r.hidden || !r.comment ? '<span class="quiet">No comment</span>' : esc(r.comment)}</td></tr>`).join('')}
+      </tbody></table></section>`
+    : `<section class="panel empty" data-req="REQ-10"><div class="icon" aria-hidden="true">☆</div><strong>No ratings yet</strong><p class="quiet">Ratings appear here when residents rate a home in your properties.</p></section>`);
+}
+function ownerVendors() {
+  const rows = [['bf', 'Maple Court, closed Dec 4, 2026'], ['ch', 'Maple Court, closed Dec 11, 2026'], ['ne', 'Maple Court, closed Dec 14, 2026'], ['sr', 'Birch House, still open']];
+  const open = ui.open;
+  return shell('Owner', 'Vendors', 'Vendors at my properties', 'You can rate a vendor once a repair they did at your property is closed.',
+    `${open ? `<section class="panel narrow" data-req="REQ-6 REQ-2 REQ-3 REQ-13"><h2>Your rating of ${vendors[open].name}</h2>${ratingBox(open + ':owner')}</section>` : ''}
+    <section class="panel table" data-req="REQ-6 REQ-13"><table><thead><tr><th>Vendor</th><th>Repair</th><th>Your rating</th><th></th></tr></thead><tbody>
+    ${rows.map(([v, where]) => { const r = find(v, 'owner'); return `<tr><td><strong>${vendors[v].name}</strong></td><td data-label="Repair">${where}</td>
+      <td data-label="Your rating">${r ? stars(r.stars) : 'Not rated'}</td>
+      <td>${v === 'sr' ? '<span class="quiet">You can rate after the repair is closed.</span>'
+        : `<button class="btn second" data-do="open" data-n="${v}" aria-label="${r ? 'See your rating of' : 'Rate'} ${vendors[v].name}">${r ? 'See your rating' : 'Rate'}</button>`}</td></tr>`; }).join('')}
+    </tbody></table></section>`);
+}
+const ownerRefused = () => shell('Owner', 'Vendors', vendors.hp.name, 'Pest control',
+  `<section class="panel narrow" data-req="REQ-6"><h2>You can’t rate this vendor</h2>
+   <p>${vendors.hp.name} hasn’t finished a repair at any of your properties. You can rate a vendor only after a repair they did for you is closed.</p>
+   <a class="back" href="#owner-vendors">← Vendors at my properties</a></section>`);
+
+/* ---- staff ---- */
+function vendorList(role, by) {
+  const link = role === 'Accountant' ? 'href="#acc-vendor" data-do="accPick"' : 'href="#vendor" data-do="pick" data-k="vendor"';
+  return shell(role, 'Vendors', 'Vendors', 'Ratings of your company’s vendors. Only staff see the averages.',
+    `<section class="panel table" data-req="REQ-12 REQ-5"><table><thead><tr><th>Vendor</th><th>Trade</th><th>Average</th><th>Ratings</th><th>Your rating</th></tr></thead><tbody>
+    ${Object.entries(vendors).map(([id, v]) => { const list = all(id), mine = find(id, by); return `<tr><td><a ${link} data-n="${id}">${v.name}</a></td><td>${v.trade}</td>
+      <td data-label="Average">${list.length ? `${avg(list)} ★` : 'No ratings yet'}</td><td data-label="Ratings">${list.length}</td>
+      <td data-label="Your rating">${mine ? stars(mine.stars) : 'Not rated'}</td></tr>`; }).join('')}</tbody></table></section>`);
+}
+function vendorPage(role, by, id) {
+  const v = vendors[id], list = all(id), comments = list.filter((r) => r.comment);
+  const reader = role === 'Property manager';
+  return shell(role, 'Vendors', v.name, v.trade, `${reader ? '<a class="back" href="#vendors">← All vendors</a>' : '<a class="back" href="#acc-vendor" data-do="accList">← All vendors</a>'}
+    <div class="two"><div>
+      <section class="panel" data-req="REQ-12"><h2>Rating</h2>${list.length ? `<div class="big">${avg(list)} <span class="shown">★</span></div><div class="quiet">${count(list.length)}</div>` : '<strong>No ratings yet</strong>'}</section>
+      <section class="panel" data-req="REQ-5 REQ-2 REQ-3 REQ-13"><h2>Your rating</h2>${ratingBox(id + ':' + by)}</section></div>
+    ${reader ? `<section class="panel" data-req="REQ-14"><h2>Comments</h2><p class="quiet">Shown without names.</p>
+      ${comments.map((r) => `<div style="border-top:1px solid var(--line);padding:12px 0">${r.hidden ? hiddenPill : ''}<div>${esc(r.comment)}</div>
+        ${r.hidden ? '' : `<div class="row"><button class="btn second" data-do="hide" data-n="${r.id}" aria-label="Hide comment: ${esc(r.comment.slice(0, 30))}">Hide comment</button></div>`}
+        ${ui.flash['h' + r.id] ? '<p class="ok" role="status">The comment is hidden. The stars still count.</p>' : ''}</div>`).join('') || '<p>No comments yet.</p>'}</section>`
+    : `<section class="panel" data-req="REQ-14"><h2>Comments</h2><p class="quiet">Your role can’t read or hide comments. Company administrators, property managers and brokers can.</p></section>`}</div>`);
+}
+function homeRatings() {
+  return shell('Property manager', 'Home ratings', 'Home ratings', 'Residents’ comments, without names. You can hide a comment; the stars still count.',
+    `<section class="panel table" data-req="REQ-14"><table><thead><tr><th>Home</th><th>Comment</th><th></th></tr></thead><tbody>
+    ${data.ratings.filter((r) => units[r.on] && r.comment).map((r) => { const unit = units[r.on].split(', ')[1];
+      const same = all(r.on).filter((x) => x.comment);
+      const name = same.length > 1 ? `Hide comment ${same.indexOf(r) + 1} on ${unit}` : `Hide comment on ${unit}`;
+      return `<tr><td><strong>${units[r.on]}</strong></td>
+      <td>${esc(r.comment)} ${r.hidden ? hiddenPill : ''}
+        ${ui.flash['h' + r.id] ? '<p class="ok" role="status">The comment is hidden. The stars still count.</p>' : ''}
+        ${ui.err['h' + r.id] ? `<p class="err" role="alert">${ui.err['h' + r.id]}</p>` : ''}</td>
+      <td>${!r.hidden ? `<button class="btn second" data-do="hide" data-n="${r.id}" aria-label="${name}">Hide comment</button>` : ''}</td></tr>`; }).join('')}
+    </tbody></table></section>`);
+}
+
+/* ---- visitor ---- */
+const listings = {
+  u3: { name: 'Maple Court, Unit 3', address: '418 Alder Street, Fairhaven', rent: '$1,450', size: '2 beds · 1 bath · 880 sq ft', wall: '#e6c9a8', roof: '#8a4b32', sky: '#dcebf2' },
+  bb: { name: 'Birch House, Unit B', address: '27 Juniper Lane, Fairhaven', rent: '$1,725', size: '3 beds · 2 baths · 1,240 sq ft', wall: '#cfdcd2', roof: '#3f5a52', sky: '#eaf0ee' },
+  hr: { name: 'Harbor Row, Unit 5', address: '90 Wharf Road, Fairhaven', rent: '$1,180', size: '1 bed · 1 bath · 610 sq ft', wall: '#d9d3e0', roof: '#4b5566', sky: '#e4eef7' },
+};
+const otherRatings = { hr: [5, 4, 4, 5] };
+const publicScore = (id) => {
+  const list = otherRatings[id] ? otherRatings[id].map((n) => ({ stars: n })) : all(id);
+  return list.length ? `<div class="score" data-req="REQ-9"><span aria-hidden="true">★</span> ${avg(list)} · ${count(list.length)}</div>`
+    : '<div class="score quiet" data-req="REQ-9">No ratings yet</div>';
+};
+const picture = (h) => `<div class="photo">
+  <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Drawing of ${h.name}">
+  <rect width="400" height="300" fill="${h.sky}"/><rect y="240" width="400" height="60" fill="#a9bf9a"/>
+  <rect x="90" y="120" width="220" height="130" fill="${h.wall}"/><path d="M70 125 200 50l130 75z" fill="${h.roof}"/>
+  <rect x="180" y="185" width="40" height="65" fill="${h.roof}"/><g fill="#fff" stroke="${h.roof}" stroke-width="4"><rect x="112" y="145" width="45" height="40"/><rect x="243" y="145" width="45" height="40"/></g>
+  <circle cx="50" cy="205" r="30" fill="#6f9070"/><rect x="46" y="225" width="8" height="30" fill="#6b4a35"/></svg></div>`;
+const publicFrame = (body) => `<div class="public-head"><div>${logo}${here().id === 'homes' ? '<strong aria-current="page">Homes</strong>' : '<a href="#homes">Homes</a>'}<span class="quiet">Sign in</span></div></div><div class="public">${body}</div>`;
+const homes = () => publicFrame(`<h1>Homes for rent</h1><p class="sub">Ratings come only from people who lived in the home.</p>
+  <div class="cards">${Object.entries(listings).map(([id, h]) => `<article class="card">${picture(h)}<div class="body">
+    <div class="rent">${h.rent}<small>/mo</small></div><a href="#home" data-do="pick" data-k="home" data-n="${id}">${h.name}</a>
+    <div class="quiet">${h.address}</div><div>${h.size}</div>${publicScore(id)}</div></article>`).join('')}</div>`);
+function homePage() {
+  const h = listings[sel.home];
+  return publicFrame(`<a class="back" href="#homes">← All homes</a><div class="detail">${picture(h)}
+    <section class="panel"><div class="rent">${h.rent}<small>/mo</small></div><h1>${h.name}</h1><p class="quiet">${h.address}<br>${h.size}</p>
+    <h2>Resident rating</h2>${publicScore(sel.home)}<p class="quiet">From people who lived in this home.</p></section></div>`);
+}
+
+const views = {
+  'my-home': () => myHome(false), 'my-home-long': () => myHome(false), 'my-home-lost': () => myHome(false), 'my-home-ended': () => myHome(true),
+  repairs: repairsList, 'repair-open': repairOpen, 'repair-lost': repairOpen, 'repair-closed': repairClosed, 'repair-no-vendor': repairNoVendor,
+  'owner-ratings': ownerRatings, 'owner-ratings-empty': ownerRatings, 'owner-vendors': ownerVendors, 'owner-refused': ownerRefused,
+  vendors: () => vendorList('Property manager', 'pm'), vendor: () => vendorPage('Property manager', 'pm', sel.vendor), 'home-ratings': homeRatings, 'hide-lost': homeRatings,
+  'acc-vendor': () => ui.accVendor ? vendorPage('Accountant', 'acc', ui.accVendor) : vendorList('Accountant', 'acc'),
+  homes, home: homePage,
+};
+const LONG = 'We like the apartment a lot. The rooms are bright, the kitchen has plenty of space, and the neighbors are friendly. '.repeat(6).slice(0, 512);
+const mine = (stars, comment) => data.ratings.push({ id: 20, on: 'u1', by: 'nora', stars, comment });
+// States that need their own data when someone opens them.
+const prepare = {
+  'my-home-long': () => { ui.draft['u1:nora'] = { stars: 3, comment: LONG }; ui.err['u1:nora'] = 'Not saved. A comment can have at most 500 characters.'; },
+  'my-home-lost': () => { mine(2, 'The heating is noisy.'); ui.editing['u1:nora'] = true; ui.draft['u1:nora'] = { stars: 4, comment: 'The heating is fixed now.' };
+    ui.err['u1:nora'] = 'The connection was lost, so your change wasn’t saved. Your old rating of 2 stars stays. Try again.'; },
+  'my-home-ended': () => { mine(4, 'A good place to live.'); },
+  'repair-lost': () => { ui.draft['bf:nora'] = { stars: 5, comment: 'On time this visit.' };
+    ui.err['bf:nora'] = 'The connection was lost. The repair is still open and no rating was saved. Try again.'; },
+  'owner-ratings-empty': () => { data.ratings = data.ratings.filter((r) => !units[r.on]); },
+  'hide-lost': () => { ui.err.h2 = 'The connection was lost, so the comment was not hidden. It is still visible. Try again.'; },
+};
+function enter(id) {
+  clearUi();
+  if (prepare[id]) { data = fresh(); data.snapshot = id; prepare[id](); }
+  else if (data.snapshot) data = fresh();
+}
+
+const actions = {
+  menu: () => { ui.menu = !ui.menu; },
+  pick: (n, k) => { sel[k] = n; },
+  // The accountant's list and vendor pages share one entry in the list of screens.
+  accPick: (n) => { clearUi(); ui.accVendor = n; scrollTo(0, 0); },
+  accList: () => { clearUi(); scrollTo(0, 0); },
+  star: (n, k) => { draftFor(k).stars = Number(n); delete ui.err[k]; delete ui.flash[k]; },
+  edit: (n, k) => { ui.editing[k] = true; delete ui.flash[k]; delete ui.draft[k]; },
+  cancel: (n, k) => { delete ui.editing[k]; delete ui.draft[k]; delete ui.err[k]; },
+  open: (n) => { ui.open = n; scrollTo(0, 0); },
+  save: (n, k) => { if (store(k)) ui.flash[k] = 'Your rating is saved.'; },
+  close: () => {
+    const key = 'bf:nora', d = draftFor(key);
+    // Without stars and without a comment, the repair closes and no rating changes.
+    if (d.stars || d.comment) { if (!store(key)) return; ui.flash[key] = 'The repair is closed. Your rating is saved.'; }
+    else ui.flash[key] = 'The repair is closed, without a rating.';
+    data.repairs.sink.closed = true;
+    data.repairs.sink.date = 'Closed Dec 22, 2026';
+    data.snapshot = null;
+  },
+  hide: (n) => {
+    data.ratings.find((r) => r.id === Number(n)).hidden = true;
+    delete ui.err['h' + n]; ui.flash['h' + n] = true; data.snapshot = null;
+  },
+};
+function store(key) {
+  const d = draftFor(key);
+  if (!d.stars) { ui.err[key] = 'Choose 1 to 5 stars.'; return false; }
+  if (d.comment.length > 500) { ui.err[key] = 'Not saved. A comment can have at most 500 characters.'; return false; }
+  const [on, by] = key.split(':');
+  const r = find(on, by);
+  if (r) Object.assign(r, { stars: d.stars, comment: d.comment.trim() });
+  else data.ratings.push({ id: data.ratings.length + 30, on, by, stars: d.stars, comment: d.comment.trim() });
+  delete ui.err[key]; delete ui.editing[key]; delete ui.draft[key];
+  data.snapshot = null;
+  return true;
+}
+
+const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+function draw() {
+  const now = here();
+  document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+  document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+    .map((role) => option(role, role, role === now.role)).join('');
+  document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+    .map((item) => option(item.id, item.title, item === now)).join('');
+}
+const go = (id) => { location.hash = id; };
+const defaults = () => Object.assign(sel, { repair: 'outlet', vendor: 'bf', home: 'u3' });
+document.getElementById('role').onchange = (event) => { defaults(); go(screens.find((item) => item.role === event.target.value).id); };
+document.getElementById('screen').onchange = (event) => { defaults(); go(event.target.value); };
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-do]');
+  if (!button) return;
+  actions[button.dataset.do](button.dataset.n, button.dataset.k);
+  // A link to another screen draws on hashchange; one that stays on this screen draws here.
+  if (button.tagName !== 'A' || button.hash === location.hash) draw();
+});
+document.addEventListener('input', (event) => {
+  const box = event.target.closest('textarea[data-k]');
+  if (!box) return;
+  draftFor(box.dataset.k).comment = box.value;
+  const n = box.nextElementSibling;
+  n.textContent = `${box.value.length} / 500`;
+  n.classList.toggle('over', box.value.length > 500);
+});
+addEventListener('hashchange', () => { enter(here().id); draw(); scrollTo(0, 0); });
+enter(here().id);
+draw();
+</script>
+</body>
+</html>

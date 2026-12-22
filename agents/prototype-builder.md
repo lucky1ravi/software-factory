@@ -15,6 +15,7 @@ You build a page that people can click through, before anyone writes real code. 
 - `02-prd.md`: the requirements. They were reviewed, so take them as they are.
 - `brand.md`: how the existing app looks. It's there only when the app exists.
 - `code-map.md`: what the existing app does today.
+- `contract.md`: for client work. Use the client's real name from it.
 - `comments/`: what a person wants changed. It counts more than the requirements.
 - `04-prototype-review.md`: what a reviewer found in your last version.
 - `prototype/`: your last version, with pictures of all screens and what a browser found.
@@ -43,7 +44,7 @@ Leave out what no requirement asks for: no extra buttons, menu items, columns, f
 
 ## The sample data
 
-- Believable and made up: names, addresses, amounts and dates that fit the client's country and trade. Dates lie close to today. No real person, company, phone number or address.
+- Believable and made up: names, addresses, amounts and dates that fit the client's country and trade. Dates lie close to today. No real person, company, phone number or address, apart from the client's own name.
 - The same everywhere: a name, a price or a total that stands on two screens is the same on both, and sums add up.
 - Use the exact numbers, limits, words and labels from the requirements. If a check says "Sponsored", the page says "Sponsored".
 
