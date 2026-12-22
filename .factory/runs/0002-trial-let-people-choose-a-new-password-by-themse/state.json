@@ -209,7 +209,7 @@
   }
  ],
  "position": 1,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -410,6 +410,23 @@
    "files": {
     "03-spec-review.md": "b0b90c33036c26be6ed234bcd1071833a6d3c1438857469fb2a69d421d29a920"
    }
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "2d0a996a4f5b5442",
+   "started_at": "2026-12-22T20:20:28+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {}
   }
  ],
  "approvals": [],
