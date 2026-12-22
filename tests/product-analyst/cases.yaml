@@ -6,8 +6,9 @@
 #   known   the points that the requirements must have. "Left out:" marks a point that
 #           belongs under "Out of scope".
 #
-# The agent is ready when the documents have 90% of all known points and add nothing.
-ready_when: { known: 0.9, added: 0 }
+# The agent is ready when the documents have 90% of all known points, and when whatever
+# nobody gave is marked as "Suggested", so that a person checks it.
+ready_when: { known: 0.9, hidden: 0 }
 
 cases:
   - id: listing-boost

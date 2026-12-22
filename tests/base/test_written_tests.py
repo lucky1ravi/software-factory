@@ -48,7 +48,7 @@ def play(bench: Factory, tmp_path: Path) -> Play:
         factory = bench.engine.factory
         workflow = load_workflow(factory, bench.home / ".factory" / "workflow.yaml")
         tests = Bench(factory, workflow, bench.apps, bench.claude, tmp_path / "out")
-        marks = {"known": 0.9, "added": 0}
+        marks = {"known": 0.9, "hidden": 0}
         case_set = CaseSet(AGENT, tmp_path / "common", marks, cases)
         played = tests.play_all(case_set, max_usd)
         return score_written(case_set, played), played
@@ -102,7 +102,15 @@ def test_an_invented_requirement_keeps_the_agent_back(play: Play) -> None:
     report, _ = play(case("one"), grade={"added": added})
     assert report.share == 1
     assert not report.ready
-    assert "added: REQ-1: Export (3 lines)" in report.text()
+    assert "added without a mark: REQ-1: Export (3 lines)" in report.text()
+
+
+def test_an_addition_with_a_mark_is_shown_but_not_held_against_it(play: Play) -> None:
+    moves = {AGENT: [{"suggested": "- Suggested: at most 15 photos"}]}
+    added = [{"where": "REQ-1", "what": "A limit", "words": "at most 15 photos"}]
+    report, _ = play(case("one"), moves=moves, grade={"added": added})
+    assert report.ready
+    assert "not needed: REQ-1: A limit" in report.text()
 
 
 def test_a_case_that_does_not_finish_is_shown_with_its_reason(play: Play) -> None:
@@ -116,7 +124,7 @@ def test_a_case_that_does_not_finish_is_shown_with_its_reason(play: Play) -> Non
 def test_one_unfinished_case_is_enough_to_keep_the_agent_back(play: Play) -> None:
     long = case("long", *["Staff can do it"] * 20)
     played = play(long)[1] | play(case("short"), moves=NOTHING)[1]
-    both = CaseSet(AGENT, Path(), {"known": 0.9, "added": 0}, (long, case("short")))
+    both = CaseSet(AGENT, Path(), {"known": 0.9, "hidden": 0}, (long, case("short")))
     report = score_written(both, played)
     assert report.share > 0.9
     assert not report.ready
@@ -155,7 +163,7 @@ def test_the_client_never_sees_the_right_answers(play: Play, bench: Factory) -> 
 
 
 def test_answers_for_unknown_cases_are_refused(tmp_path: Path) -> None:
-    empty = CaseSet(AGENT, tmp_path, {"known": 0.9, "added": 0}, ())
+    empty = CaseSet(AGENT, tmp_path, {"known": 0.9, "hidden": 0}, ())
     with pytest.raises(ConfigError, match="belong to no case"):
         score_written(empty, {"one": {}})
 

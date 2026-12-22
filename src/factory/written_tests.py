@@ -31,6 +31,7 @@ AT_ONCE = 3
 MOST_REPLIES = 3
 CLIENT_MODEL, GRADER_MODEL = "claude-haiku-5-5", "claude-sonnet-5-6"
 CLIENT = "client"
+MARKED = re.compile(r"^- Suggested: (.+)$", re.MULTILINE)
 PLACE = re.compile(r"REQ-\d+|Must stay the same|Out of scope")
 
 CLIENT_TEXT = """\
@@ -255,7 +256,8 @@ class CaseScore:
     finished: bool
     known: int
     missing: tuple[str, ...]
-    added: tuple[str, ...]
+    hidden: tuple[str, ...]
+    needless: tuple[str, ...]
     usd: float
     tries: int
     note: str
@@ -278,12 +280,12 @@ class WrittenReport:
     @property
     def ready(self) -> bool:
         """Whether every pass mark is reached, in every case."""
-        added = sum(len(case.added) for case in self.cases)
+        hidden = sum(len(case.hidden) for case in self.cases)
         return (
             not self.left
             and all(case.finished for case in self.cases)
             and self.share >= self.ready_when["known"]
-            and added <= self.ready_when["added"]
+            and hidden <= self.ready_when["hidden"]
         )
 
     def text(self) -> str:
@@ -295,8 +297,10 @@ class WrittenReport:
             f"(needs {self.ready_when['known']:.0%})",
             f"finished: {sum(case.finished for case in self.cases)} of "
             f"{len(self.cases) + len(self.left)}",
-            f"added: {sum(len(case.added) for case in self.cases)} "
-            f"(at most {self.ready_when['added']:g})",
+            f"added without a mark: {sum(len(case.hidden) for case in self.cases)} "
+            f"(at most {self.ready_when['hidden']:g})",
+            "marked for a person to check, but not needed: "
+            f"{sum(len(case.needless) for case in self.cases)}",
             f"used: US${sum(case.usd for case in self.cases):.2f}",
         ]
         for case in self.cases:
@@ -305,7 +309,8 @@ class WrittenReport:
                 f"{case.tries} sessions, US${case.usd:.2f}{case.note}"
             )
             lines += [f"    missing: {point}" for point in case.missing]
-            lines += [f"    added: {what}" for what in case.added]
+            lines += [f"    added without a mark: {what}" for what in case.hidden]
+            lines += [f"    not needed: {what}" for what in case.needless]
         lines += [f"- {name}: not played" for name in self.left]
         return "\n".join(lines)
 
@@ -332,19 +337,27 @@ def _score(case: Case, entry: Mapping[str, Any]) -> CaseScore:
         if point["found"] and _proven(point, document)
     }
     finished = entry["status"] == "done" and entry["grade"] is not None
+    added: Sequence[Mapping[str, Any]] = grade["added"]
     return CaseScore(
         name=case.name,
         finished=finished,
         known=len(points),
         missing=tuple(p for number, p in enumerate(points, 1) if number not in found),
-        added=tuple(
-            f"{item['where']}: {item['what']} ({item['words']})"
-            for item in grade["added"]
-        ),
+        hidden=tuple(_line(item) for item in added if not _marked(item, document)),
+        needless=tuple(_line(item) for item in added if _marked(item, document)),
         usd=entry["usd"],
         tries=len(entry["attempts"]),
         note="" if finished else f", not finished: {entry['note']}",
     )
+
+
+def _marked(item: Mapping[str, Any], document: str) -> bool:
+    """Whether an addition stands on a line that a person gets to check."""
+    return any(said(item["words"], line) for line in MARKED.findall(document))
+
+
+def _line(item: Mapping[str, Any]) -> str:
+    return f"{item['where']}: {item['what']} ({item['words']})"
 
 
 def _proven(point: Mapping[str, Any], document: str) -> bool:
