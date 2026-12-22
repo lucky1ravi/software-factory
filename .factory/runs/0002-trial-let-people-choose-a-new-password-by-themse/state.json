@@ -209,7 +209,7 @@
   }
  ],
  "position": 1,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -272,6 +272,23 @@
    "problems": [
     "02-brief.md is missing."
    ],
+   "notes": [],
+   "files": {}
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "2fb3f9b1d1bf244e",
+   "started_at": "2026-12-22T19:23:48+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {}
   }
