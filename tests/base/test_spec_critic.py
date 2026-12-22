@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -173,6 +174,79 @@ def test_the_form_says_the_same_as_the_review(
     tmp_path: Path, review: str, form: dict[str, Any], problem: str
 ) -> None:
     assert problem in "\n".join(findings(tmp_path, review, **form))
+
+
+PROTOTYPE_REVIEW = """# Review of the prototype
+
+## Issues
+
+### 1. Blocker: A late class can still be cancelled
+- About: REQ-1
+- Screen: my-classes
+- Problem: The button stands next to a class that starts in 1 hour.
+- Fix: Replace it by a sentence that says why.
+
+### 2. Should fix: Reports that nobody asked for
+- About: Requirements
+- Screen: reports
+- Problem: No requirement asks for reports.
+- Fix: Take the screen out.
+
+## Screens
+
+| Screen | Scope | Why |
+| --- | --- | --- |
+| my-classes | in | REQ-1 |
+| reports | out | Nobody asked for it |
+"""
+
+
+def prototype_findings(folder: Path, review: str, **form: Any) -> list[str]:
+    """What the checks say about the review of a prototype with two screens."""
+    screens = [
+        {"name": name, "title": name, "role": "Member", "tags": ["REQ-1"]}
+        for name in ("my-classes", "reports")
+    ]
+    pages = {"screens": screens, "tags": ["REQ-1"], "paths": ["x"], "problems": []}
+    (folder / "prototype").mkdir()
+    (folder / "prototype" / "pages.json").write_text(json.dumps(pages))
+    (folder / "02-prd.md").write_text(PRD, encoding="utf-8")
+    (folder / "04-prototype-review.md").write_text(review, encoding="utf-8")
+    checks = load_checks(FACTORY, AGENT_3)
+    assert checks is not None
+    issues = [
+        {"where": "REQ-1, my-classes", "what": "Take out the button."},
+        {"where": "Requirements, reports", "what": "Take out the screen."},
+    ]
+    answer = {**FORM, "issues": issues, **form}
+    given = CheckInput(answer, folder, (), False, reviews="prototype-builder")
+    return [finding.text for finding in checks.check(given)]
+
+
+def test_a_good_review_of_a_prototype_passes(tmp_path: Path) -> None:
+    assert prototype_findings(tmp_path, PROTOTYPE_REVIEW) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        ("- Screen: my-classes\n", "", 'Issue 1 needs a line "- Screen: ..."'),
+        ("- Screen: my-classes", "- Screen: home", 'no screen with the id "home"'),
+        ("- About: REQ-1", "- About: REQ-9", '"REQ-9" is neither a requirement'),
+        ("- Fix: Take the screen out.\n", "", 'Issue 2 needs a line "- Fix: ..."'),
+        ("| my-classes | in | REQ-1 |\n", "", "my-classes is 0 times in the table"),
+        ("| my-classes |", "| home |", '"home" is in the table, but there is no such'),
+        ("- Screen: reports", "- Screen: my-classes", 'reports is "out", so it needs'),
+        ("## Screens", "## Scope", 'needs a table under "## Screens"'),
+        ("### 2. Should fix", "### 2. Suggestion", "must list the same blockers"),
+    ],
+)
+def test_each_rule_for_the_review_of_a_prototype(
+    tmp_path: Path, old: str, new: str, problem: str
+) -> None:
+    assert old in PROTOTYPE_REVIEW
+    review = PROTOTYPE_REVIEW.replace(old, new)
+    assert problem in "\n".join(prototype_findings(tmp_path, review))
 
 
 def test_a_missing_review_goes_back(tmp_path: Path) -> None:
