@@ -155,7 +155,9 @@ class Messages:
         """Pictures of every screen, for everyone who can see the repository."""
         text = (
             f"To click through the prototype, open {self._file(state, PAGE)}, download "
-            "it with the button at the top right, and open the downloaded file."
+            "it with the button at the top right, and open the downloaded file. If "
+            f"only the screens should change, reply `/send-back {state.step.name} "
+            "prototype-builder:` and what to change."
         )
         names = [name for name in state.files if name.startswith(f"{PICTURES}/")]
         if not names or not self.files_at:

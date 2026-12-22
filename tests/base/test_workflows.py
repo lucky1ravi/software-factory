@@ -70,3 +70,17 @@ def test_whatever_changes_the_records_waits_its_turn() -> None:
                 "records.sh keep" in step.get("run", "") for step in spec["steps"]
             )
             assert (spec.get("concurrency") == turn) == keeps
+
+
+def test_a_page_from_an_agent_is_opened_without_any_login() -> None:
+    steps = load("factory.yml")["jobs"]["agent"]["steps"]
+    opens = [step for step in steps if "factory look" in step.get("run", "")]
+    assert len(opens) == 1
+    assert "env" not in opens[0]
+    assert "timeout-minutes" in opens[0]
+
+
+def test_only_the_agents_machine_has_the_browser_library() -> None:
+    for name, spec in load("factory.yml")["jobs"].items():
+        text = " ".join(step.get("run", "") for step in spec["steps"])
+        assert ("requirements-browser.txt" in text) == (name == "agent")
