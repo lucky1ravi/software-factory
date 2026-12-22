@@ -208,14 +208,21 @@
    "steps": []
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 3,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 8,
- "waiting": null,
+ "waiting": {
+  "kind": "agent",
+  "what": "prototype-builder",
+  "since": "2026-12-22T20:23:26+00:00",
+  "note": "",
+  "back_to": 2,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -448,14 +455,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-22T20:23:26+00:00",
+   "usd": 0.13362259999999998,
+   "turns": 11,
+   "session": "24b12340-44b4-4857-a907-fc77e41a6001",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {}
+   "files": {
+    "03-spec-review.md": "9ac443652e30b85fafa8d17c305d6c3732bb77a8809f55a0a919be7ae7de1aaa"
+   }
   }
  ],
  "approvals": [],
@@ -521,6 +530,11 @@
    "at": "2026-12-22T20:18:57+00:00",
    "by": "lucky1ravi",
    "what": "resumed"
+  },
+  {
+   "at": "2026-12-22T20:23:26+00:00",
+   "by": "control program",
+   "what": "waits: agent prototype-builder"
   }
  ]
 }
