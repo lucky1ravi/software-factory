@@ -38,7 +38,7 @@ VAGUE = re.compile(
     r"\b(?:fast(?:er)?|quick(?:ly)?|slow(?:ly)?(?! (?:connection|network|internet))"
     r"|(?<!as )soon|shortly|eas(?:y|ily)|simpl[ey]|user-friendly|intuitive(?:ly)?"
     r"|seamless(?:ly)?|robust|scalable|efficient(?:ly)?|appropriate(?:ly)?"
-    r"|reasonable|several|(?<!how )many|etc|and so on|if necessary|as needed"
+    r"|reasonable|several|(?<!how )(?<!as )many|etc|and so on|if necessary|as needed"
     r"|in real time)\b",
     re.IGNORECASE,
 )

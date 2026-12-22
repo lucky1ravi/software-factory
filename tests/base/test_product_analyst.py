@@ -190,6 +190,15 @@ def test_one_check_is_not_enough(tmp_path: Path) -> None:
     assert found == ["fix: REQ-2 needs at least two checks, such as REQ-2.a."]
 
 
+@pytest.mark.parametrize(
+    "words", ["as many as they want", "as soon as it's free", "how many are left"]
+)
+def test_words_that_only_look_vague_are_fine(tmp_path: Path, words: str) -> None:
+    files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED}
+    prd = PRD.replace("gets a message about it", f"gets a message: {words}")
+    assert findings(tmp_path, **files, prd=prd) == []
+
+
 def test_a_number_makes_a_vague_word_clear(tmp_path: Path) -> None:
     files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED}
     clear = PRD.replace("gets a message about it", "soon gets it, within 5 minutes")
