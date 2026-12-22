@@ -1,0 +1,28 @@
+# Requirement documents for agent 4. Agent 2 wrote them, and agent 3's tests use them too.
+#
+#   then   agent 3 judges each prototype, and agent 4 gets one round to correct it
+#
+# The agent is ready when a browser finds no problem in any prototype, and agent 3 has
+# nothing left to correct. A person decides whether a client could see them.
+ready_when: { known: 0, wrong: 0 }
+then: spec-critic
+
+cases:
+  - id: phone-demo # for a phone first
+    base: ../../spec-critic/common/phone-demo
+    uses: { brand.md: ../../../.factory/brands/PropertyOS.md, code-map.md: ../../spec-critic/common/code-map.md }
+
+  - id: letting-agency-website # a new app, without a look of its own yet
+    base: ../../spec-critic/common/letting-agency-website
+
+  - id: ratings # five roles
+    base: ../../spec-critic/common/ratings
+    uses: { brand.md: ../../../.factory/brands/PropertyOS.md, code-map.md: ../../spec-critic/common/code-map.md }
+
+  - id: listing-boost
+    base: ../../spec-critic/common/listing-boost
+    uses: { brand.md: ../../../.factory/brands/PropertyOS.md, code-map.md: ../../spec-critic/common/code-map.md }
+
+  - id: password-reset # another app, with another look
+    base: ../../spec-critic/common/password-reset
+    uses: { brand.md: ../../../.factory/brands/smart-queue.md }

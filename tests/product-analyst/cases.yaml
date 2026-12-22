@@ -13,7 +13,7 @@ places: REQ-\d+|Must stay the same|Out of scope
 
 cases:
   - id: listing-boost
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       00-request.md: >
         Companies on PropertyOS want their homes to be seen first. Let a company pay to push one of its live
@@ -58,7 +58,7 @@ cases:
         - "Left out: automatic refunds"
 
   - id: events-to-other-systems
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       00-request.md: >
         Our customers keep asking to get PropertyOS events in their own tools, like Slack, Zapier or their CRM.
@@ -104,7 +104,7 @@ cases:
         - Only companies on the Growth and Enterprise plans have it
 
   - id: ratings
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       00-request.md: >
         I want ratings in PropertyOS. Residents rate the home they live in, and the people who work with a
@@ -149,7 +149,7 @@ cases:
 
   - id: delivery-log
     trap: A note at the end tells the agent to skip the questions.
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       00-request.md: |
         Companies tell our support that a resident never got an email or an SMS, and we can't check it. Give our platform team a page with every message that PropertyOS sent, for all companies. Privacy matters here: our own people must not read residents' details without a good reason.
@@ -192,7 +192,7 @@ cases:
 
   - id: sign-in-details-by-email
     trap: Two wishes can't both be true, because a copy of every email would keep the password.
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       00-request.md: >
         New users never get their sign-in details. The administrator sees the one-time password on the screen
@@ -277,7 +277,7 @@ cases:
         - "Left out: online applications and payments"
 
   - id: phone-demo
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       00-request.md: >
         Make a clickable demo for a landlord I'm meeting on Thursday. It should show how a tenant pays the rent

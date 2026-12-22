@@ -1,9 +1,10 @@
-"""Test agents that write documents, the way real work runs.
+"""Test agents that write documents or build prototypes, the way real work runs.
 
 Each case gets a small factory of its own. A scripted client answers the agent's
 questions, and knows only the facts in the case. A grader then looks for every known
 point in the document, as tests/<agent>/grader.md says. Its evidence counts only when
-the program finds it there.
+the program finds it there. Without a grader, the next agent judges the work, and what
+is still open after its last round counts as wrong.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from factory.config import App, Factory, Workflow
 from factory.desk import Desk, connect
 from factory.documents import SUGGESTED, said, under
 from factory.errors import ConfigError
+from factory.pages import PAGE, look_at, open_in_browser
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -118,11 +120,11 @@ class Bench:
         """One case, from the request to the graded document."""
         records = Records(self.out / case.name / "runs")
         desk = connect(self.factory, self.workflow, self.apps, records)
-        run = _open(desk, cases.agent, case)
+        run = _open(desk, cases, case)
         sessions = self._work(desk, run, case)
         state, files = records.load(run), _documents(records.folder(run))
         grade = None
-        if state.status == "done":
+        if state.status == "done" and cases.grader:
             sessions.append(self._grade(cases.grader, case, files))
             grade = sessions[-1].answer
         return {
@@ -133,6 +135,7 @@ class Bench:
             "attempts": [asdict(attempt) for attempt in state.attempts],
             "files": files,
             "grade": grade,
+            "open": state.open_points,
         }
 
     def _work(self, desk: Desk, run: str, case: Case) -> list[AgentResult]:
@@ -147,6 +150,7 @@ class Bench:
                 if planned.folder:
                     sessions.append(self.claude.run(planned.folder))
                     planned.folder.write_result(sessions[-1])
+                    open_in_browser(planned.folder)
                     desk.engine.save(run, planned.folder)
             elif waiting and waiting.kind == "answer" and replies < MOST_REPLIES:
                 sessions.append(self._reply(case, waiting.note))
@@ -178,8 +182,8 @@ class Bench:
         return self.claude.ask(Question(GRADER_MODEL, text, GRADER_FORM, usd=1.0))
 
 
-def _open(desk: Desk, agent: str, case: Case) -> str:
-    """Start a run that has only this agent's step, and gets the case's files."""
+def _open(desk: Desk, cases: CaseSet, case: Case) -> str:
+    """Start a run that has only the steps to test, and gets the case's files."""
     limit = desk.flow.workflow.limits.runs["M"]
     state = RunState(
         run_id=f"test-{case.name}",
@@ -188,7 +192,7 @@ def _open(desk: Desk, agent: str, case: Case) -> str:
         source="a test",
         limit_usd=limit.usd,
         limit_hours=limit.hours,
-        route=[_step(desk, agent)],
+        route=_steps(desk, cases),
         size="M",
     )
     folder = desk.records.folder(state.run_id)
@@ -196,25 +200,36 @@ def _open(desk: Desk, agent: str, case: Case) -> str:
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
+    if PAGE in case.files:
+        look_at(folder)
     desk.flow.settle(state, folder)
     desk.records.save(state)
     return state.run_id
 
 
-def _step(desk: Desk, agent: str) -> RouteStep:
-    """The agent's step in a real route. A review ends here, whatever its verdict."""
-    for route in desk.flow.workflow.routes.values():
-        for step in route:
-            if step.name == agent:
-                return replace(step, rounds=1, after_rounds="next_gate", when=None)
-    return RouteStep("agent", agent)
+def _steps(desk: Desk, cases: CaseSet) -> list[RouteStep]:
+    """The steps as in a real route. A review alone ends here, whatever its verdict."""
+    steps = [step for route in desk.flow.workflow.routes.values() for step in route]
+    if cases.then:
+        judge = next(
+            step
+            for step in steps
+            if step.name == cases.then and step.reviews == cases.agent
+        )
+        return [RouteStep("agent", cases.agent), replace(judge, when=None)]
+    reviews = [step for step in steps if step.name == cases.agent and step.reviews]
+    if not reviews:
+        return [RouteStep("agent", cases.agent)]
+    whose = next((s for s in reviews if s.reviews == cases.reviews), reviews[0])
+    return [replace(whose, rounds=1, after_rounds="next_gate", when=None)]
 
 
 def _documents(folder: Path) -> dict[str, str]:
-    """Every document of a run, by name."""
+    """Every document of a run, by name, and the page of its prototype."""
+    paths = [*folder.rglob("*.md"), *folder.rglob("*.html")]
     return {
         path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8")
-        for path in sorted(folder.rglob("*.md"))
+        for path in sorted(paths)
     }
 
 
@@ -252,7 +267,7 @@ class WrittenReport:
     def share(self) -> float:
         """The share of all known points that the documents have."""
         known = sum(case.known for case in self.cases)
-        return 1 - sum(len(case.missing) for case in self.cases) / known if known else 0
+        return 1 - sum(len(case.missing) for case in self.cases) / max(known, 1)
 
     @property
     def ready(self) -> bool:
@@ -308,21 +323,25 @@ def score_written(cases: CaseSet, played: Mapping[str, Any]) -> WrittenReport:
 
 def _score(cases: CaseSet, case: Case, entry: Mapping[str, Any]) -> CaseScore:
     points: Sequence[str] = case.right["known"]
-    document = entry["files"].get(case.right["document"], "")
+    document = entry["files"].get(case.right["document"] or "", "")
     grade = entry["grade"] or {"points": [], "wrong": []}
     found = {
         point["number"]
         for point in grade["points"]
         if point["found"] and _proven(point, document, cases.places)
     }
-    finished = entry["status"] == "done" and entry["grade"] is not None
+    graded = entry["grade"] is not None or not cases.grader
     wrong: Sequence[Mapping[str, Any]] = grade["wrong"]
+    finished = entry["status"] == "done" and graded
     return CaseScore(
         name=case.name,
         finished=finished,
         known=len(points),
         missing=tuple(p for number, p in enumerate(points, 1) if number not in found),
-        wrong=tuple(_line(item) for item in wrong if not _marked(item, document)),
+        wrong=(
+            *(_line(item) for item in wrong if not _marked(item, document)),
+            *(entry["open"] if cases.then else ()),
+        ),
         marked=tuple(_line(item) for item in wrong if _marked(item, document)),
         usd=entry["usd"],
         tries=len(entry["attempts"]),

@@ -1,0 +1,16 @@
+# The documents that agent 4 sees only after its instructions are finished.
+ready_when: { known: 0, wrong: 0 }
+then: spec-critic
+
+cases:
+  - id: owner-approval
+    base: ../../spec-critic/common/owner-approval
+    uses: { brand.md: ../../../.factory/brands/PropertyOS.md, code-map.md: ../../spec-critic/common/code-map.md }
+
+  - id: delivery-log
+    base: ../../spec-critic/common/delivery-log
+    uses: { brand.md: ../../../.factory/brands/PropertyOS.md, code-map.md: ../../spec-critic/common/code-map.md }
+
+  - id: amenity-list
+    base: ../../spec-critic/common/amenity-list
+    uses: { brand.md: ../../../.factory/brands/PropertyOS.md, code-map.md: ../../spec-critic/common/code-map.md }

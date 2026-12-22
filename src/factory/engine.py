@@ -26,7 +26,7 @@ from factory.stepfolder import AgentResult, StepFolder, StepOrder, matches
 REQUEST_FILE = "00-request.md"
 ANSWERS_FILE = "00-answers.md"
 APPS_FILE = "apps.yaml"
-MAP_FILE = "code-map.md"
+MAP_FILE, BRAND_FILE = "code-map.md", "brand.md"
 INTAKE_FORM = "01-intake"
 HAND_OVER_FORM = "hand-over"
 # Where a hand-over that failed a check waits for its correction.
@@ -258,7 +258,7 @@ class Engine:
         if asks:
             attempt.outcome, attempt.problems = "asked", asks
             if not spec.form:
-                attempt.files = self._collect(state, folder, answer)
+                self._collect(state, attempt, folder, answer)
             self.flow.wait(
                 state, "answer", spec.name, numbered(asks), back_to=state.position
             )
@@ -289,6 +289,7 @@ class Engine:
                 files=folder.work,
                 apps=self.apps,
                 person_answered=(run_folder / ANSWERS_FILE).is_file(),
+                reviews=step.reviews,
             )
         )
 
@@ -320,7 +321,7 @@ class Engine:
         answer: Mapping[str, Any],
     ) -> str:
         attempt.outcome = "passed"
-        attempt.files = self._collect(state, folder, answer)
+        self._collect(state, attempt, folder, answer)
         state.to_fix = []
         spec, step = self.factory.agents[attempt.agent], state.step
         run_folder = self.records.folder(state.run_id)
@@ -345,8 +346,10 @@ class Engine:
         state.route = for_form(self.workflow.routes[form["type"]], conditions(form))
         app = next((app for app in self.apps if app.name == state.app), None)
         state.client_work = form["client_data"] or bool(app and app.client)
-        if app and app.map:
-            shutil.copyfile(app.map, self.records.folder(state.run_id) / MAP_FILE)
+        guides = {MAP_FILE: app.map, BRAND_FILE: app.brand} if app else {}
+        for name, guide in guides.items():
+            if guide:
+                shutil.copyfile(guide, self.records.folder(state.run_id) / name)
 
     def _send_to_maker(self, state: RunState, answer: Mapping[str, Any]) -> str:
         step = state.step
@@ -376,8 +379,13 @@ class Engine:
         return f"It goes back to {self.messages.agent(maker)}:\n{bullets(issues)}"
 
     def _collect(
-        self, state: RunState, folder: StepFolder, answer: Mapping[str, Any]
-    ) -> dict[str, str]:
+        self,
+        state: RunState,
+        attempt: Attempt,
+        folder: StepFolder,
+        answer: Mapping[str, Any],
+    ) -> None:
+        """Move an accepted hand-over into the run's folder."""
         spec, task = self.factory.agents[state.step.name], state.step.task
         run_folder = self.records.folder(state.run_id)
         target = run_folder / "tasks" / task if task else run_folder
@@ -392,7 +400,8 @@ class Engine:
             shutil.copyfile(folder.work / name, target / name)
         prefix = f"tasks/{task}/" if task else ""
         marks = folder.fingerprints(written)
-        return {f"{prefix}{name}": mark for name, mark in marks.items()}
+        attempt.files = {f"{prefix}{name}": mark for name, mark in marks.items()}
+        attempt.removed = [f"{prefix}{name}" for name in changes.removed]
 
     def _warnings(self, state: RunState) -> list[str]:
         found = limits.new_warnings(state, self._spent_today(), self.workflow.limits)
@@ -437,8 +446,10 @@ def _hand_over_findings(
 def _prompt(
     state: RunState, spec: AgentSpec, inputs: Sequence[str], drafts: Sequence[str]
 ) -> str:
-    lines = [
-        f"Do your step for run {state.run_id}.",
+    lines = [f"Do your step for run {state.run_id}."]
+    if state.step.reviews:
+        lines.append(f"Review the work of the {state.step.reviews}.")
+    lines += [
         f"Your input files are in the current folder: {', '.join(inputs)}. "
         "Read them first.",
     ]

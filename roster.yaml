@@ -40,8 +40,8 @@ spec-critic:
   minutes: 20
   tools: [Read, Write, Edit]
   needs: [00-request.md, 01-intake.yaml, 02-prd.md]
-  also: [00-answers.md, contract.md, code-map.md, 03-spec-review.md, 04-prototype-notes.md, prototype/**, comments/*.md]
-  hands_over: [03-spec-review.md]
+  also: [00-answers.md, contract.md, code-map.md, 03-spec-review.md, 04-prototype-*.md, prototype/**, comments/*.md]
+  hands_over: [03-spec-review.md, 04-prototype-review.md]
 
 prototype-builder:
   number: 4
@@ -52,7 +52,7 @@ prototype-builder:
   minutes: 45
   tools: [Read, Write, Edit]
   needs: [02-prd.md]
-  also: [brand/**, 03-spec-review.md, 04-prototype-notes.md, prototype/**, comments/*.md]
+  also: [brand.md, code-map.md, 04-prototype-*.md, prototype/**, comments/*.md]
   hands_over: [04-prototype-notes.md, prototype/**]
 
 architect:

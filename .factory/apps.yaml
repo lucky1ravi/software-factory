@@ -1,16 +1,19 @@
 # The apps that requests can be about.
 #
 #   map      what the app does today. Update it when the app has changed.
+#   brand    how the app looks: colours, type, page frames and words.
 #   consent  for client work: where the client's written permission is recorded.
 #            Without it, the run waits.
 apps:
   - name: smart-queue
     repo: lucky1ravi/smart-queue-pilot # a private copy, because the original is public
     map: maps/smart-queue.md
+    brand: brands/smart-queue.md
     about: Digital tokens, appointments, live queue tracking and waiting-time
       estimates for hospitals, banks and service centres
   - name: PropertyOS
     repo: lucky1ravi/property # public, so make a private copy before agents work on it
     map: maps/PropertyOS.md
+    brand: brands/PropertyOS.md
     about: Property management for rental companies, with leasing, rent and
       payments, maintenance, documents, reports and an AI assistant

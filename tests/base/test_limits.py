@@ -125,7 +125,9 @@ def test_three_rounds_with_the_verifier_are_the_most(bench: Bench) -> None:
 
 def test_a_failed_hand_over_is_corrected_and_not_written_again(bench: Bench) -> None:
     unfinished = {"answer": {"status": "done"}}
-    moves = {"architect": [unfinished, {"writes": False}]}
+    moves: dict[str, list[dict[str, Any]]] = {
+        "architect": [unfinished, {"writes": False}]
+    }
     bench.play(moves, changes=["design"])
     bench.start()
     bench.go()

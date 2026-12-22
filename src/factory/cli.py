@@ -19,14 +19,15 @@ from factory.desk import Desk, connect
 from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
+from factory.pages import open_in_browser, was_changed
 from factory.records import Records
 from factory.stepfolder import StepFolder
 from factory.workers import out_of_date, worker_files
 from factory.written_tests import Bench, WrittenReport, score_written
 
 log = logging.getLogger("factory")
-# Time for a machine to start, and to hand the result back.
-SPARE_MINUTES = 5
+# Time for a machine to start, to open a prototype, and to hand the result back.
+SPARE_MINUTES = 8
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -53,6 +54,7 @@ def run(options: argparse.Namespace) -> None:
         planned = engine.plan(options.run_id, Path(scratch) / "step")
         while planned.folder:
             planned.folder.write_result(claude.run(planned.folder))
+            open_in_browser(planned.folder)
             log.info(engine.save(options.run_id, planned.folder))
             planned = engine.plan(options.run_id, Path(scratch) / "step")
     log.info(planned.message)
@@ -152,6 +154,12 @@ def work(options: argparse.Namespace) -> None:
     result = ClaudeCode(options.home, current_environment()).run(folder)
     folder.write_result(result)
     log.info("%s", result.problem or f"Finished in {result.turns} turns.")
+    write_outputs(options.outputs, {"pages": str(was_changed(folder)).lower()})
+
+
+def look(options: argparse.Namespace) -> None:
+    """Open the prototype of a step in a browser. This part needs no login."""
+    open_in_browser(StepFolder(options.folder))
 
 
 def save(options: argparse.Namespace) -> None:
@@ -184,7 +192,7 @@ def test(options: argparse.Namespace) -> None:
     answers = read_json(options.answers) if options.answers else None
     report: Report | WrittenReport
     with tempfile.TemporaryDirectory() as scratch:
-        out = Path(scratch)
+        out = options.folder or Path(scratch)
         if factory.agents[options.agent].form:
             if answers is None:
                 answers = run_cases(factory, cases, claude, options.max_usd, out)
@@ -263,7 +271,11 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--message", type=Path, default=here / "message.md")
     entry.add_argument("--outputs", type=Path)
 
-    add(work, "work").add_argument("folder", type=Path)
+    entry = add(work, "work")
+    entry.add_argument("folder", type=Path)
+    entry.add_argument("--outputs", type=Path)
+
+    add(look, "look").add_argument("folder", type=Path)
 
     entry = add(save, "save")
     entry.add_argument("run_id")
@@ -281,6 +293,7 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--only", default="", help="names of cases, with commas")
     entry.add_argument("--answers", type=Path, help="score these answers instead")
     entry.add_argument("--keep", type=Path, help="save the answers here")
+    entry.add_argument("--folder", type=Path, help="play the cases here, and stay")
     entry.add_argument("--max-usd", type=float, default=2.0)
 
     add(workers, "workers").add_argument("--check", action="store_true")

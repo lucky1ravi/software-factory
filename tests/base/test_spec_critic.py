@@ -131,7 +131,7 @@ def test_a_review_without_issues_passes(tmp_path: Path) -> None:
         ('"Until 2 hours before"', '"a day before"', "is only a suggestion"),
         ("| REQ-2 | out | Nobody asked for it |\n", "", "REQ-2 is 0 times"),
         ("| REQ-2 | out |", "| REQ-1 | in |", "REQ-1 is 2 times"),
-        ("| REQ-2 | out |", "| REQ-3 | in |", '"REQ-3" is in the scope table'),
+        ("| REQ-2 | out |", "| REQ-3 | in |", '"REQ-3" is in the table'),
         ("| REQ-2 | out |", "| REQ-2 | maybe |", "REQ-2 needs a scope"),
         ("| out | Nobody asked for it |", "| out | |", "REQ-2 needs a scope"),
         ("- About: REQ-2, Out of scope", "- About: Out of scope", 'REQ-2 is "out"'),

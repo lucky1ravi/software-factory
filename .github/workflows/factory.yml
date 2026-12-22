@@ -86,11 +86,19 @@ jobs:
         with: { name: step, path: step }
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
       - run: scripts/install-claude.sh
-      - name: Run the agent
-        run: .venv/bin/python -m factory work step
+      - id: work
+        name: Run the agent
+        run: .venv/bin/python -m factory work step --outputs "$GITHUB_OUTPUT"
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # The page comes from an agent, so this step has no login.
+      - name: Open the prototype in a browser
+        if: steps.work.outputs.pages == 'true'
+        timeout-minutes: 6
+        run: |
+          .venv/bin/pip install --quiet --require-hashes -r requirements-browser.txt
+          .venv/bin/python -m factory look step
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: result
