@@ -3,8 +3,8 @@
  "started_by": "lucky1ravi",
  "started_at": "2026-12-22T18:05:55+00:00",
  "source": "https://github.com/lucky1ravi/software-factory/issues/2",
- "limit_usd": 5,
- "limit_hours": 1,
+ "limit_usd": 40,
+ "limit_hours": 6,
  "route": [
   {
    "kind": "agent",
@@ -15,13 +15,204 @@
    "when": null,
    "task": null,
    "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "product-analyst",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "spec-critic",
+   "reviews": "product-analyst",
+   "rounds": 2,
+   "after_rounds": "next_gate",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "prototype-builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": "screens",
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "spec-critic",
+   "reviews": "prototype-builder",
+   "rounds": 2,
+   "after_rounds": "next_gate",
+   "when": "screens",
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-1",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "architect",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": "design",
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "architect",
+   "rounds": 2,
+   "after_rounds": "next_gate",
+   "when": "design",
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-2",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": "design",
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "test-designer",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "task-planner",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "each_task",
+   "name": "each_task",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [
+    {
+     "kind": "agent",
+     "name": "builder",
+     "reviews": null,
+     "rounds": 0,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": []
+    },
+    {
+     "kind": "agent",
+     "name": "verifier",
+     "reviews": "builder",
+     "rounds": 3,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": []
+    },
+    {
+     "kind": "agent",
+     "name": "security-reviewer",
+     "reviews": "builder",
+     "rounds": 3,
+     "after_rounds": "ask",
+     "when": "risk",
+     "task": null,
+     "steps": []
+    },
+    {
+     "kind": "gate",
+     "name": "gate-3",
+     "reviews": null,
+     "rounds": 0,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": []
+    }
+   ]
+  },
+  {
+   "kind": "agent",
+   "name": "release-engineer",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "release-engineer",
+   "rounds": 2,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-4",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "handover-learning",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
   }
  ],
- "position": 0,
- "status": "working",
- "type": null,
- "size": "S",
- "app": null,
+ "position": 1,
+ "status": "ready",
+ "type": "change",
+ "size": "M",
+ "app": "smart-queue",
  "client_work": false,
  "fresh_from": 1,
  "waiting": null,
@@ -54,14 +245,16 @@
    "limit_usd": 0.25,
    "limit_seconds": 300,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-22T19:21:58+00:00",
+   "usd": 0.00125226,
+   "turns": 4,
+   "session": "3a2857bc-63c6-42f4-9ec7-a64303e9a7f2",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {}
+   "files": {
+    "01-intake.yaml": "02403376b1482a4b20e652f54c9c2d851a3cc9dd0bcd1a1fe1c848fa8f892db4"
+   }
   }
  ],
  "approvals": [],
