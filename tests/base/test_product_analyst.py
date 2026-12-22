@@ -133,7 +133,9 @@ def test_each_rule_for_requirements(
 def test_a_missing_rule_goes_to_a_person(tmp_path: Path) -> None:
     prd = PRD.replace("- Screen: no", "- Suggested: only the first one\n- Screen: no")
     files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED, "prd": prd}
-    assert findings(tmp_path, **files) == ["note: REQ-2: only the first one"]
+    assert findings(tmp_path, **files) == [
+        "note: REQ-2, Tell the trainer: only the first one"
+    ]
 
 
 @pytest.mark.parametrize(

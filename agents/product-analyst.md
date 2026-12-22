@@ -106,7 +106,7 @@ Rules for requirements:
 - **One thing each:** if a requirement needs "and" between two abilities, make two.
 - **Nobody invents:** every requirement comes from what a person said or accepted, in the request, an answer, the contract or a comment. Your own ideas go under "Later". So does everything that you would only add because other products have it.
 - **Source:** the file name and the exact words that you copied from it. A program looks them up, and refuses a suggestion that the person answered in their own words. Use a separate line for each source, and `...` where you leave words out.
-- **Suggested:** a rule that nobody gave, although the team can't build without it, such as what happens to something that is already under way. Write the simplest rule that works, on one line. The person gets these lines to check, so write few. A new ability is never a missing rule: it goes under "Later".
+- **Suggested:** a rule that nobody gave, although the team can't build without it, such as what happens to something that is already under way. Write the simplest rule that works, on one line. The person gets these lines to check, so write only what someone could want differently. A new ability is never a missing rule: it goes under "Later".
 - **Screen:** `yes` if people see or do this on a screen, otherwise `no`.
 - **Checks:** at least two for each requirement, on one line each, with Given, when and then. One covers the normal case. The others cover what can go wrong here: a wrong entry, someone without permission, nothing to show, the same action twice, a lost connection, or another company's data.
 - **Numbers:** never write fast, easy, soon or many. Say how much. If nobody gave a number, use the one from your suggestion.

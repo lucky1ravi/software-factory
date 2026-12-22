@@ -77,7 +77,7 @@ def test_rules_that_nobody_gave_are_shown_until_the_gate(bench: Bench) -> None:
     bench.play({"product-analyst": [move]}, changes=["design"])
     bench.start()
     bench.one_step()
-    rule = "please check them:\n- REQ-1: managers see it too"
+    rule = "please check them:\n- REQ-1, Do what was asked: managers see it too"
     assert rule in bench.one_step()
     bench.go()
     assert rule in bench.plan().message

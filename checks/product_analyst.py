@@ -18,7 +18,7 @@ PRD_PARTS = ("Goal", "Users", "Requirements", "Out of scope", "Later")
 SOURCES = re.compile(
     r"00-request\.md|00-answers\.md|contract\.md|code-map\.md|comments/[\w-]+\.md"
 )
-HEADING = re.compile(r"^### (REQ-\d+): \S.*$", re.MULTILINE)
+HEADING = re.compile(r"^### (REQ-\d+): (\S.*)$", re.MULTILINE)
 SOURCE = re.compile(r'^- Source: (\S+?), "(.+)"\s*$', re.MULTILINE)
 SUGGESTED = re.compile(r"^- Suggested: (.+)$", re.MULTILINE)
 SCREEN = re.compile(r"^- Screen: (?:yes|no)\b", re.MULTILINE)
@@ -49,6 +49,7 @@ class Requirement:
     """One requirement, with everything written under its heading."""
 
     name: str
+    title: str
     body: str
 
     @property
@@ -76,7 +77,7 @@ def _fixes(problems: Iterable[str]) -> list[Finding]:
 def _notes(folder: Path) -> list[Finding]:
     """Rules that nobody gave, for a person to check."""
     return [
-        Finding("note", f"{item.name}: {rule}")
+        Finding("note", f"{item.name}, {item.title.strip()}: {rule}")
         for item in requirements((folder / PRD).read_text(encoding="utf-8"))
         for rule in SUGGESTED.findall(item.body)
     ]
@@ -92,7 +93,8 @@ def requirements(prd: str) -> list[Requirement]:
     """Every requirement in the document."""
     text = part(_readable(prd), "Requirements") or ""
     pieces = HEADING.split(text)
-    return [Requirement(*pair) for pair in zip(pieces[1::2], pieces[2::2], strict=True)]
+    parts = zip(pieces[1::3], pieces[2::3], pieces[3::3], strict=True)
+    return [Requirement(*part) for part in parts]
 
 
 def _readable(text: str) -> str:
