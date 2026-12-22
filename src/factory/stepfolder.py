@@ -105,17 +105,24 @@ class StepFolder:
         self.path = path
         self.work = path / "work"
 
-    def prepare(self, order: StepOrder, inputs: Mapping[str, Path]) -> None:
-        """Start from an empty folder, with copies of the agent's inputs."""
+    def prepare(
+        self,
+        order: StepOrder,
+        inputs: Mapping[str, Path],
+        drafts: Mapping[str, Path] | None = None,
+    ) -> None:
+        """Start from an empty folder, with copies of the agent's inputs.
+
+        `drafts` are its own files from a hand-over that failed. They come after the
+        snapshot, so that they count as its work even if it leaves them as they are.
+        """
         if self.path.exists():
             shutil.rmtree(self.path)
         self.work.mkdir(parents=True)
-        for name, source in inputs.items():
-            target = self.work / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
+        self._copy(inputs)
         self._write("order.json", asdict(order))
         self._write("before.json", snapshot(self.work))
+        self._copy(drafts or {})
 
     def order(self) -> StepOrder:
         """Read the order back."""
@@ -169,6 +176,12 @@ class StepFolder:
         """The fingerprints of these files as they are now."""
         marks = snapshot(self.work)
         return {name: marks[name] for name in names}
+
+    def _copy(self, files: Mapping[str, Path]) -> None:
+        for name, source in files.items():
+            target = self.work / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
 
     def _links(self) -> tuple[str, ...]:
         return tuple(name for name, mark in snapshot(self.work).items() if mark == LINK)

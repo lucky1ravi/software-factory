@@ -29,6 +29,8 @@ APPS_FILE = "apps.yaml"
 MAP_FILE = "code-map.md"
 INTAKE_FORM = "01-intake"
 HAND_OVER_FORM = "hand-over"
+# Where a hand-over that failed a check waits for its correction.
+DRAFTS = "drafts"
 # A step that is this far over its time has crashed without telling anyone.
 GRACE = timedelta(minutes=10)
 BROKEN_TRIES = 2
@@ -104,7 +106,7 @@ class Engine:
             self.records.save(state)
             return Planned(None, self.messages.now(state))
         folder = StepFolder(out)
-        inputs = self._inputs(state, spec)
+        inputs, drafts = self._inputs(state, spec), self._drafts(state)
         token = secrets.token_hex(8)
         folder.prepare(
             StepOrder(
@@ -117,9 +119,10 @@ class Engine:
                 seconds=allowed.seconds,
                 tools=spec.tools,
                 form=spec.form or HAND_OVER_FORM,
-                prompt=_prompt(state, spec, sorted(inputs)),
+                prompt=_prompt(state, spec, sorted(inputs), sorted(drafts)),
             ),
             inputs,
+            drafts,
         )
         state.attempts.append(
             Attempt(
@@ -164,6 +167,23 @@ class Engine:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
         wanted = (*spec.needs, *spec.also)
         return {name: path for name, path in seen.items() if matches(name, wanted)}
+
+    def _drafts(self, state: RunState) -> dict[str, Path]:
+        """What this agent wrote, if its last hand-over here failed a check."""
+        judged = [attempt for attempt in state.attempts if attempt.outcome != "broken"]
+        if not judged or judged[-1].outcome != "failed":
+            return {}
+        if judged[-1].position != state.position:
+            return {}
+        return _files(self.records.folder(state.run_id) / DRAFTS)
+
+    def _keep_drafts(self, state: RunState, folder: StepFolder) -> None:
+        drafts = self.records.folder(state.run_id) / DRAFTS
+        shutil.rmtree(drafts, ignore_errors=True)
+        spec = self.factory.agents[state.step.name]
+        for name in folder.changes().inside(() if spec.form else spec.hands_over):
+            (drafts / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(folder.work / name, drafts / name)
 
     def _spent_today(self) -> float:
         zone = self.workflow.timezone
@@ -232,7 +252,9 @@ class Engine:
         fixes = [finding.text for finding in findings if finding.kind == "fix"]
         asks = [finding.text for finding in findings if finding.kind == "ask"]
         if fixes:
+            self._keep_drafts(state, folder)
             return self._failed(state, attempt, fixes)
+        shutil.rmtree(self.records.folder(state.run_id) / DRAFTS, ignore_errors=True)
         if asks:
             attempt.outcome, attempt.problems = "asked", asks
             if not spec.form:
@@ -412,7 +434,9 @@ def _hand_over_findings(
     return findings
 
 
-def _prompt(state: RunState, spec: AgentSpec, inputs: Sequence[str]) -> str:
+def _prompt(
+    state: RunState, spec: AgentSpec, inputs: Sequence[str], drafts: Sequence[str]
+) -> str:
     lines = [
         f"Do your step for run {state.run_id}.",
         f"Your input files are in the current folder: {', '.join(inputs)}. "
@@ -423,6 +447,11 @@ def _prompt(state: RunState, spec: AgentSpec, inputs: Sequence[str]) -> str:
     if state.to_fix:
         lines.append("Your last hand-over came back. Correct these points only:")
         lines += [f"- {point}" for point in state.to_fix]
+    if drafts:
+        lines.append(
+            f"What you wrote last time is still there: {', '.join(drafts)}. "
+            "Change only what needs it."
+        )
     if spec.form:
         lines.append("Answer with the filled-in form. Don't write any file.")
     else:
