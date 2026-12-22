@@ -28,6 +28,22 @@ def test_an_input_file_can_not_be_changed(bench: Bench) -> None:
     assert "not on the list" not in saved.read_text()
 
 
+def test_empty_files_that_claude_code_leaves_behind_are_thrown_away(
+    bench: Bench,
+) -> None:
+    bench.start()
+    state = bench.go()
+    assert state.step.name == "gate-1"
+    assert not {".env", ".npmrc", "package.json"} & bench.files()
+
+
+def test_an_input_file_can_not_be_emptied(bench: Bench) -> None:
+    bench.play({"product-analyst": [{"empties": "01-intake.yaml"}]})
+    bench.start()
+    assert bench.go().status == "stopped"
+    assert (bench.records.folder(RUN) / "01-intake.yaml").read_text()
+
+
 def test_a_link_to_another_file_stops_the_run(bench: Bench) -> None:
     bench.play({"product-analyst": [{"link": "02-notes.md"}]})
     bench.start()

@@ -14,6 +14,7 @@ from typing import Any
 from factory.errors import RecordError
 
 LINK = "link"
+EMPTY = hashlib.sha256(b"").hexdigest()
 
 
 @dataclass(frozen=True)
@@ -53,12 +54,23 @@ class Changes:
     written: tuple[str, ...]
     removed: tuple[str, ...]
     links: tuple[str, ...]
+    new_and_empty: tuple[str, ...] = ()
+
+    def inside(self, allowed: Iterable[str]) -> list[str]:
+        """The new and changed files that are on the agent's list."""
+        patterns = tuple(allowed)
+        return [path for path in self.written if matches(path, patterns)]
 
     def outside(self, allowed: Iterable[str]) -> list[str]:
-        """Every change that isn't on the agent's list. Links never are."""
+        """Every change that isn't on the agent's list. Links never are.
+
+        New files without content don't count. On Linux, Claude Code itself leaves
+        some behind when it protects its login, such as `.env` and `package.json`.
+        """
         patterns = tuple(allowed)
         touched = (*self.written, *self.removed)
-        return [*self.links, *(p for p in touched if not matches(p, patterns))]
+        strays = (path for path in touched if path not in self.new_and_empty)
+        return [*self.links, *(p for p in strays if not matches(p, patterns))]
 
 
 def matches(path: str, patterns: Iterable[str]) -> bool:
@@ -145,6 +157,11 @@ class StepFolder:
             ),
             removed=tuple(name for name in before if name not in after),
             links=(*(result.links if result else ()), *self._links()),
+            new_and_empty=tuple(
+                name
+                for name, mark in after.items()
+                if mark == EMPTY and name not in before
+            ),
         )
 
     def fingerprints(self, names: Iterable[str]) -> dict[str, str]:

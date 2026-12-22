@@ -355,13 +355,14 @@ class Engine:
         if spec.form:
             _write_yaml(folder.work / spec.hands_over[0], dict(answer))
         changes = folder.changes()
+        written = changes.inside(spec.hands_over)
         for name in changes.removed:
             (target / name).unlink(missing_ok=True)
-        for name in changes.written:
+        for name in written:
             (target / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(folder.work / name, target / name)
         prefix = f"tasks/{task}/" if task else ""
-        marks = folder.fingerprints(changes.written)
+        marks = folder.fingerprints(written)
         return {f"{prefix}{name}": mark for name, mark in marks.items()}
 
     def _warnings(self, state: RunState) -> list[str]:

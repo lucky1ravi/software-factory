@@ -53,6 +53,8 @@ Staff can do what was asked.
 ## Later
 - None
 """
+# Claude Code leaves these empty files behind on Linux.
+LEFTOVERS = [".env", ".npmrc", "package.json"]
 REVIEWERS = {"spec-critic", "security-reviewer", "verifier"}
 
 
@@ -143,6 +145,8 @@ def main() -> int:
     }
     with scenario.with_suffix(".seen").open("a", encoding="utf-8") as file:
         file.write(json.dumps(seen) + "\n")
+    for name in LEFTOVERS:
+        Path(name).touch()
     if agent is None:
         sys.stdout.write(report(answer_question(scenario, text), {}, "question"))
         return 0
@@ -164,6 +168,8 @@ def main() -> int:
         write("08-tasks.yaml", move.get("tasks", TASKS))
     for name in move.get("also_writes", []):
         write(name, "not on the list\n")
+    if "empties" in move:
+        write(move["empties"], "")
     if "link" in move:
         Path(move["link"]).symlink_to("/etc/hostname")
 

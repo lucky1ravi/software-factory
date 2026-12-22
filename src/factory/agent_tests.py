@@ -149,9 +149,13 @@ def run_cases(
     for case in cases.cases:
         if spent >= max_usd:
             raise ConfigError(f"The test stopped after US${spent:.2f}.")
-        result = claude.run(prepare(factory, cases, case, out))
+        folder = prepare(factory, cases, case, out)
+        result = claude.run(folder)
         if not result.worth_a_retry:
             raise ConfigError(f"The test can't go on. {result.problem}")
+        strays = folder.changes().outside(())
+        if strays:
+            raise ConfigError(f"In {case.name}, the agent wrote files: {strays}")
         spent += result.usd
         answers[case.name] = result.answer
     return answers
