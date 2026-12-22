@@ -7,7 +7,7 @@ Write down what you need, and a team of 13 AI agents takes it to a tested, relea
 ## Set up once
 
 1. Merge the first pull request. GitHub then makes the label `factory` by itself.
-2. On your own computer, run `claude setup-token` and sign in. It shows a long token.
+2. On your own computer, run `claude setup-token` in a terminal, and approve it in the browser. This needs [Claude Code](https://code.claude.com/docs/en/setup) and a paid Claude plan. The token that it prints works for one year.
 3. In this repository, open **Settings → Secrets and variables → Actions** and choose **New repository secret**. Name it `CLAUDE_CODE_OAUTH_TOKEN` and paste the token there. Never put it in an issue, a file or a chat. Everything that the agents do counts towards your Claude plan.
 4. Open **Actions → Test an agent → Run workflow**. It gives agent 1 its 30 test requests and shows the score.
 
