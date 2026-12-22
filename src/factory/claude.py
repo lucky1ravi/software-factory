@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 from collections.abc import Mapping, Sequence
@@ -86,10 +87,19 @@ class ClaudeCode:
         ]
 
     def run(self, folder: StepFolder) -> AgentResult:
-        """Run the session of a prepared step."""
+        """Run the session of a prepared step, away from every Git repository.
+
+        On GitHub, the step lies inside the checkout of this repository. There, Claude
+        Code refused to write files that the agent's permissions allow.
+        """
         order = folder.order()
         limits = (order.usd, order.seconds)
-        return self._session(self.command(order), folder.work, "", *limits)
+        with tempfile.TemporaryDirectory() as place:
+            work = Path(place) / "work"
+            shutil.move(folder.work, work)
+            result = self._session(self.command(order), work, "", *limits)
+            shutil.move(work, folder.work)
+        return result
 
     def ask(self, question: Question) -> AgentResult:
         """Get one filled-in form from a model, which sees only the question."""

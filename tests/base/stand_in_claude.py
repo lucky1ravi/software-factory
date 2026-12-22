@@ -144,6 +144,7 @@ def main() -> int:
         "options": sys.argv[2:],
         "prompt": option("-p"),
         "input": text,
+        "folder": str(Path.cwd()),
         "files": sorted(p.as_posix() for p in Path().rglob("*") if p.is_file()),
         "environment": sorted(os.environ),
     }

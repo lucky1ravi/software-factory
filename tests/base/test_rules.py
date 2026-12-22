@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from conftest import RAVI, RUN, Bench
@@ -122,6 +123,15 @@ def test_every_limit_is_passed_to_the_session(bench: Bench) -> None:
     assert pairs["--permission-mode"] == "dontAsk"
     assert pairs["--permission-prompts"] == "none"
     assert {"--restricted", "--strict-mcp-config"} <= set(options)
+
+
+def test_the_session_runs_outside_the_repository(bench: Bench) -> None:
+    bench.start()
+    bench.go()
+    folder = Path(bench.last_seen("product-analyst")["folder"])
+    assert bench.home.parent not in folder.parents
+    assert not any((parent / ".git").exists() for parent in folder.parents)
+    assert not folder.exists()
 
 
 def test_the_session_gets_no_other_login(bench: Bench) -> None:
