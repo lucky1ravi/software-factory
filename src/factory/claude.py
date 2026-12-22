@@ -1,0 +1,163 @@
+"""Start Claude Code for one step, locked down to that step."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from factory.config import read_json
+from factory.stepfolder import AgentResult, StepFolder, StepOrder
+
+PLUGIN = "software-factory"
+# The session sees these and nothing else, so it never holds a GitHub, Jira or
+# cloud login.
+PASSED_ON = (
+    "PATH",
+    "HOME",
+    "LANG",
+    "TMPDIR",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "NO_PROXY",
+    "NODE_EXTRA_CA_CERTS",
+    "SSL_CERT_FILE",
+    "ANTHROPIC_API_KEY",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+)
+LOGINS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
+HOW_TO_LOG_IN = (
+    "Run `claude setup-token` on your computer, and save the result in this "
+    "repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN."
+)
+NO_LOGIN = f"Claude access isn't set up yet. {HOW_TO_LOG_IN}"
+OLD_LOGIN = f"Claude refused the login, so it may have expired. {HOW_TO_LOG_IN}"
+ENDINGS = {
+    "error_max_turns": "It used all its turns before it finished.",
+    "error_max_budget_usd": "It used all the money for this step.",
+}
+
+
+class ClaudeCode:
+    """Runs one agent as its own Claude Code session."""
+
+    def __init__(
+        self,
+        home: Path,
+        environment: Mapping[str, str],
+        program: Sequence[str] = ("claude",),
+    ) -> None:
+        self.home = home.resolve()
+        self.environment = environment
+        self.program = tuple(program)
+
+    def command(self, order: StepOrder) -> list[str]:
+        """The full command. Every limit is passed here, not left to the agent."""
+        form = read_json(self.home / "schemas" / f"{order.form}.schema.json")
+        permissions = self.home / "permissions" / f"{order.agent}.json"
+        return [
+            *self.program,
+            "-p",
+            order.prompt,
+            "--plugin-dir",
+            str(self.home),
+            "--agent",
+            f"{PLUGIN}:{order.agent}",
+            "--model",
+            order.model,
+            "--restricted",
+            "--tools",
+            ",".join(order.tools),
+            "--settings",
+            str(permissions),
+            "--strict-mcp-config",
+            "--permission-mode",
+            "dontAsk",
+            "--permission-prompts",
+            "none",
+            "--max-turns",
+            str(order.turns),
+            "--max-budget-usd",
+            f"{order.usd:.2f}",
+            "--json-schema",
+            json.dumps(form),
+            "--output-format",
+            "json",
+        ]
+
+    def run(self, folder: StepFolder) -> AgentResult:
+        """Run the session, and turn every way it can end into a result."""
+        if not any(self.environment.get(name) for name in LOGINS):
+            return AgentResult(ok=False, problem=NO_LOGIN, worth_a_retry=False)
+        order = folder.order()
+        try:
+            done = subprocess.run(
+                self.command(order),
+                cwd=folder.work,
+                env=self._session_environment(),
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=order.seconds,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            # What it spent isn't known, so the whole limit counts.
+            return AgentResult(
+                ok=False,
+                usd=order.usd,
+                problem=f"It was still working after {order.seconds // 60} minutes.",
+            )
+        except OSError as error:
+            return AgentResult(ok=False, problem=f"Claude Code didn't start: {error}")
+        return read_output(done.stdout, done.stderr, order.usd)
+
+    def _session_environment(self) -> dict[str, str]:
+        # GitHub passes a missing secret as empty text, which isn't a login.
+        kept = {k: v for k, v in self.environment.items() if k in PASSED_ON and v}
+        return {**kept, "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"}
+
+
+def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
+    """Read Claude Code's report. An unreadable one counts at the limit."""
+    try:
+        report: Any = json.loads(stdout)
+        usd, turns = float(report["total_cost_usd"]), int(report["num_turns"])
+    except (ValueError, KeyError, TypeError):
+        last = (stderr.strip().splitlines() or ["no message"])[-1]
+        return AgentResult(
+            ok=False, usd=limit_usd, problem=f"It ended without a report: {last[:300]}"
+        )
+    problem = _problem(report)
+    # A refused login or a used-up plan gets the same answer a moment later.
+    refused = 400 <= (report.get("api_error_status") or 0) < 500
+    return AgentResult(
+        ok=problem is None,
+        usd=usd,
+        turns=turns,
+        session=report.get("session_id"),
+        answer=report.get("structured_output"),
+        problem=problem,
+        worth_a_retry=not refused,
+    )
+
+
+def _problem(report: Mapping[str, Any]) -> str | None:
+    ending = str(report.get("subtype"))
+    if ending in ENDINGS:
+        return ENDINGS[ending]
+    if report.get("api_error_status") == 401:
+        return OLD_LOGIN
+    if report.get("is_error") or ending != "success":
+        return f"It stopped with an error: {str(report.get('result') or ending)[:300]}"
+    if not isinstance(report.get("structured_output"), dict):
+        return "It finished without filling in its form."
+    return None
+
+
+def current_environment() -> Mapping[str, str]:
+    """The environment of this process."""
+    return os.environ

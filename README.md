@@ -1,2 +1,72 @@
-# software-factory
-AI agents that take a software request from intake to release, with four approval gates
+# Software factory
+
+Write down what you need, and a team of 13 AI agents takes it to a tested, released product. People decide at four gates. A control program watches the money, the time and the rules. It is ordinary code with no AI in it, so no agent can talk it round.
+
+**Status, 22 December 2026:** the control program and agent 1 (Intake & Router) are built. Agents 2 to 13 aren't, so every run waits after agent 1.
+
+## Set up once
+
+1. Merge the first pull request. GitHub then makes the label `factory` by itself.
+2. On your own computer, run `claude setup-token` in a terminal, and approve it in the browser. This needs [Claude Code](https://code.claude.com/docs/en/setup) and a paid Claude plan. The token that it prints works for one year.
+3. In this repository, open **Settings → Secrets and variables → Actions** and choose **New repository secret**. Name it `CLAUDE_CODE_OAUTH_TOKEN` and paste the token there. Never put it in an issue, a file or a chat. Everything that the agents do counts towards your Claude plan.
+4. Open **Actions → Test an agent → Run workflow**. It gives agent 1 its 30 test requests and shows the score.
+
+## Use it
+
+Open **Issues → New issue → Request** and write what you want in plain words. The agents report on that issue, and you reply there:
+
+| Reply | What happens | Who can |
+| --- | --- | --- |
+| `/approve gate-1` | The run goes on | Approvers |
+| `/send-back gate-1 what to change` | The usual agent for that gate does it again | Approvers |
+| `/answer your answer` | Answers an agent's question. `/answer ok` accepts its suggestions | Approvers, or whoever started the run |
+| `/again your advice` | The last agent tries once more | Approvers |
+| `/stop` | Stops this run | Approvers, or whoever started the run |
+| `/stop all` | Stops every run | Approvers |
+| `/resume` or `/resume all` | Goes on after a stop | Approvers |
+| `/limit 60` | Changes this run's money limit to US$60 | Approvers |
+
+A reply counts only when it starts with the command.
+
+## The rules it keeps
+
+- **Money and time:** a small run gets US$5 and 1 hour, a medium one US$40 and 6 hours, and a large one US$250 and 24 hours. All runs together get US$150 a day. You get a warning at 80%, and at the limit the run stops.
+- **Tries:** an agent gets three tries. When the same failure comes back, a person decides.
+- **Files:** an agent sees only its own input files, and can hand over only the files on its list.
+- **Logins:** the machine that runs an agent can't write to GitHub. The machines that can write have no Claude access.
+- **Client work:** the person who started a run can't approve its merge. That needs a second approver, and there is none yet. Runs on client apps also wait until the client's permission is recorded in `.factory/apps.yaml`.
+- **Reminders:** you get one after 4 hours. After 24 hours it goes to the backup too.
+- **Records:** every run and its audit log stay on the branch `factory-runs`. Nothing deletes them. Keep them for 7 years, or for as long as the client's contract says.
+
+Approvers, limits and routes are in `.factory/workflow.yaml`.
+
+## Where things are
+
+| Place | What it holds |
+| --- | --- |
+| `.factory/` | Settings: approvers, limits, gates, routes and the list of apps |
+| `roster.yaml` | The 13 agents: model, limits, input files and output files |
+| `skills/<agent>/SKILL.md` | The agent's instructions. This is the text to edit |
+| `agents/` | Made from the two above by `factory workers`. Don't edit these |
+| `permissions/`, `checks/`, `schemas/` | What an agent may do, how code checks its work, and the forms |
+| `tests/<agent>/` | Its test requests. Never use the `held-back` ones to correct an agent |
+| `src/factory/` | The control program, with its own tests in `tests/base/` |
+| `.github/workflows/` | How each step runs on GitHub |
+
+## Build the next agent
+
+1. Write its instructions, permissions, checks and test requests, in the places above. Agent 1 is the example.
+2. Run `uv run factory workers`. The agent counts as built once its file is in `agents/`.
+3. Run `uv run factory test <agent>`. It must reach the pass marks in its `cases.yaml`.
+4. Open a pull request. Runs that wait for this agent go on after you merge it and reply `/resume`.
+
+## Try it on your computer
+
+This is tested on Linux. You need [uv](https://docs.astral.sh/uv/), Claude Code and the program `bubblewrap`. Set the token from step 2 as `CLAUDE_CODE_OAUTH_TOKEN` in the same terminal.
+
+```bash
+uv run pytest
+uv run factory start 0001-my-test --request request.md --by lucky1ravi
+uv run factory run 0001-my-test
+uv run factory do 0001-my-test "/approve gate-1" --by lucky1ravi
+```

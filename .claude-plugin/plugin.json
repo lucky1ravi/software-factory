@@ -1,0 +1,6 @@
+{
+  "name": "software-factory",
+  "version": "0.1.0",
+  "description": "Agents that take a software request from intake to release, with four approval gates",
+  "author": { "name": "Ravindra Nalawade" }
+}

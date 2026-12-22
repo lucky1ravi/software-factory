@@ -1,0 +1,267 @@
+"""What people can do to a run: approve, answer, send back, stop and resume."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from factory.engine import ANSWERS_FILE, is_overdue
+from factory.errors import NotAllowedError
+from factory.flow import CONTROL, Flow
+from factory.messages import Messages
+from factory.records import Records, StopOrder
+from factory.state import Approval, RunState, WaitKind
+
+ACCEPT_ALL = {"", "ok", "okay", "yes"}
+APPROVER, BACKUP = "approver", "backup"
+
+
+@dataclass(frozen=True)
+class Reminder:
+    """A message about a decision that has waited too long."""
+
+    run_id: str
+    text: str
+
+
+class People:
+    """Checks who may do what, does it, and writes it in the audit log."""
+
+    def __init__(self, flow: Flow, records: Records, messages: Messages) -> None:
+        self.flow = flow
+        self.workflow = flow.workflow
+        self.records = records
+        self.messages = messages
+
+    def approve(self, run_id: str, gate: str, by: str) -> str:
+        """Approve the gate that the run waits at."""
+        state = self._for_approver(run_id, by, f"approve {gate}")
+        self._at_gate(state, gate)
+        if state.client_work and gate == "gate-3" and _same(by, state.started_by):
+            self._refuse(
+                state,
+                by,
+                f"approve {gate}",
+                "On client work, the person who started the run can't be the one "
+                "who approves the merge.",
+            )
+        files = {k: v for a in state.attempts for k, v in a.files.items()}
+        state.approvals.append(
+            Approval(gate, by, self.flow.now(), state.step.task, files)
+        )
+        state.open_points = []
+        self.flow.log(state, by, f"approved {gate}")
+        self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
+        return self._saved(state, f"@{by} approved {self.messages.gate(gate)}.")
+
+    def send_back(self, run_id: str, gate: str, by: str, comment: str) -> str:
+        """Send work back from a gate, to the agent named first or the usual one."""
+        state = self._for_approver(run_id, by, f"send back {gate}")
+        self._at_gate(state, gate)
+        first, _, rest = comment.strip().partition(" ")
+        named = first.rstrip(":") in self.flow.factory.agents
+        agent = first.rstrip(":") if named else self.workflow.gates[gate].sends_back_to
+        advice = rest.strip() if named else comment.strip()
+        back = self.flow.last_step_of(state, agent, state.step.task)
+        if back is None:
+            raise NotAllowedError(f"{agent} hasn't worked on this run.")
+        self._advise(state, by, advice, gate)
+        self.flow.log(state, by, f"sent {gate} back to {agent}")
+        state.open_points = []
+        self.flow.go_to(state, back, self.records.folder(run_id))
+        return self._saved(state, f"Sent back to {self.messages.agent(agent)}.")
+
+    def answer(self, run_id: str, by: str, text: str) -> str:
+        """Answer an agent's questions. The person who asked may answer too."""
+        state = self.records.load(run_id)
+        if not (self._is_approver(by) or _same(by, state.started_by)):
+            self._refuse(
+                state,
+                by,
+                "answer",
+                "Only an approver or the person who " "started the run can answer.",
+            )
+        self._waits_for(state, ("answer",))
+        words = text.strip()
+        if words.lower() in ACCEPT_ALL:
+            words = "Use your suggested answers."
+        note = state.waiting.note if state.waiting else ""
+        path = self.records.folder(run_id) / ANSWERS_FILE
+        with path.open("a", encoding="utf-8") as file:
+            file.write(f"## {self.flow.now()}, {by}\n\n{note}\n\nAnswer: {words}\n\n")
+        self.flow.log(state, by, "answered")
+        self.flow.fresh_start(state)
+        self.flow.settle(state, self.records.folder(run_id))
+        return self._saved(state, "Thanks, the answer is saved.")
+
+    def again(self, run_id: str, by: str, advice: str) -> str:
+        """Give the last agent one more try. After a crash it needs no advice."""
+        state = self._for_approver(run_id, by, "ask for another try")
+        self._waits_for(state, ("decision", "agent"))
+        back = state.waiting.back_to if state.waiting else None
+        if back is None:
+            raise NotAllowedError("There is no earlier step to try again.")
+        if advice or not state.last_broke:
+            self._advise(state, by, advice, "again")
+        else:
+            self.flow.fresh_start(state)
+        self.flow.log(state, by, "asked for another try")
+        self.flow.go_to(state, back, self.records.folder(run_id))
+        return self._saved(state, "It gets one more try.")
+
+    def stop(self, run_id: str, by: str, reason: str) -> str:
+        """Stop one run. A step that is under way ends without being used."""
+        state = self.records.load(run_id)
+        if not (self._is_approver(by) or _same(by, state.started_by)):
+            self._refuse(
+                state,
+                by,
+                "stop",
+                "Only an approver or the person who " "started the run can stop it.",
+            )
+        if state.status in ("stopped", "done"):
+            raise NotAllowedError(f"The run is already {state.status}.")
+        self.flow.stop(state, by, reason.strip() or f"{by} pressed stop.")
+        return self._saved(state, "")
+
+    def resume(self, run_id: str, by: str) -> str:
+        """Go on after a stop, a crash, or once a missing agent is built."""
+        state = self._for_approver(run_id, by, "resume")
+        attempt = state.open_attempt
+        if attempt:
+            attempt.ended_at = self.flow.now()
+            attempt.usd = attempt.limit_usd
+            attempt.outcome = "broken"
+            attempt.problems = ["It never reported back."]
+        elif state.status != "stopped":
+            self._waits_for(state, ("agent",))
+        self.flow.log(state, by, "resumed")
+        self.flow.fresh_start(state)
+        self.flow.settle(state, self.records.folder(run_id))
+        return self._saved(state, "The run goes on.")
+
+    def set_limit(self, run_id: str, by: str, usd: float) -> str:
+        """Change how much money one run may use."""
+        state = self._for_approver(run_id, by, "change the limit")
+        if usd <= state.spent_usd:
+            raise NotAllowedError(
+                f"The run has already used US${state.spent_usd:.2f}, so the new "
+                "limit must be higher."
+            )
+        self.flow.log(state, by, f"limit US${state.limit_usd:g} to US${usd:g}")
+        state.limit_usd = usd
+        state.warned = [name for name in state.warned if name != "run money"]
+        return self._saved(state, f"The money limit is now US${usd:g}.")
+
+    def stop_all(self, by: str, reason: str) -> str:
+        """The big stop button: no run takes another step."""
+        self._check_approver(by, "stop everything")
+        why = reason.strip() or f"{by} pressed stop for everything."
+        self.records.order_stop(StopOrder(by, self.flow.now(), why))
+        return (
+            "**Everything is stopped.** No run takes another step.\n\n"
+            "Reply `/resume all` to go on."
+        )
+
+    def resume_all(self, by: str) -> str:
+        """Release the big stop button."""
+        self._check_approver(by, "resume everything")
+        self.records.lift_stop()
+        return "Runs can go on again."
+
+    def reminders(self) -> list[Reminder]:
+        """Decisions that have waited too long, and agents that went silent."""
+        found = []
+        for state in self.records.all():
+            text = self._silent(state) or self._late(state)
+            if text:
+                self.flow.log(state, CONTROL, "sent a reminder")
+                self.records.save(state)
+                found.append(Reminder(state.run_id, text))
+        return found
+
+    def _silent(self, state: RunState) -> str | None:
+        attempt = state.open_attempt
+        if attempt is None or attempt.token in state.warned:
+            return None
+        if not is_overdue(attempt, self.flow.clock()):
+            return None
+        state.warned.append(attempt.token)
+        agent = self.messages.agent(attempt.agent)
+        who = self._mention(self.workflow.approvers)
+        return f"{who} No word from {agent}. Reply `/resume` to try the step again."
+
+    def _late(self, state: RunState) -> str | None:
+        after, waiting = self.workflow.reminders, state.waiting
+        if state.status != "waiting" or waiting is None or waiting.kind == "agent":
+            return None
+        since = datetime.fromisoformat(waiting.since)
+        hours = (self.flow.clock() - since).total_seconds() / 3600
+        if hours >= after.backup_after_hours and BACKUP not in waiting.reminded:
+            waiting.reminded += [APPROVER, BACKUP]
+            names = self.workflow.backup or self.workflow.approvers
+        elif hours >= after.approver_after_hours and APPROVER not in waiting.reminded:
+            waiting.reminded.append(APPROVER)
+            names = self.workflow.approvers
+        else:
+            return None
+        waited = f"{self._mention(names)} This has waited {hours:.0f} hours."
+        return f"{waited}\n\n{self.messages.now(state)}"
+
+    @staticmethod
+    def _mention(names: tuple[str, ...]) -> str:
+        return " ".join(f"@{name}" for name in names)
+
+    # Rules that every action shares
+
+    def _saved(self, state: RunState, happened: str) -> str:
+        self.records.save(state)
+        return "\n\n".join(filter(None, [happened, self.messages.now(state)]))
+
+    def _advise(self, state: RunState, by: str, advice: str, label: str) -> None:
+        if not advice:
+            raise NotAllowedError("Please add what should change.")
+        folder = self.records.folder(state.run_id) / "comments"
+        folder.mkdir(exist_ok=True)
+        name = f"{label}-{len(list(folder.iterdir())) + 1}.md"
+        text = f"From {by}, {self.flow.now()}\n\n{advice}\n"
+        (folder / name).write_text(text, encoding="utf-8")
+        self.flow.fresh_start(state)
+        state.to_fix = [f"Follow the comment in comments/{name}."]
+
+    def _for_approver(self, run_id: str, by: str, what: str) -> RunState:
+        state = self.records.load(run_id)
+        if not self._is_approver(by):
+            self._refuse(state, by, what, self._approvers_only(what))
+        return state
+
+    def _check_approver(self, by: str, what: str) -> None:
+        if not self._is_approver(by):
+            raise NotAllowedError(self._approvers_only(what))
+
+    def _approvers_only(self, what: str) -> str:
+        names = ", ".join(self.workflow.approvers + self.workflow.backup)
+        return f"Only {names} can {what}. This was ignored and logged."
+
+    def _is_approver(self, by: str) -> bool:
+        people = self.workflow.approvers + self.workflow.backup
+        return any(_same(by, name) for name in people)
+
+    def _refuse(self, state: RunState, by: str, what: str, why: str) -> None:
+        self.flow.log(state, by, f"refused: {what}")
+        self.records.save(state)
+        raise NotAllowedError(why)
+
+    def _at_gate(self, state: RunState, gate: str) -> None:
+        self._waits_for(state, ("gate",))
+        if state.step.name != gate:
+            raise NotAllowedError(f"The run waits at {state.step.name}, not {gate}.")
+
+    @staticmethod
+    def _waits_for(state: RunState, kinds: tuple[WaitKind, ...]) -> None:
+        if state.waiting is None or state.waiting.kind not in kinds:
+            raise NotAllowedError("The run isn't waiting for that.")
+
+
+def _same(one: str, other: str) -> bool:
+    return one.casefold() == other.casefold()

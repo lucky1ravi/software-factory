@@ -1,0 +1,104 @@
+"""How a run moves: on to the next step, to a wait, to a stop or to the end."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from factory.config import Factory, Workflow, read_yaml
+from factory.errors import ConfigError
+from factory.routes import for_tasks, task_order
+from factory.state import Clock, Event, RunState, Waiting, WaitKind
+
+CONTROL = "control program"
+TASKS_FILE = "08-tasks.yaml"
+
+
+class Flow:
+    """Changes a run's position and status. It never saves anything itself."""
+
+    def __init__(self, factory: Factory, workflow: Workflow, clock: Clock) -> None:
+        self.factory = factory
+        self.workflow = workflow
+        self.clock = clock
+
+    def now(self) -> str:
+        """The current time as text."""
+        return self.clock().isoformat(timespec="seconds")
+
+    def log(self, state: RunState, by: str, what: str) -> None:
+        """Add a line to the audit log."""
+        state.log.append(Event(self.now(), by, what))
+
+    def wait(
+        self,
+        state: RunState,
+        kind: WaitKind,
+        what: str,
+        note: str = "",
+        back_to: int | None = None,
+    ) -> None:
+        """Hold the run until a person, or a missing agent, moves it on."""
+        state.status = "waiting"
+        state.waiting = Waiting(kind, what, self.now(), note, back_to)
+        self.log(state, CONTROL, f"waits: {kind} {what}")
+
+    def stop(self, state: RunState, by: str, reason: str) -> None:
+        """Stop the run. Only a person can start it again."""
+        state.status, state.waiting, state.stop_reason = "stopped", None, reason
+        self.log(state, by, f"stopped: {reason}")
+
+    def go_to(self, state: RunState, position: int, folder: Path) -> None:
+        """Move to a step, then work out what can happen there."""
+        state.position = position
+        self.settle(state, folder)
+
+    def settle(self, state: RunState, folder: Path) -> None:
+        """Work out what can happen at the current step."""
+        state.stop_reason = None
+        if state.position >= len(state.route):
+            state.status, state.waiting = "done", None
+            self.log(state, CONTROL, "finished")
+            return
+        step = state.step
+        if step.kind == "each_task":
+            self._open_tasks(state, folder)
+        elif step.kind == "gate":
+            self.wait(state, "gate", step.name)
+        elif self.factory.is_built(step.name):
+            state.status, state.waiting = "ready", None
+        else:
+            self.wait(state, "agent", step.name, back_to=self._last_agent(state))
+
+    def fresh_start(self, state: RunState) -> None:
+        """A person has stepped in, so rounds and repeats count from zero."""
+        state.fresh_from = len(state.attempts)
+        state.rounds.clear()
+        state.failures.clear()
+
+    def last_step_of(self, state: RunState, agent: str, task: str | None) -> int | None:
+        """The latest earlier step where this agent worked, for the same task."""
+        for position in range(state.position - 1, -1, -1):
+            step = state.route[position]
+            same_task = task is None or step.task in (task, None)
+            if step.kind == "agent" and step.name == agent and same_task:
+                return position
+        return None
+
+    def _last_agent(self, state: RunState) -> int | None:
+        for position in range(state.position - 1, -1, -1):
+            if state.route[position].kind == "agent":
+                return position
+        return None
+
+    def _open_tasks(self, state: RunState, folder: Path) -> None:
+        group = state.step
+        try:
+            tasks = read_yaml(folder / TASKS_FILE)
+            order = task_order(tasks["tasks"])
+        except (ConfigError, KeyError, TypeError) as error:
+            back = self._last_agent(state)
+            note = f"{TASKS_FILE} can't be used: {error}"
+            self.wait(state, "decision", "task-planner", note, back)
+            return
+        state.route[state.position : state.position + 1] = for_tasks(group, order)
+        self.settle(state, folder)

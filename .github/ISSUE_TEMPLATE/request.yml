@@ -1,0 +1,19 @@
+name: Request
+description: Ask the factory for something
+labels: [factory]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What do you want?
+      description: Plain words are fine. Don't paste passwords, or client data without the client's permission.
+    validations: { required: true }
+  - type: input
+    id: app
+    attributes:
+      label: Which app is it about?
+      description: Leave this empty for something new.
+  - type: input
+    id: when
+    attributes:
+      label: When do you need it?

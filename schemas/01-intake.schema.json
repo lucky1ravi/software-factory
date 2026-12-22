@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request", "app", "type", "size", "reason", "touches", "changes", "client_data", "missing", "confidence"],
+  "properties": {
+    "request": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "app": { "type": ["string", "null"] },
+    "type": { "enum": ["new_product", "change", "migration", "document", "demo", "small_fix"] },
+    "size": { "enum": ["S", "M", "L"] },
+    "reason": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "touches": { "type": "array", "uniqueItems": true, "items": { "enum": ["login", "payments", "personal_data"] } },
+    "changes": { "type": "array", "uniqueItems": true, "items": { "enum": ["screens", "design", "data_model"] } },
+    "client_data": { "type": "boolean" },
+    "missing": { "type": "array", "maxItems": 5, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+  }
+}

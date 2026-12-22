@@ -1,0 +1,212 @@
+"""Read the factory's settings files into checked, typed objects."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import yaml
+from jsonschema import Draft202012Validator
+
+from factory.errors import ConfigError
+from factory.routes import RouteStep, names_in, parse_step
+
+Size = Literal["S", "M", "L"]
+
+
+@dataclass(frozen=True)
+class RunLimit:
+    """The most money and working time that one run may use."""
+
+    usd: float
+    hours: float
+
+
+@dataclass(frozen=True)
+class Limits:
+    """Every number that can stop a run."""
+
+    day_usd: float
+    warn_at: float
+    tries: int
+    same_failure: int
+    runs: Mapping[str, RunLimit]
+
+
+@dataclass(frozen=True)
+class Gate:
+    """A point where a person decides."""
+
+    title: str
+    sends_back_to: str
+
+
+@dataclass(frozen=True)
+class Reminders:
+    """How long a decision may wait before someone hears about it."""
+
+    approver_after_hours: float
+    backup_after_hours: float
+
+
+@dataclass(frozen=True)
+class Workflow:
+    """The steps, limits, gates and people of one repository."""
+
+    timezone: ZoneInfo
+    approvers: tuple[str, ...]
+    backup: tuple[str, ...]
+    limits: Limits
+    reminders: Reminders
+    gates: Mapping[str, Gate]
+    routes: Mapping[str, tuple[RouteStep, ...]]
+
+
+@dataclass(frozen=True)
+class AgentSpec:
+    """What one agent runs on, what it gets and what it hands over."""
+
+    name: str
+    number: int
+    title: str
+    model: str
+    turns: int
+    usd: Mapping[str, float]
+    minutes: int
+    tools: tuple[str, ...]
+    needs: tuple[str, ...]
+    also: tuple[str, ...]
+    hands_over: tuple[str, ...]
+    form: str | None = None
+
+
+@dataclass(frozen=True)
+class App:
+    """An app that requests can be about."""
+
+    name: str
+    about: str
+    repo: str | None = None
+    client: str | None = None
+    consent: str | None = None
+
+
+@dataclass(frozen=True)
+class Factory:
+    """The factory repository: its agents, forms, limits and checks."""
+
+    home: Path
+    agents: Mapping[str, AgentSpec]
+
+    def is_built(self, agent: str) -> bool:
+        """An agent counts as built once its worker file exists."""
+        return (self.home / "agents" / f"{agent}.md").is_file()
+
+    def form(self, name: str) -> dict[str, Any]:
+        """Load one of the forms that agents' answers must match."""
+        return read_json(self.home / "schemas" / f"{name}.schema.json")
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON object, or say which file is wrong."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ConfigError(f"Can't read {path}: {error}") from error
+    if not isinstance(data, dict):
+        raise ConfigError(f"{path} must hold one object")
+    return data
+
+
+def read_yaml(path: Path) -> Any:
+    """Read a YAML file, or say which file is wrong."""
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as error:
+        raise ConfigError(f"Can't read {path}: {error}") from error
+
+
+def form_problems(form: Mapping[str, Any], data: Any) -> list[str]:
+    """List every place where the data doesn't match the form."""
+    errors = Draft202012Validator(form).iter_errors(data)
+    return [
+        f"{'.'.join(map(str, error.absolute_path)) or 'answer'}: {error.message}"
+        for error in sorted(errors, key=lambda error: list(map(str, error.path)))
+    ]
+
+
+def _checked(home: Path, form: str, path: Path) -> Any:
+    data = read_yaml(path)
+    schema = read_json(home / "schemas" / "settings" / f"{form}.schema.json")
+    problems = form_problems(schema, data)
+    if problems:
+        raise ConfigError(f"{path.name} is wrong. {'; '.join(problems[:5])}")
+    return data
+
+
+def load_factory(home: Path) -> Factory:
+    """Load the roster of agents from the factory repository."""
+    raw = _checked(home, "roster", home / "roster.yaml")
+    agents = {name: _agent(name, entry) for name, entry in raw.items()}
+    return Factory(home, agents)
+
+
+def _agent(name: str, entry: Mapping[str, Any]) -> AgentSpec:
+    fields: dict[str, Any] = {
+        key: tuple(value) if isinstance(value, list) else value
+        for key, value in entry.items()
+    }
+    return AgentSpec(name=name, **fields)
+
+
+def load_workflow(factory: Factory, path: Path) -> Workflow:
+    """Load workflow.yaml, and check that its names exist."""
+    raw = _checked(factory.home, "workflow", path)
+    limits = raw["limits"]
+    workflow = Workflow(
+        timezone=_timezone(raw["timezone"]),
+        approvers=tuple(raw["approvers"]),
+        backup=tuple(raw["backup"]),
+        limits=Limits(
+            day_usd=limits["day_usd"],
+            warn_at=limits["warn_at"],
+            tries=limits["tries"],
+            same_failure=limits["same_failure"],
+            runs={size: RunLimit(**limit) for size, limit in limits["runs"].items()},
+        ),
+        reminders=Reminders(**raw["reminders"]),
+        gates={name: Gate(**gate) for name, gate in raw["gates"].items()},
+        routes={
+            name: tuple(parse_step(step) for step in steps)
+            for name, steps in raw["routes"].items()
+        },
+    )
+    _check_names(factory, workflow)
+    return workflow
+
+
+def _timezone(name: str) -> ZoneInfo:
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError) as error:
+        raise ConfigError(f"Unknown timezone: {name}") from error
+
+
+def _check_names(factory: Factory, workflow: Workflow) -> None:
+    steps = [step for route in workflow.routes.values() for step in route]
+    agents = names_in(steps, "agent")
+    agents |= {gate.sends_back_to for gate in workflow.gates.values()}
+    unknown = agents - factory.agents.keys()
+    unknown |= names_in(steps, "gate") - workflow.gates.keys()
+    if unknown:
+        raise ConfigError(f"workflow.yaml names unknown steps: {sorted(unknown)}")
+
+
+def load_apps(factory: Factory, path: Path) -> tuple[App, ...]:
+    """Load the list of apps that requests can be about."""
+    raw = _checked(factory.home, "apps", path)
+    return tuple(App(**entry) for entry in raw["apps"])

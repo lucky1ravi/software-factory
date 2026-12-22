@@ -1,0 +1,302 @@
+"""The `factory` command, for people and for GitHub Actions."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import math
+import sys
+import tempfile
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from factory.agent_tests import load_cases, run_cases, score
+from factory.claude import ClaudeCode, current_environment
+from factory.commands import HELP, carry_out, read_command
+from factory.config import load_apps, load_factory, load_workflow, read_json
+from factory.engine import Engine, Planned
+from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
+from factory.flow import Flow
+from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
+from factory.messages import Messages
+from factory.people import People
+from factory.records import Records
+from factory.state import utc_now
+from factory.stepfolder import StepFolder
+from factory.workers import out_of_date, worker_files
+
+log = logging.getLogger("factory")
+# Time for a machine to start, and to hand the result back.
+SPARE_MINUTES = 5
+
+
+@dataclass(frozen=True)
+class Desk:
+    """Everything that a command works with."""
+
+    engine: Engine
+    people: People
+    records: Records
+
+
+def open_desk(options: argparse.Namespace) -> Desk:
+    """Load the settings, and connect the parts."""
+    factory = load_factory(options.home)
+    workflow = load_workflow(factory, options.settings / "workflow.yaml")
+    apps = load_apps(factory, options.settings / "apps.yaml")
+    records = Records(options.records)
+    flow = Flow(factory, workflow, utc_now)
+    messages = Messages(factory, workflow, options.files_at)
+    engine = Engine(flow, records, apps, messages)
+    return Desk(engine, People(flow, records, messages), records)
+
+
+def start(options: argparse.Namespace) -> None:
+    """Open a run from a text file."""
+    text = options.request.read_text(encoding="utf-8")
+    open_desk(options).engine.start(options.run_id, text, options.by, options.source)
+    log.info("Started %s", options.run_id)
+
+
+def run(options: argparse.Namespace) -> None:
+    """Take steps on this computer until the run waits, stops or ends."""
+    engine = open_desk(options).engine
+    claude = ClaudeCode(options.home, current_environment())
+    with tempfile.TemporaryDirectory() as scratch:
+        planned = engine.plan(options.run_id, Path(scratch) / "step")
+        while planned.folder:
+            planned.folder.write_result(claude.run(planned.folder))
+            log.info(engine.save(options.run_id, planned.folder))
+            planned = engine.plan(options.run_id, Path(scratch) / "step")
+    log.info(planned.message)
+
+
+def do(options: argparse.Namespace) -> None:
+    """Carry out a command, exactly as if it was written on the issue."""
+    command = read_command(options.text)
+    if command is None:
+        raise NotAllowedError(HELP)
+    log.info(carry_out(open_desk(options).people, options.run_id, options.by, command))
+
+
+def status(options: argparse.Namespace) -> None:
+    """List every run."""
+    for state in Records(options.records).all():
+        where = state.waiting.what if state.waiting else ""
+        log.info(
+            "%-50s %-8s %-18s US$%.2f",
+            state.run_id,
+            state.status,
+            where,
+            state.spent_usd,
+        )
+
+
+def event(options: argparse.Namespace) -> None:
+    """Handle one GitHub event: start or move a run, then plan its next step."""
+    arrival = read_event(options.name, read_json(options.event))
+    if arrival is None:
+        log.info("Nothing here for the factory.")
+        write_outputs(options.outputs, {"has_step": "false", "issue": ""})
+        return
+    values = {"has_step": "false", "issue": str(arrival.issue), "run": ""}
+    try:
+        desk = open_desk(options)
+        run_id, message = receive(desk, arrival, options.out)
+        values |= {"run": run_id, **step_values(options.out)}
+        values |= other_runs(desk, arrival, run_id)
+    except (ConfigError, NotAllowedError, RecordError) as error:
+        # The person should read why, so this isn't a failed job.
+        message = str(error)
+    log.info(message)
+    options.message.write_text(message, encoding="utf-8")
+    write_outputs(options.outputs, values)
+
+
+def receive(desk: Desk, arrival: Arrival, out: Path) -> tuple[str, str]:
+    """Do what arrived and plan the next step. Returns the run and what to say."""
+    match arrival:
+        case NewRequest():
+            if desk.records.starting_with(prefix(arrival.issue)):
+                raise NotAllowedError("This issue already has a run.")
+            run_id, said = arrival.run_id, "The run has started."
+            desk.engine.start(run_id, arrival.text, arrival.by, arrival.link)
+        case PersonCommand():
+            found = desk.records.starting_with(prefix(arrival.issue))
+            if not found:
+                raise RecordError("This issue has no run yet.")
+            run_id = found[0]
+            said = carry_out(desk.people, run_id, arrival.by, arrival.command)
+        case GoOn():
+            run_id, said = arrival.run_id, ""
+    if desk.records.load(run_id).status != "ready":
+        return run_id, said
+    planned: Planned = desk.engine.plan(run_id, out)
+    if planned.folder is None or isinstance(arrival, NewRequest):
+        said = f"{said}\n\n{planned.message}".strip()
+    return run_id, said
+
+
+def other_runs(desk: Desk, arrival: Arrival, run_id: str) -> dict[str, str]:
+    """After a stop, what to cancel. After `/resume all`, which runs to wake up."""
+    if not isinstance(arrival, PersonCommand):
+        return {}
+    everything = arrival.command.rest.split(" ")[0] == "all"
+    match arrival.command.name:
+        case "stop":
+            return {"cancel": "all" if everything else str(arrival.issue)}
+        case "resume" if everything:
+            ready = [s.run_id for s in desk.records.all() if s.status == "ready"]
+            return {"wake": " ".join(name for name in ready if name != run_id)}
+    return {}
+
+
+def step_values(out: Path) -> dict[str, str]:
+    """Tell the next job whether there is a step, and how long it may take."""
+    if not (out / "order.json").is_file():
+        return {}
+    minutes = math.ceil(StepFolder(out).order().seconds / 60) + SPARE_MINUTES
+    return {"has_step": "true", "minutes": str(minutes)}
+
+
+def work(options: argparse.Namespace) -> None:
+    """Run the agent of a prepared step. Only this part needs Claude access."""
+    folder = StepFolder(options.folder)
+    result = ClaudeCode(options.home, current_environment()).run(folder)
+    folder.write_result(result)
+    log.info("%s", result.problem or f"Finished in {result.turns} turns.")
+
+
+def save(options: argparse.Namespace) -> None:
+    """Judge the result of a step, and move the run on."""
+    desk = open_desk(options)
+    message = desk.engine.save(options.run_id, StepFolder(options.folder))
+    log.info(message)
+    options.message.write_text(message, encoding="utf-8")
+    ready = desk.records.load(options.run_id).status == "ready"
+    write_outputs(options.outputs, {"more": str(ready).lower()})
+
+
+def remind(options: argparse.Namespace) -> None:
+    """Write one message file for every decision that has waited too long."""
+    options.out.mkdir(parents=True, exist_ok=True)
+    for reminder in open_desk(options).people.reminders():
+        issue = GoOn(reminder.run_id).issue
+        (options.out / f"{issue}.md").write_text(reminder.text, encoding="utf-8")
+        log.info("Reminder for issue %s", issue)
+
+
+def test(options: argparse.Namespace) -> None:
+    """Run an agent's test cases, or score answers that are already there."""
+    factory = load_factory(options.home)
+    cases = load_cases(factory, options.agent, options.set)
+    apps = load_apps(factory, options.home / ".factory" / "apps.yaml")
+    with tempfile.TemporaryDirectory() as scratch:
+        out = Path(scratch)
+        if options.answers:
+            answers = read_json(options.answers)
+        else:
+            claude = ClaudeCode(options.home, current_environment())
+            answers = run_cases(factory, cases, claude, options.max_usd, out)
+        report = score(factory, cases, answers, apps, out)
+    if options.keep:
+        options.keep.write_text(json.dumps(answers, indent=1), encoding="utf-8")
+    log.info(report.text())
+    if not report.ready:
+        raise FactoryError(f"{options.agent} isn't ready.")
+
+
+def workers(options: argparse.Namespace) -> None:
+    """Rebuild the worker files, or only check that they are up to date."""
+    factory = load_factory(options.home)
+    stale = out_of_date(factory)
+    if options.check and stale:
+        names = ", ".join(path.name for path in stale)
+        raise ConfigError(f"Run `factory workers` first. Out of date: {names}")
+    for path in stale:
+        path.write_text(worker_files(factory)[path], encoding="utf-8")
+        log.info("Wrote %s", path.name)
+
+
+def write_outputs(path: Path | None, values: Mapping[str, str]) -> None:
+    """Pass values to the next job, in the way that GitHub Actions reads them."""
+    if path is None:
+        return
+    with path.open("a", encoding="utf-8") as file:
+        file.writelines(f"{name}={value}\n" for name, value in values.items())
+
+
+def parser() -> argparse.ArgumentParser:
+    """All commands and their options."""
+    top = argparse.ArgumentParser(prog="factory", description=__doc__)
+    here = Path.cwd()
+    top.add_argument("--home", type=Path, default=here, help="the factory's folder")
+    top.add_argument("--settings", type=Path, default=here / ".factory")
+    top.add_argument("--records", type=Path, default=here / ".factory" / "runs")
+    top.add_argument("--files-at", default="", help="where people can open the files")
+    commands = top.add_subparsers(required=True, metavar="command")
+
+    def add(function: object, name: str) -> argparse.ArgumentParser:
+        entry = commands.add_parser(name, help=str(getattr(function, "__doc__", "")))
+        entry.set_defaults(function=function)
+        return entry
+
+    entry = add(start, "start")
+    entry.add_argument("run_id")
+    entry.add_argument("--request", type=Path, required=True)
+    entry.add_argument("--by", required=True)
+    entry.add_argument("--source", default="this computer")
+
+    add(run, "run").add_argument("run_id")
+    add(status, "status")
+
+    entry = add(do, "do")
+    entry.add_argument("run_id")
+    entry.add_argument("text", help="such as '/approve gate-1'")
+    entry.add_argument("--by", required=True)
+
+    entry = add(event, "event")
+    entry.add_argument("name")
+    entry.add_argument("event", type=Path)
+    entry.add_argument("--out", type=Path, default=here / "step")
+    entry.add_argument("--message", type=Path, default=here / "message.md")
+    entry.add_argument("--outputs", type=Path)
+
+    add(work, "work").add_argument("folder", type=Path)
+
+    entry = add(save, "save")
+    entry.add_argument("run_id")
+    entry.add_argument("folder", type=Path)
+    entry.add_argument("--message", type=Path, default=here / "message.md")
+    entry.add_argument("--outputs", type=Path)
+
+    add(remind, "remind").add_argument("--out", type=Path, default=here / "reminders")
+
+    entry = add(test, "test")
+    entry.add_argument("agent")
+    entry.add_argument("--set", default="cases", choices=["cases", "held-back"])
+    entry.add_argument("--answers", type=Path, help="score these answers instead")
+    entry.add_argument("--keep", type=Path, help="save the answers here")
+    entry.add_argument("--max-usd", type=float, default=2.0)
+
+    add(workers, "workers").add_argument("--check", action="store_true")
+    return top
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+    """Run one command. Problems are reported in one line, without a traceback."""
+    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
+    options = parser().parse_args(arguments)
+    try:
+        options.function(options)
+    except FactoryError as error:
+        # People need the message here, not a traceback.
+        log.error("%s", error)  # noqa: TRY400
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

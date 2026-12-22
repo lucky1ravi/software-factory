@@ -1,0 +1,46 @@
+# Runs an agent's test requests with real Claude sessions. This uses your Claude plan,
+# and stops at the limit that you give.
+name: Test an agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: Which agent
+        required: true
+        default: intake-router
+      set:
+        description: Which requests. Never correct an agent with the held-back ones.
+        type: choice
+        options: [cases, held-back]
+        default: cases
+      max_usd:
+        description: Most money for the whole test, in US dollars
+        required: true
+        default: "2"
+
+permissions: { contents: read }
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/install-claude.sh
+      - name: Run the test
+        run: >-
+          .venv/bin/python -m factory test "$AGENT"
+          --set "$SET" --max-usd "$MAX_USD" --keep answers.json
+        env:
+          PYTHONPATH: src
+          AGENT: ${{ inputs.agent }}
+          SET: ${{ inputs.set }}
+          MAX_USD: ${{ inputs.max_usd }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: answers, path: answers.json, if-no-files-found: ignore }

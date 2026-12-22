@@ -1,0 +1,156 @@
+"""Money, time, rounds and repeated failures stop a run."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from conftest import RAVI, RUN, Bench
+
+
+def fix(what: str) -> dict[str, Any]:
+    """A review that sends the work back."""
+    issue = {"where": "REQ-1", "what": what}
+    return {"note": {"verdict": "fix", "issues": [issue]}}
+
+
+def to_the_builder(bench: Bench) -> None:
+    """Play a small fix up to the Builder."""
+    bench.start()
+    bench.go()
+
+
+def test_a_run_stops_when_its_money_is_used(bench: Bench) -> None:
+    bench.play({"product-analyst": [{"usd": 45}]})
+    bench.start()
+    state = bench.go()
+    assert state.status == "stopped"
+    assert "used its US$40" in (state.stop_reason or "")
+
+
+def test_a_higher_limit_lets_a_stopped_run_go_on(bench: Bench) -> None:
+    bench.play({"product-analyst": [{"usd": 45}]})
+    bench.start()
+    bench.go()
+    bench.people.set_limit(RUN, RAVI, 60)
+    bench.people.resume(RUN, RAVI)
+    assert bench.go().step.name == "gate-1"
+
+
+def test_the_last_step_gets_only_the_money_that_is_left(bench: Bench) -> None:
+    bench.play({"product-analyst": [{"usd": 39}]})
+    bench.start()
+    bench.one_step()
+    bench.one_step()
+    planned = bench.plan()
+    assert planned.folder is not None
+    assert planned.folder.order().usd == pytest.approx(0.9)
+
+
+def test_all_runs_share_one_daily_limit(bench: Bench) -> None:
+    bench.settings({"limits": {"day_usd": 10}})
+    bench.play({"product-analyst": [{"usd": 9.9}]})
+    bench.start("0001-one")
+    bench.go("0001-one")
+    bench.start("0002-two")
+    state = bench.go("0002-two")
+    assert "today's US$10" in (state.stop_reason or "")
+    bench.clock.forward(days=1)
+    bench.people.resume("0002-two", RAVI)
+    assert bench.go("0002-two").status == "waiting"
+
+
+def test_a_step_under_way_counts_at_its_limit(bench: Bench) -> None:
+    bench.settings({"limits": {"day_usd": 0.3}})
+    bench.start("0001-one")
+    bench.start("0002-two")
+    bench.plan("0001-one")
+    planned = bench.engine.plan("0002-two", bench.step.with_name("other"))
+    assert planned.folder is not None
+    assert planned.folder.order().usd == pytest.approx(0.05)
+
+
+def test_the_80_percent_warning_comes_once(bench: Bench) -> None:
+    bench.play({"product-analyst": [{"usd": 33}]})
+    bench.start()
+    bench.one_step()
+    assert "US$33.10 of US$40 of this run's money is used" in bench.one_step()
+    assert "⚠️" not in bench.one_step()
+
+
+def test_a_run_stops_when_its_working_time_is_used(bench: Bench) -> None:
+    runs = {size: {"usd": 40, "hours": 0.5} for size in "SML"}
+    bench.settings({"limits": {"runs": runs}})
+    bench.start()
+    bench.one_step()
+    bench.one_step(minutes=30)
+    assert "0.5 hours of working time" in bench.one_step()
+    assert bench.state().status == "stopped"
+
+
+def test_waiting_for_a_person_costs_no_time(bench: Bench) -> None:
+    bench.start()
+    bench.go()
+    bench.clock.forward(days=3)
+    bench.people.approve(RUN, "gate-1", RAVI)
+    assert bench.go().step.name == "gate-3"
+
+
+def test_a_session_that_takes_too_long_is_ended(bench: Bench) -> None:
+    bench.play({"intake-router": [{"sleep": 3}]})
+    bench.start()
+    planned = bench.plan()
+    assert planned.folder is not None
+    order = planned.folder.order()
+    short = planned.folder.path / "order.json"
+    text = short.read_text().replace(f'"seconds": {order.seconds}', '"seconds": 1')
+    short.write_text(text)
+    result = bench.claude.run(planned.folder)
+    assert not result.ok
+    assert "still working" in (result.problem or "")
+    assert result.usd == order.usd
+
+
+def test_three_rounds_with_the_verifier_are_the_most(bench: Bench) -> None:
+    reviews = [fix("The list is empty"), fix("No icon"), fix("Wrong order")]
+    bench.play({"verifier": reviews}, type="small_fix")
+    to_the_builder(bench)
+    state = bench.state()
+    builds = [attempt for attempt in state.attempts if attempt.agent == "builder"]
+    assert len(builds) == 3
+    assert state.waiting is not None
+    assert state.waiting.kind == "decision"
+    assert "All rounds are used" in state.waiting.note
+
+
+def test_the_same_failure_twice_stops_the_loop_early(bench: Bench) -> None:
+    reviews = [fix("Expected 3 homes, got 0"), fix("Expected 5 homes, got 1")]
+    bench.play({"verifier": reviews}, type="small_fix")
+    to_the_builder(bench)
+    waiting = bench.state().waiting
+    assert waiting is not None
+    assert "The same failure came back" in waiting.note
+
+
+def test_advice_from_a_person_gives_the_builder_fresh_rounds(bench: Bench) -> None:
+    reviews = [fix("Expected 3 homes, got 0"), fix("Expected 5 homes, got 1")]
+    bench.play({"verifier": reviews}, type="small_fix")
+    to_the_builder(bench)
+    bench.people.again(RUN, RAVI, "Look at the plan tiers.")
+    assert bench.go().step.name == "gate-3"
+    assert "comments/again-1.md" in bench.last_seen("builder")["files"]
+
+
+def test_the_builder_reads_why_its_work_came_back(bench: Bench) -> None:
+    bench.play({"verifier": [fix("The list is empty")]}, type="small_fix")
+    to_the_builder(bench)
+    assert "REQ-1: The list is empty" in bench.last_seen("builder")["prompt"]
+
+
+def test_open_points_reach_gate_1_after_two_rounds(bench: Bench) -> None:
+    bench.play({"spec-critic": [fix("No limit is given"), fix("No role is named")]})
+    bench.start()
+    state = bench.go()
+    assert state.step.name == "gate-1"
+    assert state.open_points == ["REQ-1: No role is named"]
+    assert "No role is named" in bench.plan().message
