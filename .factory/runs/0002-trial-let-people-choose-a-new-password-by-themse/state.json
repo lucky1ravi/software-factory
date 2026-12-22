@@ -209,13 +209,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 4,
- "waiting": null,
+ "waiting": {
+  "kind": "decision",
+  "what": "product-analyst",
+  "since": "2026-12-22T19:31:36+00:00",
+  "note": "The same failure came back:\n- 02-brief.md is missing.",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -321,12 +328,14 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-22T19:31:36+00:00",
+   "usd": 0.0748932,
+   "turns": 7,
+   "session": "f76b0067-a697-48d6-b914-27f3b6b3f757",
+   "outcome": "failed",
+   "problems": [
+    "02-brief.md is missing."
+   ],
    "notes": [],
    "files": {}
   }
@@ -334,7 +343,7 @@
  "approvals": [],
  "rounds": {},
  "failures": {
-  "product-analyst: #-brief.md is missing.": 1
+  "product-analyst: #-brief.md is missing.": 2
  },
  "to_fix": [
   "02-brief.md is missing."
@@ -366,6 +375,11 @@
    "at": "2026-12-22T19:26:21+00:00",
    "by": "lucky1ravi",
    "what": "asked for another try"
+  },
+  {
+   "at": "2026-12-22T19:31:36+00:00",
+   "by": "control program",
+   "what": "waits: decision product-analyst"
   }
  ]
 }
