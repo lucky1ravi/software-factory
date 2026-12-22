@@ -209,20 +209,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
- "fresh_from": 6,
- "waiting": {
-  "kind": "answer",
-  "what": "product-analyst",
-  "since": "2026-12-22T19:35:18+00:00",
-  "note": "1. How long does a link work, and how often? (suggested: 30 minutes, for one password change. A newer link makes older ones invalid. An expired, used or replaced link changes nothing, and the page says to ask for a new one.)\n2. Do staff and admins follow the same steps as customers, or does someone have to approve it? (suggested: The same steps for everyone, without approval.)\n3. What happens to devices that are still logged in when the password is changed with a link? (suggested: All of them are logged out at once, and the person logs in with the new password. A staff member's current customer keeps their place in the queue.)\n4. What does the page say if no account has the email address? (suggested: The same message as always, \"If this address has an account, we have sent a link\". No email is sent, so nobody can find out who has an account.)\n5. Can someone with a deactivated account use this? (suggested: No. They see the same message, get no email, and the account stays deactivated.)\n6. How many links can be requested for one address? (suggested: 3 per hour. After that, the page shows the same message, but no email is sent.)\n7. What must a new password look like? (suggested: The same rules as at registration today, typed twice. If it's refused, the page says why, and the link still works.)\n8. Email is off by default. Will whoever runs the app switch it on, and what do people see while it's off or sending fails? (suggested: They switch it on before this is used. While it's off, the page says that a reset by email isn't available. If sending fails, the page shows the usual message, the failure is recorded for whoever runs the app, and the person can ask again.)\n9. Who is told that a password was changed? (suggested: Only the account's owner, with one email right after the change. Admins aren't told.)\n10. What do we leave out for now? (suggested: Help for people who can't open their mailbox or registered a wrong address, confirming email addresses, a limit on wrong passwords at login, and reset by SMS. The normal password change for people who are logged in stays as it is.)",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 7,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -368,6 +361,23 @@
    "files": {
     "02-brief.md": "c1962767e4a4c6889252dbc1b88043ff4be6a91983a8d71cb9c3314fb202d1cd"
    }
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "eb089c56ec1c1f8a",
+   "started_at": "2026-12-22T19:37:49+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {}
   }
  ],
  "approvals": [],
@@ -418,6 +428,11 @@
    "at": "2026-12-22T19:35:18+00:00",
    "by": "control program",
    "what": "waits: answer product-analyst"
+  },
+  {
+   "at": "2026-12-22T19:37:49+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ]
 }
