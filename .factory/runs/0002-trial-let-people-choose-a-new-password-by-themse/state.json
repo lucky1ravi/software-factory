@@ -18,20 +18,13 @@
   }
  ],
  "position": 0,
- "status": "waiting",
+ "status": "ready",
  "type": null,
  "size": "S",
  "app": null,
  "client_work": false,
- "fresh_from": 0,
- "waiting": {
-  "kind": "plan",
-  "what": "intake-router",
-  "since": "2026-12-22T18:07:19+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 7:20pm (UTC)",
-  "back_to": 0,
-  "reminded": []
- },
+ "fresh_from": 1,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -70,6 +63,11 @@
    "at": "2026-12-22T18:07:19+00:00",
    "by": "control program",
    "what": "waits: plan intake-router"
+  },
+  {
+   "at": "2026-12-22T19:20:47+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ]
 }
