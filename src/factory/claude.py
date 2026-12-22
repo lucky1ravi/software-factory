@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import tempfile
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +43,17 @@ ENDINGS = {
 }
 
 
+@dataclass(frozen=True)
+class Question:
+    """A question to a model that needs no files, no tools and no agent."""
+
+    model: str
+    text: str
+    form: Mapping[str, Any]
+    usd: float = 0.5
+    seconds: int = 300
+
+
 class ClaudeCode:
     """Runs one agent as its own Claude Code session."""
 
@@ -66,59 +79,83 @@ class ClaudeCode:
             str(self.home),
             "--agent",
             f"{PLUGIN}:{order.agent}",
-            "--model",
-            order.model,
-            "--restricted",
-            "--tools",
-            ",".join(order.tools),
             "--settings",
             str(permissions),
-            "--strict-mcp-config",
-            "--permission-mode",
-            "dontAsk",
-            "--permission-prompts",
-            "none",
-            "--max-turns",
-            str(order.turns),
-            "--max-budget-usd",
-            f"{order.usd:.2f}",
-            "--json-schema",
-            json.dumps(form),
-            "--output-format",
-            "json",
+            *_limits(order.model, order.tools, order.turns, order.usd, form),
         ]
 
     def run(self, folder: StepFolder) -> AgentResult:
-        """Run the session, and turn every way it can end into a result."""
+        """Run the session of a prepared step."""
+        order = folder.order()
+        limits = (order.usd, order.seconds)
+        return self._session(self.command(order), folder.work, "", *limits)
+
+    def ask(self, question: Question) -> AgentResult:
+        """Get one filled-in form from a model, which sees only the question."""
+        options = _limits(question.model, (), 4, question.usd, question.form)
+        command = [*self.program, "-p", "Do what the input says.", *options]
+        limits = (question.usd, question.seconds)
+        with tempfile.TemporaryDirectory() as empty:
+            return self._session(command, Path(empty), question.text, *limits)
+
+    def _session(
+        self, command: Sequence[str], folder: Path, text: str, usd: float, seconds: int
+    ) -> AgentResult:
+        """Run a session, and turn every way it can end into a result."""
         if not any(self.environment.get(name) for name in LOGINS):
             return AgentResult(ok=False, problem=NO_LOGIN, worth_a_retry=False)
-        order = folder.order()
         try:
             done = subprocess.run(
-                self.command(order),
-                cwd=folder.work,
+                command,
+                cwd=folder,
                 env=self._session_environment(),
-                stdin=subprocess.DEVNULL,
+                input=text,
                 capture_output=True,
                 text=True,
-                timeout=order.seconds,
+                timeout=seconds,
                 check=False,
             )
         except subprocess.TimeoutExpired:
             # What it spent isn't known, so the whole limit counts.
             return AgentResult(
                 ok=False,
-                usd=order.usd,
-                problem=f"It was still working after {order.seconds // 60} minutes.",
+                usd=usd,
+                problem=f"It was still working after {seconds // 60} minutes.",
             )
         except OSError as error:
             return AgentResult(ok=False, problem=f"Claude Code didn't start: {error}")
-        return read_output(done.stdout, done.stderr, order.usd)
+        return read_output(done.stdout, done.stderr, usd)
 
     def _session_environment(self) -> dict[str, str]:
         # GitHub passes a missing secret as empty text, which isn't a login.
         kept = {k: v for k, v in self.environment.items() if k in PASSED_ON and v}
         return {**kept, "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"}
+
+
+def _limits(
+    model: str, tools: Sequence[str], turns: int, usd: float, form: Mapping[str, Any]
+) -> list[str]:
+    """The options that hold every session to its limits."""
+    return [
+        "--model",
+        model,
+        "--restricted",
+        "--tools",
+        ",".join(tools),
+        "--strict-mcp-config",
+        "--permission-mode",
+        "dontAsk",
+        "--permission-prompts",
+        "none",
+        "--max-turns",
+        str(turns),
+        "--max-budget-usd",
+        f"{usd:.2f}",
+        "--json-schema",
+        json.dumps(form),
+        "--output-format",
+        "json",
+    ]
 
 
 def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:

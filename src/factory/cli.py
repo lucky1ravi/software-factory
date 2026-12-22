@@ -9,36 +9,24 @@ import math
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
-from factory.agent_tests import load_cases, run_cases, score
+from factory.agent_tests import Report, load_cases, run_cases, score
 from factory.claude import ClaudeCode, current_environment
 from factory.commands import HELP, carry_out, read_command
 from factory.config import load_apps, load_factory, load_workflow, read_json
-from factory.engine import Engine, Planned
+from factory.desk import Desk, connect
+from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
-from factory.flow import Flow
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
-from factory.messages import Messages
-from factory.people import People
 from factory.records import Records
-from factory.state import utc_now
 from factory.stepfolder import StepFolder
 from factory.workers import out_of_date, worker_files
+from factory.written_tests import Bench, WrittenReport, score_written
 
 log = logging.getLogger("factory")
 # Time for a machine to start, and to hand the result back.
 SPARE_MINUTES = 5
-
-
-@dataclass(frozen=True)
-class Desk:
-    """Everything that a command works with."""
-
-    engine: Engine
-    people: People
-    records: Records
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -47,10 +35,7 @@ def open_desk(options: argparse.Namespace) -> Desk:
     workflow = load_workflow(factory, options.settings / "workflow.yaml")
     apps = load_apps(factory, options.settings / "apps.yaml")
     records = Records(options.records)
-    flow = Flow(factory, workflow, utc_now)
-    messages = Messages(factory, workflow, options.files_at)
-    engine = Engine(flow, records, apps, messages)
-    return Desk(engine, People(flow, records, messages), records)
+    return connect(factory, workflow, apps, records, options.files_at)
 
 
 def start(options: argparse.Namespace) -> None:
@@ -191,16 +176,24 @@ def remind(options: argparse.Namespace) -> None:
 def test(options: argparse.Namespace) -> None:
     """Run an agent's test cases, or score answers that are already there."""
     factory = load_factory(options.home)
-    cases = load_cases(factory, options.agent, options.set)
+    cases = load_cases(factory, options.agent, options.set).only(options.only)
     apps = load_apps(factory, options.home / ".factory" / "apps.yaml")
+    claude = ClaudeCode(options.home, current_environment())
+    answers = read_json(options.answers) if options.answers else None
+    report: Report | WrittenReport
     with tempfile.TemporaryDirectory() as scratch:
         out = Path(scratch)
-        if options.answers:
-            answers = read_json(options.answers)
+        if factory.agents[options.agent].form:
+            if answers is None:
+                answers = run_cases(factory, cases, claude, options.max_usd, out)
+            report = score(factory, cases, answers, apps, out)
         else:
-            claude = ClaudeCode(options.home, current_environment())
-            answers = run_cases(factory, cases, claude, options.max_usd, out)
-        report = score(factory, cases, answers, apps, out)
+            if answers is None:
+                settings = options.home / ".factory" / "workflow.yaml"
+                workflow = load_workflow(factory, settings)
+                bench = Bench(factory, workflow, apps, claude, out)
+                answers = bench.play_all(cases, options.max_usd)
+            report = score_written(cases, answers)
     if options.keep:
         options.keep.write_text(json.dumps(answers, indent=1), encoding="utf-8")
     log.info(report.text())
@@ -277,6 +270,7 @@ def parser() -> argparse.ArgumentParser:
     entry = add(test, "test")
     entry.add_argument("agent")
     entry.add_argument("--set", default="cases", choices=["cases", "held-back"])
+    entry.add_argument("--only", default="", help="names of cases, with commas")
     entry.add_argument("--answers", type=Path, help="score these answers instead")
     entry.add_argument("--keep", type=Path, help="save the answers here")
     entry.add_argument("--max-usd", type=float, default=2.0)

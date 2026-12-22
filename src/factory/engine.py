@@ -17,7 +17,7 @@ from factory.checks import CheckInput, Finding, load_checks
 from factory.config import AgentSpec, App, form_problems
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.flow import CONTROL, Flow
-from factory.messages import Messages, bullets
+from factory.messages import Messages, bullets, numbered
 from factory.records import Records
 from factory.routes import RouteStep, conditions, for_form
 from factory.state import Attempt, RunState
@@ -26,6 +26,7 @@ from factory.stepfolder import AgentResult, StepFolder, StepOrder, matches
 REQUEST_FILE = "00-request.md"
 ANSWERS_FILE = "00-answers.md"
 APPS_FILE = "apps.yaml"
+MAP_FILE = "code-map.md"
 INTAKE_FORM = "01-intake"
 HAND_OVER_FORM = "hand-over"
 # A step that is this far over its time has crashed without telling anyone.
@@ -229,10 +230,13 @@ class Engine:
             return self._failed(state, attempt, fixes)
         if asks:
             attempt.outcome, attempt.problems = "asked", asks
+            if not spec.form:
+                attempt.files = self._collect(state, folder, answer)
             self.flow.wait(
-                state, "answer", spec.name, bullets(asks), back_to=state.position
+                state, "answer", spec.name, numbered(asks), back_to=state.position
             )
-            return f"{self._name(attempt)} has read the request."
+            read = f"{self._name(attempt)} has read the request."
+            return "\n\n".join([read, *self.messages.files(state, attempt.files)])
         return self._passed(state, attempt, folder, answer)
 
     def _findings(
@@ -244,16 +248,14 @@ class Engine:
         answer: Mapping[str, Any],
     ) -> list[Finding]:
         form = self.factory.form(spec.form or HAND_OVER_FORM)
-        wrong = [Finding("fix", text) for text in form_problems(form, answer)]
-        if wrong:
-            return wrong
-        if not spec.form:
-            wrong = _hand_over_findings(spec, step, folder, answer)
+        found = [Finding("fix", text) for text in form_problems(form, answer)]
+        if not found and not spec.form:
+            found = _hand_over_findings(spec, step, folder, answer)
         checks = load_checks(self.factory, spec.name)
-        if wrong or checks is None:
-            return wrong
+        if checks is None or any(finding.kind == "fix" for finding in found):
+            return found
         run_folder = self.records.folder(state.run_id)
-        return checks.check(
+        return found + checks.check(
             CheckInput(
                 answer=answer,
                 files=folder.work,
@@ -294,13 +296,14 @@ class Engine:
         state.to_fix = []
         spec, step = self.factory.agents[attempt.agent], state.step
         run_folder = self.records.folder(state.run_id)
-        done = f"**{self._name(attempt)}, is done.**"
+        done = f"**{self._name(attempt)} is done.**"
         if spec.form == INTAKE_FORM:
             self._choose_route(state, answer)
             summary = self.messages.intake(answer, state.route)
             self.flow.go_to(state, state.position + 1, run_folder)
             return f"{done}\n\n{summary}"
-        summary = f"{done} {answer['summary']}"
+        written = self.messages.files(state, attempt.files)
+        summary = "\n\n".join([f"{done} {answer['summary']}", *written])
         if step.reviews and answer.get("verdict") == "fix":
             return f"{summary}\n\n{self._send_to_maker(state, answer)}"
         self.flow.go_to(state, state.position + 1, run_folder)
@@ -310,9 +313,11 @@ class Engine:
         run_limit = self.workflow.limits.runs[form["size"]]
         state.type, state.size, state.app = form["type"], form["size"], form["app"]
         state.limit_usd, state.limit_hours = run_limit.usd, run_limit.hours
-        client_app = any(app.client for app in self.apps if app.name == state.app)
-        state.client_work = form["client_data"] or client_app
         state.route = for_form(self.workflow.routes[form["type"]], conditions(form))
+        app = next((app for app in self.apps if app.name == state.app), None)
+        state.client_work = form["client_data"] or bool(app and app.client)
+        if app and app.map:
+            shutil.copyfile(app.map, self.records.folder(state.run_id) / MAP_FILE)
 
     def _send_to_maker(self, state: RunState, answer: Mapping[str, Any]) -> str:
         step = state.step

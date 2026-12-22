@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from conftest import RAVI, RUN, Bench
 
@@ -79,6 +81,20 @@ def test_a_half_finished_hand_over_goes_back(
     assert problem in failed[0].problems[0]
 
 
+def test_questions_without_a_brief_go_back_before_a_person_sees_them(
+    bench: Bench,
+) -> None:
+    question = {"question": "Who sees it?", "suggested": "Everyone"}
+    asks = {"status": "needs_answer", "summary": "One.", "questions": [question]}
+    bench.play({"product-analyst": [{"answer": asks, "writes": False}]})
+    bench.start()
+    bench.one_step()
+    message = bench.one_step()
+    assert "02-brief.md is missing" in message
+    assert "Who sees it?" not in message
+    assert bench.state().status == "ready"
+
+
 def test_every_limit_is_passed_to_the_session(bench: Bench) -> None:
     bench.start()
     bench.one_step()
@@ -118,6 +134,33 @@ def test_each_agent_sees_only_its_own_inputs(bench: Bench) -> None:
     files = bench.last_seen("spec-critic")["files"]
     assert "02-prd.md" in files
     assert not {"02-brief.md", "00-request.md", "state.json"} & set(files)
+
+
+def test_the_map_of_the_right_app_reaches_the_agents(bench: Bench) -> None:
+    code_map = bench.home / "PropertyOS.md"
+    code_map.write_text("# PropertyOS today", encoding="utf-8")
+    bench.apps = (replace(bench.apps[0], map=code_map), *bench.apps[1:])
+    bench.reload()
+    bench.start()
+    bench.one_step()
+    # A run keeps the map that it started with.
+    code_map.write_text("# Something else", encoding="utf-8")
+    bench.go()
+    assert "code-map.md" in bench.last_seen("product-analyst")["files"]
+    assert "code-map.md" not in bench.last_seen("intake-router")["files"]
+    saved = bench.records.folder(RUN) / "code-map.md"
+    assert saved.read_text() == "# PropertyOS today"
+
+
+def test_a_run_about_another_app_gets_no_map(bench: Bench) -> None:
+    code_map = bench.home / "PropertyOS.md"
+    code_map.write_text("# PropertyOS today", encoding="utf-8")
+    bench.apps = (replace(bench.apps[0], map=code_map), *bench.apps[1:])
+    bench.reload()
+    bench.play({}, app="Harbour")
+    bench.start()
+    bench.go()
+    assert "code-map.md" not in bench.files()
 
 
 def test_the_wrong_person_can_not_approve(bench: Bench) -> None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 from urllib.parse import quote
 
@@ -31,6 +31,12 @@ def bullets(items: Sequence[str]) -> str:
     return "\n".join(f"- {quiet(item)}" for item in items)
 
 
+def numbered(items: Sequence[str]) -> str:
+    """A numbered list, so that people can answer by number."""
+    lines = enumerate(map(quiet, items), 1)
+    return "\n".join(f"{number}. {item}" for number, item in lines)
+
+
 class Messages:
     """Writes every message, using the agents' and gates' real names."""
 
@@ -44,7 +50,7 @@ class Messages:
     def agent(self, name: str) -> str:
         """An agent's number and title."""
         spec = self.factory.agents[name]
-        return f"agent {spec.number}, {spec.title}"
+        return f"agent {spec.number} ({spec.title})"
 
     def gate(self, name: str) -> str:
         """A gate's number and title."""
@@ -73,7 +79,7 @@ class Messages:
             case "waiting":
                 return self._waiting(state)
             case "working":
-                return f"{_first(self.agent(state.step.name))}, is working."
+                return f"{_first(self.agent(state.step.name))} is working."
             case "ready":
                 return f"Next: {self.agent(state.step.name)}. {self.used(state)}"
 
@@ -87,14 +93,16 @@ class Messages:
                 return self._gate(state)
             case "answer":
                 return (
-                    f"**{_first(self.agent(waiting.what))}, needs an answer.**{note}"
-                    "\n\nReply with `/answer` and your answer. If answers are "
-                    "suggested above, `/answer ok` accepts them all."
+                    f"**{_first(self.agent(waiting.what))} needs an answer.**{note}"
+                    "\n\nReply with `/answer` and your answer. For more than one "
+                    "question, use the numbers: `/answer 1: yes. 3: only managers.` "
+                    "A suggested answer counts when you skip its question, and "
+                    "`/answer ok` accepts them all."
                 )
             case "decision":
                 reply = "" if state.last_broke else " with your advice"
                 return (
-                    f"**{_first(self.agent(waiting.what))}, needs your decision.**"
+                    f"**{_first(self.agent(waiting.what))} needs your decision.**"
                     f"{note}\n\n{self.used(state)}\n\n"
                     f"Reply `/again`{reply} for one more try, or `/stop`."
                 )
@@ -121,6 +129,11 @@ class Messages:
             f"Reply `/approve {name}`, or `/send-back {name}` and what to change."
         )
         return "\n\n".join(parts)
+
+    def files(self, state: RunState, names: Iterable[str]) -> list[str]:
+        """One line with links to these files, or nothing."""
+        links = [self._file(state, name) for name in sorted(names)]
+        return [f"Files: {', '.join(links)}"] if links else []
 
     def _file(self, state: RunState, name: str) -> str:
         # Agents choose these names, so nothing in them may act as Markdown.

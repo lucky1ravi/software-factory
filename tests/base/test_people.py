@@ -44,6 +44,34 @@ def test_questions_can_be_accepted_with_one_reply(bench: Bench) -> None:
     assert "Use your suggested answers." in answers
 
 
+def test_questions_come_with_numbers_and_with_what_was_written(bench: Bench) -> None:
+    questions = [
+        {"question": "Who sees it?", "suggested": "Everyone"},
+        {"question": "Who can change it?", "suggested": "Managers"},
+    ]
+    asks = {"status": "needs_answer", "summary": "Two.", "questions": questions}
+    bench.play({"product-analyst": [{"answer": asks}]})
+    bench.start()
+    bench.one_step()
+    message = bench.one_step()
+    assert "2. Who can change it? (suggested: Managers)" in message
+    assert "`/answer 1: yes. 3: only managers.`" in message
+    assert "Files: `02-brief.md`" in message
+    assert "02-brief.md" in bench.files()
+
+
+def test_after_an_answer_the_agent_sees_its_own_brief(bench: Bench) -> None:
+    question = {"question": "Who sees it?", "suggested": "Everyone"}
+    asks = {"status": "needs_answer", "summary": "One.", "questions": [question]}
+    bench.play({"product-analyst": [{"answer": asks}]})
+    bench.start()
+    bench.go()
+    say(bench, RAVI, "/answer 1: only staff.")
+    bench.one_step()
+    seen = bench.last_seen("product-analyst")["files"]
+    assert {"00-answers.md", "02-brief.md"} <= set(seen)
+
+
 def test_a_stranger_can_not_answer(bench: Bench) -> None:
     bench.play({"intake-router": [UNSURE]})
     bench.start()

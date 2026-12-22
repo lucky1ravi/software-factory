@@ -1,20 +1,21 @@
 """Plays Claude Code in the tests: reads the same options, writes the same report.
 
 A scenario file says what each agent does on its first, second and later sessions.
-Agents that it doesn't mention do good work.
+Agents that it doesn't mention do good work. Without an agent, it plays the client and
+the grader of the agent tests.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
 from typing import Any
 
 FILES = {
-    "product-analyst": ["02-brief.md", "02-prd.md"],
     "spec-critic": ["03-spec-review.md"],
     "prototype-builder": ["prototype/index.html", "04-prototype-notes.md"],
     "architect": ["05-architecture.md", "adr/0001-first.md"],
@@ -28,6 +29,29 @@ FILES = {
 TASKS = """tasks:
   - {id: T-002, depends_on: [T-001]}
   - {id: T-001, depends_on: []}
+"""
+PRD = """# Test
+
+## Goal
+A test.
+
+## Users
+- Staff: use the list.
+
+## Requirements
+
+### REQ-1: Do what was asked
+Staff can do what was asked.
+- Source: 00-request.md, "{words}"
+- Screen: yes
+- REQ-1.a: Given a list, when staff open it, then they see 3 lines.
+- REQ-1.b: Given an empty list, when staff open it, then the page says so.
+
+## Out of scope
+- Everything else.
+
+## Later
+- None
 """
 REVIEWERS = {"spec-critic", "security-reviewer", "verifier"}
 
@@ -58,27 +82,84 @@ def write(name: str, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def analyze(questions: list[dict[str, str]]) -> None:
+    """Write what the Product Analyst's checks expect."""
+    brief = "# Test\n\n## Goal\nA test.\n"
+    if questions:
+        asked = enumerate(questions, 1)
+        lines = [
+            f"{n}. {q['question']} (suggested: {q['suggested']})" for n, q in asked
+        ]
+        write("02-brief.md", brief + "\n## Questions\n" + "\n".join(lines) + "\n")
+        return
+    write("02-brief.md", brief + "\n## Decisions\n- The suggestion counts.\n")
+    words = Path("00-request.md").read_text(encoding="utf-8").split()[-4:]
+    write("02-prd.md", PRD.format(words=" ".join(words)))
+
+
+def answer_question(scenario: Path, text: str) -> dict[str, Any]:
+    """Play the client, who says yes to everything, or a grader who finds it all."""
+    if "answers" in json.loads(option("--json-schema"))["properties"]:
+        asked = text.split("<questions>")[1]
+        numbers = re.findall(r"^(\d+)\. ", asked, re.MULTILINE)
+        return {"answers": [{"number": int(n), "answer": "Yes."} for n in numbers]}
+    grade = json.loads(scenario.read_text(encoding="utf-8")).get("grade", {})
+    known = text.split("<known-points>")[1].split("</known-points>")[0]
+    points = [
+        {"number": int(n), "found": True, "where": "REQ-1", "words": "what was asked"}
+        for n in re.findall(r"^(\d+)\. ", known, re.MULTILINE)
+    ]
+    return {"points": points, "added": [], **grade}
+
+
+def report(answer: Any, move: dict[str, Any], session: str) -> str:
+    """The same report that Claude Code prints."""
+    return json.dumps(
+        {
+            "type": "result",
+            "subtype": move.get("ending", "success"),
+            "is_error": "ending" in move,
+            "total_cost_usd": move.get("usd", 0.1),
+            "num_turns": 3,
+            "session_id": session,
+            "structured_output": answer,
+            **move.get("report", {}),
+        }
+    )
+
+
 def main() -> int:
     """Do one session."""
     scenario = Path(sys.argv[1])
-    agent = option("--agent").split(":")[1]
-    move, session = next_move(scenario, agent)
+    text = sys.stdin.read()
+    agent = option("--agent").split(":")[1] if "--agent" in sys.argv else None
     seen = {
         "agent": agent,
         "options": sys.argv[2:],
         "prompt": option("-p"),
+        "input": text,
         "files": sorted(p.as_posix() for p in Path().rglob("*") if p.is_file()),
         "environment": sorted(os.environ),
     }
     with scenario.with_suffix(".seen").open("a", encoding="utf-8") as file:
         file.write(json.dumps(seen) + "\n")
+    if agent is None:
+        sys.stdout.write(report(answer_question(scenario, text), {}, "question"))
+        return 0
 
+    move, session = next_move(scenario, agent)
     time.sleep(move.get("sleep", 0))
     if move.get("crash"):
         sys.stderr.write("Segmentation fault\n")
         return 1
     for name in FILES.get(agent, []) if move.get("writes", True) else []:
         write(name, f"{agent}, session {session}\n")
+    answer = {"status": "done", "summary": f"{agent} did its work."}
+    if agent in REVIEWERS:
+        answer["verdict"] = "pass"
+    answer = move.get("answer", answer | move.get("note", {}))
+    if agent == "product-analyst" and move.get("writes", True):
+        analyze(answer.get("questions", []))
     if agent == "task-planner":
         write("08-tasks.yaml", move.get("tasks", TASKS))
     for name in move.get("also_writes", []):
@@ -86,20 +167,7 @@ def main() -> int:
     if "link" in move:
         Path(move["link"]).symlink_to("/etc/hostname")
 
-    answer = {"status": "done", "summary": f"{agent} did its work."}
-    if agent in REVIEWERS:
-        answer["verdict"] = "pass"
-    report = {
-        "type": "result",
-        "subtype": move.get("ending", "success"),
-        "is_error": "ending" in move,
-        "total_cost_usd": move.get("usd", 0.1),
-        "num_turns": 3,
-        "session_id": f"{agent}-{session}",
-        "structured_output": move.get("answer", answer | move.get("note", {})),
-        **move.get("report", {}),
-    }
-    sys.stdout.write(json.dumps(report))
+    sys.stdout.write(report(answer, move, f"{agent}-{session}"))
     return 0
 
 

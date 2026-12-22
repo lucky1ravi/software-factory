@@ -93,6 +93,7 @@ class App:
     repo: str | None = None
     client: str | None = None
     consent: str | None = None
+    map: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -209,4 +210,13 @@ def _check_names(factory: Factory, workflow: Workflow) -> None:
 def load_apps(factory: Factory, path: Path) -> tuple[App, ...]:
     """Load the list of apps that requests can be about."""
     raw = _checked(factory.home, "apps", path)
-    return tuple(App(**entry) for entry in raw["apps"])
+    return tuple(_app(entry, path.parent) for entry in raw["apps"])
+
+
+def _app(entry: Mapping[str, Any], settings: Path) -> App:
+    fields = dict(entry)
+    if "map" in fields:
+        fields["map"] = settings / fields["map"]
+        if not fields["map"].is_file():
+            raise ConfigError(f"The map of {entry['name']} is missing: {entry['map']}")
+    return App(**fields)
