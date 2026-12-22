@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -419,14 +419,26 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-22T20:21:51+00:00",
+   "usd": 0.17406359999999999,
+   "turns": 15,
+   "session": "38f61639-af1b-4d17-9f18-791c1aacdb45",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {}
+   "notes": [
+    "REQ-1, Ask for a link: people start this from the login page; an empty or incomplete email address is refused with a reason",
+    "REQ-3, Keep deactivated accounts closed: a link that was sent before the account was deactivated stops working",
+    "REQ-4, Limit the links for each address: from the 6th request within 60 minutes, the page shows the same message, no email is sent, and the last link sent keeps working",
+    "REQ-5, Let a link expire: the 60 minutes start when the link is requested, and the new password must be saved before they end",
+    "REQ-8, Log out all devices: this includes the device on which the password was changed",
+    "REQ-9, Keep the place of a staff member's customer: the customer goes back to waiting at the same place, as when a staff member is deactivated today",
+    "REQ-10, Tell the owner: one email for each change, sent within 1 minute, without the password; if it can't be sent, the new password still counts",
+    "REQ-13, Record failed emails: the record holds the time and the reason, but never the link; a failed email counts towards the 5 per hour",
+    "REQ-14, Tell the admin about staff: one email for each change, sent within 1 minute, with the staff member's name but without the password; if it can't be sent, the new password still counts, and the failure is recorded for whoever runs the app"
+   ],
+   "files": {
+    "02-prd.md": "77d46704be3ccaab68757c4b6571526125abab1d8b6bc49d5ef72a292baf6e38"
+   }
   }
  ],
  "approvals": [],
@@ -434,10 +446,7 @@
   "product-analyst and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-5: REQ-5.b says that a link requested 90 minutes ago still changes the password, but the person answered 60 minutes and an expired link must change nothing. Change the result to \"the password stays the same, and the page says to ask for a new link\".",
-  "Requirements: The person answered that the organization admin also gets an email when a staff password is changed, but no requirement covers it. Add a requirement with checks that this email goes to the admin of the staff member's own organization, and isn't sent for customers."
- ],
+ "to_fix": [],
  "open_points": [],
  "warned": [],
  "log": [
