@@ -252,11 +252,12 @@ def save(options: argparse.Namespace) -> None:
 def proposed(options: argparse.Namespace) -> None:
     """Remember the pull request of a finished change, and add it to the message."""
     text = options.address.read_text(encoding="utf-8").strip()
+    desk = open_desk(options)
     if text.startswith("https://"):
         address, _, commit = text.partition(" ")
-        said = open_desk(options).people.proposed(options.run_id, address, commit)
+        said = desk.people.proposed(options.run_id, address, commit)
     else:
-        said = f"The pull request couldn't be opened. {NO_CODE}"
+        said = desk.people.messages.no_pull(desk.records.load(options.run_id))
     with options.message.open("a", encoding="utf-8") as file:
         file.write(f"\n\n{said}")
 
