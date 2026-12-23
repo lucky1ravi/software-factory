@@ -97,6 +97,12 @@ def test_an_agent_without_commands_may_change_its_part_of_the_app(
     assert "sandbox" not in settings
 
 
+def test_a_git_file_can_not_hide_a_change_from_the_next_check() -> None:
+    order = replace(ORDER, may_change=("src/**",))
+    changed = {"src/list.txt": "", "src/.gitignore": "", "src/.gitattributes": ""}
+    assert forbidden(changed, order) == ["src/.gitignore", "src/.gitattributes"]
+
+
 def test_the_builder_can_not_change_acceptance_tests_that_lie_among_its_own() -> None:
     order = replace(ORDER, may_change=("tests/**",), locked=("tests/acceptance/**",))
     changed = {"tests/menu.test": "", "tests/acceptance/list.test": ""}
