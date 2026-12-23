@@ -22,18 +22,25 @@ export default function MoneyPage() {
       <Body>
         <p className="text-mute">These are estimates of what the work would cost if paid per use. Work on your Claude plan counts against the plan's limits instead.</p>
         <Card title="Each run">
-          <div className="overflow-x-auto">
+          {runs.length === 0 && <p className="text-mute">No runs yet. <a href="#/new" className="underline underline-offset-4">Start a request</a>.</p>}
+          <div className="overflow-x-auto" hidden={runs.length === 0}>
             <table className="w-full text-left">
               <thead className="text-mute">
-                <tr><th className="py-2 pr-4">Run</th><th className="pr-4">State</th><th className="pr-4 text-right">Used</th><th className="text-right">Limit</th></tr>
+                <tr><th className="py-2 pr-4">Run</th><th className="pr-4 max-sm:hidden">State</th><th className="text-right sm:pr-4">Used</th><th className="text-right max-sm:hidden">Limit</th></tr>
               </thead>
               <tbody>
                 {runs.map((run) => (
                   <tr key={run.id} className="border-t border-rule">
-                    <td className="py-2 pr-4"><a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a></td>
-                    <td className="pr-4">{run.headline}</td>
-                    <td className="pr-4 text-right tabular-nums">{usd(run.spent_usd)}</td>
-                    <td className="text-right tabular-nums">{usd(run.limit_usd)}</td>
+                    <td className="py-2 pr-4">
+                      <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a>
+                      <span className="block text-mute sm:hidden">{run.headline}</span>
+                    </td>
+                    <td className="pr-4 max-sm:hidden">{run.headline}</td>
+                    <td className="whitespace-nowrap text-right tabular-nums sm:pr-4">
+                      {usd(run.spent_usd)}
+                      <span className="block text-mute sm:hidden">of {usd(run.limit_usd)}</span>
+                    </td>
+                    <td className="text-right tabular-nums max-sm:hidden">{usd(run.limit_usd)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -44,7 +51,7 @@ export default function MoneyPage() {
           <Card title="Limit for one run">
             <ul>
               {Object.entries(settings.data.runs).map(([size, limit]) => (
-                <li key={size}>Size {size}: {usd(limit.usd)} and {limit.hours} hours of agent time</li>
+                <li key={size}>Size {size}: {usd(limit.usd)} and {limit.hours} {limit.hours === 1 ? "hour" : "hours"} of agent time</li>
               ))}
             </ul>
           </Card>

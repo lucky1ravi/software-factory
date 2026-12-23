@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tarfile
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from conftest import PULL, RAVI, RUN, TINY, TINY_APP, Bench
@@ -449,3 +451,15 @@ def test_a_new_product_has_to_become_a_known_app(bench: Bench) -> None:
     assert bench.state().client_work
     bench.go()
     assert bench.last_seen("builder")["files"]
+
+
+def test_a_setting_finds_the_jar_that_the_app_fetched(tmp_path: Path) -> None:
+    library = tmp_path / ".m2/repository/net/bytebuddy/byte-buddy-agent"
+    for version in ("1.9.1", "1.14.19"):
+        (library / version).mkdir(parents=True)
+        (library / version / f"byte-buddy-agent-{version}.jar").touch()
+    (library / "1.14.19" / "byte-buddy-agent-1.14.19-sources.jar").touch()
+    setting = {"JAVA_TOOL_OPTIONS": "-javaagent:{jar:net/bytebuddy/byte-buddy-agent}"}
+    with patch.dict(os.environ, {"HOME": str(tmp_path), "JAVA_TOOL_OPTIONS": ""}):
+        seen = environment(replace(ORDER, environment=setting))
+    assert seen["JAVA_TOOL_OPTIONS"].endswith("1.14.19/byte-buddy-agent-1.14.19.jar")

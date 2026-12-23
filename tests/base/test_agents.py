@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from dataclasses import replace
+from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
 
@@ -85,6 +86,21 @@ def test_a_built_agent_has_all_its_parts() -> None:
         assert json.loads(permissions.read_text())["permissions"]["deny"]
         assert load_checks(FACTORY, name) is not None
         assert load_cases(FACTORY, name).cases
+
+
+def test_every_test_case_gives_the_agent_what_it_needs() -> None:
+    # The program writes these itself, just before the step.
+    made = {"12-facts.md"}
+    missing = []
+    for name, spec in FACTORY.agents.items():
+        for path in sorted((REPO / "tests" / name).glob("*.yaml")):
+            cases = load_cases(FACTORY, name, path.stem)
+            shared = {p.name for p in cases.common.glob("*") if p.is_file()}
+            for case in cases.cases:
+                given = set(case.files) | shared | made
+                lacks = [n for n in spec.needs if not any(fnmatch(g, n) for g in given)]
+                missing += [f"{name}/{path.stem}/{case.name}: {n}" for n in lacks]
+    assert missing == []
 
 
 @pytest.mark.parametrize("name", [n for n in FACTORY.agents if FACTORY.is_built(n)])
