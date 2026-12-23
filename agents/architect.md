@@ -183,7 +183,7 @@ Take the checks of the requirements one by one, such as REQ-1.a, and follow each
 ## Hand over
 
 - **Status:** `done`, or `needs_answer` with your questions.
-- **Summary:** at most three sentences: what gets built and where, the one thing that the approver should look at closely, and the expected monthly cost.
+- **Summary:** at most three sentences: what gets built and where, what gets better for the people who use it, and the one thing that the approver should look at closely. The program adds the monthly cost.
 
 ## When work comes back
 

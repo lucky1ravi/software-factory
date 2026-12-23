@@ -42,6 +42,7 @@ AMOUNT = re.compile(r"([\d,.]+) = ([\d,.]+)")
 EXACT = re.compile(
     r"\d|\b(?:no|none|never|every|each|all|always|today)\b", re.IGNORECASE
 )
+NONE = re.compile(r"none\b", re.IGNORECASE)
 LIMIT = re.compile(r"Limit: US\$([\d,]+) a month")
 ESTIMATES = ("low", "expected", "high")
 
@@ -78,8 +79,6 @@ def _problems(given: CheckInput) -> Iterator[str]:
     yield from _targets(design)
     yield from _records(given.files, design)
     yield from _cost(given.files)
-    if "US$" not in given.answer["summary"]:
-        yield "Your summary must name the expected monthly cost, such as US$16."
 
 
 def _coverage(design: str, known: set[str]) -> Iterator[str]:
@@ -102,7 +101,7 @@ def _coverage(design: str, known: set[str]) -> Iterator[str]:
 def _calls(design: str, known: set[str]) -> Iterator[str]:
     """Every call exists for a requirement."""
     text = part(design, "API") or ""
-    if text and not _none(text) and not _rows(design, "API"):
+    if text and not NONE.match(text) and not _rows(design, "API"):
         yield f'{DESIGN}: "## API" needs its table, or "None".'
     for row in _rows(design, "API"):
         ids = set(ID.findall(row[-1])) if len(row) == 5 else set()
@@ -211,12 +210,16 @@ def _cost(folder: Path) -> Iterator[str]:
 
 def _notes(folder: Path) -> Iterator[str]:
     """What the approver has to know at the gate."""
+    cost = _text(folder / COST)
+    low, expected, high = map(_value, _rows(cost, "Cost")[-1][1:])
+    yield (
+        f"This costs US${expected:,.2f} more a month, or between US${low:,.2f} and "
+        f"US${high:,.2f}."
+    )
     for line in _listed(_text(folder / DESIGN), NEW):
         yield f"New in the stack: {line}"
-    cost = _text(folder / COST)
     for line in _listed(cost, NO_PRICE):
         yield f"Without a price: {line}"
-    expected = _value(_rows(cost, "Cost")[-1][2])
     limit = LIMIT.search(_text(folder / STANDARDS))
     if limit and expected > _value(limit[1]):
         yield (
@@ -238,10 +241,6 @@ def _text(path: Path) -> str:
 
 def _rows(text: str, heading: str) -> list[list[str]]:
     return list(table_rows(part(text, heading) or ""))
-
-
-def _none(text: str) -> bool:
-    return text.strip().rstrip(".").lower() == "none"
 
 
 def _listed(text: str, heading: str) -> list[str]:

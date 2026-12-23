@@ -353,7 +353,7 @@ def main() -> int:
         return 1
     for name in FILES.get(agent, []) if move.get("writes", True) else []:
         write(name, f"{agent}, session {session}\n")
-    answer = {"status": "done", "summary": f"{agent} did its work for US$0.10."}
+    answer = {"status": "done", "summary": f"{agent} did its work."}
     if agent in REVIEWERS:
         answer["verdict"] = "pass"
     answer = move.get("answer", answer | move.get("note", {}))

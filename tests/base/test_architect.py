@@ -23,7 +23,7 @@ AGENT_5 = "architect"
 DESIGN, DATA, COST = "05-architecture.md", "05-data-model.md", "05-cost-estimate.md"
 RECORD = "adr/1-keep-the-list-in-a-cache.md"
 CACHE = f"- Cache: REQ-1 fails without it, because it's slow ({RECORD})"
-SUMMARY = "One page. It costs US$15.33 a month."
+COSTS = "This costs US$15.33 more a month, or between US$15.33 and US$30.66."
 
 
 @pytest.fixture
@@ -42,12 +42,15 @@ def found(folder: Path, answer: dict[str, Any] | None = None) -> list[Finding]:
     """What the checks say about this folder."""
     checks = load_checks(FACTORY, AGENT_5)
     assert checks is not None
-    given = answer or {"status": "done", "summary": SUMMARY}
+    given = answer or {"status": "done", "summary": "One page."}
     return checks.check(CheckInput(given, folder, (), person_answered=False))
 
 
 def test_a_complete_design_passes_and_names_what_is_new(folder: Path) -> None:
-    assert found(folder) == [Finding("note", f"New in the stack: {CACHE[2:]}")]
+    assert found(folder) == [
+        Finding("note", COSTS),
+        Finding("note", f"New in the stack: {CACHE[2:]}"),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -61,6 +64,7 @@ def test_a_complete_design_passes_and_names_what_is_new(folder: Path) -> None:
         (DESIGN, "anyone else | REQ-1 |", "anyone else | |", "names the requirements"),
         (DESIGN, "anyone else | REQ-1 |", "anyone else | REQ-9 |", "names the req"),
         (DESIGN, "```mermaid", "```", 'as a "mermaid" diagram'),
+        (DESIGN, "| `GET /api/list` | Staff |", "GET ", '"## API" needs its table'),
         (DESIGN, "95% of calls in under 500 ms", "Fast", "needs a number"),
         (DESIGN, f" ({RECORD})", "", "is new, so it needs a decision record"),
         (RECORD, "## Context", "## Why", 'needs "## Context"'),
@@ -83,6 +87,14 @@ def test_each_rule_for_a_design(
     problems = found(folder)
     assert {finding.kind for finding in problems} == {"fix"}
     assert problem in "\n".join(finding.text for finding in problems)
+
+
+def test_a_design_can_do_without_calls(folder: Path) -> None:
+    text = (folder / DESIGN).read_text(encoding="utf-8")
+    start, end = text.index("| Call |"), text.index("\n## Easy")
+    text = f"{text[:start]}None, because a job does it all.\n{text[end:]}"
+    (folder / DESIGN).write_text(text, encoding="utf-8")
+    assert {finding.kind for finding in found(folder)} == {"note"}
 
 
 def test_a_target_can_do_without_a_number(folder: Path) -> None:
@@ -111,9 +123,7 @@ def test_a_decision_record_needs_a_name_and_a_number(folder: Path) -> None:
     assert "must mention adr/3-cache.md" in problems
 
 
-def test_missing_files_and_costs_are_reported(folder: Path) -> None:
-    silent = {"status": "done", "summary": "One page."}
-    assert "expected monthly cost" in found(folder, silent)[0].text
+def test_a_missing_file_is_reported(folder: Path) -> None:
     (folder / COST).unlink()
     assert found(folder) == [Finding("fix", f"{COST} is missing.")]
 
@@ -133,11 +143,12 @@ def test_the_approver_hears_about_costs_that_nobody_decided(folder: Path) -> Non
     text = limits + "\nLimit: US$15 a month\n"
     (folder / "standards.md").write_text(text, encoding="utf-8")
     assert [finding.text for finding in found(folder)] == [
+        COSTS,
         "Without a price: Text messages in India: ask the provider",
         "The expected cost of US$15.33 a month is above our limit of US$15.",
     ]
     (folder / "standards.md").write_text(text.replace("US$15 ", "US$16 "))
-    assert len(found(folder)) == 1
+    assert len(found(folder)) == 2
 
 
 def test_a_new_tool_is_shown_at_gate_2(bench: Bench) -> None:
@@ -149,6 +160,7 @@ def test_a_new_tool_is_shown_at_gate_2(bench: Bench) -> None:
     assert state.step.name == "gate-2"
     text = bench.engine.messages.now(state)
     assert "Nobody decided these points yet" in text
+    assert COSTS in text
     assert "New in the stack: Cache" in text
     assert RECORD in text
 
