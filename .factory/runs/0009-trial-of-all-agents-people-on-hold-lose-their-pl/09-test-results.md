@@ -2,9 +2,9 @@
 
 The control program ran all tests of the app on a clean machine.
 
-- All tests: 39 of 39 passed
+- All tests: 42 of 42 passed
 - Tests that the Builder never saw: 2 of 2 passed
-- Code that the tests reach: 46.4%, before 13.0%
+- Code that the tests reach: 46.7%, before 13.0%
 
 ## Acceptance tests
 
