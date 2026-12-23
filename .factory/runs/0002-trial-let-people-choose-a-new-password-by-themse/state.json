@@ -208,14 +208,21 @@
    "steps": []
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 5,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 11,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-1",
+  "since": "2026-12-23T00:45:45+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -574,14 +581,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T00:45:45+00:00",
+   "usd": 0.4793082,
+   "turns": 25,
+   "session": "68ae68cf-4676-4a13-b829-8ca10354a7b5",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "67feb285fbc3e7ca79ec23329952654f7bf1a015a8b1395daa390feb933dd791"
+   },
    "removed": []
   }
  ],
@@ -658,6 +667,11 @@
    "at": "2026-12-23T00:35:20+00:00",
    "by": "lucky1ravi",
    "what": "resumed"
+  },
+  {
+   "at": "2026-12-23T00:45:45+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-1"
   }
  ]
 }
