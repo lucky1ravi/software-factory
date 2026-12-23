@@ -17,6 +17,8 @@ mvn -f backend/pom.xml test          # needs Java 21; must not run as root
 cd frontend && npm ci && npm test    # needs Node 22
 ```
 
+The pipeline also starts the whole product and goes through it in a browser (`e2e/`), checks every screen on the way for accessibility (WCAG 2.2 AA, as far as a program can tell), and runs a small load test against the targets in `e2e/targets.json`.
+
 ## What is protected, and how
 
 | Risk | What stops it |
