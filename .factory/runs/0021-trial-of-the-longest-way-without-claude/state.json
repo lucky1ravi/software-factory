@@ -189,7 +189,7 @@
   }
  ],
  "position": 5,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -287,6 +287,26 @@
     "05-cost-estimate.md": "59575d60d59c75e5d9eddaf898632c60d66fe098b367906fa45c431f0d965105",
     "05-data-model.md": "0d14ec6f126e639a8b5ed6f2d0b36eb67a4f487dae1d9d518882c70cd741d436"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 5,
+   "token": "49c188c76aedb8e7",
+   "started_at": "2026-12-23T12:23:51+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
