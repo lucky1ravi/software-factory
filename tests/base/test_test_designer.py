@@ -28,6 +28,14 @@ FACTORY = load_factory(REPO)
 AGENT_7 = "test-designer"
 PLAN, HELD_OUT = "07-test-plan.md", "07-held-out.md"
 FOLDER = "tests/acceptance"
+# A test that is too weak: it passes with every change.
+WEAK = """diff --git a/tests/acceptance/menu.test b/tests/acceptance/menu.test
+new file mode 100644
+--- /dev/null
++++ b/tests/acceptance/menu.test
+@@ -0,0 +1 @@
++req_1_b_keeps_the_menu: menu
+"""
 CHANGED = {f"{FOLDER}/{name}": "" for name in ("list.test", "heldout/more.test")}
 LIST, MENU, MORE = (
     TestResult("list: req_1_a_shows_the_list", "failed", "list is missing"),
@@ -214,7 +222,10 @@ def score(bench: Bench, agent: str, *moves: dict[str, Any]) -> WrittenReport:
     bench.play({agent: list(moves)})
     folder = bench.home / "tests" / agent
     folder.mkdir()
-    case = {"id": "one", "bug": "no-list", "files": {PLAN: "# Plan\n"}}
+    files = {PLAN: "# Plan\n"}
+    if agent == "builder":
+        files["07-acceptance.patch"] = WEAK
+    case = {"id": "one", "bug": "no-list", "files": files}
     marks = {"known": 1, "wrong": 0}
     cases = {"ready_when": marks, "app": "PropertyOS", "cases": [case]}
     (folder / "cases.yaml").write_text(yaml.safe_dump(cases))
