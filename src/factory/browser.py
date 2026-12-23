@@ -94,14 +94,18 @@ WATCH = """() => {
   window.somethingHappened = (clicked) => window.happened || now() !== before
     || ![document.body, clicked].includes(document.activeElement);
 }"""
+DIALOGS = """[...document.querySelectorAll(
+    'dialog[open], [role=dialog], [role=alertdialog]')]
+    .filter((dialog) => dialog.checkVisibility())"""
 # Whether this element lies behind an open dialog, where nobody can click it.
-BEHIND = """(e) => {
+BEHIND = f"""(e) => {{
   const box = e.getBoundingClientRect();
   const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-  return !e.contains(top) && [...document.querySelectorAll(
-    'dialog[open], [role=dialog], [role=alertdialog]')]
-    .some((dialog) => dialog.checkVisibility() && !dialog.contains(e));
-}"""
+  return !e.contains(top) && {DIALOGS}.some((dialog) => !dialog.contains(e));
+}}"""
+# An open dialog covers only what is on the screen, so the rest would look broken.
+HEIGHT = f"""() => {DIALOGS}.length ? innerHeight
+  : document.documentElement.scrollHeight"""
 FIELDS = "input, select, textarea, [contenteditable=true]"
 
 
@@ -378,10 +382,10 @@ class _Visit:
 
 
 def _whole(page: Page) -> dict[str, Any]:
-    """Picture options for the whole page, but not endlessly long."""
+    """Picture options for the whole page, or for what a dialog covers."""
     size = page.viewport_size or {"width": LAPTOP[0], "height": LAPTOP[1]}
-    height = page.evaluate("() => document.documentElement.scrollHeight")
-    clip = {"x": 0, "y": 0, "width": size["width"], "height": min(height, TALLEST)}
+    height = min(page.evaluate(HEIGHT), TALLEST)
+    clip = {"x": 0, "y": 0, "width": size["width"], "height": height}
     return {"full_page": True, "clip": clip}
 
 

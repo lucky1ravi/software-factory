@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from factory.browser import look
-from factory.pages import PAGE, PageReport, pictures, read_report
+from factory.browser import LAPTOP, look
+from factory.pages import PAGE, PICTURES, PageReport, pictures, read_report
 
 HEAD = """<!doctype html>
 <meta charset="utf-8">
@@ -55,6 +55,11 @@ def html(screens: Mapping[str, str], *paths: list[str], label: str = LABEL) -> s
     ]
     listing = f'<script type="application/json" id="screens">{data}</script>\n'
     return "".join([HEAD, listing, *parts, SCRIPT])
+
+
+def height(picture: Path) -> int:
+    """How tall a PNG picture is. Its first bytes say so."""
+    return int.from_bytes(picture.read_bytes()[20:24])
 
 
 def visit(folder: Path, page: str) -> PageReport:
@@ -175,9 +180,13 @@ def test_an_open_dialog_may_cover_the_screen(tmp_path: Path) -> None:
     dialog = """<button>Behind it</button>
 <div style="position:fixed;inset:0"><div role="dialog" aria-label="Pay">
   <button onclick="this.after('Paid')">Pay</button><button>Dead</button></div></div>"""
-    page = html({"pay": dialog, "list": LISTING})
+    long = "<p style='height:1500px'>Long</p>"
+    page = html({"pay": dialog + long, "list": LISTING + long})
     problems = visit(tmp_path, page).problems
     assert problems == ('"Pay", after a click on "Dead": nothing happens.',)
+    # Its picture shows only the part of the page that the dialog covers.
+    heights = [height(tmp_path / PICTURES / f"laptop-{n}.png") for n in ("pay", "list")]
+    assert heights[0] == LAPTOP[1] < 1500 < heights[1]
 
 
 def test_a_path_finds_the_visible_field_with_this_label(tmp_path: Path) -> None:
