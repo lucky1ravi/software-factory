@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -12,7 +14,8 @@ import yaml
 
 from factory.config import MODELS
 
-FOLDER = Path(__file__).parents[2] / ".github" / "workflows"
+REPO = Path(__file__).parents[2]
+FOLDER = REPO / ".github" / "workflows"
 FILES = sorted(FOLDER.glob("*.yml"))
 CLAUDE = {"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"}
 
@@ -119,3 +122,22 @@ def test_only_the_agents_machine_has_the_browser_library() -> None:
     for name, spec in load("factory.yml")["jobs"].items():
         text = " ".join(step.get("run", "") for step in spec["steps"])
         assert ("requirements-browser.txt" in text) == (name == "agent")
+
+
+@pytest.mark.parametrize("state", ["OPEN", "MERGED"])
+def test_only_the_tested_commit_is_merged(tmp_path: Path, state: str) -> None:
+    asked = tmp_path / "asked.txt"
+    gh = tmp_path / "gh"
+    gh.write_text(f'#!/bin/sh\necho "$*" >> {asked}\necho {state}\n')
+    gh.chmod(0o755)
+    env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GH_TOKEN": "x"}
+
+    def merge(*words: str) -> int:
+        command = [str(REPO / "scripts" / "app.sh"), "merge", "address", *words]
+        return subprocess.run(command, env=env, capture_output=True).returncode
+
+    assert merge("abc") == 0
+    wish = "pr merge address --squash --match-head-commit abc"
+    assert (wish in asked.read_text()) == (state == "OPEN")
+    # Without a tested commit, only a merge that a person did already can count.
+    assert (merge() == 0) == (state == "MERGED")
