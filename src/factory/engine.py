@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import secrets
 import shutil
+import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -14,7 +15,7 @@ import yaml
 
 from factory import limits
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
-from factory.code import CodeOrder, by_file
+from factory.code import CodeOrder, by_file, unpack
 from factory.config import AgentSpec, App, form_problems, read_yaml
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.flow import CONTROL, MERGE_GATE, TASKS_FILE, Flow
@@ -386,17 +387,20 @@ class Engine:
         if checks is None or any(finding.kind == "fix" for finding in found):
             return found
         run_folder = self.records.folder(state.run_id)
-        return found + checks.check(
-            CheckInput(
-                answer=answer,
-                files=folder.work,
-                apps=self.apps,
-                person_answered=(run_folder / ANSWERS_FILE).is_file(),
-                reviews=step.reviews,
-                task=step.task,
-                code=self._facts(state, folder),
-            )
+        given = CheckInput(
+            answer=answer,
+            files=folder.work,
+            apps=self.apps,
+            person_answered=(run_folder / ANSWERS_FILE).is_file(),
+            reviews=step.reviews,
+            task=step.task,
+            code=self._facts(state, folder),
         )
+        if not (step.reviews and folder.archive.is_file()):
+            return found + checks.check(given)
+        with tempfile.TemporaryDirectory() as app:
+            unpack(folder.archive, Path(app))
+            return found + checks.check(replace(given, app=Path(app)))
 
     def _facts(self, state: RunState, folder: StepFolder) -> CodeFacts | None:
         if not folder.patch.is_file():

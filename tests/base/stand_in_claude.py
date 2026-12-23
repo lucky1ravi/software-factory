@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 FILES = {
-    "verifier": ["10-verification.yaml"],
     "release-engineer": ["11-release-plan.md"],
     "handover-learning": ["12-handover.md"],
 }
@@ -297,7 +296,7 @@ Nothing
 WORDS = {"T-001": "list", "T-002": "empty", None: "list empty"}
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
-REVIEWERS = {"spec-critic", "security-reviewer", "verifier"}
+REVIEWERS = {"spec-critic", "security-reviewer"}
 
 
 def option(name: str) -> str:
@@ -409,6 +408,20 @@ def build(order: str, words: str | None) -> None:
     write("09-build-log.md", BUILD_LOG)
 
 
+def verify() -> dict[str, Any]:
+    """Fill in the Verifier's form, with a test as the proof for each check."""
+    path = Path("09-test-results.md")
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    tests = re.findall(r"^\| (\S+: req_1_(\w)_\S+) \|", text, re.MULTILINE)
+    proofs = {f"REQ-1.{letter}": name for name, letter in tests} or {"REQ-1.a": ""}
+    checks = [
+        {"check": check, "holds": "yes", "proof": "test", "where": name, "words": ""}
+        for check, name in proofs.items()
+    ]
+    done = {"summary": "It does what was asked.", "verdict": "pass"}
+    return {**done, "checks": checks, "issues": []}
+
+
 def answer_question(scenario: Path, text: str) -> dict[str, Any]:
     """Play the client, who says yes to everything, or a grader who finds it all."""
     if "answers" in json.loads(option("--json-schema"))["properties"]:
@@ -471,7 +484,9 @@ def main() -> int:
     for name in FILES.get(agent, []) if move.get("writes", True) else []:
         write(name, f"{agent}, session {session}\n")
     answer = {"status": "done", "summary": f"{agent} did its work."}
-    if agent in REVIEWERS:
+    if agent == "verifier":
+        answer = verify()
+    elif agent in REVIEWERS:
         answer["verdict"] = "pass"
     answer = move.get("answer", answer | move.get("note", {}))
     if agent == "product-analyst" and move.get("writes", True):

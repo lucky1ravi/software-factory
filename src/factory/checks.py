@@ -52,7 +52,10 @@ class CodeFacts:
 
 @dataclass(frozen=True)
 class CheckInput:
-    """What an agent's own checks can look at."""
+    """What an agent's own checks can look at.
+
+    `app` is the app's code as a reviewer saw it.
+    """
 
     answer: Mapping[str, Any]
     files: Path
@@ -61,6 +64,7 @@ class CheckInput:
     reviews: str | None = None
     task: str | None = None
     code: CodeFacts | None = None
+    app: Path | None = None
 
 
 class AgentChecks(Protocol):

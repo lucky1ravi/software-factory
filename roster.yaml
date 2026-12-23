@@ -142,10 +142,22 @@ verifier:
   turns: 50
   usd: { S: 1, M: 2, L: 2 }
   minutes: 30
-  tools: [Read, Write, Edit]
+  tools: [Read, Grep, Glob]
   needs: [07-test-plan.md]
-  also: [02-prd.md, prototype/**, 11-release-plan.md]
+  also:
+    - 00-request.md
+    - 02-prd.md
+    - contract.md
+    - code-map.md
+    - prototype/index.html
+    - 05-*.md
+    - 08-tasks.yaml
+    - 09-change.patch
+    - 09-test-results.md
+    - 11-release-plan.md
+    - comments/*.md
   hands_over: [10-verification.yaml]
+  form: 10-verification
   code: { reviews: builder }
 
 release-engineer:
