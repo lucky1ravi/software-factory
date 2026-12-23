@@ -70,7 +70,7 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 
 1. Write its instructions, permissions, checks and test requests, in the places above. Agent 1 is the example for an agent that fills in a form, agent 2 for one that writes documents, agent 3 for one that reviews, and agent 4 for one that builds something.
 2. Run `uv run factory workers`. The agent counts as built once its file is in `agents/`.
-3. Test it with real requests: **Actions → Test an agent → Run workflow**. It must reach the pass marks in its `cases.yaml`. While you correct it, run single requests with `only`.
+3. Test it with real requests: **Actions → Test an agent → Run workflow**. It must reach the pass marks in its `cases.yaml`. While you correct it, run single requests with `only`. Tests use Claude Sonnet 5.6 at most, also for an agent that uses Opus 5.6 in real runs, because Sonnet uses about half as much of your plan. Choose Opus under `model` for a last test on the model of the real runs.
 4. Open a pull request. Runs that wait for this agent go on after you merge it and reply `/resume`.
 
 ## Try it on your computer

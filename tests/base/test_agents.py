@@ -40,6 +40,22 @@ def test_the_settings_in_this_repository_are_valid() -> None:
     assert sorted(agent.number for agent in FACTORY.agents.values()) == [*range(1, 14)]
 
 
+def test_no_agent_gets_a_dearer_model_than_chosen() -> None:
+    tested = FACTORY.at_most("claude-sonnet-5-6")
+    models = {name: spec.model for name, spec in tested.agents.items()}
+    assert models["product-analyst"] == "claude-sonnet-5-6"
+    # A cheaper one stays.
+    assert models[AGENT_1] == "claude-haiku-5-5"
+
+
+def test_a_model_that_does_not_exist_is_reported(bench: Bench) -> None:
+    roster = bench.home / "roster.yaml"
+    text = roster.read_text(encoding="utf-8")
+    roster.write_text(text.replace("claude-opus-5-6", "claude-opus-5.6"))
+    with pytest.raises(ConfigError, match=r"unknown models: \['claude-opus-5\.6'\]"):
+        load_factory(bench.home)
+
+
 def test_a_missing_map_of_an_app_is_reported(tmp_path: Path) -> None:
     apps = tmp_path / "apps.yaml"
     apps.write_text("apps: [{name: Shop, about: A shop, map: maps/Shop.md}]")

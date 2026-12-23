@@ -14,7 +14,7 @@ from pathlib import Path
 from factory.agent_tests import Report, load_cases, run_cases, score
 from factory.claude import ClaudeCode, current_environment
 from factory.commands import HELP, carry_out, read_command
-from factory.config import load_apps, load_factory, load_workflow, read_json
+from factory.config import MODELS, load_apps, load_factory, load_workflow, read_json
 from factory.desk import Desk, connect
 from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
@@ -185,8 +185,9 @@ def remind(options: argparse.Namespace) -> None:
 
 def test(options: argparse.Namespace) -> None:
     """Run an agent's test cases, or score answers that are already there."""
-    factory = load_factory(options.home)
+    factory = load_factory(options.home).at_most(options.model)
     cases = load_cases(factory, options.agent, options.set).only(options.only)
+    model = factory.agents[options.agent].model
     apps = load_apps(factory, options.home / ".factory" / "apps.yaml")
     claude = ClaudeCode(options.home, current_environment())
     answers = read_json(options.answers) if options.answers else None
@@ -210,9 +211,9 @@ def test(options: argparse.Namespace) -> None:
     if options.only:
         log.info("This was a part of the test, so it can't show that it's ready.")
     elif not report.ready:
-        raise FactoryError(f"{options.agent} isn't ready.")
+        raise FactoryError(f"{options.agent} isn't ready on {model}.")
     else:
-        log.info("%s is ready.", options.agent)
+        log.info("%s is ready on %s.", options.agent, model)
 
 
 def workers(options: argparse.Namespace) -> None:
@@ -295,6 +296,12 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--keep", type=Path, help="save the answers here")
     entry.add_argument("--folder", type=Path, help="play the cases here, and stay")
     entry.add_argument("--max-usd", type=float, default=2.0)
+    entry.add_argument(
+        "--model",
+        choices=MODELS,
+        default="claude-sonnet-5-6",
+        help="the dearest model that an agent may use in this test",
+    )
 
     add(workers, "workers").add_argument("--check", action="store_true")
     return top
