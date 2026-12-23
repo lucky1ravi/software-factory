@@ -1,0 +1,62 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/OlderHoldTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/OlderHoldTest.java
+new file mode 100644
+index 0000000..5e979f6
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/OlderHoldTest.java
+@@ -0,0 +1,56 @@
++package com.smartqueue.acceptance.heldout;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.time.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false", "app.enforce-opening-hours=false",
++        "spring.datasource.url=jdbc:h2:mem:accept-hold-older;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class OlderHoldTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired Jobs jobs; @Autowired PredictionService prediction;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired TokenRepository tokens; @Autowired BranchRepository branches;
++
++    ServiceType svc; AppUser staff, cust;
++
++    @BeforeEach void setUp() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Older Org " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        svc = new ServiceType(); svc.setDepartment(d); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(5); svc = services.save(svc);
++        staff = auth.newUser("S", "s" + n + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(d); c.setStaff(staff); counters.save(c);
++        cust = auth.newUser("Cu", "c" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++    }
++
++    Instant startOfToday() { return LocalDate.now(prediction.zone()).atStartOfDay(prediction.zone()).toInstant(); }
++
++    QueueToken heldDuringService(Instant takenAt) {
++        QueueToken t = queue.takeToken(cust.getId(), svc.getId());
++        queue.callNext(staff.getId());
++        queue.start(t.getId(), staff.getId());
++        queue.hold(t.getId(), staff.getId());
++        QueueToken x = tokens.findById(t.getId()).orElseThrow();
++        x.setCreatedAt(takenAt); x.setQueuedAt(takenAt); x.setCalledAt(takenAt); x.setFirstCalledAt(takenAt); x.setStartedAt(takenAt);
++        return tokens.save(x);
++    }
++
++    @Test void req_1_b_hold_during_service_days_ago_does_not_block() {
++        QueueToken old = heldDuringService(startOfToday().minus(Duration.ofDays(4)));
++        jobs.expireOldTokens();
++        assertEquals(TokenStatus.CANCELLED, tokens.findById(old.getId()).orElseThrow().getStatus());
++        assertDoesNotThrow(() -> queue.takeToken(cust.getId(), svc.getId()));
++    }
++
++    @Test void req_3_a_token_taken_just_after_midnight_stays_held() {
++        QueueToken t = heldDuringService(startOfToday().plusSeconds(1));
++        jobs.expireOldTokens();
++        assertEquals(TokenStatus.HELD, tokens.findById(t.getId()).orElseThrow().getStatus());
++    }
++}

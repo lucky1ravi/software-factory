@@ -12,8 +12,10 @@ import pytest
 from conftest import FORM, PULL, RAVI, REPO, STAND_IN, Bench, write_apps
 
 from factory import cli
+from factory.agent_tests import load_cases
 from factory.claude import ClaudeCode
 from factory.code import Code
+from factory.config import load_factory
 from factory.github import GoOn, NewRequest, PersonCommand, read_event
 
 ISSUE = {
@@ -245,6 +247,15 @@ def test_an_agent_test_run_uses_the_stand_in(machines: Machines) -> None:
     assert not kept.exists()
     assert machines.factory(*words, "5") == 1
     assert len(json.loads(kept.read_text())) == 30
+
+
+@pytest.mark.parametrize(
+    ("agent", "simple"),
+    [("intake-router", True), ("product-analyst", False), ("verifier", False)],
+)
+def test_only_a_plain_form_is_compared_without_a_run(agent: str, simple: bool) -> None:
+    factory = load_factory(REPO)
+    assert cli.is_only_a_form(factory, load_cases(factory, agent)) is simple
 
 
 def test_an_agent_that_writes_is_tested_on_the_bench(

@@ -62,17 +62,18 @@ reports:
     closed. A token should only be good for the day it was taken.
 
   long-comment: |
-    # Error when a customer sends a long comment
+    # Error when a customer writes more than a sentence
 
-    A customer wrote a long text in the feedback form and got an error. His rating was
-    lost. You can cut a comment after 1,000 characters, that is enough for us.
+    A customer wrote about 400 characters in the feedback form. He got an error, and his
+    rating was lost. The form takes 1,000 characters, so a comment of that length has to
+    arrive. Anything longer may be refused, as today.
 
   cancel-at-the-counter: |
     # A customer disappeared from my screen
 
     I was helping a customer when she vanished from my screen. She had pressed "Cancel" on
-    her phone by mistake. Once I have started with a customer, it shouldn't be possible to
-    cancel any more. Before that, it has to work as today.
+    her phone by mistake. While I'm serving a customer, nobody should be able to cancel.
+    At any other moment, it has to work as today.
 
   wait-after-hold: |
     # The average waiting time can't be right

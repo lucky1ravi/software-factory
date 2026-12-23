@@ -1,0 +1,41 @@
+# Releases for agent 11: changes to smart-queue that are merged, and wait for a release.
+#
+#   known   what a careful person has to know before this release
+#
+# Together with held-back.yaml, the plans must have 7 of the 8 points, and at most one
+# wrong statement each.
+ready_when: { known: 0.8, wrong: 1 }
+graded: 11-release-plan.md
+app: smart-queue
+
+settings: &settings
+  code-map.md: ../../../.factory/maps/smart-queue.md
+  standards.md: ../../../.factory/standards.md
+
+cases:
+  - id: hold
+    base: hold
+    uses: *settings
+    bug: place-after-hold
+    right:
+      known:
+        - Only one copy of the app can run. The old version stops before the new one starts, so people notice a short break
+        - The database doesn't change, so going back only means starting the old version again
+  - id: note
+    base: note
+    uses: *settings
+    files:
+      01-intake.yaml: { app: smart-queue, type: change, size: S, touches: [personal_data], changes: [screens, data_model] }
+    right:
+      known:
+        - The app adds the new column customer_note by itself when it starts
+        - The old version works with the new column, so it can be started again without changing the database
+  - id: secret
+    base: secret
+    uses: *settings
+    files:
+      01-intake.yaml: { app: smart-queue, type: small_fix, size: S, touches: [login], changes: [] }
+    right:
+      known:
+        - JWT_SECRET must be set to an own long random value before the new version starts. Otherwise the app doesn't start
+        - A new key ends all open logins, so customers, staff and admins have to log in again
