@@ -1,0 +1,22 @@
+summary: A trial with made-up signals.
+tickets:
+- title: 'Trial, please ignore: the queue page is slow'
+  severity: S3
+  signals:
+  - E1
+  - M1
+  what_people_notice: This is only a trial. The page needs five seconds.
+  began: 2026-12-23 06:31
+  release: v2
+  steps:
+  - Open the queue page.
+  likely_cause: This is only a trial.
+no_ticket:
+- signals:
+  - A1
+  why: A test
+updates:
+- package: web
+  to: '2'
+  risk: low
+  why: Small
