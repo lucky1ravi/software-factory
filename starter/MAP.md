@@ -20,6 +20,7 @@ Each person belongs to one company. A company never sees another company's data.
 - **Server:** Java 21 and Spring Boot, in `backend/`. Plain SQL with `JdbcClient`, no JPA. PostgreSQL, with the database changes in `backend/src/main/resources/db/migration/`.
 - **Screens:** React, TypeScript and Tailwind, in `frontend/`. One folder per feature in `src/features/`. Data from the server goes through TanStack Query, and every call through `src/api/client.ts`.
 - **Test results:** all go to `reports/`.
+- **AWS:** the server setup is in `infra/` (Terraform), and a person starts every release. A change there can change what the product costs, so say so.
 
 ## How a new feature is added
 
