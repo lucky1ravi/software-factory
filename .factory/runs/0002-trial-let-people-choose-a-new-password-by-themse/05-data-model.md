@@ -45,3 +45,4 @@ Three things are missing after going back:
 - The log of failed emails has the account's number, the time and the reason. It has no link and no password. Whoever runs the app decides how long logs are kept. 30 days is enough for this.
 - The mail server gets the address and name of the owner. For staff, it also gets the admin's address and the staff member's name.
 - Addresses without an active account are neither saved nor logged.
+- The network address of someone who asks for a link is kept in the app's memory for about 10 minutes, to limit requests. It isn't saved or logged.

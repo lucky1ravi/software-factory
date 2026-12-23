@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -637,14 +637,19 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T05:42:45+00:00",
+   "usd": 0.2465016,
+   "turns": 27,
+   "session": "12b4cf19-b5fb-4aa0-826f-c9683423258c",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$3.06 more a month, or between US$0.01 and US$15.30."
+   ],
+   "files": {
+    "05-architecture.md": "2e37f4e9eb4d79f9018f49678a9a5ab0c1f5f82ed01929fe89f0583b78dad34d",
+    "05-data-model.md": "2e1a15a575b04f49f082df7540f8541ed6eb76ff037d18a1b87bb4a24fc09a1f"
+   },
    "removed": []
   }
  ],
@@ -700,10 +705,7 @@
   "architect and security-reviewer": 1
  },
  "failures": {},
- "to_fix": [
-  "Threat 1: A normal password change that passed its checks before a reset can save afterwards and overwrite the new password. It must lock the account first, then re-read it and check the login number and current password before saving, as must any other call that changes how someone logs in.",
-  "Threat 2: A bot can fill the limited line with link requests, so real users get no email, and can make the app send many emails. Before the line, limit requests per sender network address (for example 30 in 10 minutes, counted in memory, forwarding header only from our own proxy) and answer 429 with the same text for every email address."
- ],
+ "to_fix": [],
  "open_points": [],
  "warned": [],
  "log": [
