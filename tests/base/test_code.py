@@ -80,6 +80,22 @@ def test_a_cd_cannot_lock_an_agent_out_of_its_own_folder(bench: Bench) -> None:
     assert "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR" in seen["environment"]
 
 
+def test_an_agent_without_commands_may_change_its_part_of_the_app(
+    bench: Bench, tmp_path: Path
+) -> None:
+    bench.start()
+    folder = bench.plan().folder
+    assert folder is not None
+    code = replace(ORDER, may_change=("docs/**",))
+    order = replace(folder.order(), tools=("Read", "Write", "Edit"), code=code)
+    command = bench.claude.command(order, tmp_path)
+    settings = json.loads(command[command.index("--settings") + 1])
+    allowed = settings["permissions"]["allow"]
+    assert f"Edit(/{tmp_path}/app/docs/**)" in allowed
+    assert "Bash" not in allowed
+    assert "sandbox" not in settings
+
+
 # What travels between the machines
 
 
