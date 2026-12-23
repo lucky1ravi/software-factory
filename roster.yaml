@@ -22,7 +22,7 @@ intake-router:
 product-analyst:
   number: 2
   title: Product Analyst
-  model: claude-opus-5-6
+  model: claude-sonnet-5-6
   turns: 40
   usd: { S: 3, M: 3, L: 3 }
   minutes: 30
@@ -34,7 +34,7 @@ product-analyst:
 spec-critic:
   number: 3
   title: Spec Critic & Scope Guard
-  model: claude-opus-5-6
+  model: claude-sonnet-5-6
   turns: 30
   usd: { S: 2, M: 2, L: 2 }
   minutes: 20

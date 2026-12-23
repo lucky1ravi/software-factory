@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -40,12 +41,18 @@ def test_the_settings_in_this_repository_are_valid() -> None:
     assert sorted(agent.number for agent in FACTORY.agents.values()) == [*range(1, 14)]
 
 
-def test_no_agent_gets_a_dearer_model_than_chosen() -> None:
-    tested = FACTORY.at_most("claude-sonnet-5-6")
-    models = {name: spec.model for name, spec in tested.agents.items()}
-    assert models["product-analyst"] == "claude-sonnet-5-6"
-    # A cheaper one stays.
-    assert models[AGENT_1] == "claude-haiku-5-5"
+@pytest.mark.parametrize(
+    ("usual", "in_the_test"),
+    [
+        ("claude-opus-5-6", "claude-sonnet-5-6"),
+        ("claude-sonnet-5-6", "claude-sonnet-5-6"),
+        ("claude-haiku-5-5", "claude-haiku-5-5"),
+    ],
+)
+def test_no_agent_gets_a_dearer_model_than_chosen(usual: str, in_the_test: str) -> None:
+    agent = replace(FACTORY.agents[AGENT_1], model=usual)
+    tested = replace(FACTORY, agents={AGENT_1: agent}).at_most("claude-sonnet-5-6")
+    assert tested.agents[AGENT_1].model == in_the_test
 
 
 def test_a_model_that_does_not_exist_is_reported(bench: Bench) -> None:
