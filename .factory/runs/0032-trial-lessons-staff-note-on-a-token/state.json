@@ -209,7 +209,7 @@
   }
  ],
  "position": 1,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -236,6 +236,26 @@
    "files": {
     "01-intake.yaml": "1393217ec19875bd5153fd01af84bca158a8d826ff6abdda921f1fbbd3ee6f78"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "2a5bdb446d402ebe",
+   "started_at": "2026-12-23T14:51:24+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
