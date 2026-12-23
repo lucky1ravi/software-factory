@@ -77,7 +77,14 @@ def feedback_line(good: bool, agent: str, text: str) -> str:
     return f"/{'good' if good else 'wrong'} {agent}: {words}"
 
 
-def lesson_line(lesson_id: str, approve: bool, text: str, everywhere: bool) -> str:
+def lesson_line(
+    lesson_id: str,
+    approve: bool,
+    text: str,
+    everywhere: bool,
+    never: str = "",
+    always: str = "",
+) -> str:
     """The decision about one lesson."""
     words = " ".join(text.split())
     if len(words) > LONGEST_RULE:
@@ -85,7 +92,12 @@ def lesson_line(lesson_id: str, approve: bool, text: str, everywhere: bool) -> s
     if not approve:
         return f"/lesson reject {lesson_id}"
     parts = [f"/lesson approve {lesson_id}", "--all" if everywhere else "", words]
-    return " ".join(filter(None, parts))
+    checks = [
+        f"{name}: {' '.join(value.split())}"
+        for name, value in (("never", never), ("always", always))
+        if value.strip()
+    ]
+    return "\n".join([" ".join(filter(None, parts)), *checks])
 
 
 def stop_all_line(reason: str) -> str:

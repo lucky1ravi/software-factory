@@ -202,7 +202,13 @@ class Service:
         return views.lesson_list(self.reader.snapshot().lessons, self.settings.factory)
 
     def decide_lesson(
-        self, lesson_id: str, approve: bool, text: str, everywhere: bool
+        self,
+        lesson_id: str,
+        approve: bool,
+        text: str,
+        everywhere: bool,
+        never: str = "",
+        always: str = "",
     ) -> None:
         """Approve or reject one lesson, on the issue of the run that taught it."""
         if not self.me().approver:
@@ -214,7 +220,7 @@ class Service:
         run = self._run(snapshot, lesson.run_id)
         if run.issue is None:
             raise Conflict("This lesson's run has no issue to write on.")
-        line = lesson_line(lesson.id, approve, text, everywhere)
+        line = lesson_line(lesson.id, approve, text, everywhere, never, always)
         about = [
             c.body.strip()
             for c in self.remote.comments(run.issue)

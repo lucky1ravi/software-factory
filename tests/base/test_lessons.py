@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,7 @@ from conftest import RAVI, RUN, Bench
 
 from factory.commands import Command, carry_out, read_command
 from factory.errors import NotAllowedError, RecordError
-from factory.lessons import MOST_PER_AGENT, LessonBook, for_agent
+from factory.lessons import MOST_PER_AGENT, LessonBook, broken_checks, for_agent
 
 NOW = "2026-12-23T10:00:00+00:00"
 
@@ -276,3 +277,28 @@ def test_the_checker_of_an_agent_is_given_its_lessons(bench: Bench) -> None:
     bench.go("0002-next")
     told = bench.records.folder("0002-next") / "lessons/spec-critic.md"
     assert "Check the product-analyst against these" in told.read_text("utf-8")
+
+
+def test_a_lesson_with_a_check_stops_the_same_mistake(bench: Bench) -> None:
+    bench.play({}, type="small_fix")
+    bench.start()
+    bench.go()
+    bench.people.feedback(RUN, RAVI, "avoid", "builder", "No menu word, please")
+    reply = command(bench, "/lesson approve L1 No menu word\nnever: menu")
+    assert "Lesson L1 counts now" in reply
+    lesson = bench.engine.lessons.get("L1")
+    assert (lesson.text, lesson.never) == ("No menu word", "menu")
+    said = broken_checks([lesson], {"a.txt": "The MENU"}, True)
+    assert said == ['Lesson L1: never write "menu". It is in a.txt.']
+    wanted = replace(lesson, never="", always="Out of scope")
+    assert broken_checks([wanted], {"a.md": "## out of SCOPE"}, True) == []
+    assert broken_checks([wanted], {"a.md": "x"}, True)
+    assert not broken_checks([wanted], {"a.md": "x"}, False)
+    # The next run's Builder is held to it: its build log says "It was missing".
+    command(bench, "/lesson approve L1 No excuses\nnever: it was missing")
+    bench.play({}, type="small_fix")
+    bench.start("0043-again")
+    state = bench.go("0043-again")
+    said = [p for a in state.attempts for p in a.problems if "Lesson L1" in p]
+    assert said and state.step.name == "builder"
+    assert state.waiting is not None and state.waiting.kind == "decision"

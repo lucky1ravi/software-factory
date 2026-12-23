@@ -7,13 +7,13 @@ import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import { runLink } from "../../router";
-import LessonForm from "./LessonForm";
+import LessonForm, { type Checks } from "./LessonForm";
 
 interface Props {
   lesson: Lesson;
 }
 
-interface Decision {
+interface Decision extends Checks {
   approve: boolean;
   text: string;
   everywhere: boolean;
@@ -22,8 +22,9 @@ interface Decision {
 export default function LessonCard({ lesson }: Props) {
   const [editing, setEditing] = useState(false);
   const send = useSend((decision: Decision) => post(`/api/lessons/${encodeURIComponent(lesson.id)}`, decision));
-  const save = (text: string, everywhere: boolean) => send.mutate({ approve: true, text, everywhere });
-  const reject = () => send.mutate({ approve: false, text: "", everywhere: false });
+  const save = (text: string, everywhere: boolean, checks: Checks) =>
+    send.mutate({ approve: true, text, everywhere, ...checks });
+  const reject = () => send.mutate({ approve: false, text: "", everywhere: false, never: "", always: "" });
   const inUse = lesson.status === "approved";
   return (
     <Card title={`${lesson.id}: ${lesson.agent_title}`}>
@@ -40,6 +41,11 @@ export default function LessonCard({ lesson }: Props) {
       {lesson.status !== "waiting" && (
         <div className="space-y-3">
           {editing ? <LessonForm lesson={lesson} busy={send.isPending} onSave={save} /> : <p>{lesson.text}</p>}
+          {!editing && (lesson.never || lesson.always) && (
+            <p className="text-mute">
+              A program checks: {lesson.never && `never “${lesson.never}”`} {lesson.always && `always “${lesson.always}”`}
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
             {inUse && (
               <>
@@ -48,7 +54,7 @@ export default function LessonCard({ lesson }: Props) {
               </>
             )}
             {!inUse && (
-              <Button look="plain" disabled={send.isPending} onClick={() => save(lesson.text, false)}>Use it after all</Button>
+              <Button look="plain" disabled={send.isPending} onClick={() => save(lesson.text, false, { never: lesson.never, always: lesson.always })}>Use it after all</Button>
             )}
           </div>
         </div>

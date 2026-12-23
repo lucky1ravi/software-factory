@@ -112,7 +112,7 @@ test("a lesson is approved with the wording on screen", async () => {
       lesson={{
         id: "L1", agent: "builder", agent_title: "Agent 9, Builder", app: "smart-queue", kind: "avoid",
         text: "Old words", said: "Old words", by: "me", at: "2026-12-23T10:00:00+00:00", run_id: "0012-x",
-        status: "waiting", where: "runs on smart-queue", everywhere: false, client: false, repeats: 0,
+        status: "waiting", where: "runs on smart-queue", everywhere: false, client: false, repeats: 0, never: "", always: "",
       }}
     />,
   );
@@ -123,13 +123,13 @@ test("a lesson is approved with the wording on screen", async () => {
   expect(await screen.findByText(/Sent. The factory picks it up/)).toBeInTheDocument();
   const [path, init] = fetcher.mock.calls[0]!;
   expect(path).toBe("/api/lessons/L1");
-  expect(JSON.parse(String(init?.body))).toEqual({ approve: true, text: "New words", everywhere: false });
+  expect(JSON.parse(String(init?.body))).toEqual({ approve: true, text: "New words", everywhere: false, never: "", always: "" });
 });
 
 const lesson = {
   id: "L2", agent: "builder", agent_title: "Agent 9, Builder", app: "shop", kind: "avoid" as const,
   text: "Old words", said: "Old words", by: "me", at: "2026-12-23T10:00:00+00:00", run_id: "0012-x",
-  status: "waiting" as const, where: "runs on shop", everywhere: false, client: false, repeats: 0,
+  status: "waiting" as const, where: "runs on shop", everywhere: false, client: false, repeats: 0, never: "", always: "",
 };
 
 test("a client's words can't be used in every run as they are", async () => {

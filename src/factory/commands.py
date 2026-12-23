@@ -65,8 +65,17 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
 
 
 def _lesson(people: People, run_id: str, by: str, what: str, rest: str) -> str:
-    """`approve L3 [--all] [new wording]` or `reject L3`. --all means every app."""
-    lesson_id, _, words = rest.partition(" ")
+    """`approve L3 [--all] [new wording]` or `reject L3`. --all means every app.
+
+    Lines below, such as `never: TODO` and `always: Out of scope`, set what a program
+    checks in the agent's work.
+    """
+    head, *more = rest.splitlines() or [""]
+    checks = dict(
+        (name.strip().lower(), value.strip())
+        for name, _, value in (line.partition(":") for line in more)
+    )
+    lesson_id, _, words = head.partition(" ")
     if not re.fullmatch(r"[Ll]\d+", lesson_id):
         raise NotAllowedError(f"Which lesson? {HELP}")
     if what == "reject":
@@ -77,7 +86,13 @@ def _lesson(people: People, run_id: str, by: str, what: str, rest: str) -> str:
     first, _, others = words.partition(" ")
     everywhere = first == "--all"
     return people.approve_lesson(
-        run_id, by, lesson_id, others.strip() if everywhere else words, everywhere
+        run_id,
+        by,
+        lesson_id,
+        others.strip() if everywhere else words,
+        everywhere,
+        never=checks.get("never", ""),
+        always=checks.get("always", ""),
     )
 
 

@@ -251,6 +251,8 @@ def lesson_list(lessons: Sequence[Lesson], factory: Factory) -> list[dict[str, A
         {
             **asdict(one),
             "where": one.where(),
+            "never": one.never,
+            "always": one.always,
             "agent_title": (
                 _agent(factory, one.agent) if one.agent in factory.agents else one.agent
             ),
