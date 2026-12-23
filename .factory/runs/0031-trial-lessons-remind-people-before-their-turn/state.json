@@ -189,7 +189,7 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -258,12 +258,14 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-23T14:39:54+00:00",
+   "usd": 0.1069044,
+   "turns": 9,
+   "session": "0398138f-ccd5-4ed4-a321-d76f718d724e",
+   "outcome": "failed",
+   "problems": [
+    "REQ-2: \"This replaces today's \\\"near\\\" message.\" isn't in 00-answers.md. Copy the words exactly."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -273,8 +275,12 @@
  ],
  "approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "product-analyst: req-#: \"this replaces today's \\\"near\\\" message.\" isn't in #-answers.md. copy the words exactly.": 1
+ },
+ "to_fix": [
+  "REQ-2: \"This replaces today's \\\"near\\\" message.\" isn't in 00-answers.md. Copy the words exactly."
+ ],
  "open_points": [],
  "learning": [
   "L1"
