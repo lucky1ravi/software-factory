@@ -189,13 +189,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-23T14:37:27+00:00",
+  "note": "1. The app already says when a turn is near. What should change? (suggested: Make the rule definite: remind the customer when 3 or fewer people are ahead in their queue, or at once if that is so when they take the token. This replaces today's \"near\" message.)\n2. How should the reminder reach people? (suggested: In the app and in the browser, as today. No email or SMS.)\n3. How often, and who sets the number 3? (suggested: Once for each token. If it is skipped or transferred to the end, once more when 3 or fewer are ahead again. No reminder while held. The number is fixed.)\n4. Who gets it? (suggested: Every customer with an account who has a waiting token, including checked-in appointments, with no new opt-in. Only that customer sees it. Walk-ins get none.)\n5. What if the reminder doesn't arrive, or the customer doesn't react? (suggested: It stays in the app's notifications to be read later. It isn't sent again, staff aren't told, and the place in the queue doesn't change.)\n6. What should happen to the other notifications? (suggested: They stay as they are, including the 30-minute appointment reminder.)\n7. Is \"lessons\" something in smart-queue that these reminders belong to? (suggested: No. It only names this trial, and the work is about queue reminders only.)",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -228,14 +235,24 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-23T14:37:27+00:00",
+   "usd": 0.055914900000000003,
+   "turns": 6,
+   "session": "cf859c09-5ff0-4fa9-9c5d-b9e45aee946c",
+   "outcome": "asked",
+   "problems": [
+    "The app already says when a turn is near. What should change? (suggested: Make the rule definite: remind the customer when 3 or fewer people are ahead in their queue, or at once if that is so when they take the token. This replaces today's \"near\" message.)",
+    "How should the reminder reach people? (suggested: In the app and in the browser, as today. No email or SMS.)",
+    "How often, and who sets the number 3? (suggested: Once for each token. If it is skipped or transferred to the end, once more when 3 or fewer are ahead again. No reminder while held. The number is fixed.)",
+    "Who gets it? (suggested: Every customer with an account who has a waiting token, including checked-in appointments, with no new opt-in. Only that customer sees it. Walk-ins get none.)",
+    "What if the reminder doesn't arrive, or the customer doesn't react? (suggested: It stays in the app's notifications to be read later. It isn't sent again, staff aren't told, and the place in the queue doesn't change.)",
+    "What should happen to the other notifications? (suggested: They stay as they are, including the 30-minute appointment reminder.)",
+    "Is \"lessons\" something in smart-queue that these reminders belong to? (suggested: No. It only names this trial, and the work is about queue reminders only.)"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "690ff0dbebd66fdfc65abd7b969704c16a244e4b8e744827f0fc9ba470abe552"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -253,6 +270,11 @@
    "at": "2026-12-23T14:34:53+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/31"
+  },
+  {
+   "at": "2026-12-23T14:37:27+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
