@@ -1,0 +1,340 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/HoldKeepsPlaceTest.java b/backend/src/test/java/com/smartqueue/acceptance/HoldKeepsPlaceTest.java
+new file mode 100644
+index 0000000..45d913b
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/HoldKeepsPlaceTest.java
+@@ -0,0 +1,85 @@
++package com.smartqueue.acceptance;
++
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:holdplace;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class HoldKeepsPlaceTest {
++    @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired BranchRepository branches;
++
++    static int seq = 0;
++    int customers;
++    Organization org; Department dept; ServiceType svc; AppUser staff;
++
++    @BeforeEach void setUp() {
++        int n = ++seq;
++        auth.registerOrganization("Hold Org " + n, "Bank", "addr", "1", "Admin", "admin" + n + "@t.com", "secret1");
++        org = users.findByEmailIgnoreCase("admin" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Cash"); dept = depts.save(dept);
++        svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        staff = auth.newUser("S1", "s1-" + n + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(staff); counters.save(c);
++    }
++
++    QueueToken take(TokenType type, boolean priority) {
++        AppUser u = auth.newUser("Cust", "c" + (++customers) + "-" + seq + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        return queue.issueToken(u.getId(), svc.getId(), type, priority, null);
++    }
++    QueueToken take() { return take(TokenType.WALK_IN, false); }
++
++    /** Calls the next customer, who must be the expected one. */
++    void call(QueueToken expected) { assertEquals(expected.getCode(), queue.callNext(staff.getId()).getCode(), "called customer"); }
++    void hold(QueueToken t) { queue.hold(t.getId(), staff.getId()); }
++    void skip(QueueToken t) { queue.skip(t.getId(), staff.getId()); }
++    void recall(QueueToken t) { queue.recall(t.getId(), staff.getId()); }
++    void complete(QueueToken t) { queue.complete(t.getId(), staff.getId()); }
++
++    static List<String> codes(QueueToken... ts) { return Arrays.stream(ts).map(QueueToken::getCode).toList(); }
++    List<String> waiting() { return queue.waitingSorted(dept.getId()).stream().map(QueueToken::getCode).toList(); }
++
++    @Test void req_1_a_recalled_customer_is_called_before_those_who_came_later() {
++        QueueToken a = take(), b = take(), c = take(), d = take();
++        call(a); hold(a);
++        call(b); complete(b);
++        recall(a);
++        assertEquals(codes(a, c, d), waiting());
++        call(a);
++    }
++
++    @Test void req_1_b_recalled_customer_sees_nobody_ahead() {
++        QueueToken a = take(); take(); take();
++        call(a); hold(a);
++        recall(a);
++        var view = queue.view(a);
++        assertEquals(0, view.peopleAhead());
++        assertEquals(1, view.position());
++    }
++
++    @Test void req_1_c_customer_held_during_service_keeps_the_place() {
++        QueueToken a = take(), b = take();
++        call(a); queue.start(a.getId(), staff.getId()); hold(a);
++        QueueToken c = take();
++        recall(a);
++        assertEquals(codes(a, b, c), waiting());
++    }
++
++    @Test void req_1_d_recalled_customer_stays_behind_a_checked_in_appointment() {
++        QueueToken a = take(), b = take();
++        call(a); hold(a);
++        QueueToken appointment = take(TokenType.APPOINTMENT, true);
++        recall(a);
++        List<String> now = waiting();
++        assertEquals(appointment.getCode(), now.get(0));
++        assertTrue(now.containsAll(codes(a, b)));
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/SkipGoesToBackTest.java b/backend/src/test/java/com/smartqueue/acceptance/SkipGoesToBackTest.java
+new file mode 100644
+index 0000000..d9cd3d0
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/SkipGoesToBackTest.java
+@@ -0,0 +1,65 @@
++package com.smartqueue.acceptance;
++
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:skipback;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class SkipGoesToBackTest {
++    @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired BranchRepository branches;
++
++    static int seq = 0;
++    int customers;
++    Organization org; Department dept; ServiceType svc; AppUser staff;
++
++    @BeforeEach void setUp() {
++        int n = ++seq;
++        auth.registerOrganization("Hold Org " + n, "Bank", "addr", "1", "Admin", "admin" + n + "@t.com", "secret1");
++        org = users.findByEmailIgnoreCase("admin" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Cash"); dept = depts.save(dept);
++        svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        staff = auth.newUser("S1", "s1-" + n + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(staff); counters.save(c);
++    }
++
++    QueueToken take(TokenType type, boolean priority) {
++        AppUser u = auth.newUser("Cust", "c" + (++customers) + "-" + seq + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        return queue.issueToken(u.getId(), svc.getId(), type, priority, null);
++    }
++    QueueToken take() { return take(TokenType.WALK_IN, false); }
++
++    /** Calls the next customer, who must be the expected one. */
++    void call(QueueToken expected) { assertEquals(expected.getCode(), queue.callNext(staff.getId()).getCode(), "called customer"); }
++    void hold(QueueToken t) { queue.hold(t.getId(), staff.getId()); }
++    void skip(QueueToken t) { queue.skip(t.getId(), staff.getId()); }
++    void recall(QueueToken t) { queue.recall(t.getId(), staff.getId()); }
++    void complete(QueueToken t) { queue.complete(t.getId(), staff.getId()); }
++
++    static List<String> codes(QueueToken... ts) { return Arrays.stream(ts).map(QueueToken::getCode).toList(); }
++    List<String> waiting() { return queue.waitingSorted(dept.getId()).stream().map(QueueToken::getCode).toList(); }
++
++    @Test void req_2_a_skipped_customer_goes_to_the_back() {
++        QueueToken a = take(), b = take(), c = take();
++        call(a); skip(a);
++        recall(a);
++        assertEquals(codes(b, c, a), waiting());
++    }
++
++    @Test void req_2_b_held_keeps_the_place_and_skipped_goes_to_the_back() {
++        QueueToken held = take(), skipped = take(), later = take();
++        call(held); hold(held);
++        call(skipped); skip(skipped);
++        recall(skipped);
++        recall(held);
++        assertEquals(codes(held, later, skipped), waiting());
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/HoldKeepsPlaceHeldOutTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/HoldKeepsPlaceHeldOutTest.java
+new file mode 100644
+index 0000000..7bd5ee1
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/HoldKeepsPlaceHeldOutTest.java
+@@ -0,0 +1,69 @@
++package com.smartqueue.acceptance.heldout;
++
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:holdplaceheldout;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class HoldKeepsPlaceHeldOutTest {
++    @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired BranchRepository branches;
++
++    static int seq = 0;
++    int customers;
++    Organization org; Department dept; ServiceType svc; AppUser staff;
++
++    @BeforeEach void setUp() {
++        int n = ++seq;
++        auth.registerOrganization("Hold Org " + n, "Bank", "addr", "1", "Admin", "admin" + n + "@t.com", "secret1");
++        org = users.findByEmailIgnoreCase("admin" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Cash"); dept = depts.save(dept);
++        svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        staff = auth.newUser("S1", "s1-" + n + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(staff); counters.save(c);
++    }
++
++    QueueToken take(TokenType type, boolean priority) {
++        AppUser u = auth.newUser("Cust", "c" + (++customers) + "-" + seq + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        return queue.issueToken(u.getId(), svc.getId(), type, priority, null);
++    }
++    QueueToken take() { return take(TokenType.WALK_IN, false); }
++
++    /** Calls the next customer, who must be the expected one. */
++    void call(QueueToken expected) { assertEquals(expected.getCode(), queue.callNext(staff.getId()).getCode(), "called customer"); }
++    void hold(QueueToken t) { queue.hold(t.getId(), staff.getId()); }
++    void skip(QueueToken t) { queue.skip(t.getId(), staff.getId()); }
++    void recall(QueueToken t) { queue.recall(t.getId(), staff.getId()); }
++    void complete(QueueToken t) { queue.complete(t.getId(), staff.getId()); }
++
++    static List<String> codes(QueueToken... ts) { return Arrays.stream(ts).map(QueueToken::getCode).toList(); }
++    List<String> waiting() { return queue.waitingSorted(dept.getId()).stream().map(QueueToken::getCode).toList(); }
++
++    @Test void req_1_a_held_appointment_stays_ahead_of_later_appointments() {
++        QueueToken walkIn = take();
++        QueueToken first = take(TokenType.APPOINTMENT, true);
++        call(first); hold(first);
++        QueueToken second = take(TokenType.APPOINTMENT, true);
++        recall(first);
++        assertEquals(codes(first, second, walkIn), waiting());
++    }
++
++    @Test void req_2_b_hold_after_a_skip_keeps_the_place_given_by_the_skip() {
++        QueueToken a = take(), b = take();
++        call(a); skip(a); recall(a);          // a is now behind b
++        QueueToken c = take();
++        call(b); hold(b);
++        call(a); hold(a);
++        recall(a);
++        recall(b);
++        assertEquals(codes(b, a, c), waiting());
++    }
++}
+diff --git a/backend/src/main/java/com/smartqueue/model/QueueToken.java b/backend/src/main/java/com/smartqueue/model/QueueToken.java
+index 6554d20..81b66b6 100644
+--- a/backend/src/main/java/com/smartqueue/model/QueueToken.java
++++ b/backend/src/main/java/com/smartqueue/model/QueueToken.java
+@@ -21,7 +21,7 @@ public class QueueToken {
+     private boolean priority;               // appointment check-ins are served first
+ 
+     private Instant createdAt = Instant.now();
+-    /** Ordering key: reset when a skipped/held token is put back. */
++    /** Ordering key: reset when a token is transferred, or a skipped one is put back. */
+     private Instant queuedAt = Instant.now();
+     private Instant calledAt;
+     private Instant startedAt;
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index 23818d1..8dc8784 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -246,7 +246,8 @@ public class QueueService {
+                     notifications.notify(t.getCustomer(), "CALLED", "🔔 Reminder: token " + t.getCode() + " - please proceed to Counter " + c.getNumber() + " now.", t.getId());
+                 }
+                 case HELD, SKIPPED -> {
+-                    t.setQueuedAt(Instant.now());
++                    // a no-show goes to the back; someone on hold was asked to step aside and keeps the place
++                    if (t.getStatus() == TokenStatus.SKIPPED) t.setQueuedAt(Instant.now());
+                     t.setStatus(TokenStatus.WAITING); t.setCounter(null); t.setApproachingNotified(false);
+                     tokens.save(t);
+                     notifications.notify(t.getCustomer(), "RECALLED", "↩️ Token " + t.getCode() + " is back in the queue.", t.getId());
+@@ -359,7 +360,11 @@ public class QueueService {
+             List<QueueToken> w = waitingSorted(t.getDepartment().getId());
+             ahead = Math.max(0, indexOf(w, t.getId())); position = ahead + 1;
+             e = prediction.estimate(t.getService(), ahead);
+-        } else if (t.getStatus() == TokenStatus.HELD || t.getStatus() == TokenStatus.SKIPPED) {
++        } else if (t.getStatus() == TokenStatus.HELD) {
++            // a held token keeps its place, so only those sorted before it will be ahead on recall
++            long before = waitingSorted(t.getDepartment().getId()).stream().filter(w -> ORDER.compare(w, t) < 0).count();
++            e = prediction.estimate(t.getService(), (int) before);
++        } else if (t.getStatus() == TokenStatus.SKIPPED) {
+             e = prediction.estimate(t.getService(), waitingSorted(t.getDepartment().getId()).size());
+         }
+         String serving = tokens.findByOrganizationIdAndStatusIn(t.getOrganization().getId(), AT_COUNTER).stream()
+diff --git a/backend/src/test/java/com/smartqueue/HeldEstimateTest.java b/backend/src/test/java/com/smartqueue/HeldEstimateTest.java
+new file mode 100644
+index 0000000..2ddfff5
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/HeldEstimateTest.java
+@@ -0,0 +1,57 @@
++package com.smartqueue;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import static org.junit.jupiter.api.Assertions.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:heldestimate;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class HeldEstimateTest {
++    @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired BranchRepository branches;
++
++    static int seq = 0;
++    int customers;
++    ServiceType svc; AppUser staff;
++
++    @BeforeEach void setUp() {
++        int n = ++seq;
++        auth.registerOrganization("Estimate Org " + n, "Bank", "addr", "1", "Admin", "admin" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("admin" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Cash"); dept = depts.save(dept);
++        svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        staff = auth.newUser("S1", "s1-" + n + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(staff); counters.save(c);
++    }
++
++    QueueToken take(TokenType type, boolean priority) {
++        AppUser u = auth.newUser("Cust", "c" + (++customers) + "-" + seq + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        return queue.issueToken(u.getId(), svc.getId(), type, priority, null);
++    }
++    QueueToken take() { return take(TokenType.WALK_IN, false); }
++
++    @Test void heldCustomerIsNotEstimatedBehindThoseWhoCameLater() {
++        QueueToken a = take(); take(); take();
++        queue.callNext(staff.getId());
++        assertEquals(0, queue.view(queue.hold(a.getId(), staff.getId())).estimatedWaitMinutes());
++    }
++
++    @Test void heldCustomerIsEstimatedBehindACheckedInAppointment() {
++        QueueToken a = take(); take();
++        queue.callNext(staff.getId());
++        QueueToken held = queue.hold(a.getId(), staff.getId());
++        take(TokenType.APPOINTMENT, true);
++        assertEquals(6, queue.view(held).estimatedWaitMinutes());
++    }
++
++    @Test void skippedCustomerIsEstimatedAtTheBack() {
++        QueueToken a = take(); take(); take();
++        queue.callNext(staff.getId());
++        assertEquals(12, queue.view(queue.skip(a.getId(), staff.getId())).estimatedWaitMinutes());
++    }
++}
