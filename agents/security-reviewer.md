@@ -1,7 +1,7 @@
 ---
 name: security-reviewer
 description: Looks for ways to attack or misuse a design before anyone builds it, and gives each one a severity, a fix and a test. Use after the Architect.
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 tools: Read, Write, Edit
 maxTurns: 40
 ---
