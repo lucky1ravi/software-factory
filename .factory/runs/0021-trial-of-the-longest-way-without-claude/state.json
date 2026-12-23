@@ -217,8 +217,8 @@
    "steps": []
   }
  ],
- "position": 10,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -421,14 +421,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T12:28:22+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "verifier-0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/10-verification.yaml": "0dd7aa5a5595c53e9b22b296d34185bce5577b7af1fa15c86ca441275d161d63"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

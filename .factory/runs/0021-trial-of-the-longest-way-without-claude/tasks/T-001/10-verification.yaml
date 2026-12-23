@@ -1,0 +1,9 @@
+summary: It does what was asked.
+verdict: pass
+issues: []
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'list: req_1_a_keeps_the_menu'
+  words: ''
