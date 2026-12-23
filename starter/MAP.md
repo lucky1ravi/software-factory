@@ -40,4 +40,9 @@ Don't add packages. If the feature can't be built without one, say so.
 - Acceptance tests: `backend/src/test/java/com/wissen/product/acceptance/` (extend `ApiTest`) and `frontend/src/acceptance/`.
 - Unit tests: next to the others in `backend/src/test/java/`, and `*.test.tsx` next to the screen.
 
-The tests start their own PostgreSQL. They need no Docker and no network.
+The tests start their own PostgreSQL. They need no Docker and no network. Run them from the app's folder:
+
+```
+mvn -o -q -B -f backend/pom.xml test
+npm --prefix frontend test
+```

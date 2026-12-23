@@ -94,7 +94,11 @@ public abstract class ApiTest {
     private static EmbeddedPostgres start() {
         try {
             Path data = Files.createTempDirectory("product-db").resolve("data");
-            EmbeddedPostgres started = EmbeddedPostgres.builder().setDataDirectory(data).start();
+            // Only over the network on this computer: a closed test box allows no other way.
+            EmbeddedPostgres started = EmbeddedPostgres.builder()
+                    .setDataDirectory(data)
+                    .setServerConfig("unix_socket_directories", "")
+                    .start();
             Files.writeString(data.resolve("pg_hba.conf"), """
                     host all postgres 127.0.0.1/32 trust
                     host all postgres ::1/128 trust

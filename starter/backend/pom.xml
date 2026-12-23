@@ -108,6 +108,8 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <reportsDirectory>${project.basedir}/../reports/backend</reportsDirectory>
+          <!-- The factory's agents can't write to /tmp: their box allows this folder only. -->
+          <argLine>-Djava.io.tmpdir=${project.build.directory}</argLine>
         </configuration>
       </plugin>
       <plugin>
