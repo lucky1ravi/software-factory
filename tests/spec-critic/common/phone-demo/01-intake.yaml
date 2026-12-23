@@ -1,0 +1,13 @@
+request: Make a clickable phone demo of paying rent and reporting a repair
+app: PropertyOS
+type: demo
+size: M
+reason: Something to show in a meeting, which doesn't have to work
+touches:
+- payments
+changes:
+- screens
+client_data: false
+missing:
+- Which company and names should it show?
+confidence: 0.94

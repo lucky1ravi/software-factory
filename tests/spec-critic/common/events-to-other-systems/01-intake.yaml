@@ -1,0 +1,17 @@
+request: Send important events from PropertyOS to addresses that companies give
+app: PropertyOS
+type: change
+size: M
+reason: One new feature that connects to other systems
+touches:
+- personal_data
+- payments
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- Which events?
+- Who sets up the addresses?
+confidence: 0.9

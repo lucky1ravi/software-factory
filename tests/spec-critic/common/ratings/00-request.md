@@ -1,0 +1,1 @@
+I want ratings in PropertyOS. Residents rate the home they live in, and the people who work with a vendor can rate that vendor. Visitors should see the rating of a home on the public site. Ratings must be honest, so nobody rates something they have nothing to do with.

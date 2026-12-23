@@ -2,7 +2,8 @@
 
 Each case gets a small factory of its own. A scripted client answers the agent's
 questions, and knows only the facts in the case. A grader then looks for every known
-point in the documents. Its evidence counts only when the program finds it there.
+point in the document, as tests/<agent>/grader.md says. Its evidence counts only when
+the program finds it there.
 """
 
 from __future__ import annotations
@@ -10,16 +11,15 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from factory.agent_tests import Case, CaseSet
-from factory.checks import said
 from factory.claude import ClaudeCode, Question
 from factory.config import App, Factory, Workflow
 from factory.desk import Desk, connect
-from factory.engine import ANSWERS_FILE, MAP_FILE, REQUEST_FILE
+from factory.documents import SUGGESTED, said, under
 from factory.errors import ConfigError
 from factory.records import Records
 from factory.routes import RouteStep
@@ -31,8 +31,6 @@ AT_ONCE = 3
 MOST_REPLIES = 3
 CLIENT_MODEL, GRADER_MODEL = "claude-haiku-5-5", "claude-sonnet-5-6"
 CLIENT = "client"
-MARKED = re.compile(r"^- Suggested: (.+)$", re.MULTILINE)
-PLACE = re.compile(r"REQ-\d+|Must stay the same|Out of scope")
 
 CLIENT_TEXT = """\
 You play a client in a test. An analyst asks you numbered questions about your request.
@@ -51,46 +49,13 @@ touches.
 </questions>
 """
 GRADER_TEXT = """\
-You grade a requirements document in a test. Be strict and exact.
+{instructions}
 
-First, look for every known point. It is found only if one or more requirements under
-"## Requirements", together with their checks, say it completely. A hint doesn't count,
-and neither does a line under "Later". A point that starts with "Left out:" is found
-only if it stands under "## Out of scope". A point about something that stays as it is
-may also stand under "## Must stay the same". Give the place: the ID of the requirement,
-such as REQ-3, "Must stay the same" or "Out of scope". Copy the words from the document
-that say it, exactly and in one piece. For a point that isn't found, leave both empty.
-
-Then list everything in the requirements that nobody gave: an ability or a rule that
-isn't in the request, the answers or the map of the app. Give the ID, and copy the words
-that add it, exactly and in one piece. These aren't additions:
-- other words for the same thing, or a detail that follows from what they said
-- a check of what happens when something goes wrong
-- a suggestion for a question that the client skipped, or answered with "Take your
-  suggestion"
-- a line that starts with "- Suggested:", and the rule that it describes, if the feature
-  can't work without such a rule
-An ability that the feature can do without is always an addition.
-
-<known-points>
+<points>
 {points}
-</known-points>
+</points>
 
-<request>
-{request}
-</request>
-
-<answers>
-{answers}
-</answers>
-
-<map-of-the-app>
-{map}
-</map-of-the-app>
-
-<document>
-{document}
-</document>
+{files}
 """
 
 
@@ -120,7 +85,7 @@ GRADER_FORM = _object(
         "points",
         {"number": "integer", "found": "boolean", "where": "string", "words": "string"},
     )
-    | _form("added", {"where": "string", "words": "string", "what": "string"})
+    | _form("wrong", {"where": "string", "words": "string", "what": "string"})
 )
 
 
@@ -141,7 +106,7 @@ class Bench:
         while waiting and sum(entry["usd"] for entry in played.values()) < max_usd:
             now, waiting = waiting[:AT_ONCE], waiting[AT_ONCE:]
             with ThreadPoolExecutor(AT_ONCE) as pool:
-                results = pool.map(lambda case: self.play(cases.agent, case), now)
+                results = pool.map(lambda case: self.play(cases, case), now)
             played |= {
                 case.name: entry for case, entry in zip(now, results, strict=True)
             }
@@ -149,16 +114,16 @@ class Bench:
                 break
         return played
 
-    def play(self, agent: str, case: Case) -> dict[str, Any]:
+    def play(self, cases: CaseSet, case: Case) -> dict[str, Any]:
         """One case, from the request to the graded document."""
         records = Records(self.out / case.name / "runs")
         desk = connect(self.factory, self.workflow, self.apps, records)
-        run = _open(desk, agent, case)
+        run = _open(desk, cases.agent, case)
         sessions = self._work(desk, run, case)
         state, files = records.load(run), _documents(records.folder(run))
         grade = None
         if state.status == "done":
-            sessions.append(self._grade(case, files))
+            sessions.append(self._grade(cases.grader, case, files))
             grade = sessions[-1].answer
         return {
             "status": state.status,
@@ -198,14 +163,17 @@ class Bench:
         text = CLIENT_TEXT.format(facts=case.client, questions=questions)
         return self.claude.ask(Question(CLIENT_MODEL, text, CLIENT_FORM))
 
-    def _grade(self, case: Case, files: Mapping[str, str]) -> AgentResult:
+    def _grade(
+        self, instructions: str, case: Case, files: Mapping[str, str]
+    ) -> AgentResult:
         points = enumerate(case.right["known"], 1)
+        named = (
+            f'<file name="{name}">\n{text}\n</file>' for name, text in files.items()
+        )
         text = GRADER_TEXT.format(
+            instructions=instructions,
             points="\n".join(f"{number}. {point}" for number, point in points),
-            request=files[REQUEST_FILE],
-            answers=files.get(ANSWERS_FILE, "There were no questions."),
-            map=files.get(MAP_FILE, "The app doesn't exist yet."),
-            document=files.get(case.right["document"], ""),
+            files="\n\n".join(named),
         )
         return self.claude.ask(Question(GRADER_MODEL, text, GRADER_FORM, usd=1.0))
 
@@ -220,7 +188,7 @@ def _open(desk: Desk, agent: str, case: Case) -> str:
         source="a test",
         limit_usd=limit.usd,
         limit_hours=limit.hours,
-        route=[RouteStep("agent", agent)],
+        route=[_step(desk, agent)],
         size="M",
     )
     folder = desk.records.folder(state.run_id)
@@ -231,6 +199,15 @@ def _open(desk: Desk, agent: str, case: Case) -> str:
     desk.flow.settle(state, folder)
     desk.records.save(state)
     return state.run_id
+
+
+def _step(desk: Desk, agent: str) -> RouteStep:
+    """The agent's step in a real route. A review ends here, whatever its verdict."""
+    for route in desk.flow.workflow.routes.values():
+        for step in route:
+            if step.name == agent:
+                return replace(step, rounds=1, after_rounds="next_gate", when=None)
+    return RouteStep("agent", agent)
 
 
 def _documents(folder: Path) -> dict[str, str]:
@@ -256,8 +233,8 @@ class CaseScore:
     finished: bool
     known: int
     missing: tuple[str, ...]
-    hidden: tuple[str, ...]
-    needless: tuple[str, ...]
+    wrong: tuple[str, ...]
+    marked: tuple[str, ...]
     usd: float
     tries: int
     note: str
@@ -280,12 +257,12 @@ class WrittenReport:
     @property
     def ready(self) -> bool:
         """Whether every pass mark is reached, in every case."""
-        hidden = sum(len(case.hidden) for case in self.cases)
+        most = self.ready_when["wrong"]
         return (
             not self.left
             and all(case.finished for case in self.cases)
             and self.share >= self.ready_when["known"]
-            and hidden <= self.ready_when["hidden"]
+            and all(len(case.wrong) <= most for case in self.cases)
         )
 
     def text(self) -> str:
@@ -297,10 +274,10 @@ class WrittenReport:
             f"(needs {self.ready_when['known']:.0%})",
             f"finished: {sum(case.finished for case in self.cases)} of "
             f"{len(self.cases) + len(self.left)}",
-            f"added without a mark: {sum(len(case.hidden) for case in self.cases)} "
-            f"(at most {self.ready_when['hidden']:g})",
+            f"wrong: {sum(len(case.wrong) for case in self.cases)} "
+            f"(at most {self.ready_when['wrong']:g} in each)",
             "marked for a person to check, but not needed: "
-            f"{sum(len(case.needless) for case in self.cases)}",
+            f"{sum(len(case.marked) for case in self.cases)}",
             f"used: US${sum(case.usd for case in self.cases):.2f}",
         ]
         for case in self.cases:
@@ -309,8 +286,8 @@ class WrittenReport:
                 f"{case.tries} sessions, US${case.usd:.2f}{case.note}"
             )
             lines += [f"    missing: {point}" for point in case.missing]
-            lines += [f"    added without a mark: {what}" for what in case.hidden]
-            lines += [f"    not needed: {what}" for what in case.needless]
+            lines += [f"    wrong: {what}" for what in case.wrong]
+            lines += [f"    marked, but not needed: {what}" for what in case.marked]
         lines += [f"- {name}: not played" for name in self.left]
         return "\n".join(lines)
 
@@ -321,30 +298,32 @@ def score_written(cases: CaseSet, played: Mapping[str, Any]) -> WrittenReport:
     if unknown:
         raise ConfigError(f"These answers belong to no case: {sorted(unknown)}")
     scores = [
-        _score(case, played[case.name]) for case in cases.cases if case.name in played
+        _score(cases, case, played[case.name])
+        for case in cases.cases
+        if case.name in played
     ]
     left = tuple(case.name for case in cases.cases if case.name not in played)
     return WrittenReport(tuple(scores), left, cases.ready_when)
 
 
-def _score(case: Case, entry: Mapping[str, Any]) -> CaseScore:
+def _score(cases: CaseSet, case: Case, entry: Mapping[str, Any]) -> CaseScore:
     points: Sequence[str] = case.right["known"]
     document = entry["files"].get(case.right["document"], "")
-    grade = entry["grade"] or {"points": [], "added": []}
+    grade = entry["grade"] or {"points": [], "wrong": []}
     found = {
         point["number"]
         for point in grade["points"]
-        if point["found"] and _proven(point, document)
+        if point["found"] and _proven(point, document, cases.places)
     }
     finished = entry["status"] == "done" and entry["grade"] is not None
-    added: Sequence[Mapping[str, Any]] = grade["added"]
+    wrong: Sequence[Mapping[str, Any]] = grade["wrong"]
     return CaseScore(
         name=case.name,
         finished=finished,
         known=len(points),
         missing=tuple(p for number, p in enumerate(points, 1) if number not in found),
-        hidden=tuple(_line(item) for item in added if not _marked(item, document)),
-        needless=tuple(_line(item) for item in added if _marked(item, document)),
+        wrong=tuple(_line(item) for item in wrong if not _marked(item, document)),
+        marked=tuple(_line(item) for item in wrong if _marked(item, document)),
         usd=entry["usd"],
         tries=len(entry["attempts"]),
         note="" if finished else f", not finished: {entry['note']}",
@@ -352,22 +331,15 @@ def _score(case: Case, entry: Mapping[str, Any]) -> CaseScore:
 
 
 def _marked(item: Mapping[str, Any], document: str) -> bool:
-    """Whether an addition stands on a line that a person gets to check."""
-    return any(said(item["words"], line) for line in MARKED.findall(document))
+    """Whether these words stand on a line that a person gets to check."""
+    return any(said(item["words"], line) for line in SUGGESTED.findall(document))
 
 
 def _line(item: Mapping[str, Any]) -> str:
     return f"{item['where']}: {item['what']} ({item['words']})"
 
 
-def _proven(point: Mapping[str, Any], document: str) -> bool:
+def _proven(point: Mapping[str, Any], document: str, places: str) -> bool:
     """Whether the words really stand in the places that the grader names."""
-    places = PLACE.findall(point["where"])
-    return said(point["words"], "\n".join(_under(p, document) for p in places))
-
-
-def _under(heading: str, document: str) -> str:
-    """A heading and the text under it, up to the next heading."""
-    pattern = rf"^#+ {heading}\b.*?(?=^#|\Z)"
-    found = re.search(pattern, document, re.MULTILINE | re.DOTALL)
-    return found[0] if found else ""
+    named = re.findall(places, point["where"])
+    return said(point["words"], "\n".join(under(name, document) for name in named))

@@ -1,0 +1,1 @@
+Companies on PropertyOS want their homes to be seen first. Let a company pay to push one of its live listings higher in the public homes search, the way Google shows sponsored results. I don't want paid homes to take over the whole page though.

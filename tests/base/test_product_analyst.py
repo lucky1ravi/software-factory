@@ -10,8 +10,9 @@ import yaml
 from conftest import REPO
 
 from factory.agent_tests import load_cases
-from factory.checks import CheckInput, load_checks, said
+from factory.checks import CheckInput, load_checks
 from factory.config import form_problems, load_factory
+from factory.documents import said
 
 FACTORY = load_factory(REPO)
 AGENT_2 = "product-analyst"

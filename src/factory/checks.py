@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib.util
-import re
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -61,22 +60,3 @@ def load_checks(factory: Factory, agent: str) -> AgentChecks | None:
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return cast(AgentChecks, module)
-
-
-def said(words: str, text: str) -> bool:
-    """Whether these words are in the text. Dots stand for words left out."""
-    source, start = _plain(text), 0
-    pieces = [piece for piece in re.split(r"\.\.\.|…", words) if piece.strip()]
-    for piece in pieces:
-        start = source.find(_plain(piece), start)
-        if start < 0:
-            return False
-        start += 1
-    return bool(pieces)
-
-
-def _plain(text: str) -> str:
-    """Text without case, line breaks, Markdown marks and curly quotes."""
-    marks = {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u200b": ""}
-    text = text.translate(str.maketrans(marks))
-    return " ".join(re.sub(r"[*_`]", "", text).lower().split())

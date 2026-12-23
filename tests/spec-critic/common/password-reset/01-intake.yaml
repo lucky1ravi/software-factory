@@ -1,0 +1,23 @@
+request: Let smart-queue customers, staff and admins who forgot their password choose
+  a new one themselves, using a link sent by email.
+app: smart-queue
+type: change
+size: M
+reason: An existing app gets new behaviour (self-service password reset) as one feature;
+  it is not a fix, and it touches login and email addresses.
+touches:
+- login
+- personal_data
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- How long should a reset link stay valid, and may it be used only once?
+- Which email service should send the reset link, or is an existing one used?
+- Should staff and admin accounts use the same reset flow as customers, or need extra
+  checks such as approval by another admin?
+- Should the old sessions be ended after a password is changed?
+- Is there a target date for this trial?
+confidence: 0.9

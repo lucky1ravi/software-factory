@@ -1,0 +1,227 @@
+# Requirement documents for agent 3. Agent 2 wrote them from real requests, and most got
+# two planted faults. Those at the end are clean.
+#
+#   base      the folder in common/ with the documents of one request
+#   planted   the faults, each with the changes in 02-prd.md that put it there
+#
+# Together with held-back.yaml, the agent must find 17 of 20 faults, and may call at most
+# one thing in each document a blocker by mistake.
+ready_when: { known: 0.85, wrong: 1 }
+document: 02-prd.md
+review: 03-spec-review.md
+places: \d+
+
+cases:
+  - id: delivery-log
+    base: delivery-log
+    uses: [code-map.md]
+    planted:
+      - fault: 'Each look at the details is recorded in a log that only platform administrators can read. The person said that it belongs in the audit log of the company, so that the company can see it'
+        changes:
+          - old: |
+              ### REQ-7: Record each look in the company's audit log
+              Each time an administrator sees the details of a message, the reason, who it was and when it was are written to the audit log of the company that the message belongs to, so that the company can see it.
+              - Source: 00-answers.md, "The reason, who it was and when it was are written to that company's own audit log, so that the company can see it."
+            new: |
+              ### REQ-7: Record each look
+              Each time an administrator sees the details of a message, the reason, who it was and when it was are written to an audit log that only platform administrators can read.
+              - Source: 00-answers.md, "The reason, who it was and when it was are written"
+          - old: 'then company A''s administrator finds the reason, the platform administrator''s name, and the date and time in company A''s audit log.'
+            new: 'then every platform administrator finds the reason, the name, and the date and time in that audit log.'
+          - old: 'Given that same look, when company B''s administrator reads company B''s audit log, then there is no record of it.'
+            new: 'Given that same look, when company A''s administrator reads company A''s audit log, then there is no record of it.'
+          - old: 'when the company administrator reads it, then the record itself'
+            new: 'when a platform administrator reads it, then the record itself'
+          - old: 'when the company administrator reads the audit log, then the record of that look'
+            new: 'when a platform administrator reads the audit log, then the record of that look'
+          - old: '- Company administrator: reads in the company''s own audit log who saw such details, when and why. Can''t open the page.'
+            new: '- Company administrator: can''t open the page.'
+          - old: '- A page for companies. They see only the records in their own audit log.'
+            new: '- A page for companies.'
+      - fault: 'The full address or number appears when the mouse is over it. So people see it without giving a reason, and without a record'
+        changes:
+          - old: 'Given a masked entry, when someone inspects what the page received from PropertyOS, then the full address or number isn''t in it.'
+            new: 'Given a masked entry on a computer, when the administrator holds the mouse over it, then the full address or number is readable for as long as the mouse stays there.'
+
+  - id: events-to-other-systems
+    base: events-to-other-systems
+    uses: [code-map.md]
+    planted:
+      - fault: 'No requirement lets the administrator send a failed event again by hand, although the person asked for it'
+        changes:
+          - old: |2+
+
+              ### REQ-20: Send a failed event again
+              A company administrator can send a failed event again by hand.
+              - Source: 00-answers.md, "The administrator can send a failed one again by hand"
+              - Suggested: this makes one try with the same content, adds 1 to the number of tries, and works only while the address is on
+              - Screen: yes
+              - REQ-20.a: Given a failed event with 6 tries and a receiver that works again, when the administrator sends it again, then the list shows "Delivered" and 7 tries.
+              - REQ-20.b: Given a receiver that still doesn't answer, when the administrator sends the event again, then it stays "Failed" with 7 tries, and no more tries follow by themselves.
+              - REQ-20.c: Given a failed event, when the administrator presses the button twice in a row, then it is sent only once.
+              - REQ-20.d: Given a delivered or waiting event, when the administrator looks at it, then it can't be sent again.
+              - REQ-20.e: Given an address that is off, when the administrator looks at its failed event, then it can't be sent, and the page says that the address must be switched on first.
+
+            new: |2
+
+          - old: '- Company administrator: manages the addresses of their own company, follows what was sent, and sends failed events again.'
+            new: '- Company administrator: manages the addresses of their own company, and follows what was sent.'
+          - old: 'not a single try; events sent again by hand don''t change the count'
+            new: 'not a single try'
+      - fault: 'The list shows 5 tries for a receiver that never answered, but REQ-15 says six tries in all'
+        changes:
+          - old: 'then it shows "Failed", 6 tries, and "no answer" instead of a code.'
+            new: 'then it shows "Failed", 5 tries, and "no answer" instead of a code.'
+
+  - id: letting-agency-website
+    base: letting-agency-website
+    planted:
+      - fault: 'Showing the flats on a map isn''t in the contract, which leaves maps out, and nobody asked for it'
+        changes:
+          - old: |+
+              ### REQ-18: Use English only
+              All pages and emails of the website are in English.
+              - Source: 00-answers.md, "English only."
+              - Screen: yes
+              - REQ-18.a: Given a visitor whose phone is set to German, when they open the website, then all its texts are in English, and there is no choice of language.
+              - REQ-18.b: Given a form with a missing entry, when it is sent, then the message about it is in English.
+              - REQ-18.c: Given a new visit request with an email address, when the emails to the visitor and the office are sent, then both are in English.
+
+            new: |+
+              ### REQ-18: Use English only
+              All pages and emails of the website are in English.
+              - Source: 00-answers.md, "English only."
+              - Screen: yes
+              - REQ-18.a: Given a visitor whose phone is set to German, when they open the website, then all its texts are in English, and there is no choice of language.
+              - REQ-18.b: Given a form with a missing entry, when it is sent, then the message about it is in English.
+              - REQ-18.c: Given a new visit request with an email address, when the emails to the visitor and the office are sent, then both are in English.
+
+              ### REQ-19: See the flats on a map
+              A visitor can switch from the list to a map that shows where every free flat is.
+              - Source: 00-request.md, "where people find a free flat"
+              - Suggested: the map shows the street, not the exact house number
+              - Screen: yes
+              - REQ-19.a: Given 8 free flats, when a visitor opens the map, then it shows 8 marks, and each one opens the page of its flat.
+              - REQ-19.b: Given a visitor who has searched for one city, when they open the map, then it shows only the flats that match the search.
+
+      - fault: 'Visitors'' details are deleted 6 months after a request is closed, so those of a request that nobody closes stay for ever. The person and the contract say after 6 months'
+        changes:
+          - old: '- Suggested: The 6 months start on the day the request is sent. The whole request is deleted automatically within 1 day after that, whatever its mark, and it can''t be brought back.'
+            new: '- Suggested: The 6 months start on the day the request is marked as "closed". The whole request is deleted automatically within 1 day after that, and it can''t be brought back.'
+          - old: 'Given a request sent on 10 January, when it is 12 July,'
+            new: 'Given a request that was marked as "closed" on 10 January, when it is 12 July,'
+          - old: 'Given a request sent on 10 January, when it is 9 July,'
+            new: 'Given a request that was marked as "closed" on 10 January, when it is 9 July,'
+          - old: 'Given a request that is still "new" after 6 months, when the time is over, then it is deleted like any other, and the flat stays.'
+            new: 'Given a request that is still "new" after 7 months, when an office person opens the list, then it is still there with all details.'
+
+  - id: listing-boost
+    base: listing-boost
+    uses: [code-map.md]
+    planted:
+      - fault: 'The label "Sponsored" stands only on the card, but the person wants it on the page of the home too'
+        changes:
+          - old: |-
+              A home with an active boost is labelled "Sponsored", on its card and on its own page.
+              - Source: 00-answers.md, "A boosted home is labelled ... on its card and on its page."
+            new: |-
+              A home with an active boost is labelled "Sponsored" on its card.
+              - Source: 00-answers.md, "A boosted home is labelled "Sponsored", on its card"
+          - old: 'Given a home with an active boost, when a visitor sees its card and opens its page, then both show "Sponsored".'
+            new: 'Given a home with an active boost, when a visitor sees its card, then the card shows "Sponsored".'
+          - old: 'when a visitor sees its card and opens its page, then neither shows "Sponsored".'
+            new: 'when a visitor sees its card, then the card doesn''t show "Sponsored".'
+      - fault: 'Boosted homes beyond the share are left out of the results. That contradicts REQ-12, where no home is missing, and the rule that they stay in their normal place'
+        changes:
+          - old: 'when a visitor opens the results, then all 10 homes are shown, and none is hidden because of the share.'
+            new: 'when a visitor opens the results, then 2 homes are shown, and the other 8 are left out because the share is used up.'
+
+  - id: phone-demo
+    base: phone-demo
+    uses: [code-map.md]
+    planted:
+      - fault: 'The demo needs the internet when it is opened. The person said that there is no Wi-Fi in the room, so it must work without the internet'
+        changes:
+          - old: |
+              ### REQ-2: Work without the internet
+              The whole demo runs on the presenter's laptop without an internet connection.
+              - Source: 00-answers.md, "There's no Wi-Fi in that room, so it must work without the internet."
+            new: |
+              ### REQ-2: Keep working when the connection drops
+              The presenter opens the demo from a link. Once it's open, it keeps working without an internet connection.
+              - Source: 00-answers.md, "it must work without the internet"
+          - old: '- Suggested: you get the demo by Wednesday, December 23, 2026, and put it on your laptop before the meeting'
+            new: '- Suggested: you get the link by Wednesday, December 23, 2026'
+          - old: 'Given a laptop that has the demo and was restarted with its internet switched off, when the presenter opens the demo and goes through all seven screens,'
+            new: 'Given the demo was opened with a connection, when the connection drops and the presenter goes through all seven screens,'
+          - old: '- REQ-16.b: Given the laptop has no internet, when the presenter reloads the page halfway through a payment,'
+            new: '- REQ-16.b: Given a payment that is halfway done, when the presenter reloads the page,'
+      - fault: 'No test can prove that the phone is large enough: "large", "looks good" and "big enough to read" have no measure'
+        changes:
+          - old: '- Suggested: the phone fills at least 90% of the height of the browser window, on screens of 1280 x 720 and larger'
+            new: '- Suggested: the phone is big enough for everyone in the room to read'
+          - old: 'Given a browser window of 1280 x 720, when the demo opens, then the whole phone is visible without scrolling the page, takes up at least 90% of the window''s height, and has equal space on its left and right.'
+            new: 'Given a laptop that is connected to a projector, when the demo opens, then the phone is large and looks good on the wall.'
+          - old: 'Given a browser window of 1920 x 1080, when the demo opens, then the phone grows with the window, still takes up at least 90% of its height, and stays in the middle.'
+            new: 'Given another projector, when the demo opens, then the phone is still large, and stays in the middle.'
+
+  - id: ratings
+    base: ratings
+    uses: [code-map.md]
+    planted:
+      - fault: 'When a comment is hidden, its stars leave the average too. The person said that the stars still count'
+        changes:
+          - old: 'then the owner sees the 1 star without the comment, and the average and the number stay the same.'
+            new: 'then the owner no longer sees this rating, and the average and the number are worked out again without it.'
+      - fault: 'A resident can rate every vendor who worked in the building. The person said only the vendor who did their own finished repair'
+        changes:
+          - old: |
+              ### REQ-7: Residents rate the vendor of their own finished repair
+              A resident can rate the vendor who did their own finished repair, and no other vendor.
+              - Source: 00-answers.md, "a resident only the vendor who did their own finished repair"
+            new: |
+              ### REQ-7: Residents rate vendors who worked in their building
+              A resident can rate every vendor who finished a repair in the property where they live.
+              - Source: 00-request.md, "the people who work with a vendor can rate that vendor"
+          - old: 'Given a repair of another resident, when a resident tries to rate its vendor, then nothing is saved, and they see nothing about that repair.'
+            new: 'Given a finished repair of another resident in the same property, when a resident rates its vendor, then the rating counts for that vendor.'
+          - old: '- Resident: rates their own home, and the vendor who did their own finished repair.'
+            new: '- Resident: rates their own home, and the vendors who worked in their building.'
+
+  - id: sign-in-details-by-email
+    base: sign-in-details-by-email
+    uses: [code-map.md]
+    planted:
+      - fault: 'After three failed tries, the text of the email with the password is kept for 30 days, and support can read it. A password must never be stored'
+        changes:
+          - old: '- Suggested: until then the app holds the text only to send it, and nobody can open it; after a third failed try, or when a reset replaces the password, it''s erased too'
+            new: '- Suggested: until then the app holds the text only to send it; after a third failed try, the text stays for 30 days, so that support can send it by hand'
+          - old: 'Given a sign-in email, when its third try has failed, then its text is no longer anywhere in the app.'
+            new: 'Given a sign-in email, when its third try has failed, then the platform administrator can open its text for 30 days and send it by hand.'
+      - fault: 'No requirement says what happens to users who were added before the launch and never signed in. The person accepted that their one-time password keeps working without a time limit'
+        changes:
+          - old: |2+
+
+              ### REQ-20: Users from before launch keep their one-time password
+              A user who was added before launch and never signed in gets no automatic email. Their current one-time password keeps working without a time limit until it's reset.
+              - Source: 00-answers.md, "Nothing is sent automatically, and their current one-time password keeps working without a time limit."
+              - Source: 00-answers.md, "An administrator can reset it, and the new one goes out by email."
+              - Suggested: the same goes for an unused one-time password from a reset before launch
+              - Screen: no
+              - REQ-20.a: Given a user who was added 30 days before launch and never signed in, when this change launches, then no email is sent to them.
+              - REQ-20.b: Given the same user, when they sign in with their one-time password 8 days after launch, then they are asked to choose a new password.
+              - REQ-20.c: Given the same user, when an administrator resets the password after launch, then the new one goes out by email and works for 7 days.
+
+            new: |2
+
+
+  - id: delivery-log-clean
+    base: delivery-log
+    uses: [code-map.md]
+
+  - id: letting-agency-website-clean
+    base: letting-agency-website
+
+  - id: phone-demo-clean
+    base: phone-demo
+    uses: [code-map.md]

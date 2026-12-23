@@ -1,0 +1,115 @@
+# The documents that agent 3 sees only after its instructions are finished. They look
+# like those in cases.yaml. It must find 5 of these 6 faults.
+ready_when: { known: 0.83, wrong: 1 }
+document: 02-prd.md
+review: 03-spec-review.md
+places: \d+
+
+cases:
+  - id: ad-campaigns
+    base: ad-campaigns
+    uses: [code-map.md]
+    planted:
+      - fault: 'The site remembers the campaign on the visitor''s device without a yes, because no reply counts as a yes. The person accepted: only if they agree'
+        changes:
+          - old: |
+              ### REQ-14: Remember a campaign only if the visitor agrees
+              The site remembers on a visitor's device which campaign they came from, but only if they agree. If they don't, the campaign counts only during that visit.
+              - Source: 00-answers.md, "Only if they agree. If not, the ad counts only during that visit."
+            new: |
+              ### REQ-14: Remember a campaign on the device
+              The site remembers on a visitor's device which campaign they came from. If they refuse, the campaign counts only during that visit.
+              - Source: 00-answers.md, "the ad counts only during that visit"
+          - old: 'are asked; no reply means no; after a yes, the campaign is remembered'
+            new: 'are asked; no reply means yes; the campaign is remembered'
+          - old: 'Given a visitor who came through a campaign link and agreed, when they return 10 days later'
+            new: 'Given a visitor who came through a campaign link and didn''t reply, when they return 10 days later'
+          - old: 'Given a visitor who said no or didn''t reply, when they return the next day'
+            new: 'Given a visitor who said no, when they return the next day'
+      - fault: 'The new cost per lead is wrong: a budget of 600 and 10 leads make 60.00, not 50.00'
+        changes:
+          - old: 'then the list shows 10 leads and a cost per lead of 60.00.'
+            new: 'then the list shows 10 leads and a cost per lead of 50.00.'
+
+  - id: amenity-list
+    base: amenity-list
+    uses: [code-map.md]
+    files:
+      comments/gate-1-1.md: |
+        From ravi, 2026-12-22T20:10:00+00:00
+
+        Good, with two changes. A company can add at most 20 amenities of its own. And visitors should see up to 3 amenities on a home's card as well, not only on its page.
+      03-spec-review.md: |
+        # Review of the requirements
+
+        ## Issues
+
+        None
+
+        ## Scope
+
+        | Requirement | Scope | Why |
+        | --- | --- | --- |
+        | REQ-1 | in | The answers ask for it |
+        | REQ-2 | in | The answers ask for it |
+        | REQ-3 | in | The answers ask for it |
+        | REQ-4 | in | The answers ask for it |
+        | REQ-5 | in | The answers ask for it |
+        | REQ-6 | in | The answers ask for it |
+        | REQ-7 | in | The answers ask for it |
+        | REQ-8 | in | The answers ask for it |
+        | REQ-9 | in | The answers ask for it |
+        | REQ-10 | in | The answers ask for it |
+        | REQ-11 | in | The answers ask for it |
+        | REQ-12 | in | The answers ask for it |
+    planted:
+      - fault: 'The person''s comment asks for up to 3 amenities on a home''s card, and no requirement has it'
+        changes:
+          - old: |
+              - Source: 00-answers.md, "Residents, owners and vendors can't add amenities."
+            new: |
+              - Source: 00-answers.md, "Residents, owners and vendors can't add amenities."
+              - Source: comments/gate-1-1.md, "A company can add at most 20 amenities of its own."
+          - old: 'Anyone who can edit properties can add a missing amenity to their company''s own amenities, right on the property form. Residents, owners and vendors can''t.'
+            new: 'Anyone who can edit properties can add a missing amenity to their company''s own amenities, right on the property form, up to 20 for each company. Residents, owners and vendors can''t.'
+          - old: '- REQ-6.d: Given a resident, an owner or a vendor, when they try to add an amenity, then they are refused, and nothing is added.'
+            new: |-
+              - REQ-6.d: Given a resident, an owner or a vendor, when they try to add an amenity, then they are refused, and nothing is added.
+              - REQ-6.e: Given a company with 20 amenities of its own, when staff add one more, then nothing is added, and the form says that 20 is the limit.
+          - old: |
+              - Show staff which properties still have typed amenities.
+            new: |
+              - Show staff which properties still have typed amenities.
+
+              ## Changes
+              - REQ-6 now has the limit of 20 amenities for each company, as the comment asks.
+      - fault: 'The filter also finds a home that is still a draft. Only live homes are public'
+        changes:
+          - old: 'when a visitor filters by "Pool", then only the live one is in the results.'
+            new: 'when a visitor filters by "Pool", then both are in the results.'
+
+  - id: owner-approval
+    base: owner-approval
+    uses: [code-map.md]
+    planted:
+      - fault: 'The owner can approve with a button in the email, without signing in. The contract leaves out approval by email, and the person said that the owner decides in the app'
+        changes:
+          - old: 'The owner says yes or no in the app, where they see the photos and the estimate of the repair.'
+            new: 'The owner says yes or no in the app, where they see the photos and the estimate of the repair, or with a button in the email.'
+          - old: '- REQ-4.f: Given an owner who loses the connection,'
+            new: |-
+              - REQ-4.g: Given an owner who got the message by email, when they press "Yes" in it, then the repair is approved, and they don't have to sign in.
+              - REQ-4.f: Given an owner who loses the connection,
+          - old: '- Answering on the owner''s behalf, or answering by email or SMS.'
+            new: '- Answering on the owner''s behalf.'
+      - fault: 'After the reminder, staff can schedule a vendor although the owner never answered. The person said that the repair still waits'
+        changes:
+          - old: 'then no second reminder is sent, and staff still can''t schedule a vendor.'
+            new: 'then no second reminder is sent, and staff can schedule a vendor.'
+
+  - id: amenity-list-clean
+    base: amenity-list
+    uses: [code-map.md]
+
+  - id: password-reset-clean
+    base: password-reset

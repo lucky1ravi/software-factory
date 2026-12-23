@@ -1,0 +1,233 @@
+"""Agent 3's fixed checks, and its test documents."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from conftest import REPO
+
+from factory.agent_tests import load_cases
+from factory.checks import CheckInput, load_checks
+from factory.config import form_problems, load_factory
+from factory.documents import requirements
+from factory.errors import ConfigError
+
+FACTORY = load_factory(REPO)
+AGENT_3 = "spec-critic"
+REQUEST = "Let members cancel a class, so that somebody else can come."
+ANSWERS = """## 2026-12-22T09:00:00+00:00, ravi
+
+1. Until when? (suggested: a day before it starts)
+
+Answer: 1: Until 2 hours before.
+"""
+PRD = """# Cancel a class
+
+## Requirements
+
+### REQ-1: Cancel a class
+A member can cancel a class **until 1 hour** before it.
+
+### REQ-2: Keep a waiting list
+Members can wait for a free place.
+
+## Out of scope
+- Money back.
+"""
+REVIEW = """# Review of the requirements
+
+## Issues
+
+### 1. Blocker: Members can cancel too late
+- About: REQ-1
+- Line: 02-prd.md, "until 1 hour"
+- Line: 00-answers.md, "Until 2 hours before"
+- Problem: The person wants 2 hours.
+- Fix: Change it to 2 hours,
+  also in the checks.
+
+### 2. Should fix: Nobody asked for a waiting list
+- About: REQ-2, Out of scope
+- Line: 02-prd.md, "Members can wait"
+- Problem: It isn't in the request.
+- Fix: Move it to "Later".
+
+### 3. Suggestion: Say why it's refused
+- About: REQ-1
+- Line: 02-prd.md, "cancel a class"
+- Problem: A member doesn't learn why.
+- Fix: Add a message.
+
+## Scope
+
+| Requirement | Scope | Why |
+| --- | --- | --- |
+| REQ-1 | in | The request asks for it |
+| REQ-2 | out | Nobody asked for it |
+"""
+CLEAN = """# Review
+
+## Issues
+None
+
+## Scope
+
+| Requirement | Scope | Why |
+| --- | --- | --- |
+| REQ-1 | in | Asked for |
+| REQ-2 | in | Asked for |
+"""
+FORM: dict[str, Any] = {
+    "status": "done",
+    "summary": "Two issues.",
+    "verdict": "fix",
+    "issues": [
+        {"where": "REQ-1", "what": "Change it to 2 hours."},
+        {"where": "REQ-2, Out of scope", "what": "Take out the waiting list."},
+    ],
+}
+
+
+def findings(folder: Path, review: str = REVIEW, **form: Any) -> list[str]:
+    """What the checks say about a review and its form."""
+    files = {"00-request.md": REQUEST, "00-answers.md": ANSWERS, "02-prd.md": PRD}
+    # An agent wrote this file, so it proves nothing.
+    files |= {"03-spec-review.md": review, "01-intake.yaml": REQUEST}
+    for name, text in files.items():
+        (folder / name).write_text(text, encoding="utf-8")
+    checks = load_checks(FACTORY, AGENT_3)
+    assert checks is not None
+    given = CheckInput({**FORM, **form}, folder, (), person_answered=False)
+    return [f"{finding.kind}: {finding.text}" for finding in checks.check(given)]
+
+
+def test_a_good_review_passes(tmp_path: Path) -> None:
+    assert findings(tmp_path) == []
+
+
+def test_a_review_without_issues_passes(tmp_path: Path) -> None:
+    assert findings(tmp_path, CLEAN, verdict="pass", issues=[]) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        ("## Issues\n", "## Faults\n", 'needs "## Issues"'),
+        ("## Scope\n", "## Contract\n", 'needs a table under "## Scope"'),
+        ("### 1. Blocker:", "### Blocker 1:", "must look like: ### 1. Blocker"),
+        ("### 1. Blocker:", "### 1. Problem:", "must look like: ### 1. Blocker"),
+        ("- Problem: The person wants 2 hours.\n", "", 'line "- Problem: ..."'),
+        ("- About: REQ-2, Out of scope\n", "", 'Issue 2 needs a line "- About: ..."'),
+        ("REQ-2, Out of scope", "REQ-2, REQ-7", '"REQ-7" is neither'),
+        ("REQ-2, Out of scope", "REQ-2, Money", '"Money" is neither'),
+        ('- Line: 02-prd.md, "Members can wait"\n', "", "Issue 2 needs a line like"),
+        ('"Members can wait"', '"Members may wait"', "Copy the words exactly"),
+        ('02-prd.md, "Members', '01-intake.yaml, "Members', "a file that you can"),
+        ('02-prd.md, "Members', 'contract.md, "Members', "a file that you can"),
+        ('"Until 2 hours before"', '"a day before"', "is only a suggestion"),
+        ("| REQ-2 | out | Nobody asked for it |\n", "", "REQ-2 is 0 times"),
+        ("| REQ-2 | out |", "| REQ-1 | in |", "REQ-1 is 2 times"),
+        ("| REQ-2 | out |", "| REQ-3 | in |", '"REQ-3" is in the scope table'),
+        ("| REQ-2 | out |", "| REQ-2 | maybe |", "REQ-2 needs a scope"),
+        ("| out | Nobody asked for it |", "| out | |", "REQ-2 needs a scope"),
+        ("- About: REQ-2, Out of scope", "- About: Out of scope", 'REQ-2 is "out"'),
+        ("### 2. Should fix:", "### 2. Suggestion:", 'REQ-2 is "out"'),
+        ("### 3. Suggestion:", "### 3. Blocker:", "must list the same blockers"),
+    ],
+)
+def test_each_rule_for_a_review(
+    tmp_path: Path, old: str, new: str, problem: str
+) -> None:
+    assert old in REVIEW
+    assert problem in "\n".join(findings(tmp_path, REVIEW.replace(old, new)))
+
+
+def test_an_unclear_requirement_needs_only_an_issue(tmp_path: Path) -> None:
+    unclear = REVIEW.replace("| REQ-1 | in |", "| REQ-1 | unclear |")
+    assert findings(tmp_path, unclear) == []
+
+
+def test_only_the_best_suggestions_stay(tmp_path: Path) -> None:
+    third = REVIEW.split("### 3. ")[1].split("## Scope")[0]
+    more = "".join(f"### {number}. {third}" for number in range(3, 7))
+    found = findings(tmp_path, REVIEW.replace(f"### 3. {third}", more))
+    assert found == ["fix: 4 suggestions are too many. Keep 3."]
+
+
+@pytest.mark.parametrize(
+    ("review", "form", "problem"),
+    [
+        (REVIEW, {"verdict": "pass"}, 'The verdict must be "fix"'),
+        (CLEAN, {"issues": []}, 'The verdict must be "pass"'),
+        (REVIEW, {"issues": FORM["issues"][:1]}, "must list the same blockers"),
+        (REVIEW, {"issues": FORM["issues"][::-1]}, "in the same order"),
+        (CLEAN, {"verdict": "pass"}, "must list the same blockers"),
+        (REVIEW, {"status": "needs_answer"}, "A review asks no questions"),
+    ],
+)
+def test_the_form_says_the_same_as_the_review(
+    tmp_path: Path, review: str, form: dict[str, Any], problem: str
+) -> None:
+    assert problem in "\n".join(findings(tmp_path, review, **form))
+
+
+def test_a_missing_review_goes_back(tmp_path: Path) -> None:
+    checks = load_checks(FACTORY, AGENT_3)
+    assert checks is not None
+    given = CheckInput(FORM, tmp_path, (), person_answered=False)
+    assert [f.text for f in checks.check(given)] == ["03-spec-review.md is missing."]
+
+
+@pytest.mark.parametrize(
+    ("name", "documents", "faults"), [("cases", 10, 14), ("held-back", 5, 6)]
+)
+def test_the_test_documents_are_complete(
+    name: str, documents: int, faults: int
+) -> None:
+    cases = load_cases(FACTORY, AGENT_3, name).cases
+    assert len(cases) == documents
+    assert sum(len(case.right["known"]) for case in cases) == faults
+    for case in cases:
+        assert len(case.right["known"]) in (0, 2)
+        assert requirements(case.files["02-prd.md"])
+        intake = yaml.safe_load(case.files["01-intake.yaml"])
+        assert form_problems(FACTORY.form("01-intake"), intake) == []
+
+
+def test_agent_2s_checks_find_none_of_the_faults(tmp_path: Path) -> None:
+    checks = load_checks(FACTORY, "product-analyst")
+    assert checks is not None
+    for name in ("cases", "held-back"):
+        for case in load_cases(FACTORY, AGENT_3, name).cases:
+            folder = tmp_path / name / case.name
+            for file, text in case.files.items():
+                path = folder / file
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            brief = "## Goal\nx\n\n## Decisions\n- x\n"
+            (folder / "02-brief.md").write_text(brief, encoding="utf-8")
+            given = CheckInput({"status": "done"}, folder, (), person_answered=False)
+            assert {finding.kind for finding in checks.check(given)} == {"note"}
+
+
+def test_a_fault_must_fit_its_document_once(tmp_path: Path) -> None:
+    home = tmp_path / "tests" / AGENT_3
+    (home / "common" / "one").mkdir(parents=True)
+    (home / "common" / "one" / "02-prd.md").write_text("Yes. Yes.", encoding="utf-8")
+    change = {"old": "Yes", "new": "No"}
+    planted = [{"fault": "It says no", "changes": [change]}]
+    case = {"id": "one", "base": "one", "planted": planted}
+    raw = {"ready_when": {}, "document": "02-prd.md", "cases": [case]}
+    (home / "cases.yaml").write_text(yaml.safe_dump(raw), encoding="utf-8")
+    factory = replace(FACTORY, home=tmp_path)
+    with pytest.raises(ConfigError, match="must have this once: 'Yes'"):
+        load_cases(factory, AGENT_3)
+    change["old"] = "Yes. Yes"
+    (home / "cases.yaml").write_text(yaml.safe_dump(raw), encoding="utf-8")
+    (loaded,) = load_cases(factory, AGENT_3).cases
+    assert loaded.files["02-prd.md"] == "No."
+    assert loaded.right["known"] == ["It says no"]

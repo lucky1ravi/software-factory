@@ -1,0 +1,15 @@
+request: Add ratings for homes and for vendors
+app: PropertyOS
+type: change
+size: M
+reason: One new feature with two kinds of ratings
+touches:
+- personal_data
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- Which scale?
+- Who can hide a rating?
+confidence: 0.9

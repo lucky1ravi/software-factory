@@ -1,0 +1,14 @@
+request: Let staff pick amenities from a list, and let visitors filter by them
+app: PropertyOS
+type: change
+size: M
+reason: One form field becomes a list, and the public search gets a filter
+touches: []
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- Who keeps the list?
+- What happens to what was typed before?
+confidence: 0.93
