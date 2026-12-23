@@ -217,8 +217,8 @@
    "steps": []
   }
  ],
- "position": 17,
- "status": "working",
+ "position": 18,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -533,14 +533,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T12:34:06+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "release-engineer-0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "11-release-plan.md": "573db7398fd179b9525d3f90b9f31ea15c4d0413b39cdc1db96c7506046ab7c5"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
