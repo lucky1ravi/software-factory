@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from pathlib import Path
+
 import pytest
 from conftest import RAVI, RUN, Bench
 
@@ -24,6 +27,22 @@ def test_an_input_file_can_not_be_changed(bench: Bench) -> None:
     assert bench.go().status == "stopped"
     saved = bench.records.folder(RUN) / "01-intake.yaml"
     assert "not on the list" not in saved.read_text()
+
+
+def test_empty_files_that_claude_code_leaves_behind_are_thrown_away(
+    bench: Bench,
+) -> None:
+    bench.start()
+    state = bench.go()
+    assert state.step.name == "gate-1"
+    assert not {".env", ".npmrc", "package.json"} & bench.files()
+
+
+def test_an_input_file_can_not_be_emptied(bench: Bench) -> None:
+    bench.play({"product-analyst": [{"empties": "01-intake.yaml"}]})
+    bench.start()
+    assert bench.go().status == "stopped"
+    assert (bench.records.folder(RUN) / "01-intake.yaml").read_text()
 
 
 def test_a_link_to_another_file_stops_the_run(bench: Bench) -> None:
@@ -79,6 +98,20 @@ def test_a_half_finished_hand_over_goes_back(
     assert problem in failed[0].problems[0]
 
 
+def test_questions_without_a_brief_go_back_before_a_person_sees_them(
+    bench: Bench,
+) -> None:
+    question = {"question": "Who sees it?", "suggested": "Everyone"}
+    asks = {"status": "needs_answer", "summary": "One.", "questions": [question]}
+    bench.play({"product-analyst": [{"answer": asks, "writes": False}]})
+    bench.start()
+    bench.one_step()
+    message = bench.one_step()
+    assert "02-brief.md is missing" in message
+    assert "Who sees it?" not in message
+    assert bench.state().status == "ready"
+
+
 def test_every_limit_is_passed_to_the_session(bench: Bench) -> None:
     bench.start()
     bench.one_step()
@@ -90,6 +123,15 @@ def test_every_limit_is_passed_to_the_session(bench: Bench) -> None:
     assert pairs["--permission-mode"] == "dontAsk"
     assert pairs["--permission-prompts"] == "none"
     assert {"--restricted", "--strict-mcp-config"} <= set(options)
+
+
+def test_the_session_runs_outside_the_repository(bench: Bench) -> None:
+    bench.start()
+    bench.go()
+    folder = Path(bench.last_seen("product-analyst")["folder"])
+    assert bench.home.parent not in folder.parents
+    assert not any((parent / ".git").exists() for parent in folder.parents)
+    assert not folder.exists()
 
 
 def test_the_session_gets_no_other_login(bench: Bench) -> None:
@@ -118,6 +160,33 @@ def test_each_agent_sees_only_its_own_inputs(bench: Bench) -> None:
     files = bench.last_seen("spec-critic")["files"]
     assert "02-prd.md" in files
     assert not {"02-brief.md", "00-request.md", "state.json"} & set(files)
+
+
+def test_the_map_of_the_right_app_reaches_the_agents(bench: Bench) -> None:
+    code_map = bench.home / "PropertyOS.md"
+    code_map.write_text("# PropertyOS today", encoding="utf-8")
+    bench.apps = (replace(bench.apps[0], map=code_map), *bench.apps[1:])
+    bench.reload()
+    bench.start()
+    bench.one_step()
+    # A run keeps the map that it started with.
+    code_map.write_text("# Something else", encoding="utf-8")
+    bench.go()
+    assert "code-map.md" in bench.last_seen("product-analyst")["files"]
+    assert "code-map.md" not in bench.last_seen("intake-router")["files"]
+    saved = bench.records.folder(RUN) / "code-map.md"
+    assert saved.read_text() == "# PropertyOS today"
+
+
+def test_a_run_about_another_app_gets_no_map(bench: Bench) -> None:
+    code_map = bench.home / "PropertyOS.md"
+    code_map.write_text("# PropertyOS today", encoding="utf-8")
+    bench.apps = (replace(bench.apps[0], map=code_map), *bench.apps[1:])
+    bench.reload()
+    bench.play({}, app="Harbour")
+    bench.start()
+    bench.go()
+    assert "code-map.md" not in bench.files()
 
 
 def test_the_wrong_person_can_not_approve(bench: Bench) -> None:

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from factory.checks import CheckInput, load_checks
 from factory.claude import ClaudeCode
@@ -22,11 +24,15 @@ PROMPT = (
 
 @dataclass(frozen=True)
 class Case:
-    """One test: the files an agent gets, and the right answer."""
+    """One test: the files an agent gets, and the right answer.
+
+    `client` holds the facts that a scripted client knows, for agents that ask.
+    """
 
     name: str
     files: Mapping[str, str]
     right: Mapping[str, Any]
+    client: str = ""
 
 
 @dataclass(frozen=True)
@@ -35,8 +41,18 @@ class CaseSet:
 
     agent: str
     common: Path
-    ready_when: Mapping[str, int]
+    ready_when: Mapping[str, float]
     cases: tuple[Case, ...]
+
+    def only(self, names: str) -> CaseSet:
+        """Just these cases, such as "one,two". Empty text means all of them."""
+        wanted = {name.strip() for name in names.split(",") if name.strip()}
+        if not wanted:
+            return self
+        unknown = wanted - {case.name for case in self.cases}
+        if unknown:
+            raise ConfigError(f"There are no cases called {sorted(unknown)}")
+        return replace(self, cases=tuple(c for c in self.cases if c.name in wanted))
 
 
 @dataclass
@@ -44,7 +60,7 @@ class Report:
     """The scores, and every case that wasn't fully right."""
 
     total: int
-    ready_when: Mapping[str, int]
+    ready_when: Mapping[str, float]
     right: dict[str, int] = field(default_factory=dict)
     wrong: list[str] = field(default_factory=list)
     sent_back: list[str] = field(default_factory=list)
@@ -63,9 +79,8 @@ class Report:
             + (f" (needs {self.ready_when[name]})" if name in self.ready_when else "")
             for name, count in self.right.items()
         ]
-        verdict = "READY" if self.ready else "NOT READY"
         return "\n".join(
-            [verdict, *marks, *self.wrong]
+            [*marks, *self.wrong]
             + [f"would go back once: {line}" for line in self.sent_back]
             + [f"question to a person: {line}" for line in self.questions]
         )
@@ -78,10 +93,23 @@ def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
     folder = factory.home / "tests" / agent
     raw = read_yaml(folder / f"{name}.yaml")
     try:
-        cases = tuple(Case(c["id"], c["files"], c["right"]) for c in raw["cases"])
+        cases = tuple(_case(entry, folder / "common") for entry in raw["cases"])
         return CaseSet(agent, folder / "common", raw["ready_when"], cases)
-    except (KeyError, TypeError) as error:
+    except (KeyError, TypeError, OSError) as error:
         raise ConfigError(f"The test cases of {agent} are wrong: {error}") from error
+
+
+def _case(entry: Mapping[str, Any], common: Path) -> Case:
+    """Read one case. `uses` names files that several cases share."""
+    files = {
+        name: (common / name).read_text(encoding="utf-8")
+        for name in entry.get("uses", [])
+    }
+    for name, content in entry["files"].items():
+        # A form is easier to read as part of the YAML than as text inside it.
+        is_text = isinstance(content, str)
+        files[name] = content if is_text else yaml.safe_dump(content, sort_keys=False)
+    return Case(entry["id"], files, entry["right"], entry.get("client", ""))
 
 
 def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFolder:
@@ -120,9 +148,13 @@ def run_cases(
     for case in cases.cases:
         if spent >= max_usd:
             raise ConfigError(f"The test stopped after US${spent:.2f}.")
-        result = claude.run(prepare(factory, cases, case, out))
+        folder = prepare(factory, cases, case, out)
+        result = claude.run(folder)
         if not result.worth_a_retry:
             raise ConfigError(f"The test can't go on. {result.problem}")
+        strays = folder.changes().outside(())
+        if strays:
+            raise ConfigError(f"In {case.name}, the agent wrote files: {strays}")
         spent += result.usd
         answers[case.name] = result.answer
     return answers

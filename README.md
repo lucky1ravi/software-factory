@@ -2,9 +2,11 @@
 
 Write down what you need, and a team of 13 AI agents takes it to a tested, released product. People decide at four gates. A control program watches the money, the time and the rules. It is ordinary code with no AI in it, so no agent can talk it round.
 
-**Status, 22 December 2026:** the control program and agent 1 (Intake & Router) are built. Agents 2 to 13 aren't, so every run waits after agent 1.
+**Status, 22 December 2026:** the control program, agent 1 (Intake & Router) and agent 2 (Product Analyst) are built. Agents 3 to 13 aren't, so every run waits after agent 2.
 
 ## Set up once
+
+This is done here. You only need it again for a copy of this repository.
 
 1. Merge the first pull request. GitHub then makes the label `factory` by itself.
 2. On your own computer, run `claude setup-token` in a terminal, and approve it in the browser. This needs [Claude Code](https://code.claude.com/docs/en/setup) and a paid Claude plan. The token that it prints works for one year.
@@ -13,13 +15,14 @@ Write down what you need, and a team of 13 AI agents takes it to a tested, relea
 
 ## Use it
 
-Open **Issues → New issue → Request** and write what you want in plain words. The agents report on that issue, and you reply there:
+Open **Issues → New issue → Request** and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, at most 10, each with a suggested answer. You reply on the issue:
 
 | Reply | What happens | Who can |
 | --- | --- | --- |
 | `/approve gate-1` | The run goes on | Approvers |
 | `/send-back gate-1 what to change` | The usual agent for that gate does it again | Approvers |
-| `/answer your answer` | Answers an agent's question. `/answer ok` accepts its suggestions | Approvers, or whoever started the run |
+| `/answer 1: only managers. 3: yes, but 10 days.` | Answers an agent's questions by number. Your own words replace its suggestion, "yes, but" changes a part of it, and skipping a question accepts it | Approvers, or whoever started the run |
+| `/answer ok` | Accepts all its suggestions | The same people |
 | `/again your advice` | The last agent tries once more | Approvers |
 | `/stop` | Stops this run | Approvers, or whoever started the run |
 | `/stop all` | Stops every run | Approvers |
@@ -31,8 +34,10 @@ A reply counts only when it starts with the command.
 ## The rules it keeps
 
 - **Money and time:** a small run gets US$5 and 1 hour, a medium one US$40 and 6 hours, and a large one US$250 and 24 hours. All runs together get US$150 a day. You get a warning at 80%, and at the limit the run stops.
+- **Your Claude plan:** when it's used up, the run waits and goes on by itself. It looks every two hours in the daytime. `/again` goes on sooner.
 - **Tries:** an agent gets three tries. When the same failure comes back, a person decides.
 - **Files:** an agent sees only its own input files, and can hand over only the files on its list.
+- **Sources:** every requirement quotes what a person said or accepted, and the program looks the words up. If the team needs a rule that nobody gave, you get it to check.
 - **Logins:** the machine that runs an agent can't write to GitHub. The machines that can write have no Claude access.
 - **Client work:** the person who started a run can't approve its merge. That needs a second approver, and there is none yet. Runs on client apps also wait until the client's permission is recorded in `.factory/apps.yaml`.
 - **Reminders:** you get one after 4 hours. After 24 hours it goes to the backup too.
@@ -45,6 +50,7 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 | Place | What it holds |
 | --- | --- |
 | `.factory/` | Settings: approvers, limits, gates, routes and the list of apps |
+| `.factory/maps/` | What each app does today. Update a map when its app has changed, or the agents ask about things that exist already |
 | `roster.yaml` | The 13 agents: model, limits, input files and output files |
 | `skills/<agent>/SKILL.md` | The agent's instructions. This is the text to edit |
 | `agents/` | Made from the two above by `factory workers`. Don't edit these |
@@ -55,14 +61,16 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 
 ## Build the next agent
 
-1. Write its instructions, permissions, checks and test requests, in the places above. Agent 1 is the example.
+1. Write its instructions, permissions, checks and test requests, in the places above. Agent 1 is the example for an agent that fills in a form, and agent 2 for one that writes documents.
 2. Run `uv run factory workers`. The agent counts as built once its file is in `agents/`.
-3. Run `uv run factory test <agent>`. It must reach the pass marks in its `cases.yaml`.
+3. Test it with real requests: **Actions → Test an agent → Run workflow**. It must reach the pass marks in its `cases.yaml`. While you correct it, run single requests with `only`.
 4. Open a pull request. Runs that wait for this agent go on after you merge it and reply `/resume`.
 
 ## Try it on your computer
 
 This is tested on Linux. You need [uv](https://docs.astral.sh/uv/), Claude Code and the program `bubblewrap`. Set the token from step 2 as `CLAUDE_CODE_OAUTH_TOKEN` in the same terminal.
+
+Claude Code then leaves empty files in your home folder, such as `.bash_profile`. Delete the empty ones afterwards, because an empty `.bash_profile` hides your own `.profile`.
 
 ```bash
 uv run pytest

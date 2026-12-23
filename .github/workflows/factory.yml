@@ -136,7 +136,7 @@ jobs:
           .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
           save "$RUN" step --outputs "$GITHUB_OUTPUT"
       - run: scripts/records.sh keep "$RUN"
-      - run: gh issue comment "$ISSUE" --body-file message.md
+      - run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
       - name: Go on with the next step
         if: steps.save.outputs.more == 'true'
         run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"

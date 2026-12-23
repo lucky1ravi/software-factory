@@ -8,11 +8,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import FORM, REPO
+from conftest import FORM, REPO, Bench
 
-from factory.agent_tests import load_cases, score
+from factory.agent_tests import load_cases, run_cases, score
 from factory.checks import CheckInput, load_checks
 from factory.config import App, load_apps, load_factory, load_workflow
+from factory.errors import ConfigError
 from factory.workers import out_of_date
 
 FACTORY = load_factory(REPO)
@@ -37,6 +38,16 @@ def test_the_settings_in_this_repository_are_valid() -> None:
     assert load_workflow(FACTORY, settings / "workflow.yaml").approvers
     assert load_apps(FACTORY, settings / "apps.yaml")
     assert sorted(agent.number for agent in FACTORY.agents.values()) == [*range(1, 14)]
+
+
+def test_a_missing_map_of_an_app_is_reported(tmp_path: Path) -> None:
+    apps = tmp_path / "apps.yaml"
+    apps.write_text("apps: [{name: Shop, about: A shop, map: maps/Shop.md}]")
+    with pytest.raises(ConfigError, match=r"The map of Shop is missing"):
+        load_apps(FACTORY, apps)
+    (tmp_path / "maps").mkdir()
+    (tmp_path / "maps" / "Shop.md").touch()
+    assert load_apps(FACTORY, apps)[0].map == tmp_path / "maps" / "Shop.md"
 
 
 def test_worker_files_match_the_instructions() -> None:
@@ -118,6 +129,13 @@ def test_perfect_answers_make_agent_1_ready(tmp_path: Path) -> None:
     assert report.ready
     assert report.right == {"type": 30, "safe": 30, "app": 30, "touches": 30}
     assert report.questions == []
+
+
+def test_an_agent_that_may_not_write_is_caught_in_its_test(bench: Bench) -> None:
+    bench.play({AGENT_1: [{"also_writes": ["notes.md"]}]})
+    cases = load_cases(FACTORY, AGENT_1).only("open-counter")
+    with pytest.raises(ConfigError, match=r"wrote files: \['notes.md'\]"):
+        run_cases(FACTORY, cases, bench.claude, 1, bench.home / "out")
 
 
 def test_needless_questions_are_counted(tmp_path: Path) -> None:

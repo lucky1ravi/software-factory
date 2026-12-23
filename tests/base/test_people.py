@@ -44,6 +44,48 @@ def test_questions_can_be_accepted_with_one_reply(bench: Bench) -> None:
     assert "Use your suggested answers." in answers
 
 
+def test_questions_come_with_numbers_and_with_what_was_written(bench: Bench) -> None:
+    questions = [
+        {"question": "Who sees it?", "suggested": "Everyone"},
+        {"question": "Who can change it?", "suggested": "Managers"},
+    ]
+    asks = {"status": "needs_answer", "summary": "Two.", "questions": questions}
+    bench.play({"product-analyst": [{"answer": asks}]})
+    bench.start()
+    bench.one_step()
+    message = bench.one_step()
+    assert "2. Who can change it? (suggested: Managers)" in message
+    assert "`/answer 1: only managers. 3: yes, but 10 days.`" in message
+    assert "Files: `02-brief.md`" in message
+    assert "02-brief.md" in bench.files()
+
+
+def test_after_an_answer_the_agent_sees_its_own_brief(bench: Bench) -> None:
+    question = {"question": "Who sees it?", "suggested": "Everyone"}
+    asks = {"status": "needs_answer", "summary": "One.", "questions": [question]}
+    bench.play({"product-analyst": [{"answer": asks}]})
+    bench.start()
+    bench.go()
+    say(bench, RAVI, "/answer 1: only staff.")
+    bench.one_step()
+    seen = bench.last_seen("product-analyst")["files"]
+    assert {"00-answers.md", "02-brief.md"} <= set(seen)
+
+
+def test_rules_that_nobody_gave_are_shown_until_the_gate(bench: Bench) -> None:
+    move = {"suggested": "- Suggested: managers see it too"}
+    bench.play({"product-analyst": [move]}, changes=["design"])
+    bench.start()
+    bench.one_step()
+    rule = "please check them:\n- REQ-1, Do what was asked: managers see it too"
+    assert rule in bench.one_step()
+    bench.go()
+    assert rule in bench.plan().message
+    say(bench, RAVI, "/approve gate-1")
+    assert bench.go().step.name == "gate-2"
+    assert rule not in bench.plan().message
+
+
 def test_a_stranger_can_not_answer(bench: Bench) -> None:
     bench.play({"intake-router": [UNSURE]})
     bench.start()

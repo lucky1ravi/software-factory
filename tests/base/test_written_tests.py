@@ -1,0 +1,176 @@
+"""The test bench for agents that write documents."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import Bench as Factory
+
+from factory.agent_tests import Case, CaseSet
+from factory.config import load_workflow
+from factory.errors import ConfigError
+from factory.written_tests import Bench, WrittenReport, score_written
+
+AGENT = "product-analyst"
+INTAKE = "request: Add a list\ntype: change\n"
+QUESTION = {"question": "Who sees it?", "suggested": "Everyone"}
+ASKS = {"status": "needs_answer", "summary": "One question.", "questions": [QUESTION]}
+NOTHING = {AGENT: [{"writes": False}] * 3}
+Play = Callable[..., tuple[WrittenReport, dict[str, Any]]]
+
+
+def case(name: str, *known: str) -> Case:
+    """A case whose known points are all in what the stand-in writes."""
+    return Case(
+        name,
+        {"00-request.md": "Please add a list of amenities.", "01-intake.yaml": INTAKE},
+        {"document": "02-prd.md", "known": list(known) or ["Staff can do it"]},
+        client="- Only staff see it.",
+    )
+
+
+@pytest.fixture
+def play(bench: Factory, tmp_path: Path) -> Play:
+    """Play cases with the stand-in, and score them."""
+
+    def run(
+        *cases: Case,
+        moves: dict[str, Any] | None = None,
+        grade: dict[str, Any] | None = None,
+        max_usd: float = 10,
+    ) -> tuple[WrittenReport, dict[str, Any]]:
+        plan = {"intake": {}, "moves": moves or {}, "grade": grade or {}}
+        bench.scenario.write_text(json.dumps(plan), encoding="utf-8")
+        factory = bench.engine.factory
+        workflow = load_workflow(factory, bench.home / ".factory" / "workflow.yaml")
+        tests = Bench(factory, workflow, bench.apps, bench.claude, tmp_path / "out")
+        marks = {"known": 0.9, "hidden": 0}
+        case_set = CaseSet(AGENT, tmp_path / "common", marks, cases)
+        played = tests.play_all(case_set, max_usd)
+        return score_written(case_set, played), played
+
+    return run
+
+
+def test_a_case_runs_from_the_questions_to_the_grade(play: Play) -> None:
+    report, played = play(case("one"), moves={AGENT: [{"answer": ASKS}]})
+    assert report.ready
+    entry = played["one"]
+    assert [attempt["outcome"] for attempt in entry["attempts"]] == ["asked", "passed"]
+    assert "1. Who sees it? (suggested: Everyone)" in entry["files"]["00-answers.md"]
+    assert "Answer: 1: Yes." in entry["files"]["00-answers.md"]
+    # Two sessions of the agent, one of the client and one of the grader.
+    assert entry["usd"] == pytest.approx(0.4)
+    assert "one: 1 of 1, 2 sessions, US$0.40" in report.text()
+
+
+def test_a_point_that_is_not_found_counts_as_missing(play: Play) -> None:
+    points = [{"number": 1, "found": False, "where": "", "words": ""}]
+    report, _ = play(case("one"), grade={"points": points})
+    assert not report.ready
+    assert "missing: Staff can do it" in report.text()
+
+
+@pytest.mark.parametrize(
+    ("where", "words", "found"),
+    [
+        ("REQ-1", "Staff can do what was asked", True),
+        ("REQ-1, REQ-9", "Staff can do what was asked", True),
+        ("Out of scope", "Everything else", True),
+        ("Must stay the same", "The menu", True),
+        ("REQ-1, Out of scope", "the page says so.\n\n## Out of scope\n- Every", True),
+        ("REQ-1", "Staff can do what they like", False),
+        ("REQ-1", "Everything else", False),
+        ("REQ-9", "Staff can do what was asked", False),
+        ("Users", "use the list", False),
+    ],
+)
+def test_the_evidence_of_the_grader_is_looked_up(
+    play: Play, where: str, words: str, found: bool
+) -> None:
+    points = [{"number": 1, "found": True, "where": where, "words": words}]
+    report, _ = play(case("one"), grade={"points": points})
+    assert report.ready is found
+
+
+def test_an_invented_requirement_keeps_the_agent_back(play: Play) -> None:
+    added = [{"where": "REQ-1", "what": "Export", "words": "3 lines"}]
+    report, _ = play(case("one"), grade={"added": added})
+    assert report.share == 1
+    assert not report.ready
+    assert "added without a mark: REQ-1: Export (3 lines)" in report.text()
+
+
+def test_an_addition_with_a_mark_is_shown_but_not_held_against_it(play: Play) -> None:
+    moves = {AGENT: [{"suggested": "- Suggested: at most 15 photos"}]}
+    added = [{"where": "REQ-1", "what": "A limit", "words": "at most 15 photos"}]
+    report, _ = play(case("one"), moves=moves, grade={"added": added})
+    assert report.ready
+    assert "not needed: REQ-1: A limit" in report.text()
+
+
+def test_a_case_that_does_not_finish_is_shown_with_its_reason(play: Play) -> None:
+    report, _ = play(case("one"), moves=NOTHING)
+    assert not report.ready
+    assert "one: 0 of 1" in report.text()
+    assert "not finished" in report.text()
+    assert "None of its files is there" in report.text()
+
+
+def test_one_unfinished_case_is_enough_to_keep_the_agent_back(play: Play) -> None:
+    long = case("long", *["Staff can do it"] * 20)
+    played = play(long)[1] | play(case("short"), moves=NOTHING)[1]
+    both = CaseSet(AGENT, Path(), {"known": 0.9, "hidden": 0}, (long, case("short")))
+    report = score_written(both, played)
+    assert report.share > 0.9
+    assert not report.ready
+
+
+def test_an_agent_that_never_stops_asking_is_cut_off(play: Play) -> None:
+    report, played = play(case("one"), moves={AGENT: [{"answer": ASKS}] * 9})
+    assert not report.ready
+    assert len(played["one"]["attempts"]) == 4
+
+
+def test_the_test_stops_when_its_money_is_used(play: Play) -> None:
+    names = ["a", "b", "c", "d"]
+    report, played = play(*map(case, names), max_usd=0.3)
+    assert [*played] == ["a", "b", "c"]
+    assert not report.ready
+    assert "- d: not played" in report.text()
+
+
+def test_a_refused_login_ends_the_test_at_once(bench: Factory, play: Play) -> None:
+    bench.claude.environment = {"PATH": "/usr/bin:/bin"}
+    report, played = play(*map(case, ["a", "b", "c", "d"]))
+    assert "d" not in played
+    assert not report.ready
+    assert report.text().count("CLAUDE_CODE_OAUTH_TOKEN") == 3
+
+
+def test_the_client_never_sees_the_right_answers(play: Play, bench: Factory) -> None:
+    play(case("one", "A secret point"), moves={AGENT: [{"answer": ASKS}]})
+    questions = [seen for seen in bench.seen() if seen["agent"] is None]
+    client, grader = (seen["input"] for seen in questions)
+    assert "Only staff see it." in client
+    assert "A secret point" not in client
+    assert "A secret point" in grader
+    assert "Only staff see it." not in grader
+
+
+def test_answers_for_unknown_cases_are_refused(tmp_path: Path) -> None:
+    empty = CaseSet(AGENT, tmp_path, {"known": 0.9, "hidden": 0}, ())
+    with pytest.raises(ConfigError, match="belong to no case"):
+        score_written(empty, {"one": {}})
+
+
+def test_single_cases_can_be_chosen(tmp_path: Path) -> None:
+    cases = CaseSet(AGENT, tmp_path, {}, (case("a"), case("b"), case("c")))
+    assert [c.name for c in cases.only("c, a").cases] == ["a", "c"]
+    assert cases.only("") is cases
+    with pytest.raises(ConfigError, match="no cases called"):
+        cases.only("a,x")

@@ -16,9 +16,8 @@ import yaml
 
 from factory.claude import ClaudeCode
 from factory.config import App, load_factory, load_workflow
+from factory.desk import connect
 from factory.engine import Engine, Planned
-from factory.flow import Flow
-from factory.messages import Messages
 from factory.people import People
 from factory.records import Records
 from factory.state import RunState
@@ -79,10 +78,8 @@ class Bench:
         factory = load_factory(self.home)
         workflow = load_workflow(factory, self.home / ".factory" / "workflow.yaml")
         self.records = Records(self.home / ".factory" / "runs")
-        flow = Flow(factory, workflow, self.clock)
-        messages = Messages(factory, workflow)
-        self.engine = Engine(flow, self.records, self.apps, messages)
-        self.people = People(flow, self.records, messages)
+        desk = connect(factory, workflow, self.apps, self.records, clock=self.clock)
+        self.engine, self.people = desk.engine, desk.people
         program = [sys.executable, str(STAND_IN), str(self.scenario)]
         self.claude = ClaudeCode(self.home, self.environment, program)
 

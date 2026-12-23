@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +32,7 @@ PASSED_ON = (
     "CLAUDE_CODE_OAUTH_TOKEN",
 )
 LOGINS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
+USED_UP = 429
 HOW_TO_LOG_IN = (
     "Run `claude setup-token` on your computer, and save the result in this "
     "repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN."
@@ -39,6 +43,17 @@ ENDINGS = {
     "error_max_turns": "It used all its turns before it finished.",
     "error_max_budget_usd": "It used all the money for this step.",
 }
+
+
+@dataclass(frozen=True)
+class Question:
+    """A question to a model that needs no files, no tools and no agent."""
+
+    model: str
+    text: str
+    form: Mapping[str, Any]
+    usd: float = 0.5
+    seconds: int = 300
 
 
 class ClaudeCode:
@@ -66,59 +81,92 @@ class ClaudeCode:
             str(self.home),
             "--agent",
             f"{PLUGIN}:{order.agent}",
-            "--model",
-            order.model,
-            "--restricted",
-            "--tools",
-            ",".join(order.tools),
             "--settings",
             str(permissions),
-            "--strict-mcp-config",
-            "--permission-mode",
-            "dontAsk",
-            "--permission-prompts",
-            "none",
-            "--max-turns",
-            str(order.turns),
-            "--max-budget-usd",
-            f"{order.usd:.2f}",
-            "--json-schema",
-            json.dumps(form),
-            "--output-format",
-            "json",
+            *_limits(order.model, order.tools, order.turns, order.usd, form),
         ]
 
     def run(self, folder: StepFolder) -> AgentResult:
-        """Run the session, and turn every way it can end into a result."""
+        """Run the session of a prepared step, away from every Git repository.
+
+        On GitHub, the step lies inside the checkout of this repository. There, Claude
+        Code refused to write files that the agent's permissions allow.
+        """
+        order = folder.order()
+        limits = (order.usd, order.seconds)
+        with tempfile.TemporaryDirectory() as place:
+            work = Path(place) / "work"
+            shutil.move(folder.work, work)
+            result = self._session(self.command(order), work, "", *limits)
+            shutil.move(work, folder.work)
+        return result
+
+    def ask(self, question: Question) -> AgentResult:
+        """Get one filled-in form from a model, which sees only the question."""
+        options = _limits(question.model, (), 4, question.usd, question.form)
+        command = [*self.program, "-p", "Do what the input says.", *options]
+        limits = (question.usd, question.seconds)
+        with tempfile.TemporaryDirectory() as empty:
+            return self._session(command, Path(empty), question.text, *limits)
+
+    def _session(
+        self, command: Sequence[str], folder: Path, text: str, usd: float, seconds: int
+    ) -> AgentResult:
+        """Run a session, and turn every way it can end into a result."""
         if not any(self.environment.get(name) for name in LOGINS):
             return AgentResult(ok=False, problem=NO_LOGIN, worth_a_retry=False)
-        order = folder.order()
         try:
             done = subprocess.run(
-                self.command(order),
-                cwd=folder.work,
+                command,
+                cwd=folder,
                 env=self._session_environment(),
-                stdin=subprocess.DEVNULL,
+                input=text,
                 capture_output=True,
                 text=True,
-                timeout=order.seconds,
+                timeout=seconds,
                 check=False,
             )
         except subprocess.TimeoutExpired:
             # What it spent isn't known, so the whole limit counts.
             return AgentResult(
                 ok=False,
-                usd=order.usd,
-                problem=f"It was still working after {order.seconds // 60} minutes.",
+                usd=usd,
+                problem=f"It was still working after {seconds // 60} minutes.",
             )
         except OSError as error:
             return AgentResult(ok=False, problem=f"Claude Code didn't start: {error}")
-        return read_output(done.stdout, done.stderr, order.usd)
+        return read_output(done.stdout, done.stderr, usd)
 
     def _session_environment(self) -> dict[str, str]:
         # GitHub passes a missing secret as empty text, which isn't a login.
         kept = {k: v for k, v in self.environment.items() if k in PASSED_ON and v}
         return {**kept, "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"}
+
+
+def _limits(
+    model: str, tools: Sequence[str], turns: int, usd: float, form: Mapping[str, Any]
+) -> list[str]:
+    """The options that hold every session to its limits."""
+    return [
+        "--model",
+        model,
+        "--restricted",
+        "--tools",
+        ",".join(tools),
+        "--strict-mcp-config",
+        "--permission-mode",
+        "dontAsk",
+        "--permission-prompts",
+        "none",
+        "--max-turns",
+        str(turns),
+        "--max-budget-usd",
+        f"{usd:.2f}",
+        "--json-schema",
+        json.dumps(form),
+        "--output-format",
+        "json",
+    ]
 
 
 def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
@@ -132,8 +180,7 @@ def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
             ok=False, usd=limit_usd, problem=f"It ended without a report: {last[:300]}"
         )
     problem = _problem(report)
-    # A refused login or a used-up plan gets the same answer a moment later.
-    refused = 400 <= (report.get("api_error_status") or 0) < 500
+    status = report.get("api_error_status") or 0
     return AgentResult(
         ok=problem is None,
         usd=usd,
@@ -141,7 +188,9 @@ def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
         session=report.get("session_id"),
         answer=report.get("structured_output"),
         problem=problem,
-        worth_a_retry=not refused,
+        # A refused login or a used-up plan gets the same answer a moment later.
+        worth_a_retry=not 400 <= status < 500,
+        plan_used_up=status == USED_UP,
     )
 
 
@@ -151,6 +200,8 @@ def _problem(report: Mapping[str, Any]) -> str | None:
         return ENDINGS[ending]
     if report.get("api_error_status") == 401:
         return OLD_LOGIN
+    if report.get("api_error_status") == USED_UP:
+        return str(report.get("result"))[:300]
     if report.get("is_error") or ending != "success":
         return f"It stopped with an error: {str(report.get('result') or ending)[:300]}"
     if not isinstance(report.get("structured_output"), dict):

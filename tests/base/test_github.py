@@ -115,6 +115,7 @@ def machines(bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> M
     )
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "stand-in")
     shutil.copy(REPO / ".factory" / "apps.yaml", bench.home / ".factory")
+    shutil.copytree(REPO / ".factory" / "maps", bench.home / ".factory" / "maps")
     return Machines(bench, tmp_path / "machine")
 
 
@@ -148,6 +149,19 @@ def test_stopping_cancels_and_resuming_wakes_the_others(machines: Machines) -> N
     assert machines.event("issue_comment", comment("/stop all"))["cancel"] == "all"
     told = machines.event("issue_comment", comment("/resume all"))
     assert told["wake"] == "0008-other"
+
+
+def test_the_reminders_wake_a_run_that_waited_for_the_plan(machines: Machines) -> None:
+    report = {"is_error": True, "api_error_status": 429, "result": "resets 3pm"}
+    machines.bench.play({"intake-router": [{"report": report}]})
+    run = machines.event("issues", labeled())["run"]
+    assert machines.work_and_save(run)["more"] == "false"
+    out, outputs = machines.folder / "reminders", machines.folder / "wake"
+    assert machines.factory("remind", "--out", str(out), "--outputs", str(outputs)) == 0
+    assert outputs.read_text() == f"wake={run}\n"
+    assert not list(out.iterdir())
+    told = machines.event("workflow_dispatch", {"inputs": {"run": run}})
+    assert told["has_step"] == "true"
 
 
 def test_an_issue_gets_only_one_run(machines: Machines) -> None:
@@ -184,3 +198,19 @@ def test_an_agent_test_run_uses_the_stand_in(machines: Machines) -> None:
     assert not kept.exists()
     assert machines.factory(*words, "5") == 1
     assert len(json.loads(kept.read_text())) == 30
+
+
+def test_an_agent_that_writes_is_tested_on_the_bench(
+    machines: Machines, caplog: pytest.LogCaptureFixture
+) -> None:
+    home, name = machines.bench.home, "product-analyst"
+    shutil.copytree(REPO / "tests" / name, home / "tests" / name)
+    kept = machines.folder.with_name("answers.json")
+    words = ("test", name, "--only", "phone-demo", "--keep", str(kept))
+    with caplog.at_level("INFO"):
+        assert machines.factory(*words) == 0
+    assert "phone-demo: 9 of 9" in caplog.text
+    assert "a part of the test" in caplog.text
+    # The same answers can be scored again without any new session.
+    words = ("test", name, "--only", "phone-demo", "--answers", str(kept))
+    assert machines.factory(*words) == 0

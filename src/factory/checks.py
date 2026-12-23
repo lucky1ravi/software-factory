@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import re
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,9 +16,13 @@ from factory.errors import ConfigError
 
 @dataclass(frozen=True)
 class Finding:
-    """One problem: the agent can `fix` it, or a person has to be `ask`ed."""
+    """What a check found.
 
-    kind: Literal["fix", "ask"]
+    The agent can `fix` it, a person has to be `ask`ed, or it's a `note`: a rule that
+    the agent chose itself, for a person to check.
+    """
+
+    kind: Literal["fix", "ask", "note"]
     text: str
 
 
@@ -47,9 +53,30 @@ def load_checks(factory: Factory, agent: str) -> AgentChecks | None:
     path = factory.home / "checks" / f"{agent.replace('-', '_')}.py"
     if not path.is_file():
         return None
-    spec = importlib.util.spec_from_file_location(path.stem, path)
+    spec = importlib.util.spec_from_file_location(f"checks_of_{path.stem}", path)
     if spec is None or spec.loader is None:
         raise ConfigError(f"Can't load {path}")
     module = importlib.util.module_from_spec(spec)
+    # Dataclasses look up their module by its name, so it must be listed first.
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return cast(AgentChecks, module)
+
+
+def said(words: str, text: str) -> bool:
+    """Whether these words are in the text. Dots stand for words left out."""
+    source, start = _plain(text), 0
+    pieces = [piece for piece in re.split(r"\.\.\.|…", words) if piece.strip()]
+    for piece in pieces:
+        start = source.find(_plain(piece), start)
+        if start < 0:
+            return False
+        start += 1
+    return bool(pieces)
+
+
+def _plain(text: str) -> str:
+    """Text without case, line breaks, Markdown marks and curly quotes."""
+    marks = {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u200b": ""}
+    text = text.translate(str.maketrans(marks))
+    return " ".join(re.sub(r"[*_`]", "", text).lower().split())
