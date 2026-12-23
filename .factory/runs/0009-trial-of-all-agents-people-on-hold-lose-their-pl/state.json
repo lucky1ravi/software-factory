@@ -87,14 +87,21 @@
    "steps": []
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "waiting",
  "type": "small_fix",
  "size": "S",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 1,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-23T13:41:48+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -332,14 +339,16 @@
    "limit_usd": 1,
    "limit_seconds": 1651,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T13:41:48+00:00",
+   "usd": 0.28955759999999997,
+   "turns": 25,
+   "session": "aa0b620f-cf33-4d6a-b190-e4f50cd9799e",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "4194987930dceaf6df6d48205cd74ed5b3344f280ec34ac72e51d823ebea4465"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -412,6 +421,11 @@
    "at": "2026-12-23T13:33:12+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/software-factory/pull/28"
+  },
+  {
+   "at": "2026-12-23T13:41:48+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
   }
  ],
  "pulls": {
