@@ -5,7 +5,7 @@ places: REQ-\d+|Must stay the same|Out of scope
 
 cases:
   - id: ad-campaigns
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       00-request.md: >
         We spend money on Facebook and Zillow ads, but nobody can tell me which one brings tenants. For each ad
@@ -46,7 +46,7 @@ cases:
         - "Left out: ad platforms that send leads by themselves"
 
   - id: amenity-list
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       00-request.md: >
         On the property form people type amenities by hand, so now we have "Pool", "swimming pool" and "Swiming
@@ -87,7 +87,7 @@ cases:
         - Residents, owners and vendors can't add amenities
 
   - id: owner-approval
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       00-request.md: >
         Owners are angry because we do expensive repairs without asking them. Above a certain amount the owner

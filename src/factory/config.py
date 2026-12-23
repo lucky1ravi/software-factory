@@ -94,6 +94,7 @@ class App:
     client: str | None = None
     consent: str | None = None
     map: Path | None = None
+    brand: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -215,8 +216,11 @@ def load_apps(factory: Factory, path: Path) -> tuple[App, ...]:
 
 def _app(entry: Mapping[str, Any], settings: Path) -> App:
     fields = dict(entry)
-    if "map" in fields:
-        fields["map"] = settings / fields["map"]
-        if not fields["map"].is_file():
-            raise ConfigError(f"The map of {entry['name']} is missing: {entry['map']}")
+    for name in ("map", "brand"):
+        if name in fields:
+            fields[name] = settings / fields[name]
+            if not fields[name].is_file():
+                raise ConfigError(
+                    f"The {name} of {entry['name']} is missing: {entry[name]}"
+                )
     return App(**fields)

@@ -26,9 +26,11 @@ from factory.stepfolder import AgentResult, StepFolder, StepOrder, matches
 REQUEST_FILE = "00-request.md"
 ANSWERS_FILE = "00-answers.md"
 APPS_FILE = "apps.yaml"
-MAP_FILE = "code-map.md"
+MAP_FILE, BRAND_FILE = "code-map.md", "brand.md"
 INTAKE_FORM = "01-intake"
 HAND_OVER_FORM = "hand-over"
+# Where a hand-over that failed a check waits for its correction.
+DRAFTS = "drafts"
 # A step that is this far over its time has crashed without telling anyone.
 GRACE = timedelta(minutes=10)
 BROKEN_TRIES = 2
@@ -104,7 +106,7 @@ class Engine:
             self.records.save(state)
             return Planned(None, self.messages.now(state))
         folder = StepFolder(out)
-        inputs = self._inputs(state, spec)
+        inputs, drafts = self._inputs(state, spec), self._drafts(state)
         token = secrets.token_hex(8)
         folder.prepare(
             StepOrder(
@@ -117,9 +119,10 @@ class Engine:
                 seconds=allowed.seconds,
                 tools=spec.tools,
                 form=spec.form or HAND_OVER_FORM,
-                prompt=_prompt(state, spec, sorted(inputs)),
+                prompt=_prompt(state, spec, sorted(inputs), sorted(drafts)),
             ),
             inputs,
+            drafts,
         )
         state.attempts.append(
             Attempt(
@@ -164,6 +167,23 @@ class Engine:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
         wanted = (*spec.needs, *spec.also)
         return {name: path for name, path in seen.items() if matches(name, wanted)}
+
+    def _drafts(self, state: RunState) -> dict[str, Path]:
+        """What this agent wrote, if its last hand-over here failed a check."""
+        judged = [attempt for attempt in state.attempts if attempt.outcome != "broken"]
+        if not judged or judged[-1].outcome != "failed":
+            return {}
+        if judged[-1].position != state.position:
+            return {}
+        return _files(self.records.folder(state.run_id) / DRAFTS)
+
+    def _keep_drafts(self, state: RunState, folder: StepFolder) -> None:
+        drafts = self.records.folder(state.run_id) / DRAFTS
+        shutil.rmtree(drafts, ignore_errors=True)
+        spec = self.factory.agents[state.step.name]
+        for name in folder.changes().inside(() if spec.form else spec.hands_over):
+            (drafts / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(folder.work / name, drafts / name)
 
     def _spent_today(self) -> float:
         zone = self.workflow.timezone
@@ -232,11 +252,13 @@ class Engine:
         fixes = [finding.text for finding in findings if finding.kind == "fix"]
         asks = [finding.text for finding in findings if finding.kind == "ask"]
         if fixes:
+            self._keep_drafts(state, folder)
             return self._failed(state, attempt, fixes)
+        shutil.rmtree(self.records.folder(state.run_id) / DRAFTS, ignore_errors=True)
         if asks:
             attempt.outcome, attempt.problems = "asked", asks
             if not spec.form:
-                attempt.files = self._collect(state, folder, answer)
+                self._collect(state, attempt, folder, answer)
             self.flow.wait(
                 state, "answer", spec.name, numbered(asks), back_to=state.position
             )
@@ -267,6 +289,7 @@ class Engine:
                 files=folder.work,
                 apps=self.apps,
                 person_answered=(run_folder / ANSWERS_FILE).is_file(),
+                reviews=step.reviews,
             )
         )
 
@@ -298,7 +321,7 @@ class Engine:
         answer: Mapping[str, Any],
     ) -> str:
         attempt.outcome = "passed"
-        attempt.files = self._collect(state, folder, answer)
+        self._collect(state, attempt, folder, answer)
         state.to_fix = []
         spec, step = self.factory.agents[attempt.agent], state.step
         run_folder = self.records.folder(state.run_id)
@@ -323,8 +346,10 @@ class Engine:
         state.route = for_form(self.workflow.routes[form["type"]], conditions(form))
         app = next((app for app in self.apps if app.name == state.app), None)
         state.client_work = form["client_data"] or bool(app and app.client)
-        if app and app.map:
-            shutil.copyfile(app.map, self.records.folder(state.run_id) / MAP_FILE)
+        guides = {MAP_FILE: app.map, BRAND_FILE: app.brand} if app else {}
+        for name, guide in guides.items():
+            if guide:
+                shutil.copyfile(guide, self.records.folder(state.run_id) / name)
 
     def _send_to_maker(self, state: RunState, answer: Mapping[str, Any]) -> str:
         step = state.step
@@ -354,8 +379,13 @@ class Engine:
         return f"It goes back to {self.messages.agent(maker)}:\n{bullets(issues)}"
 
     def _collect(
-        self, state: RunState, folder: StepFolder, answer: Mapping[str, Any]
-    ) -> dict[str, str]:
+        self,
+        state: RunState,
+        attempt: Attempt,
+        folder: StepFolder,
+        answer: Mapping[str, Any],
+    ) -> None:
+        """Move an accepted hand-over into the run's folder."""
         spec, task = self.factory.agents[state.step.name], state.step.task
         run_folder = self.records.folder(state.run_id)
         target = run_folder / "tasks" / task if task else run_folder
@@ -370,7 +400,8 @@ class Engine:
             shutil.copyfile(folder.work / name, target / name)
         prefix = f"tasks/{task}/" if task else ""
         marks = folder.fingerprints(written)
-        return {f"{prefix}{name}": mark for name, mark in marks.items()}
+        attempt.files = {f"{prefix}{name}": mark for name, mark in marks.items()}
+        attempt.removed = [f"{prefix}{name}" for name in changes.removed]
 
     def _warnings(self, state: RunState) -> list[str]:
         found = limits.new_warnings(state, self._spent_today(), self.workflow.limits)
@@ -412,9 +443,13 @@ def _hand_over_findings(
     return findings
 
 
-def _prompt(state: RunState, spec: AgentSpec, inputs: Sequence[str]) -> str:
-    lines = [
-        f"Do your step for run {state.run_id}.",
+def _prompt(
+    state: RunState, spec: AgentSpec, inputs: Sequence[str], drafts: Sequence[str]
+) -> str:
+    lines = [f"Do your step for run {state.run_id}."]
+    if state.step.reviews:
+        lines.append(f"Review the work of the {state.step.reviews}.")
+    lines += [
         f"Your input files are in the current folder: {', '.join(inputs)}. "
         "Read them first.",
     ]
@@ -423,6 +458,11 @@ def _prompt(state: RunState, spec: AgentSpec, inputs: Sequence[str]) -> str:
     if state.to_fix:
         lines.append("Your last hand-over came back. Correct these points only:")
         lines += [f"- {point}" for point in state.to_fix]
+    if drafts:
+        lines.append(
+            f"What you wrote last time is still there: {', '.join(drafts)}. "
+            "Change only what needs it."
+        )
     if spec.form:
         lines.append("Answer with the filled-in form. Don't write any file.")
     else:

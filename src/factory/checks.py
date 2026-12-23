@@ -33,6 +33,7 @@ class CheckInput:
     files: Path
     apps: tuple[App, ...]
     person_answered: bool
+    reviews: str | None = None
 
 
 class AgentChecks(Protocol):

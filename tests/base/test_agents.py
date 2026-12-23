@@ -64,6 +64,20 @@ def test_a_built_agent_has_all_its_parts() -> None:
         assert load_cases(FACTORY, name).cases
 
 
+@pytest.mark.parametrize("name", [n for n in FACTORY.agents if FACTORY.is_built(n)])
+def test_an_agent_may_write_exactly_what_it_hands_over(name: str) -> None:
+    text = (REPO / "permissions" / f"{name}.json").read_text(encoding="utf-8")
+    allowed = json.loads(text)["permissions"]["allow"]
+    may = {rule[len("Edit(./") : -1] for rule in allowed if rule.startswith("Edit(")}
+    spec = FACTORY.agents[name]
+    # The browser's pictures come from the program, so the builder writes one page only.
+    must = {
+        "prototype/index.html" if file == "prototype/**" else file
+        for file in (() if spec.form else spec.hands_over)
+    }
+    assert may == must
+
+
 def test_agent_1_has_five_requests_of_each_type() -> None:
     cases = load_cases(FACTORY, AGENT_1).cases
     assert set(Counter(case.right["type"] for case in cases).values()) == {5}

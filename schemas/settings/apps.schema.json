@@ -15,7 +15,8 @@
           "about": { "type": "string" },
           "client": { "type": "string" },
           "consent": { "type": "string" },
-          "map": { "type": "string" }
+          "map": { "type": "string" },
+          "brand": { "type": "string" }
         }
       }
     }

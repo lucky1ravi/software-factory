@@ -1,10 +1,10 @@
-"""Fixed checks on the review of the requirements."""
+"""Fixed checks on the two kinds of review: of the requirements, and of a prototype."""
 
 from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -22,8 +22,10 @@ from factory.documents import (
     table_rows,
     was_replaced,
 )
+from factory.pages import read_report
 
-REVIEW = "03-spec-review.md"
+REVIEW, PROTOTYPE_REVIEW = "03-spec-review.md", "04-prototype-review.md"
+BUILDER = "prototype-builder"
 MOST_SUGGESTIONS = 3
 TITLE = re.compile(r"^### (\d+)\. (Blocker|Should fix|Suggestion): (\S.*)$")
 ID = re.compile(r"REQ-\d+")
@@ -44,9 +46,15 @@ class Issue:
         return self.kind != "Suggestion"
 
     @property
-    def about(self) -> str:
-        """The requirements or parts that it is about."""
-        return self.field("About")
+    def ids(self) -> set[str]:
+        """The requirements that it is about."""
+        return set(ID.findall(self.field("About")))
+
+    @property
+    def screens(self) -> list[str]:
+        """The screens that it is about, in a review of a prototype."""
+        places = (place.strip() for place in self.field("Screen").split(","))
+        return [place for place in places if place]
 
     def field(self, name: str) -> str:
         """The text of one line, such as "Problem"."""
@@ -61,36 +69,67 @@ def check(given: CheckInput) -> list[Finding]:
             problem = "A review asks no questions. Write what is unclear as an issue."
             return [Finding("fix", problem)]
         case "done":
-            return [Finding("fix", text) for text in _review(given)]
+            kind = _of_prototype if given.reviews == BUILDER else _of_requirements
+            return [Finding("fix", text) for text in kind(given)]
     return []
 
 
-def _review(given: CheckInput) -> Iterator[str]:
-    path = given.files / REVIEW
-    if not path.is_file():
-        yield f"{REVIEW} is missing."
+def _of_requirements(given: CheckInput) -> Iterator[str]:
+    text = yield from _text(given.files / REVIEW, "Scope")
+    if text is None:
         return
-    text = readable(path.read_text(encoding="utf-8"))
     prd = readable((given.files / PRD).read_text(encoding="utf-8"))
-    listed, scope = part(text, "Issues"), part(text, "Scope")
-    if not listed:
-        yield f'{REVIEW} needs "## Issues". Write "None" under it if there are none.'
-    if not scope:
-        yield f'{REVIEW} needs a table under "## Scope".'
+    issues = yield from _issues(text)
+    for issue in issues:
+        yield from _about(issue, prd)
+        yield from _lines(issue, given.files)
+    names = [item.name for item in requirements(prd)]
+    covered = {i for issue in issues if issue.must_be_fixed for i in issue.ids}
+    yield from _table(part(text, "Scope") or "", "requirement", names, covered)
+    yield from _form(given.answer, issues)
+
+
+def _of_prototype(given: CheckInput) -> Iterator[str]:
+    text = yield from _text(given.files / PROTOTYPE_REVIEW, "Screens")
+    if text is None:
+        return
+    prd = readable((given.files / PRD).read_text(encoding="utf-8"))
+    report = read_report(given.files)
+    names = [screen.name for screen in report.screens] if report else []
+    issues = yield from _issues(text)
+    for issue in issues:
+        yield from _about(issue, prd)
+        yield from _screens(issue, names)
+    covered = {i for issue in issues if issue.must_be_fixed for i in issue.screens}
+    yield from _table(part(text, "Screens") or "", "screen", names, covered)
+    yield from _form(given.answer, issues)
+
+
+def _text(path: Path, table: str) -> Generator[str, None, str | None]:
+    """The review as text, or None when there is nothing to check."""
+    if not path.is_file():
+        yield f"{path.name} is missing."
+        return None
+    text = readable(path.read_text(encoding="utf-8"))
+    if not part(text, "Issues"):
+        yield f'{path.name} needs "## Issues". Write "None" under it if there are none.'
+    if not part(text, table):
+        yield f'{path.name} needs a table under "## {table}".'
+    return text
+
+
+def _issues(text: str) -> Generator[str, None, list[Issue]]:
     issues: list[Issue] = []
-    for heading, body in _under_headings(listed or ""):
+    for heading, body in _under_headings(part(text, "Issues") or ""):
         title = TITLE.match(heading)
         if title is None:
             yield f'"{heading}" must look like: ### 1. Blocker: What is wrong'
         else:
             issues.append(Issue(title[1], title[2], body))
-    for issue in issues:
-        yield from _issue(issue, prd, given.files)
     suggestions = sum(not issue.must_be_fixed for issue in issues)
     if suggestions > MOST_SUGGESTIONS:
         yield f"{suggestions} suggestions are too many. Keep {MOST_SUGGESTIONS}."
-    yield from _scope(scope or "", prd, issues)
-    yield from _form(given.answer, [issue for issue in issues if issue.must_be_fixed])
+    return issues
 
 
 def _under_headings(text: str) -> Iterator[tuple[str, str]]:
@@ -99,18 +138,22 @@ def _under_headings(text: str) -> Iterator[tuple[str, str]]:
     return zip(pieces[1::2], pieces[2::2], strict=True)
 
 
-def _issue(issue: Issue, prd: str, folder: Path) -> Iterator[str]:
+def _about(issue: Issue, prd: str) -> Iterator[str]:
     for name in ("About", "Problem", "Fix"):
         if not issue.field(name):
             yield f'Issue {issue.number} needs a line "- {name}: ...".'
     known = {item.name for item in requirements(prd)}
-    for place in filter(None, issue.about.split(",")):
+    for place in filter(None, issue.field("About").split(",")):
         ids = set(ID.findall(place))
         if not (ids <= known if ids else part(prd, place.strip()) is not None):
             yield (
                 f'Issue {issue.number}: "{place.strip()}" is neither a requirement '
                 f"nor a heading in {PRD}."
             )
+
+
+def _lines(issue: Issue, folder: Path) -> Iterator[str]:
+    """Look up every line that the issue quotes."""
     lines = quotes("Line", issue.body)
     if not lines:
         yield f'Issue {issue.number} needs a line like: - Line: {PRD}, "exact words"'
@@ -132,18 +175,25 @@ def _issue(issue: Issue, prd: str, folder: Path) -> Iterator[str]:
             )
 
 
-def _scope(table: str, prd: str, issues: list[Issue]) -> Iterator[str]:
+def _screens(issue: Issue, names: Sequence[str]) -> Iterator[str]:
+    if not issue.screens:
+        yield f'Issue {issue.number} needs a line "- Screen: ..." with its id.'
+    for name in issue.screens:
+        if name not in names:
+            yield f'Issue {issue.number}: there is no screen with the id "{name}".'
+
+
+def _table(
+    table: str, kind: str, names: Sequence[str], covered: set[str]
+) -> Iterator[str]:
+    """Everything is in the table once, and whatever isn't in scope has an issue."""
     rows = [row for row in table_rows(table) if len(row) == 3]
     counts = Counter(row[0] for row in rows)
-    known = [item.name for item in requirements(prd)]
-    for name in known:
+    for name in names:
         if counts[name] != 1:
-            yield f"{name} is {counts[name]} times in the scope table, not once."
-    for name in counts.keys() - set(known):
-        yield f'"{name}" is in the scope table, but it isn\'t a requirement.'
-    covered = {
-        i for issue in issues if issue.must_be_fixed for i in ID.findall(issue.about)
-    }
+            yield f"{name} is {counts[name]} times in the table, not once."
+    for name in counts.keys() - set(names):
+        yield f'"{name}" is in the table, but there is no such {kind}.'
     for name, scope, why in rows:
         if scope.lower() not in SCOPES or not why:
             yield f"{name} needs a scope (in, out or unclear) and a reason."
@@ -151,8 +201,9 @@ def _scope(table: str, prd: str, issues: list[Issue]) -> Iterator[str]:
             yield f'{name} is "{scope}", so it needs a blocker or a "should fix".'
 
 
-def _form(answer: Mapping[str, Any], issues: list[Issue]) -> Iterator[str]:
+def _form(answer: Mapping[str, Any], issues: Sequence[Issue]) -> Iterator[str]:
     """The form decides what happens next, so it must say the same as the review."""
+    issues = [issue for issue in issues if issue.must_be_fixed]
     right = "fix" if issues else "pass"
     if answer.get("verdict") not in (right, None):
         yield (
@@ -160,7 +211,7 @@ def _form(answer: Mapping[str, Any], issues: list[Issue]) -> Iterator[str]:
             '"should fix", and "pass" without one.'
         )
     listed = [set(ID.findall(entry["where"])) for entry in answer.get("issues") or []]
-    if listed != [set(ID.findall(issue.about)) for issue in issues]:
+    if listed != [issue.ids for issue in issues]:
         yield (
             "Your form and your review must list the same blockers and "
             '"should fix" points, in the same order and with the same requirements.'

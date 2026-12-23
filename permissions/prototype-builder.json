@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Read(./**)", "Edit(./prototype/index.html)", "Edit(./04-prototype-notes.md)"],
+    "deny": ["Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "mcp__*"]
+  }
+}

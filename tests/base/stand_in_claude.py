@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 FILES = {
-    "prototype-builder": ["prototype/index.html", "04-prototype-notes.md"],
     "architect": ["05-architecture.md", "adr/0001-first.md"],
     "security-reviewer": ["06-threat-model.md"],
     "test-designer": ["07-test-plan.md"],
@@ -74,6 +73,48 @@ ISSUE = """### {number}. Blocker: A fault
 - Problem: {what}
 - Fix: Correct it.
 """
+PROTOTYPE_REVIEW = """# Review
+
+## Issues
+
+{issues}
+
+## Screens
+
+| Screen | Scope | Why |
+| --- | --- | --- |
+| list | in | REQ-1 |
+"""
+SCREENS = [{"id": "list", "title": "The list", "role": "Staff"}]
+PATHS = [
+    {"title": "Look", "start": "list", "steps": ["click: Refresh", "see: 3 lines"]}
+]
+PROTOTYPE = """<!doctype html>
+<script type="application/json" id="screens">{contents}</script>
+<p>Sample data</p>
+<main data-screen="list" data-req="REQ-1">
+  <button onclick="this.after('3 lines')">Refresh</button>
+</main>
+"""
+PAGES = {
+    "screens": [
+        {"name": "list", "title": "The list", "role": "Staff", "tags": ["REQ-1"]}
+    ],
+    "tags": ["REQ-1"],
+    "paths": ["Look: click: Refresh; see: 3 lines"],
+    "problems": [],
+}
+NOTES = """# Notes
+
+## What I chose
+- A list.
+
+## Not in the prototype
+- None
+
+## Changes
+- First version.
+"""
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
 REVIEWERS = {"spec-critic", "security-reviewer", "verifier"}
@@ -120,10 +161,26 @@ def analyze(questions: list[dict[str, str]], suggested: str) -> None:
     write("02-prd.md", PRD.format(words=" ".join(words), suggested=suggested))
 
 
-def criticize(issues: list[dict[str, str]]) -> None:
-    """Write what the Spec Critic's checks expect."""
+def criticize(issues: list[dict[str, str]], order: str) -> None:
+    """Write what the Spec Critic's checks expect, for the work that it reviews."""
     found = [ISSUE.format(number=n, **issue) for n, issue in enumerate(issues, 1)]
-    write("03-spec-review.md", REVIEW.format(issues="\n".join(found) or "None"))
+    text = "\n".join(found) or "None"
+    if "prototype-builder" in order:
+        text = text.replace('- Line: 02-prd.md, "what was asked"', "- Screen: list")
+        write("04-prototype-review.md", PROTOTYPE_REVIEW.format(issues=text))
+    else:
+        write("03-spec-review.md", REVIEW.format(issues=text))
+
+
+def draw(pages: dict[str, Any]) -> None:
+    """Write what the Prototype Builder's checks expect.
+
+    The tests that need no browser take the report from here. A real one replaces it.
+    """
+    contents = json.dumps({"screens": SCREENS, "paths": PATHS})
+    write("prototype/index.html", PROTOTYPE.format(contents=contents))
+    write("prototype/pages.json", json.dumps(PAGES | pages))
+    write("04-prototype-notes.md", NOTES)
 
 
 def answer_question(scenario: Path, text: str) -> dict[str, Any]:
@@ -193,7 +250,9 @@ def main() -> int:
     if agent == "product-analyst" and move.get("writes", True):
         analyze(answer.get("questions", []), move.get("suggested", ""))
     if agent == "spec-critic" and move.get("writes", True):
-        criticize(answer.get("issues", []))
+        criticize(answer.get("issues", []), option("-p"))
+    if agent == "prototype-builder" and move.get("writes", True):
+        draw(move.get("pages", {}))
     if agent == "task-planner":
         write("08-tasks.yaml", move.get("tasks", TASKS))
     for name in move.get("also_writes", []):

@@ -123,6 +123,42 @@ def test_three_rounds_with_the_verifier_are_the_most(bench: Bench) -> None:
     assert "All rounds are used" in state.waiting.note
 
 
+def test_a_failed_hand_over_is_corrected_and_not_written_again(bench: Bench) -> None:
+    unfinished = {"answer": {"status": "done"}}
+    moves: dict[str, list[dict[str, Any]]] = {
+        "architect": [unfinished, {"writes": False}]
+    }
+    bench.play(moves, changes=["design"])
+    bench.start()
+    bench.go()
+    bench.people.approve(RUN, "gate-1", RAVI)
+    bench.one_step()
+    assert "drafts/05-architecture.md" in bench.files()
+    assert "05-architecture.md" not in bench.files()
+    bench.one_step()
+    seen = bench.last_seen("architect")
+    assert "adr/0001-first.md" in seen["files"]
+    assert (
+        "What you wrote last time is still there: 05-architecture.md" in seen["prompt"]
+    )
+    # The second session changed nothing, and all of its files count as its work.
+    assert {"05-architecture.md", "adr/0001-first.md"} <= bench.files()
+    assert not any(name.startswith("drafts") for name in bench.files())
+
+
+def test_advice_comes_with_the_files_of_the_failed_hand_over(bench: Bench) -> None:
+    unfinished = {"answer": {"status": "done"}}
+    bench.play({"product-analyst": [unfinished, unfinished]})
+    bench.start()
+    waiting = bench.go().waiting
+    assert waiting is not None
+    assert waiting.kind == "decision"
+    bench.people.again(RUN, RAVI, "Fill in the form.")
+    bench.go()
+    assert "02-prd.md" in bench.last_seen("product-analyst")["files"]
+    assert "last time" not in bench.last_seen("spec-critic")["prompt"]
+
+
 def test_the_same_failure_twice_stops_the_loop_early(bench: Bench) -> None:
     reviews = [fix("Expected 3 homes, got 0"), fix("Expected 5 homes, got 1")]
     bench.play({"verifier": reviews}, type="small_fix")

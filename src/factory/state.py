@@ -40,6 +40,7 @@ class Attempt:
     problems: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     files: dict[str, str] = field(default_factory=dict)
+    removed: list[str] = field(default_factory=list)
 
     @property
     def counted_usd(self) -> float:
@@ -119,6 +120,14 @@ class RunState:
     open_points: list[str] = field(default_factory=list)
     warned: list[str] = field(default_factory=list)
     log: list[Event] = field(default_factory=list)
+
+    @property
+    def files(self) -> list[str]:
+        """Every file that agents handed over and that is still there."""
+        names: set[str] = set()
+        for attempt in self.attempts:
+            names = (names | attempt.files.keys()) - set(attempt.removed)
+        return sorted(names)
 
     @property
     def spent_usd(self) -> float:

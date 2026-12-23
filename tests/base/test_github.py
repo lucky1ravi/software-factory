@@ -115,7 +115,8 @@ def machines(bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> M
     )
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "stand-in")
     shutil.copy(REPO / ".factory" / "apps.yaml", bench.home / ".factory")
-    shutil.copytree(REPO / ".factory" / "maps", bench.home / ".factory" / "maps")
+    for guides in ("maps", "brands"):
+        shutil.copytree(REPO / ".factory" / guides, bench.home / ".factory" / guides)
     return Machines(bench, tmp_path / "machine")
 
 
@@ -123,7 +124,7 @@ def test_a_run_from_issue_to_first_gate(machines: Machines) -> None:
     machines.bench.play({}, type="small_fix")
     told = machines.event("issues", labeled())
     run = told["run"]
-    assert (told["has_step"], told["issue"], told["minutes"]) == ("true", "7", "10")
+    assert (told["has_step"], told["issue"], told["minutes"]) == ("true", "7", "13")
     assert "The run has started" in machines.message()
     while machines.work_and_save(run)["more"] == "true":
         told = machines.event("workflow_dispatch", {"inputs": {"run": run}})

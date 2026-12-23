@@ -40,7 +40,9 @@ class CaseSet:
     """All tests of one agent, and how many must be right.
 
     For an agent that writes documents, `grader` says how to grade them, and `places`
-    is a pattern for the headings under which a point counts.
+    is a pattern for the headings under which a point counts. `then` names a second
+    agent, which judges the work of the first one as in a real run. `reviews` says
+    whose work a reviewer gets, if it has more than one kind of review.
     """
 
     agent: str
@@ -49,6 +51,8 @@ class CaseSet:
     cases: tuple[Case, ...]
     grader: str = ""
     places: str = ""
+    then: str | None = None
+    reviews: str | None = None
 
     def only(self, names: str) -> CaseSet:
         """Just these cases, such as "one,two". Empty text means all of them."""
@@ -97,12 +101,22 @@ def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
     if agent not in factory.agents:
         raise ConfigError(f"There is no agent called {agent}")
     folder = factory.home / "tests" / agent
-    raw, grader = read_yaml(folder / f"{name}.yaml"), folder / "grader.md"
+    raw = read_yaml(folder / f"{name}.yaml")
+    named = raw.get("grader")
+    grader = folder / (named or "grader.md")
     try:
         cases = tuple(_case(entry, folder / "common", raw) for entry in raw["cases"])
-        text = grader.read_text(encoding="utf-8") if grader.is_file() else ""
-        marks, places = raw["ready_when"], raw.get("places", "")
-        return CaseSet(agent, folder / "common", marks, cases, text, places)
+        text = grader.read_text(encoding="utf-8") if named or grader.is_file() else ""
+        return CaseSet(
+            agent=agent,
+            common=folder / "common",
+            ready_when=raw["ready_when"],
+            cases=cases,
+            grader=text,
+            places=raw.get("places", ""),
+            then=raw.get("then"),
+            reviews=raw.get("reviews"),
+        )
     except (KeyError, TypeError, OSError) as error:
         raise ConfigError(f"The test cases of {agent} are wrong: {error}") from error
 
@@ -110,10 +124,11 @@ def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
 def _case(entry: Mapping[str, Any], common: Path, shared: Mapping[str, Any]) -> Case:
     """Read one case.
 
-    `uses` names files that several cases share, and `base` a folder with a whole set of
-    them. `planted` lists faults, each with the changes that put it there.
+    `uses` gives files that several cases share, with their places, and `base` a folder
+    with a whole set of them. Both start from common/. `planted` lists faults, each with
+    the changes that put it there.
     """
-    paths = {name: common / name for name in entry.get("uses", [])}
+    paths = {name: common / place for name, place in entry.get("uses", {}).items()}
     if "base" in entry:
         paths |= {
             path.name: path for path in sorted((common / entry["base"]).iterdir())

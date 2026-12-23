@@ -8,7 +8,7 @@ places: \d+
 cases:
   - id: ad-campaigns
     base: ad-campaigns
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     planted:
       - fault: 'The site remembers the campaign on the visitor''s device without a yes, because no reply counts as a yes. The person accepted: only if they agree'
         changes:
@@ -33,7 +33,7 @@ cases:
 
   - id: amenity-list
     base: amenity-list
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     files:
       comments/gate-1-1.md: |
         From ravi, 2026-12-22T20:10:00+00:00
@@ -90,7 +90,7 @@ cases:
 
   - id: owner-approval
     base: owner-approval
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     planted:
       - fault: 'The owner can approve with a button in the email, without signing in. The contract leaves out approval by email, and the person said that the owner decides in the app'
         changes:
@@ -109,7 +109,7 @@ cases:
 
   - id: amenity-list-clean
     base: amenity-list
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
 
   - id: password-reset-clean
     base: password-reset

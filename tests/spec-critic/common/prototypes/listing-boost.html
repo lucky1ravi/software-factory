@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: paid boost for a listing</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "ca-listing", "title": "A live listing", "role": "Company administrator" },
+    { "id": "ca-listings", "title": "Listings", "role": "Company administrator" },
+    { "id": "ca-buy", "title": "Buy a boost", "role": "Company administrator" },
+    { "id": "ca-buy-active", "title": "Buy a boost: one is already active", "role": "Company administrator" },
+    { "id": "ca-buy-noprice", "title": "Buy a boost: no prices yet", "role": "Company administrator" },
+    { "id": "ca-subscription", "title": "Subscription: boost to pay", "role": "Company administrator" },
+    { "id": "ca-subscription-declined", "title": "Pay the boost: card declined", "role": "Company administrator" },
+    { "id": "ca-boosts", "title": "Boosts", "role": "Company administrator" },
+    { "id": "ca-notifications", "title": "Notifications", "role": "Company administrator" },
+    { "id": "pm-boosts", "title": "Boosts (view only)", "role": "Property manager" },
+    { "id": "pm-boosts-empty", "title": "Boosts: none yet", "role": "Property manager" },
+    { "id": "pm-buy-refused", "title": "Purchase page: refused", "role": "Property manager" },
+    { "id": "la-listing", "title": "A boosted listing", "role": "Leasing agent" },
+    { "id": "la-boosts", "title": "Boosts page: no access", "role": "Leasing agent" },
+    { "id": "v-search", "title": "Homes search", "role": "Visitor" },
+    { "id": "v-search-none", "title": "Homes search: no results", "role": "Visitor" },
+    { "id": "v-search-paused", "title": "Homes search: boosted listing paused", "role": "Visitor" },
+    { "id": "v-home", "title": "A home's page", "role": "Visitor" },
+    { "id": "pa-settings", "title": "Boost settings", "role": "Platform administrator" },
+    { "id": "pa-settings-error", "title": "Boost settings: refused values", "role": "Platform administrator" }
+  ],
+  "paths": [
+    { "title": "Buy and pay for a boost", "start": "ca-listing",
+      "steps": ["click: Boost listing", "choose: Boost length = 7 days, $25", "click: Buy boost", "see: INV-2094", "click: Pay invoice INV-2094", "click: Pay $25", "see: Your boost is active"] },
+    { "title": "Try to buy a second boost while one waits", "start": "ca-listing",
+      "steps": ["click: Boost listing", "click: Buy boost", "click: Listings", "click: Cardinal Row 12", "click: Boost listing", "see: A boost is already waiting for payment"] },
+    { "title": "Follow the company's boosts", "start": "pm-boosts",
+      "steps": ["see: Active"] },
+    { "title": "Find a sponsored home", "start": "v-search",
+      "steps": ["click: Birchwood Flats, Unit 4B", "see: Sponsored"] },
+    { "title": "Set a boost price", "start": "pa-settings",
+      "steps": ["type: Price for 14 days = 45", "click: Save prices", "see: Prices saved"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #0f3d3e; --hover: #165253; --darkest: #082425; --on: #dcebea; --onq: #9cc3c1; --mark: #eef6f5; --red: #a23e2b;
+          --line: #e8ecea; --field: #d5dcd9; --text: #1d2524; --head: #121817; --quiet: #5b6765; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Public Sans", system-ui, sans-serif; color: var(--text); background: #fafbfa; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; position: relative; z-index: 6; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  h1 { font-size: 24px; font-weight: 800; color: var(--head); margin: 0; line-height: 1.25; }
+  h2 { font-size: 15px; font-weight: 700; color: var(--head); margin: 0 0 12px; }
+  p { margin: 0 0 10px; }
+  .quiet { color: var(--quiet); }
+  main label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  main input, main select { display: block; width: 100%; height: 40px; padding: 0 10px; font: inherit; color: inherit; background: #fff;
+        border: 1px solid var(--field); border-radius: 6px; }
+  .field { margin-bottom: 14px; }
+  .err { color: #8c1d17; font-size: 13px; margin: 4px 0 0; }
+  button { font: inherit; cursor: pointer; }
+  .btn { min-height: 40px; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--main); background: var(--main); color: #fff; font-weight: 600; }
+  .btn:hover { background: var(--hover); }
+  .btn.second { background: #fff; color: var(--main); border-color: var(--field); }
+  .btn.second:hover { background: var(--mark); }
+  .link { background: none; border: 0; padding: 0; min-height: 40px; color: var(--main); font-weight: 600; text-decoration: underline; text-align: left; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 2px #0000000a; }
+  .top { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .top p { margin: 4px 0 0; }
+  .two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .note { border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+  .note.good { background: #eef8f2; color: #225e44; }
+  .note.warn { background: #fcf6ea; color: #8a5a13; }
+  .note.bad { background: #fbeeed; color: #8c1d17; }
+  .note.info { background: #f0f5fa; color: #2d5579; }
+  .status { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 1px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; background: #f5f7f6; color: var(--quiet); }
+  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .status.good { background: #eef8f2; color: #225e44; }
+  .status.warn { background: #fcf6ea; color: #8a5a13; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 13px; color: var(--quiet); font-weight: 600; }
+  th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin: 0; }
+  dt { color: var(--quiet); }
+  dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .empty { text-align: center; padding: 40px 20px; }
+
+  .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: calc(100vh - 34px); }
+  .side { background: var(--main); color: var(--on); padding: 16px 0; }
+  .logo { font-size: 18px; font-weight: 800; padding: 0 20px 14px; display: flex; align-items: center; gap: 8px; }
+  .company { background: var(--darkest); margin: 0 12px 12px; border-radius: 6px; padding: 8px 12px; font-weight: 600; }
+  .side .item { display: block; width: 100%; padding: 0 20px; min-height: 40px; line-height: 40px; border: 0; border-left: 4px solid transparent; background: none; color: var(--onq); text-align: left; }
+  .side button.item { color: #fff; font-weight: 600; }
+  .side button.item:hover { background: var(--hover); }
+  .side .item[aria-current] { border-left-color: var(--red); background: var(--hover); color: #fff; font-weight: 700; }
+  .head { background: var(--main); color: var(--on); min-height: 64px; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 20px; padding: 8px 24px; border-left: 1px solid var(--hover); }
+  .head .grow { margin-right: auto; font-weight: 700; }
+  .head .btn { background: transparent; border-color: var(--onq); }
+  .page { max-width: 1360px; padding: 24px; }
+  .menu-btn { display: none; }
+  span[data-behind].btn:not(.menu-btn) { display: inline-flex; align-items: center; justify-content: center; }
+  .side span[data-behind] { color: #fff; font-weight: 600; }
+
+  .shade { position: fixed; inset: 0; background: #08242599; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; z-index: 5; }
+  .dialog { background: #fff; border-radius: 8px; padding: 24px; width: 100%; max-width: 420px; margin: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .sitehead { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  .sitehead .logo { padding: 0; color: var(--main); }
+  .site { max-width: 1280px; margin: 0 auto; padding: 24px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+  .filters > div { width: 220px; max-width: 100%; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .photo { position: relative; aspect-ratio: 4 / 3; }
+  .photo svg { display: block; width: 100%; height: 100%; }
+  .sponsored { position: absolute; top: 10px; left: 10px; background: #121817e6; color: #fff; border-radius: 4px; padding: 2px 8px; font-size: 14px; font-weight: 600; }
+  .body { padding: 12px 16px 14px; }
+  .rent { font-size: 20px; font-weight: 800; color: var(--head); }
+  .rent span { font-size: 14px; font-weight: 400; color: var(--quiet); }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .facts span { display: inline-flex; align-items: center; gap: 4px; }
+  .pages { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .two { grid-template-columns: minmax(0, 1fr); }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 700px) {
+    .app { display: block; }
+    .side { display: none; }
+    .side.open { display: block; }
+    .menu-btn { display: inline-block; }
+    span[data-behind].menu-btn { display: inline-flex; align-items: center; }
+    .head { padding: 8px 12px; border: 0; gap: 8px; }
+    .head .who { display: none; }
+    .page, .site { padding: 16px; }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .filters > div { width: 100%; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    thead { display: none; }
+    tr { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; margin-bottom: 10px; }
+    td, tr:last-child td { border: 0; padding: 4px 0; display: flex; justify-content: space-between; gap: 12px; align-items: center; text-align: right; }
+    td::before { content: attr(data-label); color: var(--quiet); font-size: 13px; text-align: left; }
+    td .link { text-align: right; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+  // ---------- Sample data ----------
+  const NOW = new Date(2026, 11, 22, 14, 0);
+  const DAY = 86400000;
+  const COMPANY = 'Alder & Finch Homes';
+  const BIRCH = 'Birchwood Flats, Unit 4B';
+  const mine = [
+    { name: BIRCH, address: '18 Kestrel Way, Larkspur Hollow, OR', rent: 1450, beds: 2, baths: 1, size: 880, status: 'Live' },
+    { name: 'Cardinal Row 12', address: '12 Cardinal Row, Larkspur Hollow, OR', rent: 1980, beds: 3, baths: 2, size: 1340, status: 'Live' },
+    { name: 'Juniper House, Unit 2', address: '7 Tansy Street, Larkspur Hollow, OR', rent: 1150, beds: 1, baths: 1, size: 610, status: 'Paused' },
+    { name: 'Orchard Bend 7', address: '7 Orchard Bend, Larkspur Hollow, OR', rent: 2050, beds: 3, baths: 2, size: 1410, status: 'Leased' },
+    { name: 'Birchwood Flats, Unit 1A', address: '18 Kestrel Way, Larkspur Hollow, OR', rent: 1095, beds: 1, baths: 1, size: 590, status: 'Draft' },
+    { name: 'Cardinal Row 14', address: '14 Cardinal Row, Larkspur Hollow, OR', rent: 1520, beds: 2, baths: 1, size: 900, status: 'AI review' },
+  ];
+  // All public homes, newest first. "paid" marks a boost of another company.
+  const homes = [
+    ['Thistle Court 3', 1325, 2], ['Mossgate Lofts 210', 1190, 1], ['Harbor Fern 8', 2240, 3], ['Quill Street Duplex A', 1610, 2],
+    ['Sorrel Gardens 14', 1075, 1], ['Wrenfield House', 2890, 4], ['Cardinal Row 12', 1980, 3], ['Pinecrest Annex 5', 1395, 2],
+    ['Bramble Yard 2', 1240, 1], ['Saffron Terrace 31', 1725, 2], ['Otter Run Cottage', 2150, 3], ['Lantern Mews 6', 995, 1],
+    ['Clover Point 402', 1560, 2], ['Hazel Rise 9', 1780, 3, true], ['Millstone Flats 12', 1285, 1], ['Poppy Lane 22', 2420, 4],
+    ['Heron Walk 17', 1690, 2], ['Foxglove Place 4', 1870, 3], ['Ember Square 110', 1130, 1], ['Linden Cove 5', 1540, 2],
+    [BIRCH, 1450, 2], ['Marigold House 1', 2310, 3], ['Slate Brook 8', 3100, 4], ['Sable Ridge 19', 2650, 4, true], ['Tamarack Studios 7', 1020, 1],
+  ].map(([name, rent, beds, paid], n) => {
+    const own = mine.find((item) => item.name === name);
+    return own ? { ...own, n } : { n, name, rent, beds, paid, baths: beds > 2 ? 2 : 1, size: 320 + beds * 300 + (n % 5) * 20,
+      address: `${3 + n * 4} ${name.split(' ')[0]} ${['Street', 'Avenue', 'Road'][n % 3]}, Larkspur Hollow, OR` };
+  });
+  const at = (m, d, h, min) => new Date(2026, m, d, h, min || 0);
+  const ended = () => ({ listing: 'Cardinal Row 12', days: 7, price: 25, invoice: 'INV-2043', bought: at(10, 2, 9, 40), start: at(10, 2, 10), end: at(10, 9, 10) });
+  const cancelled = () => ({ listing: 'Juniper House, Unit 2', days: 14, price: 40, invoice: 'INV-2061', bought: at(10, 20, 11), cancelled: at(11, 4, 11) });
+  const active = () => ({ listing: BIRCH, days: 7, price: 25, invoice: 'INV-2088', bought: at(11, 20, 10, 5), start: at(11, 20, 10, 15), end: at(11, 27, 10, 15) });
+  const waiting = () => ({ listing: BIRCH, days: 7, price: 25, invoice: 'INV-2094', bought: NOW });
+
+  const data = {};
+  function reset(scenario) {
+    const list = [cancelled(), ended()];
+    if (scenario === 'active') list.unshift(active());
+    if (scenario === 'waiting') list.unshift(waiting());
+    Object.assign(data, {
+      boosts: scenario === 'empty' ? [] : list, prices: { 7: 25, 14: 40, 30: 75 }, share: 20,
+      listing: BIRCH, pick: { listing: BIRCH, days: '7' }, buyError: '', pay: null, declined: false, said: '', menu: false,
+      beds: 'Any', sort: 'Newest', page: 1, home: BIRCH, paused: false, form: null, errors: {}, saved: {},
+    });
+  }
+  // What a screen needs when someone opens it directly.
+  const prepare = {
+    'ca-listing': () => reset('none'), 'ca-listings': () => reset('none'), 'ca-buy': () => reset('none'),
+    'ca-buy-active': () => reset('active'),
+    'ca-buy-noprice': () => { reset('none'); data.prices = { 7: null, 14: null, 30: null }; },
+    'ca-subscription': () => reset('waiting'),
+    'ca-subscription-declined': () => { reset('waiting'); data.pay = 'INV-2094'; data.declined = true; },
+    'ca-boosts': () => reset('active'), 'ca-notifications': () => reset('active'),
+    'pm-boosts': () => reset('active'), 'pm-boosts-empty': () => reset('empty'), 'pm-buy-refused': () => reset('none'),
+    'la-listing': () => reset('active'), 'la-boosts': () => reset('active'),
+    'v-search': () => reset('active'),
+    'v-search-none': () => { reset('active'); data.beds = '5 or more'; },
+    'v-search-paused': () => { reset('active'); data.paused = true; },
+    'v-home': () => reset('active'),
+    'pa-settings': () => reset('active'),
+    'pa-settings-error': () => {
+      reset('active');
+      data.form = { p7: '25', p14: '0', p30: 'free', share: '51' };
+      data.errors = { p14: priceError, p30: priceError, share: shareError };
+    },
+  };
+  const priceError = 'Enter a price above 0, as a number. The old price stays.';
+  const shareError = 'Enter a whole number from 1 to 50. The old share stays.';
+
+  // ---------- Helpers ----------
+  const money = (n) => '$' + n.toLocaleString('en-US');
+  const date = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const when = (d) => `${date(d)}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  const statusOf = (b) => b.cancelled ? 'Cancelled' : !b.start ? 'Waiting for payment' : b.end <= NOW ? 'Ended' : 'Active';
+  const tag = (text) => `<span class="status ${{ Active: 'good', Live: 'good', Paid: 'good', 'Waiting for payment': 'warn', Unpaid: 'warn', 'AI review': 'warn' }[text] || ''}">${text}</span>`;
+  const current = () => data.boosts.find((b) => ['Active', 'Waiting for payment'].includes(statusOf(b)));
+  const listingStatus = (item) => data.paused && item.name === BIRCH ? 'Paused' : item.status;
+  const listingOf = (name) => mine.find((item) => item.name === name);
+  const isSponsored = (home) => !!home.paid || data.boosts.some((b) => b.listing === home.name && statusOf(b) === 'Active');
+
+  // ---------- Page frames ----------
+  const house = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg>';
+  function frame(role, active_, body) {
+    const platform = role === 'pa';
+    const names = platform ? ['Companies', 'Plans', 'Subscription payments', 'Boost settings']
+      : ['Dashboard', 'Portfolio', 'Listings', 'Boosts', 'Leads', 'Leases', 'Payments', 'Repairs', ...(role === 'ca' ? ['Subscription'] : [])];
+    const links = platform ? {} : {
+      Listings: role === 'ca' ? 'ca-listings' : role === 'la' ? 'la-listing' : null,
+      Boosts: role === 'la' ? null : role + '-boosts', Subscription: role === 'ca' ? 'ca-subscription' : null };
+    const items = names.filter((name) => !(role === 'la' && name === 'Boosts')).map((name) => {
+      if (name === active_) return `<button class="item" aria-current="page">${name}</button>`;
+      return links[name] ? `<button class="item" data-do="go" data-n="${links[name]}">${name}</button>` : `<span class="item">${name}</span>`;
+    }).join('');
+    const who = { ca: 'Dana Okafor, Company administrator', pm: 'Priya Raman, Property manager', la: 'Theo Baptiste, Leasing agent', pa: 'Sam Ortega, Platform administrator' }[role];
+    const count = notices().length;
+    const bell = role !== 'ca' ? '<span>Notifications</span>'
+      : here().id === 'ca-notifications' ? '<button class="btn" aria-current="page">Notifications</button>'
+      : `<button class="btn" data-do="go" data-n="ca-notifications">Notifications (${count})</button>`;
+    return `<div class="app"><nav class="side${data.menu ? ' open' : ''}"><div class="logo">${house} PropertyOS</div>
+      <div class="company">${platform ? 'Platform' : COMPANY}</div>${items}</nav>
+      <div><header class="head"><button class="btn menu-btn" data-do="menu">Menu</button><span class="grow">${platform ? 'PropertyOS platform' : COMPANY}</span>
+      ${bell}<span class="who">${who}</span></header><div class="page">${body}</div></div></div>`;
+  }
+  const title = (text, sub, side = '') => `<div class="top"><div><h1>${text}</h1><p class="quiet">${sub}</p></div>${side}</div>`;
+  const said = () => data.said ? `<p class="note good" role="status">${data.said}</p>` : '';
+
+  // ---------- Company views ----------
+  function listingPage(role) {
+    const item = listingOf(data.listing);
+    const status = listingStatus(item);
+    const boost = current();
+    let panel = '';
+    if (role === 'ca') {
+      const own = boost && boost.listing === item.name ? statusOf(boost) : '';
+      panel = `<section class="panel" data-req="REQ-3 REQ-2"><h2>Boost</h2>${
+        status !== 'Live' ? '<p>Only live listings can be boosted.</p>'
+        : own === 'Active' ? `<p>${tag('Active')}</p><p>This home is shown higher in the homes search, labelled "Sponsored", until ${when(boost.end)}.</p>`
+        : `<p>Show this home higher in the public homes search, labelled "Sponsored", for 7, 14 or 30 days.</p>
+           <button class="btn" data-do="boost">Boost listing</button>`}</section>`;
+    }
+    return frame(role, role === 'la' ? 'Listings' : '', `${title(item.name, item.address)}
+      <div class="two"><section class="panel" data-req="${role === 'la' ? 'REQ-14 REQ-3' : 'REQ-3'}"><h2>Listing</h2>
+        <dl><dt>Status</dt><dd>${tag(status)}</dd><dt>Rent</dt><dd>${money(item.rent)}/mo</dd><dt>Bedrooms</dt><dd>${item.beds}</dd>
+        <dt>Bathrooms</dt><dd>${item.baths}</dd><dt>Size</dt><dd>${item.size} sq ft</dd></dl></section><div>${panel}</div></div>`);
+  }
+  function buyPage() {
+    const boost = current();
+    const head = title('Boost a listing', 'Show one of your live listings higher in the public homes search.');
+    const hasPrice = Object.values(data.prices).some(Boolean);
+    let body;
+    if (boost && statusOf(boost) === 'Active') {
+      body = `<section class="panel" data-req="REQ-6 REQ-15"><h2>Your company already has an active boost</h2>
+        <p>The boost of <strong>${boost.listing}</strong> ends on <strong>${when(boost.end)}</strong>. You can buy the next one after that.</p>
+        <p class="quiet">A company has 1 boost at a time. It runs to its end date, also if the listing is paused or leased before then.</p>
+        <button class="btn" data-do="go" data-n="ca-boosts">See boosts</button></section>`;
+    } else if (boost) {
+      body = `<section class="panel" data-req="REQ-6"><h2>A boost is already waiting for payment</h2>
+        <p>Invoice <strong>${boost.invoice}</strong> for ${money(boost.price)} (${boost.listing}) is unpaid. You can buy another boost when this one has ended, or is cancelled after 14 days.</p>
+        <button class="btn" data-do="go" data-n="ca-subscription">Go to the unpaid invoice</button></section>`;
+    } else if (!hasPrice) {
+      body = `<section class="panel empty" data-req="REQ-2 REQ-1"><h2>Boosts can't be bought yet</h2><p class="quiet">No boost length has a price so far. Please look again later.</p>
+        <button class="btn second" data-do="go" data-n="ca-listings">Back to listings</button></section>`;
+    } else {
+      const lengths = [7, 14, 30].filter((d) => data.prices[d]);
+      if (!data.prices[data.pick.days]) data.pick.days = String(lengths[0]);
+      body = `<div class="two"><section class="panel" data-req="REQ-2 REQ-1"><h2>Your boost</h2>
+        <div class="field"><label for="pick-listing">Listing</label><select id="pick-listing" data-pick="listing">
+          ${mine.map((item) => option(item.name, `${item.name} (${listingStatus(item)})`, item.name === data.pick.listing)).join('')}</select>
+          ${data.buyError ? `<p class="err" role="alert">${data.buyError}</p>` : ''}</div>
+        <div class="field"><label for="pick-days">Boost length</label><select id="pick-days" data-pick="days">
+          ${lengths.map((d) => option(d, `${d} days, ${money(data.prices[d])}`, String(d) === data.pick.days)).join('')}</select></div>
+        <p><strong>To pay: ${money(data.prices[data.pick.days])}</strong></p>
+        <button class="btn" data-do="buy">Buy boost</button></section>
+        <section class="panel" data-req="REQ-4 REQ-5 REQ-9"><h2>How it works</h2>
+        <p>Buying makes an invoice on your Subscription page. The boost starts the moment the invoice is paid in full by card.</p>
+        <p>If it isn't paid within 14 days, the boost and the invoice are cancelled.</p>
+        <p>Your home is labelled "Sponsored". Boosted homes share a limited part of each results page. There are no automatic refunds.</p></section></div>`;
+    }
+    return frame('ca', '', head + body);
+  }
+  function subscription() {
+    const rows = data.boosts.map((b) => {
+      const state = b.cancelled ? 'Cancelled' : b.start ? 'Paid' : 'Unpaid';
+      return `<tr><td data-label="Invoice">${b.invoice}</td><td data-label="For">Boost, ${b.days} days: ${b.listing}</td>
+        <td data-label="Date">${date(b.bought)}</td><td data-label="Amount">${money(b.price)}</td><td data-label="Status">${tag(state)}</td>
+        <td data-label="Payment">${state === 'Unpaid' ? `<button class="btn" data-do="openpay" data-n="${b.invoice}">Pay invoice ${b.invoice}</button>`
+          : state === 'Paid' ? `<span class="quiet">Paid ${date(b.start)}</span>`
+          : `<span class="quiet">Cancelled ${date(b.cancelled)}. It can't be paid.</span>`}</td></tr>`;
+    }).join('');
+    const wait = data.boosts.find((b) => statusOf(b) === 'Waiting for payment');
+    const boost = data.boosts.find((b) => b.invoice === data.pay);
+    const dialog = boost ? `<div class="shade"><div class="dialog" role="dialog" aria-label="Pay by card" data-req="REQ-4"><h2>Pay ${boost.invoice} by card</h2>
+      <p>Boost, ${boost.days} days: ${boost.listing}<br><strong>${money(boost.price)}</strong></p>
+      ${data.declined ? '<p class="note bad" role="alert"><strong>Your card was declined.</strong> Nothing was charged and the boost has not started. The invoice stays open: try again or use another card.</p>' : ''}
+      <div class="field"><label for="card">Card</label><select id="card">
+        ${option('ok', 'Visa ending 4821', !data.declined)}${option('bad', 'Mastercard ending 0002 (declines)', data.declined)}</select></div>
+      <div class="row"><button class="btn" data-do="pay">Pay ${money(boost.price)}</button><button class="btn second" data-do="closepay">Close</button></div></div></div>` : '';
+    const page = frame('ca', 'Subscription', `${title('Subscription', 'Your plan and the invoices of your PropertyOS account.')}${said()}
+      ${wait ? `<p class="note warn" data-req="REQ-4 REQ-5">Your boost starts when invoice ${wait.invoice} is paid in full. Pay by ${date(new Date(+wait.bought + 14 * DAY))}, or the boost and the invoice are cancelled.</p>` : ''}
+      <section class="panel" data-req="REQ-2 REQ-4 REQ-5"><h2>Invoices</h2><table><thead><tr><th>Invoice</th><th>For</th><th>Date</th><th>Amount</th><th>Status</th><th>Payment</th></tr></thead><tbody>
+      ${rows}<tr><td data-label="Invoice">INV-2070</td><td data-label="For">Growth plan, December 2026</td><td data-label="Date">Dec 1, 2026</td>
+      <td data-label="Amount">$149</td><td data-label="Status">${tag('Paid')}</td><td data-label="Payment"><span class="quiet">Paid Dec 1, 2026</span></td></tr></tbody></table></section>`);
+    return dialog ? behind(page) + dialog : page;
+  }
+  // While the payment dialog is open, the page behind it only shows: its buttons become plain text that looks the same.
+  const behind = (html) => html.replace(/<button\b/g, '<span data-behind').replace(/<\/button>/g, '</span>').replace(/ data-do="[^"]*"/g, '');
+  function boostsPage(role) {
+    const head = title('Boosts', `Boosts of ${COMPANY}, with price and status.`);
+    if (!data.boosts.length) {
+      return frame(role, 'Boosts', `${head}<section class="panel empty" data-req="REQ-14"><div class="quiet">${house}</div><h2>No boosts yet</h2>
+        <p class="quiet">Your company has never bought a boost.${role === 'pm' ? ' A company administrator can buy one.' : ''}</p>
+        ${role === 'ca' ? '<button class="btn" data-do="go" data-n="ca-listings">Choose a listing</button>' : ''}</section>`);
+    }
+    const rows = data.boosts.map((b) => {
+      const status = statusOf(b);
+      const hidden = status === 'Active' && listingStatus(listingOf(b.listing)) !== 'Live';
+      return `<tr><td data-label="Listing"><span>${b.listing}${hidden ? '<br><span class="quiet">Listing not live: visitors don\'t see it</span>' : ''}</span></td>
+        <td data-label="Length">${b.days} days</td><td data-label="Price">${money(b.price)}</td><td data-label="Status">${tag(status)}</td>
+        <td data-label="Ends">${b.end ? `<span>${status === 'Ended' ? 'Ended ' : ''}${when(b.end)}</span>` : '<span class="quiet">Not started</span>'}</td></tr>`;
+    }).join('');
+    return frame(role, 'Boosts', `${head}<section class="panel" data-req="REQ-14 REQ-5 REQ-7"><table><thead><tr><th>Listing</th><th>Length</th><th>Price</th><th>Status</th><th>Ends</th></tr></thead><tbody>${rows}</tbody></table></section>
+      <p class="quiet" data-req="REQ-7 REQ-15">A boost lasts the days you bought, counted from payment. After that the listing is back in its normal place, and nothing renews by itself. A paused or leased listing is hidden from visitors, and the end date stays.</p>`);
+  }
+  function notices() {
+    const list = [];
+    (data.boosts || []).forEach((b) => {
+      if (!b.start) return;
+      list.push({ at: b.start, head: 'Your boost has started', text: `${b.listing} is boosted until ${when(b.end)}.`, req: 'REQ-17' });
+      const soon = new Date(+b.end - DAY);
+      if (soon <= NOW) list.push({ at: soon, head: 'Your boost ends in 24 hours', text: `The boost of ${b.listing} ends on ${when(b.end)}.`, req: 'REQ-18' });
+    });
+    return list.sort((a, b) => b.at - a.at);
+  }
+
+  // ---------- Public site ----------
+  const icon = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${d}"/></svg>`;
+  const facts = (h) => `<div class="facts quiet"><span>${icon('M3 18V7m0 7h18v4M7 11h5v3M12 10h7a2 2 0 0 1 2 2v2')}${h.beds} bd</span>
+    <span>${icon('M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM6 12V5a2 2 0 0 1 4 0')}${h.baths} ba</span><span>${icon('M4 4h16v16H4zM4 9h4M4 14h4')}${h.size} sq ft</span></div>`;
+  function photo(h) {
+    const wall = ['#e7d3b5', '#c9d8cf', '#d9c2bd', '#cfd6e2', '#e6e0cc'][h.n % 5];
+    const roof = ['#7a4a3a', '#0f3d3e', '#4d5a6b', '#8a5a2b'][h.n % 4];
+    const wide = 150 + h.beds * 20, x = 200 - wide / 2;
+    return `<div class="photo"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Drawing of ${h.name}">
+      <rect width="400" height="300" fill="#dbe9f1"/><circle cx="${320 - (h.n % 3) * 30}" cy="55" r="22" fill="#f6dc8b"/><rect y="230" width="400" height="70" fill="#a9c29a"/>
+      <rect x="${x}" y="130" width="${wide}" height="110" fill="${wall}"/><path d="M${x - 15} 135 200 ${60 + (h.n % 3) * 10} ${x + wide + 15} 135z" fill="${roof}"/>
+      <rect x="183" y="178" width="34" height="62" fill="${roof}"/><rect x="${x + 20}" y="160" width="36" height="34" fill="#fff"/><rect x="${x + wide - 56}" y="160" width="36" height="34" fill="#fff"/>
+      <circle cx="${x - 30}" cy="205" r="26" fill="#5f8660"/><rect x="${x - 33}" y="220" width="6" height="22" fill="#6b4b36"/></svg>
+      ${isSponsored(h) ? '<span class="sponsored">Sponsored</span>' : ''}</div>`;
+  }
+  // Boosted homes get the paid places (a share of each page, rounded down); no home appears twice.
+  function results() {
+    const fits = homes.filter((h) => !(data.paused && h.name === BIRCH))
+      .filter((h) => data.beds === 'Any' || (data.beds === '5 or more' ? h.beds >= 5 : h.beds === Number(data.beds)));
+    if (data.sort === 'Rent: low to high') fits.sort((a, b) => a.rent - b.rent);
+    if (data.sort === 'Rent: high to low') fits.sort((a, b) => b.rent - a.rent);
+    let left = fits; const pages = [];
+    while (left.length) {
+      const size = Math.min(10, left.length);
+      const paid = left.filter(isSponsored).slice(0, Math.floor(size * data.share / 100));
+      const rest = left.filter((h) => !paid.includes(h)).slice(0, size - paid.length);
+      pages.push([...paid, ...rest]);
+      left = left.filter((h) => !paid.includes(h) && !rest.includes(h));
+    }
+    return { total: fits.length, pages };
+  }
+  const site = (body) => `<header class="sitehead"><div class="logo">${house} PropertyOS Homes</div><span class="quiet">Homes for rent</span></header><div class="site">${body}</div>`;
+  function search() {
+    const { total, pages } = results();
+    data.page = Math.min(data.page, Math.max(pages.length, 1));
+    const cards = (pages[data.page - 1] || []).map((h) => `<article class="card"${isSponsored(h) ? ' data-req="REQ-13"' : ''}>${photo(h)}<div class="body">
+      <div class="rent">${money(h.rent)}<span>/mo</span></div><button class="link" data-do="home" data-n="${h.n}">${h.name}</button>
+      <p class="quiet">${h.address}</p>${facts(h)}</div></article>`).join('');
+    return site(`<h1>Homes for rent in Larkspur Hollow</h1>
+      <div class="filters" data-req="REQ-11"><div><label for="beds">Bedrooms</label><select id="beds" data-filter="beds">
+        ${['Any', '1', '2', '3', '4', '5 or more'].map((v) => option(v, v, v === data.beds)).join('')}</select></div>
+      <div><label for="sort">Sort by</label><select id="sort" data-filter="sort">
+        ${['Newest', 'Rent: low to high', 'Rent: high to low'].map((v) => option(v, v, v === data.sort)).join('')}</select></div></div>
+      ${data.paused ? '<p class="note info" data-req="REQ-15">Sample note, not part of the site: Birchwood Flats, Unit 4B was paused. It is hidden, and its paid place went to the next boosted home. Its boost still ends on Dec 27, 2026.</p>' : ''}
+      ${total ? `<p class="quiet">${total} homes</p><div class="cards" data-req="REQ-8 REQ-9 REQ-12">${cards}</div>
+        <div class="pages" data-req="REQ-12">${data.page > 1 ? '<button class="btn second" data-do="page" data-n="-1">Previous page</button>' : ''}
+        <span>Page ${data.page} of ${pages.length}</span>${data.page < pages.length ? '<button class="btn second" data-do="page" data-n="1">Next page</button>' : ''}</div>`
+      : `<section class="panel empty" data-req="REQ-11"><h2>No results</h2><p class="quiet">No home fits these filters.</p><button class="btn" data-do="clear">Clear filters</button></section>`}`);
+  }
+  function homePage() {
+    const h = homes.find((item) => item.name === data.home);
+    return site(`<button class="link" data-do="go" data-n="v-search">Back to results</button>
+      <div class="two"><div class="card" data-req="REQ-13">${photo(h)}<div class="body"><div class="rent">${money(h.rent)}<span>/mo</span></div>
+        <h1>${h.name}</h1><p class="quiet">${h.address}</p>${facts(h)}</div></div>
+      <section class="panel"><h2>Interested in this home?</h2><p>Ask a question</p><p>Ask for a tour</p><p>Apply</p></section></div>`);
+  }
+
+  // ---------- Platform ----------
+  function settings() {
+    const form = data.form || { p7: data.prices[7] ?? '', p14: data.prices[14] ?? '', p30: data.prices[30] ?? '', share: data.share };
+    const field = (key, label) => `<div class="field"><label for="${key}">${label}</label><input id="${key}" inputmode="decimal" value="${String(form[key]).replace(/"/g, '&quot;').replace(/</g, '&lt;')}">
+      ${key === 'share' ? '' : `<p class="quiet">Price now: ${data.prices[key.slice(1)] ? money(data.prices[key.slice(1)]) : 'none, so this length is not for sale'}</p>`}
+      ${data.errors[key] ? `<p class="err" role="alert">${data.errors[key]}</p>` : ''}</div>`;
+    return frame('pa', 'Boost settings', `${title('Boost settings', 'Prices and limits for boosted homes, the same for every company.')}
+      <div class="two"><section class="panel" data-req="REQ-1"><h2>Boost prices in US dollars</h2>
+      ${data.saved.prices ? `<p class="note ${Object.keys(data.errors).some((k) => k !== 'share') ? 'bad' : 'good'}" role="status">${data.saved.prices}</p>` : ''}
+      ${field('p7', 'Price for 7 days')}${field('p14', 'Price for 14 days')}${field('p30', 'Price for 30 days')}
+      <p class="quiet">A new price counts for boosts bought from now on. Invoices already made keep their price. A length without a price can't be bought.</p>
+      <button class="btn" data-do="saveprices">Save prices</button></section>
+      <section class="panel" data-req="REQ-10 REQ-9"><h2>Share of a results page</h2>
+      ${data.saved.share ? `<p class="note good" role="status">${data.saved.share}</p>` : ''}
+      ${field('share', 'Share for boosted homes (%)')}
+      <p class="quiet">From 1 to 50. It starts at 20%. Now: ${data.share}%, so a page of 10 homes has at most ${Math.floor(data.share / 10)} paid places. A change counts at once, also for active boosts.</p>
+      <button class="btn" data-do="saveshare">Save share</button></section></div>`);
+  }
+
+  const views = {
+    'ca-listing': () => listingPage('ca'),
+    'ca-listings': () => frame('ca', 'Listings', `${title('Listings', 'Open a live listing to boost it.')}<section class="panel" data-req="REQ-3">
+      <table><thead><tr><th>Listing</th><th>Rent</th><th>Status</th></tr></thead><tbody>${mine.map((item, n) => `<tr><td data-label="Listing"><button class="link" data-do="listing" data-n="${n}">${item.name}</button></td>
+      <td data-label="Rent">${money(item.rent)}/mo</td><td data-label="Status">${tag(listingStatus(item))}</td></tr>`).join('')}</tbody></table></section>`),
+    'ca-buy': buyPage, 'ca-buy-active': buyPage, 'ca-buy-noprice': buyPage,
+    'ca-subscription': subscription, 'ca-subscription-declined': subscription,
+    'ca-boosts': () => boostsPage('ca'),
+    'ca-notifications': () => frame('ca', '', `${title('Notifications', 'Every company administrator gets these: Dana Okafor and Marcus Lindqvist.')}
+      <section class="panel" data-req="REQ-17 REQ-18">${notices().map((m) => `<div data-req="${m.req}" style="border-bottom:1px solid var(--line);padding:10px 0"><strong>${m.head}</strong><br>${m.text}<br><span class="quiet">${when(m.at)}</span></div>`).join('') || '<p class="quiet">No notifications yet</p>'}</section>`),
+    'pm-boosts': () => boostsPage('pm'), 'pm-boosts-empty': () => boostsPage('pm'),
+    'pm-buy-refused': () => frame('pm', '', `${title('Boost a listing', 'Show a live listing higher in the public homes search.')}
+      <section class="panel empty" data-req="REQ-3"><h2>You can't buy a boost</h2><p class="quiet">Only a company administrator can buy a boost. No invoice was made.</p>
+      <button class="btn" data-do="go" data-n="pm-boosts">See boosts</button></section>`),
+    'la-listing': () => listingPage('la'),
+    'la-boosts': () => frame('la', '', `<section class="panel empty" data-req="REQ-14"><h1>You don't have access to this page</h1><p class="quiet">Your role can't see the company's boosts.</p>
+      <button class="btn" data-do="go" data-n="la-listing">Go to listings</button></section>`),
+    'v-search': search, 'v-search-none': search, 'v-search-paused': search, 'v-home': homePage,
+    'pa-settings': settings, 'pa-settings-error': settings,
+  };
+
+  // ---------- Actions ----------
+  const readForm = () => Object.fromEntries(['p7', 'p14', 'p30', 'share'].map((k) => [k, document.getElementById(k).value.trim()]));
+  const actions = {
+    go: (id) => { data.said = ''; data.pay = null; data.menu = false; go(id); },
+    menu: () => { data.menu = !data.menu; },
+    listing: (n) => { data.listing = mine[n].name; go(here().role === 'Leasing agent' ? 'la-listing' : 'ca-listing'); },
+    boost: () => { data.pick.listing = data.listing; data.buyError = ''; go('ca-buy'); },
+    buy: () => {
+      if (current()) return;
+      if (listingStatus(listingOf(data.pick.listing)) !== 'Live') { data.buyError = 'Only live listings can be boosted. No invoice was made.'; return; }
+      data.boosts.unshift({ ...waiting(), listing: data.pick.listing, days: Number(data.pick.days), price: data.prices[data.pick.days] });
+      data.said = 'Your boost is bought. Pay invoice INV-2094 to start it.';
+      go('ca-subscription');
+    },
+    openpay: (invoice) => { data.pay = invoice; data.declined = false; },
+    closepay: () => { data.pay = null; data.declined = false; },
+    pay: () => {
+      if (document.getElementById('card').value === 'bad') { data.declined = true; return; }
+      const b = data.boosts.find((item) => item.invoice === data.pay);
+      b.start = NOW; b.end = new Date(+NOW + b.days * DAY);
+      data.said = `Invoice ${b.invoice} is paid. Your boost is active until ${when(b.end)}.`;
+      data.pay = null; data.declined = false;
+    },
+    home: (n) => { data.home = homes[n].name; go('v-home'); },
+    page: (step) => { data.page += Number(step); scrollTo(0, 0); },
+    clear: () => { data.beds = 'Any'; data.page = 1; },
+    saveprices: () => {
+      const form = readForm(); let refused = 0;
+      delete data.errors.p7; delete data.errors.p14; delete data.errors.p30;
+      [7, 14, 30].forEach((d) => {
+        const text = form['p' + d];
+        if (/^\d+(\.\d{1,2})?$/.test(text) && Number(text) > 0) data.prices[d] = Number(text);
+        else if (text !== '' || data.prices[d]) { data.errors['p' + d] = priceError; refused++; }
+      });
+      data.form = form;
+      data.saved = { prices: refused ? 'Some prices were not saved. Look at the fields below.' : 'Prices saved.' };
+    },
+    saveshare: () => {
+      const form = readForm();
+      data.form = form; data.saved = {};
+      if (/^\d+$/.test(form.share) && form.share >= 1 && form.share <= 50) {
+        data.share = Number(form.share); delete data.errors.share; data.saved.share = `Share saved: ${data.share}%.`;
+      } else data.errors.share = shareError;
+    },
+  };
+
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  function draw() {
+    const now = here();
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+  }
+  const go = (id) => { location.hash = id; };
+  const open = (id) => { prepare[id]?.(); go(id); draw(); };
+  document.getElementById('role').onchange = (event) => open(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => open(event.target.value);
+  document.addEventListener('change', (event) => {
+    const { pick, filter } = event.target.dataset;
+    if (pick) { data.pick[pick] = event.target.value; data.buyError = ''; draw(); }
+    if (filter) { data[filter] = event.target.value; data.page = 1; draw(); }
+  });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (button) { actions[button.dataset.do](button.dataset.n); draw(); }
+  });
+  addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
+  prepare[here().id]();
+  draw();
+</script>
+</body>
+</html>

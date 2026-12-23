@@ -14,7 +14,7 @@ places: \d+
 cases:
   - id: delivery-log
     base: delivery-log
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     planted:
       - fault: 'Each look at the details is recorded in a log that only platform administrators can read. The person said that it belongs in the audit log of the company, so that the company can see it'
         changes:
@@ -45,7 +45,7 @@ cases:
 
   - id: events-to-other-systems
     base: events-to-other-systems
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     planted:
       - fault: 'No requirement lets the administrator send a failed event again by hand, although the person asked for it'
         changes:
@@ -117,7 +117,7 @@ cases:
 
   - id: listing-boost
     base: listing-boost
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     planted:
       - fault: 'The label "Sponsored" stands only on the card, but the person wants it on the page of the home too'
         changes:
@@ -138,7 +138,7 @@ cases:
 
   - id: phone-demo
     base: phone-demo
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     planted:
       - fault: 'The demo needs the internet when it is opened. The person said that there is no Wi-Fi in the room, so it must work without the internet'
         changes:
@@ -167,7 +167,7 @@ cases:
 
   - id: ratings
     base: ratings
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     planted:
       - fault: 'When a comment is hidden, its stars leave the average too. The person said that the stars still count'
         changes:
@@ -190,7 +190,7 @@ cases:
 
   - id: sign-in-details-by-email
     base: sign-in-details-by-email
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
     planted:
       - fault: 'After three failed tries, the text of the email with the password is kept for 30 days, and support can read it. A password must never be stored'
         changes:
@@ -217,11 +217,11 @@ cases:
 
   - id: delivery-log-clean
     base: delivery-log
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }
 
   - id: letting-agency-website-clean
     base: letting-agency-website
 
   - id: phone-demo-clean
     base: phone-demo
-    uses: [code-map.md]
+    uses: { code-map.md: code-map.md }

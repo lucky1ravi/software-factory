@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import quote
 
 from factory.config import Factory, Workflow
+from factory.pages import PAGE, PICTURES, REPORT
 from factory.routes import RouteStep
 from factory.state import RunState
 
@@ -125,11 +126,12 @@ class Messages:
     def _gate(self, state: RunState) -> str:
         name = state.step.name
         task = f" for task {state.step.task}" if state.step.task else ""
-        files = sorted({f for attempt in state.attempts for f in attempt.files})
         parts = [f"**{self.gate(name)}{task}. Your decision is needed.**"]
-        if files:
-            links = [self._file(state, name) for name in files]
+        links = [self._file(state, name) for name in state.files if not _shown(name)]
+        if links:
             parts.append(f"Files to read:\n{bullets(links)}")
+        if PAGE in state.files:
+            parts.append(self._prototype(state))
         if state.notes:
             parts.append(self.notes(state.notes))
         if state.open_points:
@@ -146,8 +148,30 @@ class Messages:
 
     def files(self, state: RunState, names: Iterable[str]) -> list[str]:
         """One line with links to these files, or nothing."""
-        links = [self._file(state, name) for name in sorted(names)]
+        links = [self._file(state, name) for name in sorted(names) if not _shown(name)]
         return [f"Files: {', '.join(links)}"] if links else []
+
+    def _prototype(self, state: RunState) -> str:
+        """Pictures of all screens, for everyone who can see the repository."""
+        # A prototype with a problem would have gone back to its builder.
+        text = (
+            "A browser opened every screen of the prototype at laptop and phone size, "
+            "clicked every button and played the main paths, without a problem.\n\n"
+            f"To click through the prototype, open {self._file(state, PAGE)}, download "
+            "it with the button at the top right, and open the downloaded file. If "
+            f"only the screens should change, reply `/send-back {state.step.name} "
+            "prototype-builder:` and what to change."
+        )
+        sheets = (f"{PICTURES}/overview-", f"{PICTURES}/phone-")
+        names = [name for name in state.files if name.startswith(sheets)]
+        if not names or not self.files_at:
+            return text
+        shots = []
+        for name in names:
+            address = f"{self.files_at}/{state.run_id}/{quote(name)}"
+            image = f'<img src="{address}?raw=true" width="800">'
+            shots.append(f'<a href="{address}">{image}</a>')
+        return "\n\n".join([text, *shots])
 
     def _file(self, state: RunState, name: str) -> str:
         # Agents choose these names, so nothing in them may act as Markdown.
@@ -179,6 +203,11 @@ class Messages:
             inner = " → ".join(self._short(item) for item in step.steps)
             return f"for each task ({inner})"
         return str(self.factory.agents[step.name].number)
+
+
+def _shown(name: str) -> bool:
+    """Whether people see this file as a picture, or have no use for it."""
+    return name.startswith(f"{PICTURES}/") or name == REPORT
 
 
 def _cell(text: str) -> str:

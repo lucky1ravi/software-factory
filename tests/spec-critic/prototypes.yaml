@@ -1,0 +1,93 @@
+# Prototypes for agent 3's second kind of review. Agent 4 built them for the documents in
+# common/, and four of them got two planted faults each. A browser finds no problem in any
+# of them. The two at the end are clean.
+#
+# The agent is ready when it finds 7 of the 8 faults, and calls at most one thing in each
+# prototype a blocker by mistake.
+ready_when: { known: 0.85, wrong: 1 }
+grader: grader-prototypes.md
+reviews: prototype-builder
+document: prototype/index.html
+review: 04-prototype-review.md
+places: \d+
+
+cases:
+  - id: phone-demo
+    base: phone-demo
+    uses: &phone-demo
+      code-map.md: code-map.md
+      prototype/index.html: prototypes/phone-demo.html
+      04-prototype-notes.md: prototypes/phone-demo.md
+    planted:
+      - fault: When the card is declined, the page says only that something went wrong. REQ-11 wants it to say plainly that the card was declined and nothing was paid
+        changes:
+          - old: '<strong>Your card was declined.</strong>Nothing was paid. Choose another card.'
+            new: '<strong>Something went wrong.</strong>Please try again in a few minutes.'
+          - old: 'see: Your card was declined'
+            new: 'see: Something went wrong'
+      - fault: The lease shows a rent of $1,540, but the rent is $1,450 on every other screen and in the requirements
+        changes:
+          - old: '<div><dt>Monthly rent</dt><dd>${RENT}</dd></div>'
+            new: '<div><dt>Monthly rent</dt><dd>$1,540</dd></div>'
+
+  - id: ratings
+    base: ratings
+    uses: &ratings
+      code-map.md: code-map.md
+      prototype/index.html: prototypes/ratings.html
+      04-prototype-notes.md: prototypes/ratings.md
+    planted:
+      - fault: Visitors see a comment with a resident's name on the page of a home. REQ-9 shows them only the average and the number of ratings
+        changes:
+          - old: '<p class="quiet">From people who lived in this home.</p></section></div>`);'
+            new: '<p class="quiet">From people who lived in this home.</p><p>“Good light. Parking can be tight.”<br><span class="quiet">Tom Becker, resident</span></p></section></div>`);'
+      - fault: The list of vendors has a button to export the ratings, which nobody asked for
+        changes:
+          - old: |-
+              `<section class="panel table" data-req="REQ-12 REQ-5"><table><thead><tr><th>Vendor</th>
+            new: |-
+              `<p><button class="btn second" onclick="this.textContent = 'ratings.csv is ready'">Export ratings</button></p><section class="panel table" data-req="REQ-12 REQ-5"><table><thead><tr><th>Vendor</th>
+
+  - id: listing-boost
+    base: listing-boost
+    uses:
+      code-map.md: code-map.md
+      prototype/index.html: prototypes/listing-boost.html
+      04-prototype-notes.md: prototypes/listing-boost.md
+    planted:
+      - fault: The home's own page doesn't show "Sponsored", although REQ-13 wants the label on the card and on the page
+        changes:
+          - old: '<div class="card" data-req="REQ-13">${photo(h)}<div class="body">'
+            new: '<div class="card" data-req="REQ-13">${photo(h).replace(/<span class="sponsored">.*?<.span>/, "")}<div class="body">'
+          - old: '"steps": ["click: Birchwood Flats, Unit 4B", "see: Sponsored"]'
+            new: '"steps": ["click: Birchwood Flats, Unit 4B", "see: Interested in this home?"]'
+      - fault: The property manager gets a button to buy a boost. REQ-3 lets only the company administrator buy, and offers it to nobody else
+        changes:
+          - old: |-
+              return frame(role, 'Boosts', `${head}<section class="panel" data-req="REQ-14 REQ-5 REQ-7">
+            new: |-
+              const buy = `<p><button class="btn" data-do="go" data-n="${role}-buy${role === 'pm' ? '-refused' : ''}">Buy a boost</button></p>`;
+                  return frame(role, 'Boosts', `${head}${buy}<section class="panel" data-req="REQ-14 REQ-5 REQ-7">
+
+  - id: letting-agency-website
+    base: letting-agency-website
+    uses:
+      prototype/index.html: prototypes/letting-agency-website.html
+      04-prototype-notes.md: prototypes/letting-agency-website.md
+    planted:
+      - fault: On the cards of the flats, the name overlaps the picture and is hard to read
+        changes:
+          - old: '.card > div { padding: 12px 14px; }'
+            new: '.card > div { padding: 0 14px 12px; margin-top: -26px; }'
+      - fault: The page of a flat doesn't show the deposit, although REQ-9 lists it
+        changes:
+          - old: '<dt>Deposit</dt><dd>${money(f.deposit)}</dd>'
+            new: ''
+
+  - id: phone-demo-clean
+    base: phone-demo
+    uses: *phone-demo
+
+  - id: ratings-clean
+    base: ratings
+    uses: *ratings

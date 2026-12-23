@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Birchwood Lettings</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "flats", "title": "Free flats", "role": "Visitor" },
+    { "id": "flats-nomatch", "title": "Free flats: search finds nothing", "role": "Visitor" },
+    { "id": "flats-none", "title": "Free flats: none free", "role": "Visitor" },
+    { "id": "flat", "title": "A flat and visit form", "role": "Visitor" },
+    { "id": "flat-errors", "title": "Visit form: refused", "role": "Visitor" },
+    { "id": "flat-offline", "title": "Visit form: no connection", "role": "Visitor" },
+    { "id": "flat-sent", "title": "Visit request received", "role": "Visitor" },
+    { "id": "flat-photo", "title": "A flat: photo doesn't load", "role": "Visitor" },
+    { "id": "flat-gone", "title": "Flat no longer available", "role": "Visitor" },
+    { "id": "flat-missing", "title": "No such flat", "role": "Visitor" },
+    { "id": "signin", "title": "Sign in", "role": "Office staff" },
+    { "id": "signin-wrong", "title": "Sign in: wrong details", "role": "Office staff" },
+    { "id": "requests", "title": "Visit requests", "role": "Office staff" },
+    { "id": "requests-empty", "title": "Visit requests: none", "role": "Office staff" },
+    { "id": "requests-offline", "title": "Visit requests: mark not saved", "role": "Office staff" },
+    { "id": "office-flats", "title": "Flats", "role": "Office staff" },
+    { "id": "flat-add", "title": "Add a flat", "role": "Office staff" },
+    { "id": "flat-add-refused", "title": "Add a flat: rent missing", "role": "Office staff" },
+    { "id": "flat-edit", "title": "Change a flat", "role": "Office staff" },
+    { "id": "flat-edit-offline", "title": "Change a flat: not saved", "role": "Office staff" }
+  ],
+  "paths": [
+    { "title": "Find a flat and ask for a visit", "start": "flats",
+      "steps": ["choose: City = York", "choose: Bedrooms = 2 or more", "type: Highest rent (£) = 1000", "click: Search", "click: Alder Court 4",
+        "type: Your name = Robin Ashdown", "type: Phone number = 07700 900418", "choose: First day = Tue 5 January", "choose: First time of day = 10:00",
+        "choose: Second day = Wed 6 January", "choose: Second time of day = 17:30", "click: Send request", "see: We've received your request"] },
+    { "title": "Answer a visit request", "start": "signin",
+      "steps": ["click: Sign in", "choose: Mark for Ewan Thorley = answered", "see: Ewan Thorley's request is now answered"] },
+    { "title": "Add a flat and put it on the website", "start": "flat-add",
+      "steps": ["type: Short name = Larch House 2", "type: City = York", "type: Bedrooms = 2", "type: Rent per month (£) = 975", "type: Deposit (£) = 1125",
+        "type: Size (square metres) = 61", "type: Free from = 2027-02-01", "click: Add photo", "click: Add photo", "click: Add photo", "click: Save flat",
+        "see: Larch House 2 is saved as not free", "click: Mark as free Larch House 2", "see: Larch House 2 is now on the website"] },
+    { "title": "Change a rent", "start": "office-flats",
+      "steps": ["click: Change Alder Court 4", "type: Rent per month (£) = 950", "click: Save flat", "see: £950"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #1f5a45; --tint: #eef5f1; --line: #dde3e0; --text: #1c2421; --quiet: #54615c; --bad: #a8201a; --badtint: #fdefee; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: #fafbfa; overflow-wrap: break-word; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  header { background: #fff; border-bottom: 1px solid var(--line); }
+  header > div, .wrap { max-width: 1100px; margin: 0 auto; padding: 12px 16px; }
+  header > div { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  .logo { display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 19px; color: var(--main); margin-right: auto; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .wrap { padding-top: 20px; padding-bottom: 48px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 16px; }
+  h2 { font-size: 19px; margin: 0 0 8px; }
+  p { margin: 0 0 8px; }
+  .quiet { color: var(--quiet); }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  main input, main select { width: 100%; min-width: 0; height: 44px; padding: 0 10px; font: inherit; color: inherit;
+    background: #fff; border: 1px solid #87938e; border-radius: 6px; }
+  main [aria-invalid="true"] { border: 2px solid var(--bad); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 16px; font: inherit;
+    font-weight: 600; border-radius: 6px; border: 1px solid var(--main); background: #fff; color: var(--main); cursor: pointer; text-align: center; }
+  .btn.primary { background: var(--main); color: #fff; }
+  nav .btn { border-color: transparent; }
+  nav .btn[aria-current] { background: var(--tint); cursor: default; }
+  .link { display: inline-flex; align-items: center; min-height: 40px; padding: 0; background: none; border: 0; font: inherit; color: var(--main); text-decoration: underline; cursor: pointer; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+  .fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
+  .pair { display: grid; gap: 8px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); margin-bottom: 12px; }
+  .stack > * { margin-bottom: 12px; }
+  .msg { padding: 12px 14px; border-radius: 6px; margin-bottom: 16px; background: var(--tint); border-left: 4px solid var(--main); }
+  .msg.bad { background: var(--badtint); border-color: var(--bad); color: #7c130f; }
+  .msg ul { margin: 4px 0 0; padding-left: 20px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; justify-content: space-between; margin: 24px 0 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .card > div { padding: 12px 14px; }
+  .card h2 { margin: 0; }
+  .card h2 .link { font-size: 19px; font-weight: 700; }
+  .price { font-size: 20px; font-weight: 700; margin: 0; }
+  .price small { font-size: 14px; font-weight: 400; color: var(--quiet); }
+  svg.photo { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; }
+  .broken { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; background: #fff; border: 1px dashed #87938e; border-radius: 6px; color: var(--quiet); font-size: 14px; }
+  .two { display: grid; gap: 24px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .gallery > :first-child { grid-column: 1 / -1; }
+  .gallery svg { border-radius: 6px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0 0 16px; }
+  dt { color: var(--quiet); } dd { margin: 0; font-weight: 600; }
+  .jump { display: none; }
+  .list { display: grid; gap: 10px; }
+  .row { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; display: grid; gap: 8px 16px; align-items: center; }
+  .req { grid-template-columns: 1.3fr 1.3fr 1fr 170px; }
+  .req.late { border: 2px solid var(--bad); background: var(--badtint); }
+  .late strong, .late .flag { color: var(--bad); }
+  .flag { font-weight: 700; grid-column: 1 / -1; margin: 0; }
+  .own { grid-template-columns: 90px 1fr auto auto; }
+  .own svg { border-radius: 4px; }
+  .tag { display: inline-block; padding: 1px 10px; border-radius: 6px; font-size: 14px; font-weight: 600; background: #e9ecea; }
+  .tag.free { background: var(--main); color: #fff; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .thumbs { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); margin-bottom: 8px; }
+  .thumbs svg { border-radius: 6px; }
+  .narrow { max-width: 720px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 760px) {
+    .two, .req { grid-template-columns: minmax(0, 1fr); }
+    .own { grid-template-columns: 80px minmax(0, 1fr); }
+    .own .acts { grid-column: 1 / -1; }
+    .jump { display: inline-flex; margin-bottom: 16px; width: 100%; }
+    h1 { font-size: 23px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+  const NOW = new Date(2026, 11, 22, 14, 0);
+  const PHONE = '0113 496 0182', EMAIL = 'hello@birchwood.example';
+  const staff = { 'gemma@birchwood.example': 'Gemma', 'marcus@birchwood.example': 'Marcus', 'aisha@birchwood.example': 'Aisha' };
+  // Each flat keeps a list of its photos: each number stands for one drawn picture.
+  const flat = (id, name, city, beds, rent, deposit, size, from, count, free, freed) =>
+    ({ id, name, city, beds, rent, deposit, size, from, photos: Array.from({ length: count }, (_, i) => i), free, freed });
+  const at = (m, d, h, min) => new Date(m === 12 ? 2026 : 2027, m - 1, d, h, min);
+  const req = (id, flatId, name, phone, email, t1, t2, sent, mark) => ({ id, flatId, name, phone, email, t1, t2, sent, mark });
+
+  const data = {
+    flats: [
+      flat(1, 'Alder Court 4', 'York', 2, 900, 1035, 64, '2027-01-15', 3, true, 20),
+      flat(2, 'Mill Wharf 12', 'Leeds', 2, 995, 1145, 68, '2027-02-01', 4, true, 19),
+      flat(3, 'Orchard Row 2', 'York', 1, 725, 835, 44, '2026-12-01', 3, true, 18),
+      flat(4, 'Station Lofts 7', 'Leeds', 1, 800, 920, 49, '2027-01-04', 3, true, 17),
+      flat(5, 'Kiln House 3', 'York', 3, 1200, 1380, 92, '2027-03-01', 5, true, 16),
+      flat(6, 'Weavers Yard 9', 'Leeds', 2, 950, 1095, 61, '2027-03-02', 3, true, 15),
+      flat(7, 'Priory View 1', 'York', 2, 950, 1095, 58, '2027-01-02', 3, true, 14),
+      flat(8, 'Canal Side 15', 'Leeds', 3, 1350, 1555, 88, '2027-01-20', 4, true, 13),
+      flat(9, 'Beech Terrace 5', 'York', 1, 695, 800, 39, '2027-02-15', 2, true, 12),
+      flat(10, 'Copper Gate 8', 'Leeds', 2, 875, 1005, 57, '2027-01-08', 3, false, 11),
+      flat(11, 'Rowan Lodge 6', 'York', 2, 925, 1065, 63, '2026-12-14', 3, false, 10),
+      flat(12, 'Foundry Point 21', 'Leeds', 1, 775, 890, 46, '2027-04-01', 15, false, 9),
+    ],
+    requests: [
+      req(1, 1, 'Ewan Thorley', '07700 900271', 'ewan.thorley@example.com', at(1,5,11,0), at(1,7,17,30), at(12,22,11,42), 'new'),
+      req(2, 4, 'Priya Nandra', '', 'priya.nandra@example.com', at(12,29,9,30), at(12,30,13,0), at(12,21,16,5), 'new'),
+      req(3, 2, 'Callum Reeve', '07700 900634', '', at(12,23,18,0), at(12,28,12,0), at(12,19,10,15), 'new'),
+      req(4, 1, 'Hana Kowal', '07700 900052', 'hana.kowal@example.com', at(12,28,10,0), at(12,29,16,0), at(12,18,9,20), 'new'),
+      req(5, 5, 'Theo Marland', '07700 900847', '', at(12,23,17,0), at(1,4,10,0), at(12,17,14,48), 'answered'),
+      req(6, 11, 'Nia Ferris', '', 'nia.ferris@example.com', at(12,18,10,0), at(12,19,11,0), at(12,11,8,55), 'closed'),
+    ],
+    flatId: 1, editId: 1, signedIn: false, user: 'Gemma', said: '', errors: {}, freedSeq: 21,
+    search: {}, query: {}, sort: 'new', visit: {}, draft: { photos: [] }, login: {},
+  };
+
+  /* ---------- helpers ---------- */
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const money = (n) => '£' + Number(n).toLocaleString('en-GB');
+  const longDate = (iso) => new Date(iso + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const two = (n) => String(n).padStart(2, '0');
+  const short = (d) => `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'long' })}`;
+  const when = (d) => `${short(d)}, ${d.getHours()}:${two(d.getMinutes())}`;
+  const beds = (n) => `${n} bedroom${Number(n) === 1 ? '' : 's'}`;
+  const byId = (id) => data.flats.find((f) => f.id === Number(id));
+  const num = (s) => Number(String(s).replace(/[£,\s]/g, ''));
+  const days = Array.from({ length: 36 }, (_, i) => new Date(2026, 11, 22 + i));
+  const times = [];
+  for (let h = 9; h <= 18; h++) times.push(`${h}:00`, ...(h < 18 ? [`${h}:30`] : []));
+
+  // Red after 2 working days (Monday to Friday). Sent at the weekend: counted from Monday 0:00.
+  function isLate(r) {
+    if (r.mark !== 'new') return false;
+    const d = new Date(r.sent);
+    if (d.getDay() % 6 === 0) { d.setDate(d.getDate() + (d.getDay() === 6 ? 2 : 1)); d.setHours(0, 0, 0, 0); }
+    for (let n = 0; n < 2;) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) n++; }
+    return NOW > d;
+  }
+
+  /* ---------- drawn photos ---------- */
+  function photo(seed, n, label) {
+    const wall = ['#e8d9c4', '#d6e2dc', '#e4dbe2', '#dbe3ec', '#efe2bd'][(seed + n) % 5];
+    const accent = ['#b5573b', '#2f6b57', '#3f5f8a', '#a9782c', '#6d4c6e'][(seed * 2 + n) % 5];
+    const room = `<rect width="400" height="300" fill="${wall}"/><rect y="220" width="400" height="80" fill="#b99a74"/>`;
+    const win = (x) => `<rect x="${x}" y="50" width="110" height="100" fill="#bcdcf0" stroke="#fff" stroke-width="8"/><path d="M${x + 55} 50v100M${x} 100h110" stroke="#fff" stroke-width="5"/>`;
+    const kinds = [
+      `<rect width="400" height="300" fill="#cfe6f4"/><rect y="245" width="400" height="55" fill="#8aa86f"/><path d="M60 110L200 35l140 75z" fill="#6b4a3c"/><rect x="80" y="108" width="240" height="145" fill="${accent}"/>
+        ${[105, 175, 245].map((x) => `<rect x="${x}" y="130" width="48" height="40" fill="#f4f7f8"/>`).join('')}<rect x="105" y="195" width="48" height="40" fill="#f4f7f8"/><rect x="245" y="195" width="48" height="40" fill="#f4f7f8"/><rect x="178" y="190" width="44" height="63" fill="#3b2b24"/>`,
+      `${room}${win(40 + (seed % 3) * 20)}<rect x="190" y="160" width="170" height="60" rx="12" fill="${accent}"/><rect x="175" y="190" width="200" height="55" rx="12" fill="${accent}"/><path d="M190 245v15M360 245v15" stroke="#4a3a2c" stroke-width="8"/><ellipse cx="90" cy="265" rx="70" ry="14" fill="#f3eee4"/>`,
+      `${room}${win(250)}<rect x="30" y="40" width="180" height="70" fill="${accent}"/><rect x="30" y="165" width="340" height="90" fill="${accent}"/><rect x="24" y="155" width="352" height="14" fill="#4b4b48"/><path d="M115 40v70M115 165v90M200 165v90M285 165v90" stroke="#fff" stroke-width="3"/><rect x="60" y="130" width="40" height="25" fill="#555"/>`,
+      `${room}${win(260)}<rect x="40" y="130" width="20" height="130" fill="#5a4332"/><rect x="55" y="185" width="240" height="60" fill="#fff"/><rect x="130" y="185" width="165" height="60" fill="${accent}"/><rect x="65" y="170" width="60" height="28" rx="8" fill="#f1f1ee"/><path d="M290 245v18M65 245v18" stroke="#5a4332" stroke-width="8"/>`,
+      `<rect width="400" height="300" fill="#dce8ea"/><path d="M0 60h400M0 120h400M0 180h400M80 0v230M160 0v230M240 0v230M320 0v230" stroke="#fff" stroke-width="3"/><rect y="230" width="400" height="70" fill="#8f9a9c"/><path d="M50 175h200v30q0 45-45 45H95q-45 0-45-45z" fill="#fff"/><circle cx="315" cy="95" r="42" fill="#bcdcf0" stroke="${accent}" stroke-width="7"/><rect x="280" y="175" width="70" height="30" rx="8" fill="#fff"/>`,
+    ];
+    return `<svg class="photo" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(label)}">${kinds[n % 5]}</svg>`;
+  }
+
+  /* ---------- shared parts ---------- */
+  const logo = `<span class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 13L14 3l12 10v12H2z" fill="#1f5a45"/><rect x="11" y="16" width="6" height="9" fill="#fff"/></svg>Birchwood Lettings</span>`;
+  const publicPage = (body) => `<header><div>${logo}</div></header><div class="wrap">${body}</div>`;
+  const officePage = (open, body) => `<header><div>${logo}<nav aria-label="Office pages">
+      <button class="btn" data-do="nav" data-n="requests"${open === 'requests' ? ' aria-current="page"' : ''}>Visit requests</button>
+      <button class="btn" data-do="nav" data-n="office-flats"${open === 'office-flats' ? ' aria-current="page"' : ''}>Flats</button>
+      <button class="btn" data-do="signout">Sign out</button></nav></div></header>
+    <div class="wrap"><p class="quiet">Signed in as ${data.user}</p>${body}</div>`;
+  const good = () => data.said ? `<p class="msg" role="status">${data.said}</p>` : '';
+  const bad = (title) => {
+    const list = Object.values(data.errors);
+    return list.length ? `<div class="msg bad" role="alert"><strong>${title}</strong><ul>${list.map((e) => `<li>${e}</li>`).join('')}</ul></div>` : '';
+  };
+  const field = (group, key, label, attrs = '') => `<div><label for="${group}-${key}">${label}</label>
+    <input id="${group}-${key}" data-g="${group}" data-f="${key}" value="${esc(data[group][key])}"${data.errors[key] ? ' aria-invalid="true"' : ''} ${attrs}></div>`;
+  const select = (group, key, label, options, invalid) => `<div><label for="${group}-${key}">${label}</label>
+    <select id="${group}-${key}" data-g="${group}" data-f="${key}"${invalid ? ' aria-invalid="true"' : ''}>${options.map(([v, t]) =>
+      option(v, t, String(data[group][key] ?? '') === String(v))).join('')}</select></div>`;
+
+  /* ---------- visitor ---------- */
+  function results() {
+    const q = data.query;
+    return data.flats.filter((f) => f.free
+      && (!q.city || f.city === q.city) && (!q.beds || f.beds >= q.beds)
+      && (!q.rent || f.rent <= num(q.rent)) && (!q.date || f.from <= q.date))
+      .sort((a, b) => (data.sort === 'rent' ? a.rent - b.rent : 0) || b.freed - a.freed);
+  }
+  function listView(noneFree) {
+    if (noneFree) return publicPage(`<h1 data-req="REQ-5">Flats to rent</h1><div class="box" data-req="REQ-5"><h2>No flat is free right now.</h2><p class="quiet">Please look again soon.</p></div>`);
+    const found = results();
+    const cities = [...new Set(data.flats.map((f) => f.city))].sort();
+    return publicPage(`<h1 data-req="REQ-5 REQ-18">Flats to rent</h1>
+      ${bad('Please check your search.')}
+      <div class="box fields" data-req="REQ-6 REQ-17">
+        ${select('search', 'city', 'City', [['', 'Any city'], ...cities.map((c) => [c, c])])}
+        ${select('search', 'beds', 'Bedrooms', [['', 'Any number'], ['1', '1 or more'], ['2', '2 or more'], ['3', '3 or more']])}
+        ${field('search', 'rent', 'Highest rent (£)', 'inputmode="numeric"')}
+        ${field('search', 'date', 'Free on or before', 'type="date"')}
+        <button class="btn primary" data-do="search">Search</button>
+      </div>
+      <div class="tools">
+        <h2 aria-live="polite">${found.length} free flat${found.length === 1 ? '' : 's'}${data.searched ? (found.length === 1 ? ' matches' : ' match') + ' your search' : ''}</h2>
+        <div data-req="REQ-7"><label for="sort">Sort by</label><select id="sort">${option('new', 'Newest first', data.sort === 'new')}${option('rent', 'Rent: lowest first', data.sort === 'rent')}</select></div>
+      </div>
+      ${found.length ? `<div class="grid" data-req="REQ-5">${found.map((f) => `<article class="card">
+          ${photo(f.id, f.photos[0], 'Photo of ' + f.name)}
+          <div><h2><button class="link" data-do="open" data-n="${f.id}">${esc(f.name)}</button></h2>
+          <p class="quiet">${esc(f.city)} · ${beds(f.beds)}</p>
+          <p class="price">${money(f.rent)} <small>a month</small></p>
+          <p>Free from ${longDate(f.from)}</p></div></article>`).join('')}</div>`
+        : `<div class="box" data-req="REQ-8"><h2>No flat matches your search.</h2><p class="quiet">Try a higher rent, fewer bedrooms or a later date.</p>
+            <button class="btn primary" data-do="clear">Clear the search</button></div>`}`);
+  }
+
+  const goneView = () => publicPage(`<div class="box narrow" data-req="REQ-4 REQ-10"><h1>This flat is no longer available</h1>
+    <p><button class="btn primary" data-do="list">See all free flats</button></p></div>`);
+
+  function visitForm(f) {
+    const dayList = [['', 'Choose a day'], ...days.map((d, i) => [String(i), short(d)])];
+    const timeList = [['', 'Time'], ...times.map((t) => [t, t])];
+    const badTime = data.errors.times;
+    return `<section class="box" id="visit" data-req="REQ-10 REQ-17" aria-label="Ask for a visit">
+      <h2>Ask for a visit</h2><p class="quiet">No account needed. We'll phone or write to agree on a time.</p>
+      <div class="stack">
+        ${field('visit', 'name', 'Your name', 'autocomplete="name"')}
+        <p class="quiet">Give a phone number, an email address or both.</p>
+        ${field('visit', 'phone', 'Phone number', 'type="tel"')}
+        ${field('visit', 'email', 'Email address', 'type="email"')}
+        <p class="quiet">Two different times that suit you:</p>
+      </div>
+      <div class="pair">${select('visit', 'd1', 'First day', dayList, badTime)}${select('visit', 't1', 'First time of day', timeList, badTime)}</div>
+      <div class="pair">${select('visit', 'd2', 'Second day', dayList, badTime)}${select('visit', 't2', 'Second time of day', timeList, badTime)}</div>
+      ${bad('Your request was not sent.')}
+      <button class="btn primary" style="width:100%" data-do="send">Send request</button>
+    </section>`;
+  }
+  function flatView(state) {
+    const f = byId(data.flatId);
+    if (!f || !f.free) return goneView();
+    const pics = f.photos.map((p, i) => state === 'flat-photo' && i === 1
+      ? '<div class="broken" data-req="REQ-9">This photo didn\'t load.</div>' : photo(f.id, p, `${f.name}, photo ${i + 1} of ${f.photos.length}`)).join('');
+    return publicPage(`<p><button class="link" data-do="list">← All free flats</button></p>
+      <h1>${esc(f.name)}</h1><p class="quiet">${esc(f.city)} · ${beds(f.beds)}</p>
+      <p class="price" style="margin-bottom:12px">${money(f.rent)} <small>a month</small></p>
+      ${state === 'flat-sent' ? '' : '<button class="btn primary jump" data-do="jump">Ask for a visit</button>'}
+      ${state === 'flat-sent' ? `<div class="msg" role="status" data-req="REQ-10"><h2>We've received your request</h2>
+        <p>The office will be in touch about your visit to ${esc(f.name)}.</p>
+        <p>Your times: ${data.visit.sentTimes}.</p></div>` : ''}
+      <div class="two"><div data-req="REQ-9">
+          <div class="gallery">${pics}</div>
+          <dl class="box"><dt>Rent</dt><dd>${money(f.rent)} a month</dd><dt>Deposit</dt><dd>${money(f.deposit)}</dd>
+            <dt>Size</dt><dd>${f.size} square metres</dd><dt>Bedrooms</dt><dd>${f.beds}</dd><dt>City</dt><dd>${esc(f.city)}</dd><dt>Free from</dt><dd>${longDate(f.from)}</dd></dl>
+          <div class="box"><h2>Questions? Contact us</h2><p>Phone: <strong>${PHONE}</strong></p><p>Email: <strong>${EMAIL}</strong></p></div>
+        </div>
+        ${state === 'flat-sent' ? '' : visitForm(f)}
+      </div>`);
+  }
+
+  /* ---------- office ---------- */
+  const signinView = () => `<header><div>${logo}</div></header><div class="wrap" style="max-width:440px">
+    <h1>Office sign in</h1>${bad('You are not signed in.')}
+    <div class="box stack" data-req="REQ-1">
+      ${field('login', 'email', 'Email address', 'type="email"')}
+      ${field('login', 'password', 'Password', 'type="password"')}
+      <button class="btn primary" style="width:100%" data-do="signin">Sign in</button>
+    </div></div>`;
+  const guard = (view) => () => data.signedIn ? view() : signinView();
+
+  function requestsView(empty, offline) {
+    const list = empty ? [] : [...data.requests].sort((a, b) => b.sent - a.sent);
+    return officePage('requests', `<h1 data-req="REQ-13">Visit requests</h1>${good()}${bad('No connection.')}
+      ${list.length ? `<p class="quiet">Newest first. A “new” request turns red after 2 working days.</p>
+        <div class="list" data-req="REQ-13 REQ-14 REQ-15">${list.map((r) => `<article class="row req${isLate(r) ? ' late' : ''}">
+          ${isLate(r) ? '<p class="flag" data-req="REQ-15">Late: still “new” after 2 working days</p>' : ''}
+          <div><strong>${esc(r.name)}</strong><br>${esc(byId(r.flatId).name)}<br><span class="quiet">Sent ${when(r.sent)}</span></div>
+          <div>${r.phone ? esc(r.phone) : '<span class="quiet">No phone number</span>'}<br>${r.email ? esc(r.email) : '<span class="quiet">No email address</span>'}</div>
+          <div><span class="quiet">Times that suit</span><br>${when(r.t1)}<br>${when(r.t2)}</div>
+          <div><label for="mark-${r.id}">Mark<span class="sr"> for ${esc(r.name)}</span></label><select id="mark-${r.id}" data-mark="${r.id}"${offline ? ' data-off="1"' : ''}>
+            ${['new', 'answered', 'closed'].map((m) => option(m, m, m === r.mark)).join('')}</select></div>
+        </article>`).join('')}</div>`
+        : '<div class="box" data-req="REQ-13"><h2>There are no requests.</h2><p class="quiet">New visit requests appear here.</p></div>'}`);
+  }
+
+  function officeFlats() {
+    return officePage('office-flats', `<div class="tools" style="margin-top:0"><h1 data-req="REQ-4" style="margin:0">Flats</h1>
+        <button class="btn primary" data-do="add" data-req="REQ-2">Add a flat</button></div>${good()}
+      <p class="quiet">${data.flats.filter((f) => f.free).length} of ${data.flats.length} flats are free. Only free flats are on the website.</p>
+      <div class="list" data-req="REQ-3 REQ-4">${data.flats.map((f) => `<article class="row own">
+        ${photo(f.id, f.photos[0], 'Photo of ' + f.name)}
+        <div><strong>${esc(f.name)}</strong> <span class="tag${f.free ? ' free' : ''}">${f.free ? 'free' : 'not free'}</span><br>
+          ${esc(f.city)} · ${beds(f.beds)} · ${money(f.rent)} a month<br><span class="quiet">Free from ${longDate(f.from)}</span></div>
+        <div class="acts"><button class="btn" data-do="edit" data-n="${f.id}">Change <span class="sr"> ${esc(f.name)}</span></button></div>
+        <div class="acts"><button class="btn" style="min-width:170px" data-do="toggle" data-n="${f.id}">Mark as ${f.free ? 'not free' : 'free'} <span class="sr"> ${esc(f.name)}</span></button></div>
+      </article>`).join('')}</div>`);
+  }
+
+  const labels = { name: ['Short name', 'short name'], city: ['City', 'city'], beds: ['Bedrooms', 'number of bedrooms', 'numeric'],
+    rent: ['Rent per month (£)', 'rent', 'numeric'], deposit: ['Deposit (£)', 'deposit', 'numeric'],
+    size: ['Size (square metres)', 'size', 'numeric'], from: ['Free from', 'date it\'s free'] };
+  function flatForm(isNew, req_) {
+    const pics = data.draft.photos;
+    const seed = isNew ? data.flats.length + 1 : data.editId;
+    return officePage('', `<div class="narrow"><p><button class="link" data-do="nav" data-n="office-flats">← All flats</button></p>
+      <h1>${isNew ? 'Add a flat' : 'Change ' + esc(byId(data.editId).name)}</h1>
+      <p class="quiet">${isNew ? 'Everything is needed. A new flat is “not free”, so it isn\'t on the website until you mark it as free.'
+        : byId(data.editId).free ? 'This flat is free: changes are on the website as soon as you save.' : 'This flat is not free, so it isn\'t on the website.'}</p>
+      <div class="box" data-req="${req_}">
+        <div class="fields">${Object.entries(labels).map(([k, [label, , mode]]) =>
+          field('draft', k, label, k === 'from' ? 'type="date"' : mode ? `inputmode="${mode}"` : '')).join('')}</div>
+        <h2 style="margin-top:20px">Photos (${pics.length} of 15)</h2>
+        <div class="thumbs">${pics.map((p, i) => `<div>${photo(seed, p, 'Photo ' + (i + 1))}
+          <button class="link" data-do="unphoto" data-n="${i}">Remove <span class="sr"> photo ${i + 1}</span></button></div>`).join('')}</div>
+        <p><button class="btn" data-do="addphoto">Add photo</button></p>
+        ${bad('The flat was not saved.')}
+        <button class="btn primary" data-do="save" data-n="${isNew ? 'new' : 'edit'}">Save flat</button>
+      </div></div>`);
+  }
+
+  const views = {
+    flats: () => listView(), 'flats-nomatch': () => listView(), 'flats-none': () => listView(true),
+    flat: () => flatView('flat'), 'flat-errors': () => flatView(), 'flat-offline': () => flatView(),
+    'flat-sent': () => flatView('flat-sent'), 'flat-photo': () => flatView('flat-photo'), 'flat-gone': goneView,
+    'flat-missing': () => publicPage(`<div class="box narrow" data-req="REQ-9"><h1>There is no such flat</h1>
+      <p><button class="btn primary" data-do="list">See all free flats</button></p></div>`),
+    signin: signinView, 'signin-wrong': signinView,
+    requests: guard(() => requestsView()), 'requests-empty': guard(() => requestsView(true)), 'requests-offline': guard(() => requestsView(false, true)),
+    'office-flats': guard(officeFlats),
+    'flat-add': guard(() => flatForm(true, 'REQ-2')), 'flat-add-refused': guard(() => flatForm(true, 'REQ-2')),
+    'flat-edit': guard(() => flatForm(false, 'REQ-3')), 'flat-edit-offline': guard(() => flatForm(false, 'REQ-3')),
+  };
+
+  /* ---------- what a screen needs when it is opened directly ---------- */
+  const visitor = (extra) => () => { Object.assign(data, { flatId: 1, visit: {}, errors: {} }); byId(1).free = true; extra?.(); };
+  const office = (extra) => () => { Object.assign(data, { signedIn: true, said: '', errors: {} }); extra?.(); };
+  const startDraft = (id) => { data.editId = id; data.draft = { ...byId(id), photos: [...byId(id).photos] }; };
+  const prepare = {
+    flats: () => { Object.assign(data, { search: {}, query: {}, errors: {}, sort: 'new', searched: false }); },
+    'flats-nomatch': () => { Object.assign(data, { search: { rent: '500' }, query: { rent: '500' }, errors: {}, searched: true }); },
+    flat: visitor(),
+    'flat-errors': visitor(() => {
+      data.visit = { name: 'Robin Ashdown', d1: '14', t1: '10:00' };
+      data.errors = { contact: 'Give a phone number or an email address. One of the two is needed.', times: 'Give two times. The second time is missing.' };
+    }),
+    'flat-offline': visitor(() => {
+      data.visit = { name: 'Robin Ashdown', phone: '07700 900418', d1: '14', t1: '10:00', d2: '15', t2: '17:30' };
+      data.errors = { net: 'It wasn\'t sent because the connection was lost. Your entries are still here. Please try again.' };
+    }),
+    'flat-sent': visitor(() => { data.visit = { sentTimes: 'Tue 5 January, 10:00 and Wed 6 January, 17:30' }; }),
+    'flat-photo': visitor(),
+    signin: () => { data.signedIn = false; data.errors = {}; data.login = { email: 'gemma@birchwood.example', password: 'sample-password' }; },
+    'signin-wrong': () => { data.signedIn = false; data.login = { email: 'gemma@birchwood.example', password: '' }; data.errors = { login: 'The email address or password is wrong.' }; },
+    requests: office(), 'requests-empty': office(),
+    'requests-offline': office(() => { data.errors = { net: 'The mark for Ewan Thorley wasn\'t saved. It is still “new”.' }; }),
+    'office-flats': office(),
+    'flat-add': office(() => { data.draft = { photos: [] }; }),
+    'flat-add-refused': office(() => {
+      data.draft = { name: 'Larch House 2', city: 'York', beds: '2', rent: '', deposit: '1125', size: '61', from: '2027-02-01', photos: [0, 1, 2] };
+      data.errors = { rent: 'The rent is missing.' };
+    }),
+    'flat-edit': office(() => startDraft(1)),
+    'flat-edit-offline': office(() => {
+      startDraft(1); data.draft.rent = '950';
+      data.errors = { net: 'It wasn\'t saved because the connection was lost. Your entries are still here.' };
+    }),
+  };
+
+  /* ---------- what clicks do ---------- */
+  const open = (id, clean = true) => { if (clean) { data.errors = {}; data.said = ''; } go(id); };
+  const actions = {
+    search: () => {
+      const rent = String(data.search.rent || '').trim();
+      data.errors = {};
+      if (rent && !/^£?\s*[\d,]+(\.\d+)?$/.test(rent)) { data.errors.rent = 'The highest rent must be a number.'; return; }
+      data.query = { ...data.search }; data.searched = true; go('flats');
+    },
+    clear: () => { data.search = {}; data.query = {}; data.errors = {}; data.searched = false; go('flats'); },
+    open: (n) => { data.flatId = Number(n); data.visit = {}; open('flat'); },
+    list: () => open('flats'),
+    jump: () => { document.getElementById('visit').scrollIntoView(); },
+    send: () => {
+      const v = data.visit, f = byId(data.flatId), errors = {};
+      if (!f.free) { open('flat-gone'); return; }
+      if (here().id === 'flat-offline') { data.errors = { net: `It wasn't sent because the connection was lost. Your entries are still here. Please try again. (Tried ${data.tries = (data.tries || 1) + 1} times.)` }; return; }
+      const time = (d, t) => { if (!d || !t) return null; const [h, m] = t.split(':'); const x = new Date(days[d]); x.setHours(h, m); return x; };
+      const t1 = time(v.d1, v.t1), t2 = time(v.d2, v.t2);
+      if (!v.name?.trim()) errors.name = 'Your name is missing.';
+      if (!v.phone?.trim() && !v.email?.trim()) errors.contact = 'Give a phone number or an email address. One of the two is needed.';
+      else if (v.email?.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim())) errors.email = 'The email address is not complete.';
+      if (!t1 || !t2) errors.times = 'Give two times, each with a day and a time of day.';
+      else if (+t1 === +t2) errors.times = 'The two times are the same. Choose two different times.';
+      else if (t1 <= NOW || t2 <= NOW) errors.times = 'A time is in the past. Choose times in the future.';
+      data.errors = errors;
+      if (Object.keys(errors).length) return;
+      data.requests.push(req(data.requests.length + 1, f.id, v.name.trim(), (v.phone || '').trim(), (v.email || '').trim(), t1, t2, new Date(+NOW + data.requests.length), 'new'));
+      data.visit = { sentTimes: `${when(t1)} and ${when(t2)}` };
+      go('flat-sent');
+    },
+    signin: () => {
+      const email = (data.login.email || '').trim().toLowerCase();
+      // Sample sign-in: any password of 8 or more characters fits an office address.
+      if (!staff[email] || (data.login.password || '').length < 8) { data.errors = { login: 'The email address or password is wrong.' }; data.login.password = ''; return; }
+      data.signedIn = true; data.user = staff[email]; data.login = {}; open('requests');
+    },
+    signout: () => { data.signedIn = false; data.login = {}; open('signin'); },
+    nav: (id) => open(id),
+    add: () => { data.draft = { photos: [] }; open('flat-add'); },
+    edit: (n) => { startDraft(Number(n)); open('flat-edit'); },
+    toggle: (n) => {
+      const f = byId(n), count = data.requests.filter((r) => r.flatId === f.id).length;
+      f.free = !f.free;
+      if (f.free) f.freed = data.freedSeq++;
+      data.said = f.free ? `${esc(f.name)} is now on the website.`
+        : `${esc(f.name)} is now not free and off the website.${count ? ` Its ${count} visit request${count === 1 ? ' stays' : 's stay'} in the list. No email was sent to visitors.` : ''}`;
+    },
+    addphoto: () => {
+      delete data.errors.photos;
+      if (data.draft.photos.length >= 15) data.errors.photos = 'The photo wasn\'t added: 15 is the most.';
+      else data.draft.photos.push(Math.max(-1, ...data.draft.photos) + 1);
+    },
+    unphoto: (i) => { data.draft.photos.splice(Number(i), 1); delete data.errors.photos; },
+    save: (kind) => {
+      const d = data.draft, errors = {};
+      if (here().id === 'flat-edit-offline') { data.errors = { net: `It wasn't saved because the connection was lost. Your entries are still here. (Tried ${data.tries = (data.tries || 1) + 1} times.)` }; return; }
+      for (const [k, [, word, mode]] of Object.entries(labels)) {
+        const value = String(d[k] ?? '').trim();
+        if (!value) errors[k] = `The ${word} is missing.`;
+        else if (mode && Number.isNaN(num(value))) errors[k] = `The ${word} must be a number.`;
+        else if (mode && num(value) <= 0) errors[k] = `The ${word} must be more than 0.`;
+      }
+      if (!d.photos.length) errors.photos = 'Add at least 1 photo.';
+      // A saved flat keeps its old value where an entry was emptied.
+      if (kind === 'edit') for (const k of Object.keys(errors)) if (k !== 'photos' && !String(d[k] ?? '').trim()) d[k] = byId(data.editId)[k];
+      data.errors = errors;
+      if (Object.keys(errors).length) return;
+      const clean = { name: d.name.trim(), city: d.city.trim(), beds: num(d.beds), rent: num(d.rent), deposit: num(d.deposit), size: num(d.size), from: d.from, photos: [...d.photos] };
+      if (kind === 'new') {
+        data.flats.unshift({ id: data.flats.length + 1, ...clean, free: false, freed: 0 });
+        data.said = `${esc(clean.name)} is saved as not free. It isn't on the website yet.`;
+      } else {
+        const f = Object.assign(byId(data.editId), clean);
+        data.said = `${esc(f.name)} is saved. Rent: ${money(f.rent)} a month.${f.free ? ' The website shows the change now.' : ''}`;
+      }
+      open('office-flats', false);
+    },
+  };
+
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const option = (value, text, chosen) => `<option value="${esc(value)}"${chosen ? ' selected' : ''}>${esc(text)}</option>`;
+  function draw() {
+    const now = here();
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+  }
+  const go = (id) => { location.hash = id; };
+  const jumpTo = (id) => { prepare[id]?.(); if (here().id === id) { draw(); } else go(id); };
+  document.getElementById('role').onchange = (event) => jumpTo(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => jumpTo(event.target.value);
+  const app = document.getElementById('app');
+  const keep = (el) => { if (el.dataset.f) data[el.dataset.g][el.dataset.f] = el.value; };
+  app.addEventListener('input', (event) => keep(event.target));
+  app.addEventListener('change', (event) => {
+    const el = event.target;
+    keep(el);
+    if (el.id === 'sort') { data.sort = el.value; draw(); document.getElementById('sort').focus(); }
+    if (el.dataset.mark) {
+      const r = data.requests.find((x) => x.id === Number(el.dataset.mark));
+      data.said = ''; data.errors = {};
+      if (el.dataset.off) data.errors.net = `The mark for ${esc(r.name)} wasn't saved. It is still “${r.mark}”.`;
+      else { r.mark = el.value; data.said = `${esc(r.name)}'s request is now ${r.mark}.`; }
+      draw();
+      document.getElementById('mark-' + r.id).focus();
+    }
+  });
+  app.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target.tagName === 'INPUT') event.target.closest('.box')?.querySelector('.btn.primary')?.click();
+  });
+  app.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (!button) return;
+    const action = button.dataset.do;
+    actions[action](button.dataset.n);
+    if (action === 'jump') return;
+    draw();
+    if (action === 'signin' && data.errors.login) document.getElementById('login-password').focus();
+    // Keep the message in sight, also on a phone.
+    app.querySelector('[role="alert"], [role="status"]')?.scrollIntoView({ block: 'nearest' });
+  });
+  addEventListener('hashchange', () => { draw(); scrollTo(0, 0); app.querySelector('[role="alert"]')?.scrollIntoView({ block: 'nearest' }); });
+  prepare[here().id]?.();
+  draw();
+  app.querySelector('[role="alert"]')?.scrollIntoView({ block: 'nearest' });
+</script>
+</body>
+</html>

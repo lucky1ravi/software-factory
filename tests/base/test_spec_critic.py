@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -131,7 +132,7 @@ def test_a_review_without_issues_passes(tmp_path: Path) -> None:
         ('"Until 2 hours before"', '"a day before"', "is only a suggestion"),
         ("| REQ-2 | out | Nobody asked for it |\n", "", "REQ-2 is 0 times"),
         ("| REQ-2 | out |", "| REQ-1 | in |", "REQ-1 is 2 times"),
-        ("| REQ-2 | out |", "| REQ-3 | in |", '"REQ-3" is in the scope table'),
+        ("| REQ-2 | out |", "| REQ-3 | in |", '"REQ-3" is in the table'),
         ("| REQ-2 | out |", "| REQ-2 | maybe |", "REQ-2 needs a scope"),
         ("| out | Nobody asked for it |", "| out | |", "REQ-2 needs a scope"),
         ("- About: REQ-2, Out of scope", "- About: Out of scope", 'REQ-2 is "out"'),
@@ -175,6 +176,79 @@ def test_the_form_says_the_same_as_the_review(
     assert problem in "\n".join(findings(tmp_path, review, **form))
 
 
+PROTOTYPE_REVIEW = """# Review of the prototype
+
+## Issues
+
+### 1. Blocker: A late class can still be cancelled
+- About: REQ-1
+- Screen: my-classes
+- Problem: The button stands next to a class that starts in 1 hour.
+- Fix: Replace it by a sentence that says why.
+
+### 2. Should fix: Reports that nobody asked for
+- About: Requirements
+- Screen: reports
+- Problem: No requirement asks for reports.
+- Fix: Take the screen out.
+
+## Screens
+
+| Screen | Scope | Why |
+| --- | --- | --- |
+| my-classes | in | REQ-1 |
+| reports | out | Nobody asked for it |
+"""
+
+
+def prototype_findings(folder: Path, review: str, **form: Any) -> list[str]:
+    """What the checks say about the review of a prototype with two screens."""
+    screens = [
+        {"name": name, "title": name, "role": "Member", "tags": ["REQ-1"]}
+        for name in ("my-classes", "reports")
+    ]
+    pages = {"screens": screens, "tags": ["REQ-1"], "paths": ["x"], "problems": []}
+    (folder / "prototype").mkdir()
+    (folder / "prototype" / "pages.json").write_text(json.dumps(pages))
+    (folder / "02-prd.md").write_text(PRD, encoding="utf-8")
+    (folder / "04-prototype-review.md").write_text(review, encoding="utf-8")
+    checks = load_checks(FACTORY, AGENT_3)
+    assert checks is not None
+    issues = [
+        {"where": "REQ-1, my-classes", "what": "Take out the button."},
+        {"where": "Requirements, reports", "what": "Take out the screen."},
+    ]
+    answer = {**FORM, "issues": issues, **form}
+    given = CheckInput(answer, folder, (), False, reviews="prototype-builder")
+    return [finding.text for finding in checks.check(given)]
+
+
+def test_a_good_review_of_a_prototype_passes(tmp_path: Path) -> None:
+    assert prototype_findings(tmp_path, PROTOTYPE_REVIEW) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        ("- Screen: my-classes\n", "", 'Issue 1 needs a line "- Screen: ..."'),
+        ("- Screen: my-classes", "- Screen: home", 'no screen with the id "home"'),
+        ("- About: REQ-1", "- About: REQ-9", '"REQ-9" is neither a requirement'),
+        ("- Fix: Take the screen out.\n", "", 'Issue 2 needs a line "- Fix: ..."'),
+        ("| my-classes | in | REQ-1 |\n", "", "my-classes is 0 times in the table"),
+        ("| my-classes |", "| home |", '"home" is in the table, but there is no such'),
+        ("- Screen: reports", "- Screen: my-classes", 'reports is "out", so it needs'),
+        ("## Screens", "## Scope", 'needs a table under "## Screens"'),
+        ("### 2. Should fix", "### 2. Suggestion", "must list the same blockers"),
+    ],
+)
+def test_each_rule_for_the_review_of_a_prototype(
+    tmp_path: Path, old: str, new: str, problem: str
+) -> None:
+    assert old in PROTOTYPE_REVIEW
+    review = PROTOTYPE_REVIEW.replace(old, new)
+    assert problem in "\n".join(prototype_findings(tmp_path, review))
+
+
 def test_a_missing_review_goes_back(tmp_path: Path) -> None:
     checks = load_checks(FACTORY, AGENT_3)
     assert checks is not None
@@ -183,12 +257,16 @@ def test_a_missing_review_goes_back(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "documents", "faults"), [("cases", 10, 14), ("held-back", 5, 6)]
+    ("name", "documents", "faults"),
+    [("cases", 10, 14), ("held-back", 5, 6), ("prototypes", 6, 8)],
 )
 def test_the_test_documents_are_complete(
     name: str, documents: int, faults: int
 ) -> None:
-    cases = load_cases(FACTORY, AGENT_3, name).cases
+    loaded = load_cases(FACTORY, AGENT_3, name)
+    cases = loaded.cases
+    # Each kind of review has its own instructions for the grader.
+    assert f"`{cases[0].right['document']}`" in loaded.grader
     assert len(cases) == documents
     assert sum(len(case.right["known"]) for case in cases) == faults
     for case in cases:
