@@ -1,0 +1,197 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/WaitEndsAtFirstCallTest.java b/backend/src/test/java/com/smartqueue/acceptance/WaitEndsAtFirstCallTest.java
+new file mode 100644
+index 0000000..f01d6e6
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/WaitEndsAtFirstCallTest.java
+@@ -0,0 +1,56 @@
++package com.smartqueue.acceptance;
++import com.smartqueue.model.QueueToken;
++import org.junit.jupiter.api.Test;
++import java.util.List;
++import java.util.Map;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-1: A customer's wait ends at the first call. */
++class WaitEndsAtFirstCallTest extends WaitingTimeBase {
++
++    /** Waits 10 minutes, is called, is on hold for 20 minutes, is called again. */
++    private QueueToken heldAndCalledAgain() {
++        QueueToken t = take();
++        minutesPass(t, 10);
++        queue.callNext(staff1.getId());
++        queue.hold(t.getId(), staff1.getId());
++        minutesPass(t, 20);
++        queue.recall(t.getId(), staff1.getId());
++        queue.callNext(staff1.getId());
++        createdToday(t);
++        return t;
++    }
++
++    @Test void req_1_a_time_on_hold_is_not_waiting_time() {
++        heldAndCalledAgain();
++        assertEquals(10.0, dashboardAverage(), 0.5);
++    }
++
++    @Test void req_1_b_time_after_a_transfer_is_not_waiting_time() {
++        QueueToken t = take();
++        minutesPass(t, 10);
++        queue.callNext(staff1.getId());
++        queue.transfer(t.getId(), staff1.getId(), svc.getId());
++        minutesPass(t, 20);
++        queue.callNext(staff1.getId());
++        createdToday(t);
++        assertEquals(10.0, dashboardAverage(), 0.5);
++    }
++
++    @Test void req_1_c_hourly_chart_and_branch_comparison_end_the_wait_at_the_first_call() {
++        heldAndCalledAgain();
++        @SuppressWarnings("unchecked")
++        var hours = (List<Map<String, Object>>) analytics.charts(org.getId(), null, 7).get("avgWaitPerHour");
++        double firstHour = hours.stream().filter(h -> ((Number) h.get("hour")).intValue() == 0)
++                .mapToDouble(h -> ((Number) h.get("avgWait")).doubleValue()).findFirst().orElseThrow();
++        assertEquals(10.0, firstHour, 0.5, "average waiting time per hour");
++        double week = ((Number) analytics.branchComparison(org.getId()).get(0).get("avgWait7d")).doubleValue();
++        assertEquals(10.0, week, 0.5, "average waiting time of the branch");
++    }
++
++    @Test void req_1_d_counter_screen_shows_the_wait_up_to_the_first_call() {
++        heldAndCalledAgain();
++        var current = (com.smartqueue.service.Views.StaffTokenView) queue.staffState(staff1.getId()).get("current");
++        assertEquals(10, current.waitedMinutes());
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/WaitingTimeBase.java b/backend/src/test/java/com/smartqueue/acceptance/WaitingTimeBase.java
+new file mode 100644
+index 0000000..dc70ac4
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/WaitingTimeBase.java
+@@ -0,0 +1,73 @@
++package com.smartqueue.acceptance;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.lang.reflect.Field;
++import java.time.*;
++
++/** Shared set-up: one organization with one queue and two counters, and a way to let minutes pass. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:waittest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++public abstract class WaitingTimeBase {
++    @Autowired protected AuthService auth; @Autowired protected QueueService queue; @Autowired protected PredictionService prediction;
++    @Autowired protected AnalyticsService analytics; @Autowired protected UserRepository users;
++    @Autowired protected DepartmentRepository depts; @Autowired protected ServiceTypeRepository services;
++    @Autowired protected CounterRepository counters; @Autowired protected TokenRepository tokens;
++    @Autowired protected BranchRepository branches;
++
++    protected Organization org; protected Branch branch; protected ServiceType svc; protected AppUser staff1, staff2;
++
++    @BeforeEach void setUpQueue() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Wait Org " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        branch.setOpenTime(LocalTime.MIN); branch.setCloseTime(LocalTime.of(23, 59)); branch = branches.save(branch);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        svc = new ServiceType(); svc.setDepartment(d); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(5); svc = services.save(svc);
++        staff1 = staff(1, "s1" + n, d); staff2 = staff(2, "s2" + n, d);
++    }
++
++    private AppUser staff(int number, String name, Department d) {
++        AppUser u = auth.newUser("S" + number, name + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(number); c.setDepartment(d); c.setStaff(u);
++        counters.save(c);
++        return u;
++    }
++
++    protected QueueToken take() { return queue.addWalkIn(staff1.getId(), svc.getId(), null); }
++
++    protected QueueToken reload(QueueToken t) { return tokens.findById(t.getId()).orElseThrow(); }
++
++    /** Minutes pass for this customer: every time stored on the token moves into the past. */
++    protected void minutesPass(QueueToken t, long minutes) { shift(t, Duration.ofMinutes(-minutes)); }
++
++    /**
++     * The dashboard counts the tokens created today. Moves the whole token (all distances between its
++     * times stay the same) so that it was created today, whatever the time of day the test runs.
++     */
++    protected void createdToday(QueueToken t) {
++        Instant morning = LocalDate.now(prediction.zone()).atStartOfDay(prediction.zone()).toInstant().plusSeconds(60);
++        shift(t, Duration.between(reload(t).getCreatedAt(), morning));
++    }
++
++    private void shift(QueueToken t, Duration by) {
++        QueueToken x = reload(t);
++        try {
++            for (Field f : QueueToken.class.getDeclaredFields()) {
++                if (f.getType() != Instant.class) continue;
++                f.setAccessible(true);
++                Instant value = (Instant) f.get(x);
++                if (value != null) f.set(x, value.plus(by));
++            }
++        } catch (IllegalAccessException e) { throw new AssertionError(e); }
++        tokens.save(x);
++    }
++
++    protected double dashboardAverage() {
++        return ((Number) analytics.summary(org.getId(), null).get("avgWaitMinutes")).doubleValue();
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/WaitingTimeKeptTest.java b/backend/src/test/java/com/smartqueue/acceptance/WaitingTimeKeptTest.java
+new file mode 100644
+index 0000000..dca8d89
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/WaitingTimeKeptTest.java
+@@ -0,0 +1,50 @@
++package com.smartqueue.acceptance;
++import com.smartqueue.model.*;
++import org.junit.jupiter.api.Test;
++import java.time.Duration;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-2: What is right today stays right. */
++class WaitingTimeKeptTest extends WaitingTimeBase {
++
++    @Test void req_2_a_average_of_customers_called_once_and_without_those_not_called() {
++        QueueToken first = take();
++        minutesPass(first, 10);
++        queue.callNext(staff1.getId());
++        createdToday(first);
++        QueueToken second = take();
++        minutesPass(second, 20);
++        queue.callNext(staff2.getId());
++        createdToday(second);
++        QueueToken stillWaiting = take();
++        minutesPass(stillWaiting, 50);
++        createdToday(stillWaiting);
++        assertEquals(15.0, dashboardAverage(), 0.5);
++    }
++
++    /** Older records, and the demo history, have the time of the call but no separate "first call". */
++    @Test void req_2_b_older_record_without_a_first_call_still_counts() {
++        QueueToken t = take();
++        createdToday(t);
++        QueueToken x = reload(t);
++        x.setStatus(TokenStatus.COMPLETED);
++        x.setCalledAt(x.getCreatedAt().plus(Duration.ofMinutes(12)));
++        x.setStartedAt(x.getCalledAt());
++        x.setCompletedAt(x.getCalledAt().plus(Duration.ofMinutes(5)));
++        x.setFirstCalledAt(null);
++        tokens.save(x);
++        assertEquals(12.0, dashboardAverage(), 0.5);
++    }
++
++    @Test void req_2_c_now_serving_names_the_customer_who_was_called_last() {
++        QueueToken a = take(), b = take(), c = take();
++        queue.callNext(staff1.getId());
++        queue.hold(a.getId(), staff1.getId());
++        minutesPass(a, 20);
++        queue.callNext(staff2.getId());
++        minutesPass(b, 5);
++        queue.recall(a.getId(), staff1.getId());
++        queue.callNext(staff1.getId());
++        assertEquals(a.getCode(), queue.view(reload(c)).nowServing());
++    }
++}
