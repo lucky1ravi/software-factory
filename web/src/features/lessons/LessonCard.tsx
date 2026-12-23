@@ -27,6 +27,26 @@ export default function LessonCard({ lesson }: Props) {
     send.mutate({ approve: true, text, everywhere, ...checks });
   const reject = () => send.mutate({ approve: false, text: "", everywhere: false, never: "", always: "" });
   const inUse = lesson.status === "approved";
+  const notes = (
+    <>
+      {lesson.examples > 0 && (
+        <p className="mb-3 text-mute">A copy of the work you liked is kept, and shown to the agent on the same app.</p>
+      )}
+      {inUse && lesson.kind === "avoid" && lesson.test === "ready" && (
+        <p className="mb-3 text-mute">Not tested yet. “Test lessons” under Actions on GitHub tries it on the same mistake.</p>
+      )}
+      {inUse && lesson.kind === "avoid" && lesson.test === "passed" && <p className="mb-3 text-mute">Tested: the mistake did not come back.</p>}
+      {inUse && lesson.kind === "avoid" && lesson.test === "failed" && (
+        <p className="mb-3 font-semibold">Tested: the mistake came back. Make the rule clearer. {lesson.test_note}</p>
+      )}
+      {inUse && lesson.kind === "avoid" && lesson.test === "" && (
+        <p className="mb-3 text-mute">No test can replay this one, so only its words are checked.</p>
+      )}
+      {lesson.doubts.map((doubt) => (
+        <p key={doubt} className="mb-3 font-semibold">{doubt}</p>
+      ))}
+    </>
+  );
   return (
     <Card title={`${lesson.id}: ${lesson.agent_title}`}>
       <p className="mb-3 text-mute">
@@ -50,16 +70,12 @@ export default function LessonCard({ lesson }: Props) {
           </Button>
         </div>
       )}
-      {lesson.examples > 0 && (
-        <p className="mb-3 text-mute">A copy of the work you liked is kept, and shown to the agent on the same app.</p>
-      )}
-      {lesson.doubts.map((doubt) => (
-        <p key={doubt} className="mb-3 font-semibold">{doubt}</p>
-      ))}
+      {lesson.status === "waiting" && notes}
       {lesson.status === "waiting" && <LessonForm lesson={lesson} busy={send.isPending} onSave={save} onReject={reject} />}
       {lesson.status !== "waiting" && (
         <div className="space-y-3">
           {editing ? <LessonForm lesson={lesson} busy={send.isPending} onSave={save} /> : <p>{lesson.text}</p>}
+          {notes}
           {!editing && (lesson.never || lesson.always) && (
             <p className="text-mute">
               A program checks: {lesson.never && `never “${lesson.never}”`} {lesson.always && `always “${lesson.always}”`}

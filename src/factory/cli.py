@@ -32,6 +32,12 @@ from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
 from factory.known_apps import Workshop, load_known_app
+from factory.lesson_tests import (
+    keep_outcomes,
+    read_outcomes,
+    try_lessons,
+    write_outcomes,
+)
 from factory.lessons import LessonBook
 from factory.new_app import KITS, new_app
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
@@ -523,6 +529,28 @@ def test(options: argparse.Namespace) -> None:
         log.info("%s is ready on %s.", options.agent, model)
 
 
+def lesson_tests(options: argparse.Namespace) -> None:
+    """Try approved lessons on the mistakes they came from."""
+    records_root = Records(options.records).root
+    if options.apply:
+        outcomes = read_outcomes(options.apply)
+    else:
+        factory = load_factory(options.home)
+        claude = ClaudeCode(options.home, current_environment())
+        outcomes = try_lessons(
+            factory, records_root, claude, options.max_usd, options.lesson
+        )
+    for one in outcomes:
+        word = "passed" if one.passed else "FAILED"
+        log.info("%s %s: %s", one.id, word, one.why)
+    if not outcomes:
+        log.info("No lesson waits for a test.")
+    if options.keep:
+        write_outcomes(options.keep, outcomes)
+    else:
+        keep_outcomes(records_root, outcomes)
+
+
 def workers(options: argparse.Namespace) -> None:
     """Rebuild the worker files, or only check that they are up to date."""
     factory = load_factory(options.home)
@@ -678,6 +706,12 @@ def parser() -> argparse.ArgumentParser:
         default="claude-sonnet-5-6",
         help="the dearest model that an agent may use in this test",
     )
+
+    entry = add(lesson_tests, "lesson-test")
+    entry.add_argument("--lesson", default="", help="such as L3. Empty: all untried")
+    entry.add_argument("--max-usd", type=float, default=2.0)
+    entry.add_argument("--keep", type=Path, help="only save the results here")
+    entry.add_argument("--apply", type=Path, help="write saved results on the lessons")
 
     add(workers, "workers").add_argument("--check", action="store_true")
     return top

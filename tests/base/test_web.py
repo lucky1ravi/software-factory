@@ -299,7 +299,9 @@ def test_waiting_lessons_come_first(client: TestClient) -> None:
     assert [(x["id"], x["status"]) for x in lessons] == [
         ("L1", "waiting"),
         ("L2", "approved"),
+        ("L3", "approved"),
     ]
+    assert lessons[2]["test"] == "failed"
     assert "Product Analyst" in lessons[0]["agent_title"]
 
 

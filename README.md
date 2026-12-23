@@ -133,6 +133,14 @@ It also learns from three more places:
 - **Tidying:** the Lessons screen says which lessons may say the same, which may disagree, and which are more than 6 months old. Two lessons whose program checks can't both pass are refused.
 - **Limits:** 30 approved lessons for one agent at most. A lesson can't switch off a check, a gate or a security rule. Words that look like a password or key are never noted. Every approval and rejection is in the run's log.
 
+### Tests from real mistakes
+
+When you or a checking agent finds a fault, the factory keeps the files that the agent had. After you approve the lesson, the **Test lessons** run under **Actions** on GitHub lets the agent do the same step again with the rule. A program checks the `never:` and `always:` words, and a model judges whether the mistake came back. The Lessons screen shows **passed** or **failed**; a failed rule needs clearer words, and new words are tested again.
+
+- It uses your Claude plan and stops at the money limit you give (2 US dollars unless you change it). To run it every night, set the repository variable `TEST_LESSONS` to `true`.
+- On your computer: `python -m factory --records <folder> lesson-test`.
+- Agents that work with code (the builder and the checkers of code) can't be replayed, so for them only the words are checked.
+
 A lesson makes a repeat much less likely, but can't rule it out: an agent can still miss it. Only a check by a program can rule it out. The factory doesn't write such a check by itself: you name the words with `never:` or `always:`, and only a mistake that shows up as words can be checked that way.
 
 ## When an app is running

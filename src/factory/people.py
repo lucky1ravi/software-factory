@@ -14,7 +14,8 @@ from factory.errors import NotAllowedError
 from factory.flow import CONTROL, MERGE_GATE, Flow
 from factory.guards import secrets_in
 from factory.learning import liked_work
-from factory.lessons import INTAKE, Kind, LessonBook
+from factory.lesson_tests import save_case
+from factory.lessons import INTAKE, Kind, Lesson, LessonBook
 from factory.messages import Messages, quiet
 from factory.pending import Pending
 from factory.records import Records, StopOrder
@@ -383,6 +384,8 @@ class People:
         )
         if correcting:
             state.learning = [lesson.id]
+        if kind == "avoid" and lesson.status != "rejected" and not lesson.case:
+            self._keep_case(state, lesson)
         example = ""
         if kind == "keep" and lesson.status != "rejected":
             kept = liked_work(self.records.root, state, lesson)
@@ -410,6 +413,14 @@ class People:
                 f"`/lesson same {lesson.id} {earlier.id}`."
             )
         return said
+
+    def _keep_case(self, state: RunState, lesson: Lesson) -> None:
+        """Keep what the agent had, so that the lesson can be tested later."""
+        spec = self.flow.factory.agents[lesson.agent]
+        # An answer that was just given is what the agent didn't have.
+        answered = [ANSWERS_FILE] if lesson.said.startswith("Asked: ") else []
+        if case := save_case(self.records.root, state, spec, lesson, answered):
+            self.lessons.keep_case(lesson.id, case)
 
     def stop(self, run_id: str, by: str, reason: str) -> str:
         """Stop one run. A step that is under way ends without being used."""
