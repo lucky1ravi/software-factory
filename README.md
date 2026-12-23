@@ -29,6 +29,20 @@ To look around first, without a key: `start-app.bat --demo` or `./start-app.sh -
 
 The screens are written in React (folder `web/`) and the server in Python (`src/factory/web/`). The built screens are kept in the repository, so running the app needs no Node. After a change to `web/`, run `npm ci`, `npm test` and `npm run build` there, and commit the result.
 
+### The app on the web
+
+The same screens can run on your own AWS account, so you can open them from any browser, also on your phone. It uses AWS's free `cloudfront.net` address. Only the GitHub accounts that you allow get in, and your GitHub key is the sign-in.
+
+1. Install the [AWS command line](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), then run `aws login` and sign in to your account. Don't paste AWS keys anywhere.
+2. Run `publish-web.bat` (Mac or Linux: `python3 deploy/publish.py`). It says what it will create and waits for your `yes`. The first time it takes about 10 minutes, and at the end it prints your web address.
+3. Open the address and sign in with the same kind of key as above. The browser keeps it, locked, for 7 days.
+
+**What it is:** one Lambda function in Mumbai with CloudFront in front of it (`deploy/app.yaml`). There is no database and no stored password or key. For one person it stays within AWS's [always-free amounts](https://aws.amazon.com/free/serverless); only the few stored files can cost some cents a month. If you give an email address when publishing, AWS writes to you if the account costs more than US$5 in a month.
+
+**Bring it up to date** by running `publish-web.bat` again, also after you change `.factory/` or `agents/`, because the web app carries its own copy of them.
+
+**Remove it** in the AWS console: delete the CloudFormation stack `software-factory-app` in Mumbai, then the S3 bucket whose name starts with `software-factory-app-`.
+
 ## Use it
 
 Press **New request** in the app, or open **Issues → New issue → Request**, and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, at most 10, each with a suggested answer. Agent 3 then looks for faults in the requirements, and agent 2 corrects them.

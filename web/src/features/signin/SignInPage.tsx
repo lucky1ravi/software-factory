@@ -10,16 +10,24 @@ import ErrorNote from "../../components/ErrorNote";
 
 interface Props {
   problem: string;
+  web: boolean;
 }
 
-export default function SignInPage({ problem }: Props) {
+export default function SignInPage({ problem, web }: Props) {
   const [token, setToken] = useState("");
   const send = useSend((value: string) => post("/api/setup", { token: value }));
   return (
     <>
-      <Band title="Connect the app to your factory" note="You do this once. The key stays on this computer, in its password store." />
+      <Band
+        title={web ? "Sign in to your factory" : "Connect the app to your factory"}
+        note={
+          web
+            ? "Your GitHub key is your sign-in. This browser keeps it for 7 days, locked. Save it in your password manager."
+            : "You do this once. The key stays on this computer, in its password store."
+        }
+      />
       <Body>
-        <Card title="Make a key on GitHub">
+        <Card title={web ? "No key yet? Make one on GitHub" : "Make a key on GitHub"}>
           <ol className="max-w-2xl list-decimal space-y-1 pl-5">
             <li>
               Open{" "}
@@ -45,7 +53,7 @@ export default function SignInPage({ problem }: Props) {
             </label>
             {problem && !send.error && <ErrorNote error={new Error(problem)} />}
             <ErrorNote error={send.error} />
-            <Button type="submit" disabled={send.isPending}>Connect</Button>
+            <Button type="submit" disabled={send.isPending}>{web ? "Sign in" : "Connect"}</Button>
           </form>
         </Card>
       </Body>

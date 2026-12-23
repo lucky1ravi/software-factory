@@ -6,33 +6,20 @@ import argparse
 import logging
 import threading
 import webbrowser
-from pathlib import Path
 
 import uvicorn
 
-from factory.config import load_apps, load_factory, load_workflow
 from factory.web import token as tokens
 from factory.web.api import Session, create_app
 from factory.web.demo import demo_service
+from factory.web.known import HOME, settings
 from factory.web.reading import Reader
 from factory.web.remote import GitHub, RemoteError
 from factory.web.service import Service, Settings
 
-HOME = Path(__file__).resolve().parents[3]
 REPO = "lucky1ravi/software-factory"
 PORT = 8765
 log = logging.getLogger("factory.web")
-
-
-def settings(home: Path) -> Settings:
-    """The agents, gates and apps, from this copy of the repository."""
-    factory = load_factory(home)
-    folder = home / ".factory"
-    return Settings(
-        factory,
-        load_workflow(factory, folder / "workflow.yaml"),
-        load_apps(factory, folder / "apps.yaml"),
-    )
 
 
 def session(options: argparse.Namespace, known: Settings) -> Session:
