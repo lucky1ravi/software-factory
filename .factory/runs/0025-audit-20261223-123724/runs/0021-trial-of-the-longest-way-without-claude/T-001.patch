@@ -1,0 +1,22 @@
+diff --git a/tests/acceptance/list.test b/tests/acceptance/list.test
+new file mode 100644
+index 0000000..5736d0b
+--- /dev/null
++++ b/tests/acceptance/list.test
+@@ -0,0 +1,2 @@
++req_1_a_shows_the_list: list
++req_1_a_keeps_the_menu: menu
+diff --git a/tests/acceptance/heldout/more.test b/tests/acceptance/heldout/more.test
+new file mode 100644
+index 0000000..4ff9550
+--- /dev/null
++++ b/tests/acceptance/heldout/more.test
+@@ -0,0 +1 @@
++req_1_a_shows_another_list: list
+diff --git a/src/T-001.txt b/src/T-001.txt
+new file mode 100644
+index 0000000..b92b8b7
+--- /dev/null
++++ b/src/T-001.txt
+@@ -0,0 +1 @@
++list

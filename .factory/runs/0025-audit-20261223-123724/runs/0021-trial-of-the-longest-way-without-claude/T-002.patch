@@ -1,0 +1,21 @@
+diff --git a/tests/acceptance/empty.test b/tests/acceptance/empty.test
+new file mode 100644
+index 0000000..3a0b038
+--- /dev/null
++++ b/tests/acceptance/empty.test
+@@ -0,0 +1 @@
++req_1_b_says_it_is_empty: empty
+diff --git a/tests/acceptance/heldout/none.test b/tests/acceptance/heldout/none.test
+new file mode 100644
+index 0000000..c38b9bd
+--- /dev/null
++++ b/tests/acceptance/heldout/none.test
+@@ -0,0 +1 @@
++req_1_b_says_so_again: empty
+diff --git a/src/T-002.txt b/src/T-002.txt
+new file mode 100644
+index 0000000..c6cac69
+--- /dev/null
++++ b/src/T-002.txt
+@@ -0,0 +1 @@
++empty

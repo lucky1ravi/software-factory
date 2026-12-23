@@ -1,0 +1,136 @@
+# Steps, limits and gates. No agent can change this file.
+version: 1
+timezone: Asia/Kolkata
+
+# Every run gets a copy of these files, and keeps it as it was at the start.
+shared: [standards.md, prices.yaml]
+
+approvers: [lucky1ravi, trial-approver]
+backup: [] # gets the reminder after 24 hours
+
+limits:
+  day_usd: 150
+  warn_at: 0.8
+  tries: 3 # how often an agent may hand over work that fails a check
+  same_failure: 2 # the same failure this many times stops the run
+  runs:
+    S: { usd: 5, hours: 1 }
+    M: { usd: 40, hours: 6 }
+    L: { usd: 250, hours: 24 }
+
+reminders:
+  approver_after_hours: 4
+  backup_after_hours: 24
+
+gates:
+  gate-1: { title: Scope and prototype, sends_back_to: product-analyst }
+  gate-2: { title: "Design, cost and security", sends_back_to: architect }
+  gate-3: { title: Merge, sends_back_to: builder }
+  gate-4: { title: Production, sends_back_to: release-engineer }
+
+# reviews       the agent whose work this one judges
+# rounds        how often the work may go back before a person decides
+# after_rounds  next_gate shows the open points there; ask stops and asks
+# when          screens, design, or risk (design changes, or login, payments or
+#               personal data)
+routes:
+  new_product:
+    - intake-router
+    - product-analyst
+    - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - prototype-builder
+    - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate }
+    - gate-1
+    - architect
+    - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
+    - gate-2
+    - test-designer
+    - task-planner
+    - each_task:
+        - builder
+        - { agent: verifier, reviews: builder, rounds: 3 }
+        - { agent: security-reviewer, reviews: builder, rounds: 3 }
+        - gate-3
+    - release-engineer
+    - { agent: verifier, reviews: release-engineer, rounds: 2 }
+    - gate-4
+    - handover-learning
+
+  change:
+    - intake-router
+    - product-analyst
+    - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - { agent: prototype-builder, when: screens }
+    - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate, when: screens }
+    - gate-1
+    - { agent: architect, when: design }
+    - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate, when: design }
+    - { gate: gate-2, when: design }
+    - test-designer
+    - task-planner
+    - each_task:
+        - builder
+        - { agent: verifier, reviews: builder, rounds: 3 }
+        - { agent: security-reviewer, reviews: builder, rounds: 3, when: risk }
+        - gate-3
+    - release-engineer
+    - { agent: verifier, reviews: release-engineer, rounds: 2 }
+    - gate-4
+    - handover-learning
+
+  migration:
+    - intake-router
+    - product-analyst
+    - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - gate-1
+    - architect
+    - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
+    - gate-2
+    - test-designer
+    - task-planner
+    - each_task:
+        - builder
+        - { agent: verifier, reviews: builder, rounds: 3 }
+        - { agent: security-reviewer, reviews: builder, rounds: 3 }
+        - gate-3
+    - release-engineer
+    - { agent: verifier, reviews: release-engineer, rounds: 2 }
+    - gate-4
+    - handover-learning
+
+  # No request starts this one. It looks at the signals of an app that is running.
+  operate:
+    - operate-maintain
+
+  # Nor this one. It looks at all runs, every morning.
+  audit:
+    - auditor
+
+  # For a Jira backlog, add test-designer and task-planner after gate-2.
+  document:
+    - intake-router
+    - product-analyst
+    - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - gate-1
+    - architect
+    - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
+    - gate-2
+    - handover-learning
+
+  demo:
+    - intake-router
+    - product-analyst
+    - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - prototype-builder
+    - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate }
+    - gate-1
+
+  small_fix:
+    - intake-router
+    - test-designer
+    - builder
+    - { agent: verifier, reviews: builder, rounds: 3 }
+    - gate-3
+    - release-engineer
+    - { agent: verifier, reviews: release-engineer, rounds: 2 }
+    - gate-4
