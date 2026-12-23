@@ -30,7 +30,8 @@ class Case:
     """One test: the files an agent gets, and the right answer.
 
     `client` holds the facts that a scripted client knows, for agents that ask. `bug` is
-    one of the known bugs in tests/apps/, for agents that work with code.
+    one of the known bugs in tests/apps/, for agents that work with code. `right` can
+    also name the `verdict` that a reviewer has to reach.
     """
 
     name: str

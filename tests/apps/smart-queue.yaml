@@ -7,6 +7,8 @@ repo: https://github.com/lucky1ravi/smart-queue.git # public, so that tests need
 version: a9cc0c2e2126b48ef6bac6fd667a6738d12c5c6b
 proof: KnownBugsTest.java
 proof_goes_to: backend/src/test/java/com/smartqueue/KnownBugsTest.java
+# This test wants exact wordings that no report gives, so it decides nothing.
+undecided: ["QueueFlowTest: onlyCountersThatCanOpenRightAwayAreOfferedForOpening"]
 
 reports:
   place-after-hold: |

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,7 +25,10 @@ LOG_SHOWN = 600
 
 @dataclass(frozen=True)
 class KnownApp:
-    """An app for tests, with a report and a patch for each of its bugs."""
+    """An app for tests, with a report and a patch for each of its bugs.
+
+    The `undecided` tests want exact wordings that no report gives, so they don't count.
+    """
 
     name: str
     repo: str
@@ -34,6 +37,7 @@ class KnownApp:
     proof_goes_to: str
     reports: Mapping[str, str]
     guides: Mapping[str, str]
+    undecided: frozenset[str] = frozenset()
 
     def files(self, bug: str) -> dict[str, str]:
         """What a run knows when the first agent starts to work on this bug."""
@@ -79,6 +83,7 @@ def load_known_app(factory: Factory, name: str) -> KnownApp:
                 guide: path.read_text(encoding="utf-8")
                 for guide, path in guides.items()
             },
+            undecided=frozenset(raw.get("undecided", [])),
         )
     except (KeyError, OSError) as error:
         raise ConfigError(f"tests/apps/{name}.yaml is wrong: {error}") from error
@@ -127,7 +132,8 @@ class Workshop:
             if not makes_tests:
                 self._put_tests_back(bug, copy)
             command = order.acceptance if makes_tests else order.test
-            return _what_failed(run_tests(copy, order, command, TEST_SECONDS))
+            run = run_tests(copy, order, command, TEST_SECONDS)
+            return _what_failed(run, self.known.undecided)
 
     def _put_tests_back(self, bug: str, copy: Path) -> None:
         """Restore the tests that the bug's patch took out, and add the hidden one."""
@@ -141,8 +147,10 @@ class Workshop:
             Code(target, Path(place) / HISTORY).apply(patch)
 
 
-def _what_failed(run: TestRun) -> str:
+def _what_failed(run: TestRun, undecided: Collection[str]) -> str:
     if run.green:
         return ""
-    failed = [f"{test.name}: {test.message}" for test in run.failed]
-    return "; ".join(failed) or f"No test ran. {run.log[-LOG_SHOWN:]}"
+    if not run.failed:
+        return f"No test ran. {run.log[-LOG_SHOWN:]}"
+    failed = [test for test in run.failed if test.name not in undecided]
+    return "; ".join(f"{test.name}: {test.message}" for test in failed)
