@@ -23,8 +23,8 @@
    "by": "trial-approver",
    "at": "2026-12-23T14:55:24+00:00",
    "run_id": "0032-trial-lessons-staff-note-on-a-token",
-   "status": "waiting",
-   "decided_by": null
+   "status": "approved",
+   "decided_by": "trial-approver"
   }
  ]
 }
