@@ -25,7 +25,7 @@ two added. `terraform destroy` stops the charges of a staging setup.
 - The app on ECS Fargate in two zones. A version that doesn't start is taken back.
 - PostgreSQL 16, encrypted, not reachable from the internet, backed up for 7 days.
 - Passwords made by Terraform and kept in AWS Secrets Manager.
-- Logs kept for 90 days, and a mail when the app fails.
+- Logs kept for 180 days (India's CERT-In asks for that), and a mail when the app fails.
 - Releases from GitHub without any stored AWS key.
 
 ## Set it up (once for each of staging and production)
