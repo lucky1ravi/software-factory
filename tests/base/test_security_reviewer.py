@@ -78,6 +78,15 @@ def test_each_rule_for_a_report(folder: Path, old: str, new: str, problem: str) 
     assert problem in "\n".join(finding.text for finding in problems)
 
 
+def test_every_call_in_a_row_of_the_design_counts(folder: Path) -> None:
+    design = folder / "05-architecture.md"
+    text = design.read_text(encoding="utf-8")
+    both = "`GET /api/list`, and also `PUT /api/list`"
+    design.write_text(text.replace("`GET /api/list`", both), encoding="utf-8")
+    missing = '"PUT /api/list" is missing in the table under "## Ways in".'
+    assert found(folder) == [Finding("fix", missing)]
+
+
 def test_too_many_threats_and_a_missing_report_are_refused(folder: Path) -> None:
     stand_in.attack([HOLE] * 11, "Low")
     assert "11 threats are too many" in found(folder, PASS)[0].text

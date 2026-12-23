@@ -23,7 +23,7 @@ KINDS = (
     "Block the service",
     "Gain rights",
 )
-CALL = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE) (/[^\s?|]*)")
+CALL = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE) (/[^\s?|,;]*)")
 NONE = re.compile(r"none\b", re.IGNORECASE)
 MOST_THREATS = 10
 
@@ -105,11 +105,11 @@ def _threats(text: str) -> Generator[str, None, list[Threat]]:
 def _ways_in(table: str, design: str, threats: Sequence[Threat]) -> Iterator[str]:
     """Every call of the design is looked at, and every threat has its place."""
     rows = [row for row in table_rows(table) if len(row) == 4]
-    listed = "\n".join(row[0] for row in rows)
-    calls = [CALL.search(row[0]) for row in table_rows(part(design, "API") or "")]
-    for call in filter(None, calls):
-        if not any(call[0] == found[0] for found in CALL.finditer(listed)):
-            yield f'"{call[0]}" is missing in the table under "## Ways in".'
+    listed = {call[0] for row in rows for call in CALL.finditer(row[0])}
+    for row in table_rows(part(design, "API") or ""):
+        for call in CALL.finditer(row[0]):
+            if call[0] not in listed:
+                yield f'"{call[0]}" is missing in the table under "## Ways in".'
     numbers = {threat.number for threat in threats}
     named = set()
     for row in rows:
