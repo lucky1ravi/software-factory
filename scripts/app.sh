@@ -3,8 +3,10 @@
 #
 #   scripts/app.sh get <repo> <branch> <folder>       the app's code, without history
 #   scripts/app.sh propose <repo> <base> <branch>     the change in ./pull as a pull
-#                                                     request. Prints its address
-#   scripts/app.sh merge <address>                    merges a pull request
+#                                                     request. Prints its address and
+#                                                     its commit
+#   scripts/app.sh merge <address> <commit>           merges a pull request, if this is
+#                                                     still its last commit
 #
 # APPS_TOKEN opens the apps. Without it, only this repository's own login is there.
 set -euo pipefail
@@ -38,16 +40,17 @@ case "$1" in
     open=$(gh pr list --repo "$2" --head "$4" --state open --json url --jq '.[0].url // ""')
     if [ -n "$open" ]; then
       gh pr edit "$open" --title "$title" --body-file "$pull/body.md" >/dev/null
-      echo "$open"
     else
-      gh pr create --repo "$2" --base "$3" --head "$4" --title "$title" \
-        --body-file "$pull/body.md"
+      open=$(gh pr create --repo "$2" --base "$3" --head "$4" --title "$title" \
+        --body-file "$pull/body.md")
     fi
+    echo "$open $(git rev-parse HEAD)"
     ;;
   merge)
     # A person may have merged it on GitHub already.
     if [ "$(gh pr view "$2" --json state --jq .state)" != MERGED ]; then
-      gh pr merge "$2" --squash
+      # What somebody added after the tests was never checked.
+      gh pr merge "$2" --squash --match-head-commit "${3:?Which commit was tested?}"
     fi
     ;;
   *)
