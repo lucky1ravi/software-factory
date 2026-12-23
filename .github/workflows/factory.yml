@@ -58,9 +58,10 @@ jobs:
         name: Merge what was approved
         if: steps.event.outputs.merge != ''
         continue-on-error: true
-        run: scripts/app.sh merge "$PULL"
+        run: scripts/app.sh merge "$PULL" "$COMMIT"
         env:
           PULL: ${{ steps.event.outputs.merge }}
+          COMMIT: ${{ steps.event.outputs.commit }}
           APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
       - id: after
         name: Go on after the merge
