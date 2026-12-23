@@ -1,0 +1,27 @@
+diff --git a/backend/src/main/java/com/smartqueue/model/QueueToken.java b/backend/src/main/java/com/smartqueue/model/QueueToken.java
+index 6554d20..81b66b6 100644
+--- a/backend/src/main/java/com/smartqueue/model/QueueToken.java
++++ b/backend/src/main/java/com/smartqueue/model/QueueToken.java
+@@ -21,7 +21,7 @@ public class QueueToken {
+     private boolean priority;               // appointment check-ins are served first
+ 
+     private Instant createdAt = Instant.now();
+-    /** Ordering key: reset when a skipped/held token is put back. */
++    /** Ordering key: reset when a token is transferred, or a skipped one is put back. */
+     private Instant queuedAt = Instant.now();
+     private Instant calledAt;
+     private Instant startedAt;
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index 23818d1..feda0dd 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -246,7 +246,8 @@ public class QueueService {
+                     notifications.notify(t.getCustomer(), "CALLED", "🔔 Reminder: token " + t.getCode() + " - please proceed to Counter " + c.getNumber() + " now.", t.getId());
+                 }
+                 case HELD, SKIPPED -> {
+-                    t.setQueuedAt(Instant.now());
++                    // a no-show goes to the back; someone on hold was asked to step aside and keeps the place
++                    if (t.getStatus() == TokenStatus.SKIPPED) t.setQueuedAt(Instant.now());
+                     t.setStatus(TokenStatus.WAITING); t.setCounter(null); t.setApproachingNotified(false);
+                     tokens.save(t);
+                     notifications.notify(t.getCustomer(), "RECALLED", "↩️ Token " + t.getCode() + " is back in the queue.", t.getId());
