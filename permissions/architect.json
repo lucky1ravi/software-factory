@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(./**)",
+      "Edit(./05-architecture.md)",
+      "Edit(./05-data-model.md)",
+      "Edit(./05-cost-estimate.md)",
+      "Edit(./adr/*.md)"
+    ],
+    "deny": ["Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "mcp__*"]
+  }
+}

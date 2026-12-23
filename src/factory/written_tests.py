@@ -26,7 +26,7 @@ from factory.pages import PAGE, look_at, open_in_browser
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
-from factory.stepfolder import AgentResult
+from factory.stepfolder import AgentResult, matches
 
 AT_ONCE = 3
 # An agent may ask again when answers conflict, but not for ever.
@@ -328,12 +328,16 @@ def score_written(cases: CaseSet, played: Mapping[str, Any]) -> WrittenReport:
 
 def _score(cases: CaseSet, case: Case, entry: Mapping[str, Any]) -> CaseScore:
     points: Sequence[str] = case.right["known"]
-    document = entry["files"].get(case.right["document"] or "", "")
+    names = (case.right["document"] or "").split(", ")
+    texts = {
+        name: text for name, text in entry["files"].items() if matches(name, names)
+    }
+    document = "\n\n".join(texts.values())
     grade = entry["grade"] or {"points": [], "wrong": []}
     found = {
         point["number"]
         for point in grade["points"]
-        if point["found"] and _proven(point, document, cases.places)
+        if point["found"] and _proven(point, texts, cases.places)
     }
     graded = entry["grade"] is not None or not cases.grader
     wrong: Sequence[Mapping[str, Any]] = grade["wrong"]
@@ -363,7 +367,10 @@ def _line(item: Mapping[str, Any]) -> str:
     return f"{item['where']}: {item['what']} ({item['words']})"
 
 
-def _proven(point: Mapping[str, Any], document: str, places: str) -> bool:
+def _proven(point: Mapping[str, Any], texts: Mapping[str, str], places: str) -> bool:
     """Whether the words really stand in the places that the grader names."""
+    if not places:
+        return said(point["words"], texts.get(point["where"], ""))
     named = re.findall(places, point["where"])
+    document = "\n\n".join(texts.values())
     return said(point["words"], "\n".join(under(name, document) for name in named))

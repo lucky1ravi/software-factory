@@ -40,7 +40,8 @@ class CaseSet:
     """All tests of one agent, and how many must be right.
 
     For an agent that writes documents, `grader` says how to grade them, and `places`
-    is a pattern for the headings under which a point counts. `then` names a second
+    is a pattern for the headings under which a point counts. Without `places`, the
+    grader names the file. `then` names a second
     agent, which judges the work of the first one as in a real run. `reviews` says
     whose work a reviewer gets, if it has more than one kind of review.
     """
@@ -145,7 +146,7 @@ def _case(entry: Mapping[str, Any], common: Path, shared: Mapping[str, Any]) -> 
             raise ConfigError(f"{entry['id']}: {name} must have this once: {old!r}")
         files[name] = files[name].replace(old, change["new"])
     faults = {"known": [fault["fault"] for fault in planted]}
-    right = {"document": shared.get("review"), **faults, **entry.get("right", {})}
+    right = {"document": shared.get("graded"), **faults, **entry.get("right", {})}
     return Case(entry["id"], files, right, entry.get("client", ""))
 
 

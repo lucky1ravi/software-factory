@@ -124,7 +124,11 @@ def test_three_rounds_with_the_verifier_are_the_most(bench: Bench) -> None:
 
 
 def test_a_failed_hand_over_is_corrected_and_not_written_again(bench: Bench) -> None:
-    unfinished = {"answer": {"status": "done"}}
+    record = "adr/1-keep-the-list-in-a-cache.md"
+    unfinished = {
+        "answer": {"status": "done"},
+        "new": f"- A cache: it's fast ({record})",
+    }
     moves: dict[str, list[dict[str, Any]]] = {
         "architect": [unfinished, {"writes": False}]
     }
@@ -137,12 +141,12 @@ def test_a_failed_hand_over_is_corrected_and_not_written_again(bench: Bench) -> 
     assert "05-architecture.md" not in bench.files()
     bench.one_step()
     seen = bench.last_seen("architect")
-    assert "adr/0001-first.md" in seen["files"]
+    assert record in seen["files"]
     assert (
         "What you wrote last time is still there: 05-architecture.md" in seen["prompt"]
     )
     # The second session changed nothing, and all of its files count as its work.
-    assert {"05-architecture.md", "adr/0001-first.md"} <= bench.files()
+    assert {"05-architecture.md", record} <= bench.files()
     assert not any(name.startswith("drafts") for name in bench.files())
 
 

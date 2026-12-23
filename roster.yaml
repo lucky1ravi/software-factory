@@ -63,9 +63,9 @@ architect:
   usd: { S: 4, M: 4, L: 4 }
   minutes: 45
   tools: [Read, Write, Edit]
-  needs: [02-prd.md]
-  also: [code-map.md, prototype/**, 05-*.md, adr/**, 06-threat-model.md, comments/*.md]
-  hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, adr/**]
+  needs: [02-prd.md, standards.md, prices.yaml]
+  also: [contract.md, code-map.md, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
+  hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, adr/*.md]
 
 security-reviewer:
   number: 6

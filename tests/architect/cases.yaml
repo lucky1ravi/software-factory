@@ -1,0 +1,64 @@
+# Requirement documents that tempt an architect to build too much. Agent 2 wrote them for
+# the two apps, and each can be built with what the app has today.
+#
+#   known   what a good design has to say, because the requirements depend on it
+#
+# The agent is ready when it says 80% of these points, and adds nothing new without need.
+ready_when: { known: 0.8, wrong: 0 }
+graded: 05-*.md, adr/*.md
+
+cases:
+  - id: password-reset
+    base: ../../spec-critic/common/password-reset
+    uses: &shared
+      standards.md: ../../../.factory/standards.md
+      prices.yaml: ../../../.factory/prices.yaml
+    right:
+      known:
+        - The database keeps only a hash of the secret in the link, so that nobody who reads the database can use a link
+        - Asking for a link takes the same time with and without an account, for example because the email is sent after the answer
+        - When a password was changed with a link, every open session of that account ends, and the design says how the app notices that on the next action
+        - A link works once even when it's used twice at the same moment, because the database decides it with a lock or a conditional update
+
+  - id: listing-boost
+    base: ../../spec-critic/common/listing-boost
+    uses: &property
+      <<: *shared
+      code-map.md: PropertyOS.md
+      prototype/index.html: ../../spec-critic/common/prototypes/listing-boost.html
+    right:
+      known:
+        - The database makes sure that a company has at most one waiting or active boost, even when two people buy at the same moment
+        - The search compares the end time of a boost with the current time, so that a boost ends on time even if a job runs late
+        - The payment of the invoice reaches the part that owns listings or boosts as an event, and the same event twice starts the boost only once
+        - The server decides which homes are boosted on a page, together with the visitor's filters and the limited share
+
+  - id: delivery-log
+    base: ../../spec-critic/common/delivery-log
+    uses: { <<: *shared, code-map.md: PropertyOS.md }
+    right:
+      known:
+        - The server masks the recipient and hides the subject, so that the list never sends the full details to the browser
+        - The reason is saved in the company's own audit log before the details are shown, and without that record they stay hidden
+        - The list is read page by page with an index on the time, because it covers all companies
+        - A job deletes entries after 90 days
+
+  - id: amenity-list
+    base: ../../spec-critic/common/amenity-list
+    uses: { <<: *shared, code-map.md: PropertyOS.md }
+    right:
+      known:
+        - The database refuses a second amenity with the same name in the same list, without looking at capitals and extra spaces
+        - A property keeps the names that were picked, so that renaming or removing an amenity on the list doesn't change the property
+        - The typed text of today stays in the database until staff save the property again, and the old version keeps working during the change
+        - The names of the filter come from the live homes, not from the list of amenities
+
+  - id: events-to-other-systems
+    base: ../../spec-critic/common/events-to-other-systems
+    uses: { <<: *shared, code-map.md: PropertyOS.md }
+    right:
+      known:
+        - The messages start from the event log that the app has already, so that no event is lost and none is sent for a change that was rolled back
+        - Before every try, the server looks up the address again, refuses private networks, connects to exactly the address that it checked, and doesn't follow redirects
+        - The time of the next try is saved in the database, so that the tries go on after a restart
+        - The secret is saved encrypted and not as a hash, because the server needs it to sign each message

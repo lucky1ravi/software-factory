@@ -8,7 +8,7 @@
 # one thing in each document a blocker by mistake.
 ready_when: { known: 0.85, wrong: 1 }
 document: 02-prd.md
-review: 03-spec-review.md
+graded: 03-spec-review.md
 places: \d+
 
 cases:

@@ -55,9 +55,13 @@ class Reminders:
 
 @dataclass(frozen=True)
 class Workflow:
-    """The steps, limits, gates and people of one repository."""
+    """The steps, limits, gates and people of one repository.
+
+    Every run gets a copy of the `shared` files.
+    """
 
     timezone: ZoneInfo
+    shared: tuple[Path, ...]
     approvers: tuple[str, ...]
     backup: tuple[str, ...]
     limits: Limits
@@ -171,6 +175,7 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
     limits = raw["limits"]
     workflow = Workflow(
         timezone=_timezone(raw["timezone"]),
+        shared=tuple(path.parent / name for name in raw["shared"]),
         approvers=tuple(raw["approvers"]),
         backup=tuple(raw["backup"]),
         limits=Limits(
@@ -188,6 +193,9 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
         },
     )
     _check_names(factory, workflow)
+    for file in workflow.shared:
+        if not file.is_file():
+            raise ConfigError(f"{path.name} shares {file.name}, but it's missing")
     return workflow
 
 
