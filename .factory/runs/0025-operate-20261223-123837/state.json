@@ -18,7 +18,7 @@
   }
  ],
  "position": 0,
- "status": "ready",
+ "status": "working",
  "type": "operate",
  "size": "S",
  "app": "smart-queue",
@@ -26,7 +26,28 @@
  "fresh_from": 0,
  "waiting": null,
  "stop_reason": null,
- "attempts": [],
+ "attempts": [
+  {
+   "agent": "operate-maintain",
+   "position": 0,
+   "token": "ea62e897470fcca7",
+   "started_at": "2026-12-23T12:38:51+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  }
+ ],
  "approvals": [],
  "rounds": {},
  "failures": {},
