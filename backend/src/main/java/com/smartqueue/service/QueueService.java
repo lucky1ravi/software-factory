@@ -246,7 +246,7 @@ public class QueueService {
                     notifications.notify(t.getCustomer(), "CALLED", "🔔 Reminder: token " + t.getCode() + " - please proceed to Counter " + c.getNumber() + " now.", t.getId());
                 }
                 case HELD, SKIPPED -> {
-                    t.setQueuedAt(Instant.now());
+                    if (t.getStatus() == TokenStatus.SKIPPED) t.setQueuedAt(Instant.now());   // a held customer keeps their place
                     t.setStatus(TokenStatus.WAITING); t.setCounter(null); t.setApproachingNotified(false);
                     tokens.save(t);
                     notifications.notify(t.getCustomer(), "RECALLED", "↩️ Token " + t.getCode() + " is back in the queue.", t.getId());
