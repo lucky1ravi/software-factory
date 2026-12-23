@@ -1,0 +1,40 @@
+# What cloud services cost, for the Architect's estimates. Don't edit this file:
+# scripts/update_prices.py writes it from Amazon's public price list.
+#
+# These are prices without discounts, free amounts or tax. A month has 730 hours.
+
+region: Mumbai (ap-south-1)
+checked: 2026-12-23
+source: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json
+items:
+  "Container CPU": { usd: 0.04256, per: "vCPU hour" }
+  "Container memory": { usd: 0.004655, per: "GB hour" }
+  "Load balancer": { usd: 0.0239, per: "hour" }
+  "Load balancer capacity": { usd: 0.008, per: "unit hour", note: "One unit is enough for 25 new connections a second" }
+  "Public IPv4 address": { usd: 0.005, per: "hour", note: "Each task in a public subnet and each zone of the load balancer has one" }
+  "PostgreSQL db.t4g.micro": { usd: 0.021, per: "hour", note: "1 GB memory. For tests and small apps" }
+  "PostgreSQL db.t4g.small": { usd: 0.042, per: "hour", note: "2 GB memory" }
+  "PostgreSQL db.t4g.medium": { usd: 0.084, per: "hour", note: "4 GB memory" }
+  "PostgreSQL db.t4g.large": { usd: 0.167, per: "hour", note: "8 GB memory" }
+  "PostgreSQL db.t4g.small, two zones": { usd: 0.084, per: "hour", note: "Goes on by itself when one data centre fails" }
+  "PostgreSQL db.t4g.medium, two zones": { usd: 0.167, per: "hour", note: "Goes on by itself when one data centre fails" }
+  "PostgreSQL db.t4g.large, two zones": { usd: 0.334, per: "hour", note: "Goes on by itself when one data centre fails" }
+  "PostgreSQL storage": { usd: 0.131, per: "GB month", note: "At least 20 GB. Double with two zones" }
+  "PostgreSQL extra backups": { usd: 0.095, per: "GB month", note: "Only what is larger than the database itself" }
+  "File storage (S3)": { usd: 0.025, per: "GB month" }
+  "File uploads (S3)": { usd: 0.005, per: "1,000 uploads" }
+  "File downloads (S3)": { usd: 0.004, per: "10,000 downloads" }
+  "Traffic through CloudFront": { usd: 0.109, per: "GB", note: "To visitors in India" }
+  "Requests through CloudFront": { usd: 0.012, per: "10,000 requests", note: "From visitors in India" }
+  "Traffic without CloudFront": { usd: 0.1093, per: "GB" }
+  "Emails (SES)": { usd: 0.1, per: "1,000 emails" }
+  "Logs (CloudWatch)": { usd: 0.67, per: "GB" }
+  "Alarm (CloudWatch)": { usd: 0.1, per: "month" }
+  "Secret (Secrets Manager)": { usd: 0.4, per: "month" }
+  "Container images (ECR)": { usd: 0.1, per: "GB month" }
+  "Domain name zone (Route 53)": { usd: 0.5, per: "month" }
+  "Function calls (Lambda)": { usd: 0.2, per: "1 million calls" }
+  "Function time (Lambda)": { usd: 0.000017, per: "GB second" }
+  "Queue messages (SQS)": { usd: 0.4, per: "1 million requests" }
+  "Cache cache.t4g.micro (Valkey)": { usd: 0.016, per: "hour" }
+  "Cache cache.t4g.small (Valkey)": { usd: 0.0328, per: "hour" }
