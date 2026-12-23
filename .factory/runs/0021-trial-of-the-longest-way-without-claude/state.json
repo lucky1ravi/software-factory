@@ -188,8 +188,8 @@
    "steps": []
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -228,14 +228,17 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T12:20:41+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "product-analyst-0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "90b3b2dd024fbd791d0a21752cfee037b03fa2eb95c223442378fe70177d7f27",
+    "02-prd.md": "8b3de3075115cf9735bca5435efaf844499b7765e420bd6b4462d012ec2580c0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
