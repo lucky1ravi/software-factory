@@ -1,0 +1,16 @@
+request: Fix smart-queue so a customer who is put on hold keeps their place in the
+  queue when recalled, instead of being served after everyone who came later.
+app: smart-queue
+type: small_fix
+size: S
+reason: An existing app behaves wrongly for held customers, and one correction to
+  the hold logic fixes it without adding a feature.
+touches: []
+changes: []
+client_data: false
+missing:
+- Confirm that a customer who misses their call (no-show) still goes to the back of
+  the queue, as the request says, and is unchanged by this fix.
+- Confirm how long a held customer keeps their place before it expires, if there should
+  be a limit.
+confidence: 0.9
