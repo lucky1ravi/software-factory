@@ -6,7 +6,7 @@ import json
 import shutil
 import sys
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -191,6 +191,18 @@ class Bench:
     def last_seen(self, agent: str) -> dict[str, Any]:
         """The latest session of one agent."""
         return [seen for seen in self.seen() if seen["agent"] == agent][-1]
+
+
+def write_apps(home: Path) -> None:
+    """The real settings for apps, with the tiny app's code in place of PropertyOS's."""
+    settings = REPO / ".factory"
+    for guides in ("maps", "brands", "rules"):
+        shutil.copytree(settings / guides, home / ".factory" / guides)
+    apps = yaml.safe_load((settings / "apps.yaml").read_text(encoding="utf-8"))
+    code = {name: value for name, value in asdict(TINY).items() if value}
+    next(app for app in apps["apps"] if app["name"] == "PropertyOS")["code"] = code
+    # JSON is YAML too, and it has no special form for a tuple.
+    (home / ".factory" / "apps.yaml").write_text(json.dumps(apps))
 
 
 @pytest.fixture

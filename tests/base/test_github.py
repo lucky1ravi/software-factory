@@ -5,13 +5,11 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
-from conftest import FORM, PULL, RAVI, REPO, STAND_IN, TINY, Bench
+from conftest import FORM, PULL, RAVI, REPO, STAND_IN, Bench, write_apps
 
 from factory import cli
 from factory.claude import ClaudeCode
@@ -147,14 +145,7 @@ def machines(bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> M
         "factory.cli.ClaudeCode", lambda home, env: ClaudeCode(home, env, stand_in)
     )
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "stand-in")
-    settings = REPO / ".factory"
-    for guides in ("maps", "brands"):
-        shutil.copytree(settings / guides, bench.home / ".factory" / guides)
-    apps = yaml.safe_load((settings / "apps.yaml").read_text(encoding="utf-8"))
-    code = {name: value for name, value in asdict(TINY).items() if value}
-    next(app for app in apps["apps"] if app["name"] == "PropertyOS")["code"] = code
-    # JSON is YAML too, and it has no special form for a tuple.
-    (bench.home / ".factory" / "apps.yaml").write_text(json.dumps(apps))
+    write_apps(bench.home)
     return Machines(bench, tmp_path / "machine")
 
 
