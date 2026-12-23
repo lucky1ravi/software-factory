@@ -11,7 +11,8 @@ Only what this work adds. The app and its database stay as they are.
 
 - Expected notifications: 500 tokens a day, 2 emails each, 30 days. High is five times as much. Low means that they stay off, or were already on.
 - Emails go through Amazon SES, our standard. Whoever runs the app may use another mail server.
-- The new table and the log entries are so small that they don't change the bill.
+- The new tables and the log entries are so small that they don't change the bill.
+- The second copy of the app that is planned for next year isn't part of this work, so its cost isn't counted.
 
 ## Cost
 | Price | Low | Expected | High |

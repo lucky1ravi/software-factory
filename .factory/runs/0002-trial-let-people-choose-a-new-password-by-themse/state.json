@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -680,14 +680,21 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T05:59:27+00:00",
+   "usd": 0.23738849999999997,
+   "turns": 30,
+   "session": "38528759-58c2-4a42-8c17-538ed0e7b839",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$3.06 more a month, or between US$0.01 and US$15.30."
+   ],
+   "files": {
+    "05-architecture.md": "8abc7347d86da6775fe4a8cb4b907e2ea19a7376bb07d02d4a9401b0ed3abbe4",
+    "05-cost-estimate.md": "fd57e83600233e87acb4bf8618a0dc1213f1d0fc2f3acce34a092c4b1ad2e7e1",
+    "05-data-model.md": "b10eeb9cd4ac615cddd965941eab1487cbf658191ef5b7434a3846295f628e3f",
+    "adr/1-end-logins-with-a-number-on-the-account.md": "89e017b20179c5c24ef883b5d7e5ffef3cc3d75a767a093eaa29dba8cc043aeb"
+   },
    "removed": []
   }
  ],
@@ -741,9 +748,7 @@
  ],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "Follow the comment in comments/gate-2-3.md."
- ],
+ "to_fix": [],
  "open_points": [],
  "warned": [],
  "log": [

@@ -24,4 +24,4 @@ After the change, the app also closes the live connections of the account.
 - Good: "Log out all devices after a normal password change too", which is planned for later, needs only the same step there.
 - Bad: every call that needs a login reads the account from the database, if it doesn't do that already. That is one quick read by key.
 - Bad: it ends all logins or none. It can't log out a single device.
-- Bad: live connections don't pass through this check once they're open, so they must be closed separately.
+- Bad: live connections don't pass through this check once they're open, so they must be closed separately. With two copies of the app, closing them must reach both.
