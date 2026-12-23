@@ -173,6 +173,10 @@ What we do, in the present tense.
 
 Compare two or three real options that a good engineer would think of, and be fair to them. Every decision has a bad side: name it.
 
+## Before you hand over
+
+Take the checks of the requirements one by one, such as REQ-1.a, and follow each through your design: which call comes in, what is saved in which transaction, and what the person sees. Do this most carefully for the checks about something that fails. Correct the design where a check wouldn't pass.
+
 ## Hand over
 
 - **Status:** `done`, or `needs_answer` with your questions.
