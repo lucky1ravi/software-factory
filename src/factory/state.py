@@ -139,6 +139,19 @@ class RunState:
         return sorted(names)
 
     @property
+    def versions(self) -> dict[str, str]:
+        """The newest version of every file, as its checksum."""
+        return {
+            name: v for attempt in self.attempts for name, v in attempt.files.items()
+        }
+
+    @property
+    def new_files(self) -> set[str]:
+        """The files that nobody has approved yet in their present form."""
+        approved = self.approvals[-1].files if self.approvals else {}
+        return {name for name, v in self.versions.items() if v != approved.get(name)}
+
+    @property
     def spent_usd(self) -> float:
         """Money used so far, with unfinished tries counted at their limit."""
         return sum(attempt.counted_usd for attempt in self.attempts)

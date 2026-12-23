@@ -119,6 +119,20 @@ def test_commands_do_what_they_say_or_explain(
         assert bench.state().status == status
 
 
+def test_a_gate_shows_first_what_nobody_has_approved_yet(bench: Bench) -> None:
+    bench.play({}, changes=["design"])
+    bench.start()
+    bench.go()
+    first = bench.plan().message
+    assert "To read:\n- `01-intake.yaml`" in first
+    assert "Approved before" not in first
+    bench.approve("gate-1")
+    bench.go()
+    second = bench.plan().message
+    assert "To read:\n- `05-architecture.md`" in second
+    assert "Approved before, and still the same: `01-intake.yaml`, `02-" in second
+
+
 @pytest.mark.parametrize("text", ["Looks good to me", "I would /approve gate-1", ""])
 def test_other_comments_are_just_talk(text: str) -> None:
     assert read_command(text) is None
