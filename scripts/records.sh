@@ -6,7 +6,7 @@
 #   scripts/records.sh keep "message"   saves what changed there
 set -euo pipefail
 
-branch=factory-runs
+branch=trial-runs-2
 # The login goes with each command. It is never written to disk.
 login="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
 

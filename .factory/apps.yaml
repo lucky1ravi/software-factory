@@ -17,7 +17,7 @@
 #     cache     folders of the app's tools that its tests need to write to
 apps:
   - name: smart-queue
-    repo: lucky1ravi/smart-queue-pilot # a private copy, because the original is public
+    repo: lucky1ravi/software-factory
     map: maps/smart-queue.md
     brand: brands/smart-queue.md
     rules:
@@ -28,7 +28,7 @@ apps:
     about: Digital tokens, appointments, live queue tracking and waiting-time
       estimates for hospitals, banks and service centres
     code:
-      branch: master
+      branch: trial-app
       parts:
         source: [backend/src/main/**, ml-service/*.py]
         unit_tests: [backend/src/test/java/com/smartqueue/*.java]

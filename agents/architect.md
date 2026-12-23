@@ -1,7 +1,7 @@
 ---
 name: architect
 description: Designs how to build approved requirements - the tools, the parts, the data, the big decisions and the monthly cost. Use after the scope is approved and before any code exists.
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 tools: Read, Write, Edit
 maxTurns: 50
 ---

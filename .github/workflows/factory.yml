@@ -16,13 +16,15 @@ on:
     inputs:
       run: { description: The run to go on with, required: true }
       issue: { description: Its issue number, required: true }
+      name: { description: For the trial, default: workflow_dispatch }
+      payload: { description: For the trial, default: "" }
 
 permissions: {}
 
 env:
   PYTHONPATH: src
   RECORDS: records/.factory/runs
-  FILES_AT: ${{ github.server_url }}/${{ github.repository }}/blob/factory-runs/.factory/runs
+  FILES_AT: ${{ github.server_url }}/${{ github.repository }}/blob/trial-runs-2/.factory/runs
 
 jobs:
   event:
@@ -35,7 +37,7 @@ jobs:
     timeout-minutes: 10
     # One at a time, in order, so that no approval and no record gets lost.
     concurrency: { group: factory-records, queue: max }
-    permissions: { contents: write, issues: write, actions: write }
+    permissions: { contents: write, issues: write, actions: write, pull-requests: write }
     env:
       GH_TOKEN: ${{ github.token }}
     outputs:
@@ -50,11 +52,15 @@ jobs:
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
       - run: scripts/records.sh open
       - run: scripts/records.sh uploads
+      - name: Take the event of the trial
+        run: if [ -n "$PAYLOAD" ]; then printf '%s' "$PAYLOAD" > trial.json; else cp "$GITHUB_EVENT_PATH" trial.json; fi
+        env: { PAYLOAD: "${{ inputs.payload }}" }
       - id: event
         name: Handle what happened
         run: >-
           .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
-          event "$GITHUB_EVENT_NAME" "$GITHUB_EVENT_PATH" --outputs "$GITHUB_OUTPUT"
+          event "$NAME" trial.json --outputs "$GITHUB_OUTPUT"
+        env: { NAME: "${{ inputs.name }}" }
       - id: merge
         name: Merge what was approved
         if: steps.event.outputs.merge != ''
@@ -87,7 +93,7 @@ jobs:
         if: steps.event.outputs.wake != ''
         run: |
           for run in $WAKE; do
-            gh workflow run factory.yml -f run="$run" -f issue="$((10#${run%%-*}))"
+            gh workflow run factory.yml --ref trial -f run="$run" -f issue="$((10#${run%%-*}))"
           done
         env: { WAKE: "${{ steps.event.outputs.wake }}" }
       # If this can't read the repository, the next command says so to the person.
@@ -181,7 +187,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency: { group: factory-records, queue: max }
-    permissions: { contents: write, issues: write, actions: write }
+    permissions: { contents: write, issues: write, actions: write, pull-requests: write }
     env:
       GH_TOKEN: ${{ github.token }}
       RUN: ${{ needs.event.outputs.run }}
@@ -237,4 +243,4 @@ jobs:
       - run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
       - name: Go on with the next step
         if: steps.save.outputs.more == 'true'
-        run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"
+        run: gh workflow run factory.yml --ref trial -f run="$RUN" -f issue="$ISSUE"
