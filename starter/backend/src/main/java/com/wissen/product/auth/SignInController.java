@@ -1,0 +1,125 @@
+package com.wissen.product.auth;
+
+import com.wissen.product.account.Account;
+import com.wissen.product.web.AppException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.io.Serializable;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/sign-in")
+@RequiredArgsConstructor
+public class SignInController {
+
+    /** Between the password and the code, a person isn't signed in yet. */
+    record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until)
+            implements Serializable {
+    }
+
+    record Credentials(@NotBlank @Size(max = 200) String email, @NotBlank @Size(max = 200) String password) {
+    }
+
+    record NewPassword(@NotBlank @Size(max = 200) String password) {
+    }
+
+    record Code(@NotBlank @Pattern(regexp = "[0-9]{6}") String code) {
+    }
+
+    record Step(SignInService.Next next) {
+    }
+
+    private static final String PENDING = "pending-sign-in";
+    private static final long MINUTES_TO_FINISH = 10;
+
+    private final SignInService signIn;
+    private final SecurityContextRepository sessions = new HttpSessionSecurityContextRepository();
+
+    @PostMapping
+    Step password(@Valid @RequestBody Credentials credentials, HttpServletRequest request) {
+        Account account = signIn.checkPassword(credentials.email(), credentials.password());
+        HttpSession old = request.getSession(false);
+        if (old != null) {
+            old.invalidate();
+        }
+        SignInService.Next next = account.mustChangePassword()
+                ? SignInService.Next.NEW_PASSWORD
+                : codeStep(account);
+        keep(request.getSession(true), account, next);
+        return new Step(next);
+    }
+
+    @PostMapping("/new-password")
+    Step newPassword(@Valid @RequestBody NewPassword body, HttpSession session) {
+        Account account = waiting(session, SignInService.Next.NEW_PASSWORD);
+        signIn.changePassword(account, body.password());
+        SignInService.Next next = codeStep(account);
+        keep(session, account, next);
+        return new Step(next);
+    }
+
+    @GetMapping("/code-setup")
+    SignInService.Setup codeSetup(HttpSession session) {
+        return signIn.startSecondFactor(waiting(session, SignInService.Next.SET_UP_CODE));
+    }
+
+    @PostMapping("/code")
+    void code(@Valid @RequestBody Code body, HttpServletRequest request, HttpServletResponse response) {
+        HttpSession session = request.getSession(false);
+        Account account = waiting(session, SignInService.Next.SET_UP_CODE, SignInService.Next.CODE);
+        signIn.checkCode(account, body.code());
+        session.removeAttribute(PENDING);
+        // A new session number, so that one that was planted before is worth nothing.
+        request.changeSessionId();
+        SignedInUser user = new SignedInUser(account.id(), account.companyId(), account.role());
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null,
+                List.of(new SimpleGrantedAuthority("ROLE_" + account.role().name()))));
+        SecurityContextHolder.setContext(context);
+        sessions.saveContext(context, request, response);
+    }
+
+    private static SignInService.Next codeStep(Account account) {
+        return account.secondFactorConfirmed() ? SignInService.Next.CODE : SignInService.Next.SET_UP_CODE;
+    }
+
+    private static void keep(HttpSession session, Account account, SignInService.Next next) {
+        Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
+        session.setAttribute(PENDING, new Pending(account.companyId(), account.id(), next, until));
+    }
+
+    private Account waiting(HttpSession session, SignInService.Next... allowed) {
+        Object stored = session == null ? null : session.getAttribute(PENDING);
+        if (stored instanceof Pending pending
+                && pending.until().isAfter(Instant.now())
+                && List.of(allowed).contains(pending.next())) {
+            return signIn.current(pending.companyId(), pending.id())
+                    .orElseThrow(SignInController::startAgain);
+        }
+        throw startAgain();
+    }
+
+    private static AppException startAgain() {
+        return new AppException(HttpStatus.UNAUTHORIZED, "Sign in with your password again.");
+    }
+}

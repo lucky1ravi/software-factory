@@ -1,0 +1,37 @@
+# Runs the product on your own computer: copy .env.example to .env, fill it in, then
+# `docker compose up --build` and open http://localhost:8080
+services:
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: product
+      POSTGRES_USER: owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?set it in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "owner", "-d", "product"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/product
+      DB_OWNER_USER: owner
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set it in .env}
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?set it in .env}
+      # Only because this runs without HTTPS, on your own computer.
+      COOKIE_SECURE: "false"
+      FIRST_COMPANY: ${FIRST_COMPANY:-My company}
+      FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL}
+      FIRST_ADMIN_PASSWORD: ${FIRST_ADMIN_PASSWORD}
+
+volumes:
+  database:

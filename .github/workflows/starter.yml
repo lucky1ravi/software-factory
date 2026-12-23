@@ -1,0 +1,24 @@
+# Tests the starter kit that new products begin with.
+name: Starter kit
+
+on:
+  pull_request:
+    paths: ["starter/**", ".github/workflows/starter.yml"]
+  push:
+    branches: [master]
+    paths: ["starter/**", ".github/workflows/starter.yml"]
+
+permissions: { contents: read }
+
+jobs:
+  starter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Test the server
+        run: JAVA_HOME="$JAVA_HOME_21_X64" mvn -q -B -f starter/backend/pom.xml verify
+      - name: Test and build the screens
+        working-directory: starter/frontend
+        run: npm ci --no-audit --no-fund && npm test && npm run build

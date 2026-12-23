@@ -327,6 +327,7 @@ HOLES = {
   String password = "Sup3rSecretPass!";
   void q(String id) throws Exception {
     Runtime.getRuntime().exec("sh -c " + id);
+    database.sql("SELECT * FROM t WHERE id = '" + id + "'").update();
   }
 }
 """,
@@ -340,6 +341,7 @@ HOLES = {
 FOUND = {
     ("A.java", "password-in-code"),
     ("A.java", "command-built-from-text"),
+    ("A.java", "query-built-from-text-java"),
     ("b.py", "shell-command-from-text"),
     ("b.py", "query-built-from-text"),
     ("c.tsx", "unchecked-html"),
@@ -348,7 +350,8 @@ FOUND = {
 }
 FINE = {
     "E.java": 'class E {\n  String PASSWORD_ALPHABET = "abcdefghjkmnpqrs";\n'
-    '  String PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED";\n}\n',
+    '  String PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED";\n'
+    '  void all() { database.sql(COLUMNS + "ORDER BY name"); }\n}\n',
     "f.py": 'import os\n\npassword = os.environ["DB_PASSWORD"]\n'
     'db.execute("SELECT * FROM t WHERE id=%s", (1,))\n',
     "application.yml": "spring:\n  password: ${DB_PASSWORD}\n",

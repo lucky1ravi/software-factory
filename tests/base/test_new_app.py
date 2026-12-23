@@ -1,0 +1,103 @@
+"""A new product from the starter kit: the copy, and what the factory learns."""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+import pytest
+from conftest import REPO
+
+from factory.cli import main
+from factory.config import load_apps, load_factory
+from factory.errors import ConfigError
+from factory.new_app import new_app
+from factory.pending import code_order
+from factory.stepfolder import matches
+
+REPOSITORY = "lucky1ravi/hiring-tracker"
+
+
+@pytest.fixture
+def home(tmp_path: Path) -> Path:
+    """A copy of what the factory needs to start a product."""
+    home = tmp_path / "factory"
+    for name in (".factory", "schemas", "starter"):
+        shutil.copytree(
+            REPO / name,
+            home / name,
+            ignore=shutil.ignore_patterns("node_modules", "target", "dist", "reports"),
+        )
+    shutil.copy(REPO / "roster.yaml", home / "roster.yaml")
+    return home
+
+
+def make(home: Path, target: Path, name: str = "Hiring Tracker") -> None:
+    new_app(home, name, REPOSITORY, "Positions: who's waiting on whom", target)
+
+
+def test_the_copy_carries_the_products_name_and_no_leftovers(
+    home: Path, tmp_path: Path
+) -> None:
+    (home / "starter" / ".env").write_text("SECRET=1\n")
+    make(home, tmp_path / "new")
+    new = tmp_path / "new"
+    assert "<title>Hiring Tracker</title>" in (new / "frontend/index.html").read_text()
+    settings = (new / "backend/src/main/resources/application.yml").read_text()
+    assert "    name: Hiring Tracker\n" in settings
+    assert (new / "README.md").read_text().startswith("# Hiring Tracker\n")
+    assert (new / ".github/workflows/ci.yml").is_file()
+    assert not any((new / name).exists() for name in (".env", "MAP.md", "BRAND.md"))
+
+
+def test_the_factory_can_work_on_the_new_app(home: Path, tmp_path: Path) -> None:
+    make(home, tmp_path / "new")
+    factory = load_factory(home)
+    apps = load_apps(factory, home / ".factory" / "apps.yaml")
+    app = next(app for app in apps if app.name == "Hiring Tracker")
+    assert app.repo == REPOSITORY
+    assert app.about == "Positions: who's waiting on whom"
+    assert "Hiring Tracker is new" in app.guides["code-map.md"]
+    assert "React" in app.guides["coding-rules.md"]
+    order = code_order(factory.agents["builder"], app)
+    screen = "frontend/src/features/x/X.tsx"
+    assert matches(screen, order.may_change)
+    for guarded in (
+        "backend/src/test/java/com/wissen/product/acceptance/ATest.java",
+        "frontend/src/acceptance/a.test.tsx",
+    ):
+        assert matches(guarded, order.locked)
+    for never in (
+        "backend/pom.xml",
+        "frontend/package.json",
+        ".github/workflows/ci.yml",
+    ):
+        assert not matches(never, order.may_change)
+
+
+@pytest.mark.parametrize(
+    ("name", "problem"),
+    [("x", "3 to 40"), ("../up", "3 to 40"), ("Smart Queue", "already")],
+)
+def test_bad_names_are_refused(
+    home: Path, tmp_path: Path, name: str, problem: str
+) -> None:
+    with pytest.raises(ConfigError, match=problem):
+        make(home, tmp_path / "new", name)
+    assert not (tmp_path / "new").exists()
+
+
+def test_nothing_is_written_over(home: Path, tmp_path: Path) -> None:
+    (tmp_path / "new").mkdir()
+    (tmp_path / "new" / "mine.txt").write_text("keep")
+    with pytest.raises(ConfigError, match="isn't empty"):
+        make(home, tmp_path / "new")
+    make(home, tmp_path / "other")
+    with pytest.raises(ConfigError, match="already"):
+        make(home, tmp_path / "third")
+
+
+def test_the_command_makes_the_copy(home: Path, tmp_path: Path) -> None:
+    words = ["--home", str(home), "new-app", "--name", "Desk", "--repo", "a/desk"]
+    assert main([*words, "--about", "Desks", "--to", str(tmp_path / "desk")]) == 0
+    assert (tmp_path / "desk" / "compose.yaml").is_file()

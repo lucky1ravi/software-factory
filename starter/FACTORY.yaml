@@ -1,0 +1,32 @@
+  - name: {name}
+    repo: {repo}
+    map: maps/{slug}.md
+    brand: brands/{slug}.md
+    rules:
+      - rules/every-language.md
+      - rules/java-spring.md
+      - rules/react-typescript.md
+    about: {about}
+    code:
+      branch: main
+      parts:
+        source: [backend/src/main/**, frontend/src/**]
+        unit_tests: [backend/src/test/java/com/wissen/product/**, frontend/src/**/*.test.tsx]
+        acceptance:
+          [backend/src/test/java/com/wissen/product/acceptance/**, frontend/src/acceptance/**]
+        docs: [README.md, docs/**]
+        infra: [infra/**]
+      commands:
+        set_up: >-
+          mvn -q -B -f backend/pom.xml test -Dtest=TotpTest &&
+          cd frontend && npm ci --no-audit --no-fund
+        test: >-
+          r=0; mvn -o -q -B -f backend/pom.xml test || r=1;
+          (cd frontend && npm test) || r=1; exit $r
+        acceptance: >-
+          r=0; mvn -o -q -B -f backend/pom.xml test "-Dtest=com.wissen.product.acceptance.**.*Test"
+          -Dsurefire.failIfNoSpecifiedTests=false || r=1;
+          (cd frontend && npm test -- src/acceptance --passWithNoTests) || r=1; exit $r
+      results: reports/**/TEST-*.xml
+      java: 21
+      cache: ["~/.m2", "~/.npm"]

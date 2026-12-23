@@ -1,0 +1,41 @@
+# Product
+
+A secure start for a web product: sign-in with a second factor, roles, companies kept apart by the database, and a history of changes. Spring Boot, React and PostgreSQL.
+
+## Run it on your computer
+
+You need Docker.
+
+1. Copy `.env.example` to `.env` and fill it in.
+2. `docker compose up --build`
+3. Open http://localhost:8080 and sign in with the first admin's email and password. You choose a new password, and scan a code with an authenticator app.
+
+## Test it
+
+```
+mvn -f backend/pom.xml test          # needs Java 21; must not run as root
+cd frontend && npm ci && npm test    # needs Node 22
+```
+
+## What is protected, and how
+
+| Risk | What stops it |
+| --- | --- |
+| A stolen or guessed password | Second factor, 12 characters or more, a lock after five wrong tries |
+| One company reading another's data | Row level security in the database. The app's login can't get around it, and the app refuses to start with a login that could |
+| A forged request from another site | Anti-forgery value, strict cookies |
+| A script planted in a page | Strict content security policy |
+| Changing the record of who did what | The database refuses to change or delete history |
+| Secrets in the code | All come from settings. There is no default password |
+
+## Before real users
+
+- Serve it over HTTPS only, and leave `COOKIE_SECURE` at its default.
+- Keep `APP_SECRET_KEY` and the passwords in a secrets store.
+- Put a rate limit in front of it, for example on the load balancer.
+- Set up backups of the database, and try restoring one.
+- Have people test its security.
+
+## Not there yet
+
+Resetting a forgotten password, recovery codes for a lost phone, sign-in through a company's own login (SSO), and the server setup for a cloud.
