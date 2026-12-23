@@ -1,0 +1,10 @@
+request: People on hold keep their place in the queue when they are recalled.
+app: smart-queue
+type: small_fix
+size: S
+reason: One rule in one place, and no new data.
+touches: []
+changes: []
+client_data: false
+missing: []
+confidence: 0.95
