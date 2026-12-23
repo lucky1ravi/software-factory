@@ -188,21 +188,14 @@
    "steps": []
   }
  ],
- "position": 6,
- "status": "waiting",
+ "position": 7,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
  "client_work": false,
  "fresh_from": 0,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-2",
-  "since": "2026-12-23T12:24:29+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -319,6 +312,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "test-designer",
+   "position": 7,
+   "token": "b9e4711041551607",
+   "started_at": "2026-12-23T12:24:45+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -332,6 +345,22 @@
     "02-brief.md": "90b3b2dd024fbd791d0a21752cfee037b03fa2eb95c223442378fe70177d7f27",
     "02-prd.md": "8b3de3075115cf9735bca5435efaf844499b7765e420bd6b4462d012ec2580c0",
     "03-spec-review.md": "0801e0af1b525a16c6784ee8fb7334c2abdcf62b10c121c4287ced7e6a35709b"
+   }
+  },
+  {
+   "gate": "gate-2",
+   "by": "trial-approver",
+   "at": "2026-12-23T12:24:45+00:00",
+   "task": null,
+   "files": {
+    "01-intake.yaml": "319fe3a646405c9abfdc6fa43ae8252da79138a08cc93873841cf07fda9df4eb",
+    "02-brief.md": "90b3b2dd024fbd791d0a21752cfee037b03fa2eb95c223442378fe70177d7f27",
+    "02-prd.md": "8b3de3075115cf9735bca5435efaf844499b7765e420bd6b4462d012ec2580c0",
+    "03-spec-review.md": "0801e0af1b525a16c6784ee8fb7334c2abdcf62b10c121c4287ced7e6a35709b",
+    "05-architecture.md": "0da698e78c70273a287a88c7adf56c7dc66000f32d68d1c68a739fe38fa2c2a3",
+    "05-cost-estimate.md": "59575d60d59c75e5d9eddaf898632c60d66fe098b367906fa45c431f0d965105",
+    "05-data-model.md": "0d14ec6f126e639a8b5ed6f2d0b36eb67a4f487dae1d9d518882c70cd741d436",
+    "06-threat-model.md": "0b75d60481f5627e786268f6f65892f3729d22d88981214dfc376fcb1c284546"
    }
   }
  ],
@@ -360,6 +389,11 @@
    "at": "2026-12-23T12:24:29+00:00",
    "by": "control program",
    "what": "waits: gate gate-2"
+  },
+  {
+   "at": "2026-12-23T12:24:45+00:00",
+   "by": "trial-approver",
+   "what": "approved gate-2"
   }
  ],
  "pulls": {},
