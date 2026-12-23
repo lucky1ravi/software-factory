@@ -208,14 +208,21 @@
    "steps": []
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 11,
- "waiting": null,
+ "waiting": {
+  "kind": "agent",
+  "what": "security-reviewer",
+  "since": "2026-12-23T01:22:26+00:00",
+  "note": "",
+  "back_to": 6,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -594,14 +601,19 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T01:22:26+00:00",
+   "usd": 0.5941993999999999,
+   "turns": 13,
+   "session": "f9c2dd9d-6acc-4dec-b6ba-5877696424df",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "05-architecture.md": "556683b6dc26d716fbc4da6fffe877f22616202e0303a8bebbf9875ff085cfd3",
+    "05-cost-estimate.md": "d1d9c879e4da5533d26e78bf66c5bf68db46bac45e3dc9ca11462c2afdf981fe",
+    "05-data-model.md": "6139e2369af430904db7c17c319517957a771bf5eadf02f160033b35d3eb1379",
+    "adr/1-end-logins-with-a-number-on-the-account.md": "9d4a651a44bff8c66555b0d04800d473ee320e93d047936be97d9ddb12b4cbca"
+   },
    "removed": []
   }
  ],
@@ -735,6 +747,11 @@
    "at": "2026-12-23T01:19:17+00:00",
    "by": "trial-approver",
    "what": "approved gate-1"
+  },
+  {
+   "at": "2026-12-23T01:22:26+00:00",
+   "by": "control program",
+   "what": "waits: agent security-reviewer"
   }
  ]
 }
