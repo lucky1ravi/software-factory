@@ -132,10 +132,11 @@ class Bench:
         sessions = self._work(desk, run, case)
         state, files = records.load(run), _documents(records.folder(run))
         grade = proof = None
-        if state.status == "done" and cases.grader:
+        verdict = _verdict(sessions)
+        if state.status == "done" and _is_graded(cases, case):
             sessions.append(self._grade(cases.grader, case, files))
             grade = sessions[-1].answer
-        elif state.status == "done" and self.workshop and case.bug:
+        elif state.status == "done" and self.workshop and case.bug and not cases.grader:
             spec = self.factory.agents[cases.agent]
             proof = self.workshop.judge(spec, case.bug, records.folder(run))
         return {
@@ -145,6 +146,7 @@ class Bench:
             "usd": round(sum(session.usd for session in sessions), 4),
             "attempts": [asdict(attempt) for attempt in state.attempts],
             "files": files,
+            "verdict": verdict,
             "grade": grade,
             "proof": proof,
             "open": state.open_points,
@@ -263,6 +265,17 @@ def _documents(folder: Path) -> dict[str, str]:
     }
 
 
+def _verdict(sessions: Sequence[AgentResult]) -> str | None:
+    """How a reviewer decided. Other agents have no verdict."""
+    answer = sessions[-1].answer if sessions else None
+    return answer.get("verdict") if answer else None
+
+
+def _is_graded(cases: CaseSet, case: Case) -> bool:
+    """Whether a grader reads the work. A change that is fine only needs its verdict."""
+    return bool(cases.grader) and case.right.get("verdict") != "pass"
+
+
 def _note(state: RunState, sessions: Sequence[AgentResult]) -> str:
     """What went wrong, for a case that didn't finish."""
     waits = state.waiting.note if state.waiting else state.stop_reason
@@ -372,7 +385,11 @@ def _score(cases: CaseSet, case: Case, entry: Mapping[str, Any]) -> CaseScore:
     proof = entry.get("proof")
     if proof is not None:
         found = set() if proof else set(range(1, len(points) + 1))
-    graded = entry["grade"] is not None or not cases.grader
+    verdict = case.right.get("verdict")
+    if verdict:
+        points = [*points, f'the verdict "{verdict}"']
+        found |= {len(points)} if entry["verdict"] == verdict else set()
+    graded = entry["grade"] is not None or not _is_graded(cases, case)
     wrong: Sequence[Mapping[str, Any]] = grade["wrong"]
     finished = entry["status"] == "done" and graded
     return CaseScore(

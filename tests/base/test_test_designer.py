@@ -264,6 +264,15 @@ def test_a_change_is_judged_by_tests_that_nobody_saw(
     assert "app/tests/proof.test" not in known.last_seen("builder")["files"]
 
 
+def test_a_wording_that_no_report_gives_decides_nothing(known: Bench) -> None:
+    settings = known.home / "tests" / "apps" / "PropertyOS.yaml"
+    raw = yaml.safe_load(settings.read_text())
+    settings.write_text(
+        yaml.safe_dump({**raw, "undecided": ["proof: the_list_is_back"]})
+    )
+    assert score(known, "builder", {"words": "something"}).ready
+
+
 def test_every_known_bug_has_a_report_and_a_patch(known: Bench) -> None:
     app = load_known_app(FACTORY, "smart-queue")
     assert len(app.reports) == 10
