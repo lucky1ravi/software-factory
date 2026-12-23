@@ -312,6 +312,8 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
                 done.run_id,
                 "approved",
                 VIEWER,
+                everywhere=True,
+                repeats=1,
             ),
         ]
     )

@@ -1,15 +1,33 @@
+import { useState } from "react";
+
 import { useLessons } from "../../api/queries";
+import type { Lesson } from "../../api/types";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Card from "../../components/Card";
 import Loading from "../../components/Loading";
 import LessonCard from "./LessonCard";
 
+const card = (lesson: Lesson) => (
+  <LessonCard key={`${lesson.id} ${lesson.status} ${lesson.text}`} lesson={lesson} />
+);
+
 export default function LessonsPage() {
   const lessons = useLessons();
+  const [agent, setAgent] = useState("");
+  const [words, setWords] = useState("");
   if (!lessons.data) return <Loading error={lessons.error} />;
-  const inUse = lessons.data.filter((one) => one.status !== "rejected");
-  const waiting = inUse.filter((one) => one.status === "waiting").length;
+  const all = lessons.data;
+  const agents = new Map(all.map((one) => [one.agent, one.agent_title]));
+  const wanted = words.trim().toLowerCase();
+  const shown = all.filter(
+    (one) =>
+      (!agent || one.agent === agent) &&
+      (!wanted || `${one.id} ${one.text} ${one.said} ${one.where}`.toLowerCase().includes(wanted)),
+  );
+  const inUse = shown.filter((one) => one.status !== "rejected");
+  const rejected = shown.filter((one) => one.status === "rejected");
+  const waiting = all.filter((one) => one.status === "waiting").length;
   return (
     <>
       <Band
@@ -17,12 +35,42 @@ export default function LessonsPage() {
         note="Agents read a lesson before their work, but only after you approve it."
       />
       <Body>
-        {inUse.length === 0 && (
+        {all.length === 0 && (
           <Card>
             <p>Lessons appear here when you send work back, answer a question, or use "Teach the agents" on a run.</p>
           </Card>
         )}
-        {inUse.map((lesson) => <LessonCard key={`${lesson.id} ${lesson.status} ${lesson.text}`} lesson={lesson} />)}
+        {all.length > 1 && (
+          <Card>
+            <div className="flex flex-wrap gap-4">
+              <label className="min-w-48 flex-1 font-semibold">
+                Agent
+                <select value={agent} onChange={(e) => setAgent(e.target.value)} className="mt-1 font-normal">
+                  <option value="">All agents</option>
+                  {[...agents].map(([name, title]) => (
+                    <option key={name} value={name}>{title}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="min-w-48 flex-1 font-semibold">
+                Search
+                <input type="search" value={words} onChange={(e) => setWords(e.target.value)} className="mt-1 font-normal" />
+              </label>
+            </div>
+          </Card>
+        )}
+        {all.length > 0 && shown.length === 0 && (
+          <Card>
+            <p>No lesson matches.</p>
+          </Card>
+        )}
+        {inUse.map(card)}
+        {rejected.length > 0 && (
+          <details>
+            <summary className="cursor-pointer py-2 font-semibold">Rejected lessons ({rejected.length})</summary>
+            <div className="mt-3 space-y-4">{rejected.map(card)}</div>
+          </details>
+        )}
       </Body>
     </>
   );

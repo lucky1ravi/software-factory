@@ -185,7 +185,7 @@ def _reading(app: FastAPI, session: Session) -> None:
         return HTMLResponse(page, headers={"Content-Security-Policy": PREVIEW_RULES})
 
     @app.get("/api/lessons")
-    def lessons(request: Request) -> list[dict[str, str | None]]:
+    def lessons(request: Request) -> list[dict[str, Any]]:
         return session.use(request).lessons()
 
     @app.get("/api/settings")

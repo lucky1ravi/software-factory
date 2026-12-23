@@ -11,38 +11,93 @@ from factory.commands import Command, carry_out, read_command
 from factory.errors import NotAllowedError, RecordError
 from factory.lessons import MOST_PER_AGENT, LessonBook, for_agent
 
+NOW = "2026-12-23T10:00:00+00:00"
 
-def note(book: LessonBook, said: str = "Use our date format.", **other: str) -> str:
-    values = {"agent": "builder", "app": "queue", "by": "me", "run_id": "0001-x"}
-    values |= other
+
+def note(
+    book: LessonBook,
+    said: str = "Use our date format.",
+    app: str | None = "queue",
+    client: bool = False,
+    key: str = "",
+) -> str:
     return book.add(
-        agent=values["agent"],
-        app=values["app"],
+        agent="builder",
+        app=app,
         kind="avoid",
         said=said,
-        by=values["by"],
-        at="2026-12-23T10:00:00+00:00",
-        run_id=values["run_id"],
+        by="me",
+        at=NOW,
+        run_id="0001-x",
+        client=client,
+        key=key,
     ).id
+
+
+def told(book: LessonBook, agent: str, app: str | None, run_id: str = "9-z") -> str:
+    return for_agent(book.all(), agent, app, run_id)
 
 
 def test_an_agent_reads_only_approved_lessons_of_its_app(tmp_path: Path) -> None:
     book = LessonBook(tmp_path)
     first = note(book)
-    assert for_agent(book.all(), "builder", "queue") == ""
-    book.approve(first, "me")
-    assert "L1: Use our date format." in for_agent(book.all(), "builder", "queue")
-    assert for_agent(book.all(), "builder", "other") == ""
-    assert for_agent(book.all(), "verifier", "queue") == ""
-    book.approve(first, "me", "Write dates as 23 Dec 2026.", everywhere=True)
-    assert "23 Dec 2026" in for_agent(book.all(), "builder", "other")
-    book.reject(first, "me")
-    assert for_agent(book.all(), "builder", "queue") == ""
+    assert told(book, "builder", "queue") == ""
+    book.approve(first, "me", NOW)
+    assert "L1: Use our date format." in told(book, "builder", "queue")
+    assert told(book, "builder", "other") == ""
+    assert told(book, "verifier", "queue") == ""
+    book.approve(first, "me", NOW, "Write dates as 23 Dec 2026.", everywhere=True)
+    assert "23 Dec 2026" in told(book, "builder", "other")
+    book.reject(first, "me", NOW)
+    assert told(book, "builder", "queue") == ""
 
 
-def test_the_same_words_are_noted_once(tmp_path: Path) -> None:
+def test_a_new_products_lesson_stays_in_its_run_until_it_is_an_app(
+    tmp_path: Path,
+) -> None:
+    book = LessonBook(tmp_path)
+    book.approve(note(book, app=None), "me", NOW)
+    assert "L1" in told(book, "builder", None, "0001-x")
+    assert told(book, "builder", None, "0002-y") == ""
+    assert told(book, "builder", "queue", "0002-y") == ""
+    book.claim("0001-x", "queue")
+    assert "L1" in told(book, "builder", "queue", "0002-y")
+    assert told(book, "builder", "other", "0002-y") == ""
+
+
+def test_a_clients_words_dont_travel_as_they_are(tmp_path: Path) -> None:
+    book = LessonBook(tmp_path)
+    first = note(book, "Acme wants blue.", client=True)
+    for words in ("", "Acme wants blue."):
+        with pytest.raises(NotAllowedError, match="client work"):
+            book.approve(first, "me", NOW, words, everywhere=True)
+    book.approve(first, "me", NOW)
+    book.approve(first, "me", NOW, "Ask for the brand colour.", everywhere=True)
+    assert "brand colour" in told(book, "builder", "other")
+
+
+def test_a_checking_agent_reads_the_makers_lessons(tmp_path: Path) -> None:
+    book = LessonBook(tmp_path)
+    book.approve(note(book), "me", NOW)
+    text = for_agent(book.all(), "verifier", "queue", "9-z", reviews="builder")
+    assert "Check the builder against these" in text and "L1:" in text
+
+
+def test_the_same_words_are_noted_once_and_counted(tmp_path: Path) -> None:
     book = LessonBook(tmp_path)
     assert note(book) == note(book, "Use our  date format.")
+    assert len(book.all()) == 1 and book.get("L1").repeats == 0
+    book.approve("L1", "me", NOW)
+    assert note(book) == "L1" and book.get("L1").repeats == 1
+
+
+def test_a_rejected_finding_of_a_program_is_not_proposed_again(
+    tmp_path: Path,
+) -> None:
+    book = LessonBook(tmp_path)
+    first = note(book, "Row 3 has no test.", key="row # has no test.")
+    book.reject(first, "me", NOW)
+    assert note(book, "Row 9 has no test.", key="row # has no test.") == first
     assert len(book.all()) == 1
 
 
@@ -52,7 +107,7 @@ def test_a_clearer_wording_counts_only_while_nobody_decided(tmp_path: Path) -> N
     book.reword(first, "Write every date like 23 Dec 2026.")
     assert book.get("l1").text == "Write every date like 23 Dec 2026."
     assert book.get(first).said == "Use our date format."
-    book.approve(first, "me")
+    book.approve(first, "me", NOW)
     book.reword(first, "Something else")
     assert book.get(first).text == "Write every date like 23 Dec 2026."
 
@@ -60,9 +115,9 @@ def test_a_clearer_wording_counts_only_while_nobody_decided(tmp_path: Path) -> N
 def test_too_many_lessons_for_one_agent_are_refused(tmp_path: Path) -> None:
     book = LessonBook(tmp_path)
     for number in range(MOST_PER_AGENT):
-        book.approve(note(book, f"Rule {number}"), "me")
+        book.approve(note(book, f"Rule {number}"), "me", NOW)
     with pytest.raises(NotAllowedError, match="already has"):
-        book.approve(note(book, "One more"), "me")
+        book.approve(note(book, "One more"), "me", NOW)
 
 
 def test_a_damaged_list_is_refused(tmp_path: Path) -> None:
@@ -131,6 +186,7 @@ def test_praise_and_faults_change_nothing_in_the_run(bench: Bench) -> None:
     kinds = [(x.agent, x.kind, x.app) for x in bench.people.lessons.all()]
     assert kinds[0][:2] == ("product-analyst", "keep")
     assert kinds[1] == ("intake-router", "avoid", None)
+    assert bench.people.lessons.get("L2").everywhere
 
 
 def test_the_wording_of_an_approval_and_all_apps(bench: Bench) -> None:
@@ -139,7 +195,7 @@ def test_the_wording_of_an_approval_and_all_apps(bench: Bench) -> None:
     command(bench, "/wrong product-analyst: too long")
     command(bench, "/lesson approve L1 --all Keep each requirement to one sentence.")
     lesson = bench.people.lessons.get("L1")
-    assert lesson.app is None
+    assert lesson.everywhere and lesson.decided_at
     assert lesson.text == "Keep each requirement to one sentence."
 
 
@@ -170,3 +226,53 @@ def test_what_a_checking_agent_finds_is_proposed(bench: Bench) -> None:
     lesson = bench.people.lessons.get("L1")
     assert (lesson.agent, lesson.by) == ("product-analyst", "spec-critic")
     assert lesson.status == "waiting" and "no empty state" in lesson.said
+
+
+def test_an_approval_is_in_the_runs_log(bench: Bench) -> None:
+    bench.start()
+    bench.go()
+    command(bench, "/wrong product-analyst: too long")
+    command(bench, "/lesson approve L1")
+    command(bench, "/lesson reject L1")
+    done = [line.what for line in bench.state().log]
+    assert "approved lesson L1: too long" in done and "rejected lesson L1" in done
+
+
+def test_saying_it_again_after_approval_is_a_warning(bench: Bench) -> None:
+    bench.start()
+    bench.go()
+    command(bench, "/wrong product-analyst: too long")
+    command(bench, "/lesson approve L1")
+    said = command(bench, "/wrong product-analyst: too long")
+    assert "happened again (1 times)" in said
+
+
+def test_a_password_never_becomes_a_lesson(bench: Bench) -> None:
+    bench.start()
+    bench.go()
+    key = "AKIA" + "ABCDEFGHIJKLMNOP"
+    said = command(bench, f"/wrong product-analyst: use {key}")
+    assert "didn't note" in said and bench.people.lessons.all() == []
+
+
+def test_a_check_that_fails_in_a_second_run_is_proposed(bench: Bench) -> None:
+    bench.play({"product-analyst": [{"writes": False}, {}, {"writes": False}]})
+    bench.start()
+    bench.go()
+    assert bench.people.lessons.all() == []
+    bench.start("0002-next")
+    bench.go("0002-next")
+    lesson = bench.people.lessons.get("L1")
+    assert (lesson.agent, lesson.by) == ("product-analyst", "the program's check")
+    assert lesson.status == "waiting" and "None of its files" in lesson.said
+
+
+def test_the_checker_of_an_agent_is_given_its_lessons(bench: Bench) -> None:
+    bench.start()
+    bench.go()
+    command(bench, "/wrong product-analyst: say who may see it")
+    command(bench, "/lesson approve L1")
+    bench.start("0002-next")
+    bench.go("0002-next")
+    told = bench.records.folder("0002-next") / "lessons/spec-critic.md"
+    assert "Check the product-analyst against these" in told.read_text("utf-8")

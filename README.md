@@ -55,11 +55,16 @@ A reply counts only when it starts with the command.
 
 ## Lessons: the same mistake only once
 
-When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.
+When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.
 
-**A lesson counts only after you approve it,** on the app's **Lessons** screen, where you can also change its words or use it for every app. From then on the agent reads it before each task, for that app. What each agent was told stays in the run's `lessons/` folder. An agent can have 30 approved lessons at most, so that they don't bury each other.
+**A lesson counts only after you approve it,** on the app's **Lessons** screen, where you can also change its words, stop using it or find it again. A number on the menu shows how many wait.
 
-A lesson makes a repeat much less likely, but can't rule it out: an agent can still miss it. Only a check by a program can rule it out, and that isn't built yet.
+- **Where it counts:** for the app it was learned on. A lesson from a new product stays in that product's run until the product has a name in the settings. You can use a lesson in every run. A lesson from client work has to be written again in general words first.
+- **Who reads it:** the agent, before each task. The agents that check its work read it too, and report a broken lesson as a fault. What each one was told stays in the run's `lessons/` folder.
+- **When it happens again:** the factory counts it and tells you, so that you can make the rule clearer.
+- **Limits:** 30 approved lessons for one agent at most. A lesson can't switch off a check, a gate or a security rule. Words that look like a password or key are never noted. Every approval and rejection is in the run's log.
+
+A lesson makes a repeat much less likely, but can't rule it out: an agent can still miss it. Only a check by a program can rule it out. Turning a repeated lesson into such a check isn't built yet.
 
 ## When an app is running
 

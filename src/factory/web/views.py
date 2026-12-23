@@ -7,6 +7,7 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime
+from typing import Any
 
 from factory.config import Factory, Workflow
 from factory.lessons import Lesson
@@ -240,15 +241,14 @@ def _agents_that_worked(state: RunState, factory: Factory) -> tuple[Choice, ...]
     return tuple(Choice(name, _agent(factory, name)) for name in order)
 
 
-def lesson_list(
-    lessons: Sequence[Lesson], factory: Factory
-) -> list[dict[str, str | None]]:
+def lesson_list(lessons: Sequence[Lesson], factory: Factory) -> list[dict[str, Any]]:
     """Every lesson, the waiting ones first, then the newest."""
     order = {"waiting": 0, "approved": 1, "rejected": 2}
     newest = sorted(lessons, key=lambda one: one.at, reverse=True)
     return [
         {
             **asdict(one),
+            "where": one.where(),
             "agent_title": (
                 _agent(factory, one.agent) if one.agent in factory.agents else one.agent
             ),
