@@ -3,6 +3,7 @@ import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Card from "../../components/Card";
 import Loading from "../../components/Loading";
+import ScoreCards from "./ScoreCards";
 import { usd } from "../../format";
 
 export default function FactoryPage() {
@@ -32,6 +33,9 @@ export default function FactoryPage() {
               </tbody>
             </table>
           </div>
+        </Card>
+        <Card title="How the agents do">
+          <ScoreCards agents={agents} />
         </Card>
         <Card title="Gates">
           <ul>
