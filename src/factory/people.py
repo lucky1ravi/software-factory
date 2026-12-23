@@ -115,8 +115,7 @@ class People:
         state = self.records.load(run_id)
         allowed = self.workflow.may_approve(gate)
         if not any(_same(by, name) for name in allowed):
-            names = ", ".join(allowed)
-            self._refuse(state, by, what, f"Only {names} can {what}.")
+            self._refuse(state, by, what, _only(allowed, what))
         self._at_gate(state, gate)
         return state
 
@@ -544,8 +543,7 @@ class People:
             raise NotAllowedError(self._approvers_only(what))
 
     def _approvers_only(self, what: str) -> str:
-        names = ", ".join(self.workflow.approvers + self.workflow.backup)
-        return f"Only {names} can {what}. This was ignored and logged."
+        return _only(self.workflow.approvers + self.workflow.backup, what)
 
     def _is_approver(self, by: str) -> bool:
         people = self.workflow.approvers + self.workflow.backup
@@ -580,6 +578,10 @@ def _asked(note: str, answer: str) -> str:
 
 def _same(one: str, other: str) -> bool:
     return one.casefold() == other.casefold()
+
+
+def _only(people: Sequence[str], what: str) -> str:
+    return f"Only {', '.join(people)} can {what}. This was ignored and logged."
 
 
 def _drop_unmerged(folder: Path) -> None:
