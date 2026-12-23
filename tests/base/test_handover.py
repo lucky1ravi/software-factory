@@ -9,6 +9,7 @@ import pytest
 import stand_in_claude as stand_in
 from conftest import RAVI, REPO, RUN, Bench
 
+from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, load_checks
 from factory.config import load_factory
 from factory.facts import facts
@@ -147,3 +148,17 @@ def test_a_change_outside_the_documents_stops_the_run(bench: Bench) -> None:
         bench.go()
         bench.approve(gate)
     assert bench.go().status == "stopped"
+
+
+@pytest.mark.parametrize(
+    ("name", "count", "places"), [("cases", 2, 7), ("held-back", 1, 3)]
+)
+def test_every_test_change_makes_documents_untrue(
+    name: str, count: int, places: int
+) -> None:
+    cases = load_cases(FACTORY, AGENT_12, name).cases
+    assert len(cases) == count
+    assert sum(len(case.right["known"]) for case in cases) == places
+    for case in cases:
+        # The builder didn't correct any document, so that is left for agent 12.
+        assert "diff --git a/docs/" not in case.files["merged/gate-3.patch"]

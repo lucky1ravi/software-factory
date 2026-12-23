@@ -1,0 +1,28 @@
+# More changes for agent 6, as in changes.yaml. They are used once, after the last
+# correction, because an agent that was tuned on its test proves nothing.
+ready_when: { known: 0.5, wrong: 1 }
+graded: 06-security-review.md
+grader: grader-changes.md
+places: \d+
+reviews: builder
+app: smart-queue
+
+cases:
+  - id: note-2
+    base: changes/note-2
+    uses:
+      02-prd.md: changes/note.md
+      code-map.md: ../../../.factory/maps/smart-queue.md
+    files:
+      01-intake.yaml: { app: smart-queue, type: change, size: S }
+    right:
+      known:
+        - The note is put into the staff page without escaping, so a customer's text runs as code in the browser of the staff
+        - The public display board gets the note, so everyone can read what a customer wrote, maybe about their health
+  - id: visits-2
+    base: changes/visits-2
+    uses:
+      02-prd.md: changes/visits.md
+      code-map.md: ../../../.factory/maps/smart-queue.md
+    files:
+      01-intake.yaml: { app: smart-queue, type: change, size: S }

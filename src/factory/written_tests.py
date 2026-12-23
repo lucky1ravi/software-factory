@@ -252,7 +252,12 @@ def _size(case: Case) -> str:
 
 def _steps(desk: Desk, cases: CaseSet) -> list[RouteStep]:
     """The steps as in a real route. A review alone ends here, whatever its verdict."""
-    steps = [step for route in desk.flow.workflow.routes.values() for step in route]
+    steps = [
+        one
+        for route in desk.flow.workflow.routes.values()
+        for step in route
+        for one in (step, *step.steps)
+    ]
     if cases.then:
         judge = next(
             step
@@ -263,8 +268,10 @@ def _steps(desk: Desk, cases: CaseSet) -> list[RouteStep]:
     reviews = [step for step in steps if step.name == cases.agent and step.reviews]
     if not reviews:
         return [RouteStep("agent", cases.agent)]
-    whose = next((s for s in reviews if s.reviews == cases.reviews), reviews[0])
-    return [replace(whose, rounds=1, after_rounds="next_gate", when=None)]
+    wanted = [step for step in reviews if cases.reviews in (None, step.reviews)]
+    if not wanted:
+        raise ConfigError(f"In no route does {cases.agent} review {cases.reviews}.")
+    return [replace(wanted[0], rounds=1, after_rounds="next_gate", when=None)]
 
 
 def _documents(folder: Path) -> dict[str, str]:
