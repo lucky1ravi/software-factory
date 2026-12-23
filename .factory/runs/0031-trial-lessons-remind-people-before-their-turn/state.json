@@ -189,7 +189,7 @@
   }
  ],
  "position": 2,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -296,6 +296,26 @@
     "02-brief.md": "c8c8c90bd806919fa93b600d9da8f6367bd62e8654afe55ff0fcb1c0044af17c",
     "02-prd.md": "11e6c6c8b37c5f3cf6ccfe1f3b9b64c88783baaacb8451c5c7af5595e23a99e3"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 2,
+   "token": "50d6ff50d320a796",
+   "started_at": "2026-12-23T14:41:37+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
