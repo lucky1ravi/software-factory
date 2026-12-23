@@ -218,7 +218,7 @@
   }
  ],
  "position": 14,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -477,6 +477,26 @@
     "tasks/T-002/09-change.patch": "0bf6398fb21dc478faad317dd149ce6ecbb8b04afdb021798514ccef2f5f4214",
     "tasks/T-002/09-test-results.md": "fcf1bd4a12d1c03f5724ac588595ff181c4ff0dd12a69c58facb0196a2839c14"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 14,
+   "token": "08bcd1c6839d8d3e",
+   "started_at": "2026-12-23T12:30:57+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
