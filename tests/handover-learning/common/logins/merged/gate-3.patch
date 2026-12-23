@@ -1,0 +1,26 @@
+diff --git a/backend/src/main/java/com/smartqueue/security/JwtService.java b/backend/src/main/java/com/smartqueue/security/JwtService.java
+index d803d1b..71c3cfd 100644
+--- a/backend/src/main/java/com/smartqueue/security/JwtService.java
++++ b/backend/src/main/java/com/smartqueue/security/JwtService.java
+@@ -15,7 +15,7 @@ public class JwtService {
+     private final long expiryMs;
+     private final UserRepository users;
+ 
+-    public JwtService(@Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiry-hours:12}") long hours, UserRepository users) {
++    public JwtService(@Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiry-hours:8}") long hours, UserRepository users) {
+         this.users = users;
+         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+         this.expiryMs = hours * 3_600_000L;
+diff --git a/backend/src/main/resources/application.yml b/backend/src/main/resources/application.yml
+index c1bddc2..242dfcb 100644
+--- a/backend/src/main/resources/application.yml
++++ b/backend/src/main/resources/application.yml
+@@ -26,7 +26,7 @@ spring:
+ app:
+   jwt:
+     secret: ${JWT_SECRET:smart-queue-dev-secret-change-me-in-production-0123456789}
+-    expiry-hours: 12
++    expiry-hours: 8
+   seed-demo: ${SEED_DEMO:true}
+   timezone: ${APP_TIMEZONE:}            # e.g. Asia/Kolkata (empty = server time zone)
+   ml:
