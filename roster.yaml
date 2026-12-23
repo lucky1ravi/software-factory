@@ -102,9 +102,9 @@ task-planner:
   turns: 25
   usd: { S: 1, M: 1, L: 1 }
   minutes: 15
-  tools: [Read, Write, Edit]
+  tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, 07-test-plan.md]
-  also: [05-*.md, adr/**]
+  also: [contract.md, code-map.md, 05-*.md, adr/**, 06-threat-model.md, 08-tasks.yaml, comments/*.md]
   hands_over: [08-tasks.yaml]
   code: { changes: nothing }
 

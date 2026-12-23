@@ -34,7 +34,7 @@ class CodeFacts:
     `changed` has the part of the patch for each file, `before` the tests without the
     change, and `hidden` the names of the tests that the Builder never sees.
     `parts` says which files belong to which part of the app. `app` is the code itself,
-    for an agent that only reads it.
+    for an agent that only reads it, and `new_tests` names the test files of this run.
     """
 
     changed: Mapping[str, str]
@@ -43,6 +43,7 @@ class CodeFacts:
     hidden: frozenset[str] = frozenset()
     parts: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     app: Path | None = None
+    new_tests: tuple[str, ...] = ()
 
     def added_lines(self, name: str) -> int:
         """How many lines of a file are new."""

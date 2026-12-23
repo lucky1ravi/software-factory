@@ -121,6 +121,11 @@ class Pending:
             _replace(path, "".join(parts))
         return self._named(paths)
 
+    @property
+    def new_tests(self) -> tuple[str, ...]:
+        """The acceptance test files of this run, without the hidden ones."""
+        return tuple(self._tests(ACCEPTANCE))
+
     def hidden(self, run: TestRun) -> frozenset[str]:
         """The names of the tests in this run that the Builder never sees."""
         return _tests_from(run, self._tests(HELD_OUT))

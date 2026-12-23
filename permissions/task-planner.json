@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": ["Read(./**)", "Grep", "Glob", "Edit(./08-tasks.yaml)"],
+    "deny": ["Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "mcp__*"],
+    "blockReadsOutsideWorkingDirectories": true
+  }
+}

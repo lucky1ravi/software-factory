@@ -19,19 +19,26 @@ FILES = {
     "release-engineer": ["11-release-plan.md"],
     "handover-learning": ["12-handover.md"],
 }
-TASKS = """tasks:
-  - id: T-002
-    title: Say when the list is empty
-    checks: [REQ-1.b]
-    depends_on: [T-001]
-    files: [src/**]
-    tests: [tests/acceptance/empty.test]
+TASKS = """first: []
+tasks:
   - id: T-001
     title: Show the list
+    goal: Staff see the list.
     checks: [REQ-1.a]
-    depends_on: []
-    files: [src/**]
     tests: [tests/acceptance/list.test]
+    depends_on: []
+    files: [src/T-001.txt]
+    lines: 10
+    done_when: [The tests in list.test pass.]
+  - id: T-002
+    title: Say when the list is empty
+    goal: The page says when there is nothing.
+    checks: [REQ-1.b]
+    tests: [tests/acceptance/empty.test]
+    depends_on: [T-001]
+    files: [src/T-002.txt]
+    lines: 10
+    done_when: [The tests in empty.test pass.]
 """
 # The tiny app's tests: a name, and a word that must be in its source.
 ACCEPTANCE = {

@@ -76,6 +76,8 @@ def test_tasks_run_in_order_of_what_they_depend_on(bench: Bench) -> None:
 def test_a_task_list_that_makes_no_sense_comes_to_a_person(
     bench: Bench, tasks: str, reason: str
 ) -> None:
+    # Agent 8 has checks for this too. Here, the control program is on its own.
+    (bench.home / "checks" / "task_planner.py").unlink()
     bench.play({"task-planner": [{"tasks": tasks}]})
     bench.start()
     bench.go()

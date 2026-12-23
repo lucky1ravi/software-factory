@@ -415,6 +415,7 @@ class Engine:
             before=folder.run_before(),
             hidden=hidden,
             parts=app.code.parts if app and app.code else {},
+            new_tests=self._pending(state).new_tests,
         )
 
     def _failed(self, state: RunState, attempt: Attempt, fixes: list[str]) -> str:
