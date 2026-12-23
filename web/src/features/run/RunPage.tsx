@@ -6,6 +6,7 @@ import { usd } from "../../format";
 import DecisionPanel from "./DecisionPanel";
 import Documents from "./Documents";
 import DocumentView from "./DocumentView";
+import FeedbackForm from "./FeedbackForm";
 import History from "./History";
 import Messages from "./Messages";
 import StepRail from "./StepRail";
@@ -42,6 +43,9 @@ export default function RunPage({ id, file }: Props) {
             <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>
           )}
           {open && <DocumentView id={id} name={open} documents={detail.documents} seen={detail.seen} />}
+          {current && detail.feedback && detail.agents.length > 0 && (
+            <FeedbackForm id={id} agents={detail.agents} />
+          )}
           <Messages id={id} messages={messages} documents={detail.documents} />
         </div>
         <aside className="space-y-5">

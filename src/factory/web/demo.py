@@ -5,9 +5,10 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import timedelta
 
+from factory.lessons import LESSONS_FILE, Lesson
 from factory.routes import RouteStep
 from factory.state import (
     Approval,
@@ -89,6 +90,11 @@ class FakeRemote:
         messages = self.said.setdefault(issue, [])
         number = sum(map(len, self.said.values())) + 1
         messages.append(Comment(number, by, by == FACTORY_LOGIN, at, body))
+
+    def lessons(self, lessons: list[Lesson]) -> None:
+        """Keep the list of lessons."""
+        data = {"lessons": [asdict(lesson) for lesson in lessons]}
+        self.files[ROOT + LESSONS_FILE] = json.dumps(data).encode()
 
     def put(self, state: RunState, files: Mapping[str, str]) -> None:
         """Keep one run with its files."""
@@ -279,6 +285,35 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
             REQUEST_FILE: "# Rating stars on the board\n\nShow the last rating.\n",
             "01-intake.yaml": "type: small_fix\nsize: S\napp: smart-queue\n",
         },
+    )
+
+    remote.lessons(
+        [
+            Lesson(
+                "L1",
+                "product-analyst",
+                "smart-queue",
+                "avoid",
+                "Say in each requirement what staff see, not only the customer.",
+                "Staff must see it too, you forgot them again.",
+                VIEWER,
+                ago(30),
+                scope.run_id,
+            ),
+            Lesson(
+                "L2",
+                "prototype-builder",
+                None,
+                "keep",
+                "Show the screen with real-looking sample data.",
+                "I liked the sample data.",
+                VIEWER,
+                ago(60 * 24),
+                done.run_id,
+                "approved",
+                VIEWER,
+            ),
+        ]
     )
 
     remote.found = [

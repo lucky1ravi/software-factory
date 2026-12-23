@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { Detail } from "../api/types";
 import Markdown from "../components/Markdown";
 import DecisionPanel from "../features/run/DecisionPanel";
+import LessonCard from "../features/lessons/LessonCard";
 import { inApp } from "../features/run/inApp";
 import { startFile } from "../features/run/startFile";
 import { readRoute, runLink } from "../router";
@@ -33,6 +34,7 @@ const DETAIL: Detail = {
   },
   question: "", notes: [], open_points: [], pulls: {}, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
+  agents: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }], feedback: true,
 };
 
 function answerWith(status: number, body: object) {
@@ -100,4 +102,25 @@ test("the newest document to check opens first", () => {
   const doc = (name: string, isNew: boolean) => ({ name, title: name, group: "Documents", new: isNew });
   expect(startFile([doc("00-request.md", false), doc("02-prd.md", true), doc("03-x.md", true)])).toBe("03-x.md");
   expect(startFile([doc("00-request.md", false)])).toBe("00-request.md");
+});
+
+test("a lesson is approved with the wording on screen", async () => {
+  const fetcher = answerWith(200, { sent: true });
+  show(
+    <LessonCard
+      lesson={{
+        id: "L1", agent: "builder", agent_title: "Agent 9, Builder", app: "smart-queue", kind: "avoid",
+        text: "Old words", said: "Old words", by: "me", at: "2026-12-23T10:00:00+00:00", run_id: "0012-x",
+        status: "waiting",
+      }}
+    />,
+  );
+  const box = screen.getByLabelText("What the agent will read");
+  await userEvent.clear(box);
+  await userEvent.type(box, "New words");
+  await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+  expect(await screen.findByText(/Sent. The factory picks it up/)).toBeInTheDocument();
+  const [path, init] = fetcher.mock.calls[0]!;
+  expect(path).toBe("/api/lessons/L1");
+  expect(JSON.parse(String(init?.body))).toEqual({ approve: true, text: "New words", everywhere: false });
 });

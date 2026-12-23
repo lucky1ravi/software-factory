@@ -122,6 +122,8 @@ class RunState:
     failures: dict[str, int] = field(default_factory=dict)
     to_fix: list[str] = field(default_factory=list)
     open_points: list[str] = field(default_factory=list)
+    # Lessons that the agent which corrects its work now may word better.
+    learning: list[str] = field(default_factory=list)
     warned: list[str] = field(default_factory=list)
     log: list[Event] = field(default_factory=list)
     # The address of each pull request, by the name of its change.

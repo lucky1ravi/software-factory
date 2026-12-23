@@ -9,6 +9,7 @@ interface Props {
 
 const LINKS = [
   { page: "today", href: "#/", label: "Today" },
+  { page: "lessons", href: "#/lessons", label: "Lessons" },
   { page: "money", href: "#/money", label: "Money" },
   { page: "report", href: "#/report", label: "Daily report" },
   { page: "alerts", href: "#/alerts", label: "Alerts" },

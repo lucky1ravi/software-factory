@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from factory.commands import read_command
+from factory.lessons import LONGEST_RULE
 
 Name = Literal["approve", "send-back", "answer", "again", "stop", "resume", "limit"]
 # A comment on GitHub can hold 65,536 characters.
@@ -64,6 +65,27 @@ def command_line(decision: Decision) -> str:
     if read_command(line) is None:
         raise DecisionError("The factory wouldn't understand that.")
     return line
+
+
+def feedback_line(good: bool, agent: str, text: str) -> str:
+    """Praise or a fault about one agent's work."""
+    words = " ".join(text.split())
+    if not words:
+        raise DecisionError("Say what was good or wrong.")
+    if len(words) > LONGEST:
+        raise DecisionError("That text is too long.")
+    return f"/{'good' if good else 'wrong'} {agent}: {words}"
+
+
+def lesson_line(lesson_id: str, approve: bool, text: str, everywhere: bool) -> str:
+    """The decision about one lesson."""
+    words = " ".join(text.split())
+    if len(words) > LONGEST_RULE:
+        raise DecisionError(f"A lesson can have {LONGEST_RULE} characters at most.")
+    if not approve:
+        return f"/lesson reject {lesson_id}"
+    parts = [f"/lesson approve {lesson_id}", "--all" if everywhere else "", words]
+    return " ".join(filter(None, parts))
 
 
 def stop_all_line(reason: str) -> str:

@@ -21,6 +21,7 @@ from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
 from factory.flow import CONTROL, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
+from factory.lessons import LessonBook, for_agent, read_as
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.pending import Pending, PullRequest, code_order, uses_code
 from factory.records import Records
@@ -76,6 +77,7 @@ class Engine:
         self.records = records
         self.apps = tuple(apps)
         self.messages = messages
+        self.lessons = LessonBook(records.root)
 
     def start(self, run_id: str, request: str, by: str, source: str) -> RunState:
         """Open a run for one request. The first step is always the intake."""
@@ -291,11 +293,19 @@ class Engine:
         if FACTS in spec.needs:
             text = facts(state, self.factory)
             (run_folder / FACTS).write_text(text, encoding="utf-8")
+        # Read fresh for every step, so that a new lesson counts at once.
+        learned = for_agent(self.lessons.all(), spec.name, state.app)
+        told = run_folder / read_as(spec.name)
+        if learned:
+            told.parent.mkdir(exist_ok=True)
+            told.write_text(learned, encoding="utf-8")
+        else:
+            told.unlink(missing_ok=True)
         seen = _visible(run_folder, state.step.task)
         missing = [need for need in spec.needs if not _any(seen, need)]
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
-        wanted = (*spec.needs, *spec.also)
+        wanted = (*spec.needs, *spec.also, read_as(spec.name))
         return {name: path for name, path in seen.items() if matches(name, wanted)}
 
     def _app(self, state: RunState) -> App | None:
@@ -511,6 +521,7 @@ class Engine:
         attempt.outcome = "passed"
         self._collect(state, attempt, folder, answer)
         state.to_fix = []
+        self._reword_lessons(state, attempt.agent, answer)
         spec, step = self.factory.agents[attempt.agent], state.step
         run_folder = self.records.folder(state.run_id)
         done = f"**{self._name(attempt)} is done.**"
@@ -529,6 +540,19 @@ class Engine:
         self.flow.go_to(state, state.position + 1, run_folder)
         return summary
 
+    def _reword_lessons(
+        self, state: RunState, agent: str, answer: Mapping[str, Any]
+    ) -> None:
+        """Use the agent's clearer wording for what a person said to it."""
+        for lesson_id in state.learning:
+            lesson = self.lessons.get(lesson_id)
+            if lesson.agent != agent:
+                return
+            rule = str(answer.get("lesson") or "")
+            if rule and not secrets_in({"lesson": rule}):
+                self.lessons.reword(lesson_id, rule)
+        state.learning = []
+
     def _choose_route(self, state: RunState, form: Mapping[str, Any]) -> None:
         run_limit = self.workflow.limits.runs[form["size"]]
         state.type, state.size, state.app = form["type"], form["size"], form["app"]
@@ -546,6 +570,16 @@ class Engine:
         run_folder = self.records.folder(state.run_id)
         pair = f"{maker} and {step.name}{f' {step.task}' if step.task else ''}"
         state.rounds[pair] = state.rounds.get(pair, 0) + 1
+        # What a checking agent found is worth remembering, if a person agrees.
+        lesson = self.lessons.add(
+            agent=maker,
+            app=state.app,
+            kind="avoid",
+            said="; ".join(issues),
+            by=step.name,
+            at=self.flow.now(),
+            run_id=state.run_id,
+        )
         spent = state.rounds[pair] >= step.rounds
         back = self.flow.last_step_of(state, maker, step.task)
         if spent and step.after_rounds == "next_gate":
@@ -563,6 +597,7 @@ class Engine:
             return "The work doesn't pass yet."
         if back is None:
             raise RecordError(f"No earlier step by {maker} to send the work back to.")
+        state.learning = [lesson.id]
         self.flow.go_to(state, back, run_folder)
         return f"It goes back to {self.messages.agent(maker)}:\n{bullets(issues)}"
 
@@ -669,6 +704,9 @@ def _prompt(
         f"Your input files are in the current folder: {', '.join(inputs)}. "
         "Read them first.",
     ]
+    told = read_as(spec.name)
+    if told in inputs:
+        lines.append(f"{told} holds what people taught us. Follow every point in it.")
     if state.step.task:
         lines.append(f"Work on task {state.step.task} only.")
     if code:
@@ -676,6 +714,12 @@ def _prompt(
     if state.to_fix:
         lines.append("Your last hand-over came back. Correct these points only:")
         lines += [f"- {point}" for point in state.to_fix]
+        if state.learning and not spec.form:
+            lines.append(
+                "Your work was corrected. In `lesson` on the hand-over form, give the "
+                "one rule that would have prevented it: one sentence that also fits "
+                "other projects, without names or data of this one."
+            )
     if drafts:
         lines.append(
             f"What you wrote last time is still there: {', '.join(drafts)}. "

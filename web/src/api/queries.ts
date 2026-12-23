@@ -6,6 +6,7 @@ import type {
   Decision,
   FactorySettings,
   Home,
+  Lesson,
   Report,
   RunFile,
   RunView,
@@ -36,6 +37,9 @@ export const useRunFile = (id: string, name: string, seen: string) =>
 
 export const useApps = () =>
   useQuery({ queryKey: ["apps"], queryFn: () => get<AppInfo[]>("/api/apps"), staleTime: Infinity });
+
+export const useLessons = () =>
+  useQuery({ queryKey: ["lessons"], queryFn: () => get<Lesson[]>("/api/lessons"), refetchInterval: 15_000 });
 
 export const useFactorySettings = () =>
   useQuery({

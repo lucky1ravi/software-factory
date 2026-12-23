@@ -6,6 +6,7 @@
     "status": { "enum": ["done", "needs_answer", "blocked"] },
     "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
     "verdict": { "enum": ["pass", "fix"] },
+    "lesson": { "type": "string", "maxLength": 600 },
     "issues": {
       "type": "array",
       "items": {

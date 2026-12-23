@@ -84,6 +84,22 @@ export interface Detail {
   minutes_limit: number;
   log: { at: string; by: string; what: string }[];
   seen: string;
+  agents: { agent: string; label: string }[];
+  feedback: boolean;
+}
+
+export interface Lesson {
+  id: string;
+  agent: string;
+  agent_title: string;
+  app: string | null;
+  kind: "avoid" | "keep";
+  text: string;
+  said: string;
+  by: string;
+  at: string;
+  run_id: string;
+  status: "waiting" | "approved" | "rejected";
 }
 
 export interface Message {

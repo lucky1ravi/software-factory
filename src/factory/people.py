@@ -10,13 +10,15 @@ from factory.config import App
 from factory.engine import ANSWERS_FILE, is_overdue
 from factory.errors import NotAllowedError
 from factory.flow import CONTROL, MERGE_GATE, Flow
-from factory.messages import Messages
+from factory.lessons import Kind, LessonBook
+from factory.messages import Messages, quiet
 from factory.pending import Pending
 from factory.records import Records, StopOrder
 from factory.state import Approval, RunState, WaitKind
 
 ACCEPT_ALL = {"", "ok", "okay", "yes"}
 APPROVER, BACKUP = "approver", "backup"
+INTAKE = "intake-router"
 
 
 @dataclass(frozen=True)
@@ -38,6 +40,7 @@ class People:
         self.workflow = flow.workflow
         self.records = records
         self.messages = messages
+        self.lessons = LessonBook(records.root)
 
     def approve(self, run_id: str, gate: str, by: str) -> str:
         """Approve the gate that the run waits at."""
@@ -118,10 +121,12 @@ class People:
         if back is None:
             raise NotAllowedError(f"{agent} hasn't worked on this run.")
         self._advise(state, by, agent, advice, gate)
+        noted = self._learn(state, by, agent, advice)
         self.flow.log(state, by, f"sent {gate} back to {agent}")
         state.open_points = []
         self.flow.go_to(state, back, self.records.folder(run_id))
-        return self._saved(state, f"Sent back to {self.messages.agent(agent)}.")
+        said = f"Sent back to {self.messages.agent(agent)}."
+        return self._saved(state, f"{said} {noted}")
 
     def answer(self, run_id: str, by: str, text: str) -> str:
         """Answer an agent's questions. The person who asked may answer too."""
@@ -135,6 +140,8 @@ class People:
             )
         self._waits_for(state, ("answer",))
         words = text.strip()
+        noted = ""
+        asker = state.waiting.what if state.waiting else ""
         if words.lower() in ACCEPT_ALL:
             words = "Use your suggested answers."
         note = state.waiting.note if state.waiting else ""
@@ -142,9 +149,13 @@ class People:
         with path.open("a", encoding="utf-8") as file:
             file.write(f"## {self.flow.now()}, {by}\n\n{note}\n\nAnswer: {words}\n\n")
         self.flow.log(state, by, "answered")
+        # A person's own answer shows what the agent should have known.
+        if words != "Use your suggested answers." and asker in self.flow.factory.agents:
+            asked = " ".join(note.split())[:300]
+            noted = self._learn(state, by, asker, f"Asked: {asked} Answer: {words}")
         self.flow.fresh_start(state)
         self.flow.settle(state, self.records.folder(run_id))
-        return self._saved(state, "Thanks, the answer is saved.")
+        return self._saved(state, f"Thanks, the answer is saved. {noted}".strip())
 
     def again(self, run_id: str, by: str, advice: str) -> str:
         """Give the last agent one more try. After a crash it needs no advice."""
@@ -153,13 +164,80 @@ class People:
         back = state.waiting.back_to if state.waiting else None
         if back is None:
             raise NotAllowedError("There is no earlier step to try again.")
+        noted = ""
         if advice or not state.last_broke:
-            self._advise(state, by, state.route[back].name, advice, "again")
+            agent = state.route[back].name
+            self._advise(state, by, agent, advice, "again")
+            noted = self._learn(state, by, agent, advice)
         else:
             self.flow.fresh_start(state)
         self.flow.log(state, by, "asked for another try")
         self.flow.go_to(state, back, self.records.folder(run_id))
-        return self._saved(state, "It gets one more try.")
+        return self._saved(state, f"It gets one more try. {noted}".strip())
+
+    def feedback(self, run_id: str, by: str, kind: Kind, agent: str, words: str) -> str:
+        """Praise or a fault, about one agent's work. It changes nothing in the run."""
+        state = self.records.load(run_id)
+        if not (self._is_approver(by) or _same(by, state.started_by)):
+            self._refuse(
+                state,
+                by,
+                "give feedback",
+                "Only an approver or the person who started the run can.",
+            )
+        if agent not in self.flow.factory.agents or not words:
+            raise NotAllowedError(
+                "Name the agent and say what you mean, such as "
+                "`/wrong builder: dates must look like 23 Dec 2026`."
+            )
+        noted = self._learn(state, by, agent, words, kind, correcting=False)
+        self.records.save(state)
+        return noted
+
+    def approve_lesson(
+        self, by: str, lesson_id: str, words: str, everywhere: bool
+    ) -> str:
+        """Let an agent read a lesson from now on."""
+        self._check_approver(by, "approve a lesson")
+        lesson = self.lessons.approve(lesson_id, by, words, everywhere)
+        where = f"runs on {lesson.app}" if lesson.app else "every run"
+        return (
+            f"Lesson {lesson.id} counts now. {self.messages.agent(lesson.agent)} "
+            f"reads it in {where}:\n> {quiet(lesson.text)}"
+        )
+
+    def reject_lesson(self, by: str, lesson_id: str) -> str:
+        """Keep a lesson away from the agents."""
+        self._check_approver(by, "reject a lesson")
+        lesson = self.lessons.reject(lesson_id, by)
+        return f"Lesson {lesson.id} is rejected. No agent reads it."
+
+    def _learn(
+        self,
+        state: RunState,
+        by: str,
+        agent: str,
+        words: str,
+        kind: Kind = "avoid",
+        correcting: bool = True,
+    ) -> str:
+        """Note a proposed lesson, and say where to decide about it."""
+        lesson = self.lessons.add(
+            agent=agent,
+            # Agent 1 finds out the app, so its lessons can't belong to one.
+            app=None if agent == INTAKE else state.app,
+            kind=kind,
+            said=words,
+            by=by,
+            at=self.flow.now(),
+            run_id=state.run_id,
+        )
+        if correcting:
+            state.learning = [lesson.id]
+        return (
+            f"I noted it as lesson {lesson.id}. It counts once it's approved: "
+            f"`/lesson approve {lesson.id}`."
+        )
 
     def stop(self, run_id: str, by: str, reason: str) -> str:
         """Stop one run. A step that is under way ends without being used."""
