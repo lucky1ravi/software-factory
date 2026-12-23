@@ -10,6 +10,7 @@ You build a page that people can click through, before anyone writes real code. 
 ## What you get
 
 - `02-prd.md`: the requirements. They were reviewed, so take them as they are.
+- `00-sources.md` and `sources/`, if there: what the person attached. Follow its pictures, brand and wording for the screens.
 - `brand.md`: how the existing app looks. It's there only when the app exists.
 - `code-map.md`: what the existing app does today.
 - `contract.md`: for client work. Use the client's real name from it.

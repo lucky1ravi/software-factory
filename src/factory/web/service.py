@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import base64
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from factory.config import App, Factory, Workflow
+from factory.errors import NotAllowedError
 from factory.state import Clock, utc_now
+from factory.uploads import BRANCH, mark, pack
 from factory.web import views
 from factory.web.decide import (
     Decision,
@@ -22,7 +24,7 @@ from factory.web.decide import (
     stop_all_line,
 )
 from factory.web.reading import Reader, Run, Snapshot
-from factory.web.remote import Comment, Remote
+from factory.web.remote import Comment, Remote, RemoteError
 from factory.word import word_file
 
 LABEL = "factory"
@@ -41,6 +43,10 @@ KINDS = {
     "patch": "patch",
     "html": "page",
     "png": "image",
+    "jpg": "image",
+    "jpeg": "image",
+    "gif": "image",
+    "webp": "image",
 }
 
 
@@ -140,9 +146,13 @@ class Service:
         data = self.reader.blob(sha)
         if len(data) > LARGEST_FILE:
             raise NotFound("This file is too large to show.")
-        kind = KINDS.get(name.rsplit(".", 1)[-1], "text")
+        ending = name.rsplit(".", 1)[-1]
+        kind = KINDS.get(ending, "text")
         if kind == "image":
-            content = f"data:image/png;base64,{base64.b64encode(data).decode()}"
+            form = "jpeg" if ending == "jpg" else ending
+            content = f"data:image/{form};base64,{base64.b64encode(data).decode()}"
+        elif ending == "pdf":
+            content = "This is a PDF. Open it in the run's folder on GitHub."
         else:
             content = data.decode("utf-8", "replace")
         return {"name": name, "kind": kind, "content": content}
@@ -232,7 +242,15 @@ class Service:
     def resume_all(self) -> None:
         self._order_all("/resume all")
 
-    def request(self, title: str, want: str, app: str, when: str) -> int:
+    def request(
+        self,
+        title: str,
+        want: str,
+        app: str,
+        when: str,
+        files: Sequence[tuple[str, bytes]] = (),
+        links: Sequence[str] = (),
+    ) -> int:
         """Open a new request, in the same shape as GitHub's form."""
         title, want = title.strip(), want.strip()
         if not title or not want:
@@ -248,10 +266,34 @@ class Service:
             f"### {question}\n\n{answer or '_No response_'}"
             for question, answer in answers.items()
         )
+        if files or any(link.strip() for link in links):
+            body += f"\n\n### Files and links\n\n{self._keep_upload(files, links)}"
         number = self.remote.open_issue(title[:200], body)
         # The label comes second, because adding it is what starts the factory.
         self.remote.add_label(number, LABEL)
         return number
+
+    def _keep_upload(
+        self, files: Sequence[tuple[str, bytes]], links: Sequence[str]
+    ) -> str:
+        """Put what a person attached on its branch. Returns how a request names it."""
+        try:
+            upload, kept = pack(files, links)
+            self.remote.put_files(
+                BRANCH,
+                {f"{upload}/{name}": data for name, data in kept.items()},
+                f"What came with a request ({upload[:8]})",
+            )
+        except NotAllowedError as error:
+            raise DecisionError(str(error)) from error
+        except RemoteError as error:
+            if error.status not in (403, 404):
+                raise
+            raise DecisionError(
+                "Attaching needs a key with Contents 'Read and write'. Make a new "
+                "one, or send the request without files."
+            ) from error
+        return mark(upload)
 
     def apps(self) -> list[dict[str, Any]]:
         return [

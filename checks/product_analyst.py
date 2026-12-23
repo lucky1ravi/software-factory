@@ -21,6 +21,7 @@ from factory.documents import (
 )
 
 BRIEF = "02-brief.md"
+SOURCES = "00-sources.md"
 BRIEF_WORDS = 600
 PRD_PARTS = ("Goal", "Users", "Requirements", "Out of scope", "Later")
 SCREEN = re.compile(r"^- Screen: (?:yes|no)\b", re.MULTILINE)
@@ -43,13 +44,36 @@ def check(given: CheckInput) -> list[Finding]:
             questions = len(given.answer.get("questions") or [])
             return _fixes(_brief(given.files, questions))
         case "done":
-            problems = _fixes([*_brief(given.files, 0), *_prd(given.files)])
+            problems = _fixes(
+                [
+                    *_brief(given.files, 0),
+                    *_prd(given.files),
+                    *_every_source(given.files),
+                ]
+            )
             return problems or _notes(given.files)
     return []
 
 
 def _fixes(problems: Iterable[str]) -> list[Finding]:
     return [Finding("fix", problem) for problem in problems]
+
+
+def _every_source(folder: Path) -> Iterator[str]:
+    """Nothing that came with the request may get lost without a word."""
+    listed = folder / SOURCES
+    if not listed.is_file() or not (folder / PRD).is_file():
+        return
+    numbers = re.findall(
+        r"^- (S\d+):", listed.read_text(encoding="utf-8"), re.MULTILINE
+    )
+    text = (folder / PRD).read_text(encoding="utf-8")
+    for number in numbers:
+        if not re.search(rf"\b{number}\b", text):
+            yield (
+                f"{PRD} doesn't mention [{number}] from {SOURCES}. Build on it, or "
+                'list it under "Out of scope" and say why.'
+            )
 
 
 def _notes(folder: Path) -> list[Finding]:

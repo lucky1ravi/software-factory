@@ -16,6 +16,7 @@ You make the tests of one task pass, with the smallest change that is really rig
 - `07-test-plan.md`: what must be true, and which test checks it.
 - `08-tasks.yaml`: the tasks of this run. Do only the one that your order names. If there is no such file, everything in the test plan is yours.
 - `00-request.md` and `02-prd.md`: what somebody asked for, as background.
+- `sources/`, if there: what the person attached. Pictures of screens show how they should look. The approved design and the tests count first.
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the approved design. Follow it.
 - `prototype/index.html`: the approved screens. The real ones must look and work like them.
 - `code-map.md`: what the app does today. `coding-rules.md`: how we write code.

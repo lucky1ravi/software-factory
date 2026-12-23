@@ -7,6 +7,7 @@ import type { Detail } from "../api/types";
 import Markdown from "../components/Markdown";
 import DecisionPanel from "../features/run/DecisionPanel";
 import LessonCard from "../features/lessons/LessonCard";
+import NewRequestPage from "../features/request/NewRequestPage";
 import { inApp } from "../features/run/inApp";
 import { startFile } from "../features/run/startFile";
 import { readRoute, runLink } from "../router";
@@ -143,4 +144,23 @@ test("an approved lesson that was broken again can be changed", async () => {
   expect(screen.getByText(/It happened again 2 times/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Change" }));
   expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+});
+
+test("a request carries the attached files and links", async () => {
+  const fetcher = vi.fn(async (path: string, _init?: RequestInit) =>
+    new Response(JSON.stringify(path === "/api/apps" ? [] : { issue: 7 }), { status: 200 }));
+  vi.stubGlobal("fetch", fetcher);
+  show(<NewRequestPage />);
+  await userEvent.type(screen.getByLabelText("Short title"), "Tracker");
+  await userEvent.type(screen.getByLabelText("What do you want?"), "A list");
+  await userEvent.type(screen.getByLabelText(/Links/), "https://example.com/a{enter}https://example.com/b");
+  await userEvent.upload(screen.getByLabelText(/Files/), new File(["Rule one"], "prd.txt", { type: "text/plain" }));
+  await userEvent.click(screen.getByRole("button", { name: "Send to the factory" }));
+  expect(await screen.findByRole("status")).toBeInTheDocument();
+  const call = fetcher.mock.calls.find(([path]) => path === "/api/requests")!;
+  expect(JSON.parse(String(call[1]?.body))).toMatchObject({
+    title: "Tracker",
+    links: ["https://example.com/a", "https://example.com/b"],
+    files: [{ name: "prd.txt", data: btoa("Rule one") }],
+  });
 });

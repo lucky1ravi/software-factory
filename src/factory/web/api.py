@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import secrets
 from collections.abc import Callable
 from pathlib import Path
@@ -14,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from factory.errors import FactoryError
+from factory.uploads import MOST_FILES, MOST_LINKS
 from factory.web.decide import Decision, DecisionError, Name
 from factory.web.remote import RemoteError
 from factory.web.service import Conflict, NotFound, Service
@@ -57,11 +60,19 @@ class LessonBody(BaseModel):
     everywhere: bool = False
 
 
+class Attached(BaseModel):
+    name: str = Field(max_length=200)
+    # Base64. Its size is checked again after decoding.
+    data: str = Field(max_length=5_400_000)
+
+
 class RequestBody(BaseModel):
     title: str = Field(max_length=200)
     want: str = Field(max_length=20_000)
     app: str = ""
     when: str = Field(default="", max_length=200)
+    files: list[Attached] = Field(default_factory=list, max_length=MOST_FILES)
+    links: list[str] = Field(default_factory=list, max_length=MOST_LINKS)
 
 
 class ReasonBody(BaseModel):
@@ -245,7 +256,17 @@ def _writing(app: FastAPI, session: Session) -> None:
 
     @app.post("/api/requests")
     def new_request(request: Request, body: RequestBody) -> dict[str, int]:
-        issue = session.use(request).request(body.title, body.want, body.app, body.when)
+        try:
+            files = [
+                (f.name, base64.b64decode(f.data, validate=True)) for f in body.files
+            ]
+        except binascii.Error as error:
+            raise DecisionError(
+                "A file didn't arrive whole. Attach it again."
+            ) from error
+        issue = session.use(request).request(
+            body.title, body.want, body.app, body.when, files, body.links
+        )
         return {"issue": issue}
 
     @app.post("/api/stop-all")

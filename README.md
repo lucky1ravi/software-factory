@@ -71,6 +71,12 @@ The command makes the copy and adds the app to `.factory/`. Then:
 
 From then on, ask for features on the new app like on any other.
 
+## Attach documents, pictures and links
+
+On the app's **New request** page you can add requirement documents (Word, PDF, text), pictures of screens, and links, 4 MB in all. Each gets a number, S1, S2 and so on. The requirements must say where they came from, and every attached source has to be built on or left out on purpose. The files are kept on the branch `factory-uploads`.
+
+For Figma, export the screens as pictures. Links are passed on, but the agents can't open them yet.
+
 ## Documents as Word files
 
 Open any document of a run in the app and choose **Download as Word**. The file starts with its number, version, status, who prepared it and who approved it. For a PDF, save it as PDF from Word.

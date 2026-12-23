@@ -80,7 +80,14 @@ class Engine:
         self.messages = messages
         self.lessons = LessonBook(records.root)
 
-    def start(self, run_id: str, request: str, by: str, source: str) -> RunState:
+    def start(
+        self,
+        run_id: str,
+        request: str,
+        by: str,
+        source: str,
+        attached: Mapping[str, bytes] | None = None,
+    ) -> RunState:
         """Open a run for one request. The first step is always the intake."""
         if not request.strip():
             raise NotAllowedError("The request is empty.")
@@ -88,7 +95,12 @@ class Engine:
         files = {REQUEST_FILE: request, APPS_FILE: _yaml({"apps": listed})}
         files |= {path.name: path.read_text("utf-8") for path in self.workflow.shared}
         intake = self.workflow.routes["small_fix"][0]
-        return self._open(run_id, [intake], files, by, source)
+        state = self._open(run_id, [intake], files, by, source)
+        for name, data in (attached or {}).items():
+            path = self.records.folder(run_id) / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        return state
 
     def start_duty(
         self, run_id: str, duty: str, files: Mapping[str, str], by: str, app: str | None

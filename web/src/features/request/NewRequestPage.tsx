@@ -7,17 +7,39 @@ import Body from "../../components/Body";
 import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
+import { KINDS, MOST_BYTES, readFiles } from "./readFiles";
 
-const EMPTY = { title: "", want: "", app: "", when: "" };
+const EMPTY = { title: "", want: "", app: "", when: "", links: "" };
+
+type Filled = typeof EMPTY & { files: File[] };
 
 export default function NewRequestPage() {
   const apps = useApps();
   const [form, setForm] = useState(EMPTY);
-  const send = useSend((request: typeof EMPTY) => post<{ issue: number }>("/api/requests", request));
+  const [files, setFiles] = useState<File[]>([]);
+  // A new key empties the file box, which React can't set by itself.
+  const [sent, setSent] = useState(0);
+  const tooLarge = files.reduce((sum, file) => sum + file.size, 0) > MOST_BYTES;
+  const send = useSend(async ({ files, links, ...request }: Filled) =>
+    post<{ issue: number }>("/api/requests", {
+      ...request,
+      links: links.split("\n").map((link) => link.trim()).filter(Boolean),
+      files: await readFiles(files),
+    }),
+  );
   const set = (part: Partial<typeof EMPTY>) => setForm({ ...form, ...part });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    send.mutate(form, { onSuccess: () => setForm(EMPTY) });
+    send.mutate(
+      { ...form, files },
+      {
+        onSuccess: () => {
+          setForm(EMPTY);
+          setFiles([]);
+          setSent((count) => count + 1);
+        },
+      },
+    );
   };
   return (
     <>
@@ -46,11 +68,24 @@ export default function NewRequestPage() {
               </select>
             </label>
             <label className="block font-semibold">
+              Files <span className="font-normal text-mute">Requirement documents, screen pictures, brand. 4 MB in all.</span>
+              <input key={sent} type="file" multiple accept={KINDS} onChange={(e) => setFiles([...(e.target.files ?? [])])} className="mt-1 font-normal" />
+            </label>
+            {tooLarge && (
+              <p role="alert" className="font-semibold">
+                These files are over 4 MB together. Remove one, or make the pictures smaller.
+              </p>
+            )}
+            <label className="block font-semibold">
+              Links <span className="font-normal text-mute">Figma or apps like the one you want, one on each line. Agents can't open them yet.</span>
+              <textarea rows={2} value={form.links} onChange={(e) => set({ links: e.target.value })} placeholder="https://" className="mt-1 font-normal" />
+            </label>
+            <label className="block font-semibold">
               When do you need it? <span className="font-normal text-mute">You can leave this empty.</span>
               <input maxLength={200} value={form.when} onChange={(e) => set({ when: e.target.value })} className="mt-1 font-normal" />
             </label>
             <ErrorNote error={send.error} />
-            <Button type="submit" look="yours" disabled={send.isPending}>Send to the factory</Button>
+            <Button type="submit" look="yours" disabled={send.isPending || tooLarge}>Send to the factory</Button>
           </form>
         </Card>
       </Body>

@@ -2,6 +2,7 @@
 # Keeps every run on a branch of its own, so that the main branch stays clean.
 #
 #   scripts/records.sh open             puts that branch in ./records
+#   scripts/records.sh uploads          puts the attached files in ./uploads
 #   scripts/records.sh keep "message"   saves what changed there
 set -euo pipefail
 
@@ -24,6 +25,13 @@ case "$1" in
       git worktree add --quiet --orphan -b "$branch" records
     fi
     ;;
+  uploads)
+    # What people attached to their requests. Without the branch, nobody has yet.
+    if [ -n "$(remote ls-remote --heads origin factory-uploads)" ]; then
+      remote fetch --quiet --depth 1 origin factory-uploads
+      git worktree add --quiet --detach uploads FETCH_HEAD
+    fi
+    ;;
   keep)
     cd records
     git add --all
@@ -36,7 +44,7 @@ case "$1" in
     remote push --quiet origin "HEAD:$branch"
     ;;
   *)
-    echo "Use: records.sh open, or records.sh keep \"message\"" >&2
+    echo "Use: records.sh open, uploads, or keep \"message\"" >&2
     exit 2
     ;;
 esac

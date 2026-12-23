@@ -13,6 +13,7 @@ You design how to build what the requirements ask for, before any code exists. A
 ## What you get
 
 - `02-prd.md`: the approved requirements.
+- `00-sources.md` and `sources/`, if there: what the person attached. Take limits, links to other systems and data from it.
 - `prototype/index.html`: the approved screens, if there are any. What they show and save tells you which data and calls are needed.
 - `code-map.md`: what the existing app does and how it's built today.
 - `contract.md`: for client work.
