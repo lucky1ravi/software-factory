@@ -139,6 +139,10 @@ def test_the_last_step_ends_with_a_pull_request(bench: Bench) -> None:
     seen = set(bench.last_seen(AGENT_12)["files"])
     assert {FACTS, "merged/T-001.patch", "tasks/T-002/09-build-log.md"} <= seen
     assert "state.json" not in seen
+    # Without the right login for the app, nobody has to approve anything any more.
+    said = bench.people.messages.no_pull(bench.state())
+    assert "APPS_TOKEN" in said
+    assert "/send-back" not in said
 
 
 def test_a_change_outside_the_documents_stops_the_run(bench: Bench) -> None:
