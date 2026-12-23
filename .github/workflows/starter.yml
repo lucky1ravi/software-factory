@@ -22,3 +22,42 @@ jobs:
       - name: Test and build the screens
         working-directory: starter/frontend
         run: npm ci --no-audit --no-fund && npm test && npm run build
+
+  # The whole product in a browser: the way through it, accessibility and load.
+  journey:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Make throw-away settings for this run
+        working-directory: starter
+        run: |
+          {
+            echo "DB_OWNER_PASSWORD=$(openssl rand -hex 16)"
+            echo "DB_APP_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_SECRET_KEY=$(openssl rand -base64 32)"
+            echo "FIRST_ADMIN_EMAIL=admin@example.com"
+            echo "FIRST_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+          } > .env
+      - name: Build and start the product
+        working-directory: starter
+        run: |
+          docker compose up --build -d
+          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && exit 0; sleep 3; done
+          docker compose logs app; exit 1
+      - name: Get the test tools
+        working-directory: starter/e2e
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Go through the product, and check accessibility
+        working-directory: starter/e2e
+        run: |
+          set -a; . ../.env; set +a
+          E2E_EMAIL="$FIRST_ADMIN_EMAIL" E2E_PASSWORD="$FIRST_ADMIN_PASSWORD" npx playwright test
+      - name: Load test
+        working-directory: starter/e2e
+        run: node load.mjs
+      - name: Show what the app said
+        if: failure()
+        working-directory: starter
+        run: docker compose logs app

@@ -4,3 +4,4 @@
 **/dist
 reports
 .env
+e2e

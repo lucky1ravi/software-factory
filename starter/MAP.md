@@ -37,6 +37,7 @@ Don't add packages. If the feature can't be built without one, say so.
 
 ## Where tests go
 
+- A person's way through the product, accessibility (WCAG 2.2 AA) and load: `e2e/`, run by the app's own pipeline on every pull request.
 - Acceptance tests: `backend/src/test/java/com/wissen/product/acceptance/` (extend `ApiTest`) and `frontend/src/acceptance/`.
 - Unit tests: next to the others in `backend/src/test/java/`, and `*.test.tsx` next to the screen.
 

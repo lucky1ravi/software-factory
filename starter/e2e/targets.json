@@ -1,0 +1,6 @@
+{
+  "people_at_once": 25,
+  "seconds": 15,
+  "slowest_allowed_ms_for_95_of_100": 500,
+  "paths": ["/", "/actuator/health", "/api/me"]
+}
