@@ -281,3 +281,24 @@ def test_the_two_sets_have_every_bug_once() -> None:
     assert sorted(filter(None, bugs)) == sorted(
         load_known_app(FACTORY, "smart-queue").reports
     )
+
+
+def test_a_design_for_agent_7_is_complete_and_gives_it_more_money(known: Bench) -> None:
+    cases = load_cases(FACTORY, AGENT_7, "designs")
+    files = cases.cases[0].files
+    assert {"02-prd.md", "05-architecture.md", "05-data-model.md"} <= files.keys()
+    folder = known.home / "tests" / AGENT_7
+    folder.mkdir()
+    case = {"id": "big", "files": {name: files[name] for name in sorted(files)}}
+    marks = {"known": 0, "wrong": 0}
+    raw = {"ready_when": marks, "app": "PropertyOS", "cases": [case]}
+    (folder / "cases.yaml").write_text(yaml.safe_dump(raw))
+    factory = known.engine.factory
+    loaded = load_cases(factory, AGENT_7)
+    workflow = load_workflow(factory, known.home / ".factory" / "workflow.yaml")
+    out = known.home.with_name("out")
+    shop = cli.open_workshop(factory, loaded, known.apps, out)
+    known.play({})
+    player = Player(factory, workflow, known.apps, known.claude, out, shop)
+    entry = player.play_all(loaded, 9)["big"]
+    assert entry["attempts"][0]["limit_usd"] == factory.agents[AGENT_7].usd["M"]

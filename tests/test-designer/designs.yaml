@@ -1,0 +1,16 @@
+# A bigger change for agent 7: the requirements and the design are approved, and there is
+# no code yet. Nobody can try its tests on a finished solution here, so the fixed checks
+# decide. They compare its tables with three real runs. Then a person reads the tests.
+ready_when: { known: 0, wrong: 0 }
+app: smart-queue
+
+cases:
+  - id: password-reset
+    uses:
+      00-request.md: ../../spec-critic/common/password-reset/00-request.md
+      00-answers.md: ../../spec-critic/common/password-reset/00-answers.md
+      01-intake.yaml: ../../spec-critic/common/password-reset/01-intake.yaml
+      code-map.md: ../../spec-critic/common/password-reset/code-map.md
+      02-prd.md: ../../spec-critic/common/password-reset/02-prd.md
+      05-architecture.md: ../../security-reviewer/common/password-reset/05-architecture.md
+      05-data-model.md: ../../security-reviewer/common/password-reset/05-data-model.md
