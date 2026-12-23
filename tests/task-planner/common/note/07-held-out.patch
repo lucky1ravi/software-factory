@@ -1,0 +1,91 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/NoteForStaffHeldOutTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/NoteForStaffHeldOutTest.java
+new file mode 100644
+index 0000000..62e5259
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/NoteForStaffHeldOutTest.java
+@@ -0,0 +1,85 @@
++package com.smartqueue.acceptance.heldout;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.AuthService;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpServletResponse;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
++
++import java.nio.charset.StandardCharsets;
++import java.util.*;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false", "app.enforce-opening-hours=false",
++        "spring.datasource.url=jdbc:h2:mem:acc_note_held;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class NoteForStaffHeldOutTest {
++    @Autowired MockMvc mvc; @Autowired AuthService auth; @Autowired UserRepository users;
++    @Autowired BranchRepository branches; @Autowired DepartmentRepository depts;
++    @Autowired ServiceTypeRepository services; @Autowired CounterRepository counters;
++
++    final ObjectMapper om = new ObjectMapper();
++    ServiceType svc; Department dept; String staff, customer;
++
++    @BeforeEach void setUp() throws Exception {
++        String id = UUID.randomUUID().toString().substring(0, 8);
++        auth.registerOrganization("Note Org " + id, "Hospital", "addr", "1", "Admin", "admin-" + id + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("admin-" + id + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Reception"); dept = depts.save(dept);
++        svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Checkup"); svc.setPrefix("C"); svc = services.save(svc);
++        AppUser s = auth.newUser("Staff", "staff-" + id + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(s); counters.save(c);
++        auth.newUser("Asha Patient", "asha-" + id + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        staff = login("staff-" + id + "@t.com");
++        customer = login("asha-" + id + "@t.com");
++    }
++
++    String login(String email) throws Exception {
++        return ok(post("/api/auth/login"), null, Map.of("email", email, "password", "secret1")).get("token").asText();
++    }
++    JsonNode ok(MockHttpServletRequestBuilder req, String token, Object body) throws Exception {
++        if (token != null) req.header("Authorization", "Bearer " + token);
++        if (body != null) req.contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(body));
++        MockHttpServletResponse r = mvc.perform(req).andReturn().getResponse();
++        assertEquals(200, r.getStatus(), r.getContentAsString());
++        return om.readTree(r.getContentAsString(StandardCharsets.UTF_8));
++    }
++    JsonNode take(String note) throws Exception {
++        return ok(post("/api/customer/tokens"), customer, Map.of("serviceId", svc.getId(), "note", note));
++    }
++    static boolean shows(JsonNode entry, String text) {
++        if (entry.isTextual()) return entry.asText().contains(text);
++        for (JsonNode child : entry) if (shows(child, text)) return true;
++        return false;
++    }
++
++    @Test void req_1_a_note_of_200_characters_reaches_staff_complete() throws Exception {
++        String note = "Please help me, I cannot climb stairs. ".repeat(6).substring(0, 199) + "!";
++        assertEquals(200, note.length());
++        take(note);
++        JsonNode entry = ok(get("/api/staff/counter"), staff, null).get("waiting").get(0);
++        assertTrue(shows(entry, note), "staff do not get the whole note: " + entry);
++    }
++
++    @Test void req_1_a_note_is_still_shown_after_a_transfer() throws Exception {
++        ServiceType other = new ServiceType(); other.setDepartment(dept); other.setName("X-ray"); other.setPrefix("X");
++        other = services.save(other);
++        long tokenId = take("I am hard of hearing").get("id").asLong();
++        ok(post("/api/staff/counter/call-next"), staff, null);
++        JsonNode state = ok(post("/api/staff/tokens/" + tokenId + "/transfer"), staff, Map.of("serviceId", other.getId()));
++        JsonNode entry = state.get("waiting").get(0);
++        assertEquals("Asha Patient", entry.get("customerName").asText());
++        assertTrue(shows(entry, "I am hard of hearing"), "the note was lost in the transfer: " + entry);
++    }
++}

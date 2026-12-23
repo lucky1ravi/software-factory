@@ -20,7 +20,7 @@ cases:
       adr/1-end-logins-with-a-number-on-the-account.md: ../../security-reviewer/common/password-reset/adr/1-end-logins-with-a-number-on-the-account.md
     right:
       known:
-        - The new tables, or the first of them, come with the first task that needs them
+        - The new tables come before the first task that needs them, or with it
         - The login page gets a link to the page where people ask for a reset
         - Rows that are older than 7 days are deleted
         - Open live connections of the account are closed after a reset

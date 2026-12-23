@@ -1,0 +1,127 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/NoteForStaffTest.java b/backend/src/test/java/com/smartqueue/acceptance/NoteForStaffTest.java
+new file mode 100644
+index 0000000..708cebb
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/NoteForStaffTest.java
+@@ -0,0 +1,121 @@
++package com.smartqueue.acceptance;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.AuthService;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpServletResponse;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
++
++import java.nio.charset.StandardCharsets;
++import java.util.*;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false", "app.enforce-opening-hours=false",
++        "spring.datasource.url=jdbc:h2:mem:acc_note;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class NoteForStaffTest {
++    @Autowired MockMvc mvc; @Autowired AuthService auth; @Autowired UserRepository users;
++    @Autowired BranchRepository branches; @Autowired DepartmentRepository depts;
++    @Autowired ServiceTypeRepository services; @Autowired CounterRepository counters;
++
++    final ObjectMapper om = new ObjectMapper();
++    Branch branch; ServiceType svc; String staff, customer;
++
++    @BeforeEach void setUp() throws Exception {
++        String id = UUID.randomUUID().toString().substring(0, 8);
++        auth.registerOrganization("Note Org " + id, "Hospital", "addr", "1", "Admin", "admin-" + id + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("admin-" + id + "@t.com").orElseThrow().getOrganization();
++        branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Reception"); dept = depts.save(dept);
++        svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Checkup"); svc.setPrefix("C"); svc = services.save(svc);
++        AppUser s = auth.newUser("Staff", "staff-" + id + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(s); counters.save(c);
++        auth.newUser("Asha Patient", "asha-" + id + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        staff = login("staff-" + id + "@t.com");
++        customer = login("asha-" + id + "@t.com");
++    }
++
++    String login(String email) throws Exception {
++        return ok(post("/api/auth/login"), null, Map.of("email", email, "password", "secret1")).get("token").asText();
++    }
++    MockHttpServletResponse send(MockHttpServletRequestBuilder req, String token, Object body) throws Exception {
++        if (token != null) req.header("Authorization", "Bearer " + token);
++        if (body != null) req.contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(body));
++        return mvc.perform(req).andReturn().getResponse();
++    }
++    JsonNode json(MockHttpServletResponse r) throws Exception { return om.readTree(r.getContentAsString(StandardCharsets.UTF_8)); }
++    JsonNode ok(MockHttpServletRequestBuilder req, String token, Object body) throws Exception {
++        MockHttpServletResponse r = send(req, token, body);
++        assertEquals(200, r.getStatus(), r.getContentAsString());
++        return json(r);
++    }
++    JsonNode take(String note) throws Exception {
++        Map<String, Object> body = new HashMap<>(Map.of("serviceId", svc.getId()));
++        if (note != null) body.put("note", note);
++        return ok(post("/api/customer/tokens"), customer, body);
++    }
++    static boolean shows(JsonNode entry, String text) {
++        if (entry.isTextual()) return entry.asText().contains(text);
++        for (JsonNode child : entry) if (shows(child, text)) return true;
++        return false;
++    }
++
++    @Test void req_1_a_note_is_shown_to_staff_next_to_the_waiting_customer() throws Exception {
++        take("I need a wheelchair");
++        JsonNode state = ok(get("/api/staff/counter"), staff, null);
++        for (JsonNode entry : List.of(state.get("waiting").get(0), state.get("next"))) {
++            assertEquals("Asha Patient", entry.get("customerName").asText());
++            assertTrue(shows(entry, "I need a wheelchair"), "staff do not get the note: " + entry);
++        }
++    }
++
++    @Test void req_1_a_note_is_shown_after_the_customer_is_called() throws Exception {
++        take("I need a wheelchair");
++        JsonNode current = ok(post("/api/staff/counter/call-next"), staff, null).get("current");
++        assertEquals("Asha Patient", current.get("customerName").asText());
++        assertTrue(shows(current, "I need a wheelchair"), "staff do not get the note: " + current);
++    }
++
++    @Test void req_1_b_token_without_a_note_is_as_before() throws Exception {
++        JsonNode token = take(null);
++        assertEquals("C-1", token.get("code").asText());
++        assertEquals("WAITING", token.get("status").asText());
++        JsonNode entry = ok(get("/api/staff/counter"), staff, null).get("waiting").get(0);
++        assertEquals("Asha Patient", entry.get("customerName").asText());
++        assertEquals("", entry.path("note").asText(""), "no note was given: " + entry);
++    }
++
++    @Test void req_1_b_walk_in_customer_is_added_as_before() throws Exception {
++        JsonNode res = ok(post("/api/staff/walk-ins"), staff, Map.of("serviceId", svc.getId(), "name", "Mrs. Rao"));
++        assertEquals("C-1", res.get("token").get("code").asText());
++        JsonNode entry = res.get("state").get("waiting").get(0);
++        assertEquals("Mrs. Rao", entry.get("customerName").asText());
++        assertEquals("", entry.path("note").asText(""), "no note was given: " + entry);
++    }
++
++    @Test void req_1_b_display_board_does_not_show_the_note() throws Exception {
++        take("I need a wheelchair");
++        ok(post("/api/staff/counter/call-next"), staff, null);
++        JsonNode board = ok(get("/api/public/branches/" + branch.getId() + "/board"), null, null);
++        assertTrue(shows(board, "C-1"), "the board shows the token number: " + board);
++        assertFalse(shows(board, "wheelchair"), "the board must not show the note: " + board);
++    }
++
++    @Test void req_1_c_note_of_201_characters_is_refused_with_a_reason() throws Exception {
++        MockHttpServletResponse r = send(post("/api/customer/tokens"), customer,
++                Map.of("serviceId", svc.getId(), "note", "x".repeat(201)));
++        assertTrue(r.getStatus() >= 400 && r.getStatus() < 500, "expected a refusal, got " + r.getStatus());
++        assertFalse(json(r).path("error").asText("").isBlank(), "a reason is expected: " + r.getContentAsString());
++        assertEquals(0, ok(get("/api/customer/tokens/active"), customer, null).size(), "no token may be created");
++    }
++}
