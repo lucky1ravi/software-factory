@@ -151,7 +151,12 @@ class RunState:
 
     @property
     def change(self) -> str:
-        """The name of the change that waits at a gate: its task, or else the gate."""
+        """The name of the change that waits for a person: its task, or else the gate.
+
+        After the last step, it can only be the documents.
+        """
+        if self.position >= len(self.route):
+            return "documents"
         return self.step.task or self.step.name
 
     @property

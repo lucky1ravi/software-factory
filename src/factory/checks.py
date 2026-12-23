@@ -35,7 +35,8 @@ class CodeFacts:
     `changed` has the part of the patch for each file, `before` the tests without the
     change, and `hidden` the names of the tests that the Builder never sees.
     `parts` says which files belong to which part of the app. `app` is the code itself,
-    for an agent that only reads it, and `new_tests` names the test files of this run.
+    for an agent that reads it or corrects its documents, and `new_tests` names the test
+    files of this run.
     `servers` is what the change would do to the servers.
     """
 

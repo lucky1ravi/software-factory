@@ -15,9 +15,10 @@ import yaml
 
 from factory import limits
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
-from factory.code import CodeOrder, by_file, unpack
+from factory.code import Code, CodeOrder, by_file, unpack
 from factory.config import AgentSpec, App, form_problems, read_yaml
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
+from factory.facts import FACTS, facts
 from factory.flow import CONTROL, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
 from factory.messages import Messages, bullets, numbered, quiet
@@ -36,6 +37,8 @@ from factory.stepfolder import (
 REQUEST_FILE = "00-request.md"
 ANSWERS_FILE = "00-answers.md"
 APPS_FILE = "apps.yaml"
+# The checks on these agents look into the app's code.
+READS = ("nothing", "docs")
 # How the title of a pull request starts, by the part of the app that it changes.
 KINDS = {"source": "", "infra": "Servers for: ", "docs": "Documents for: "}
 INTAKE_FORM = "01-intake"
@@ -192,12 +195,9 @@ class Engine:
         return "\n\n".join(parts) if happened else ""
 
     def pull_request(self, run_id: str) -> PullRequest | None:
-        """The change that a person decides about at this gate, if there is one."""
+        """The change that a person decides about now, if there is one."""
         state = self.records.load(run_id)
-        waits, app = state.waiting, self._app(state)
-        if not (waits and waits.kind == "gate"):
-            return None
-        maker = self.flow.maker(waits.what)
+        maker, app = self._maker(state), self._app(state)
         patch = self._pending(state).pull(maker) if maker else ""
         if not maker or not patch or not app or not app.code or not app.repo:
             return None
@@ -210,9 +210,17 @@ class Engine:
             patch=patch,
         )
 
+    def _maker(self, state: RunState) -> AgentSpec | None:
+        """Whose change waits: at a gate, or after the last step of the run."""
+        if state.waiting and state.waiting.kind == "gate":
+            return self.flow.maker(state.waiting.what)
+        if state.status == "done" and state.route[-1].kind == "agent":
+            return self.factory.agents[state.route[-1].name]
+        return None
+
     def _title(self, state: RunState, maker: AgentSpec) -> str:
         folder = self.records.folder(state.run_id)
-        if state.step.task:
+        if state.status != "done" and state.step.task:
             tasks = read_yaml(folder / TASKS_FILE)["tasks"]
             own = next(task for task in tasks if task["id"] == state.step.task)
             return f"{own['id']}: {own['title']}"[:120]
@@ -222,20 +230,32 @@ class Engine:
 
     def _body(self, state: RunState, maker: AgentSpec) -> str:
         """What the agent wrote about its change, and where to decide."""
-        seen = _visible(self.records.folder(state.run_id), state.step.task)
+        done = state.status == "done"
+        task = None if done else state.step.task
+        seen = _visible(self.records.folder(state.run_id), task)
         document = seen.get(maker.hands_over[0])
         text = quiet(document.read_text(encoding="utf-8")) if document else ""
-        gate = state.step.name
+        if done:
+            what = "The run is finished, so merge this here if it's right."
+        else:
+            gate = state.step.name
+            what = (
+                f"Decide on the issue of the run: `/approve {gate}` merges it, and "
+                f"`/send-back {gate}` with a comment sends it back."
+            )
         return (
             f"{text}\n\n---\nThe software factory made this change in the run "
-            f"`{state.run_id}`. Decide on the issue of the run: `/approve {gate}` "
-            f"merges it, and `/send-back {gate}` with a comment sends it back.\n"
+            f"`{state.run_id}`. {what}\n"
         )
 
     # Preparing a step
 
     def _inputs(self, state: RunState, spec: AgentSpec) -> dict[str, Path]:
-        seen = _visible(self.records.folder(state.run_id), state.step.task)
+        run_folder = self.records.folder(state.run_id)
+        if FACTS in spec.needs:
+            text = facts(state, self.factory)
+            (run_folder / FACTS).write_text(text, encoding="utf-8")
+        seen = _visible(run_folder, state.step.task)
         missing = [need for need in spec.needs if not _any(seen, need)]
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
@@ -247,7 +267,8 @@ class Engine:
 
     def _pending(self, state: RunState) -> Pending:
         folder = self.records.folder(state.run_id)
-        return Pending(self.factory, folder, state.step.task)
+        task = None if state.status == "done" else state.step.task
+        return Pending(self.factory, folder, task)
 
     def _corrects_itself(self, state: RunState) -> bool:
         """Whether this agent's last hand-over at this step failed a check."""
@@ -398,11 +419,13 @@ class Engine:
             task=step.task,
             code=self._facts(state, folder),
         )
-        if given.code is None or spec.code is None or spec.code.changes != "nothing":
+        if not given.code or not spec.code or spec.code.changes not in READS:
             return found + checks.check(given)
-        with tempfile.TemporaryDirectory() as app:
-            unpack(folder.archive, Path(app))
-            code = replace(given.code, app=Path(app))
+        with tempfile.TemporaryDirectory() as place:
+            app = Path(place) / "app"
+            unpack(folder.archive, app)
+            Code(app, Path(place) / "history").apply(folder.patch)
+            code = replace(given.code, app=app)
             return found + checks.check(replace(given, code=code))
 
     def _facts(self, state: RunState, folder: StepFolder) -> CodeFacts | None:

@@ -197,9 +197,10 @@ handover-learning:
   usd: { S: 2, M: 2, L: 2 }
   minutes: 30
   tools: [Read, Write, Edit]
-  needs: [01-intake.yaml, state.json]
-  also: ["*.md", "*.yaml", "*.json", adr/**, comments/*.md, tasks/**]
-  hands_over: [12-handover.md]
+  needs: [01-intake.yaml, 12-facts.md]
+  also: ["*.md", "*.yaml", adr/**, comments/*.md, tasks/*/*.md, tasks/*/*.yaml, merged/*.patch]
+  hands_over: [12-handover.md, 12-lessons.md]
+  code: { changes: docs }
 
 operate-maintain:
   number: 13

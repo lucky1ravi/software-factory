@@ -69,7 +69,10 @@ class Messages:
         """Where the run is, and what happens next."""
         match state.status:
             case "done":
-                return f"**The run is finished.** {self.used(state)}"
+                text = f"**The run is finished.** {self.used(state)}"
+                if state.change in state.pulls:
+                    text += f"\n\n{self.pull(state)}"
+                return text
             case "stopped":
                 return (
                     f"**The run is stopped.** {state.stop_reason}\n\n"
@@ -160,7 +163,10 @@ class Messages:
 
     def pull(self, state: RunState) -> str:
         """Where people see the change that waits for their decision."""
-        return f"**The change:** {state.pulls[state.change]}"
+        address = state.pulls[state.change]
+        if state.status == "done":
+            return f"**The corrected documents** wait for your merge: {address}"
+        return f"**The change:** {address}"
 
     def notes(self, notes: Sequence[str]) -> str:
         """What an agent chose itself, because nobody had decided it."""

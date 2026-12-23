@@ -15,9 +15,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-FILES = {
-    "handover-learning": ["12-handover.md"],
-}
 TASKS = """first: []
 tasks:
   - id: T-001
@@ -331,6 +328,41 @@ No change
 ## Afterwards
 - Nothing
 """
+HANDOVER = """# Handover: a list
+
+## For users
+Staff see a list.
+
+## How to show it
+1. Open the list.
+
+## How to run it
+Nothing new
+
+## When something goes wrong
+| What you see | Likely cause | What to do |
+| --- | --- | --- |
+| No list | It's empty | Add something |
+
+## What is not done
+- Nothing
+
+## Documents
+{documents}
+"""
+LESSONS = """# Lessons: a list
+
+## Estimate against actual
+| What | Planned at most | Really | Why |
+| --- | --- | --- | --- |
+| Money | {planned} | {used} | It was small |
+
+## What came back
+- Nothing
+
+## Proposed changes
+None
+"""
 CODE_REVIEW = """# Security review: a list
 
 ## In short
@@ -490,6 +522,18 @@ def build(order: str, words: str | None) -> None:
     write("09-build-log.md", BUILD_LOG)
 
 
+def hand_over(documents: dict[str, str]) -> None:
+    """Write what the last agent's checks expect, and correct some documents."""
+    facts = Path("12-facts.md").read_text(encoding="utf-8")
+    planned, used = re.findall(r"US\$[\d.]+", facts)[:2]
+    rows = "".join(f"| {name} | The list |\n" for name in documents)
+    table = f"| Document | What changed in it |\n| --- | --- |\n{rows}"
+    write("12-handover.md", HANDOVER.format(documents=table if rows else "None"))
+    write("12-lessons.md", LESSONS.format(planned=planned, used=used))
+    for name, text in documents.items():
+        write(f"app/{name}", text)
+
+
 def verify(order: str = "") -> dict[str, Any]:
     """Fill in the Verifier's form, with a test as the proof for each check."""
     done = {"summary": "It does what was asked.", "verdict": "pass", "issues": []}
@@ -565,8 +609,6 @@ def main() -> int:
     if move.get("crash"):
         sys.stderr.write("Segmentation fault\n")
         return 1
-    for name in FILES.get(agent, []) if move.get("writes", True) else []:
-        write(name, f"{agent}, session {session}\n")
     answer = {"status": "done", "summary": f"{agent} did its work."}
     if agent == "verifier":
         answer = verify(option("-p"))
@@ -588,6 +630,8 @@ def main() -> int:
         test_design(move.get("tests", ACCEPTANCE), move.get("held_out", HELD_OUT))
     if agent == "builder" and move.get("writes", True):
         build(option("-p"), move.get("words"))
+    if agent == "handover-learning":
+        hand_over(move.get("documents", {}))
     if agent == "release-engineer":
         servers = move.get("servers", {})
         text = "The new ones" if servers else "No change"
