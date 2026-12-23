@@ -273,6 +273,30 @@ def seen(state: RunState) -> str:
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:16]
 
 
+def document_control(
+    state: RunState, factory: Factory, name: str
+) -> list[tuple[str, str]]:
+    """What a formal document says about itself: version, status and who did what."""
+    made = [attempt for attempt in state.attempts if name in attempt.files]
+    marks = [attempt.files[name] for attempt in made]
+    version = 1 + sum(a != b for a, b in zip(marks, marks[1:], strict=False))
+    approved = [a for a in state.approvals if marks and a.files.get(name) == marks[-1]]
+    status = "Approved" if approved else "Draft, not approved"
+    rows = [
+        ("Document", f"{state.run_id}/{name}"),
+        ("Version", f"{version}.0"),
+        ("Status", status),
+        ("Requested by", state.started_by),
+    ]
+    if made:
+        rows.append(
+            ("Prepared by", _label(factory, RouteStep("agent", made[-1].agent)))
+        )
+        rows.append(("Date", (made[-1].ended_at or made[-1].started_at)[:10]))
+    rows += [("Approved by", f"{a.by} on {a.at[:10]}") for a in approved]
+    return rows
+
+
 def documents(run: Run) -> list[Document]:
     """The files that a person can read, oldest step first."""
     state = run.state

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import base64
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from factory.config import App, Factory, Workflow
@@ -21,6 +23,7 @@ from factory.web.decide import (
 )
 from factory.web.reading import Reader, Run, Snapshot
 from factory.web.remote import Comment, Remote
+from factory.word import word_file
 
 LABEL = "factory"
 DAILY_LABEL = "factory-daily"
@@ -143,6 +146,25 @@ class Service:
         else:
             content = data.decode("utf-8", "replace")
         return {"name": name, "kind": kind, "content": content}
+
+    def word(self, run_id: str, name: str) -> tuple[str, bytes]:
+        """One document of a run as a Word file. Returns its file name too."""
+        run = self._run(self.reader.snapshot(), run_id)
+        sha = run.files.get(name)
+        if sha is None or not name.endswith(".md"):
+            raise NotFound("This run has no such document.")
+        data = self.reader.blob(sha)
+        if len(data) > LARGEST_FILE:
+            raise NotFound("This file is too large to show.")
+        title = next(
+            (d.title for d in views.documents(run) if d.name == name), Path(name).stem
+        )
+        text = data.decode("utf-8", "replace")
+        # The title stands above the table, so the text doesn't repeat it.
+        text = re.sub(r"\A\s*# .*\n", "", text)
+        control = views.document_control(run.state, self.settings.factory, name)
+        file = re.sub(r"[^\w .-]+", "-", f"{run_id} {title}").strip("- ")
+        return f"{file}.docx", word_file(title, control, text)
 
     def page(self, run_id: str, name: str) -> str:
         """A page that an agent made, to click through."""
