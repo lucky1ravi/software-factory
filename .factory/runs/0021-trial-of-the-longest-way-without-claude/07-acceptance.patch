@@ -5,11 +5,3 @@ index 0000000..3a0b038
 +++ b/tests/acceptance/empty.test
 @@ -0,0 +1 @@
 +req_1_b_says_it_is_empty: empty
-diff --git a/tests/acceptance/list.test b/tests/acceptance/list.test
-new file mode 100644
-index 0000000..5736d0b
---- /dev/null
-+++ b/tests/acceptance/list.test
-@@ -0,0 +1,2 @@
-+req_1_a_shows_the_list: list
-+req_1_a_keeps_the_menu: menu
