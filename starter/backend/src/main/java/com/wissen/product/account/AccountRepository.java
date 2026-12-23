@@ -19,7 +19,7 @@ public class AccountRepository {
     private static final String COLUMNS = """
             SELECT id, company_id, email, name, role, password_hash, must_change_password,
                    second_factor_secret, second_factor_confirmed, second_factor_last_step,
-                   failed_sign_ins, locked_until, active
+                   failed_sign_ins, locked_until, active, sign_in_resets
             FROM users
             """;
 
@@ -82,6 +82,26 @@ public class AccountRepository {
                 .update();
     }
 
+    public void clearFailures(UUID id) {
+        database.sql("UPDATE users SET failed_sign_ins = 0, locked_until = NULL WHERE id = :id")
+                .param("id", id)
+                .update();
+    }
+
+    /** As new: a temporary password, no second factor, and every session over. */
+    public void resetSignIn(UUID id, String passwordHash) {
+        database.sql("""
+                        UPDATE users SET password_hash = :hash, must_change_password = true,
+                               second_factor_secret = NULL, second_factor_confirmed = false,
+                               second_factor_last_step = 0, failed_sign_ins = 0,
+                               locked_until = NULL, sign_in_resets = sign_in_resets + 1
+                        WHERE id = :id
+                        """)
+                .param("hash", passwordHash)
+                .param("id", id)
+                .update();
+    }
+
     /** Also remembers the code's time step, so that no code works twice. */
     public void acceptSecondFactor(UUID id, long step) {
         database.sql("""
@@ -122,6 +142,7 @@ public class AccountRepository {
                 row.getLong("second_factor_last_step"),
                 row.getInt("failed_sign_ins"),
                 locked == null ? null : locked.toInstant(),
-                row.getBoolean("active"));
+                row.getBoolean("active"),
+                row.getInt("sign_in_resets"));
     }
 }

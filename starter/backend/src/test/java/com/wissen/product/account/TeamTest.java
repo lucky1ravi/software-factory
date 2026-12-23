@@ -1,5 +1,6 @@
 package com.wissen.product.account;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,6 +42,37 @@ class TeamTest extends ApiTest {
         api.perform(get("/api/team").with(as(member))).andExpect(status().isForbidden());
         api.perform(get("/api/history").with(as(member))).andExpect(status().isForbidden());
         api.perform(get("/api/me").with(as(member))).andExpect(status().isOk());
+    }
+
+    private ResultActions reset(SignedInUser admin, UUID user, String temporary) throws Exception {
+        return api.perform(post("/api/team/" + user + "/reset-sign-in").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"temporaryPassword\":\"" + temporary + "\"}"));
+    }
+
+    @Test
+    void anAdminResetsSomeonesSignInAndTheirSessionEnds() throws Exception {
+        SignedInUser admin = company("Reset");
+        SignedInUser member = user(admin.companyId(), Role.MEMBER);
+        api.perform(get("/api/me").with(as(member))).andExpect(status().isOk());
+        reset(admin, member.id(), "short").andExpect(status().isBadRequest());
+        reset(admin, member.id(), "temporary-words-2").andExpect(status().isNoContent());
+
+        api.perform(get("/api/me").with(as(member))).andExpect(status().isUnauthorized());
+        Account after = scope.call(admin.companyId(), () -> accounts.byId(member.id()).orElseThrow());
+        assertThat(after.mustChangePassword()).isTrue();
+        assertThat(after.secondFactorConfirmed()).isFalse();
+        assertThat(passwords.matches("temporary-words-2", after.passwordHash())).isTrue();
+        api.perform(get("/api/history").with(as(admin)))
+                .andExpect(jsonPath("$[0].action").value("reset a user's sign-in"));
+    }
+
+    @Test
+    void nobodyResetsTheirOwnSignInAndAMemberResetsNobody() throws Exception {
+        SignedInUser admin = company("Own");
+        SignedInUser member = user(admin.companyId(), Role.MEMBER);
+        reset(admin, admin.id(), "temporary-words-3").andExpect(status().isBadRequest());
+        reset(member, admin.id(), "temporary-words-3").andExpect(status().isForbidden());
     }
 
     @Test

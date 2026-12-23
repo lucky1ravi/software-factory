@@ -32,8 +32,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class SignInController {
 
-    /** Between the password and the code, a person isn't signed in yet. */
-    record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until)
+    /**
+     * Between the password and the code, a person isn't signed in yet. A new key waits
+     * here until it has given a right code.
+     */
+    record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until, String newSecret)
             implements Serializable {
     }
 
@@ -46,7 +49,14 @@ public class SignInController {
     record Code(@NotBlank @Pattern(regexp = "[0-9]{6}") String code) {
     }
 
+    record Recovery(@NotBlank @Size(max = 100) String code) {
+    }
+
     record Step(SignInService.Next next) {
+    }
+
+    /** New recovery codes are shown once, right after a phone was set up. */
+    record SignedIn(List<String> recoveryCodes) {
     }
 
     private static final String PENDING = "pending-sign-in";
@@ -80,23 +90,47 @@ public class SignInController {
 
     @GetMapping("/code-setup")
     SignInService.Setup codeSetup(HttpSession session) {
-        return signIn.startSecondFactor(waiting(session, SignInService.Next.SET_UP_CODE));
+        Account account = waiting(session, SignInService.Next.SET_UP_CODE);
+        SignInService.Setup setup = signIn.newSecondFactor(account);
+        Pending pending = (Pending) session.getAttribute(PENDING);
+        session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.next(),
+                pending.until(), setup.secret()));
+        return setup;
     }
 
     @PostMapping("/code")
-    void code(@Valid @RequestBody Code body, HttpServletRequest request, HttpServletResponse response) {
+    SignedIn code(@Valid @RequestBody Code body, HttpServletRequest request,
+            HttpServletResponse response) {
         HttpSession session = request.getSession(false);
         Account account = waiting(session, SignInService.Next.SET_UP_CODE, SignInService.Next.CODE);
-        signIn.checkCode(account, body.code());
+        Pending pending = (Pending) session.getAttribute(PENDING);
+        List<String> recoveryCodes = List.of();
+        if (pending.next() == SignInService.Next.CODE) {
+            signIn.checkCode(account, body.code());
+        } else if (pending.newSecret() != null) {
+            recoveryCodes = signIn.confirmSecondFactor(account, pending.newSecret(), body.code());
+        } else {
+            throw startAgain();
+        }
         session.removeAttribute(PENDING);
         // A new session number, so that one that was planted before is worth nothing.
         request.changeSessionId();
-        SignedInUser user = new SignedInUser(account.id(), account.companyId(), account.role());
+        SignedInUser user = new SignedInUser(account.id(), account.companyId(), account.role(),
+                account.signInResets());
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null,
                 List.of(new SimpleGrantedAuthority("ROLE_" + account.role().name()))));
         SecurityContextHolder.setContext(context);
         sessions.saveContext(context, request, response);
+        return new SignedIn(recoveryCodes);
+    }
+
+    @PostMapping("/recovery")
+    Step recovery(@Valid @RequestBody Recovery body, HttpSession session) {
+        Account account = waiting(session, SignInService.Next.CODE);
+        signIn.useRecoveryCode(account, body.code());
+        keep(session, account, SignInService.Next.SET_UP_CODE);
+        return new Step(SignInService.Next.SET_UP_CODE);
     }
 
     private static SignInService.Next codeStep(Account account) {
@@ -105,7 +139,7 @@ public class SignInController {
 
     private static void keep(HttpSession session, Account account, SignInService.Next next) {
         Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
-        session.setAttribute(PENDING, new Pending(account.companyId(), account.id(), next, until));
+        session.setAttribute(PENDING, new Pending(account.companyId(), account.id(), next, until, null));
     }
 
     private Account waiting(HttpSession session, SignInService.Next... allowed) {

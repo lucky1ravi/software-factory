@@ -8,7 +8,9 @@ You need Docker.
 
 1. Copy `.env.example` to `.env` and fill it in.
 2. `docker compose up --build`
-3. Open http://localhost:8080 and sign in with the first admin's email and password. You choose a new password, and scan a code with an authenticator app.
+3. Open http://localhost:8080 and sign in with the first admin's email and password. You choose a new password, scan a code with an authenticator app, and save the recovery codes.
+
+Add a second admin soon: an admin can reset another person's sign-in, but not their own.
 
 ## Test it
 
@@ -24,6 +26,7 @@ The pipeline also starts the whole product and goes through it in a browser (`e2
 | Risk | What stops it |
 | --- | --- |
 | A stolen or guessed password | Second factor, 12 characters or more, a lock after five wrong tries |
+| A lost phone or a forgotten password | Ten recovery codes, each good once; only their hashes are kept. An admin can reset a person's sign-in, which ends their sessions |
 | One company reading another's data | Row level security in the database. The app's login can't get around it, and the app refuses to start with a login that could |
 | A forged request from another site | Anti-forgery value, strict cookies |
 | A script planted in a page | Strict content security policy |
@@ -44,4 +47,4 @@ The pipeline also starts the whole product and goes through it in a browser (`e2
 
 ## Not there yet
 
-Resetting a forgotten password, recovery codes for a lost phone, and sign-in through a company's own login (SSO).
+Resetting a forgotten password by email (it needs a mail service), and sign-in through a company's own login (SSO). If the only admin loses the phone and every recovery code, someone with access to the database has to help.

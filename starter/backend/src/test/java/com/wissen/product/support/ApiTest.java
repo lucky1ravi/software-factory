@@ -73,7 +73,7 @@ public abstract class ApiTest {
         String email = role.name().toLowerCase() + "-" + id + "@example.com";
         scope.run(company, () -> accounts.add(id, company, email, role.name(), role,
                 passwords.encode(PASSWORD)));
-        return new SignedInUser(id, company, role);
+        return new SignedInUser(id, company, role, 0);
     }
 
     protected String email(SignedInUser user) {

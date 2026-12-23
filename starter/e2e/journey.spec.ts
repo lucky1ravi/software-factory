@@ -51,6 +51,9 @@ test("the first admin signs in, adds a person and switches them off again", asyn
   await accessible(page, "second factor setup");
   await page.getByLabel("Six-digit code").fill(code(shown.split(": ")[1]!.trim()));
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Save your recovery codes" })).toBeVisible();
+  await accessible(page, "recovery codes");
+  await page.getByRole("button", { name: "I have saved them" }).click();
   await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
   await accessible(page, "home");
 
@@ -61,6 +64,11 @@ test("the first admin signs in, adds a person and switches them off again", asyn
   await page.getByRole("button", { name: "Add person" }).click();
   await expect(page.getByText("asha@example.com")).toBeVisible();
   await accessible(page, "team");
+  await page.getByRole("button", { name: "Reset sign-in of Asha Rao" }).click();
+  await page.getByLabel("Temporary password for Asha Rao").fill("temporary words 2");
+  await accessible(page, "reset sign-in");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(page.getByText("Sign-in reset")).toBeVisible();
   await page.getByRole("button", { name: "Switch off Asha Rao" }).click();
   await expect(page.getByText("Switched off")).toBeVisible();
 

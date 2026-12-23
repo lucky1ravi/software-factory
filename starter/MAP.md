@@ -11,8 +11,8 @@ Each person belongs to one company. A company never sees another company's data.
 
 ## What it does
 
-- **Sign-in:** email and password, a new password at the first sign-in, and a six-digit code from an authenticator app. Five wrong tries lock the account for 15 minutes. A session ends after 30 minutes without use.
-- **Team:** admins add people with a temporary password, and switch people off. A switched-off person is out at once.
+- **Sign-in:** email and password, a new password at the first sign-in, and a six-digit code from an authenticator app. Five wrong tries lock the account for 15 minutes. A session ends after 30 minutes without use. Ten recovery codes, shown once, stand in for a lost phone.
+- **Team:** admins add people with a temporary password, reset a person's sign-in, and switch people off. A reset or switched-off person is out at once.
 - **History:** who did what and when. Lines are only ever added.
 
 ## How it is built

@@ -17,7 +17,8 @@ public record Account(
         long secondFactorLastStep,
         int failedSignIns,
         Instant lockedUntil,
-        boolean active) {
+        boolean active,
+        int signInResets) {
 
     public boolean isLocked(Instant now) {
         return lockedUntil != null && lockedUntil.isAfter(now);
