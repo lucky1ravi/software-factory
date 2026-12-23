@@ -189,7 +189,7 @@
   }
  ],
  "position": 1,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -216,6 +216,26 @@
    "files": {
     "01-intake.yaml": "319fe3a646405c9abfdc6fa43ae8252da79138a08cc93873841cf07fda9df4eb"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "f633a02c691b3971",
+   "started_at": "2026-12-23T12:20:08+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
