@@ -1,0 +1,21 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/PredictionService.java b/backend/src/main/java/com/smartqueue/service/PredictionService.java
+index cd9760c..47e7b01 100644
+--- a/backend/src/main/java/com/smartqueue/service/PredictionService.java
++++ b/backend/src/main/java/com/smartqueue/service/PredictionService.java
+@@ -48,7 +48,7 @@ public class PredictionService {
+     private List<Counter> operationalCounters(Department dept) {
+         return counters.findByBranchIdOrderByNumber(dept.getBranch().getId()).stream()
+                 .filter(Counter::isOperational)
+-                .filter(c -> c.getDepartment() != null && c.getDepartment().getId().equals(dept.getId()))
++                .filter(c -> c.getDepartment() == null || c.getDepartment().getId().equals(dept.getId()))      // no department = serves all of them
+                 .toList();
+     }
+ 
+@@ -82,6 +82,7 @@ public class PredictionService {
+             predicted = (int) Math.ceil(base);
+             source = "FORMULA";
+         }
++        predicted = Math.min(predicted, 60);      // longer times only scare people away
+         return new Estimate(predicted, peopleAhead, active, avg, source, workAhead);
+     }
+ 

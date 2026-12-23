@@ -1,0 +1,12 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/AppointmentService.java b/backend/src/main/java/com/smartqueue/service/AppointmentService.java
+index 3c28ff4..090aee1 100644
+--- a/backend/src/main/java/com/smartqueue/service/AppointmentService.java
++++ b/backend/src/main/java/com/smartqueue/service/AppointmentService.java
+@@ -42,6 +42,7 @@ public class AppointmentService {
+         int step = Math.max(5, s.getSlotMinutes());
+         while (t.isBefore(close)) {
+             final LocalDateTime start = t;
++            if (step > 30 && start.plusMinutes(step).isAfter(close)) break;      // a long appointment has to end before closing
+             long used = booked.stream().filter(a -> a.getSlotStart().equals(start)).count();
+             int remaining = (int) Math.max(0, s.getSlotCapacity() - used);
+             boolean past = !start.plusMinutes(step).isAfter(now());

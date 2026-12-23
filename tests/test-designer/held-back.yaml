@@ -5,5 +5,7 @@ app: smart-queue
 cases:
   - { id: yesterday-on-hold, bug: yesterday-on-hold }
   - { id: long-comment, bug: long-comment }
-  - { id: cancel-at-the-counter, bug: cancel-at-the-counter }
+  - id: cancel-at-the-counter
+    bug: cancel-at-the-counter
+    client: "- Serving starts when I press Start. Her phone still showed the old page."
   - { id: wait-after-hold, bug: wait-after-hold }

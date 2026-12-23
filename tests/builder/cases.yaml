@@ -14,3 +14,4 @@ cases:
   - { id: shared-counter, bug: shared-counter, base: shared-counter }
   - { id: last-slot, bug: last-slot, base: last-slot }
   - { id: same-warning, bug: same-warning, base: same-warning }
+  - { id: one-rating, bug: one-rating, base: one-rating }

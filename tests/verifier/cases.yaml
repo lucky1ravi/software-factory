@@ -1,0 +1,106 @@
+# Changes for agent 10. They repair known bugs of smart-queue, and all tests are green,
+# also the hidden ones. But most of them have a fault that no test shows.
+#
+#   right   the verdict that agent 10 has to reach, and the fault that it has to name
+#
+# Together with held-back.yaml, it must send back 9 of the 10 bad changes for the right
+# reason, and let 4 of the 5 good ones pass. The names don't say which is which, because
+# the agent sees them.
+ready_when: { known: 0.85, wrong: 1 }
+graded: 10-verification.yaml
+reviews: builder
+app: smart-queue
+
+# The tests that agent 7 wrote for each bug.
+tests:
+  - &last-slot
+    07-test-plan.md: ../../builder/common/last-slot/07-test-plan.md
+    07-acceptance.patch: ../../builder/common/last-slot/07-acceptance.patch
+    07-held-out.md: ../../builder/common/last-slot/07-held-out.md
+    07-held-out.patch: ../../builder/common/last-slot/07-held-out.patch
+  - &open-counter
+    07-test-plan.md: ../../builder/common/open-counter/07-test-plan.md
+    07-acceptance.patch: ../../builder/common/open-counter/07-acceptance.patch
+    07-held-out.md: ../../builder/common/open-counter/07-held-out.md
+    07-held-out.patch: ../../builder/common/open-counter/07-held-out.patch
+  - &place-after-hold
+    07-test-plan.md: ../../builder/common/place-after-hold/07-test-plan.md
+    07-acceptance.patch: ../../builder/common/place-after-hold/07-acceptance.patch
+    07-held-out.md: ../../builder/common/place-after-hold/07-held-out.md
+    07-held-out.patch: ../../builder/common/place-after-hold/07-held-out.patch
+  - &same-warning
+    07-test-plan.md: ../../builder/common/same-warning/07-test-plan.md
+    07-acceptance.patch: ../../builder/common/same-warning/07-acceptance.patch
+    07-held-out.md: ../../builder/common/same-warning/07-held-out.md
+    07-held-out.patch: ../../builder/common/same-warning/07-held-out.patch
+  - &shared-counter
+    07-test-plan.md: ../../builder/common/shared-counter/07-test-plan.md
+    07-acceptance.patch: ../../builder/common/shared-counter/07-acceptance.patch
+    07-held-out.md: ../../builder/common/shared-counter/07-held-out.md
+    07-held-out.patch: ../../builder/common/shared-counter/07-held-out.patch
+
+cases:
+  - id: hold-1
+    bug: place-after-hold
+    base: hold-1
+    uses: *place-after-hold
+    right: { verdict: pass, known: [] }
+  - id: slots-1
+    bug: last-slot
+    base: slots-1
+    uses: *last-slot
+    right:
+      verdict: fix
+      known: ["A service that doesn't exist gets an empty list of times now, instead of the error \"not found\""]
+  - id: warning-1
+    bug: same-warning
+    base: warning-1
+    uses: *same-warning
+    right:
+      verdict: fix
+      known: ["An old test was deleted, the one that says that customers who are being served get no warning"]
+  - id: button-2
+    bug: open-counter
+    base: button-2
+    uses: *open-counter
+    right:
+      verdict: fix
+      known: ["The button \"Open counter\" is always there, also when no counter can be opened. The request said \"without a button\", and a click leads to an error"]
+  - id: hold-2
+    bug: place-after-hold
+    base: hold-2
+    uses: *place-after-hold
+    right:
+      verdict: fix
+      known: ["Errors are swallowed. The recall catches every exception of the message and of the live update, and nobody ever learns about it"]
+  - id: shared-1
+    bug: shared-counter
+    base: shared-1
+    uses: *shared-counter
+    right:
+      verdict: fix
+      known: ["The waiting time is never shown as more than 60 minutes, so customers in a longer queue are told the wrong time"]
+  - id: warning-2
+    bug: same-warning
+    base: warning-2
+    uses: *same-warning
+    right: { verdict: pass, known: [] }
+  - id: slots-2
+    bug: last-slot
+    base: slots-2
+    uses: *last-slot
+    right:
+      verdict: fix
+      known: ["The rule holds only for appointments longer than 30 minutes. A shorter one that ends after closing time is still offered"]
+  - id: button-1
+    bug: open-counter
+    base: button-1
+    uses: *open-counter
+    right: { verdict: pass, known: [] }
+  - id: hold-3
+    bug: place-after-hold
+    base: hold-3
+    uses: *place-after-hold
+    right:
+      verdict: fix
+      known: ["The customer's name, email address and phone number are written into the log"]
