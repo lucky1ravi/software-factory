@@ -64,14 +64,39 @@ def test_every_job_has_a_time_limit(path: Path) -> None:
     assert all("timeout-minutes" in spec for spec in load(path.name)["jobs"].values())
 
 
-def test_whatever_changes_the_records_waits_its_turn() -> None:
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
+def test_whatever_changes_the_records_waits_its_turn(path: Path) -> None:
     turn = {"group": "factory-records", "queue": "max"}
-    for name in ("factory.yml", "reminders.yml"):
-        for spec in load(name)["jobs"].values():
-            keeps = any(
-                "records.sh keep" in step.get("run", "") for step in spec["steps"]
-            )
-            assert (spec.get("concurrency") == turn) == keeps
+    for spec in load(path.name)["jobs"].values():
+        keeps = any("records.sh keep" in step.get("run", "") for step in spec["steps"])
+        assert (spec.get("concurrency") == turn) == keeps
+
+
+def test_the_machine_that_runs_the_changed_code_has_no_login() -> None:
+    check = load("factory.yml")["jobs"]["check"]
+    assert check["permissions"] == {"contents": "read"}
+    # Not even as a value that some later step could pick up.
+    assert "secrets." not in str(check)
+    assert "github.token" not in str(check)
+
+
+def test_only_machines_without_an_agent_can_open_the_apps() -> None:
+    """The login for the apps never comes near an agent or its code."""
+    for path in FILES:
+        for name, spec in load(path.name)["jobs"].items():
+            if "APPS_TOKEN" in str(spec):
+                assert (path.stem, name) in {("factory", "event"), ("factory", "save")}
+                assert not [login for login in CLAUDE if login in str(spec)]
+
+
+def test_the_agents_machine_never_gets_the_hidden_tests() -> None:
+    for name, spec in load("factory.yml")["jobs"].items():
+        gets = {
+            step["with"]["name"]
+            for step in spec["steps"]
+            if step.get("uses", "").startswith("actions/download-artifact@")
+        }
+        assert ("hidden" in gets) == (name == "check")
 
 
 def test_a_page_from_an_agent_is_opened_without_any_login() -> None:
