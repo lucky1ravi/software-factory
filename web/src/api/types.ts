@@ -129,6 +129,8 @@ export interface RunFile {
   name: string;
   kind: "markdown" | "text" | "patch" | "page" | "image";
   content: string;
+  /** For a document: version, status and approvals, for a printed copy. */
+  control?: [string, string][];
 }
 
 export interface AppInfo {

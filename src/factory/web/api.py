@@ -192,7 +192,7 @@ def _reading(app: FastAPI, session: Session) -> None:
         return session.use(request).run(run_id)
 
     @app.get("/api/runs/{run_id}/file")
-    def file(request: Request, run_id: str, name: str) -> dict[str, str]:
+    def file(request: Request, run_id: str, name: str) -> dict[str, Any]:
         return session.use(request).file(run_id, name)
 
     @app.get("/api/runs/{run_id}/word")
