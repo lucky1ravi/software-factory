@@ -33,7 +33,7 @@ from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordErr
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
 from factory.known_apps import Workshop, load_known_app
 from factory.lessons import LessonBook
-from factory.new_app import new_app
+from factory.new_app import KITS, new_app
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.packages import listed, maven_projects
 from factory.pages import open_in_browser, was_changed
@@ -86,6 +86,7 @@ def start_app(options: argparse.Namespace) -> None:
         options.about,
         target,
         options.pack,
+        options.kit,
     )
     log.info(
         "%s is in %s. Now:\n"
@@ -565,6 +566,12 @@ def parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         help="duties of this kind of app, such as hiring; see .factory/packs",
+    )
+    entry.add_argument(
+        "--kit",
+        choices=sorted(KITS),
+        default="web",
+        help="web: a product with screens and sign-in. agent: an AI agent with scores",
     )
 
     add(load_database, "db-load")

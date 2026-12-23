@@ -9,10 +9,11 @@ import pytest
 from conftest import REPO
 
 from factory.cli import main
-from factory.config import load_apps, load_factory
+from factory.config import load_apps, load_factory, load_workflow
 from factory.errors import ConfigError
 from factory.new_app import new_app
 from factory.pending import code_order
+from factory.routes import conditions, for_form
 from factory.stepfolder import matches
 
 REPOSITORY = "lucky1ravi/hiring-tracker"
@@ -22,7 +23,7 @@ REPOSITORY = "lucky1ravi/hiring-tracker"
 def home(tmp_path: Path) -> Path:
     """A copy of what the factory needs to start a product."""
     home = tmp_path / "factory"
-    for name in (".factory", "schemas", "starter"):
+    for name in (".factory", "schemas", "starter", "starter-agent"):
         shutil.copytree(
             REPO / name,
             home / name,
@@ -144,6 +145,57 @@ def test_an_unknown_pack_is_refused_before_anything_is_written(
     with pytest.raises(ConfigError, match="There is no pack named banking"):
         new_app(home, "Bank", REPOSITORY, "Money", tmp_path / "new", ["banking"])
     assert not (tmp_path / "new").exists()
+
+
+def test_an_agent_is_made_from_the_agent_kit(home: Path, tmp_path: Path) -> None:
+    (home / "starter-agent" / "record.jsonl").write_text("{}\n")
+    new = tmp_path / "new"
+    new_app(home, "Policy Helper", "a/policy", "Policies", new, kind="agent")
+    assert (new / "README.md").read_text().startswith("# Policy Helper\n")
+    assert (new / "agent" / "loop.py").is_file()
+    assert (new / ".github/workflows/scores.yml").is_file()
+    assert not (new / "record.jsonl").exists()
+    assert not (new / "MAP.md").exists()
+    apps = load_apps(load_factory(home), home / ".factory" / "apps.yaml")
+    app = next(app for app in apps if app.name == "Policy Helper")
+    assert app.security_review == "always"
+    assert app.brand is None
+    assert [path.stem for path in app.packs] == ["ai-agent", "personal-data"]
+    assert "**A2 " in app.guides["industry.md"]
+
+
+def test_the_builder_of_an_agent_cannot_move_its_limits(
+    home: Path, tmp_path: Path
+) -> None:
+    new_app(home, "Helper", "a/b", "Help", tmp_path / "new", kind="agent")
+    apps = load_apps(load_factory(home), home / ".factory" / "apps.yaml")
+    code = next(app for app in apps if app.name == "Helper").code
+    assert code is not None
+    writable = [part for patterns in code.parts.values() for part in patterns]
+    for kept in ("limits.yaml", "evals/thresholds.yaml", "requirements.txt"):
+        assert not matches(kept, writable), kept
+    assert matches("agent/loop.py", code.parts["source"])
+
+
+def test_an_unknown_kit_is_refused(home: Path, tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="There is no kit named phone"):
+        new_app(home, "Helper", "a/b", "Help", tmp_path / "new", kind="phone")
+
+
+@pytest.mark.parametrize("route", ["change", "small_fix"])
+def test_every_change_to_an_agent_gets_the_security_review(route: str) -> None:
+    workflow = load_factory(REPO)
+    steps = load_workflow(workflow, REPO / ".factory" / "workflow.yaml").routes[route]
+    form: dict[str, list[str]] = {"changes": [], "touches": []}
+
+    def reviews(always: bool) -> int:
+        kept = for_form(steps, conditions(form, always))
+        flat = [one for step in kept for one in (step.steps or (step,))]
+        return sum(
+            one.name == "security-reviewer" and one.reviews == "builder" for one in flat
+        )
+
+    assert (reviews(always=False), reviews(always=True)) == (0, 1)
 
 
 def test_every_agent_that_gets_the_duties_is_told_what_they_are() -> None:

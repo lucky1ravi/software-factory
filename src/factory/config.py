@@ -151,6 +151,8 @@ class App:
     rules: tuple[Path, ...] = ()
     # Duties of this kind of app, such as for personal data: .factory/packs/<name>.md.
     packs: tuple[Path, ...] = ()
+    # "always": every change gets the security review, whatever the request says.
+    security_review: str | None = None
     code: AppCode | None = None
 
     @property

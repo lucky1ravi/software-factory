@@ -1,0 +1,6 @@
+-r requirements.in
+black
+mypy
+pytest
+ruff
+types-pyyaml

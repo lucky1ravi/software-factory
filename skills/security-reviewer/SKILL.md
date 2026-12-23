@@ -131,7 +131,8 @@ You get:
 - `09-change.patch`: the change, and `app/`: the whole code with this change in it.
 - `09-security-scan.md`, if it is there: what the program's checks found. Don't repeat their work. Look for what a rule can't see, such as a missing check of who may do something.
 - `06-threat-model.md`: the threats of the design, with the fix that was agreed. It's there only if there was a design.
-- `02-prd.md`: what the app has to do. `08-tasks.yaml`: the tasks. Review only the one in your order.
+- `02-prd.md`: what the app has to do. A small fix has none: read `00-request.md`.
+- `08-tasks.yaml`, if it is there: the tasks. Review only the one in your order.
 - `06-security-review.md`: your own earlier report, if this is your second look.
 
 How to look:

@@ -1,0 +1,9 @@
+# Where a run stops. The Builder agent can't change this file: a person does.
+# Change the two prices together with the model.
+model: claude-sonnet-5-6
+input_usd_per_million: 2.0
+output_usd_per_million: 10.0
+turns: 10
+usd: 0.5
+reply_tokens: 16000
+result_characters: 20000

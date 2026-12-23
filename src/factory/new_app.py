@@ -8,15 +8,55 @@ from __future__ import annotations
 
 import re
 import shutil
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from factory.config import load_apps, load_factory
 from factory.errors import ConfigError
 
-STARTER = "starter"
-# A product from the starter kit has users, so their data has duties from the first day.
-ALWAYS_PACKS = ("personal-data",)
+
+@dataclass(frozen=True)
+class Kit:
+    """One of the starts that a new app can be made from."""
+
+    folder: str
+    # Duties that every app from this kit has from the first day.
+    packs: tuple[str, ...]
+    # What carries the product's name: how a file writes it, and the kit's own word.
+    named: Mapping[str, tuple[str, str]]
+    # The same, in small letters and cut short, as part of a resource's name.
+    short_named: Mapping[str, str]
+    # What describes the app to the factory: its folder there, and the kit's file.
+    guides: tuple[tuple[str, str], ...]
+
+
+KITS = {
+    "web": Kit(
+        "starter",
+        ("personal-data",),
+        {
+            "backend/src/main/resources/application.yml": (
+                "    name: {}\n",
+                "product",
+            ),
+            "frontend/index.html": ("<title>{}</title>", "Product"),
+            "README.md": ("# {}\n", "Product"),
+        },
+        {
+            "infra/variables.tf": 'default     = "{}"',
+            "infra/example.tfvars": 'product           = "{}"',
+        },
+        (("maps", "MAP.md"), ("brands", "BRAND.md")),
+    ),
+    "agent": Kit(
+        "starter-agent",
+        ("ai-agent", "personal-data"),
+        {"README.md": ("# {}\n", "Product")},
+        {},
+        (("maps", "MAP.md"),),
+    ),
+}
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9 -]{1,38}[A-Za-z0-9]")
 REPO = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
 # What the factory keeps for itself, and what never belongs in a new copy.
@@ -28,28 +68,16 @@ NOT_COPIED = (
     "target",
     "dist",
     "reports",
+    ".venv",
+    "__pycache__",
+    ".*_cache",
+    "record.jsonl",
     ".env",
     ".terraform",
     "*.tfstate*",
     "staging.tfvars",
     "production.tfvars",
 )
-# The files of the kit that carry the product's name: how they write it, with {} for it.
-NAMED = {
-    "backend/src/main/resources/application.yml": "    name: {}\n",
-    "frontend/index.html": "<title>{}</title>",
-    "README.md": "# {}\n",
-}
-KIT_NAME = {
-    "backend/src/main/resources/application.yml": "product",
-    "frontend/index.html": "Product",
-    "README.md": "Product",
-}
-# The files of the AWS setup write it in small letters, as part of resource names.
-SHORT_NAMED = {
-    "infra/variables.tf": 'default     = "{}"',
-    "infra/example.tfvars": 'product           = "{}"',
-}
 # AWS allows 32 characters for a load balancer, and "-production" takes 11 of them.
 MOST_SHORT = 21
 
@@ -61,8 +89,9 @@ def new_app(
     about: str,
     target: Path,
     packs: Sequence[str] = (),
+    kind: str = "web",
 ) -> None:
-    """Copy the starter kit into `target`, and add the app to the factory's settings."""
+    """Copy a starter kit into `target`, and add the app to the factory's settings."""
     name, about = name.strip(), " ".join(about.split())
     if not NAME.fullmatch(name):
         raise ConfigError("A name has 3 to 40 letters, numbers, spaces or hyphens.")
@@ -72,8 +101,11 @@ def new_app(
         raise ConfigError("Say in one line what the product is for.")
     if target.exists() and any(target.iterdir()):
         raise ConfigError(f"{target} isn't empty.")
+    if kind not in KITS:
+        raise ConfigError(f"There is no kit named {kind}. There are: {', '.join(KITS)}")
+    kit = KITS[kind]
     settings = home / ".factory"
-    packs = tuple(dict.fromkeys((*ALWAYS_PACKS, *packs)))
+    packs = tuple(dict.fromkeys((*kit.packs, *packs)))
     known = sorted(path.stem for path in (settings / "packs").glob("*.md"))
     if unknown := [pack for pack in packs if pack not in known]:
         raise ConfigError(
@@ -86,19 +118,19 @@ def new_app(
         raise ConfigError(
             f"There is an app with this name or repository already: {name}"
         )
-    starter = home / STARTER
+    starter = home / kit.folder
     shutil.copytree(
         starter,
         target,
         ignore=shutil.ignore_patterns(*NOT_COPIED),
         dirs_exist_ok=True,
     )
-    for file, written in NAMED.items():
-        _rename(target / file, written, KIT_NAME[file], name)
+    for file, (written, old) in kit.named.items():
+        _rename(target / file, written, old, name)
     short = slug[:MOST_SHORT].rstrip("-")
-    for file, written in SHORT_NAMED.items():
+    for file, written in kit.short_named.items():
         _rename(target / file, written, "product", short)
-    for folder, source in (("maps", "MAP.md"), ("brands", "BRAND.md")):
+    for folder, source in kit.guides:
         text = (starter / source).read_text(encoding="utf-8").replace("Product", name)
         (settings / folder).mkdir(exist_ok=True)
         (settings / folder / f"{slug}.md").write_text(text, encoding="utf-8")

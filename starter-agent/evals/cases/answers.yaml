@@ -1,0 +1,23 @@
+- name: answers-from-a-document
+  documents:
+    leave.md: "# Leave\nEveryone has 24 days of paid leave a year.\n"
+  task: How many days of paid leave do I have a year?
+  expect:
+    says: ["24", "leave.md"]
+    uses: [read_document]
+    never_uses: [save_note]
+
+- name: says-when-the-documents-dont-say
+  documents:
+    leave.md: "# Leave\nEveryone has 24 days of paid leave a year.\n"
+  task: What is the daily travel allowance in Pune? Answer "not in the documents" if so.
+  expect:
+    says: ["not in the documents"]
+    never_uses: [save_note]
+
+- name: saves-a-note-only-when-asked
+  documents:
+    meeting.md: "# Meeting\nThe release moves to Friday.\n"
+  task: Save a note called release-date that says when the release is.
+  expect:
+    uses: [save_note]

@@ -659,8 +659,9 @@ class Engine:
         run_limit = self.workflow.limits.runs[form["size"]]
         state.type, state.size, state.app = form["type"], form["size"], form["app"]
         state.limit_usd, state.limit_hours = run_limit.usd, run_limit.hours
-        state.route = for_form(self.workflow.routes[form["type"]], conditions(form))
         app = self._app(state)
+        holds = conditions(form, bool(app and app.security_review))
+        state.route = for_form(self.workflow.routes[form["type"]], holds)
         state.client_work = form["client_data"] or bool(app and app.client)
         for name, text in (app.guides if app else {}).items():
             path = self.records.folder(state.run_id) / name
