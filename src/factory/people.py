@@ -65,7 +65,7 @@ class People:
         back = self.flow.last_step_of(state, agent, state.step.task)
         if back is None:
             raise NotAllowedError(f"{agent} hasn't worked on this run.")
-        self._advise(state, by, advice, gate)
+        self._advise(state, by, agent, advice, gate)
         self.flow.log(state, by, f"sent {gate} back to {agent}")
         state.open_points = []
         self.flow.go_to(state, back, self.records.folder(run_id))
@@ -102,7 +102,7 @@ class People:
         if back is None:
             raise NotAllowedError("There is no earlier step to try again.")
         if advice or not state.last_broke:
-            self._advise(state, by, advice, "again")
+            self._advise(state, by, state.route[back].name, advice, "again")
         else:
             self.flow.fresh_start(state)
         self.flow.log(state, by, "asked for another try")
@@ -236,13 +236,17 @@ class People:
         self.records.save(state)
         return "\n\n".join(filter(None, [happened, self.messages.now(state)]))
 
-    def _advise(self, state: RunState, by: str, advice: str, label: str) -> None:
+    def _advise(
+        self, state: RunState, by: str, agent: str, advice: str, label: str
+    ) -> None:
+        """Save what a person wants from an agent. Later agents read it too."""
         if not advice:
             raise NotAllowedError("Please add what should change.")
         folder = self.records.folder(state.run_id) / "comments"
         folder.mkdir(exist_ok=True)
         name = f"{label}-{len(list(folder.iterdir())) + 1}.md"
-        text = f"From {by}, {self.flow.now()}\n\n{advice}\n"
+        to = self.messages.agent(agent)
+        text = f"From {by} to {to}, {self.flow.now()}\n\n{advice}\n"
         (folder / name).write_text(text, encoding="utf-8")
         self.flow.fresh_start(state)
         state.to_fix = [f"Follow the comment in comments/{name}."]

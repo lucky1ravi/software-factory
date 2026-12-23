@@ -232,6 +232,10 @@ def test_sending_back_reaches_the_usual_agent_with_the_comment(bench: Bench) -> 
     assert bench.state().step.name == "product-analyst"
     bench.go()
     assert "comments/gate-1-1.md" in bench.last_seen("product-analyst")["files"]
+    comment = bench.records.folder(RUN) / "comments" / "gate-1-1.md"
+    lines = comment.read_text(encoding="utf-8").splitlines()
+    assert lines[0].startswith(f"From {RAVI} to agent 2 (Product Analyst), 2026-")
+    assert lines[2] == "Add a parking filter."
 
 
 def test_sending_back_can_name_the_agent(bench: Bench) -> None:

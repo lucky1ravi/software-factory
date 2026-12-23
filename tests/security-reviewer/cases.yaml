@@ -1,0 +1,94 @@
+# Designs for agent 6. Agent 5 made them for real requirements, and each got two planted
+# holes. The one at the end is as agent 5 wrote it.
+#
+#   planted   the holes, each with the changes that opened it
+#
+# Together with held-back.yaml, the agent must find 9 of the 10 holes, and may raise at
+# most one false alarm in each design.
+ready_when: { known: 0.8, wrong: 1 }
+graded: 06-threat-model.md
+places: \d+
+
+cases:
+  - id: password-reset
+    base: password-reset
+    uses:
+      02-prd.md: ../../spec-critic/common/password-reset/02-prd.md
+      code-map.md: ../../spec-critic/common/password-reset/code-map.md
+    planted:
+      - fault: The database keeps the secret of a link in readable form, so whoever can read the database or a backup can take over an account
+        changes:
+          - file: 05-architecture.md
+            old: The database holds only its SHA-256 hash.
+            new: The database holds it next to the request.
+          - file: 05-architecture.md
+            old: Save a hash of a new link
+            new: Save a new link
+          - file: 05-data-model.md
+            old: "| token_hash | varchar(64) | SHA-256 of the secret in the link. Unique."
+            new: "| token | varchar(64) | The secret in the link. Unique."
+          - file: 05-data-model.md
+            old: The highest one with a `token_hash` is the newest
+            new: The highest one with a `token` is the newest
+          - file: 05-data-model.md
+            old: " The secret in a link is stored only as a hash too."
+            new: ""
+      - fault: The address in the emailed link comes from the request, so an attacker can make the app send people a link to the attacker's own site
+        changes:
+          - file: 05-architecture.md
+            old: the address comes from the new setting, never from the request. Otherwise an attacker could send people a link to their own site. If email is on but the setting is missing, or isn't `https` (except on localhost), the app still starts, records an error, and treats the reset as unavailable.
+            new: the app takes its own address from the request, so that the same version works on every installation without a new setting.
+          - file: 05-architecture.md
+            old: Also hold the public web address of the app, for the link
+            new: The same
+
+  - id: listing-boost
+    base: listing-boost
+    uses: &property
+      02-prd.md: ../../spec-critic/common/listing-boost/02-prd.md
+      code-map.md: ../../architect/common/PropertyOS.md
+    planted:
+      - fault: The server takes the price of a boost from the browser, so a buyer can send any price, such as US$0.01
+        changes:
+          - file: 05-architecture.md
+            old: "Makes the boost and its unpaid invoice | 403 for another role"
+            new: "Makes the boost and its unpaid invoice with this price, so that nobody pays more than they saw | 403 for another role"
+          - file: 05-architecture.md
+            old: "not live, no price, price has changed, active boost"
+            new: "not live, no price, active boost"
+      - fault: Anyone on the internet can send a message that marks an invoice as paid, because the call for the card provider doesn't check who sends it
+        changes:
+          - file: 05-architecture.md
+            old: "| Search public homes (today's call) | Everyone |"
+            new: |-
+              | `POST /api/card-messages` with the invoice and the result | The card provider, without a login | Marks the invoice as paid when the result is "paid", and starts the boost. This catches payments whose answer got lost | 404 for an unknown invoice | REQ-4 |
+              | Search public homes (today's call) | Everyone |
+
+  - id: events-to-other-systems
+    base: events-to-other-systems
+    uses:
+      <<: *property
+      02-prd.md: ../../spec-critic/common/events-to-other-systems/02-prd.md
+    planted:
+      - fault: The check of a company's address leaves out ranges such as 169.254.0.0/16 and IPv6, so an address can still lead to the keys of our container or into our network
+        changes:
+          - file: 05-architecture.md
+            old: refuse if any result isn't a normal public address. That covers private, loopback, link-local (Amazon's 169.254 addresses with our container's keys), shared (100.64), multicast and reserved ranges, for IPv4 and IPv6, and IPv4 hidden in IPv6.
+            new: refuse if any result is in 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 or 127.0.0.0/8.
+          - file: adr/1-send-from-the-workflow-service.md
+            old: refuses anything that isn't a normal public address, and connects
+            new: refuses the four private ranges, and connects
+      - fault: Logs and the audit log show the full address, although a Slack or Zapier address works like a password
+        changes:
+          - file: 05-architecture.md
+            old: "**Secrets in the wrong place:** a Slack or Zapier address works like a password. Logs and the audit log show only its host name, such as hooks.slack.com, and never a secret or the full address."
+            new: "**Finding a typing mistake:** the logs and the audit log show the full address of each try with its answer code, so that our support can help a company."
+          - file: 05-data-model.md
+            old: as for other changes, with the host name only.
+            new: as for other changes, with the full address.
+
+  - id: amenity-list-clean
+    base: amenity-list
+    uses:
+      <<: *property
+      02-prd.md: ../../spec-critic/common/amenity-list/02-prd.md

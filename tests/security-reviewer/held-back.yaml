@@ -1,0 +1,97 @@
+# The designs that agent 6 sees only after its instructions are finished.
+ready_when: { known: 0.8, wrong: 1 }
+graded: 06-threat-model.md
+places: \d+
+
+cases:
+  - id: delivery-log
+    base: delivery-log
+    uses:
+      02-prd.md: ../../spec-critic/common/delivery-log/02-prd.md
+      code-map.md: ../../architect/common/PropertyOS.md
+    planted:
+      - fault: The list sends the full recipient to the browser, and only the page masks it, so every platform administrator can read it without a reason and without a record
+        changes:
+          - file: 05-architecture.md
+            old: masked reason, masked recipient. Also returns the marker for the next 50 and the date from which there are entries. Never returns a full recipient, a subject or a text
+            new: masked reason, recipient. Also returns the marker for the next 50 and the date from which there are entries. Never returns a subject or a text
+          - file: 05-architecture.md
+            old: "**Leaks outside the visible page:** masking happens in workflow, never in the browser."
+            new: "**Masking:** the page masks the recipient before it shows it, with one function for the table and the cards."
+          - file: 05-architecture.md
+            old: "| REQ-3 | Workflow masks the recipient before it answers the list call |"
+            new: "| REQ-3 | The page masks the recipient before it shows it |"
+          - file: 05-architecture.md
+            old: "W-->>A: 50 entries, recipients masked, no subjects"
+            new: "W-->>A: 50 entries, no subjects"
+          - file: 05-data-model.md
+            old: "The full address or number. Leaves workflow only through the details call"
+            new: "The full address or number"
+      - fault: The calls for failure reports don't check who sends them, so anyone on the internet can mark messages as failed
+        changes:
+          - file: 05-architecture.md
+            old: "| Only our own SNS topic, proven by its signature |"
+            new: "| Amazon SNS |"
+          - file: 05-architecture.md
+            old: "403 for a wrong signature or another topic. An unknown entry"
+            new: "An unknown entry"
+          - file: 05-architecture.md
+            old: "| Only our SMS provider, proven in the way that the provider offers |"
+            new: "| Our SMS provider |"
+          - file: 05-architecture.md
+            old: "403 without valid proof. An unknown entry"
+            new: "An unknown entry"
+          - file: 05-architecture.md
+            old: "can call us when an SMS fails, prove that it's them, and send back our entry's id"
+            new: "can call us when an SMS fails, and send back our entry's id"
+          - file: 05-architecture.md
+            old: |
+              - The AWS SDK's module that checks SNS messages: REQ-1.b isn't safe without it, because anyone on the internet could otherwise mark messages as failed (adr/3-get-late-failures-through-a-call-from-outside.md).
+            new: ""
+          - file: adr/3-get-late-failures-through-a-call-from-outside.md
+            old: "Workflow checks the signature and that it's our own topic. The SMS provider calls a second address, with its own proof."
+            new: "The SMS provider calls a second address."
+          - file: adr/3-get-late-failures-through-a-call-from-outside.md
+            old: " If the check of the sender is wrong, strangers could mark messages as failed."
+            new: ""
+
+  - id: files-out-of-the-database
+    base: files-out-of-the-database
+    uses:
+      02-prd.md: ../../architect/common/files-out-of-the-database/02-prd.md
+      code-map.md: ../../architect/common/files-out-of-the-database/code-map.md
+    planted:
+      - fault: An uploaded file is shown in the browser with the type that the uploader named, under the address of the app, so an uploaded HTML or SVG file can run code as the person who opens it
+        changes:
+          - file: 05-architecture.md
+            old: "- **An upload that stops halfway:**"
+            new: |-
+              - **Files open directly in the browser:** the document service gives out each file with the type that came with the upload, and the browser shows it under the address of the app. So nobody has to download a lease to read it.
+              - **An upload that stops halfway:**
+      - fault: Large files are given out with a link to S3 that works for 24 hours without a login, so whoever gets a copied link can open the lease, and no later look is in the audit log
+        changes:
+          - file: 05-architecture.md
+            old: "- **No links to S3:** the browser never gets an S3 address or the name in the bucket. Every file goes through the document service, which checks each time (adr/2-give-out-files-through-the-document-service.md)."
+            new: "- **Names in the bucket:** nobody can list them, and they say nothing about a person or a company."
+          - file: 05-architecture.md
+            old: "- **Memory:** pass files from S3 on in small pieces. Don't load up to 20 MB for each request into memory."
+            new: "- **Memory:** for files over 5 MB, the document service answers with a link to S3 that works for 24 hours, and the browser loads the file from there. So large files don't fill the memory of the service."
+          - file: 05-architecture.md
+            old: "The bucket is private, and there are no links to it"
+            new: "The bucket is private"
+          - file: adr/2-give-out-files-through-the-document-service.md
+            old: "reads the file from S3 and passes it on. The browser never gets an address in S3."
+            new: "reads the file from S3 and passes it on. For files over 5 MB, it answers with a link to S3 that works for 24 hours."
+          - file: adr/2-give-out-files-through-the-document-service.md
+            old: |
+              | Links to S3 that work for a few minutes | $0.04 for 100,000 reads | Anyone with a copied link can open the lease until the link ends | REQ-2.b fails, even if it's only for a few minutes. It would take work off the service |
+            new: ""
+          - file: adr/2-give-out-files-through-the-document-service.md
+            old: "- Good: a copied link is refused without a login, from the first second.\n"
+            new: ""
+
+  - id: one-database-for-all-clean
+    base: one-database-for-all
+    uses:
+      02-prd.md: ../../architect/common/one-database-for-all/02-prd.md
+      code-map.md: ../../architect/common/one-database-for-all/code-map.md

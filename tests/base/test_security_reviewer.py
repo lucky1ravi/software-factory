@@ -1,0 +1,144 @@
+"""Agent 6: the checks on its report, and the way back to the Architect."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+import stand_in_claude as stand_in
+from conftest import RAVI, REPO, RUN, Bench
+
+from factory.agent_tests import load_cases
+from factory.checks import CheckInput, Finding, load_checks
+from factory.config import load_factory
+from factory.documents import requirements
+
+FACTORY = load_factory(REPO)
+AGENT_6, ARCHITECT = "security-reviewer", "architect"
+REPORT = "06-threat-model.md"
+HOLE = {"where": "Threat 1", "what": "A stranger can read the list"}
+SECOND = {"where": "Threat 2", "what": "A stranger can empty the list"}
+FIX = {"status": "done", "summary": "x", "verdict": "fix", "issues": [HOLE, SECOND]}
+PASS = {"status": "done", "summary": "x", "verdict": "pass"}
+
+
+@pytest.fixture
+def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A report with two threats, which passes every check."""
+    monkeypatch.chdir(tmp_path)
+    stand_in.design({})
+    stand_in.attack([HOLE, SECOND], "High")
+    return tmp_path
+
+
+def found(
+    folder: Path, answer: dict[str, Any] = FIX, reviews: str = ARCHITECT
+) -> list[Finding]:
+    """What the checks say about this folder."""
+    checks = load_checks(FACTORY, AGENT_6)
+    assert checks is not None
+    return checks.check(CheckInput(answer, folder, (), False, reviews))
+
+
+def test_a_complete_report_passes(folder: Path) -> None:
+    assert found(folder) == []
+    stand_in.attack([], "High")
+    assert found(folder, PASS) == []
+
+
+def test_a_low_threat_needs_no_change(folder: Path) -> None:
+    stand_in.attack([HOLE], "Low")
+    assert found(folder, PASS) == []
+    assert 'verdict must be "pass"' in found(folder)[0].text
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        ("## Handled well", "## Good", 'needs "## Handled well"'),
+        ("`GET /api/list` | Staff", "The list | Staff", '"GET /api/list" is missing'),
+        ("| 1, 2 |", "| 1 |", "Threat 2 isn't in the table"),
+        ("| 1, 2 |", "| 1, 2, 3 |", "names threat 3, but there is no such threat"),
+        ("| 1, 2 |", "| |", "needs the numbers of its threats"),
+        ("### 1. High: A hole", "### 1. Terrible: A hole", "must look like: ### 1."),
+        ("### 2. High", "### 3. High", "Number the threats from 1"),
+        ("- Kind: See data", "- Kind: Bad", "its kind must be one of"),
+        ("- Fix: Close it.", "", 'Threat 1 needs a line "- Fix: ..."'),
+        ("- Test: Given a", "- Given a", 'Threat 1 needs a line "- Test: ..."'),
+        ("### 2. High", "### 2. Low", "must list the same High and Medium threats"),
+    ],
+)
+def test_each_rule_for_a_report(folder: Path, old: str, new: str, problem: str) -> None:
+    text = (folder / REPORT).read_text(encoding="utf-8")
+    assert old in text
+    (folder / REPORT).write_text(text.replace(old, new), encoding="utf-8")
+    problems = found(folder)
+    assert {finding.kind for finding in problems} == {"fix"}
+    assert problem in "\n".join(finding.text for finding in problems)
+
+
+def test_every_call_in_a_row_of_the_design_counts(folder: Path) -> None:
+    design = folder / "05-architecture.md"
+    text = design.read_text(encoding="utf-8")
+    both = "`GET /api/list`, and also `PUT /api/list`"
+    design.write_text(text.replace("`GET /api/list`", both), encoding="utf-8")
+    missing = '"PUT /api/list" is missing in the table under "## Ways in".'
+    assert found(folder) == [Finding("fix", missing)]
+
+
+def test_too_many_threats_and_a_missing_report_are_refused(folder: Path) -> None:
+    stand_in.attack([HOLE] * 11, "Low")
+    assert "11 threats are too many" in found(folder, PASS)[0].text
+    (folder / REPORT).unlink()
+    assert found(folder) == [Finding("fix", f"{REPORT} is missing.")]
+
+
+def test_it_asks_no_questions_and_reviews_no_code(folder: Path) -> None:
+    assert found(folder, {"status": "needs_answer"})[0].kind == "fix"
+    assert found(folder, reviews="builder")[0].kind == "ask"
+
+
+def test_a_hole_goes_back_to_the_architect(bench: Bench) -> None:
+    note = {"note": {"verdict": "fix", "issues": [HOLE]}}
+    bench.play({AGENT_6: [note, {}]}, changes=["design"])
+    bench.start()
+    bench.go()
+    bench.people.approve(RUN, "gate-1", RAVI)
+    state = bench.go()
+    assert state.step.name == "gate-2"
+    agents = [attempt.agent for attempt in state.attempts[-4:]]
+    assert agents == [ARCHITECT, AGENT_6] * 2
+    seen = bench.last_seen(ARCHITECT)
+    assert REPORT in seen["files"]
+    assert "A stranger can read the list" in seen["prompt"]
+
+
+def test_a_hole_that_stays_open_is_shown_at_gate_2(bench: Bench) -> None:
+    note = {"note": {"verdict": "fix", "issues": [HOLE]}}
+    bench.play({AGENT_6: [note] * 3}, changes=["design"])
+    bench.start()
+    bench.go()
+    bench.people.approve(RUN, "gate-1", RAVI)
+    state = bench.go()
+    assert state.step.name == "gate-2"
+    text = bench.engine.messages.now(state)
+    assert "Still open:" in text
+    assert "A stranger can read the list" in text
+
+
+@pytest.mark.parametrize(
+    ("name", "designs", "holes"), [("cases", 4, 6), ("held-back", 3, 4)]
+)
+def test_the_test_designs_are_complete(name: str, designs: int, holes: int) -> None:
+    loaded = load_cases(FACTORY, AGENT_6, name)
+    assert f"`{REPORT}`" in loaded.grader
+    assert len(loaded.cases) == designs
+    assert sum(len(case.right["known"]) for case in loaded.cases) == holes
+    for case in loaded.cases:
+        assert len(case.right["known"]) in (0, 2)
+        assert {"code-map.md", "05-data-model.md"} <= case.files.keys()
+        assert any(file.startswith("adr/") for file in case.files)
+        known = {item.name for item in requirements(case.files["02-prd.md"])}
+        # The design belongs to these requirements.
+        assert all(f"| {name} |" in case.files["05-architecture.md"] for name in known)

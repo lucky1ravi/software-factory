@@ -131,8 +131,11 @@ def _case(entry: Mapping[str, Any], common: Path, shared: Mapping[str, Any]) -> 
     """
     paths = {name: common / place for name, place in entry.get("uses", {}).items()}
     if "base" in entry:
+        base = common / entry["base"]
         paths |= {
-            path.name: path for path in sorted((common / entry["base"]).iterdir())
+            path.relative_to(base).as_posix(): path
+            for path in sorted(base.rglob("*"))
+            if path.is_file()
         }
     files = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
     for name, content in entry.get("files", {}).items():
