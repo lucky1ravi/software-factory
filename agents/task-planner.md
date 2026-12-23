@@ -58,8 +58,8 @@ tasks:
 ```
 
 - **checks:** each check of the requirements stands in exactly one task: the one after which it's true. Checks that `07-test-plan.md` lists under "Not tested" belong to a task too.
-- **tests:** the acceptance test files of this task, with their full path as in the app. Each file stands in exactly one task. Leave it empty only for a database change that others need.
-- **files:** every file that this task will change or add, except acceptance tests. A name may end in `*` for new files in a folder. The Builder may change others too, but then a person asks why.
+- **tests:** the acceptance test files of this task, with their full path as in the app, but without `app/` in front. Each file stands in exactly one task. Leave it empty only for a database change that others need.
+- **files:** every file that this task will change or add, except acceptance tests, with paths like those of the tests. Leave out the app's documents, because another agent corrects them in the end. A name may end in `*` for new files in a folder. The Builder may change others too, but then a person asks why.
 - **lines:** your estimate of the new and changed lines, without tests.
 - **done_when:** up to 6 things that can be checked. Include the agreed fix for each threat that this task touches.
 - **goal:** what somebody can do afterwards, in plain words. The Builder reads it first.
