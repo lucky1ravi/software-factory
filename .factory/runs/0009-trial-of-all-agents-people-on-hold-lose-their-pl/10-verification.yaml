@@ -1,0 +1,47 @@
+summary: 'I read the change, the whole queue service and the acceptance tests: all
+  six checks hold, since a recalled held customer now keeps their place and a skipped
+  one still goes to the back. The verdict is fix because a customer who is on hold
+  is still shown an estimated wait as if they were at the back of the queue, which
+  was right before this change and is wrong now.'
+verdict: fix
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'HoldKeepsPlaceTest: req_1_a_recalled_customer_is_called_before_those_who_came_later'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'HoldKeepsPlaceTest: req_1_b_recalled_customer_sees_nobody_ahead'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'HoldKeepsPlaceTest: req_1_c_customer_held_during_service_keeps_the_place'
+  words: ''
+- check: REQ-1.d
+  holds: 'yes'
+  proof: test
+  where: 'HoldKeepsPlaceTest: req_1_d_recalled_customer_stays_behind_a_checked_in_appointment'
+  words: ''
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'SkipGoesToBackTest: req_2_a_skipped_customer_goes_to_the_back'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'SkipGoesToBackTest: req_2_b_held_keeps_the_place_and_skipped_goes_to_the_back'
+  words: ''
+issues:
+- where: backend/src/main/java/com/smartqueue/service/QueueService.java, view() (HELD
+    / SKIPPED branch)
+  what: 'Expected: a held customer''s estimated wait matches the place they keep.
+    Instead, HELD is still estimated with waitingSorted(dept).size() people ahead,
+    i.e. from the back. Steps: A, B, C take tokens; staff call A and press Hold; A''s
+    page shows "Est. waiting" for 2 people ahead (B, C), but on recall A has 0 ahead.
+    With a long queue A is told to expect a long wait and may walk away. For HELD,
+    count only those who would be ahead in the queue order; SKIPPED should stay as
+    it is.'

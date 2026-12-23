@@ -87,8 +87,8 @@
    "steps": []
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "small_fix",
  "size": "S",
  "app": "smart-queue",
@@ -198,23 +198,31 @@
    "limit_usd": 1,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T13:25:15+00:00",
+   "usd": 0.1651685,
+   "turns": 12,
+   "session": "35ca09d7-4b5c-444f-adad-7848d378a178",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "759a55c8a48778b792019a01a0c30b02e8414e18d0350172c1da7a64c25f2cd2"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
   }
  ],
  "approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "builder and verifier": 1
+ },
+ "failures": {
+  "verifier: backend/src/main/java/com/smartqueue/service/queueservice.java, view() (held / skipped branch): expected: a held customer's estimated wait matches the place they keep. instead, held is still estimated": 1
+ },
+ "to_fix": [
+  "backend/src/main/java/com/smartqueue/service/QueueService.java, view() (HELD / SKIPPED branch): Expected: a held customer's estimated wait matches the place they keep. Instead, HELD is still estimated with waitingSorted(dept).size() people ahead, i.e. from the back. Steps: A, B, C take tokens; staff call A and press Hold; A's page shows \"Est. waiting\" for 2 people ahead (B, C), but on recall A has 0 ahead. With a long queue A is told to expect a long wait and may walk away. For HELD, count only those who would be ahead in the queue order; SKIPPED should stay as it is."
+ ],
  "open_points": [],
  "warned": [],
  "log": [
