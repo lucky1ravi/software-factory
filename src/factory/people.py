@@ -6,8 +6,9 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
-from factory.config import App
+from factory.config import App, read_yaml
 from factory.engine import ANSWERS_FILE, is_overdue
 from factory.errors import NotAllowedError
 from factory.flow import CONTROL, MERGE_GATE, Flow
@@ -16,6 +17,7 @@ from factory.lessons import Kind, LessonBook
 from factory.messages import Messages, quiet
 from factory.pending import Pending
 from factory.records import Records, StopOrder
+from factory.routes import conditions, for_form
 from factory.state import Approval, RunState, WaitKind
 
 ACCEPT_ALL = {"", "ok", "okay", "yes"}
@@ -129,6 +131,56 @@ class People:
         self.flow.go_to(state, back, self.records.folder(run_id))
         said = f"Sent back to {self.messages.agent(agent)}."
         return self._saved(state, f"{said} {noted}")
+
+    def change(self, run_id: str, by: str, text: str) -> str:
+        """The person wants something else now: go back to the requirements.
+
+        Everything after them is done again, with the earlier documents as a start,
+        and every gate asks again. What is merged into the app already stays.
+        """
+        state = self.records.load(run_id)
+        if not (self._is_approver(by) or _same(by, state.started_by)):
+            self._refuse(
+                state,
+                by,
+                "change the request",
+                "Only an approver or the person who started the run can.",
+            )
+        self._waits_for(state, ("gate", "answer", "decision"))
+        analyst = "product-analyst"
+        route = (
+            for_form(self.workflow.routes[state.type], self._conditions(state))
+            if state.type
+            else []
+        )
+        start = next((i for i, s in enumerate(route) if s.name == analyst), None)
+        if start is None or not self.flow.last_step_of(state, analyst, None):
+            raise NotAllowedError(
+                "This run has no requirements to change yet. Start a new request "
+                "instead."
+            )
+        redone = sum(a.usd for a in state.attempts if a.position >= start)
+        self._advise(state, by, analyst, text.strip(), "change")
+        state.to_fix = [
+            "The person wants a change: follow the newest comments/change file. "
+            "Change the requirements it touches, keep the rest, and list under "
+            '"Changes" what is different.'
+        ]
+        folder = self.records.folder(run_id)
+        _drop_unmerged(folder)
+        state.route, state.open_points = route, []
+        self.flow.log(state, by, f"changed the request: {text.strip()[:200]}")
+        self.flow.go_to(state, start, folder)
+        said = (
+            "The change goes to the requirements first, then everything after them "
+            f"is done again. Those steps cost US${redone:.2f} the first time."
+        )
+        return self._saved(state, said)
+
+    def _conditions(self, state: RunState) -> set[str]:
+        """What the intake found, which decides the steps of this run."""
+        form = read_yaml(self.records.folder(state.run_id) / "01-intake.yaml")
+        return conditions(form)
 
     def answer(self, run_id: str, by: str, text: str) -> str:
         """Answer an agent's questions. The person who asked may answer too."""
@@ -484,3 +536,9 @@ def _asked(note: str, answer: str) -> str:
 
 def _same(one: str, other: str) -> bool:
     return one.casefold() == other.casefold()
+
+
+def _drop_unmerged(folder: Path) -> None:
+    """Changes to the app that nobody merged belong to the old wish."""
+    for patch in [*folder.glob("*.patch"), *folder.glob("tasks/*/*.patch")]:
+        patch.unlink()

@@ -141,6 +141,7 @@ class Actions:
     needs_app_name: bool = False
     stop: bool = False
     limit: bool = False
+    change: bool = False
 
 
 @dataclass(frozen=True)
@@ -345,6 +346,9 @@ def actions(
         needs_app_name=waiting == "code" and state.app is None,
         stop=asked and state.status != "stopped",
         limit=who.approver,
+        change=asked
+        and waiting in ("gate", "answer", "decision")
+        and any(a.agent == "product-analyst" for a in state.attempts),
     )
 
 

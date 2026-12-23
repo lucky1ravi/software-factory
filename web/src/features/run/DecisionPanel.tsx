@@ -65,7 +65,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         {actions.resume && (
           <ResumeForm needsApp={actions.needs_app_name} disabled={waits} onSend={(text) => send({ command: "resume", text })} />
         )}
-        <MoreActions canStop={actions.stop} canLimit={actions.limit} limit={summary.limit_usd} disabled={decide.isPending} onSend={send} />
+        <MoreActions canStop={actions.stop} canLimit={actions.limit} canChange={actions.change} limit={summary.limit_usd} disabled={decide.isPending} onSend={send} />
       </div>
     </Card>
   );

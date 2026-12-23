@@ -9,10 +9,11 @@ from factory.errors import NotAllowedError
 from factory.lessons import Kind
 from factory.people import People
 
-NAMES = "approve|send-back|answer|again|stop|resume|limit|good|wrong|lesson"
+NAMES = "approve|send-back|change|answer|again|stop|resume|limit|good|wrong|lesson"
 COMMAND = re.compile(rf"\s*/({NAMES})\b[ \t]*(.*)", re.DOTALL)
 HELP = (
     "Commands: `/approve gate-1`, `/send-back gate-1 what to change`, "
+    "`/change what you want different now`, "
     "`/answer your answer`, `/again your advice`, `/stop`, `/stop all`, "
     "`/resume`, `/resume all`, `/limit 60`, `/good builder: what you liked`, "
     "`/wrong builder: what was wrong`, `/lesson approve L1`, `/lesson reject L1`."
@@ -41,6 +42,8 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
             return people.approve(run_id, _gate(first), by)
         case "send-back":
             return people.send_back(run_id, _gate(first), by, rest)
+        case "change":
+            return people.change(run_id, by, command.rest)
         case "answer":
             return people.answer(run_id, by, command.rest)
         case "again":

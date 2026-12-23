@@ -31,7 +31,7 @@ const DETAIL: Detail = {
   actions: {
     approve: "gate-1", send_back: "gate-1",
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
-    answer: false, again: false, resume: false, needs_app_name: false, stop: true, limit: true,
+    answer: false, again: false, resume: false, needs_app_name: false, stop: true, limit: true, change: false,
   },
   question: "", notes: [], open_points: [], pulls: {}, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",

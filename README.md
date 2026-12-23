@@ -81,6 +81,10 @@ On the app's **New request** page you can add requirement documents (Word, PDF, 
 
 Open any document of a run in the app and choose **Download as Word**. The file starts with its number, version, status, who prepared it and who approved it. For a PDF, save it as PDF from Word.
 
+## Changed your mind?
+
+While a run waits for you, write `/change what you want different` on its issue, or use **Change what you want** on the run's page. The requirements change first, then everything after them is done again, with the earlier documents as a start. Every gate asks again. What is already merged into the app stays.
+
 ## Lessons: the same mistake only once
 
 When you approve a lesson, you can also say what the agent's work must **never** contain or must **always** contain. A program then checks it at every step, so the same mistake can't get through again. On a run's issue: put `never: TODO` or `always: Out of scope` on the lines under `/lesson approve L1`.
