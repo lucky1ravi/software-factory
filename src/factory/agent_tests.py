@@ -146,7 +146,8 @@ def _case(
     with a whole set of them. Both start from common/. `planted` lists faults, each with
     the changes that put it there.
     """
-    paths = {name: common / place for name, place in entry.get("uses", {}).items()}
+    uses = entry.get("uses", {})
+    paths = {name: (common / place).resolve() for name, place in uses.items()}
     if "base" in entry:
         base = common / entry["base"]
         paths |= {

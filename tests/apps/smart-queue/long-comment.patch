@@ -1,13 +1,13 @@
-diff --git a/backend/src/main/java/com/smartqueue/service/FeedbackService.java b/backend/src/main/java/com/smartqueue/service/FeedbackService.java
-index e8608a1..89bc1c1 100644
---- a/backend/src/main/java/com/smartqueue/service/FeedbackService.java
-+++ b/backend/src/main/java/com/smartqueue/service/FeedbackService.java
-@@ -21,7 +21,7 @@ public class FeedbackService {
-         Feedback f = new Feedback();
-         f.setOrganization(t.getOrganization()); f.setToken(t); f.setCustomer(t.getCustomer());
-         f.setServiceQuality(service); f.setWaitingExperience(waiting); f.setStaffBehaviour(staff);
--        f.setComment(comment == null ? null : comment.length() > 1000 ? comment.substring(0, 1000) : comment);
-+        f.setComment(comment);
-         return repo.save(f);
-     }
+diff --git a/backend/src/main/java/com/smartqueue/web/Requests.java b/backend/src/main/java/com/smartqueue/web/Requests.java
+index 5633667..6d9dc2c 100644
+--- a/backend/src/main/java/com/smartqueue/web/Requests.java
++++ b/backend/src/main/java/com/smartqueue/web/Requests.java
+@@ -13,7 +13,7 @@ public final class Requests {
+     public record WalkIn(@NotNull Long serviceId, @Size(max = 100, message = "Name is too long") String name) {}
+     public record Book(@NotNull Long serviceId, @NotBlank String slotStart) {}
+     public record FeedbackReq(@Min(1) @Max(5) int serviceQuality, @Min(1) @Max(5) int waitingExperience,
+-                              @Min(1) @Max(5) int staffBehaviour, @Size(max = 1000) String comment) {}
++                              @Min(1) @Max(5) int staffBehaviour, @Size(max = 100) String comment) {}
+     public record Transfer(@NotNull Long serviceId) {}
  
+     public record OrgUpdate(@NotBlank String name, String type, String address, String phone, String openTime, String closeTime,

@@ -1,0 +1,26 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/WaitEndsAtFirstCallMoreTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/WaitEndsAtFirstCallMoreTest.java
+new file mode 100644
+index 0000000..e539575
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/WaitEndsAtFirstCallMoreTest.java
+@@ -0,0 +1,20 @@
++package com.smartqueue.acceptance.heldout;
++import com.smartqueue.acceptance.WaitingTimeBase;
++import com.smartqueue.model.QueueToken;
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++
++class WaitEndsAtFirstCallMoreTest extends WaitingTimeBase {
++
++    @Test void req_1_a_a_skipped_customer_who_comes_back_keeps_the_first_wait() {
++        QueueToken t = take();
++        minutesPass(t, 15);
++        queue.callNext(staff1.getId());
++        queue.skip(t.getId(), staff1.getId());
++        minutesPass(t, 40);
++        queue.recall(t.getId(), staff1.getId());
++        queue.callNext(staff2.getId());
++        createdToday(t);
++        assertEquals(15.0, dashboardAverage(), 0.5);
++    }
++}
