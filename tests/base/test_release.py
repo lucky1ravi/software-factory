@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 import yaml
 from conftest import REPO
@@ -11,13 +12,13 @@ STARTER = REPO / "starter"
 WORKFLOW = STARTER / ".github" / "workflows" / "release.yml"
 
 
-def loaded() -> dict:
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+def loaded() -> dict[Any, Any]:
+    return dict(yaml.safe_load(WORKFLOW.read_text(encoding="utf-8")))
 
 
 def step(name: str) -> str:
     steps = loaded()["jobs"]["release"]["steps"]
-    return next(one["run"] for one in steps if one.get("name") == name)
+    return str(next(one["run"] for one in steps if one.get("name") == name))
 
 
 def test_only_a_person_starts_a_release() -> None:
