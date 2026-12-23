@@ -174,7 +174,7 @@ Write `04-prototype-notes.md`, on one page at most:
 ## Hand over
 
 - **Status:** `done`. You ask no questions: choose the simplest way, and say so under "What I chose".
-- **Summary:** in at most three sentences, say how many screens there are for which roles, which path to click first, and what the client should look at closely.
+- **Summary:** in at most three sentences, say how many screens there are for which roles, which path to click first, and what the client should look at closely. Don't say how you checked the page: a program opens it in a browser after you, and tells people about that.
 
 ## When work comes back
 

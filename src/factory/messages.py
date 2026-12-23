@@ -153,7 +153,10 @@ class Messages:
 
     def _prototype(self, state: RunState) -> str:
         """Pictures of all screens, for everyone who can see the repository."""
+        # A prototype with a problem would have gone back to its builder.
         text = (
+            "A browser opened every screen of the prototype at laptop and phone size, "
+            "clicked every button and played the main paths, without a problem.\n\n"
             f"To click through the prototype, open {self._file(state, PAGE)}, download "
             "it with the button at the top right, and open the downloaded file. If "
             f"only the screens should change, reply `/send-back {state.step.name} "
