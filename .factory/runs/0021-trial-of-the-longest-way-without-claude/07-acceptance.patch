@@ -1,7 +1,0 @@
-diff --git a/tests/acceptance/empty.test b/tests/acceptance/empty.test
-new file mode 100644
-index 0000000..3a0b038
---- /dev/null
-+++ b/tests/acceptance/empty.test
-@@ -0,0 +1 @@
-+req_1_b_says_it_is_empty: empty

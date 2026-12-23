@@ -1,7 +1,0 @@
-diff --git a/tests/acceptance/heldout/none.test b/tests/acceptance/heldout/none.test
-new file mode 100644
-index 0000000..c38b9bd
---- /dev/null
-+++ b/tests/acceptance/heldout/none.test
-@@ -0,0 +1 @@
-+req_1_b_says_so_again: empty
