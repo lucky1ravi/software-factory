@@ -1,0 +1,214 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/OfferOnlyOpenableCounterTest.java b/backend/src/test/java/com/smartqueue/acceptance/OfferOnlyOpenableCounterTest.java
+new file mode 100644
+index 0000000..2fb4ccb
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/OfferOnlyOpenableCounterTest.java
+@@ -0,0 +1,112 @@
++package com.smartqueue.acceptance;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.MockMvc;
++
++import java.util.UUID;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:accoffer;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class OfferOnlyOpenableCounterTest {
++    @Autowired MockMvc mvc;
++    @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired BranchRepository branches;
++
++    String id, token; Organization org; Branch branch; Department cash; ServiceType svc;
++
++    /** A new organization with a queue of 10 people and one working counter (Counter 1). */
++    @BeforeEach void setUp() throws Exception {
++        id = UUID.randomUUID().toString().substring(0, 8);
++        String admin = "admin-" + id + "@t.com";
++        auth.registerOrganization("Org " + id, "Bank", "addr", "1", "Admin", admin, "secret1");
++        org = users.findByEmailIgnoreCase(admin).orElseThrow().getOrganization();
++        branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        cash = department("Cash");
++        svc = new ServiceType(); svc.setDepartment(cash); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        String res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"email\":\"" + admin + "\",\"password\":\"secret1\"}"))
++                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
++        token = new ObjectMapper().readTree(res).get("token").asText();
++        counter(1, cash, activeStaff(1), true);
++        for (int i = 1; i <= 10; i++) {
++            AppUser c = auth.newUser("Cust " + i, "c" + i + "-" + id + "@t.com", null, "secret1", Role.CUSTOMER, null);
++            queue.issueToken(c.getId(), svc.getId(), TokenType.WALK_IN, false, null);
++        }
++    }
++
++    Department department(String name) {
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName(name); return depts.save(d);
++    }
++    AppUser activeStaff(int n) { return auth.newUser("Staff " + n, "s" + n + "-" + id + "@t.com", null, "secret1", Role.STAFF, org); }
++    AppUser inactiveStaff(int n) { AppUser s = activeStaff(n); s.setActive(false); return users.save(s); }
++    Counter counter(int number, Department d, AppUser staff, boolean on) {
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(number);
++        c.setDepartment(d); c.setStaff(staff); c.setActive(on); return counters.save(c);
++    }
++
++    /** The one recommendation that the dashboard gets for the long queue. */
++    JsonNode recommendation(String query) throws Exception {
++        String res = mvc.perform(get("/api/admin/analytics/recommendations" + query).header("Authorization", "Bearer " + token))
++                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
++        JsonNode list = new ObjectMapper().readTree(res);
++        assertEquals(1, list.size(), res);
++        return list.get(0);
++    }
++
++    /** The dashboard shows the "Open counter" button exactly when counterId has a value. */
++    static void assertNoCounterOffered(JsonNode r) {
++        assertTrue(r.path("counterId").isNull() || r.path("counterId").isMissingNode(), "a counter is offered: " + r);
++    }
++
++    @Test void req_1_a_a_counter_that_is_on_without_staff_is_not_offered() throws Exception {
++        counter(2, cash, null, true);
++        assertNoCounterOffered(recommendation(""));
++    }
++
++    @Test void req_1_b_a_counter_that_is_on_with_deactivated_staff_is_not_offered() throws Exception {
++        counter(2, cash, inactiveStaff(2), true);
++        assertNoCounterOffered(recommendation(""));
++    }
++
++    @Test void req_1_c_a_counter_that_is_off_without_staff_is_not_offered() throws Exception {
++        counter(2, cash, null, false);
++        assertNoCounterOffered(recommendation(""));
++    }
++
++    @Test void req_1_d_a_later_counter_that_can_be_opened_is_offered() throws Exception {
++        counter(2, cash, null, false);
++        Counter ready = counter(3, cash, activeStaff(3), false);
++        JsonNode r = recommendation("");
++        assertEquals(ready.getId().longValue(), r.path("counterId").asLong(), r.toString());
++    }
++
++    @Test void req_1_e_a_switched_off_staffed_counter_is_offered_and_opens() throws Exception {
++        Counter ready = counter(2, cash, activeStaff(2), false);
++        JsonNode r = recommendation("");
++        assertEquals(ready.getId().longValue(), r.path("counterId").asLong(), r.toString());
++        mvc.perform(post("/api/admin/counters/" + r.path("counterId").asLong() + "/toggle").header("Authorization", "Bearer " + token))
++                .andExpect(status().isOk());
++        assertTrue(counters.findById(ready.getId()).orElseThrow().isActive());
++    }
++
++    @Test void req_1_f_a_counter_of_another_department_is_not_offered() throws Exception {
++        counter(2, department("Loans"), activeStaff(2), false);
++        assertNoCounterOffered(recommendation(""));
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/SayWhatIsMissingTest.java b/backend/src/test/java/com/smartqueue/acceptance/SayWhatIsMissingTest.java
+new file mode 100644
+index 0000000..60698d2
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/SayWhatIsMissingTest.java
+@@ -0,0 +1,90 @@
++package com.smartqueue.acceptance;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.MockMvc;
++
++import java.util.UUID;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:accmissing;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class SayWhatIsMissingTest {
++    @Autowired MockMvc mvc;
++    @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired BranchRepository branches;
++
++    String id, token; Organization org; Branch branch; Department cash; ServiceType svc;
++
++    /** A new organization with a queue of 10 people and one working counter (Counter 1). */
++    @BeforeEach void setUp() throws Exception {
++        id = UUID.randomUUID().toString().substring(0, 8);
++        String admin = "admin-" + id + "@t.com";
++        auth.registerOrganization("Org " + id, "Bank", "addr", "1", "Admin", admin, "secret1");
++        org = users.findByEmailIgnoreCase(admin).orElseThrow().getOrganization();
++        branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        cash = department("Cash");
++        svc = new ServiceType(); svc.setDepartment(cash); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        String res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"email\":\"" + admin + "\",\"password\":\"secret1\"}"))
++                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
++        token = new ObjectMapper().readTree(res).get("token").asText();
++        counter(1, cash, activeStaff(1), true);
++        for (int i = 1; i <= 10; i++) {
++            AppUser c = auth.newUser("Cust " + i, "c" + i + "-" + id + "@t.com", null, "secret1", Role.CUSTOMER, null);
++            queue.issueToken(c.getId(), svc.getId(), TokenType.WALK_IN, false, null);
++        }
++    }
++
++    Department department(String name) {
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName(name); return depts.save(d);
++    }
++    AppUser activeStaff(int n) { return auth.newUser("Staff " + n, "s" + n + "-" + id + "@t.com", null, "secret1", Role.STAFF, org); }
++    AppUser inactiveStaff(int n) { AppUser s = activeStaff(n); s.setActive(false); return users.save(s); }
++    Counter counter(int number, Department d, AppUser staff, boolean on) {
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(number);
++        c.setDepartment(d); c.setStaff(staff); c.setActive(on); return counters.save(c);
++    }
++
++    /** The one recommendation that the dashboard gets for the long queue. */
++    JsonNode recommendation(String query) throws Exception {
++        String res = mvc.perform(get("/api/admin/analytics/recommendations" + query).header("Authorization", "Bearer " + token))
++                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
++        JsonNode list = new ObjectMapper().readTree(res);
++        assertEquals(1, list.size(), res);
++        return list.get(0);
++    }
++
++    /** The dashboard shows the "Open counter" button exactly when counterId has a value. */
++    static void assertNoCounterOffered(JsonNode r) {
++        assertTrue(r.path("counterId").isNull() || r.path("counterId").isMissingNode(), "a counter is offered: " + r);
++    }
++
++    @Test void req_2_a_a_counter_with_deactivated_staff_is_named_as_needing_staff() throws Exception {
++        counter(2, cash, inactiveStaff(2), false);
++        JsonNode r = recommendation("");
++        String advice = r.path("recommendation").asText().toLowerCase();
++        assertTrue(advice.contains("counter 2") && advice.contains("staff"), "does not say that Counter 2 needs staff: " + r);
++        assertNoCounterOffered(r);
++    }
++
++    @Test void req_2_b_with_every_counter_open_it_still_advises_without_a_button() throws Exception {
++        JsonNode r = recommendation("");
++        assertTrue(r.path("recommendation").asText().toLowerCase().contains("counter"), r.toString());
++        assertNoCounterOffered(r);
++    }
++}

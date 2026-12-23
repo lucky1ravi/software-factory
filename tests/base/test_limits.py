@@ -194,3 +194,17 @@ def test_open_points_reach_gate_1_after_two_rounds(bench: Bench) -> None:
     assert state.step.name == "gate-1"
     assert state.open_points == ["REQ-1: No role is named"]
     assert "No role is named" in bench.plan().message
+
+
+def test_what_an_agent_was_not_allowed_to_do_is_kept(bench: Bench) -> None:
+    denials = [
+        {"tool_name": "Write", "tool_input": {"file_path": "/etc/hosts"}},
+        {"tool_name": "Bash", "tool_input": {"command": "curl example.com"}},
+        {"tool_name": "Skill"},
+    ]
+    report = {"permission_denials": denials}
+    bench.play({"intake-router": [{"report": report}]})
+    bench.start()
+    bench.one_step()
+    denied = bench.state().attempts[0].denied
+    assert denied == ["Write: /etc/hosts", "Bash: curl example.com", "Skill: "]

@@ -39,6 +39,9 @@ COMMAND_TIME = {
     "BASH_MAX_TIMEOUT_MS": "1200000",
 }
 USED_UP = 429
+# Where the tools of a session say what they want.
+ASKED_FOR = ("command", "file_path", "path", "pattern")
+MOST_DENIED = 20
 HOW_TO_LOG_IN = (
     "Run `claude setup-token` on your computer, and save the result in this "
     "repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN."
@@ -236,7 +239,18 @@ def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
         worth_a_retry=not 400 <= status < 500,
         plan_used_up=status == USED_UP,
         models=tuple(sorted(report.get("modelUsage") or ())),
+        denied=_denied(report),
     )
+
+
+def _denied(report: Mapping[str, Any]) -> tuple[str, ...]:
+    """What the session tried and wasn't allowed to do, in a few words each."""
+    tries = []
+    for denial in report.get("permission_denials") or ():
+        wish = denial.get("tool_input") or {}
+        what = next((wish[key] for key in ASKED_FOR if wish.get(key)), "")
+        tries.append(f"{denial.get('tool_name')}: {what}"[:300])
+    return tuple(tries[:MOST_DENIED])
 
 
 def _problem(report: Mapping[str, Any]) -> str | None:
