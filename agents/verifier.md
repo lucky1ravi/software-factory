@@ -1,7 +1,7 @@
 ---
 name: verifier
 description: Decides from evidence whether a change to an app does what was asked, and nothing else. Use after the Builder, when all tests are green.
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 tools: Read, Grep, Glob
 maxTurns: 50
 ---
