@@ -141,9 +141,13 @@ class Messages:
         name = state.step.name
         task = f" for task {state.step.task}" if state.step.task else ""
         parts = [f"**{self.gate(name)}{task}. Your decision is needed.**"]
-        links = [self._file(state, name) for name in state.files if not _shown(name)]
-        if links:
-            parts.append(f"Files to read:\n{bullets(links)}")
+        seen, new = [n for n in state.files if not _shown(n)], state.new_files
+        fresh = [self._file(state, name) for name in seen if name in new]
+        known = [self._file(state, name) for name in seen if name not in new]
+        if fresh:
+            parts.append(f"To read:\n{bullets(fresh)}")
+        if known:
+            parts.append(f"Approved before, and still the same: {', '.join(known)}")
         if PAGE in state.files:
             parts.append(self._prototype(state))
         if state.change in state.pulls:
