@@ -110,7 +110,7 @@ class Workshop:
         shutil.rmtree(target, ignore_errors=True)
         shutil.copytree(self.source, target)
         if bug:
-            self._change(target, self.known.patch(bug))
+            self.change(target, self.known.patch(bug))
 
     def judge(self, spec: AgentSpec, bug: str, folder: Path) -> str:
         """What is still wrong with an agent's work. Empty when nothing is.
@@ -128,7 +128,7 @@ class Workshop:
             self.copy(None if makes_tests else bug, copy)
             for name in names:
                 if (folder / name).is_file():
-                    self._change(copy, folder / name)
+                    self.change(copy, folder / name)
             if not makes_tests:
                 self._put_tests_back(bug, copy)
             command = order.acceptance if makes_tests else order.test
@@ -142,7 +142,8 @@ class Workshop:
                 shutil.copyfile(self.source / name, copy / name)
         shutil.copyfile(self.known.proof, copy / self.known.proof_goes_to)
 
-    def _change(self, target: Path, patch: Path) -> None:
+    def change(self, target: Path, patch: Path) -> None:
+        """Put a change on a copy of the app."""
         with tempfile.TemporaryDirectory() as place:
             Code(target, Path(place) / HISTORY).apply(patch)
 

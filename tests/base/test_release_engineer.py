@@ -11,6 +11,7 @@ import pytest
 import stand_in_claude as stand_in
 from conftest import RAVI, REPO, RUN, TINY, Bench
 
+from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.config import load_factory
 from factory.errors import RecordError
@@ -265,3 +266,13 @@ def test_the_verifier_sends_a_plan_back(bench: Bench) -> None:
     assert state.step.name == "gate-4"
     assert [a.agent for a in state.attempts][-4:] == [AGENT_11, AGENT_10] * 2
     assert "It loses the new ratings." in bench.last_seen(AGENT_11)["prompt"]
+
+
+@pytest.mark.parametrize(("name", "count"), [("cases", 3), ("held-back", 1)])
+def test_every_test_release_has_what_was_merged(name: str, count: int) -> None:
+    cases = load_cases(FACTORY, AGENT_11, name).cases
+    assert len(cases) == count
+    for case in cases:
+        assert len(case.right["known"]) == 2
+        assert case.files["merged/gate-3.patch"].startswith("diff --git ")
+        assert {"00-request.md", "01-intake.yaml", "code-map.md"} <= case.files.keys()

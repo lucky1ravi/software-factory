@@ -25,6 +25,7 @@ from factory.documents import SUGGESTED, said, under
 from factory.errors import ConfigError
 from factory.known_apps import Workshop
 from factory.pages import PAGE, look_at, open_in_browser
+from factory.pending import MERGED
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -187,6 +188,9 @@ class Bench:
         if self.workshop and folder.order().code:
             copy = self.out / case.name / "code"
             self.workshop.copy(case.bug, copy)
+            # What was merged earlier in the run is part of the app by now.
+            for patch in sorted(folder.work.glob(f"{MERGED}/*.patch")):
+                self.workshop.change(copy, patch)
             lay_out(folder, copy)
         result = run_agent(self.claude, folder)
         open_in_browser(folder)
