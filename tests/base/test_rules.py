@@ -177,12 +177,17 @@ def test_the_map_of_the_right_app_reaches_the_agents(bench: Bench) -> None:
     assert saved.read_text() == "# PropertyOS today"
 
 
-def test_a_run_about_another_app_gets_no_map(bench: Bench) -> None:
+@pytest.mark.parametrize(
+    "form", [{"app": "Harbour"}, {"app": None, "type": "new_product"}]
+)
+def test_a_run_about_another_app_gets_no_map(
+    bench: Bench, form: dict[str, str | None]
+) -> None:
     code_map = bench.home / "PropertyOS.md"
     code_map.write_text("# PropertyOS today", encoding="utf-8")
     bench.apps = (replace(bench.apps[0], map=code_map), *bench.apps[1:])
     bench.reload()
-    bench.play({}, app="Harbour")
+    bench.play({}, **form)
     bench.start()
     bench.go()
     assert "code-map.md" not in bench.files()
