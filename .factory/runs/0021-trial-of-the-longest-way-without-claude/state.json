@@ -188,8 +188,8 @@
    "steps": []
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 5,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -273,14 +273,20 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T12:23:34+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "architect-0",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$15.33 more a month, or between US$15.33 and US$30.66."
+   ],
+   "files": {
+    "05-architecture.md": "0da698e78c70273a287a88c7adf56c7dc66000f32d68d1c68a739fe38fa2c2a3",
+    "05-cost-estimate.md": "59575d60d59c75e5d9eddaf898632c60d66fe098b367906fa45c431f0d965105",
+    "05-data-model.md": "0d14ec6f126e639a8b5ed6f2d0b36eb67a4f487dae1d9d518882c70cd741d436"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
