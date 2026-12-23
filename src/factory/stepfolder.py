@@ -52,6 +52,8 @@ class AgentResult:
     plan_used_up: bool = False
     links: tuple[str, ...] = ()
     models: tuple[str, ...] = ()
+    # What it tried and wasn't allowed to do.
+    denied: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -169,7 +171,7 @@ class StepFolder:
             return None
         data = self._read("result.json")
         try:
-            lists = {name: tuple(data[name]) for name in ("links", "models")}
+            lists = {name: tuple(data[name]) for name in ("links", "models", "denied")}
             return AgentResult(**{**data, **lists})
         except (KeyError, TypeError) as error:
             raise RecordError(f"result.json is damaged: {error}") from error
