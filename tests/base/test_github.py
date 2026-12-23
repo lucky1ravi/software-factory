@@ -232,6 +232,10 @@ def test_an_agent_test_says_which_models_worked(
 ) -> None:
     home = machines.bench.home
     shutil.copytree(REPO / "tests" / "product-analyst", home / "tests/product-analyst")
+    # Here the agent uses Opus in real runs, whatever the real roster says.
+    roster = home / "roster.yaml"
+    text = roster.read_text(encoding="utf-8")
+    roster.write_text(text.replace("claude-sonnet-5-6", "claude-opus-5-6"))
     with caplog.at_level("INFO"):
         words = ("test", "product-analyst", "--only", "ratings", *chosen)
         assert machines.factory(*words) == 0
