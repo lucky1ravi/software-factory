@@ -217,21 +217,14 @@
    "steps": []
   }
  ],
- "position": 19,
- "status": "waiting",
+ "position": 20,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
  "client_work": false,
  "fresh_from": 0,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-4",
-  "since": "2026-12-23T12:34:59+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -575,6 +568,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "handover-learning",
+   "position": 20,
+   "token": "83250f3407e318a5",
+   "started_at": "2026-12-23T12:35:22+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -662,6 +675,39 @@
     "tasks/T-002/10-verification.yaml": "2fd88eac2e36ca2e25b425a2e25f6e96c2c9c6b26319de340e619963d306c111",
     "tasks/T-002/06-security-review.md": "bf0ab0a3efcfe3ce08e3e9d319f620fd23e5073651e20acb84ff339a55af9b4b"
    }
+  },
+  {
+   "gate": "gate-4",
+   "by": "trial-approver",
+   "at": "2026-12-23T12:35:22+00:00",
+   "task": null,
+   "files": {
+    "01-intake.yaml": "319fe3a646405c9abfdc6fa43ae8252da79138a08cc93873841cf07fda9df4eb",
+    "02-brief.md": "90b3b2dd024fbd791d0a21752cfee037b03fa2eb95c223442378fe70177d7f27",
+    "02-prd.md": "8b3de3075115cf9735bca5435efaf844499b7765e420bd6b4462d012ec2580c0",
+    "03-spec-review.md": "0801e0af1b525a16c6784ee8fb7334c2abdcf62b10c121c4287ced7e6a35709b",
+    "05-architecture.md": "0da698e78c70273a287a88c7adf56c7dc66000f32d68d1c68a739fe38fa2c2a3",
+    "05-cost-estimate.md": "59575d60d59c75e5d9eddaf898632c60d66fe098b367906fa45c431f0d965105",
+    "05-data-model.md": "0d14ec6f126e639a8b5ed6f2d0b36eb67a4f487dae1d9d518882c70cd741d436",
+    "06-threat-model.md": "0b75d60481f5627e786268f6f65892f3729d22d88981214dfc376fcb1c284546",
+    "07-held-out.md": "89d190b28f8f6d9a404e8c67bbacd80467ea4164af6b683ffabc658e1a8c8000",
+    "07-test-plan.md": "41ec24ebbc568c94898e5431bf1158541069b2b2a93801ce34bfe49e893b89b0",
+    "07-acceptance.patch": "38440ae2ee343268ab9180755f560d96b67473817f18c3f23fd2daca39d205f9",
+    "07-held-out.patch": "196b48d3814b261db4742960a652b855ada6f6c5b9353756fde73e9119342699",
+    "08-tasks.yaml": "efe2981e885f6cbcd4be0722832a9ce8b9d2180c7cc03cb7b6e487aa34fa6c23",
+    "tasks/T-001/09-build-log.md": "00fcb625e5601c772c0e3e9d08db19c594f70519e2f33fba1dbd8f29ad74b571",
+    "tasks/T-001/09-change.patch": "fb2ed5cbd3a2a312196590d943791984d55d708876e8ddaa130e962f2754e531",
+    "tasks/T-001/09-test-results.md": "6755c943e2678eadd2e33b7ddf053f1050e1f9430619dcb0aac97ea5f2b68fbc",
+    "tasks/T-001/10-verification.yaml": "0dd7aa5a5595c53e9b22b296d34185bce5577b7af1fa15c86ca441275d161d63",
+    "tasks/T-001/06-security-review.md": "45640034513724024e3a2448ce84268578c8f8a810a6775c7e04abaae0edfeea",
+    "tasks/T-002/09-build-log.md": "00fcb625e5601c772c0e3e9d08db19c594f70519e2f33fba1dbd8f29ad74b571",
+    "tasks/T-002/09-change.patch": "0bf6398fb21dc478faad317dd149ce6ecbb8b04afdb021798514ccef2f5f4214",
+    "tasks/T-002/09-test-results.md": "fcf1bd4a12d1c03f5724ac588595ff181c4ff0dd12a69c58facb0196a2839c14",
+    "tasks/T-002/10-verification.yaml": "2fd88eac2e36ca2e25b425a2e25f6e96c2c9c6b26319de340e619963d306c111",
+    "tasks/T-002/06-security-review.md": "bf0ab0a3efcfe3ce08e3e9d319f620fd23e5073651e20acb84ff339a55af9b4b",
+    "11-release-plan.md": "573db7398fd179b9525d3f90b9f31ea15c4d0413b39cdc1db96c7506046ab7c5",
+    "10-verification.yaml": "60ef51bde4e2f33df6d075866f21a7ed975d20bd1ca75f6cab6d3a062b946ba0"
+   }
   }
  ],
  "rounds": {},
@@ -739,6 +785,11 @@
    "at": "2026-12-23T12:34:59+00:00",
    "by": "control program",
    "what": "waits: gate gate-4"
+  },
+  {
+   "at": "2026-12-23T12:35:22+00:00",
+   "by": "trial-approver",
+   "what": "approved gate-4"
   }
  ],
  "pulls": {
