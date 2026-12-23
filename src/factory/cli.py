@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-from factory import database, watch
+from factory import database, health, watch
 from factory.agent_tests import CaseSet, Report, load_cases, run_cases, score
 from factory.claude import ClaudeCode, current_environment
 from factory.commands import HELP, carry_out, read_command
@@ -162,6 +162,36 @@ def watch_app(options: argparse.Namespace) -> None:
         options.signals.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
     log.info("%s new packages to look at in %s.", len(found.signals), app.name)
     write_outputs(options.outputs, {"found": str(bool(found.signals)).lower()})
+
+
+def health_apps(options: argparse.Namespace) -> None:
+    """List the running apps that are asked whether they are up."""
+    for app in load_apps(load_factory(options.home), options.settings / "apps.yaml"):
+        if app.health:
+            log.info("%s", app.name)
+
+
+def health_app(options: argparse.Namespace) -> None:
+    """Ask a running app whether it is up. Writes signals when it stops answering."""
+    factory = load_factory(options.home)
+    apps = load_apps(factory, options.settings / "apps.yaml")
+    app = next((one for one in apps if one.name == options.app and one.health), None)
+    if app is None:
+        raise ConfigError(f"There is no app with a health address called {options.app}")
+    slug = app.name.lower().replace(" ", "-")
+    seen = options.records / "health" / f"{slug}.json"
+    now = f"{utc_now():%Y-%m-%d %H:%M}"
+    found = health.look(app.health, health.read_down_since(seen), now)
+    health.write_down_since(seen, found.down_since)
+    if found.signal:
+        data = {
+            "now": now,
+            "releases": [],
+            "open_tickets": [],
+            "signals": [found.signal],
+        }
+        options.signals.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
+    log.info("%s: %s", app.name, found.note or "It answers.")
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -582,6 +612,12 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--code", type=Path, required=True, help="the app's code")
     entry.add_argument("--signals", type=Path, required=True)
     entry.add_argument("--outputs", type=Path)
+
+    add(health_apps, "health-list")
+
+    entry = add(health_app, "health")
+    entry.add_argument("--app", required=True)
+    entry.add_argument("--signals", type=Path, required=True)
 
     entry = add(scan_folder, "scan")
     entry.add_argument("folder", type=Path)

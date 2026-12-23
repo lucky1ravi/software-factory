@@ -99,6 +99,12 @@ def test_the_machine_that_reads_apps_for_the_watch_cannot_write_here() -> None:
     assert "secrets." not in str(load("watch.yml")["jobs"]["tell"])
 
 
+def test_the_health_check_is_off_until_someone_turns_it_on() -> None:
+    job = load("health.yml")["jobs"]["look"]
+    assert "vars.WATCH_HEALTH == 'true'" in job["if"]
+    assert "secrets." not in str(job)
+
+
 def test_the_agents_machine_never_gets_the_hidden_tests() -> None:
     for name, spec in load("factory.yml")["jobs"].items():
         gets = {
