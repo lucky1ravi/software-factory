@@ -88,7 +88,7 @@
   }
  ],
  "position": 2,
- "status": "ready",
+ "status": "working",
  "type": "small_fix",
  "size": "S",
  "app": "smart-queue",
@@ -162,6 +162,26 @@
     "07-acceptance.patch": "9e9c7551a3f88acf816094250eb0e15e3c666c68ff87bec70d3ab8dd4400f9b2",
     "07-held-out.patch": "76c2f970afbc316f55ddd154f8509559935b564a5eab8f6ddf2a1b014ae394d1"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 2,
+   "token": "1bdb7e3066a5b895",
+   "started_at": "2026-12-23T13:12:24+00:00",
+   "limit_usd": 1.5,
+   "limit_seconds": 3156,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
