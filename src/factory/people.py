@@ -67,10 +67,11 @@ class People:
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, said)
 
-    def proposed(self, run_id: str, address: str) -> str:
+    def proposed(self, run_id: str, address: str, commit: str) -> str:
         """Remember the pull request that shows a finished change."""
         state = self.records.load(run_id)
         state.pulls[state.change] = address
+        state.tested[address] = commit
         self.flow.log(state, CONTROL, f"opened {address}")
         self.records.save(state)
         return self.messages.pull(state)

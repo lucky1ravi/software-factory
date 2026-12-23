@@ -111,7 +111,9 @@ def event(options: argparse.Namespace) -> None:
         desk = open_desk(options)
         run_id, message = receive(desk, arrival, options.out)
         values |= {"run": run_id, **step_values(options.out)}
-        values["merge"] = desk.records.load(run_id).to_merge or ""
+        state = desk.records.load(run_id)
+        values["merge"] = state.to_merge or ""
+        values["commit"] = state.tested.get(values["merge"], "")
         values |= other_runs(desk, arrival, run_id)
     except (ConfigError, NotAllowedError, RecordError) as error:
         # The person should read why, so this isn't a failed job.
@@ -180,7 +182,8 @@ def step_values(out: Path) -> dict[str, str]:
 def merged(options: argparse.Namespace) -> None:
     """Go on after a merge, or say why it didn't work."""
     desk = open_desk(options)
-    problem = "" if options.outcome == "success" else "GitHub refused it."
+    refused = "GitHub refused it. Maybe the branch was changed after the tests."
+    problem = "" if options.outcome == "success" else refused
     message = desk.people.merged(options.run_id, problem)
     if desk.records.load(options.run_id).status == "ready":
         desk.engine.plan(options.run_id, options.out)
@@ -240,7 +243,8 @@ def proposed(options: argparse.Namespace) -> None:
     """Remember the pull request of a finished change, and add it to the message."""
     text = options.address.read_text(encoding="utf-8").strip()
     if text.startswith("https://"):
-        said = open_desk(options).people.proposed(options.run_id, text)
+        address, _, commit = text.partition(" ")
+        said = open_desk(options).people.proposed(options.run_id, address, commit)
     else:
         said = f"The pull request couldn't be opened. {NO_CODE}"
     with options.message.open("a", encoding="utf-8") as file:

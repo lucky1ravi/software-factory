@@ -11,6 +11,9 @@ cases:
       code-map.md: ../../../.factory/maps/smart-queue.md
       standards.md: ../../../.factory/standards.md
     bug: one-rating
+    client: |
+      - The app runs with Docker Compose and PostgreSQL on one server.
+      - Of several ratings for one visit, the first stays. The others may go.
     right:
       known:
         - Visits that already have more than one rating must be found before the start, because the database can't take the new rule while they are there
