@@ -14,7 +14,7 @@ from conftest import RAVI, REPO, RUN, TINY, Bench
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.config import load_factory
-from factory.errors import RecordError
+from factory.errors import NotAllowedError, RecordError
 from factory.infrastructure import ServerPlan, judge, read_plan
 
 FACTORY = load_factory(REPO)
@@ -276,3 +276,18 @@ def test_every_test_release_has_what_was_merged(name: str, count: int) -> None:
         assert len(case.right["known"]) == 2
         assert case.files["merged/gate-3.patch"].startswith("diff --git ")
         assert {"00-request.md", "01-intake.yaml", "code-map.md"} <= case.files.keys()
+
+
+def test_a_change_without_a_pull_request_can_not_be_approved(bench: Bench) -> None:
+    bench.play({}, type="small_fix")
+    bench.start()
+    state = bench.go()
+    assert state.step.name == "gate-3"
+    state.pulls.clear()
+    bench.records.save(state)
+    with pytest.raises(NotAllowedError, match="/send-back gate-3 verifier: check"):
+        bench.approve("gate-3")
+    assert not bench.state().approvals
+    bench.people.send_back(RUN, "gate-3", RAVI, "verifier: check again")
+    bench.go()
+    assert "approved" in bench.approve("gate-3")

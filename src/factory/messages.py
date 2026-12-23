@@ -158,6 +158,21 @@ class Messages:
         )
         return "\n\n".join(parts)
 
+    def no_pull(self, state: RunState) -> str:
+        """Why a change can't be merged, and how to get its pull request."""
+        text = (
+            "The pull request for this change couldn't be opened. The factory's login "
+            "for the apps, the secret APPS_TOKEN, needs the permissions Contents and "
+            "Pull requests for that repository, both read and write."
+        )
+        if state.step.kind != "gate":
+            return text
+        last = state.route[state.position - 1].name
+        return (
+            f"{text} Once it has them, reply `/send-back {state.step.name} {last}: "
+            "check again`, and the pull request comes after that."
+        )
+
     def pull(self, state: RunState) -> str:
         """Where people see the change that waits for their decision."""
         return f"**The change:** {state.pulls[state.change]}"
