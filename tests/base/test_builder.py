@@ -90,7 +90,7 @@ def test_code_must_not_lose_its_tests(folder: Path) -> None:
 
 
 def test_a_person_hears_about_files_outside_the_task(folder: Path) -> None:
-    changed = {"src/list.txt": SOURCE, "infra/main.tf": SOURCE}
+    changed = {"src/T-001.txt": SOURCE, "infra/main.tf": SOURCE}
     notes = found(folder, replace(FACTS, changed=changed), task="T-001")
     assert notes == [
         Finding(
