@@ -31,6 +31,8 @@ def check(given: CheckInput) -> list[Finding]:
         return [Finding("fix", f"{FILE} can't be read: {error}")]
     form = json.loads(FORM.read_text(encoding="utf-8"))
     problems = list(form_problems(form, plan)) or list(_order(plan["tasks"]))
+    if not problems and _starts_wrong(plan["tasks"]):
+        problems = ["Write every path as it is in the app, without `app/` in front."]
     if not problems and given.code:
         tasks, prd = plan["tasks"], (given.files / PRD).read_text(encoding="utf-8")
         problems = [
@@ -41,6 +43,12 @@ def check(given: CheckInput) -> list[Finding]:
     if problems:
         return [Finding("fix", text) for text in problems]
     return [Finding("note", f"Before the first task: {text}") for text in plan["first"]]
+
+
+def _starts_wrong(tasks: Sequence[Task]) -> bool:
+    """Whether paths start in the agent's folder. One message for all of them helps."""
+    names = [name for task in tasks for name in (*task["files"], *task["tests"])]
+    return any(name.startswith("app/") for name in names)
 
 
 def _order(tasks: Sequence[Task]) -> Iterator[str]:
