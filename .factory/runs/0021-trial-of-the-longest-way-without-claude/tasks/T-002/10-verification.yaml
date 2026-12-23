@@ -1,0 +1,9 @@
+summary: It does what was asked.
+verdict: pass
+issues: []
+checks:
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'empty: req_1_b_says_it_is_empty'
+  words: ''
