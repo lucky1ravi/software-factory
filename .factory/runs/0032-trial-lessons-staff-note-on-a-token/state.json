@@ -209,13 +209,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-23T14:52:43+00:00",
+  "note": "1. Who may read a note? (suggested: Only staff whose counter serves the token's department, on the staff screen. Customers and admins don't see it, and it is not on the display board, the printed ticket or in notifications.)\n2. On which tokens may staff add a note? (suggested: On any open token, meaning waiting, called, serving, held or skipped, of a department their counter serves.)\n3. Can a note be changed or removed, and by whom? (suggested: A token has one note. Anyone who may add it may also change or clear it while the token is open. Earlier text is not kept.)\n4. How long may a note be? (suggested: Plain text, up to 200 characters. Longer text is not saved, and the staff member is told why.)\n5. How long is a note kept, given that it may hold personal details? (suggested: It is deleted when the token is completed or cancelled, at midnight at the latest. The note field says \"Don't enter health, ID or payment details\".)\n6. What happens to the note when the token is transferred to another service? (suggested: It stays on the token, and staff who serve the new department can read it.)\n7. What happens when saving fails, or two staff save at the same time? (suggested: After a failed save, the screen says so and keeps the typed text. With two saves, the later one replaces the earlier one.)\n8. Should anyone be told about a new or changed note? (suggested: No notification. Other staff screens that show the token update within 5 seconds, without a reload.)",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -248,14 +255,25 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-23T14:52:43+00:00",
+   "usd": 0.038832,
+   "turns": 6,
+   "session": "258ce436-db76-4a66-9469-13cc41539a9e",
+   "outcome": "asked",
+   "problems": [
+    "Who may read a note? (suggested: Only staff whose counter serves the token's department, on the staff screen. Customers and admins don't see it, and it is not on the display board, the printed ticket or in notifications.)",
+    "On which tokens may staff add a note? (suggested: On any open token, meaning waiting, called, serving, held or skipped, of a department their counter serves.)",
+    "Can a note be changed or removed, and by whom? (suggested: A token has one note. Anyone who may add it may also change or clear it while the token is open. Earlier text is not kept.)",
+    "How long may a note be? (suggested: Plain text, up to 200 characters. Longer text is not saved, and the staff member is told why.)",
+    "How long is a note kept, given that it may hold personal details? (suggested: It is deleted when the token is completed or cancelled, at midnight at the latest. The note field says \"Don't enter health, ID or payment details\".)",
+    "What happens to the note when the token is transferred to another service? (suggested: It stays on the token, and staff who serve the new department can read it.)",
+    "What happens when saving fails, or two staff save at the same time? (suggested: After a failed save, the screen says so and keeps the typed text. With two saves, the later one replaces the earlier one.)",
+    "Should anyone be told about a new or changed note? (suggested: No notification. Other staff screens that show the token update within 5 seconds, without a reload.)"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "2ce6fcc2cdee4dbbdc2562a04e64fbaf4d85690219a127608fba5c9f99d08cc7"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -273,6 +291,11 @@
    "at": "2026-12-23T14:49:49+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/32"
+  },
+  {
+   "at": "2026-12-23T14:52:43+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
