@@ -1,0 +1,14 @@
+diff --git a/tests/acceptance/heldout/more.test b/tests/acceptance/heldout/more.test
+new file mode 100644
+index 0000000..4ff9550
+--- /dev/null
++++ b/tests/acceptance/heldout/more.test
+@@ -0,0 +1 @@
++req_1_a_shows_another_list: list
+diff --git a/tests/acceptance/heldout/none.test b/tests/acceptance/heldout/none.test
+new file mode 100644
+index 0000000..c38b9bd
+--- /dev/null
++++ b/tests/acceptance/heldout/none.test
+@@ -0,0 +1 @@
++req_1_b_says_so_again: empty

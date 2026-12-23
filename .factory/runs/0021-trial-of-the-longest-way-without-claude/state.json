@@ -188,8 +188,8 @@
    "steps": []
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 8,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -321,14 +321,19 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T12:25:32+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "test-designer-0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "07-held-out.md": "89d190b28f8f6d9a404e8c67bbacd80467ea4164af6b683ffabc658e1a8c8000",
+    "07-test-plan.md": "41ec24ebbc568c94898e5431bf1158541069b2b2a93801ce34bfe49e893b89b0",
+    "07-acceptance.patch": "38440ae2ee343268ab9180755f560d96b67473817f18c3f23fd2daca39d205f9",
+    "07-held-out.patch": "196b48d3814b261db4742960a652b855ada6f6c5b9353756fde73e9119342699"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
