@@ -1,0 +1,69 @@
+# Tries approved lessons on the mistakes that they came from: the agent does the same
+# step again with the lesson, and the result shows on the Lessons screen.
+# It uses your Claude plan. By itself it runs only if the repository variable
+# TEST_LESSONS is "true", and it stops at the limit.
+name: Test lessons
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+      timezone: Asia/Kolkata
+  workflow_dispatch:
+    inputs:
+      lesson:
+        description: One lesson, such as L3. Empty means all that weren't tested.
+        default: ""
+      max_usd:
+        description: Most money for this run, in US dollars
+        required: true
+        default: "2"
+
+permissions: {}
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch' || vars.TEST_LESSONS == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions: { contents: read }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements-browser.txt
+      - run: scripts/records.sh open
+      - run: scripts/install-claude.sh
+      - name: Try the lessons
+        run: >-
+          .venv/bin/python -m factory --records records/.factory/runs lesson-test
+          --lesson "$LESSON" --max-usd "$MAX_USD" --keep results.json
+        env:
+          LESSON: ${{ inputs.lesson }}
+          MAX_USD: ${{ inputs.max_usd || '2' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: lesson-results, path: results.json }
+
+  keep:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: lesson-results }
+      - run: >-
+          .venv/bin/python -m factory --records records/.factory/runs lesson-test
+          --apply results.json
+      - run: scripts/records.sh keep "Lesson tests"

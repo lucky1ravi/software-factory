@@ -64,6 +64,10 @@ class Lesson:
     examples: list[str] = field(default_factory=list)
     example_app: str | None = None
     example_run: str = ""
+    # The kept files of the mistake, and what the last test with them found.
+    case: str = ""
+    test: Literal["", "ready", "passed", "failed"] = ""
+    test_note: str = ""
 
     def reaches(self, app: str | None, run_id: str) -> bool:
         """Whether it counts in this run."""
@@ -226,6 +230,8 @@ class LessonBook:
                 example_app=lesson.example_app,
                 example_run=lesson.example_run,
             )
+        if lesson.case and not into.case:
+            counted = replace(counted, case=lesson.case, test="ready")
         self._replace(counted)
         return counted
 
@@ -261,6 +267,18 @@ class LessonBook:
         words = " ".join(text.split())[:LONGEST_RULE]
         if lesson.status == "waiting" and words:
             self._replace(replace(lesson, text=words))
+
+    def keep_case(self, lesson_id: str, case: str) -> None:
+        """Note where the files of the mistake are. The lesson waits for its test."""
+        self._replace(
+            replace(self.get(lesson_id), case=case, test="ready", test_note="")
+        )
+
+    def tested(self, lesson_id: str, passed: bool, why: str) -> None:
+        """Write down what the test found."""
+        lesson = self.get(lesson_id)
+        result: Literal["passed", "failed"] = "passed" if passed else "failed"
+        self._replace(replace(lesson, test=result, test_note=why[:LONGEST_RULE]))
 
     def approve(
         self,
@@ -298,6 +316,14 @@ class LessonBook:
             decided_by=by,
             decided_at=at,
         )
+        # A rule in other words has to prove itself again.
+        changed = (approved.text, approved.never, approved.always) != (
+            lesson.text,
+            lesson.never,
+            lesson.always,
+        )
+        if approved.case and changed:
+            approved = replace(approved, test="ready", test_note="")
         against = impossible(approved, self.all())
         if against:
             raise NotAllowedError(

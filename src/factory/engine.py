@@ -24,8 +24,10 @@ from factory.facts import FACTS, facts
 from factory.flow import CONTROL, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
 from factory.learning import TESTS_AGENT, fault_rules, proposed_rules, show_examples
+from factory.lesson_tests import save_case
 from factory.lessons import (
     INTAKE,
+    Lesson,
     LessonBook,
     broken_checks,
     for_agent,
@@ -626,7 +628,7 @@ class Engine:
         for fix in fixes:
             key = limits.failure_signature(fix)
             if key in earlier and not secrets_in({"fix": fix}):
-                self.lessons.add(
+                lesson = self.lessons.add(
                     agent=agent,
                     app=state.app,
                     kind="avoid",
@@ -637,6 +639,14 @@ class Engine:
                     client=state.client_work,
                     key=key,
                 )
+                self._keep_case(state, lesson)
+
+    def _keep_case(self, state: RunState, lesson: Lesson) -> None:
+        """Keep what the agent had, so that the lesson can be tested later."""
+        if lesson.status != "rejected" and not lesson.case:
+            spec = self.factory.agents[lesson.agent]
+            if case := save_case(self.records.root, state, spec, lesson):
+                self.lessons.keep_case(lesson.id, case)
 
     def _seen_before(self, state: RunState, agent: str, problems: list[str]) -> bool:
         keys = {f"{agent}: {limits.failure_signature(text)}" for text in problems}
@@ -784,6 +794,7 @@ class Engine:
                 client=state.client_work,
                 key=limits.failure_signature(said),
             )
+            self._keep_case(state, lesson)
         spent = state.rounds[pair] >= step.rounds
         back = self.flow.last_step_of(state, maker, step.task)
         if spent and step.after_rounds == "next_gate":
