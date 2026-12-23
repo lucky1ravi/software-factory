@@ -11,6 +11,7 @@ from typing import Any, Literal, Protocol, cast
 
 from factory.code import TestRun, lines_with
 from factory.config import App, Factory
+from factory.documents import said
 from factory.errors import ConfigError
 
 
@@ -32,7 +33,8 @@ class CodeFacts:
 
     `changed` has the part of the patch for each file, `before` the tests without the
     change, and `hidden` the names of the tests that the Builder never sees.
-    `parts` says which files belong to which part of the app.
+    `parts` says which files belong to which part of the app. `app` is the code itself,
+    for an agent that only reads it.
     """
 
     changed: Mapping[str, str]
@@ -40,6 +42,7 @@ class CodeFacts:
     before: TestRun | None = None
     hidden: frozenset[str] = frozenset()
     parts: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    app: Path | None = None
 
     def added_lines(self, name: str) -> int:
         """How many lines of a file are new."""
@@ -49,13 +52,19 @@ class CodeFacts:
         """How many lines of a file are gone. A changed line counts here too."""
         return len(lines_with("-", self.changed[name]))
 
+    def has(self, name: str, words: str) -> bool:
+        """Whether a file of the app has these words. No name leads out of the app."""
+        if self.app is None or not words.strip():
+            return False
+        path = (self.app / name.removeprefix("app/")).resolve()
+        if not (path.is_relative_to(self.app.resolve()) and path.is_file()):
+            return False
+        return said(words, path.read_text(encoding="utf-8", errors="replace"))
+
 
 @dataclass(frozen=True)
 class CheckInput:
-    """What an agent's own checks can look at.
-
-    `app` is the app's code as a reviewer saw it.
-    """
+    """What an agent's own checks can look at."""
 
     answer: Mapping[str, Any]
     files: Path
@@ -64,7 +73,6 @@ class CheckInput:
     reviews: str | None = None
     task: str | None = None
     code: CodeFacts | None = None
-    app: Path | None = None
 
 
 class AgentChecks(Protocol):

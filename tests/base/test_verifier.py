@@ -9,7 +9,7 @@ import pytest
 import stand_in_claude as stand_in
 from conftest import REPO, Bench
 
-from factory.checks import CheckInput, Finding, load_checks
+from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.config import form_problems, load_factory
 
 FACTORY = load_factory(REPO)
@@ -54,8 +54,9 @@ def found(folder: Path, **changes: Any) -> list[Finding]:
     assert not list(form_problems(form, answer))
     checks = load_checks(FACTORY, AGENT_10)
     assert checks is not None
-    given = CheckInput(answer, folder / "work", (), False, reviews, task)
-    return checks.check(CheckInput(**{**vars(given), "app": folder / "app"}))
+    code = CodeFacts({}, (), app=folder / "app")
+    given = CheckInput(answer, folder / "work", (), False, reviews, task, code)
+    return checks.check(given)
 
 
 def with_proof(proof: str, where: str, words: str = "") -> list[dict[str, str]]:
