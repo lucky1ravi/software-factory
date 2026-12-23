@@ -106,7 +106,7 @@ def test_a_person_hears_about_weaker_tests_and_big_changes(folder: Path) -> None
     facts = replace(
         FACTS,
         changed={"tests/menu.test": old, "tests/new.test": SOURCE},
-        unit_tests=TINY.parts["unit_tests"],
+        parts=TINY.parts,
     )
     (note,) = found(folder, facts, task="T-001")
     assert "tests/menu.test is an old test, and 1 of its lines" in note.text

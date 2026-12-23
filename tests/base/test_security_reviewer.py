@@ -10,7 +10,7 @@ import stand_in_claude as stand_in
 from conftest import RAVI, REPO, RUN, Bench
 
 from factory.agent_tests import load_cases
-from factory.checks import CheckInput, Finding, load_checks
+from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.config import load_factory
 from factory.documents import requirements
 
@@ -46,7 +46,8 @@ def found(
     """What the checks say about this folder."""
     checks = load_checks(FACTORY, AGENT_6)
     assert checks is not None
-    given = CheckInput(answer, folder, (), False, reviews, app=folder / "app")
+    code = CodeFacts({}, (), app=folder / "app")
+    given = CheckInput(answer, folder, (), False, reviews, code=code)
     return checks.check(given)
 
 

@@ -71,13 +71,14 @@ def _problems(folder: Path, code: CodeFacts) -> Iterator[str]:
 def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     """What a person should look at first before the merge."""
     planned = _planned(given.files, given.task)
+    old_tests = code.parts.get("unit_tests", ())
     if planned:
         for name in code.changed:
-            if not matches(name, (*planned, *code.unit_tests)):
+            if not matches(name, (*planned, *old_tests)):
                 yield f"{name} has changed, but it isn't in the plan for this task."
     for name in code.changed:
         removed = code.removed_lines(name)
-        if matches(name, code.unit_tests) and removed:
+        if matches(name, old_tests) and removed:
             yield (
                 f"{name} is an old test, and {removed} of its lines are gone or "
                 "different. Is it still as strict as before?"

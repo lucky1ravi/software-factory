@@ -396,11 +396,12 @@ class Engine:
             task=step.task,
             code=self._facts(state, folder),
         )
-        if not (step.reviews and folder.archive.is_file()):
+        if given.code is None or spec.code is None or spec.code.changes != "nothing":
             return found + checks.check(given)
         with tempfile.TemporaryDirectory() as app:
             unpack(folder.archive, Path(app))
-            return found + checks.check(replace(given, app=Path(app)))
+            code = replace(given.code, app=Path(app))
+            return found + checks.check(replace(given, code=code))
 
     def _facts(self, state: RunState, folder: StepFolder) -> CodeFacts | None:
         if not folder.patch.is_file():
@@ -413,7 +414,7 @@ class Engine:
             runs=runs,
             before=folder.run_before(),
             hidden=hidden,
-            unit_tests=app.code.parts["unit_tests"] if app and app.code else (),
+            parts=app.code.parts if app and app.code else {},
         )
 
     def _failed(self, state: RunState, attempt: Attempt, fixes: list[str]) -> str:

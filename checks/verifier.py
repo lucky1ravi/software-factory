@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from factory.checks import CheckInput, Finding, is_in_app
+from factory.checks import CheckInput, Finding
 from factory.documents import PRD, part, readable, requirements, table_rows
 
 PLAN, TASKS, RESULTS = "07-test-plan.md", "08-tasks.yaml", "09-test-results.md"
@@ -86,7 +86,7 @@ def _proofs(given: CheckInput) -> Iterator[str]:
                 yield f"{name}: {where} isn't in the acceptance tests of {RESULTS}."
             elif holds == "yes" and results[where] != "passed":
                 yield f"{name}: {where} {results[where]}, so it proves nothing."
-        elif not is_in_app(given.app, where, entry["words"]):
+        elif given.code is None or not given.code.has(where, entry["words"]):
             yield f"{name}: these words aren't in {where or 'any file'}."
 
 

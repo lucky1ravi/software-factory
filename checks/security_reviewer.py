@@ -7,7 +7,7 @@ from collections.abc import Generator, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from factory.checks import CheckInput, Finding, is_in_app
+from factory.checks import CheckInput, Finding
 from factory.code import by_file
 from factory.documents import part, readable, table_rows
 
@@ -86,7 +86,8 @@ def _of_a_change(given: CheckInput) -> Iterator[str]:
     threats = yield from _threats(part(text, "Threats") or "", (*FIELDS, "Line"))
     for threat in threats:
         where, line = threat.field("Where"), threat.field("Line")
-        if where and line and not is_in_app(given.app, where, line):
+        there = given.code is not None and given.code.has(where, line)
+        if where and line and not there:
             yield f"Threat {threat.number}: this line isn't in {where}: {line}"
     rows = [
         row for row in table_rows(part(text, "Changed files") or "") if len(row) == 3
