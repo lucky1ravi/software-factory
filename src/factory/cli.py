@@ -6,11 +6,13 @@ import argparse
 import json
 import logging
 import math
+import os
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from factory import database
 from factory.agent_tests import CaseSet, Report, load_cases, run_cases, score
 from factory.claude import ClaudeCode, current_environment
 from factory.commands import HELP, carry_out, read_command
@@ -28,6 +30,7 @@ from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
 from factory.known_apps import Workshop, load_known_app
+from factory.lessons import LessonBook
 from factory.new_app import new_app
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.packages import maven_projects
@@ -85,6 +88,29 @@ def start_app(options: argparse.Namespace) -> None:
         options.repo,
         target,
     )
+
+
+def load_database(options: argparse.Namespace) -> None:
+    """Copy the records into the PostgreSQL that DATABASE_URL names."""
+    address = os.environ.get("DATABASE_URL")
+    if not address:
+        raise ConfigError(
+            "Set DATABASE_URL, such as postgresql://user:password@localhost/factory"
+        )
+    try:
+        import psycopg  # Only needed here, so the factory runs without it.
+    except ImportError as error:
+        raise ConfigError(
+            "Install the extra first: pip install psycopg[binary]"
+        ) from error
+    records = Records(options.records)
+    runs, lessons = records.all(), LessonBook(records.root).all()
+    try:
+        with psycopg.connect(address) as connection:
+            database.load(connection, runs, lessons)
+    except psycopg.Error as error:
+        raise FactoryError(f"The database said no: {error}") from error
+    log.info("Copied %s runs and %s lessons.", len(runs), len(lessons))
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -474,6 +500,8 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--repo", required=True, help="owner/name of its repository")
     entry.add_argument("--about", required=True, help="one line: what it is for")
     entry.add_argument("--to", type=Path, required=True, help="an empty folder")
+
+    add(load_database, "db-load")
 
     entry = add(scan_folder, "scan")
     entry.add_argument("folder", type=Path)
