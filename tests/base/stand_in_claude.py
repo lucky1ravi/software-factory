@@ -294,6 +294,26 @@ Nothing
 """
 # What the Builder adds to the tiny app for each task, or for all of them.
 WORDS = {"T-001": "list", "T-002": "empty", None: "list empty"}
+CODE_REVIEW = """# Security review: a list
+
+## In short
+It's safe enough.
+
+## Changed files
+| File | What changes for security | Threats |
+| --- | --- | --- |
+{files}
+
+## Threats
+
+{threats}
+
+## Agreed fixes
+{agreed}
+
+## Handled well
+- None
+"""
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
 REVIEWERS = {"spec-critic", "security-reviewer"}
@@ -360,6 +380,31 @@ def attack(issues: list[dict[str, str]], severity: str) -> None:
     numbers = ", ".join(str(n) for n in range(1, len(issues) + 1)) or "None: only staff"
     text = THREATS.format(numbers=numbers, threats="\n".join(found) or "None")
     write("06-threat-model.md", text)
+
+
+def attack_code(issues: list[dict[str, str]], severity: str) -> None:
+    """Write what the Security Reviewer's checks expect about a change."""
+    patch = Path("09-change.patch").read_text(encoding="utf-8")
+    names = re.findall(r"^diff --git a/(\S+)", patch, re.MULTILINE)
+    where, line = names[0], Path("app", names[0]).read_text(encoding="utf-8")
+    threat = THREAT.replace("`GET /api/list`", f"`{where}`\n- Line: `{line.strip()}`")
+    found = [
+        threat.format(number=n, severity=severity, what=issue["what"])
+        for n, issue in enumerate(issues, 1)
+    ]
+    numbers = ", ".join(str(n) for n in range(1, len(issues) + 1)) or "None: only staff"
+    model = Path("06-threat-model.md")
+    known = model.read_text(encoding="utf-8") if model.is_file() else ""
+    agreed = "".join(
+        f"| {number} | It's closed |\n"
+        for number in re.findall(r"^### (\d+)\.", known, re.MULTILINE)
+    )
+    text = CODE_REVIEW.format(
+        files="\n".join(f"| `{name}` | The list | {numbers} |" for name in names),
+        threats="\n".join(found) or "None",
+        agreed=f"| Threat | Closed by |\n| --- | --- |\n{agreed}" if agreed else "None",
+    )
+    write("06-security-review.md", text)
 
 
 def draw(pages: dict[str, Any]) -> None:
@@ -494,7 +539,8 @@ def main() -> int:
     if agent == "spec-critic" and move.get("writes", True):
         criticize(answer.get("issues", []), option("-p"))
     if agent == "security-reviewer" and move.get("writes", True):
-        attack(answer.get("issues", []), move.get("severity", "High"))
+        report_on = attack_code if "of the builder" in option("-p") else attack
+        report_on(answer.get("issues", []), move.get("severity", "High"))
     if agent == "prototype-builder" and move.get("writes", True):
         draw(move.get("pages", {}))
     if agent == "architect" and move.get("writes", True):

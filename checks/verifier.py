@@ -9,8 +9,8 @@ from typing import Any
 
 import yaml
 
-from factory.checks import CheckInput, Finding
-from factory.documents import PRD, part, readable, requirements, said, table_rows
+from factory.checks import CheckInput, Finding, is_in_app
+from factory.documents import PRD, part, readable, requirements, table_rows
 
 PLAN, TASKS, RESULTS = "07-test-plan.md", "08-tasks.yaml", "09-test-results.md"
 NO_RELEASES = "It can't check a release yet. Is this one ready? (suggested: No)"
@@ -86,17 +86,8 @@ def _proofs(given: CheckInput) -> Iterator[str]:
                 yield f"{name}: {where} isn't in the acceptance tests of {RESULTS}."
             elif holds == "yes" and results[where] != "passed":
                 yield f"{name}: {where} {results[where]}, so it proves nothing."
-        elif not _is_in(given.app, where, entry["words"]):
+        elif not is_in_app(given.app, where, entry["words"]):
             yield f"{name}: these words aren't in {where or 'any file'}."
-
-
-def _is_in(app: Path | None, name: str, words: str) -> bool:
-    """Whether a file of the app has these words. A name can't lead out of the app."""
-    if app is None or not words.strip():
-        return False
-    path = (app / name.removeprefix("app/")).resolve()
-    inside = path.is_relative_to(app.resolve())
-    return inside and path.is_file() and said(words, _read(path))
 
 
 def _read(path: Path) -> str:

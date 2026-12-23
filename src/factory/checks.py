@@ -11,6 +11,7 @@ from typing import Any, Literal, Protocol, cast
 
 from factory.code import TestRun, lines_with
 from factory.config import App, Factory
+from factory.documents import said
 from factory.errors import ConfigError
 
 
@@ -65,6 +66,15 @@ class CheckInput:
     task: str | None = None
     code: CodeFacts | None = None
     app: Path | None = None
+
+
+def is_in_app(app: Path | None, name: str, words: str) -> bool:
+    """Whether a file of the app has these words. A name can't lead out of the app."""
+    if app is None or not words.strip():
+        return False
+    path = (app / name.removeprefix("app/")).resolve()
+    inside = path.is_relative_to(app.resolve()) and path.is_file()
+    return inside and said(words, path.read_text(encoding="utf-8", errors="replace"))
 
 
 class AgentChecks(Protocol):
