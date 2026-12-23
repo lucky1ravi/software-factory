@@ -168,7 +168,7 @@ def test_a_question_about_a_test_reaches_a_person(bench: Bench) -> None:
 def test_the_rules_for_the_code_reach_the_builder(bench: Bench) -> None:
     rules = bench.home / "rules.md"
     rules.write_text("# Rules\n")
-    bench.apps = (replace(bench.apps[0], rules=rules), *bench.apps[1:])
+    bench.apps = (replace(bench.apps[0], rules=(rules,)), *bench.apps[1:])
     bench.reload()
     bench.play({}, type="small_fix")
     bench.start()

@@ -1,0 +1,121 @@
+# Our own rules for unsafe code, for what the public sets miss. A rule with
+# severity ERROR stops a change. WARNING is shown to a person.
+rules:
+  - id: password-in-code
+    severity: ERROR
+    message: A password, key or token is written into the code. Read it from the settings or a secrets store.
+    languages: [generic]
+    paths:
+      exclude: ["*.md", "*.lock", "package-lock.json", "*.svg", "*.example", "*.html"]
+    patterns:
+      # The name has to end in one of these words: PASSWORD_ALPHABET is no password.
+      - pattern-regex: '(?i)(?:password|passwd|pwd|secret|secret[_-]?key|api[_-]?key|access[_-]?token|auth[_-]?token|private[_-]?key)["'']?\s*[:=]\s*["''](?!\s*["''$%<{])(?!(?:change[_-]?me|example|dummy|placeholder|your[_-]|xxx|\*\*\*|password|secret)\b)[^"''\s${}]{8,}["'']'
+
+  - id: password-in-settings-file
+    severity: ERROR
+    message: A password, key or token is written into a settings file. Name an environment variable instead.
+    languages: [generic]
+    paths:
+      include: ["*.yml", "*.yaml", "*.properties", "*.env"]
+    patterns:
+      - pattern-regex: '(?im)^\s*[\w.-]*(?:password|passwd|secret|secret[_-]?key|api[_-]?key|access[_-]?token)\s*[:=][ \t]*(?!(?:change[_-]?me|example|dummy|placeholder|your[_-]|xxx|password|secret|true|false|null)\b)[^\s#"''{}$<\[*&|>][^\s#"''{}$]{7,}[ \t]*$'
+
+  - id: command-built-from-text
+    severity: ERROR
+    message: A system command is put together from text. Pass the program and its values as a list.
+    languages: [java]
+    pattern-either:
+      - pattern: Runtime.getRuntime().exec("..." + $X)
+      - pattern: (Runtime $R).exec("..." + $X)
+      - pattern: new ProcessBuilder("sh", "-c", "..." + $X)
+
+  - id: shell-command-from-text
+    severity: ERROR
+    message: A shell command is put together from text. Use subprocess with a list of values and no shell.
+    languages: [python]
+    pattern-either:
+      - pattern: os.system("..." + $X)
+      - pattern: os.system(f"...{$X}...")
+      - pattern: os.popen("..." + $X)
+      - pattern: os.popen(f"...{$X}...")
+      - pattern: subprocess.$F("..." + $X, ..., shell=True, ...)
+      - pattern: subprocess.$F(f"...{$X}...", ..., shell=True, ...)
+
+  - id: query-built-from-text
+    severity: ERROR
+    message: A database query is put together from text. Use a query with parameters.
+    languages: [python]
+    pattern-either:
+      - pattern: $C.execute(f"...{$X}...", ...)
+      - pattern: $C.execute("..." + $X, ...)
+      - pattern: $C.execute("..." % $X, ...)
+
+  - id: query-built-from-text-js
+    severity: ERROR
+    message: A database query is put together from text. Use a query with parameters.
+    languages: [javascript, typescript]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.query(`...${$X}...`, ...)
+              - pattern: $DB.query("..." + $X, ...)
+          - metavariable-regex:
+              metavariable: $DB
+              regex: (?i).*(db|pool|client|conn|connection|sql|knex|sequelize)$
+
+  - id: unchecked-html
+    severity: ERROR
+    message: HTML is put into the page without cleaning it. Show it as text, or clean it with DOMPurify first.
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: '<$EL dangerouslySetInnerHTML={{__html: $X}} />'
+          - pattern: '<$EL dangerouslySetInnerHTML={{__html: $X}}>...</$EL>'
+      - pattern-not: '<$EL dangerouslySetInnerHTML={{__html: DOMPurify.sanitize(...)}} />'
+
+  # A warning only: many pages clean the text themselves, which a rule can't see.
+  - id: html-put-into-page
+    severity: WARNING
+    message: HTML is put into the page. Check that all text from people is cleaned first.
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: $E.innerHTML = $X
+      - pattern-not: $E.innerHTML = DOMPurify.sanitize(...)
+      - pattern-not: $E.innerHTML = "..."
+
+  - id: any-site-may-call
+    severity: ERROR
+    message: Every website may call this service. Name the addresses that are allowed.
+    languages: [java]
+    pattern-either:
+      - pattern: '@CrossOrigin(origins = "*")'
+      - pattern: '@CrossOrigin("*")'
+      - pattern: $C.addAllowedOrigin("*")
+      - pattern: $C.allowedOrigins("*")
+
+  - id: any-site-may-call-python
+    severity: ERROR
+    message: Every website may call this service. Name the addresses that are allowed.
+    languages: [python]
+    pattern: '$APP.add_middleware(CORSMiddleware, ..., allow_origins=["*"], ...)'
+
+  - id: certificate-not-checked
+    severity: ERROR
+    message: The certificate of the other side isn't checked, so anyone in between can read and change what is sent.
+    languages: [javascript, typescript]
+    pattern-regex: 'rejectUnauthorized\s*:\s*false'
+
+  - id: form-protection-off
+    severity: WARNING
+    message: CSRF protection is switched off. That is only right for a service that takes no browser cookies.
+    languages: [java]
+    pattern-either:
+      - pattern: $H.csrf().disable()
+      - pattern: $H.csrf($C -> $C.disable())
+      - pattern: $H.csrf(AbstractHttpConfigurer::disable)
+
+  - id: open-to-everyone
+    severity: WARNING
+    message: These addresses need no sign-in. Check that this is meant.
+    languages: [java]
+    pattern: $X.requestMatchers(...).permitAll()

@@ -14,6 +14,7 @@ from typing import Any
 from factory.code import CodeOrder, TestRun
 from factory.errors import RecordError
 from factory.infrastructure import ServerPlan
+from factory.scan import Scan, Scans, to_json
 
 LINK = "link"
 # The folder with the app's code, inside the agent's own folder.
@@ -177,10 +178,31 @@ class StepFolder:
         except (KeyError, TypeError) as error:
             raise RecordError(f"result.json is damaged: {error}") from error
 
-    def write_runs(self, runs: Iterable[TestRun], before: TestRun | None) -> None:
-        """Keep what the tests said, and what they said without the agent's change."""
+    def write_runs(
+        self,
+        runs: Iterable[TestRun],
+        before: TestRun | None,
+        scans: Scans | None = None,
+    ) -> None:
+        """Keep what the tests and security checks said, before and after the change."""
         data = {"runs": [asdict(run) for run in runs]}
-        self._write(CHECKED, {**data, "before": asdict(before) if before else None})
+        data_before = asdict(before) if before else None
+        checks = to_json(scans) if scans else None
+        self._write(CHECKED, {**data, "before": data_before, "scans": checks})
+
+    def scans(self) -> Scans | None:
+        """What the security checks found, if they ran."""
+        order = self.order().code
+        if order is None or order.scan is None or not (self.path / CHECKED).is_file():
+            return None
+        found = self._read(CHECKED).get("scans")
+        if not found:
+            return None
+        try:
+            before, after = (Scan.from_json(found[s]) for s in ("before", "after"))
+        except (KeyError, TypeError) as error:
+            raise RecordError(f"{CHECKED} is damaged: {error}") from error
+        return Scans(before, after, order.scan.accepted)
 
     def write_servers(self, plan: ServerPlan) -> None:
         """Keep what the change would do to the servers."""

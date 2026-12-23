@@ -7,9 +7,11 @@ try_out    a clean machine: run the tests on the changed code
 
 from __future__ import annotations
 
+import shlex
 import shutil
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from factory.claude import ClaudeCode
@@ -17,19 +19,31 @@ from factory.code import (
     Code,
     CodeOrder,
     TestRun,
+    machine,
     pack,
     plan_servers,
+    run_command,
     run_tests,
     set_up,
     unpack,
 )
 from factory.errors import RecordError
 from factory.infrastructure import ServerPlan
+from factory.packages import (
+    Package,
+    declared_maven,
+    maven_projects,
+    read_bom,
+    with_changes,
+)
+from factory.scan import Scan, Scans, ScanSettings, scan
 from factory.stepfolder import APP, AgentResult, StepFolder
 
 SET_UP_SECONDS = 900
 TEST_SECONDS = 1200
 HISTORY = "history"
+# Lists every Java package that an app uses, with its licence.
+MAVEN_LIST = "org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom"
 
 
 def lay_out(folder: StepFolder, code: Path) -> None:
@@ -84,17 +98,59 @@ def try_out(folder: StepFolder) -> None:
         if order.plan:
             _plan_out(folder, order, copy)
             return
+        # The security checks come before any test of the change runs: such a test
+        # could tamper with this machine.
+        start = _look_first(copy, order, order.scan) if order.scan else None
         before = None
         if order.coverage:
             before = run_tests(copy, order, order.command, TEST_SECONDS)
-        runs = [
-            TestRun(1, (), problem)
-            for problem in _apply(Code(copy, Path(place) / HISTORY), patches)
-        ] or [
+        problems = _apply(Code(copy, Path(place) / HISTORY), patches)
+        scans = None
+        if start and order.scan:
+            changed = not problems and folder.patch.read_text(encoding="utf-8").strip()
+            after = _look_again(copy, order.scan, start) if changed else start.found
+            scans = Scans(start.found, after, order.scan.accepted)
+        runs = [TestRun(1, (), problem) for problem in problems] or [
             run_tests(copy, order, order.command, TEST_SECONDS)
             for _ in range(order.times)
         ]
-    folder.write_runs(runs, before)
+    folder.write_runs(runs, before, scans)
+
+
+@dataclass(frozen=True)
+class _Start:
+    """What the security checks saw before the change."""
+
+    found: Scan
+    java: Sequence[Package]
+    declared: Mapping[str, str]
+
+
+def _look_first(copy: Path, order: CodeOrder, settings: ScanSettings) -> _Start:
+    java = _java_packages(copy, order)
+    return _Start(scan(copy, settings, java), java, declared_maven(copy))
+
+
+def _look_again(copy: Path, settings: ScanSettings, start: _Start) -> Scan:
+    # Maven would run what the change put into pom.xml, so the files are only read.
+    java, skipped = with_changes(start.java, start.declared, declared_maven(copy))
+    return scan(copy, settings, java, skipped)
+
+
+def _java_packages(folder: Path, order: CodeOrder) -> list[Package]:
+    """Maven's full list. It needs the internet, so it sees only the unchanged code."""
+    found: list[Package] = []
+    for pom in maven_projects(folder):
+        name = shlex.quote(pom.relative_to(folder).as_posix())
+        command = (
+            f"mvn -q -B -f {name} {MAVEN_LIST} -DoutputFormat=json "
+            "-DoutputName=factory-bom"
+        )
+        code, log = run_command(command, folder, machine(order), SET_UP_SECONDS)
+        if code:
+            raise RecordError(f"The Java packages can't be listed: {log[-800:]}")
+        found += read_bom(pom.parent / "target" / "factory-bom.json")
+    return found
 
 
 def _plan_out(folder: StepFolder, order: CodeOrder, copy: Path) -> None:

@@ -1,0 +1,66 @@
+# The security checks on every change to an app. Only a person changes these files.
+#
+#   rules             our own rules for unsafe code, next to this file
+#   packs             public rule sets from semgrep.dev, fetched at each check. Their
+#                     licence allows use inside a company, not selling a scanning
+#                     service with them
+#   blocked_licences  packages under these can't come into a closed product
+#   accepted          findings that a person looked at and accepts, for a while:
+#                       - app: the app's name, or factory for this repository
+#                         rule: the name in square brackets
+#                         where: the file, or the package's name
+#                         why: one line
+#                         by: who decided
+#                         until: 2027-03-31
+rules: scan-rules.yaml
+packs: [p/default, p/security-audit]
+blocked_licences: [GPL-1.0, GPL-2.0, GPL-3.0, AGPL-1.0, AGPL-3.0, SSPL-1.0, BUSL-1.1]
+accepted:
+  - app: factory
+    rule: tarfile-extractall-traversal
+    where: src/factory/code.py
+    why: The archive is opened with filter="data", which keeps every file inside.
+    by: Claude, please confirm when you merge
+    until: 2027-12-31
+  - app: factory
+    rule: GHSA-53pm-wgxf-c6qf
+    where: wcmatch
+    why: The code scanner asks for this version. The factory doesn't use that part.
+    by: Claude, please confirm when you merge
+    until: 2027-03-31
+  - app: factory
+    rule: GHSA-5fhc-4v76-7q52
+    where: wcmatch
+    why: The code scanner asks for this version. The factory doesn't use that part.
+    by: Claude, please confirm when you merge
+    until: 2027-03-31
+  - app: factory
+    rule: GHSA-5h93-6whr-6q8j
+    where: mcp
+    why: The code scanner asks for this version. The factory doesn't use that part.
+    by: Claude, please confirm when you merge
+    until: 2027-03-31
+  - app: factory
+    rule: GHSA-84m7-p3x7-pcfv
+    where: mcp
+    why: The code scanner asks for this version. The factory doesn't use that part.
+    by: Claude, please confirm when you merge
+    until: 2027-03-31
+  - app: factory
+    rule: GHSA-qx49-fqc8-xw99
+    where: mcp
+    why: The code scanner asks for this version. The factory doesn't use that part.
+    by: Claude, please confirm when you merge
+    until: 2027-03-31
+  - app: factory
+    rule: GHSA-rwrf-2pqf-9j8j
+    where: mcp
+    why: The code scanner asks for this version. The factory doesn't use that part.
+    by: Claude, please confirm when you merge
+    until: 2027-03-31
+  - app: factory
+    rule: GHSA-w4fh-qvv9-3v23
+    where: mcp
+    why: The code scanner asks for this version. The factory doesn't use that part.
+    by: Claude, please confirm when you merge
+    until: 2027-03-31

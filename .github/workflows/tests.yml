@@ -11,12 +11,14 @@ permissions: { contents: read }
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env: { FACTORY_SEMGREP: "${{ github.workspace }}/../scan/bin/semgrep" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - run: python3 -m venv ../scan && ../scan/bin/pip install --quiet --require-hashes -r requirements-scan.txt
       - run: black --check --quiet src checks tests
       - run: isort --check --quiet src checks tests
       - run: ruff check .
@@ -24,3 +26,6 @@ jobs:
       - run: python -m factory workers --check
         env: { PYTHONPATH: src }
       - run: pytest --quiet
+      # The factory keeps the same security rules that it puts on the apps.
+      - run: python -m factory scan .
+        env: { PYTHONPATH: src }

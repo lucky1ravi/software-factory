@@ -2,7 +2,7 @@
 #
 #   map      what the app does today. Update it when the app has changed.
 #   brand    how the app looks: colours, type, page frames and words.
-#   rules    how we write its code.
+#   rules    how we write its code. One file per language, read as one.
 #   consent  for client work: where the client's written permission is recorded.
 #            Without it, the run waits.
 #   code     needed as soon as agents write code. Until then, a run waits there.
@@ -17,7 +17,10 @@ apps:
     repo: lucky1ravi/smart-queue-pilot # a private copy, because the original is public
     map: maps/smart-queue.md
     brand: brands/smart-queue.md
-    rules: rules/java-spring.md
+    rules:
+      - rules/every-language.md
+      - rules/java-spring.md
+      - rules/python.md
     about: Digital tokens, appointments, live queue tracking and waiting-time
       estimates for hospitals, banks and service centres
     code:

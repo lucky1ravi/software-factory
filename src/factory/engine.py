@@ -7,7 +7,7 @@ import shutil
 import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +26,7 @@ from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.pending import Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, for_form
+from factory.scan import load_settings
 from factory.state import Attempt, RunState
 from factory.stepfolder import (
     AgentResult,
@@ -97,9 +98,8 @@ class Engine:
         if app and known is None:
             raise NotAllowedError(f"The settings don't know the app {app}.")
         guides = known.guides if known else {}
-        texts = {name: path.read_text("utf-8") for name, path in guides.items()}
         route = list(self.workflow.routes[duty])
-        state = self._open(run_id, route, {**texts, **files}, by, "a duty")
+        state = self._open(run_id, route, {**guides, **files}, by, "a duty")
         state.type, state.app = duty, app
         self.records.save(state)
         return state
@@ -163,7 +163,11 @@ class Engine:
             self.records.save(state)
             return Planned(None, self.messages.now(state))
         folder = StepFolder(out)
-        code = code_order(spec, app) if with_code and app else None
+        code = None
+        if with_code and app:
+            today = date.fromisoformat(self.flow.now()[:10])
+            settings = load_settings(self.factory.home, today, app.name)
+            code = code_order(spec, app, settings)
         inputs, drafts = self._inputs(state, spec), self._drafts(state)
         token = secrets.token_hex(8)
         folder.prepare(
@@ -502,6 +506,7 @@ class Engine:
             parts=app.code.parts if app and app.code else {},
             new_tests=self._pending(state).new_tests,
             servers=folder.servers(),
+            scans=folder.scans(),
         )
 
     def _failed(self, state: RunState, attempt: Attempt, fixes: list[str]) -> str:
@@ -604,8 +609,9 @@ class Engine:
         state.route = for_form(self.workflow.routes[form["type"]], conditions(form))
         app = self._app(state)
         state.client_work = form["client_data"] or bool(app and app.client)
-        for name, guide in (app.guides if app else {}).items():
-            shutil.copyfile(guide, self.records.folder(state.run_id) / name)
+        for name, text in (app.guides if app else {}).items():
+            path = self.records.folder(state.run_id) / name
+            path.write_text(text, encoding="utf-8")
 
     def _send_to_maker(self, state: RunState, answer: Mapping[str, Any]) -> str:
         step = state.step
@@ -680,6 +686,9 @@ class Engine:
             if folder.runs() and spec.code and spec.code.changes == "source":
                 results = pending.keep_results(folder.runs()[-1], folder.run_before())
                 kept[results.relative_to(run_folder).as_posix()] = results
+            if scans := folder.scans():
+                for path in pending.keep_scan(scans):
+                    kept[path.relative_to(run_folder).as_posix()] = path
             attempt.files |= {name: fingerprint(path) for name, path in kept.items()}
 
     def _warnings(self, state: RunState) -> list[str]:
@@ -697,6 +706,8 @@ def _is_untested(folder: StepFolder) -> bool:
     order = folder.order().code
     if order is None or order.command is None or not folder.patch.is_file():
         return False
+    if order.scan and folder.scans() is None:
+        return True
     return not folder.runs() and folder.servers() is None
 
 

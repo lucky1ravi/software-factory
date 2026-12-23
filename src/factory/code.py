@@ -15,10 +15,13 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
-from xml.etree import ElementTree
+
+from defusedxml import ElementTree
+from defusedxml.common import DefusedXmlException
 
 from factory.errors import RecordError
 from factory.infrastructure import ServerPlan, judge, read_plan
+from factory.scan import ScanSettings
 
 Outcome = Literal["passed", "failed", "skipped"]
 # All that an app's commands see of the machine's own settings.
@@ -66,13 +69,17 @@ class CodeOrder:
     java: int | None = None
     environment: Mapping[str, str] = field(default_factory=dict)
     cache: tuple[str, ...] = ()
+    # With settings, the change also gets the security checks.
+    scan: ScanSettings | None = None
 
     @staticmethod
     def from_json(data: Mapping[str, Any]) -> CodeOrder:
         """Rebuild an order from its file."""
         names = ("may_change", "locked", "cache")
         lists = {name: tuple(data[name]) for name in names}
-        return CodeOrder(**{**data, **lists})
+        scan = data.get("scan")
+        checks = ScanSettings.from_json(scan) if scan else None
+        return CodeOrder(**{**data, **lists, "scan": checks})
 
 
 @dataclass(frozen=True)
@@ -241,14 +248,14 @@ def environment(order: CodeOrder) -> dict[str, str]:
 def set_up(folder: Path, order: CodeOrder, seconds: int) -> None:
     """Get the app's packages. This is the only command that reaches the internet."""
     # The app's settings may name a file that comes with the packages, so they wait.
-    code, log = _run(order.set_up, folder, machine(order), seconds)
+    code, log = run_command(order.set_up, folder, machine(order), seconds)
     if code:
         raise RecordError(f"The app can't be set up: {log[-800:]}")
 
 
 def plan_servers(folder: Path, order: CodeOrder, seconds: int) -> ServerPlan:
     """Ask the app's own tool what a change would do to the servers."""
-    code, log = _run(order.command or "", folder, environment(order), seconds)
+    code, log = run_command(order.command or "", folder, environment(order), seconds)
     if code:
         raise RecordError(f"There is no plan for the servers: {log[-800:]}")
     return judge(read_plan(folder / (order.plan or "")))
@@ -258,7 +265,7 @@ def run_tests(folder: Path, order: CodeOrder, command: str, seconds: int) -> Tes
     """Run the app's tests, and read what they report."""
     for old in folder.glob(order.results):
         old.unlink()
-    code, log = _run(command, folder, environment(order), seconds)
+    code, log = run_command(command, folder, environment(order), seconds)
     tests = tuple(read_results(folder.glob(order.results)))
     covered = _coverage(folder / order.coverage) if order.coverage else None
     return TestRun(code, tests, log[-LOG_CHARACTERS:], covered)
@@ -270,8 +277,10 @@ def read_results(files: Iterable[Path]) -> list[TestResult]:
     for path in sorted(files):
         try:
             root = ElementTree.parse(path).getroot()
-        except ElementTree.ParseError as error:
+        except (ElementTree.ParseError, DefusedXmlException) as error:
             raise RecordError(f"The test report {path.name} is damaged") from error
+        if root is None:
+            raise RecordError(f"The test report {path.name} is empty")
         for case in root.iter("testcase"):
             # Java reports a class with its package, and other tools a file.
             place = case.get("classname", "")
@@ -281,7 +290,7 @@ def read_results(files: Iterable[Path]) -> list[TestResult]:
     return found
 
 
-def _outcome(case: ElementTree.Element) -> tuple[Outcome, str]:
+def _outcome(case: Any) -> tuple[Outcome, str]:
     for kind in ("failure", "error"):
         problem = case.find(kind)
         if problem is not None:
@@ -301,9 +310,10 @@ def _coverage(report: Path) -> float | None:
     return reached / (reached + missed) if reached + missed else None
 
 
-def _run(
+def run_command(
     command: str, folder: Path, environment: Mapping[str, str], seconds: int
 ) -> tuple[int, str]:
+    """Run a command of an app's. Returns how it ended, and what it said."""
     try:
         done = subprocess.run(
             ["bash", "-c", command],
