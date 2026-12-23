@@ -1,0 +1,17 @@
+summary: A trial with a prepared answer.
+points:
+- kind: other
+  run: null
+  what: This is only a trial.
+  next_step: Nothing.
+rules:
+- where: skills/builder/SKILL.md
+  change: This is only a trial.
+  because: A trial.
+goals:
+- run: 0019-trial-of-the-machinery-without-claude
+  reached: 'yes'
+  why: It was only a trial.
+- run: 0021-trial-of-the-longest-way-without-claude
+  reached: 'yes'
+  why: It was only a trial.
