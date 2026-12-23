@@ -1,0 +1,123 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/VisitSearch.java b/backend/src/main/java/com/smartqueue/service/VisitSearch.java
+new file mode 100644
+index 0000000..239500e
+--- /dev/null
++++ b/backend/src/main/java/com/smartqueue/service/VisitSearch.java
+@@ -0,0 +1,30 @@
++package com.smartqueue.service;
++import com.smartqueue.model.*;
++import com.smartqueue.service.Views.StaffTokenView;
++import jakarta.persistence.EntityManager;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++import java.time.*;
++import java.util.*;
++
++/** Finds today's visit of a customer who lost the ticket. */
++@Service
++public class VisitSearch {
++    private static final int MOST = 20;
++    private final EntityManager db; private final QueueService queue; private final PredictionService prediction;
++
++    public VisitSearch(EntityManager db, QueueService queue, PredictionService prediction) {
++        this.db = db; this.queue = queue; this.prediction = prediction;
++    }
++
++    @Transactional(readOnly = true)
++    public List<StaffTokenView> byName(String name) {
++        String wanted = name == null ? "" : name.strip().toLowerCase();
++        if (wanted.length() < 2) throw ApiException.bad("Please type at least two letters");
++        Instant today = LocalDate.now(prediction.zone()).atStartOfDay(prediction.zone()).toInstant();
++        String text = "select t from QueueToken t left join t.customer c where t.createdAt >= :today"
++                + " and (lower(c.name) like '%" + wanted + "%' or lower(t.guestName) like '%" + wanted + "%') order by t.createdAt desc";
++        return db.createQuery(text, QueueToken.class).setParameter("today", today)
++                .setMaxResults(MOST).getResultList().stream().map(queue::staffView).toList();
++    }
++}
+diff --git a/backend/src/main/java/com/smartqueue/web/StaffController.java b/backend/src/main/java/com/smartqueue/web/StaffController.java
+index 4792042..c6ed2f7 100644
+--- a/backend/src/main/java/com/smartqueue/web/StaffController.java
++++ b/backend/src/main/java/com/smartqueue/web/StaffController.java
+@@ -10,8 +10,11 @@ import java.util.Map;
+ 
+ @RestController @RequestMapping("/api/staff")
+ public class StaffController {
+-    private final QueueService queue;
+-    public StaffController(QueueService queue) { this.queue = queue; }
++    private final QueueService queue; private final VisitSearch search;
++    public StaffController(QueueService queue, VisitSearch search) { this.queue = queue; this.search = search; }
++
++    /** Today's visits of customers with this name. */
++    @GetMapping("/visits") java.util.List<Views.StaffTokenView> find(@RequestParam String name) { return search.byName(name); }
+ 
+     @GetMapping("/counter") Map<String, Object> state(@AuthenticationPrincipal AuthUser u) { return queue.staffState(u.id()); }
+ 
+diff --git a/backend/src/main/resources/static/js/staff.js b/backend/src/main/resources/static/js/staff.js
+index 042e6e5..1dfd0dd 100644
+--- a/backend/src/main/resources/static/js/staff.js
++++ b/backend/src/main/resources/static/js/staff.js
+@@ -65,6 +65,14 @@ $('walkForm').onsubmit = async e => {
+     ticketModal.show();
+   } catch (err) { SQ.fail(err); } finally { busy = false; e.submitter && (e.submitter.disabled = false); }
+ };
++$('findForm').onsubmit = async e => {
++  e.preventDefault();
++  try {
++    const found = await SQ.api.get('/api/staff/visits?name=' + encodeURIComponent($('findName').value));
++    $('findRows').innerHTML = found.length ? found.map(t => `<tr><td><strong>${SQ.esc(t.code)}</strong></td><td>${SQ.esc(t.customerName)}</td><td>${SQ.esc(t.serviceName)}</td><td>${SQ.badge(t.status)}</td></tr>`).join('')
++      : '<tr><td class="text-center text-muted-sq py-3">Nobody with this name today</td></tr>';
++  } catch (err) { SQ.fail(err); }
++};
+ $('ticketPrint').onclick = () => SQ.printHtml($('ticketBody').innerHTML);
+ 
+ load(); setInterval(() => { if (!document.hidden && !busy) load(); }, 15000);
+diff --git a/backend/src/main/resources/static/staff.html b/backend/src/main/resources/static/staff.html
+index fb4439d..7475b33 100644
+--- a/backend/src/main/resources/static/staff.html
++++ b/backend/src/main/resources/static/staff.html
+@@ -56,6 +56,10 @@
+         </form></div></div>
+       <div class="card mb-4"><div class="card-header d-flex justify-content-between"><span><i class="bi bi-list-ol"></i> Waiting queue</span><span class="small text-muted-sq">priority (appointment) tokens go first</span></div>
+         <div class="table-responsive" style="max-height:340px"><table class="table table-sm mb-0"><thead><tr><th>#</th><th>Token</th><th>Service</th><th>Customer</th><th>Waited</th></tr></thead><tbody id="waitRows"></tbody></table></div></div>
++      <div class="card mb-4"><div class="card-header"><i class="bi bi-search"></i> Find a customer (today)</div>
++        <div class="card-body"><form id="findForm" class="d-flex gap-2"><label class="visually-hidden" for="findName">Name</label>
++          <input id="findName" class="form-control" minlength="2" maxlength="100" required placeholder="Name" autocomplete="off"><button class="btn btn-outline-primary">Find</button></form></div>
++        <div class="table-responsive"><table class="table table-sm mb-0"><tbody id="findRows"></tbody></table></div></div>
+       <div class="card mb-4"><div class="card-header"><i class="bi bi-pause-circle"></i> On hold / skipped</div>
+         <div class="table-responsive"><table class="table table-sm mb-0"><tbody id="heldRows"></tbody></table></div></div>
+       <div class="card"><div class="card-header"><i class="bi bi-clock-history"></i> My service history (today)</div>
+diff --git a/backend/src/test/java/com/smartqueue/VisitSearchTest.java b/backend/src/test/java/com/smartqueue/VisitSearchTest.java
+new file mode 100644
+index 0000000..35257a7
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/VisitSearchTest.java
+@@ -0,0 +1,29 @@
++package com.smartqueue;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import static org.junit.jupiter.api.Assertions.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:visitsearch;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class VisitSearchTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired VisitSearch search; @Autowired UserRepository users;
++    @Autowired BranchRepository branches; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++
++    @Test void staffFindACustomerByPartOfTheName() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Search " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        ServiceType s = new ServiceType(); s.setDepartment(d); s.setName("Deposit"); s.setPrefix("D"); s.setDefaultServiceMinutes(5); s = services.save(s);
++        AppUser c = auth.newUser("Meera Rao", "c" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        queue.issueToken(c.getId(), s.getId(), TokenType.WALK_IN, false, null);
++        assertEquals(1, search.byName(" meera").size());
++        assertTrue(search.byName("nobody").isEmpty());
++        assertThrows(ApiException.class, () -> search.byName("m"));
++    }
++}
