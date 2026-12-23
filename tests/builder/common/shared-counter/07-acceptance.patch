@@ -1,0 +1,152 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/OtherCountersStayTest.java b/backend/src/test/java/com/smartqueue/acceptance/OtherCountersStayTest.java
+new file mode 100644
+index 0000000..210a413
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/OtherCountersStayTest.java
+@@ -0,0 +1,70 @@
++package com.smartqueue.acceptance;
++
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-2: counters that could not serve cash before the fix for shared counters still don't count. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:acc_stay;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class OtherCountersStayTest {
++    @Autowired AuthService auth; @Autowired PredictionService prediction;
++    @Autowired UserRepository users; @Autowired BranchRepository branches; @Autowired DepartmentRepository depts;
++    @Autowired ServiceTypeRepository services; @Autowired CounterRepository counters;
++
++    static int seq = 0;
++    int n; Organization org; Branch branch; Department cash; ServiceType deposit;
++
++    @BeforeEach void setUp() {
++        n = ++seq;
++        auth.registerOrganization("Stay Org " + n, "Bank", "addr", "1", "Admin", "admin" + n + "@stay.test", "secret1");
++        org = users.findByEmailIgnoreCase("admin" + n + "@stay.test").orElseThrow().getOrganization();
++        branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        cash = department("Cash");
++        deposit = new ServiceType(); deposit.setDepartment(cash); deposit.setName("Deposit"); deposit.setPrefix("D");
++        deposit.setDefaultServiceMinutes(6); deposit = services.save(deposit);
++        counter(1, cash);
++    }
++
++    Department department(String name) {
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName(name); return depts.save(d);
++    }
++
++    Counter counter(int number, Department department) {
++        AppUser staff = auth.newUser("Staff " + number, "s" + number + "-" + n + "@stay.test", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(number);
++        c.setDepartment(department); c.setStaff(staff); return counters.save(c);
++    }
++
++    @Test void req_2_a_two_cash_counters_still_give_18_minutes() {
++        counter(2, cash);
++        var estimate = prediction.estimate(deposit, 6);
++        assertEquals(18, estimate.minutes());
++        assertEquals(2, estimate.activeCounters());
++    }
++
++    @Test void req_2_b_a_shared_counter_that_is_not_open_does_not_count() {
++        Counter switchedOff = counter(2, null);
++        switchedOff.setActive(false); counters.save(switchedOff);
++        Counter nobodyThere = counter(3, null);
++        nobodyThere.setStaff(null); counters.save(nobodyThere);
++        AppUser gone = counter(4, null).getStaff();
++        gone.setActive(false); users.save(gone);
++
++        var estimate = prediction.estimate(deposit, 6);
++        assertEquals(36, estimate.minutes());
++        assertEquals(1, estimate.activeCounters());
++    }
++
++    @Test void req_2_c_a_counter_of_another_department_does_not_count() {
++        counter(2, department("Loans"));
++        var estimate = prediction.estimate(deposit, 6);
++        assertEquals(36, estimate.minutes());
++        assertEquals(1, estimate.activeCounters());
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/SharedCounterWaitTest.java b/backend/src/test/java/com/smartqueue/acceptance/SharedCounterWaitTest.java
+new file mode 100644
+index 0000000..e494f64
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/SharedCounterWaitTest.java
+@@ -0,0 +1,70 @@
++package com.smartqueue.acceptance;
++
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.test.web.servlet.MockMvc;
++
++import static org.hamcrest.Matchers.contains;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
++
++/** REQ-1: a counter that serves all departments shortens the wait of each department. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:acc_shared;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class SharedCounterWaitTest {
++    @Autowired MockMvc mvc;
++    @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired BranchRepository branches; @Autowired DepartmentRepository depts;
++    @Autowired ServiceTypeRepository services; @Autowired CounterRepository counters;
++
++    static int seq = 0;
++    int n; Organization org; Branch branch; Department cash; ServiceType deposit;
++
++    /** Cash, 6 minutes a customer. Counter 1 serves cash, Counter 2 serves all departments. */
++    @BeforeEach void setUp() {
++        n = ++seq;
++        auth.registerOrganization("Shared Org " + n, "Bank", "addr", "1", "Admin", "admin" + n + "@shared.test", "secret1");
++        org = users.findByEmailIgnoreCase("admin" + n + "@shared.test").orElseThrow().getOrganization();
++        branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        cash = new Department(); cash.setOrganization(org); cash.setBranch(branch); cash.setName("Cash"); cash = depts.save(cash);
++        deposit = new ServiceType(); deposit.setDepartment(cash); deposit.setName("Deposit"); deposit.setPrefix("D");
++        deposit.setDefaultServiceMinutes(6); deposit = services.save(deposit);
++        counter(1, cash);
++        counter(2, null);
++    }
++
++    void counter(int number, Department department) {
++        AppUser staff = auth.newUser("Staff " + number, "s" + number + "-" + n + "@shared.test", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(number);
++        c.setDepartment(department); c.setStaff(staff); counters.save(c);
++    }
++
++    QueueToken take(int i) {
++        AppUser u = auth.newUser("Cust " + i, "c" + i + "-" + n + "@shared.test", null, "secret1", Role.CUSTOMER, null);
++        return queue.issueToken(u.getId(), deposit.getId(), TokenType.WALK_IN, false, null);
++    }
++
++    @Test void req_1_a_six_waiting_for_cash_are_told_18_minutes_on_the_branch_page() throws Exception {
++        for (int i = 1; i <= 6; i++) take(i);
++        String cashDept = "$.departments[?(@.name=='Cash')]";
++        mvc.perform(get("/api/public/branches/" + branch.getId()))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath(cashDept + ".waiting").value(contains(6)))
++                .andExpect(jsonPath(cashDept + ".services[0].estimatedWaitMinutes").value(contains(18)))
++                .andExpect(jsonPath(cashDept + ".activeCounters").value(contains(2)));
++    }
++
++    @Test void req_1_b_a_customer_behind_six_gets_18_minutes_on_their_token() {
++        for (int i = 1; i <= 6; i++) take(i);
++        QueueToken seventh = take(7);
++        assertEquals(18, seventh.getEstimatedWaitAtJoin(), "wait promised when joining");
++        assertEquals(18, queue.view(seventh).estimatedWaitMinutes(), "wait shown on the token");
++    }
++}

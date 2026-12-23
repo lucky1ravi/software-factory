@@ -1,0 +1,143 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/BookingEndsByClosingTest.java b/backend/src/test/java/com/smartqueue/acceptance/BookingEndsByClosingTest.java
+new file mode 100644
+index 0000000..73c605e
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/BookingEndsByClosingTest.java
+@@ -0,0 +1,68 @@
++package com.smartqueue.acceptance;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.AuthService;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.MockMvc;
++import java.time.*;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:bookingclose;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class BookingEndsByClosingTest {
++    @Autowired MockMvc mvc; @Autowired AuthService auth; @Autowired UserRepository users;
++    @Autowired BranchRepository branches; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired AppointmentRepository appointments;
++
++    static final LocalDate DAY = LocalDate.of(2090, 3, 15);
++
++    /** A new organization with one branch open 09:00-17:00 and one service. */
++    ServiceType service(int serviceMinutes, int slotMinutes) {
++        String email = "admin-" + UUID.randomUUID() + "@t.com";
++        auth.registerOrganization("Org " + UUID.randomUUID(), "Bank", "addr", "1", "Admin", email, "secret1");
++        Organization org = users.findByEmailIgnoreCase(email).orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        branch.setOpenTime(LocalTime.of(9, 0)); branch.setCloseTime(LocalTime.of(17, 0)); branch = branches.save(branch);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Loans"); d = depts.save(d);
++        ServiceType s = new ServiceType(); s.setDepartment(d); s.setName("Advice"); s.setPrefix("A");
++        s.setDefaultServiceMinutes(serviceMinutes); s.setSlotMinutes(slotMinutes); return services.save(s);
++    }
++
++    /** Books as a new customer and returns the HTTP status. */
++    int book(ServiceType s, String time) throws Exception {
++        String reg = mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
++                .content("{\"name\":\"Cu\",\"email\":\"cu-" + UUID.randomUUID() + "@t.com\",\"password\":\"secret1\"}"))
++                .andReturn().getResponse().getContentAsString();
++        String token = new ObjectMapper().readTree(reg).get("token").asText();
++        return mvc.perform(post("/api/customer/appointments").header("Authorization", "Bearer " + token)
++                .contentType(MediaType.APPLICATION_JSON)
++                .content("{\"serviceId\":" + s.getId() + ",\"slotStart\":\"" + DAY + "T" + time + "\"}"))
++                .andReturn().getResponse().getStatus();
++    }
++
++    int saved(ServiceType s) {
++        return appointments.findByServiceIdAndSlotStartBetweenAndStatusNot(s.getId(),
++                DAY.atStartOfDay(), DAY.plusDays(1).atStartOfDay(), AppointmentStatus.CANCELLED).size();
++    }
++
++    @Test void req_2_a_booking_a_slot_that_ends_after_closing_is_refused() throws Exception {
++        ServiceType s = service(45, 45);
++        int status = book(s, "16:30");
++        assertTrue(status == 400 || status == 409, "expected a refusal, got " + status);
++        assertEquals(0, saved(s), "no appointment is saved");
++    }
++
++    @Test void req_2_b_booking_a_slot_that_ends_exactly_at_closing_works() throws Exception {
++        ServiceType s = service(30, 30);
++        assertEquals(200, book(s, "16:30"));
++        assertEquals(1, saved(s));
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/OfferedSlotsEndByClosingTest.java b/backend/src/test/java/com/smartqueue/acceptance/OfferedSlotsEndByClosingTest.java
+new file mode 100644
+index 0000000..209c59e
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/OfferedSlotsEndByClosingTest.java
+@@ -0,0 +1,63 @@
++package com.smartqueue.acceptance;
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.AuthService;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.test.web.servlet.MockMvc;
++import java.time.LocalTime;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:offeredslots;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class OfferedSlotsEndByClosingTest {
++    @Autowired MockMvc mvc; @Autowired AuthService auth; @Autowired UserRepository users;
++    @Autowired BranchRepository branches; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++
++    static final String DAY = "2090-03-15";
++
++    /** A new organization with one branch open 09:00-17:00 and one service. */
++    ServiceType service(int serviceMinutes, int slotMinutes) {
++        String email = "admin-" + UUID.randomUUID() + "@t.com";
++        auth.registerOrganization("Org " + UUID.randomUUID(), "Bank", "addr", "1", "Admin", email, "secret1");
++        Organization org = users.findByEmailIgnoreCase(email).orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        branch.setOpenTime(LocalTime.of(9, 0)); branch.setCloseTime(LocalTime.of(17, 0)); branch = branches.save(branch);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Loans"); d = depts.save(d);
++        ServiceType s = new ServiceType(); s.setDepartment(d); s.setName("Advice"); s.setPrefix("A");
++        s.setDefaultServiceMinutes(serviceMinutes); s.setSlotMinutes(slotMinutes); return services.save(s);
++    }
++
++    /** The times a customer can choose on DAY. */
++    List<String> offered(ServiceType s) throws Exception {
++        String body = mvc.perform(get("/api/public/services/" + s.getId() + "/slots").param("date", DAY))
++                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
++        List<String> out = new ArrayList<>();
++        for (JsonNode slot : new ObjectMapper().readTree(body))
++            if (slot.get("available").asBoolean()) out.add(slot.get("time").asText());
++        return out;
++    }
++
++    @Test void req_1_a_a_45_minute_slot_ending_after_closing_is_not_offered() throws Exception {
++        List<String> times = offered(service(45, 45));
++        assertFalse(times.contains("16:30"), "16:30 ends at 17:15, after closing: " + times);
++    }
++
++    @Test void req_1_b_the_last_45_minute_slot_that_fits_is_still_offered() throws Exception {
++        List<String> times = offered(service(45, 45));
++        assertTrue(times.containsAll(List.of("09:00", "15:00", "15:45")), "slots that end by 17:00 stay: " + times);
++    }
++
++    @Test void req_1_c_a_slot_ending_exactly_at_closing_is_still_offered() throws Exception {
++        List<String> times = offered(service(30, 30));
++        assertTrue(times.contains("16:30"), "16:30 ends at 17:00: " + times);
++    }
++}
