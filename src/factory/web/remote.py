@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import urllib.error
 import urllib.request
@@ -69,6 +70,9 @@ class Remote(Protocol):
 
     def busy_issues(self) -> set[int]:
         """The issues whose factory workflow is under way right now."""
+
+    def put_files(self, branch: str, files: Mapping[str, bytes], message: str) -> None:
+        """Add files to a branch in one change. The branch is made if it isn't there."""
 
     def open_issue(self, title: str, body: str) -> int:
         """Open an issue and return its number."""
@@ -168,6 +172,42 @@ class GitHub:
             if run["status"] != "completed" and len(words) == 2 and words[1].isdigit():
                 busy.add(int(words[1]))
         return busy
+
+    def put_files(self, branch: str, files: Mapping[str, bytes], message: str) -> None:
+        ref = f"/git/ref/heads/{quote(branch, safe='')}"
+        try:
+            parent: str | None = self._get(ref)["object"]["sha"]
+        except RemoteError as error:
+            if error.status != 404:
+                raise
+            parent = None
+        entries = []
+        for path, data in files.items():
+            content = base64.b64encode(data).decode()
+            blob = self._post("/git/blobs", {"content": content, "encoding": "base64"})
+            entries.append(
+                {"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]}
+            )
+        tree: dict[str, Any] = {"tree": entries}
+        if parent:
+            tree["base_tree"] = self._get(f"/git/commits/{parent}")["tree"]["sha"]
+        made = self._post("/git/trees", tree)
+        parents = [parent] if parent else []
+        commit = self._post(
+            "/git/commits",
+            {"message": message, "tree": made["sha"], "parents": parents},
+        )
+        if parent:
+            path = f"/git/refs/heads/{quote(branch, safe='')}"
+            self._call(
+                "PATCH",
+                f"{API}/repos/{self.repo}{path}",
+                data={"sha": commit["sha"]},
+            )
+        else:
+            self._post(
+                "/git/refs", {"ref": f"refs/heads/{branch}", "sha": commit["sha"]}
+            )
 
     def open_issue(self, title: str, body: str) -> int:
         made = self._post("/issues", {"title": title, "body": body})

@@ -17,7 +17,7 @@ intake-router:
   minutes: 5
   tools: [Read]
   needs: [00-request.md, apps.yaml]
-  also: [00-answers.md, comments/*.md]
+  also: [00-sources.md, 00-answers.md, comments/*.md]
   hands_over: [01-intake.yaml]
   form: 01-intake
 
@@ -30,7 +30,7 @@ product-analyst:
   minutes: 30
   tools: [Read, Write, Edit]
   needs: [00-request.md, 01-intake.yaml]
-  also: [00-answers.md, contract.md, code-map.md, 02-*.md, 03-spec-review.md, comments/*.md]
+  also: [00-sources.md, sources/*, 00-answers.md, contract.md, code-map.md, 02-*.md, 03-spec-review.md, comments/*.md]
   hands_over: [02-brief.md, 02-prd.md]
 
 spec-critic:
@@ -42,7 +42,7 @@ spec-critic:
   minutes: 20
   tools: [Read, Write, Edit]
   needs: [00-request.md, 01-intake.yaml, 02-prd.md]
-  also: [00-answers.md, contract.md, code-map.md, 03-spec-review.md, 04-prototype-*.md, prototype/**, comments/*.md]
+  also: [00-sources.md, sources/*, 00-answers.md, contract.md, code-map.md, 03-spec-review.md, 04-prototype-*.md, prototype/**, comments/*.md]
   hands_over: [03-spec-review.md, 04-prototype-review.md]
 
 prototype-builder:
@@ -54,7 +54,7 @@ prototype-builder:
   minutes: 45
   tools: [Read, Write, Edit]
   needs: [02-prd.md]
-  also: [brand.md, contract.md, code-map.md, 04-prototype-*.md, prototype/**, comments/*.md]
+  also: [00-sources.md, sources/*, brand.md, contract.md, code-map.md, 04-prototype-*.md, prototype/**, comments/*.md]
   hands_over: [04-prototype-notes.md, prototype/**]
 
 architect:
@@ -66,7 +66,7 @@ architect:
   minutes: 45
   tools: [Read, Write, Edit]
   needs: [02-prd.md, standards.md, prices.yaml]
-  also: [contract.md, code-map.md, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
+  also: [00-sources.md, sources/*, contract.md, code-map.md, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
   hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, adr/*.md]
 
 security-reviewer:
@@ -78,7 +78,7 @@ security-reviewer:
   minutes: 30
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md]
-  also: [contract.md, code-map.md, 05-*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, 09-security-scan.md, comments/*.md]
+  also: [00-sources.md, sources/*, contract.md, code-map.md, 05-*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, 09-security-scan.md, comments/*.md]
   hands_over: [06-threat-model.md, 06-security-review.md]
   code: { reviews: builder }
 
@@ -91,7 +91,7 @@ test-designer:
   minutes: 45
   tools: [Read, Write, Edit, Bash]
   needs: [00-request.md, 01-intake.yaml]
-  also: [02-prd.md, contract.md, code-map.md, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
+  also: [00-sources.md, sources/*, 02-prd.md, contract.md, code-map.md, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
   hands_over: [07-test-plan.md, 07-held-out.md]
   code: { changes: acceptance, run: acceptance, times: 3 }
 
@@ -118,6 +118,8 @@ builder:
   tools: [Read, Write, Edit, Bash]
   needs: [07-test-plan.md]
   also:
+    - 00-sources.md
+    - sources/*
     - 00-request.md
     - 02-prd.md
     - contract.md
@@ -145,6 +147,8 @@ verifier:
   tools: [Read, Grep, Glob]
   needs: [07-test-plan.md]
   also:
+    - 00-sources.md
+    - sources/*
     - 00-request.md
     - 02-prd.md
     - contract.md

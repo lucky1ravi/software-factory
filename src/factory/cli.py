@@ -36,6 +36,7 @@ from factory.records import Records
 from factory.scan import SETTINGS, Scan, Scans, load_settings, report, scan
 from factory.state import utc_now
 from factory.stepfolder import AgentResult, StepFolder
+from factory.uploads import sources, upload_of
 from factory.workbench import lay_out, run_agent, try_out
 from factory.workers import out_of_date, worker_files
 from factory.written_tests import Bench, WrittenReport, score_written
@@ -149,7 +150,7 @@ def event(options: argparse.Namespace) -> None:
     values = {"has_step": "false", "issue": str(arrival.issue), "run": ""}
     try:
         desk = open_desk(options)
-        run_id, message = receive(desk, arrival, options.out)
+        run_id, message = receive(desk, arrival, options.out, options.uploads)
         values |= {"run": run_id, **step_values(options.out)}
         state = desk.records.load(run_id)
         values["merge"] = state.to_merge or ""
@@ -163,14 +164,22 @@ def event(options: argparse.Namespace) -> None:
     write_outputs(options.outputs, values)
 
 
-def receive(desk: Desk, arrival: Arrival, out: Path) -> tuple[str, str]:
+def receive(
+    desk: Desk, arrival: Arrival, out: Path, uploads: Path | None = None
+) -> tuple[str, str]:
     """Do what arrived and plan the next step. Returns the run and what to say."""
     match arrival:
         case NewRequest():
             if desk.records.starting_with(prefix(arrival.issue)):
                 raise NotAllowedError("This issue already has a run.")
             run_id, said = arrival.run_id, "The run has started."
-            desk.engine.start(run_id, arrival.text, arrival.by, arrival.link)
+            upload = upload_of(arrival.body)
+            attached = sources(uploads, upload) if upload and uploads else {}
+            if upload and not attached:
+                raise RecordError("What came with the request isn't there.")
+            desk.engine.start(
+                run_id, arrival.text, arrival.by, arrival.link, attached=attached
+            )
         case PersonCommand():
             found = desk.records.starting_with(prefix(arrival.issue))
             if not found:
@@ -452,6 +461,7 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--out", type=Path, default=here / "step")
     entry.add_argument("--message", type=Path, default=here / "message.md")
     entry.add_argument("--outputs", type=Path)
+    entry.add_argument("--uploads", type=Path, default=here / "uploads")
 
     entry = add(work, "work")
     entry.add_argument("folder", type=Path)

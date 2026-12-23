@@ -8,6 +8,7 @@ dist/
 /step/
 /result/
 /records/
+/uploads/
 /reminders/
 /message.md
 node_modules/

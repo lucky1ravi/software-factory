@@ -30,7 +30,7 @@ Only your computer can reach it.
 1. Install [Python](https://www.python.org/downloads/) 3.11 or newer, once.
 2. Get the repository: clone it, or on its GitHub page choose **Code → Download ZIP** and unpack it.
 3. Windows: double-click `start-app.bat`. Mac or Linux: run `./start-app.sh`. The first start takes a minute or two, then your browser opens.
-4. The first time, the app asks for a key. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Contents** "Read-only", and **Issues** and **Actions** "Read and write". Paste it into the app. It's kept in your computer's password store.
+4. The first time, the app asks for a key. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Contents** "Read-only", and **Issues** and **Actions** "Read and write". To attach files to a request, the app needs **Contents** "Read and write" instead. That also lets the key change the factory's code, so give it only if you attach files, and keep the key to yourself. Paste it into the app. It's kept in your computer's password store.
 
 To look around without a key: `start-app.bat --demo` or `./start-app.sh --demo`. The runs you see then are made up, and nothing is sent anywhere.
 
