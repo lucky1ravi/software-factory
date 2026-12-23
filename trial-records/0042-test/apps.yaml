@@ -1,0 +1,7 @@
+apps:
+- name: PropertyOS
+  about: Property management
+- name: Harbour
+  about: For a client
+- name: Orchid
+  about: A client's app

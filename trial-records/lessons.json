@@ -1,0 +1,31 @@
+{
+ "lessons": [
+  {
+   "id": "L1",
+   "agent": "product-analyst",
+   "app": "PropertyOS",
+   "kind": "avoid",
+   "text": "Under a heading 'Who can see it', the brief says which people may see the new thing.",
+   "said": "the brief never says who may see the new list",
+   "by": "lucky1ravi",
+   "at": "2026-12-22T09:03:00+00:00",
+   "run_id": "0042-test",
+   "status": "approved",
+   "decided_by": "lucky1ravi",
+   "decided_at": "2026-12-22T09:03:00+00:00",
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L1",
+   "test": "ready",
+   "test_note": ""
+  }
+ ]
+}

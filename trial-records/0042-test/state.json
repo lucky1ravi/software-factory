@@ -1,0 +1,265 @@
+{
+ "run_id": "0042-test",
+ "started_by": "lucky1ravi",
+ "started_at": "2026-12-22T09:00:00+00:00",
+ "source": "a test",
+ "limit_usd": 40,
+ "limit_hours": 6,
+ "route": [
+  {
+   "kind": "agent",
+   "name": "intake-router",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "product-analyst",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "spec-critic",
+   "reviews": "product-analyst",
+   "rounds": 2,
+   "after_rounds": "next_gate",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-1",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "test-designer",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "task-planner",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "each_task",
+   "name": "each_task",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [
+    {
+     "kind": "agent",
+     "name": "builder",
+     "reviews": null,
+     "rounds": 0,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": []
+    },
+    {
+     "kind": "agent",
+     "name": "verifier",
+     "reviews": "builder",
+     "rounds": 3,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": []
+    },
+    {
+     "kind": "gate",
+     "name": "gate-3",
+     "reviews": null,
+     "rounds": 0,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": []
+    }
+   ]
+  },
+  {
+   "kind": "agent",
+   "name": "release-engineer",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "release-engineer",
+   "rounds": 2,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-4",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "handover-learning",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  }
+ ],
+ "position": 3,
+ "status": "waiting",
+ "type": "change",
+ "size": "M",
+ "app": "PropertyOS",
+ "client_work": false,
+ "fresh_from": 0,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-1",
+  "since": "2026-12-22T09:03:00+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
+ "stop_reason": null,
+ "attempts": [
+  {
+   "agent": "intake-router",
+   "position": 0,
+   "token": "477607f34fa9dd7f",
+   "started_at": "2026-12-22T09:00:00+00:00",
+   "limit_usd": 0.25,
+   "limit_seconds": 300,
+   "task": null,
+   "ended_at": "2026-12-22T09:01:00+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "intake-router-0",
+   "outcome": "passed",
+   "problems": [],
+   "notes": [],
+   "files": {
+    "01-intake.yaml": "ce8218ab044599a19ed64fa23c2e1861aa7241e0b2d3c47061638a219dfcfa12"
+   },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "b17a7daace911630",
+   "started_at": "2026-12-22T09:01:00+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": "2026-12-22T09:02:00+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "product-analyst-0",
+   "outcome": "passed",
+   "problems": [],
+   "notes": [],
+   "files": {
+    "02-brief.md": "90b3b2dd024fbd791d0a21752cfee037b03fa2eb95c223442378fe70177d7f27",
+    "02-prd.md": "53fdba6f975ab244a7bac6e4b1deb0f890572cc7b7689f2a0219c3e2d384482e"
+   },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 2,
+   "token": "0c2e67d820ddcfb7",
+   "started_at": "2026-12-22T09:02:00+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": "2026-12-22T09:03:00+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "spec-critic-0",
+   "outcome": "passed",
+   "problems": [],
+   "notes": [],
+   "files": {
+    "03-spec-review.md": "0801e0af1b525a16c6784ee8fb7334c2abdcf62b10c121c4287ced7e6a35709b"
+   },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  }
+ ],
+ "approvals": [],
+ "first_approvals": [],
+ "rounds": {},
+ "failures": {},
+ "to_fix": [],
+ "open_points": [],
+ "broke": [],
+ "learning": [],
+ "warned": [],
+ "log": [
+  {
+   "at": "2026-12-22T09:00:00+00:00",
+   "by": "lucky1ravi",
+   "what": "started from a test"
+  },
+  {
+   "at": "2026-12-22T09:03:00+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-1"
+  },
+  {
+   "at": "2026-12-22T09:03:00+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L1: the brief never says who may see the new list"
+  }
+ ],
+ "pulls": {},
+ "tested": {},
+ "to_merge": null
+}
