@@ -217,14 +217,21 @@
    "steps": []
   }
  ],
- "position": 18,
- "status": "working",
+ "position": 19,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-23T12:34:59+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -555,14 +562,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T12:34:59+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "verifier-0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "60ef51bde4e2f33df6d075866f21a7ed975d20bd1ca75f6cab6d3a062b946ba0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -725,6 +734,11 @@
    "at": "2026-12-23T12:33:14+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/software-factory/pull/23"
+  },
+  {
+   "at": "2026-12-23T12:34:59+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
   }
  ],
  "pulls": {
