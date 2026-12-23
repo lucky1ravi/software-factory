@@ -37,6 +37,8 @@ KEPT = (
     "SSL_CERT_FILE",
     "JAVA_TOOL_OPTIONS",
 )
+# {jar:net/bytebuddy/byte-buddy-agent} is the library's jar among the app's packages.
+JAR = re.compile(r"\{jar:([A-Za-z0-9._/-]+)\}")
 LOG_CHARACTERS = 6000
 TIMED_OUT = 124
 # A link or a nested repository could lead out of the app's folder.
@@ -237,12 +239,32 @@ def environment(order: CodeOrder) -> dict[str, str]:
     offered = machine(order)
     home = offered.get("HOME", "")
     own = {
-        name: text.replace("{home}", home) for name, text in order.environment.items()
+        name: JAR.sub(lambda m: str(_jar(home, m[1])), text.replace("{home}", home))
+        for name, text in order.environment.items()
     }
     options = "JAVA_TOOL_OPTIONS"
     if options in own and options in offered:
         own[options] = f"{offered[options]} {own[options]}"
     return {**offered, **own}
+
+
+def _jar(home: str, library: str) -> Path:
+    """The jar of a Java library, in the version that setting up the app fetched.
+
+    A setting that names a version breaks as soon as the app is upgraded. Without a jar,
+    the path leads nowhere, and Java says which library it can't open.
+    """
+    folder = Path(home) / ".m2/repository" / library
+    jars = [
+        p for p in folder.glob("*/*.jar") if p.stem == f"{folder.name}-{p.parent.name}"
+    ]
+    return max(jars, key=_version, default=folder / f"{folder.name}-not-fetched.jar")
+
+
+def _version(jar: Path) -> list[tuple[int, str]]:
+    """Order versions by their numbers, so that 1.10 comes after 1.9."""
+    parts = re.split(r"[.-]", jar.parent.name)
+    return [(int(part), "") if part.isdigit() else (-1, part) for part in parts]
 
 
 def set_up(folder: Path, order: CodeOrder, seconds: int) -> None:
