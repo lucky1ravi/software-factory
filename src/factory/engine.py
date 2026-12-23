@@ -177,7 +177,14 @@ class Engine:
                 seconds=allowed.seconds,
                 tools=spec.tools,
                 form=spec.form or HAND_OVER_FORM,
-                prompt=_prompt(state, spec, sorted(inputs), sorted(drafts), code),
+                prompt=_prompt(
+                    state,
+                    spec,
+                    sorted(inputs),
+                    sorted(drafts),
+                    code,
+                    self._correction(state, spec.name),
+                ),
                 code=code,
             ),
             inputs,
@@ -540,6 +547,11 @@ class Engine:
         self.flow.go_to(state, state.position + 1, run_folder)
         return summary
 
+    def _correction(self, state: RunState, agent: str) -> str:
+        """What this agent is being taught now, in the person's own words."""
+        lessons = [self.lessons.get(lesson_id) for lesson_id in state.learning]
+        return "\n".join(one.said for one in lessons if one.agent == agent)
+
     def _reword_lessons(
         self, state: RunState, agent: str, answer: Mapping[str, Any]
     ) -> None:
@@ -696,6 +708,7 @@ def _prompt(
     inputs: Sequence[str],
     drafts: Sequence[str],
     code: CodeOrder | None,
+    correction: str = "",
 ) -> str:
     lines = [f"Do your step for run {state.run_id}."]
     if state.step.reviews:
@@ -714,12 +727,16 @@ def _prompt(
     if state.to_fix:
         lines.append("Your last hand-over came back. Correct these points only:")
         lines += [f"- {point}" for point in state.to_fix]
-        if state.learning and not spec.form:
-            lines.append(
-                "Your work was corrected. In `lesson` on the hand-over form, give the "
-                "one rule that would have prevented it: one sentence that also fits "
-                "other projects, without names or data of this one."
-            )
+    if correction and not spec.form:
+        # Its own words, because a failed check replaces the points above.
+        lines.append(
+            "A lesson is being noted from this correction:\n"
+            f"<correction>\n{correction}\n</correction>\n"
+            "In `lesson` on the hand-over form, give the rule that would have "
+            "prevented exactly this, in one or two sentences that also fit other "
+            "projects, without names or data of this one. It is only about the "
+            "correction, not about other faults in your work."
+        )
     if drafts:
         lines.append(
             f"What you wrote last time is still there: {', '.join(drafts)}. "

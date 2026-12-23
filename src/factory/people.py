@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -151,8 +152,8 @@ class People:
         self.flow.log(state, by, "answered")
         # A person's own answer shows what the agent should have known.
         if words != "Use your suggested answers." and asker in self.flow.factory.agents:
-            asked = " ".join(note.split())[:300]
-            noted = self._learn(state, by, asker, f"Asked: {asked} Answer: {words}")
+            said = f"Asked: {_asked(note, words)} Answer: {words}"
+            noted = self._learn(state, by, asker, said)
         self.flow.fresh_start(state)
         self.flow.settle(state, self.records.folder(run_id))
         return self._saved(state, f"Thanks, the answer is saved. {noted}".strip())
@@ -435,6 +436,17 @@ class People:
     def _waits_for(state: RunState, kinds: tuple[WaitKind, ...]) -> None:
         if state.waiting is None or state.waiting.kind not in kinds:
             raise NotAllowedError("The run isn't waiting for that.")
+
+
+def _asked(note: str, answer: str) -> str:
+    """The questions that the answer names by number, or else the start of them all."""
+    numbers = set(re.findall(r"\b(\d{1,2})\s*:", answer))
+    named = [
+        line.strip()
+        for line in note.splitlines()
+        if line.strip().partition(".")[0] in numbers
+    ]
+    return " ".join(" ".join(named or note.split()).split())[:500]
 
 
 def _same(one: str, other: str) -> bool:

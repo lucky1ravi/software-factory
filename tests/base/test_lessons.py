@@ -104,6 +104,23 @@ def test_a_correction_becomes_a_lesson_that_the_next_run_reads(bench: Bench) -> 
     assert better in (folder / told).read_text(encoding="utf-8")
 
 
+def test_an_answer_becomes_a_lesson_about_the_named_questions(bench: Bench) -> None:
+    ask = [
+        {"question": "Who sees the list?", "suggested": "Staff"},
+        {"question": "Send a text message?", "suggested": "Yes"},
+    ]
+    asking = {"status": "needs_answer", "summary": "Two points.", "questions": ask}
+    bench.play({"product-analyst": [{"answer": asking}]})
+    bench.start()
+    bench.go()
+    command(bench, "/answer 2: never, messages cost money")
+    said = bench.people.lessons.get("L1").said
+    assert "Send a text message?" in said and "Who sees the list?" not in said
+    bench.go()
+    prompt = bench.last_seen("product-analyst")["prompt"]
+    assert "<correction>\nAsked: 2. Send a text message?" in prompt
+
+
 def test_praise_and_faults_change_nothing_in_the_run(bench: Bench) -> None:
     bench.start()
     bench.go()
