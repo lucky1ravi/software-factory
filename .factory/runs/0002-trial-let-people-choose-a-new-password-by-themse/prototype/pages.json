@@ -1,0 +1,217 @@
+{
+ "screens": [
+  {
+   "name": "login",
+   "title": "Login",
+   "role": "Customer",
+   "tags": [
+    "REQ-1"
+   ]
+  },
+  {
+   "name": "ask",
+   "title": "Ask for a link",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-12"
+   ]
+  },
+  {
+   "name": "ask-invalid",
+   "title": "Ask for a link: address not valid",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-12"
+   ]
+  },
+  {
+   "name": "email-off",
+   "title": "Ask for a link: email is switched off",
+   "role": "Customer",
+   "tags": [
+    "REQ-12"
+   ]
+  },
+  {
+   "name": "sent",
+   "title": "Link requested",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "sent-unknown",
+   "title": "Link requested: no account or deactivated",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "sent-limit",
+   "title": "Link requested: 6th time in an hour",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "sent-failed",
+   "title": "Link requested: sending failed",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "mail",
+   "title": "The email with the link",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "choose",
+   "title": "New password",
+   "role": "Customer",
+   "tags": [
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "choose-differ",
+   "title": "New password: the two differ",
+   "role": "Customer",
+   "tags": [
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "choose-rule",
+   "title": "New password: breaks a rule",
+   "role": "Customer",
+   "tags": [
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "link-dead",
+   "title": "Link: expired, used, replaced or closed",
+   "role": "Customer",
+   "tags": [
+    "REQ-3",
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "changed",
+   "title": "Password changed: log in",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "ticket",
+   "title": "My ticket",
+   "role": "Customer",
+   "tags": [
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "ticket-elsewhere",
+   "title": "My ticket: password changed elsewhere",
+   "role": "Customer",
+   "tags": [
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "staff-login",
+   "title": "Login (staff)",
+   "role": "Staff",
+   "tags": [
+    "REQ-1"
+   ]
+  },
+  {
+   "name": "counter",
+   "title": "My counter: password changed elsewhere",
+   "role": "Staff",
+   "tags": [
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "counter-after",
+   "title": "My counter: after logging in again",
+   "role": "Staff",
+   "tags": [
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "admin-home",
+   "title": "Dashboard",
+   "role": "Organization admin",
+   "tags": [
+    "REQ-8"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-12",
+  "REQ-13",
+  "REQ-2",
+  "REQ-3",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8",
+  "REQ-9"
+ ],
+ "paths": [
+  "Customer chooses a new password: click: Forgot password?; type: Email = anna.berg@example.com; click: Send link; see: If this address has an account, we have sent a link; click: Open the email; click: Choose a new password; type: New password = river-lamp-42; type: Repeat new password = river-lamp-42; click: Save new password; see: Your password is changed; type: Email = anna.berg@example.com; type: Password = river-lamp-42; click: Login; see: A-57",
+  "Staff member chooses a new password: click: Forgot password?; type: Email = sam.okafor@example.com; click: Send link; click: Open the email; click: Choose a new password; type: New password = green-door-77; type: Repeat new password = green-door-77; click: Save new password; type: Email = sam.okafor@example.com; type: Password = green-door-77; click: Login; see: A-57",
+  "Admin chooses a new password: click: Logout; click: Forgot password?; type: Email = priya.nair@example.com; click: Send link; click: Open the email; click: Choose a new password; type: New password = blue-kite-31; type: Repeat new password = blue-kite-31; click: Save new password; type: Email = priya.nair@example.com; type: Password = blue-kite-31; click: Login; see: You are logged in"
+ ],
+ "problems": []
+}

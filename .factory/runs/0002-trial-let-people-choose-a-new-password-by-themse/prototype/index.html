@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: choose a new password</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "login", "title": "Login", "role": "Customer" },
+    { "id": "ask", "title": "Ask for a link", "role": "Customer" },
+    { "id": "ask-invalid", "title": "Ask for a link: address not valid", "role": "Customer" },
+    { "id": "email-off", "title": "Ask for a link: email is switched off", "role": "Customer" },
+    { "id": "sent", "title": "Link requested", "role": "Customer" },
+    { "id": "sent-unknown", "title": "Link requested: no account or deactivated", "role": "Customer" },
+    { "id": "sent-limit", "title": "Link requested: 6th time in an hour", "role": "Customer" },
+    { "id": "sent-failed", "title": "Link requested: sending failed", "role": "Customer" },
+    { "id": "mail", "title": "The email with the link", "role": "Customer" },
+    { "id": "choose", "title": "New password", "role": "Customer" },
+    { "id": "choose-differ", "title": "New password: the two differ", "role": "Customer" },
+    { "id": "choose-rule", "title": "New password: breaks a rule", "role": "Customer" },
+    { "id": "link-dead", "title": "Link: expired, used, replaced or closed", "role": "Customer" },
+    { "id": "changed", "title": "Password changed: log in", "role": "Customer" },
+    { "id": "ticket", "title": "My ticket", "role": "Customer" },
+    { "id": "ticket-elsewhere", "title": "My ticket: password changed elsewhere", "role": "Customer" },
+    { "id": "staff-login", "title": "Login (staff)", "role": "Staff" },
+    { "id": "counter", "title": "My counter: password changed elsewhere", "role": "Staff" },
+    { "id": "counter-after", "title": "My counter: after logging in again", "role": "Staff" },
+    { "id": "admin-home", "title": "Dashboard", "role": "Organization admin" }
+  ],
+  "paths": [
+    { "title": "Customer chooses a new password", "start": "login",
+      "steps": ["click: Forgot password?", "type: Email = anna.berg@example.com", "click: Send link",
+        "see: If this address has an account, we have sent a link", "click: Open the email", "click: Choose a new password",
+        "type: New password = river-lamp-42", "type: Repeat new password = river-lamp-42", "click: Save new password",
+        "see: Your password is changed", "type: Email = anna.berg@example.com", "type: Password = river-lamp-42", "click: Login", "see: A-57"] },
+    { "title": "Staff member chooses a new password", "start": "staff-login",
+      "steps": ["click: Forgot password?", "type: Email = sam.okafor@example.com", "click: Send link", "click: Open the email",
+        "click: Choose a new password", "type: New password = green-door-77", "type: Repeat new password = green-door-77",
+        "click: Save new password", "type: Email = sam.okafor@example.com", "type: Password = green-door-77", "click: Login", "see: A-57"] },
+    { "title": "Admin chooses a new password", "start": "admin-home",
+      "steps": ["click: Logout", "click: Forgot password?", "type: Email = priya.nair@example.com", "click: Send link", "click: Open the email",
+        "click: Choose a new password", "type: New password = blue-kite-31", "type: Repeat new password = blue-kite-31",
+        "click: Save new password", "type: Email = priya.nair@example.com", "type: Password = blue-kite-31", "click: Login", "see: You are logged in"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #4F46E5; --hover: #3730A3; --sky: #0EA5E9; --page: #F4F6FB; --text: #1E293B; --quiet: #5b6980; --green: #16A34A; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--page); }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  h1 { font-size: 22px; line-height: 1.3; margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  p { margin: 0 0 12px; }
+  label { display: block; margin: 0 0 4px; font-weight: 600; font-size: 15px; }
+  input { display: block; width: 100%; min-height: 44px; margin: 0 0 14px; padding: 8px 12px; font: inherit; color: var(--text);
+          border: 1px solid #b6c0d0; border-radius: 6px; background: #fff; }
+  button { font: inherit; cursor: pointer; }
+  .btn { display: inline-block; min-height: 44px; padding: 9px 20px; border: 1px solid var(--main); border-radius: 6px; background: var(--main); color: #fff; font-weight: 600; }
+  .btn:hover { background: var(--hover); }
+  .btn.wide { width: 100%; }
+  .btn.second { background: #fff; color: var(--main); }
+  .btn.second:hover { background: #eef2ff; }
+  .link { display: inline-block; min-height: 40px; padding: 6px 0; border: 0; background: none; color: var(--main); text-decoration: underline; }
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(30,41,59,.08); padding: 24px; }
+  .quiet { color: var(--quiet); font-size: 14px; }
+  .note { padding: 10px 14px; border-radius: 8px; margin: 0 0 14px; }
+  .note.ok { background: #dcfce7; color: #14532d; }
+  .note.bad { background: #fee2e2; color: #7f1d1d; }
+  .note.info { background: #e0e7ff; color: #1e1b6b; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: #fff; }
+  .logo i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #fff; }
+  .hero { min-height: calc(100vh - 40px); background: linear-gradient(135deg, #1e1b4b, var(--main) 55%, var(--sky)); padding: 24px 16px 40px; }
+  .hero-in { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 1fr 420px; gap: 48px; align-items: start; }
+  .pitch { color: #fff; }
+  .pitch h2 { font-size: 40px; line-height: 1.15; margin: 48px 0 20px; }
+  .pitch ul { padding: 0; margin: 0; list-style: none; }
+  .pitch li { margin: 0 0 10px; }
+  .pitch li::before { content: "✓"; margin-right: 10px; font-weight: 700; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 18px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--quiet); }
+  .tabs span { padding: 0 0 8px; }
+  .tabs [aria-current] { color: var(--main); font-weight: 700; border-bottom: 3px solid var(--main); }
+  .side { min-width: 0; }
+  .side .card { margin-bottom: 14px; }
+  .proto { border: 2px dashed #64748b; border-radius: 8px; background: #fff; color: var(--text); padding: 12px 14px; font-size: 14px; overflow-wrap: anywhere; }
+  .proto p:last-child { margin: 0; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 16px; background: linear-gradient(90deg, #1e1b4b, var(--main)); color: #fff; }
+  .top .menu { display: flex; flex-wrap: wrap; gap: 16px; font-size: 15px; flex: 1; }
+  .top .btn { background: transparent; border-color: #fff; min-height: 40px; padding: 6px 14px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  .wrap .card, .wrap .note { margin-bottom: 16px; }
+  .ticket { border-left: 12px solid var(--main); }
+  .num { font-size: 64px; font-weight: 800; line-height: 1.1; }
+  .boxes { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 16px; }
+  .boxes div { flex: 1 1 130px; background: var(--page); border-radius: 10px; padding: 10px 14px; }
+  .boxes b { display: block; font-size: 24px; }
+  .panel { background: #1e1b4b; color: #fff; border-radius: 14px; padding: 24px; text-align: center; margin-bottom: 16px; }
+  .panel .num { font-size: 88px; }
+  .panel .btn { min-height: 64px; min-width: 220px; font-size: 20px; border-radius: 14px; background: var(--green); border-color: var(--green); color: #06210f; }
+  .queue { list-style: none; margin: 0; padding: 0; }
+  .queue li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .admin { display: grid; grid-template-columns: 200px 1fr; }
+  .admin nav { background: #fff; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-height: 60vh; }
+  .admin nav [aria-current] { color: var(--main); font-weight: 700; }
+  .mailpage { max-width: 640px; margin: 0 auto; padding: 24px 16px 40px; }
+  .mailpage .card { margin-bottom: 16px; overflow-wrap: anywhere; }
+  @media (max-width: 800px) {
+    .hero-in { grid-template-columns: 1fr; gap: 20px; }
+    .pitch h2, .pitch ul { display: none; }
+    .admin { grid-template-columns: 1fr; }
+    .admin nav { min-height: 0; flex-direction: row; flex-wrap: wrap; }
+    .card { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+  const accounts = {
+    'anna.berg@example.com': { role: 'Customer', name: 'Anna Berg', password: 'old-password' },
+    'sam.okafor@example.com': { role: 'Staff', name: 'Sam Okafor', password: 'old-password' },
+    'priya.nair@example.com': { role: 'Organization admin', name: 'Priya Nair', password: 'old-password' },
+    'jon.reyes@example.com': { role: 'Staff', name: 'Jon Reyes', password: 'old-password', off: true },
+  };
+  const emailOf = (role) => Object.keys(accounts).find((key) => accounts[key].role === role);
+  const data = {
+    who: 'Customer', email: '', typed: '', counts: {}, result: 'sent', error: '', linkUsed: false,
+    msg: '', serving: true, elsewhere: { Customer: false, Staff: false },
+  };
+  const as = (role) => () => { data.who = role; data.email = emailOf(role); data.msg = ''; data.error = ''; data.typed = ''; };
+  const customer = as('Customer');
+  const prepare = {
+    login: customer, ask: customer, 'email-off': customer, changed: customer,
+    'ask-invalid': () => { customer(); data.typed = 'anna@'; data.error = 'invalid'; },
+    sent: () => { customer(); data.result = 'sent'; data.counts[data.email] = 1; data.linkUsed = false; },
+    'sent-unknown': () => { customer(); data.email = 'nobody@example.com'; data.result = 'none'; },
+    'sent-limit': () => { customer(); data.result = 'limit'; data.counts[data.email] = 6; },
+    'sent-failed': () => { customer(); data.result = 'failed'; data.counts[data.email] = 1; },
+    mail: () => { customer(); data.counts[data.email] = 2; data.linkUsed = false; },
+    choose: () => { customer(); data.linkUsed = false; },
+    'choose-differ': () => { customer(); data.error = 'differ'; },
+    'choose-rule': () => { customer(); data.error = 'rule'; },
+    'link-dead': customer,
+    ticket: () => { customer(); data.elsewhere.Customer = false; },
+    'ticket-elsewhere': () => { customer(); data.elsewhere.Customer = true; },
+    'staff-login': as('Staff'),
+    counter: () => { as('Staff')(); data.elsewhere.Staff = true; data.serving = true; },
+    'counter-after': () => { as('Staff')(); data.elsewhere.Staff = false; data.serving = false; },
+    'admin-home': as('Organization admin'),
+  };
+
+  const logo = `<span class="logo"><i aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="#4F46E5"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M1.5 20c0-4 3-6.500 6.500-6.500s6.500 2.500 6.500 6.500z"/><path d="M15.500 20c0-2.500-.8-4.300-2-5.600 3.800-1.800 9 .2 9 5.6z"/></svg></i>Smart Queue</span>`;
+  const note = (kind, text, req) => `<div class="note ${kind}" role="status"${req ? ` data-req="${req}"` : ''}>${text}</div>`;
+  const front = (box, extra = '') => `<div class="hero"><div class="hero-in">
+    <div class="pitch">${logo}<h2>Skip the line, keep your place</h2>
+      <ul><li>Get a digital token</li><li>Follow the queue live</li><li>Book appointments</li><li>Know your waiting time</li></ul></div>
+    <div class="side"><div class="card">${box}</div>${extra}</div></div></div>`;
+  const back = '<button class="link" data-do="toLogin">Back to login</button>';
+
+  const loginBox = (top) => front(`
+    <div class="tabs"><span aria-current="page">Login</span><span>I'm a customer</span><span>Register organization</span></div>
+    ${top}
+    <label for="email">Email</label><input id="email" type="text" inputmode="email" autocomplete="off">
+    <label for="password">Password</label><input id="password" type="password" autocomplete="off">
+    <button class="btn wide" data-do="login" data-enter>Login</button>
+    <p style="margin:8px 0 0;text-align:center" data-req="REQ-1"><button class="link" data-do="forgot">Forgot password?</button></p>`,
+    `<div class="proto"><p>Sample account: ${emailOf(data.who)}, password <b>${accounts[emailOf(data.who)].password}</b></p></div>`);
+
+  const askBox = () => front(`
+    <h1>Forgot password?</h1>
+    <div data-req="REQ-1 REQ-12">
+    <p>Enter your email address. We send you a link to choose a new password.</p>
+    ${data.error === 'invalid' ? note('bad', "This email address isn't valid. Check it and try again.", 'REQ-1') : ''}
+    <label for="email">Email</label><input id="email" type="text" inputmode="email" autocomplete="off" value="${data.typed.replace(/[&<>"]/g, '')}">
+    <button class="btn wide" data-do="send" data-enter>Send link</button></div>
+    ${back}`,
+    `<div class="proto"><p>Try: ${emailOf(data.who)} (has an account), jon.reyes@example.com (deactivated) or nobody@example.com (no account).</p></div>`);
+
+  const sentBox = () => {
+    const behind = {
+      sent: `<p>Prototype only: an email went to ${data.email}.</p><button class="btn second" data-do="openMail">Open the email</button>`,
+      none: `<p data-req="REQ-2 REQ-3">Prototype only: no email was sent to ${data.email}, because there is no active account. A deactivated account stays deactivated. The page above looks the same as always.</p>`,
+      limit: `<p data-req="REQ-4">Prototype only: this is request ${data.counts[data.email]} within 60 minutes for ${data.email}. No email was sent. The last link sent still works until it expires.</p><button class="btn second" data-do="openMail">Open the last email</button>`,
+      failed: `<p data-req="REQ-13">Prototype only: sending failed. Recorded for whoever runs the app, without the link:<br><b>23 Dec 2026, 10:14. The mail server did not answer.</b></p>`,
+    }[data.result];
+    return front(`
+      <h1>Check your email</h1>
+      ${note('ok', 'If this address has an account, we have sent a link', 'REQ-1 REQ-2 REQ-3 REQ-4 REQ-13')}
+      <p data-req="REQ-5">The link works for 60 minutes from your request, and for one password change.</p>
+      <p class="quiet">Nothing there? You can ask again.</p>
+      <button class="btn second wide" data-do="again">Ask again</button>${back}`, `<div class="proto">${behind}</div>`);
+  };
+
+  const chooseBox = () => front(`
+    <h1>Choose a new password</h1>
+    ${data.error === 'differ' ? note('bad', 'The two passwords differ. Nothing has changed, and your devices stay logged in. Type them again.', 'REQ-7 REQ-8') : ''}
+    ${data.error === 'rule' ? note('bad', 'The password must have at least 6 characters. Nothing has changed, and your devices stay logged in. Try again.', 'REQ-7 REQ-8') : ''}
+    <div data-req="REQ-7">
+    <label for="p1">New password</label><input id="p1" type="password" autocomplete="new-password">
+    <p class="quiet">At least 6 characters.</p>
+    <label for="p2">Repeat new password</label><input id="p2" type="password" autocomplete="new-password"></div>
+    <p class="quiet" data-req="REQ-8">Saving logs you out on all devices, this one too.</p>
+    <button class="btn wide" data-do="save" data-enter>Save new password</button>`);
+
+  const header = (menu) =>`<header class="top">${logo}<span class="menu">${menu}</span><button class="btn" data-do="logout">Logout</button></header>`;
+  const ticket = () => `${header('<span aria-current="page">My token</span><span>Appointments</span>')}
+    <div class="wrap"><section class="card ticket" data-req="REQ-9">
+      <p class="quiet">City Care Hospital · General medicine</p>
+      <div class="num">A-57</div>
+      <p><b>Waiting</b></p>
+      <div class="boxes"><div>Place in queue<b>1</b></div><div>Waiting time<b>about 5 min</b></div></div>
+      ${data.elsewhere.Customer ? '<button class="btn second" data-do="cancelToken">Cancel token</button>' : ''}
+    </section></div>`;
+  const counter = () => {
+    const waiting = data.serving ? ['A-58', 'A-59', 'A-60'] : ['A-57', 'A-58', 'A-59', 'A-60'];
+    return `${header('<span aria-current="page">My counter</span>')}<div class="wrap">
+      <section class="panel" data-req="REQ-8 REQ-9">
+        <p>Counter 2 · General medicine</p>
+        ${data.serving
+          ? '<div class="num">A-57</div><p>Being served: Anna Berg</p><button class="btn" data-do="complete">Complete</button>'
+          : '<p style="font-size:24px">No current customer</p><button class="btn" data-do="callNext">Call next</button>'}
+      </section>
+      <section class="card" data-req="REQ-9"><h1>Waiting</h1>
+        ${data.serving ? '' : '<p class="quiet">A-57 is waiting again, at the same place as before.</p>'}
+        <ol class="queue">${waiting.map((n, i) => `<li><b>${n}</b><span class="quiet">place ${i + 1}</span></li>`).join('')}</ol>
+      </section></div>`;
+  };
+
+  const views = {
+    login: () => loginBox(data.msg),
+    'staff-login': () => loginBox(data.msg),
+    changed: () => loginBox(note('ok', '<b>Your password is changed.</b> All your devices were logged out. Log in with your new password.', 'REQ-7 REQ-8') + data.msg),
+    ask: askBox,
+    'ask-invalid': askBox,
+    'email-off': () => front(`<h1>Forgot password?</h1>${note('info', "A password reset by email isn't available.", 'REQ-12')}${back}`),
+    sent: sentBox, 'sent-unknown': sentBox, 'sent-limit': sentBox, 'sent-failed': sentBox,
+    mail: () => `<div class="mailpage">
+      <p class="quiet">The mailbox of ${accounts[data.email]?.name || 'Anna Berg'} (not part of the app)</p>
+      <section class="card" data-req="REQ-1 REQ-5">
+        <h1>Choose a new password</h1>
+        <p class="quiet">From Smart Queue to ${data.email} · 23 Dec 2026, 10:14</p>
+        <p>Hello ${(accounts[data.email]?.name || 'Anna').split(' ')[0]}, you asked for a new password.</p>
+        <p><button class="btn" data-do="openLink">Choose a new password</button></p>
+        <p class="quiet">The link works for 60 minutes and for one password change. If you didn't ask for it, you can ignore this email.</p>
+      </section>
+      ${data.counts[data.email] > 1 ?`<section class="card" data-req="REQ-6"><p><b>Older email</b> · 23 Dec 2026, 10:09</p>
+        <p class="quiet">The newer email replaced this link.</p><button class="btn second" data-do="openOld">Open the older link</button></section>` : ''}
+    </div>`,
+    choose: chooseBox, 'choose-differ': chooseBox, 'choose-rule': chooseBox,
+    'link-dead': () => front(`<h1>This link doesn't work</h1>
+      ${note('bad', 'Nothing has changed. Ask for a new link.', 'REQ-3 REQ-5 REQ-6')}
+      <p>A link works for 60 minutes and for one password change. A newer link replaces older ones.</p>
+      <button class="btn wide" data-do="again">Ask for a new link</button>${back}`),
+    ticket,
+    'ticket-elsewhere': () => `<div data-req="REQ-8">${ticket()}</div>`,
+    counter, 'counter-after': counter,
+    'admin-home': () => `${header('<span>Smart Queue admin</span>')}<div class="admin">
+      <nav><span aria-current="page">Dashboard</span><span>Live queues</span><span>Branches</span><span>Staff</span><span>Settings</span></nav>
+      <div class="wrap" style="width:100%"><section class="card" data-req="REQ-8"><h1>Dashboard</h1>
+        <p>You are logged in as Priya Nair, admin of City Care Hospital.</p></section></div></div>`,
+  };
+
+  const value = (id) => document.getElementById(id).value;
+  const home = { Customer: 'ticket', Staff: 'counter-after', 'Organization admin': 'admin-home' };
+  const loggedOut = (text) => {
+    data.msg = note('info', text, 'REQ-8');
+    go(data.who === 'Staff' ? 'staff-login' : 'login');
+  };
+  const actions = {
+    toLogin: () => { data.msg = ''; go(data.who === 'Staff' ? 'staff-login' : 'login'); },
+    forgot: () => { data.typed = ''; data.error = ''; data.msg = ''; go('ask'); },
+    again: () => { data.error = ''; go('ask'); },
+    send: () => {
+      const typed = value('email').trim().toLowerCase();
+      data.typed = typed;
+      if (!/^[^\s@<>"&]+@[^\s@<>"&]+\.[a-z]{2,}$/.test(typed)) { data.error = 'invalid'; go('ask-invalid'); return; }
+      data.error = '';
+      data.counts[typed] = (data.counts[typed] || 0) + 1;
+      data.email = typed;
+      const account = accounts[typed];
+      if (!account || account.off) { data.result = 'none'; go('sent'); return; }
+      data.who = account.role;
+      data.result = data.counts[typed] > 5 ? 'limit' : 'sent';
+      if (data.result === 'sent') data.linkUsed = false;
+      go('sent');
+    },
+    openMail: () => go('mail'),
+    openLink: () => { data.error = ''; go(data.linkUsed ? 'link-dead' : 'choose'); },
+    openOld: () => go('link-dead'),
+    save: () => {
+      const first = value('p1');
+      if (first !== value('p2')) { data.error = 'differ'; go('choose-differ'); return; }
+      if (first.length < 6) { data.error = 'rule'; go('choose-rule'); return; }
+      accounts[data.email].password = first;
+      data.linkUsed = true; data.error = ''; data.msg = '';
+      if (data.who === 'Staff') { data.serving = false; data.elsewhere.Staff = false; }
+      if (data.who === 'Customer') data.elsewhere.Customer = false;
+      go('changed');
+    },
+    login: () => {
+      const email = value('email').trim().toLowerCase();
+      const account = accounts[email];
+      if (!account || account.off || account.password !== value('password')) {
+        data.msg = note('bad', 'Wrong email or password.');
+        return;
+      }
+      data.msg = ''; data.who = account.role; data.email = email;
+      data.elsewhere[account.role] = false;
+      go(home[account.role]);
+    },
+    logout: () => { data.msg = ''; go(data.who === 'Staff' ? 'staff-login' : 'login'); },
+    cancelToken: () => loggedOut('Your password was changed, so you were logged out. Your token was not cancelled. Log in with your new password.'),
+    complete: () => {
+      data.serving = false;
+      if (data.elsewhere.Staff) loggedOut('Your password was changed, so you were logged out. The visit was not completed. A-57 is waiting again at the same place.');
+    },
+    callNext: () => { data.serving = true; data.elsewhere.Staff = false; },
+  };
+
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  // Login and reset screens are the same for every role, so the bar shows who is using them.
+  const own = ['ticket', 'ticket-elsewhere', 'staff-login', 'counter', 'counter-after', 'admin-home'];
+  function draw() {
+    const now = here();
+    const role = own.includes(now.id) ? now.role : data.who;
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((r) => option(r, r, r === role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === role || item === now)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+  }
+  const go = (id) => { location.hash = id; };
+  const open = (id) => { prepare[id]?.(); go(id); draw(); };
+  document.getElementById('role').onchange = (event) => open(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => open(event.target.value);
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (button) { actions[button.dataset.do](); draw(); }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target.tagName === 'INPUT') document.querySelector('[data-enter]')?.click();
+  });
+  addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
+  prepare[here().id]?.();
+  draw();
+</script>
+</body>
+</html>
