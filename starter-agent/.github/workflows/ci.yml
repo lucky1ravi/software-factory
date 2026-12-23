@@ -1,0 +1,22 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: { contents: read }
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Get the tools
+        run: python3 -m venv .venv && .venv/bin/pip install -q --require-hashes -r requirements-dev.txt
+      - name: Test, without the model
+        run: .venv/bin/python -m pytest -q
+      - name: Check the code
+        run: .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/mypy

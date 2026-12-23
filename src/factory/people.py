@@ -234,7 +234,8 @@ class People:
     def _conditions(self, state: RunState) -> set[str]:
         """What the intake found, which decides the steps of this run."""
         form = read_yaml(self.records.folder(state.run_id) / "01-intake.yaml")
-        return conditions(form)
+        app = self.apps.get(state.app or "")
+        return conditions(form, bool(app and app.security_review))
 
     def _usual(self, state: RunState, gate: str) -> str:
         """Who gets the work back: the gate's usual agent, if it worked in this run."""

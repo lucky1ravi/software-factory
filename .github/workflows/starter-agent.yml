@@ -1,0 +1,26 @@
+# Tests the starter kit that new agents begin with. No model is called and nothing costs money.
+name: Starter kit for agents
+
+on:
+  pull_request:
+    paths: ["starter-agent/**", ".github/workflows/starter-agent.yml"]
+  push:
+    branches: [master]
+    paths: ["starter-agent/**", ".github/workflows/starter-agent.yml"]
+
+permissions: { contents: read }
+
+jobs:
+  starter-agent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: starter-agent } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Get the tools
+        run: python3 -m venv .venv && .venv/bin/pip install -q --require-hashes -r requirements-dev.txt
+      - name: Test, without the model
+        run: .venv/bin/python -m pytest -q
+      - name: Check the code
+        run: .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/mypy

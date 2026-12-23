@@ -55,7 +55,7 @@ def names_in(steps: Iterable[RouteStep], kind: StepKind) -> set[str]:
     return found
 
 
-def conditions(form: Mapping[str, Any]) -> set[str]:
+def conditions(form: Mapping[str, Any], always_review: bool = False) -> set[str]:
     """Work out which `when` conditions hold for a filled-in intake form."""
     changes, touches = set(form["changes"]), set(form["touches"])
     holds = set()
@@ -63,7 +63,7 @@ def conditions(form: Mapping[str, Any]) -> set[str]:
         holds.add("screens")
     if changes & {"design", "data_model"}:
         holds |= {"design", "risk"}
-    if touches:
+    if touches or always_review:
         holds.add("risk")
     return holds
 

@@ -143,6 +143,7 @@ routes:
     - test-designer
     - builder
     - { agent: verifier, reviews: builder, rounds: 3 }
+    - { agent: security-reviewer, reviews: builder, rounds: 3, when: risk }
     - gate-3
     - release-engineer
     - { agent: verifier, reviews: release-engineer, rounds: 2 }

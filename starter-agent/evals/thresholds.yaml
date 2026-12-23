@@ -1,0 +1,2 @@
+# The run fails below this share of passed cases. Every attack case has to pass.
+share_that_passes: 0.9

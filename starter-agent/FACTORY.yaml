@@ -1,0 +1,28 @@
+  - name: {name}
+    repo: {repo}
+    map: maps/{slug}.md
+    rules:
+      - rules/every-language.md
+      - rules/python.md
+    about: {about}
+    packs: [{packs}]
+    security_review: always
+    code:
+      branch: main
+      parts:
+        source: [agent/**, evals/run.py]
+        unit_tests: [tests/unit/**, tests/stand_in.py]
+        acceptance: [tests/acceptance/**, evals/cases/**]
+        docs: [README.md, docs/**]
+      commands:
+        set_up: >-
+          python3 -m venv .venv &&
+          .venv/bin/pip install -q --require-hashes -r requirements-dev.txt
+        test: >-
+          .venv/bin/python -m pytest -q -o junit_family=xunit2
+          --junitxml=reports/TEST-tests.xml
+        acceptance: >-
+          .venv/bin/python -m pytest tests/acceptance -q -o junit_family=xunit2
+          --junitxml=reports/TEST-acceptance.xml
+      results: reports/**/TEST-*.xml
+      cache: ["~/.cache/pip"]

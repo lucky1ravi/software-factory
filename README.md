@@ -69,6 +69,21 @@ The command makes the copy and adds the app to `.factory/`. Then:
 3. Give the factory's `APPS_TOKEN` access to that repository.
 4. Commit the changes in `.factory/` here, and merge them.
 
+## Build another agent
+
+Add `--kit agent`. The copy then comes from `starter-agent/`: a small Python agent whose limits, approvals and tools are kept by code, with tests that need no key, and cases that score it with the real model.
+
+```
+python -m factory new-app --kit agent --name "Policy Helper" --repo you/policy-helper --about "Answers questions from our policies" --to ..\policy-helper
+```
+
+Such an app gets two things more than a web product:
+
+- The duties of `.factory/packs/ai-agent.md` and of personal data, which the agents read.
+- **A security review of every change**, small fixes too (`security_review: always` in `apps.yaml`).
+
+The scores run in the app's own repository, when a person starts the `scores` workflow. It needs a paid API key in that repository; the factory itself never runs them.
+
 From then on, ask for features on the new app like on any other.
 
 ### Duties of a field
