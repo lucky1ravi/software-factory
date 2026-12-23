@@ -125,7 +125,7 @@ When you send work back, answer a question, write `/again` with advice or `/wron
 - **When it happens again:** the factory counts it and tells you, so that you can make the rule clearer.
 - **Limits:** 30 approved lessons for one agent at most. A lesson can't switch off a check, a gate or a security rule. Words that look like a password or key are never noted. Every approval and rejection is in the run's log.
 
-A lesson makes a repeat much less likely, but can't rule it out: an agent can still miss it. Only a check by a program can rule it out. Turning a repeated lesson into such a check isn't built yet.
+A lesson makes a repeat much less likely, but can't rule it out: an agent can still miss it. Only a check by a program can rule it out. The factory doesn't write such a check by itself: you name the words with `never:` or `always:`, and only a mistake that shows up as words can be checked that way.
 
 ## When an app is running
 
