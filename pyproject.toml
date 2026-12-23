@@ -16,6 +16,8 @@ dependencies = [
 browser = ["playwright>=1.55"]
 # The factory app, which runs on your own computer.
 app = ["fastapi>=0.115", "keyring>=25", "uvicorn>=0.34"]
+# A copy of the records in PostgreSQL, for searching and reporting.
+db = ["psycopg[binary]>=3.2"]
 # The same app on AWS, where a request arrives as a Lambda event.
 cloud = ["cryptography>=44", "fastapi>=0.115", "mangum>=0.19"]
 
@@ -33,6 +35,7 @@ dev = [
     "mangum>=0.19",
     "mypy>=1.10",
     "playwright>=1.55",
+    "psycopg[binary]>=3.2",
     "pytest>=8",
     "ruff>=0.6",
     "types-defusedxml",

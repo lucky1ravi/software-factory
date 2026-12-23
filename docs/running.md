@@ -71,3 +71,19 @@ uv run factory start 0001-my-test --request request.md --by lucky1ravi
 uv run factory run 0001-my-test
 uv run factory do 0001-my-test "/approve gate-1" --by lucky1ravi
 ```
+
+## Records in PostgreSQL (optional)
+
+For searching and reporting, copy the records into any PostgreSQL. Git stays the truth, so the copy can be loaded again at any time. Start one on your computer with Docker, then load:
+
+```
+docker run -d --name factory-db -e POSTGRES_PASSWORD=choose-one -p 127.0.0.1:5432:5432 postgres:16
+git fetch origin factory-runs && git worktree add records origin/factory-runs
+pip install "psycopg[binary]"
+set DATABASE_URL=postgresql://postgres:choose-one@localhost/postgres     (Mac or Linux: export ...)
+set PYTHONPATH=src
+python -m factory --records records/.factory/runs db-load
+```
+
+The tables are `runs`, `attempts`, `approvals`, `events` and `lessons`, with two ready views: `agent_numbers` and `app_months`. A database on AWS would cost money, so nothing is created there.
+
