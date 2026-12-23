@@ -17,6 +17,8 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from factory.agent_tests import Case, CaseSet
 from factory.claude import ClaudeCode, Question
 from factory.config import App, Factory, Workflow
@@ -25,6 +27,7 @@ from factory.documents import SUGGESTED, said, under
 from factory.errors import ConfigError
 from factory.known_apps import Workshop
 from factory.pages import PAGE, look_at, open_in_browser
+from factory.pending import MERGED
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -187,6 +190,9 @@ class Bench:
         if self.workshop and folder.order().code:
             copy = self.out / case.name / "code"
             self.workshop.copy(case.bug, copy)
+            # What was merged earlier in the run is part of the app by now.
+            for patch in sorted(folder.work.glob(f"{MERGED}/*.patch")):
+                self.workshop.change(copy, patch)
             lay_out(folder, copy)
         result = run_agent(self.claude, folder)
         open_in_browser(folder)
@@ -214,7 +220,7 @@ class Bench:
 
 def _open(desk: Desk, cases: CaseSet, case: Case) -> str:
     """Start a run that has only the steps to test, and gets the case's files."""
-    size = "S" if cases.app else "M"
+    size = _size(case) if cases.app else "M"
     limit = desk.flow.workflow.limits.runs[size]
     state = RunState(
         run_id=f"test-{case.name}",
@@ -237,6 +243,11 @@ def _open(desk: Desk, cases: CaseSet, case: Case) -> str:
     desk.flow.settle(state, folder)
     desk.records.save(state)
     return state.run_id
+
+
+def _size(case: Case) -> str:
+    """How big the change is. It decides how much an agent may spend."""
+    return str(yaml.safe_load(case.files["01-intake.yaml"])["size"])
 
 
 def _steps(desk: Desk, cases: CaseSet) -> list[RouteStep]:

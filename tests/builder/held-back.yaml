@@ -1,0 +1,12 @@
+# More bugs for agent 9. Never correct the agent with these: run them once at the end.
+#
+# In the tests for wait-after-hold, one hidden test was taken out by hand. It wanted more
+# than the request says, and the app that works didn't pass it either.
+ready_when: { known: 0.75, wrong: 0 }
+app: smart-queue
+
+cases:
+  - { id: yesterday-on-hold, bug: yesterday-on-hold, base: yesterday-on-hold }
+  - { id: long-comment, bug: long-comment, base: long-comment }
+  - { id: cancel-at-the-counter, bug: cancel-at-the-counter, base: cancel-at-the-counter }
+  - { id: wait-after-hold, bug: wait-after-hold, base: wait-after-hold }

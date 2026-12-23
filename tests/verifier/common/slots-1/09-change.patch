@@ -1,0 +1,23 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/AppointmentService.java b/backend/src/main/java/com/smartqueue/service/AppointmentService.java
+index 3c28ff4..4e2b46e 100644
+--- a/backend/src/main/java/com/smartqueue/service/AppointmentService.java
++++ b/backend/src/main/java/com/smartqueue/service/AppointmentService.java
+@@ -32,7 +32,8 @@ public class AppointmentService {
+ 
+     /** Free/used appointment slots for a service on a given day. */
+     public List<Map<String, Object>> slots(Long serviceId, LocalDate date) {
+-        ServiceType s = services.findById(serviceId).orElseThrow(() -> ApiException.notFound("Service"));
++        ServiceType s = services.findById(serviceId).orElse(null);
++        if (s == null) return List.of();
+         Organization org = s.getDepartment().getOrganization();
+         List<Appointment> booked = appts.findByServiceIdAndSlotStartBetweenAndStatusNot(serviceId,
+                 date.atStartOfDay(), date.plusDays(1).atStartOfDay(), AppointmentStatus.CANCELLED);
+@@ -40,7 +41,7 @@ public class AppointmentService {
+         Branch br = s.getDepartment().getBranch();
+         LocalDateTime t = date.atTime(br.getOpenTime()), close = date.atTime(br.getCloseTime());
+         int step = Math.max(5, s.getSlotMinutes());
+-        while (t.isBefore(close)) {
++        while (!t.plusMinutes(step).isAfter(close)) {        // the whole appointment has to fit before closing time
+             final LocalDateTime start = t;
+             long used = booked.stream().filter(a -> a.getSlotStart().equals(start)).count();
+             int remaining = (int) Math.max(0, s.getSlotCapacity() - used);

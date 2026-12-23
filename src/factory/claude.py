@@ -33,10 +33,12 @@ PASSED_ON = (
     "CLAUDE_CODE_OAUTH_TOKEN",
 )
 LOGINS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
-# An app's tests may take longer than the usual two minutes for a command.
-COMMAND_TIME = {
+# An app's tests may take longer than the usual two minutes for a command. And every
+# command starts in the agent's own folder, wherever the last one went.
+COMMANDS = {
     "BASH_DEFAULT_TIMEOUT_MS": "600000",
     "BASH_MAX_TIMEOUT_MS": "1200000",
+    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1",
 }
 USED_UP = 429
 # Where the tools of a session say what they want.
@@ -78,13 +80,14 @@ class ClaudeCode:
         self.environment = environment
         self.program = tuple(program)
 
-    def command(self, order: StepOrder) -> list[str]:
+    def command(self, order: StepOrder, work: Path) -> list[str]:
         """The full command. Every limit is passed here, not left to the agent."""
         form = read_json(self.home / "schemas" / f"{order.form}.schema.json")
         permissions = self.home / "permissions" / f"{order.agent}.json"
         settings = str(permissions)
         if "Bash" in order.tools:
-            settings = json.dumps(closed_box(read_json(permissions), order.code))
+            box = closed_box(read_json(permissions), order.code, work.resolve())
+            settings = json.dumps(box)
         return [
             *self.program,
             "-p",
@@ -106,11 +109,12 @@ class ClaudeCode:
         """
         order = folder.order()
         limits = (order.usd, order.seconds)
-        extra = {**environment(order.code), **COMMAND_TIME} if order.code else {}
+        extra = {**environment(order.code), **COMMANDS} if order.code else {}
         with tempfile.TemporaryDirectory() as place:
             work = Path(place) / "work"
             shutil.move(folder.work, work)
-            result = self._session(self.command(order), work, "", *limits, extra)
+            command = self.command(order, work)
+            result = self._session(command, work, "", *limits, extra)
             shutil.move(work, folder.work)
         return result
 
@@ -163,20 +167,24 @@ class ClaudeCode:
 
 
 def closed_box(
-    permissions: Mapping[str, Any], code: CodeOrder | None
+    permissions: Mapping[str, Any], code: CodeOrder | None, work: Path
 ) -> dict[str, Any]:
     """An agent's permissions, with a box around every command that it runs.
 
     In the box, a command has no internet and no login. It can write only in the agent's
     folder, and in the folders where the app's tools keep their packages.
+
+    Every rule for files gets the full path of that folder. "./" means the folder where
+    the last command ended, so after one `cd` the agent couldn't save its work any more.
     """
     own = permissions["permissions"]
     files = [f"Edit(./{APP}/{path})" for path in (code.may_change if code else ())]
+    rules = [rule.replace("(./", f"(/{work}/") for rule in (*own["allow"], *files)]
     cache = list(code.cache) if code else []
     return {
         "permissions": {
             **own,
-            "allow": [*own["allow"], *files, "Bash"],
+            "allow": [*rules, "Bash"],
             "blockReadsOutsideWorkingDirectories": True,
         },
         "sandbox": {

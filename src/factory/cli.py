@@ -292,6 +292,11 @@ def open_workshop(
     return Workshop(load_known_app(factory, app.name), app, out)
 
 
+def is_only_a_form(factory: Factory, cases: CaseSet) -> bool:
+    """Whether the answers can be compared field by field, without a run around them."""
+    return bool(factory.agents[cases.agent].form) and not cases.grader
+
+
 def test(options: argparse.Namespace) -> None:
     """Run an agent's test cases, or score answers that are already there."""
     factory = load_factory(options.home).at_most(options.model)
@@ -303,7 +308,7 @@ def test(options: argparse.Namespace) -> None:
     report: Report | WrittenReport
     with tempfile.TemporaryDirectory() as scratch:
         out = options.folder or Path(scratch)
-        if factory.agents[options.agent].form:
+        if is_only_a_form(factory, cases):
             if answers is None:
                 answers = run_cases(factory, cases, claude, options.max_usd, out)
             report = score(factory, cases, answers, apps, out)

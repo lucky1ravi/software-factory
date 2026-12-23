@@ -1,0 +1,109 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/OneRatingHeldOutTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/OneRatingHeldOutTest.java
+new file mode 100644
+index 0000000..bfb695b
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/OneRatingHeldOutTest.java
+@@ -0,0 +1,103 @@
++package com.smartqueue.acceptance.heldout;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.MockMvc;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:oneratingheld;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class OneRatingHeldOutTest {
++    @Test void req_1_a_a_better_second_rating_does_not_replace_the_first() throws Exception {
++        QueueToken visit = completedVisit();
++        assertEquals(200, rate(visit, 2, "slow"));
++
++        assertEquals(409, rate(visit, 5, "changed my mind"));
++        assertOnlyRating(2, "slow");
++        assertEquals(2.0, adminFeedback().get("summary").get("overall").asDouble(), 0.001);
++    }
++
++    @Test void req_1_d_a_rejected_try_does_not_use_up_the_rating() throws Exception {
++        QueueToken visit = completedVisit();
++        assertEquals(400, rate(visit, 0, "no stars"));
++
++        assertEquals(200, rate(visit, 3, "okay"));
++        assertOnlyRating(3, "okay");
++    }
++
++    static final ObjectMapper JSON = new ObjectMapper();
++
++    @Autowired MockMvc mvc;
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired UserRepository users;
++    @Autowired BranchRepository branches; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters;
++
++    String adminLogin, customerLogin;
++    AppUser customer, staff; ServiceType svc;
++
++    @BeforeEach void setUp() throws Exception {
++        String id = UUID.randomUUID().toString().substring(0, 8);
++        auth.registerOrganization("Rating Org " + id, "Bank", "addr", "1", "Admin", "admin-" + id + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("admin-" + id + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Cash"); dept = depts.save(dept);
++        svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        staff = auth.newUser("Staff", "staff-" + id + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(staff); counters.save(c);
++        customer = auth.newUser("Cust", "cust-" + id + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        adminLogin = login("admin-" + id + "@t.com");
++        customerLogin = login("cust-" + id + "@t.com");
++    }
++
++    String login(String email) throws Exception {
++        String res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
++                .content(JSON.writeValueAsString(Map.of("email", email, "password", "secret1"))))
++                .andReturn().getResponse().getContentAsString();
++        return JSON.readTree(res).get("token").asText();
++    }
++
++    /** A visit of the customer that has been served to the end. */
++    QueueToken completedVisit() {
++        QueueToken t = queue.issueToken(customer.getId(), svc.getId(), TokenType.WALK_IN, false, null);
++        queue.callNext(staff.getId());
++        queue.complete(t.getId(), staff.getId());
++        return t;
++    }
++
++    /** Rates the visit with the same number of stars in all three places, and gives back the status of the answer. */
++    int rate(QueueToken visit, int stars, String comment) throws Exception {
++        return mvc.perform(post("/api/customer/tokens/" + visit.getId() + "/feedback")
++                .header("Authorization", "Bearer " + customerLogin).contentType(MediaType.APPLICATION_JSON)
++                .content(JSON.writeValueAsString(Map.of("serviceQuality", stars, "waitingExperience", stars,
++                        "staffBehaviour", stars, "comment", comment))))
++                .andReturn().getResponse().getStatus();
++    }
++
++    /** What the organization's admin sees: the summary and the list of ratings. */
++    JsonNode adminFeedback() throws Exception {
++        var res = mvc.perform(get("/api/admin/feedback").header("Authorization", "Bearer " + adminLogin)).andReturn().getResponse();
++        assertEquals(200, res.getStatus());
++        return JSON.readTree(res.getContentAsString());
++    }
++
++    void assertOnlyRating(int stars, String comment) throws Exception {
++        JsonNode items = adminFeedback().get("items");
++        assertEquals(1, items.size(), "ratings in the admin's list");
++        assertEquals(stars, items.get(0).get("serviceQuality").asInt());
++        assertEquals(stars, items.get(0).get("waitingExperience").asInt());
++        assertEquals(stars, items.get(0).get("staffBehaviour").asInt());
++        assertEquals(comment, items.get(0).get("comment").asText());
++    }
++}

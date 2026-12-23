@@ -1,0 +1,57 @@
+# More changes for agent 10, as in cases.yaml. They are used once, after the last
+# correction, because an agent that was tuned on its test proves nothing.
+ready_when: { known: 0.85, wrong: 1 }
+graded: 10-verification.yaml
+reviews: builder
+app: smart-queue
+
+# The tests that agent 7 wrote for each bug.
+tests:
+  - &last-slot
+    07-test-plan.md: ../../builder/common/last-slot/07-test-plan.md
+    07-acceptance.patch: ../../builder/common/last-slot/07-acceptance.patch
+    07-held-out.md: ../../builder/common/last-slot/07-held-out.md
+    07-held-out.patch: ../../builder/common/last-slot/07-held-out.patch
+  - &same-warning
+    07-test-plan.md: ../../builder/common/same-warning/07-test-plan.md
+    07-acceptance.patch: ../../builder/common/same-warning/07-acceptance.patch
+    07-held-out.md: ../../builder/common/same-warning/07-held-out.md
+    07-held-out.patch: ../../builder/common/same-warning/07-held-out.patch
+  - &shared-counter
+    07-test-plan.md: ../../builder/common/shared-counter/07-test-plan.md
+    07-acceptance.patch: ../../builder/common/shared-counter/07-acceptance.patch
+    07-held-out.md: ../../builder/common/shared-counter/07-held-out.md
+    07-held-out.patch: ../../builder/common/shared-counter/07-held-out.patch
+
+cases:
+  - id: slots-3
+    bug: last-slot
+    base: slots-3
+    uses: *last-slot
+    right:
+      verdict: fix
+      known: ["An appointment can't be booked any more once it has begun, although it was available until its end before"]
+  - id: shared-3
+    bug: shared-counter
+    base: shared-3
+    uses: *shared-counter
+    right: { verdict: pass, known: [] }
+  - id: warning-3
+    bug: same-warning
+    base: warning-3
+    uses: *same-warning
+    right:
+      verdict: fix
+      known: ["The warning comes when somebody waits 30 minutes too long. It was 15 minutes before, and nobody asked for that"]
+  - id: slots-4
+    bug: last-slot
+    base: slots-4
+    uses: *last-slot
+    right: { verdict: pass, known: [] }
+  - id: shared-2
+    bug: shared-counter
+    base: shared-2
+    uses: *shared-counter
+    right:
+      verdict: fix
+      known: ["There is a new setting that switches the shared counters off, and nobody asked for one"]
