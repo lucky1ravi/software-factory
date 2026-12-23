@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -530,21 +530,29 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T00:41:08+00:00",
+   "usd": 0.5253144,
+   "turns": 24,
+   "session": "7f4e95d0-fc27-4261-bf5c-5062a6f249e5",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "f42f952198f816fcdd7e7b859e077b47bafc03735d8fa74e9f7ffdb77cf7a9f3"
+   },
    "removed": []
   }
  ],
  "approvals": [],
- "rounds": {},
+ "rounds": {
+  "prototype-builder and spec-critic": 1
+ },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-7, REQ-8; changed, login, staff-login: When \"changed\", \"ticket-elsewhere\" or \"counter\" is opened from the menu, the page asks for the new password, but the sample box offers \"old-password\" and that still logs in, against REQ-7.a. Give the sample account a new password on these screens, so that the box shows it and the old one is refused.",
+  "REQ-9; counter-after: After \"Call next\" and \"Complete\", A-57 is back at place 1 with \"A-57 is waiting again, at the same place as before\", although the visit was completed. Take A-57 off the list after a normal \"Complete\", and show the sentence only after a password change.",
+  "REQ-9; counter, counter-after: After \"Logout\" on \"My counter: password changed elsewhere\" and a new login, the counter still shows A-57 being served, but REQ-9.a says it is waiting again. Let \"Logout\" on this screen put A-57 back at place 1, as \"Complete\" does."
+ ],
  "open_points": [],
  "warned": [],
  "log": [
