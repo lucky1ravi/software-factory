@@ -413,7 +413,7 @@ class Engine:
             runs=runs,
             before=folder.run_before(),
             hidden=hidden,
-            unit_tests=app.code.parts["unit_tests"] if app and app.code else (),
+            parts=app.code.parts if app and app.code else {},
         )
 
     def _failed(self, state: RunState, attempt: Attempt, fixes: list[str]) -> str:

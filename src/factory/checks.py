@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast
 
@@ -32,14 +32,14 @@ class CodeFacts:
 
     `changed` has the part of the patch for each file, `before` the tests without the
     change, and `hidden` the names of the tests that the Builder never sees.
-    `unit_tests` says where the app has its own tests.
+    `parts` says which files belong to which part of the app.
     """
 
     changed: Mapping[str, str]
     runs: tuple[TestRun, ...]
     before: TestRun | None = None
     hidden: frozenset[str] = frozenset()
-    unit_tests: tuple[str, ...] = ()
+    parts: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     def added_lines(self, name: str) -> int:
         """How many lines of a file are new."""
