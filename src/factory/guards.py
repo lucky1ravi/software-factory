@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 
 from factory.code import CodeOrder, has_links
 from factory.stepfolder import matches
@@ -33,11 +34,15 @@ def secrets_in(texts: Mapping[str, str]) -> list[str]:
 
 
 def forbidden(changed: Mapping[str, str], order: CodeOrder) -> list[str]:
-    """Changed files that the agent must leave alone, and every link."""
+    """Changed files that the agent must leave alone, and every link.
+
+    Git's own files are never allowed. They could hide a change from the next check.
+    """
     return [
         name
         for name, part in changed.items()
         if has_links(part)
+        or Path(name).name.startswith(".git")
         or matches(name, order.locked)
         or not matches(name, order.may_change)
     ]
