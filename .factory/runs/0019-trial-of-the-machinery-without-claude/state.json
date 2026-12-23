@@ -87,14 +87,21 @@
    "steps": []
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "waiting",
  "type": "small_fix",
  "size": "S",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-23T12:07:25+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -176,14 +183,16 @@
    "limit_usd": 1,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T12:07:25+00:00",
+   "usd": 0.01,
+   "turns": 3,
+   "session": "replay",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "deeecc7fc0a934d5984b0c6be6aa488c5243ec5d40073d886fe750bd57d87c8f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -200,6 +209,11 @@
    "at": "2026-12-23T11:57:57+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/19"
+  },
+  {
+   "at": "2026-12-23T12:07:25+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
   }
  ],
  "pulls": {},
