@@ -209,7 +209,7 @@
   }
  ],
  "position": 2,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -310,6 +310,26 @@
    "problems": [
     "Issue 4: \"The note field says \\\"Don't enter health, ID or payment details\\\".\" isn't in 00-answers.md. Copy the words exactly."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 2,
+   "token": "d9ca91a85f54bdd8",
+   "started_at": "2026-12-23T14:59:53+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
