@@ -1,0 +1,21 @@
+request: Let staff add a note to a token in smart-queue.
+app: smart-queue
+type: change
+size: M
+reason: An existing app gets new behaviour (staff can attach notes to tokens), which
+  is one feature.
+touches:
+- login
+- personal_data
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- Which screen should the note be added on, and who can see it (other staff, customers)?
+- Which staff roles may add or edit notes?
+- Can notes be edited or deleted after being saved, and is there a length limit?
+- What personal details, if any, will the notes hold, and how long should they be
+  kept?
+- Is this a real request or only a made-up trial, and is there a due date?
+confidence: 0.85
