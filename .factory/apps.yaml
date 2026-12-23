@@ -45,7 +45,7 @@ apps:
       java: 21
       environment:
         # The test library Mockito can't start its helper by itself in the closed box.
-        JAVA_TOOL_OPTIONS: "-javaagent:{home}/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.19/byte-buddy-agent-1.14.19.jar"
+        JAVA_TOOL_OPTIONS: "-javaagent:{home}/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar"
       cache: ["~/.m2"]
   - name: PropertyOS
     packs: [personal-data]

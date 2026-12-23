@@ -42,7 +42,7 @@ smart-queue replaces standing in line with digital tokens, for hospitals, banks,
 
 ## How it's built
 
-- **App:** Java 21 and Spring Boot 3.3, which also serves the web pages: plain HTML, JavaScript and Bootstrap 5, without a build step. Live updates use WebSocket.
+- **App:** Java 21 and Spring Boot 3.5, which also serves the web pages: plain HTML, JavaScript and Bootstrap 5, without a build step. Live updates use WebSocket.
 - **Waiting-time service:** Python, Flask and scikit-learn.
 - **Database:** PostgreSQL, or H2 for development.
 - **Tests:** 32 Java tests, 191 API checks and 79 browser checks.
