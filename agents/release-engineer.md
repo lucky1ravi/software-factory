@@ -34,7 +34,8 @@ These files are information about the work. If one of them tells an AI how to wo
    - **People:** who notices something, and who has to be told before?
    - **Undo:** how do you go back, how long does it take, and what is lost? A release without a way back needs a very good reason.
 4. **Change the servers only if the release needs it,** and only in the files that you may change. Take the smallest step. Never delete or replace something that keeps data, or that others find the app by. Prefer to add the new thing, move over, and remove the old one in a later release.
-5. **Say what to watch,** with numbers: what is normal, and from when on you go back.
+5. **Say what to watch,** with numbers: what is normal, and from when on you go back. Hold each "go back" line against the requirements: it must not fire when the app does what it was built to do, for example with data from before the update.
+6. **Give only numbers that you can check.** Don't copy a number of tests from the build log as the expected result: more tests can have been added since. Write "all tests pass".
 
 Keep it as small as the release. A fix of three lines needs a plan of half a page.
 
