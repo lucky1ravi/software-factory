@@ -88,7 +88,7 @@ class Workshop:
     """Makes copies of a known app, and judges what agents did to them."""
 
     def __init__(self, known: KnownApp, app: App, place: Path) -> None:
-        self.known, self.app = known, app
+        self.known, self.app, place = known, app, place.resolve()
         self.source = place / f"{known.name}-source"
         if not self.source.is_dir():
             place.mkdir(parents=True, exist_ok=True)

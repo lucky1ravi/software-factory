@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -220,7 +221,8 @@ def score(bench: Bench, agent: str, *moves: dict[str, Any]) -> WrittenReport:
     factory = bench.engine.factory
     loaded = load_cases(factory, agent)
     workflow = load_workflow(factory, bench.home / ".factory" / "workflow.yaml")
-    out = bench.home.with_name("out")
+    # On GitHub, the folder is given as a relative path.
+    out = Path(os.path.relpath(bench.home.with_name("out")))
     shop = cli.open_workshop(factory, loaded, bench.apps, out)
     player = Player(factory, workflow, bench.apps, bench.claude, out, shop)
     return score_written(loaded, json.loads(json.dumps(player.play_all(loaded, 9))))
