@@ -2,46 +2,17 @@
 
 Write down what you need, and a team of 13 AI agents takes it to a tested, released product. People decide at four gates. A control program watches the money, the time and the rules. It is ordinary code with no AI in it, so no agent can talk it round.
 
-**Status, 23 December 2026:** all 13 agents are built, and the auditor, agent 14, which watches them. A request goes from an issue to merged code, a release plan and a handover. Three things still need you: the login for your apps (step 5 below), a person who carries out the release plan, and somebody who pastes the signals of a running app, because no app has a monitoring server yet.
+**Status, 23 December 2026:** all 13 agents are built, and the auditor, agent 14, which watches them. A request goes from an issue to merged code, a release plan and a handover. Three things still need you: the login for your apps ([step 5 of the setup](docs/running.md#1-github-where-the-agents-run)), a person who carries out the release plan, and somebody who pastes the signals of a running app, because no app has a monitoring server yet.
 
-## Set up once
+## How to run it
 
-This is done here. You only need it again for a copy of this repository.
+**[The running guide](docs/running.md)** has the steps for all three parts:
 
-1. Merge the first pull request. GitHub then makes the label `factory` by itself.
-2. On your own computer, run `claude setup-token` in a terminal, and approve it in the browser. This needs [Claude Code](https://code.claude.com/docs/en/setup) and a paid Claude plan. The token that it prints works for one year.
-3. In this repository, open **Settings → Secrets and variables → Actions** and choose **New repository secret**. Name it `CLAUDE_CODE_OAUTH_TOKEN` and paste the token there. Never put it in an issue, a file or a chat. Everything that the agents do counts towards your Claude plan.
-4. Open **Actions → Test an agent → Run workflow**. It gives agent 1 its 30 test requests and shows the score.
-5. The agents 7 to 12 read an app's code and open pull requests in its repository. For that, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories of your apps only, with the permissions **Contents** and **Pull requests**, both "Read and write". Save it as the secret `APPS_TOKEN`, in the same place as in step 3. Until then, a run waits before agent 7 and says so.
+- **GitHub**, where the agents run: set up once.
+- **The app on your computer:** double-click `start-app.bat`, or run `./start-app.sh`.
+- **The app on the web**, on your own AWS account: `publish-web.bat`.
 
-## The app
-
-The factory has its own screens, so you don't need to open GitHub. It shows what waits for you, each run with its documents and prototype, the money used, the daily report and the alerts. You approve, send back, answer and stop there. GitHub stays the engine underneath, and every button becomes a command on the run's issue, under your name.
-
-It runs on your computer and only your computer can reach it.
-
-1. Install [Python](https://www.python.org/downloads/) 3.11 or newer, once.
-2. Download this repository (on its GitHub page: **Code → Download ZIP**, then unpack it), or clone it.
-3. Windows: double-click `start-app.bat`. Mac or Linux: run `./start-app.sh`. The first start takes a minute or two, then your browser opens.
-4. The first time, the app asks for a key. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Contents** "Read-only", and **Issues** and **Actions** "Read and write". Paste it into the app. It's kept in your computer's password store. Don't paste it anywhere else.
-
-To look around first, without a key: `start-app.bat --demo` or `./start-app.sh --demo`. The runs you see then are made up, and nothing is sent anywhere.
-
-The screens are written in React (folder `web/`) and the server in Python (`src/factory/web/`). The built screens are kept in the repository, so running the app needs no Node. After a change to `web/`, run `npm ci`, `npm test` and `npm run build` there, and commit the result.
-
-### The app on the web
-
-The same screens can run on your own AWS account, so you can open them from any browser, also on your phone. It uses AWS's free `cloudfront.net` address. Only the GitHub accounts that you allow get in, and your GitHub key is the sign-in.
-
-1. Install the [AWS command line](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), then run `aws login` and sign in to your account. Don't paste AWS keys anywhere.
-2. Run `publish-web.bat` (Mac or Linux: `python3 deploy/publish.py`). It says what it will create and waits for your `yes`. The first time it takes about 10 minutes, and at the end it prints your web address.
-3. Open the address and sign in with the same kind of key as above. The browser keeps it, locked, for 7 days.
-
-**What it is:** one Lambda function in Mumbai with CloudFront in front of it (`deploy/app.yaml`). There is no database and no stored password or key. For one person it stays within AWS's [always-free amounts](https://aws.amazon.com/free/serverless); only the few stored files can cost some cents a month. If you give an email address when publishing, AWS writes to you if the account costs more than US$5 in a month.
-
-**Bring it up to date** by running `publish-web.bat` again, also after you change `.factory/` or `agents/`, because the web app carries its own copy of them.
-
-**Remove it** in the AWS console: delete the CloudFormation stack `software-factory-app` in Mumbai, then the S3 bucket whose name starts with `software-factory-app-`.
+The factory has its own screens, so you don't need to open GitHub. They show what waits for you, each run with its documents and prototype, the money used, the daily report and the alerts. You approve, send back, answer and stop there. Every button becomes a command on the run's issue, under your name.
 
 ## Use it
 
@@ -141,16 +112,3 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 2. Run `uv run factory workers`. An agent counts as built once its file is in `agents/`.
 3. Test it with real requests: **Actions → Test an agent → Run workflow**. It must reach the pass marks in its `cases.yaml`. While you correct it, run single requests with `only`. Tests use Claude Sonnet 5.6 at most, also for an agent that uses Opus 5.6 in real runs, because it costs half as much per token. Choose Opus under `model` for a last test on the model of the real runs.
 4. Open a pull request. Runs that wait for this agent go on after you merge it and reply `/resume`.
-
-## Try it on your computer
-
-This is tested on Linux. You need [uv](https://docs.astral.sh/uv/), Claude Code, Google Chrome and the program `bubblewrap`. Set the token from step 2 as `CLAUDE_CODE_OAUTH_TOKEN` in the same terminal.
-
-Claude Code then leaves empty files in your home folder, such as `.bash_profile`. Delete the empty ones afterwards, because an empty `.bash_profile` hides your own `.profile`.
-
-```bash
-uv run pytest
-uv run factory start 0001-my-test --request request.md --by lucky1ravi
-uv run factory run 0001-my-test
-uv run factory do 0001-my-test "/approve gate-1" --by lucky1ravi
-```
