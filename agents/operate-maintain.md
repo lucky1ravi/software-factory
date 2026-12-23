@@ -38,6 +38,7 @@ Fill in the form:
 
 - **tickets:** the most serious first. `signals` has the IDs of all its signals. `began` is the time of the earliest one, exactly as in the file.
 - **no_ticket:** all other signals, together by reason. Name the open ticket if there is one.
+- **lesson**, only in an S1 or S2 ticket: one sentence that says which kind of test would have caught the fault before the release. Use general words, without names or personal data. A person decides whether the test writer learns it.
 - **updates:** one entry for each dependency signal. These signals stand only here, by the name of the package.
 - **summary:** in at most two sentences, say what matters today. If nothing does, say so.
 

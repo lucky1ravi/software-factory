@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from factory.checks import CheckInput, CodeFacts, Finding
-from factory.documents import part, readable
+from factory.documents import part, proposals
 from factory.facts import FACTS
 
 HANDOVER, LESSONS = "12-handover.md", "12-lessons.md"
@@ -25,8 +25,6 @@ PARTS = {
 HOME = Path(__file__).parents[1]
 MONEY = re.compile(r"US\$[\d,.]*\d")
 LINK = re.compile(r"\]\((?!https?:|mailto:|#)([^)\s#]+)")
-PROPOSAL = re.compile(r"^### \d+\. .+$", re.MULTILINE)
-FIELD = re.compile(r"^- (Where|Change|Because): (\S.*)$", re.MULTILINE)
 MOST_PROPOSALS = 3
 # A client may read the handover, and this is nobody's business there.
 INTERNAL = re.compile(
@@ -60,11 +58,10 @@ def _problems(texts: dict[str, str], code: CodeFacts | None) -> Iterator[str]:
 
 def _proposals(text: str) -> Iterator[str]:
     """Each proposal names a real file of ours, the exact change and the reason."""
-    pieces = PROPOSAL.split(text)[1:]
-    if len(pieces) > MOST_PROPOSALS:
-        yield f"{len(pieces)} proposals are too many. Keep the {MOST_PROPOSALS} best."
-    for number, piece in enumerate(pieces, 1):
-        fields = dict(FIELD.findall(readable(piece)))
+    found = proposals(text)
+    if len(found) > MOST_PROPOSALS:
+        yield f"{len(found)} proposals are too many. Keep the {MOST_PROPOSALS} best."
+    for number, fields in enumerate(found, 1):
         for name in ("Where", "Change", "Because"):
             if name not in fields:
                 yield f'Proposal {number} needs a line "- {name}: ...".'

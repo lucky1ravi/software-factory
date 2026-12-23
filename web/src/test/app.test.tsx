@@ -115,7 +115,7 @@ test("a lesson is approved with the wording on screen", async () => {
       lesson={{
         id: "L1", agent: "builder", agent_title: "Agent 9, Builder", app: "smart-queue", kind: "avoid",
         text: "Old words", said: "Old words", by: "me", at: "2026-12-23T10:00:00+00:00", run_id: "0012-x",
-        status: "waiting", where: "runs on smart-queue", everywhere: false, client: false, repeats: 0, never: "", always: "", like: "", like_text: "", doubts: [],
+        status: "waiting", where: "runs on smart-queue", everywhere: false, client: false, repeats: 0, never: "", always: "", like: "", like_text: "", doubts: [], examples: 0,
       }}
     />,
   );
@@ -132,7 +132,7 @@ test("a lesson is approved with the wording on screen", async () => {
 const lesson = {
   id: "L2", agent: "builder", agent_title: "Agent 9, Builder", app: "shop", kind: "avoid" as const,
   text: "Old words", said: "Old words", by: "me", at: "2026-12-23T10:00:00+00:00", run_id: "0012-x",
-  status: "waiting" as const, where: "runs on shop", everywhere: false, client: false, repeats: 0, never: "", always: "", like: "", like_text: "", doubts: [],
+  status: "waiting" as const, where: "runs on shop", everywhere: false, client: false, repeats: 0, never: "", always: "", like: "", like_text: "", doubts: [], examples: 0,
 };
 
 test("a client's words can't be used in every run as they are", async () => {

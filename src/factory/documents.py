@@ -51,6 +51,10 @@ class Requirement:
         return SUGGESTED.findall(self.body)
 
 
+_PROPOSAL = re.compile(r"^### \d+\. .+$", re.MULTILINE)
+_FIELD = re.compile(r"^- (Where|Change|Because): (\S.*)$", re.MULTILINE)
+
+
 def requirements(prd: str) -> list[Requirement]:
     """Every requirement in a requirements document (PRD)."""
     text = part(readable(prd), "Requirements") or ""
@@ -73,6 +77,13 @@ def part(text: str, name: str) -> str | None:
     """The text under one `##` heading, or None when the heading isn't there."""
     found = re.search(rf"^## {re.escape(name)}\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
     return found[1].strip() if found else None
+
+
+def proposals(text: str) -> list[dict[str, str]]:
+    """The proposed changes under one heading, each with its "- Name: ..." lines."""
+    return [
+        dict(_FIELD.findall(readable(piece))) for piece in _PROPOSAL.split(text)[1:]
+    ]
 
 
 def under(name: str, text: str) -> str:

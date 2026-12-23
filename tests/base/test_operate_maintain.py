@@ -182,6 +182,24 @@ def test_a_morning_ends_with_tickets(morning: Bench) -> None:
     assert "the signals E1, M1" in ticket.text
 
 
+def test_a_serious_fault_becomes_a_lesson_for_the_test_writer(morning: Bench) -> None:
+    said = morning.one_step()
+    assert "Lessons to decide about: L1" in said
+    (lesson,) = morning.people.lessons.all()
+    assert (lesson.agent, lesson.status, lesson.app) == (
+        "test-designer",
+        "waiting",
+        "PropertyOS",
+    )
+    assert "Nobody can log in" in lesson.text
+
+
+def test_a_small_fault_teaches_nothing(morning: Bench) -> None:
+    morning.play({AGENT_13: [{"answer": with_ticket(severity="S3")}]})
+    morning.one_step()
+    assert morning.people.lessons.all() == []
+
+
 def test_a_small_ticket_calls_nobody(morning: Bench) -> None:
     answer = with_ticket(severity="S4", release=None)
     morning.play({AGENT_13: [{"answer": answer}]})

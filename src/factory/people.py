@@ -13,7 +13,8 @@ from factory.engine import ANSWERS_FILE, is_overdue
 from factory.errors import NotAllowedError
 from factory.flow import CONTROL, MERGE_GATE, Flow
 from factory.guards import secrets_in
-from factory.lessons import Kind, LessonBook
+from factory.learning import liked_work
+from factory.lessons import INTAKE, Kind, LessonBook
 from factory.messages import Messages, quiet
 from factory.pending import Pending
 from factory.records import Records, StopOrder
@@ -22,7 +23,6 @@ from factory.state import Approval, RunState, WaitKind
 
 ACCEPT_ALL = {"", "ok", "okay", "yes"}
 APPROVER, BACKUP = "approver", "backup"
-INTAKE = "intake-router"
 
 
 @dataclass(frozen=True)
@@ -383,10 +383,16 @@ class People:
         )
         if correcting:
             state.learning = [lesson.id]
+        example = ""
+        if kind == "keep" and lesson.status != "rejected":
+            kept = liked_work(self.records.root, state, lesson)
+            if kept:
+                self.lessons.keep_examples(lesson.id, kept, state.app, state.run_id)
+                example = " I also kept a copy of that work as an example."
         decide = f"`/lesson approve {lesson.id}`"
         if lesson.status == "approved":
             if kind == "keep":
-                return f"This is lesson {lesson.id} already."
+                return f"This is lesson {lesson.id} already.{example}"
             return (
                 f"⚠️ This is lesson {lesson.id} already, so the mistake happened "
                 f"again ({lesson.repeats} times). Make the rule clearer with "
@@ -394,7 +400,7 @@ class People:
             )
         said = (
             f"I noted it as lesson {lesson.id}, for {lesson.where()}. It counts once "
-            f"it's approved: {decide}."
+            f"it's approved: {decide}.{example}"
         )
         if lesson.like:
             earlier = self.lessons.get(lesson.like)

@@ -11,6 +11,7 @@ from conftest import RAVI, RUN, Bench
 
 from factory.commands import Command, carry_out, read_command
 from factory.errors import NotAllowedError, RecordError
+from factory.learning import show_examples
 from factory.lessons import (
     MOST_PER_AGENT,
     LessonBook,
@@ -400,3 +401,76 @@ def test_a_checker_that_names_a_lesson_counts_it_again(bench: Bench) -> None:
     bench.start("0002-next")
     bench.go("0002-next")
     assert [(x.id, x.repeats) for x in bench.people.lessons.all()] == [("L1", 1)]
+
+
+def test_liked_work_is_shown_again_on_the_same_app_only(bench: Bench) -> None:
+    bench.play({})
+    bench.start()
+    bench.go()
+    said = command(bench, "/good product-analyst: the brief is short and clear")
+    assert "kept a copy of that work" in said
+    command(bench, "/lesson approve L1")
+    kept = bench.people.lessons.get("L1")
+    assert "examples/L1/02-brief.md" in kept.examples
+
+    bench.start("0002-next")
+    bench.go("0002-next")
+    seen = bench.last_seen("product-analyst")["files"]
+    assert "lessons/product-analyst-example-L1-02-brief.md" in seen
+    told = bench.records.folder("0002-next") / "lessons" / "product-analyst.md"
+    assert "Work that people liked" in told.read_text(encoding="utf-8")
+
+
+def test_an_example_never_goes_to_another_app(tmp_path: Path) -> None:
+    book = LessonBook(tmp_path / "records")
+    lesson = book.add(
+        agent="builder",
+        app="queue",
+        kind="keep",
+        said="Small clear functions",
+        by="me",
+        at=NOW,
+        run_id="0001-x",
+    )
+    source = book.path.parent / "examples" / lesson.id / "09-build-log.md"
+    source.parent.mkdir(parents=True)
+    source.write_text("About the queue app.", encoding="utf-8")
+    book.keep_examples(lesson.id, ["examples/L1/09-build-log.md"], "queue", "0001-x")
+    book.approve(lesson.id, "me", NOW, "Write small functions.", everywhere=True)
+    run = tmp_path / "run"
+
+    def shown(app: str) -> list[str]:
+        return show_examples(
+            book.path.parent, run, book.all(), "builder", app, "0009-z"
+        )
+
+    assert shown("queue") == ["L1"]
+    assert shown("other") == []
+    assert not list(run.rglob("*-example-*"))
+
+
+def test_what_agent_12_proposes_waits_as_a_lesson(bench: Bench) -> None:
+    proposed = (
+        "### 1. Name the date format\n"
+        "- Where: `skills/test-designer/SKILL.md`\n"
+        "- Change: Test every date as day, month name and year.\n"
+        "- Because: a date came back.\n"
+        "### 2. A limit\n"
+        "- Where: `.factory/standards.md`\n"
+        "- Change: Give more money.\n"
+        "- Because: it ran out.\n"
+    )
+    home = bench.engine.factory.home
+    for name in ("skills/test-designer/SKILL.md", ".factory/standards.md"):
+        (home / name).parent.mkdir(parents=True, exist_ok=True)
+        (home / name).write_text("Ours.\n", encoding="utf-8")
+    bench.play({"handover-learning": [{"proposed": proposed}]})
+    bench.start()
+    for gate in ("gate-1", "gate-3", "gate-3", "gate-4"):
+        bench.go()
+        bench.approve(gate)
+    bench.go()
+    (lesson,) = bench.people.lessons.all()
+    assert (lesson.agent, lesson.status) == ("test-designer", "waiting")
+    assert lesson.text == "Test every date as day, month name and year."
+    assert lesson.by == "handover-learning"

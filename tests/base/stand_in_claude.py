@@ -361,7 +361,7 @@ LESSONS = """# Lessons: a list
 - Nothing
 
 ## Proposed changes
-None
+{proposed}
 """
 CODE_REVIEW = """# Security review: a list
 
@@ -522,14 +522,15 @@ def build(order: str, words: str | None) -> None:
     write("09-build-log.md", BUILD_LOG)
 
 
-def hand_over(documents: dict[str, str]) -> None:
+def hand_over(documents: dict[str, str], proposed: str = "None") -> None:
     """Write what the last agent's checks expect, and correct some documents."""
     facts = Path("12-facts.md").read_text(encoding="utf-8")
     planned, used = re.findall(r"US\$[\d.]+", facts)[:2]
     rows = "".join(f"| {name} | The list |\n" for name in documents)
     table = f"| Document | What changed in it |\n| --- | --- |\n{rows}"
     write("12-handover.md", HANDOVER.format(documents=table if rows else "None"))
-    write("12-lessons.md", LESSONS.format(planned=planned, used=used))
+    lessons = LESSONS.format(planned=planned, used=used, proposed=proposed)
+    write("12-lessons.md", lessons)
     for name, text in documents.items():
         write(f"app/{name}", text)
 
@@ -631,7 +632,7 @@ def main() -> int:
     if agent == "builder" and move.get("writes", True):
         build(option("-p"), move.get("words"))
     if agent == "handover-learning":
-        hand_over(move.get("documents", {}))
+        hand_over(move.get("documents", {}), move.get("proposed", "None"))
     if agent == "release-engineer":
         servers = move.get("servers", {})
         text = "The new ones" if servers else "No change"

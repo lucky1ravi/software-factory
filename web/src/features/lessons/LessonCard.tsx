@@ -50,6 +50,9 @@ export default function LessonCard({ lesson }: Props) {
           </Button>
         </div>
       )}
+      {lesson.examples > 0 && (
+        <p className="mb-3 text-mute">A copy of the work you liked is kept, and shown to the agent on the same app.</p>
+      )}
       {lesson.doubts.map((doubt) => (
         <p key={doubt} className="mb-3 font-semibold">{doubt}</p>
       ))}
