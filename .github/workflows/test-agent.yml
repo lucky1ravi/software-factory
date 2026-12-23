@@ -25,8 +25,8 @@ on:
         default: "2"
       model:
         description: >-
-          The dearest model that an agent may use here. Sonnet uses about half as much
-          of your plan as Opus. An agent on a cheaper model keeps it.
+          The dearest model that an agent may use here. Sonnet costs half as much per
+          token as Opus. An agent on a cheaper model keeps it.
         type: choice
         options: [claude-sonnet-5-6, claude-opus-5-6]
         default: claude-sonnet-5-6
