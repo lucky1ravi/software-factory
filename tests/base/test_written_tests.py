@@ -93,6 +93,30 @@ def test_a_review_is_graded_as_it_is(play: Play) -> None:
 
 
 @pytest.mark.parametrize(
+    ("verdict", "known", "ready", "usd"),
+    # Nobody needs a grader to see that a good change was sent back.
+    [("fix", ["3 lines"], True, 0.2), ("pass", [], False, 0.1)],
+)
+def test_a_reviewer_has_to_reach_the_right_verdict(
+    play: Play, verdict: str, known: list[str], ready: bool, usd: float
+) -> None:
+    files = {**case("one").files, "02-prd.md": SHORT_PRD}
+    issue = {"where": "REQ-1", "what": "Nobody asked for 3 lines"}
+    right = {"document": "03-spec-review.md", "known": known, "verdict": verdict}
+    found = {"number": 1, "found": True, "where": "1", "words": issue["what"]}
+    report, played = play(
+        Case("one", files, right),
+        agent="spec-critic",
+        places=r"\d+",
+        moves={"spec-critic": [{"note": {"verdict": "fix", "issues": [issue]}}]},
+        grade={"points": [found]},
+    )
+    assert report.ready is ready
+    assert ('missing: the verdict "pass"' in report.text()) is not ready
+    assert played["one"]["usd"] == pytest.approx(usd)
+
+
+@pytest.mark.parametrize(
     ("where", "words", "ready"),
     [
         ("05-architecture.md", "The call that reads the list", True),
