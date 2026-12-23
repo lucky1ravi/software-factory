@@ -1,0 +1,19 @@
+# One more change for agent 8, as in cases.yaml: small, and without a design. It's used
+# once, after the last correction, because an agent that was tuned on its test proves
+# nothing.
+ready_when: { known: 1, wrong: 0 }
+graded: 08-tasks.yaml
+app: smart-queue
+
+cases:
+  - id: note
+    base: note
+    uses:
+      00-request.md: ../../test-designer/common/note/00-request.md
+      01-intake.yaml: ../../test-designer/common/note/01-intake.yaml
+      02-prd.md: ../../test-designer/common/note/02-prd.md
+      code-map.md: ../../../.factory/maps/smart-queue.md
+    right:
+      known:
+        - Customers get a field on their page where they type the note
+        - The counter screen shows the note next to the customer's name
