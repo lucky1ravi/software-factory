@@ -19,6 +19,7 @@ from factory.config import load_factory
 from factory.desk import Desk
 from factory.errors import NotAllowedError, RecordError
 from factory.github import NewRequest
+from factory.web import pages_fetch
 from factory.web.decide import DecisionError
 from factory.web.demo import FakeRemote, demo_service
 from factory.web.known import settings
@@ -175,3 +176,43 @@ def test_requirements_must_mention_every_source(tmp_path: Path) -> None:
     (tmp_path / "02-prd.md").write_text("## Requirements\nFrom [S1].\n")
     said = list(checks._every_source(tmp_path))  # type: ignore[attr-defined]
     assert len(said) == 1 and "[S2]" in said[0]
+
+
+def test_the_text_behind_a_link_comes_along() -> None:
+    def fetch(url: str) -> str:
+        if "closed" in url:
+            raise NotAllowedError("the site answered 403")
+        return "## Features\n- Queues"
+
+    links = ["https://example.com/a", "https://example.com/closed"]
+    _, kept = uploads.pack([], links, fetch)
+    assert kept["S1.md"].decode().startswith("# The page at https://example.com/a")
+    first, second = json.loads(kept["sources.json"])
+    assert first["file"] == "S1.md" and "file" not in second
+    assert second["note"] == "couldn't be read: the site answered 403"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:8080/",
+        "http://localhost/",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://10.0.0.5/",
+        "file:///etc/passwd",
+        "ftp://example.com/",
+    ],
+)
+def test_a_link_cannot_reach_into_a_private_network(url: str) -> None:
+    with pytest.raises(NotAllowedError):
+        pages_fetch.check_address(url)
+
+
+def test_a_page_becomes_text_without_its_scripts() -> None:
+    page = (
+        "<html><head><title>x</title></head><body><script>steal()</script>"
+        "<h2>Plans</h2><ul><li>Free</li><li>Team</li></ul><p>Pay  monthly.</p>"
+    )
+    text = pages_fetch.as_text(page)
+    assert "steal" not in text and "### Plans" in text
+    assert "- Free" in text and "Pay monthly." in text

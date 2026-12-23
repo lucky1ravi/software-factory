@@ -75,7 +75,7 @@ From then on, ask for features on the new app like on any other.
 
 On the app's **New request** page you can add requirement documents (Word, PDF, text), pictures of screens, and links, 4 MB in all. Each gets a number, S1, S2 and so on. The requirements must say where they came from, and every attached source has to be built on or left out on purpose. The files are kept on the branch `factory-uploads`.
 
-For Figma, export the screens as pictures. Links are passed on, but the agents can't open them yet.
+**Links to similar products.** When you send the request, the app opens the first 5 links, keeps their text as sources and lists what similar products do in the brief. Agents stay without internet. Pages behind a sign-in, and pages that are empty without their scripts (Figma, many single-page apps), can't be read: export pictures instead.
 
 ## Documents as Word files
 
