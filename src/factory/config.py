@@ -135,7 +135,18 @@ class App:
     consent: str | None = None
     map: Path | None = None
     brand: Path | None = None
+    rules: Path | None = None
     code: AppCode | None = None
+
+    @property
+    def guides(self) -> dict[str, Path]:
+        """What agents read about this app, by the name that a run gives it."""
+        files = {
+            "code-map.md": self.map,
+            "brand.md": self.brand,
+            "coding-rules.md": self.rules,
+        }
+        return {name: path for name, path in files.items() if path}
 
 
 @dataclass(frozen=True)
@@ -274,7 +285,7 @@ def load_apps(factory: Factory, path: Path) -> tuple[App, ...]:
 
 def _app(entry: Mapping[str, Any], settings: Path) -> App:
     fields = dict(entry)
-    for name in ("map", "brand"):
+    for name in ("map", "brand", "rules"):
         if name in fields:
             fields[name] = settings / fields[name]
             if not fields[name].is_file():

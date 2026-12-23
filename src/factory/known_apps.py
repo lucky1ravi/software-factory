@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 from factory.code import Code, TestRun, by_file, git, run_tests
-from factory.config import AgentSpec, App, Factory, read_yaml
+from factory.config import AgentSpec, App, Factory, load_apps, read_yaml
 from factory.errors import ConfigError
 from factory.pending import ACCEPTANCE, HELD_OUT, code_order
 from factory.workbench import HISTORY, TEST_SECONDS
@@ -33,7 +33,7 @@ class KnownApp:
     proof: Path
     proof_goes_to: str
     reports: Mapping[str, str]
-    map: str
+    guides: Mapping[str, str]
 
     def files(self, bug: str) -> dict[str, str]:
         """What a run knows when the first agent starts to work on this bug."""
@@ -53,7 +53,7 @@ class KnownApp:
         return {
             "00-request.md": report,
             "01-intake.yaml": yaml.safe_dump(form, sort_keys=False),
-            "code-map.md": self.map,
+            **self.guides,
         }
 
     def patch(self, bug: str) -> Path:
@@ -65,7 +65,8 @@ def load_known_app(factory: Factory, name: str) -> KnownApp:
     """Read tests/apps/<name>.yaml."""
     folder = factory.home / "tests" / "apps"
     raw = read_yaml(folder / f"{name}.yaml")
-    guide = factory.home / ".factory" / "maps" / f"{name}.md"
+    apps = load_apps(factory, factory.home / ".factory" / "apps.yaml")
+    guides = next((app.guides for app in apps if app.name == name), {})
     try:
         app = KnownApp(
             name=name,
@@ -74,7 +75,10 @@ def load_known_app(factory: Factory, name: str) -> KnownApp:
             proof=folder / name / raw["proof"],
             proof_goes_to=raw["proof_goes_to"],
             reports=raw["reports"],
-            map=guide.read_text(encoding="utf-8"),
+            guides={
+                guide: path.read_text(encoding="utf-8")
+                for guide, path in guides.items()
+            },
         )
     except (KeyError, OSError) as error:
         raise ConfigError(f"tests/apps/{name}.yaml is wrong: {error}") from error

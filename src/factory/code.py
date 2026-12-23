@@ -188,6 +188,12 @@ def by_file(patch: Path) -> dict[str, str]:
     return dict(zip(names, parts, strict=True))
 
 
+def lines_with(sign: str, part: str) -> list[str]:
+    """The new (+) or the old (-) lines in one file's part of a patch."""
+    _, _, changes = part.partition("\n@@")
+    return [line[1:] for line in changes.splitlines()[1:] if line.startswith(sign)]
+
+
 def has_links(patch: str) -> bool:
     """Whether a patch adds or changes a link or a nested repository."""
     return bool(SPECIAL.search(patch))

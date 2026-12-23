@@ -16,8 +16,7 @@ from pathlib import Path
 from typing import Any
 
 FILES = {
-    "builder": ["09-build-log.md"],
-    "verifier": ["10-verification.json"],
+    "verifier": ["10-verification.yaml"],
     "release-engineer": ["11-release-plan.md"],
     "handover-learning": ["12-handover.md"],
 }
@@ -26,11 +25,13 @@ TASKS = """tasks:
     title: Say when the list is empty
     checks: [REQ-1.b]
     depends_on: [T-001]
+    files: [src/**]
     tests: [tests/acceptance/empty.test]
   - id: T-001
     title: Show the list
     checks: [REQ-1.a]
     depends_on: []
+    files: [src/**]
     tests: [tests/acceptance/list.test]
 """
 # The tiny app's tests: a name, and a word that must be in its source.
@@ -270,6 +271,28 @@ THREAT = """### {number}. {severity}: A hole
 - Fix: Close it.
 - Test: Given a stranger, when they ask for the list, then they get nothing.
 """
+BUILD_LOG = """# The list is there
+
+## Why
+It was missing.
+
+## Plan
+1. Add it.
+
+## What changed
+| File | Change |
+| --- | --- |
+| src | The list |
+
+## How it was tested
+All tests pass.
+
+## Risk
+Low.
+
+## What I noticed
+Nothing
+"""
 # What the Builder adds to the tiny app for each task, or for all of them.
 WORDS = {"T-001": "list", "T-002": "empty", None: "list empty"}
 # Claude Code leaves these empty files behind on Linux.
@@ -383,6 +406,7 @@ def build(order: str, words: str | None) -> None:
     task = re.search(r"Work on task (\S+) only", order)
     words = words or WORDS[task[1] if task else None]
     write(f"app/src/{task[1] if task else 'all'}.txt", f"{words}\n")
+    write("09-build-log.md", BUILD_LOG)
 
 
 def answer_question(scenario: Path, text: str) -> dict[str, Any]:

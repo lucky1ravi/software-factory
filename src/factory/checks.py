@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast
 
-from factory.code import TestRun
+from factory.code import TestRun, lines_with
 from factory.config import App, Factory
 from factory.errors import ConfigError
 
@@ -32,12 +32,22 @@ class CodeFacts:
 
     `changed` has the part of the patch for each file, `before` the tests without the
     change, and `hidden` the names of the tests that the Builder never sees.
+    `unit_tests` says where the app has its own tests.
     """
 
     changed: Mapping[str, str]
     runs: tuple[TestRun, ...]
     before: TestRun | None = None
     hidden: frozenset[str] = frozenset()
+    unit_tests: tuple[str, ...] = ()
+
+    def added_lines(self, name: str) -> int:
+        """How many lines of a file are new."""
+        return len(lines_with("+", self.changed[name]))
+
+    def removed_lines(self, name: str) -> int:
+        """How many lines of a file are gone. A changed line counts here too."""
+        return len(lines_with("-", self.changed[name]))
 
 
 @dataclass(frozen=True)
@@ -49,6 +59,7 @@ class CheckInput:
     apps: tuple[App, ...]
     person_answered: bool
     reviews: str | None = None
+    task: str | None = None
     code: CodeFacts | None = None
 
 

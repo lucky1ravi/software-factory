@@ -35,7 +35,6 @@ from factory.stepfolder import (
 REQUEST_FILE = "00-request.md"
 ANSWERS_FILE = "00-answers.md"
 APPS_FILE = "apps.yaml"
-MAP_FILE, BRAND_FILE = "code-map.md", "brand.md"
 BUILD_LOG = "09-build-log.md"
 INTAKE_FORM = "01-intake"
 HAND_OVER_FORM = "hand-over"
@@ -394,6 +393,7 @@ class Engine:
                 apps=self.apps,
                 person_answered=(run_folder / ANSWERS_FILE).is_file(),
                 reviews=step.reviews,
+                task=step.task,
                 code=self._facts(state, folder),
             )
         )
@@ -403,8 +403,14 @@ class Engine:
             return None
         runs = folder.runs()
         hidden = self._pending(state).hidden(runs[-1]) if runs else frozenset()
-        changed = by_file(folder.patch)
-        return CodeFacts(changed, runs, folder.run_before(), hidden)
+        app = self._app(state)
+        return CodeFacts(
+            changed=by_file(folder.patch),
+            runs=runs,
+            before=folder.run_before(),
+            hidden=hidden,
+            unit_tests=app.code.parts["unit_tests"] if app and app.code else (),
+        )
 
     def _failed(self, state: RunState, attempt: Attempt, fixes: list[str]) -> str:
         attempt.outcome, attempt.problems = "failed", fixes
@@ -459,10 +465,8 @@ class Engine:
         state.route = for_form(self.workflow.routes[form["type"]], conditions(form))
         app = self._app(state)
         state.client_work = form["client_data"] or bool(app and app.client)
-        guides = {MAP_FILE: app.map, BRAND_FILE: app.brand} if app else {}
-        for name, guide in guides.items():
-            if guide:
-                shutil.copyfile(guide, self.records.folder(state.run_id) / name)
+        for name, guide in (app.guides if app else {}).items():
+            shutil.copyfile(guide, self.records.folder(state.run_id) / name)
 
     def _send_to_maker(self, state: RunState, answer: Mapping[str, Any]) -> str:
         step = state.step

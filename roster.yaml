@@ -118,12 +118,19 @@ builder:
   tools: [Read, Write, Edit, Bash]
   needs: [07-test-plan.md]
   also:
+    - 00-request.md
+    - 02-prd.md
+    - contract.md
+    - code-map.md
+    - coding-rules.md
+    - brand.md
+    - prototype/index.html
     - 05-*.md
     - adr/**
     - 06-security-review.md
     - 08-tasks.yaml
-    - 09-build-log.md
-    - 10-verification.json
+    - 09-*.md
+    - 10-verification.yaml
     - comments/*.md
   hands_over: [09-build-log.md]
   code: { changes: source, run: test }
@@ -138,7 +145,7 @@ verifier:
   tools: [Read, Write, Edit]
   needs: [07-test-plan.md]
   also: [02-prd.md, prototype/**, 11-release-plan.md]
-  hands_over: [10-verification.json]
+  hands_over: [10-verification.yaml]
   code: { reviews: builder }
 
 release-engineer:
@@ -150,7 +157,7 @@ release-engineer:
   minutes: 30
   tools: [Read, Write, Edit]
   needs: [01-intake.yaml]
-  also: [05-*.md, 10-verification.json, 11-release-plan.md, comments/*.md]
+  also: [05-*.md, 10-verification.yaml, 11-release-plan.md, comments/*.md]
   hands_over: [11-release-plan.md]
 
 handover-learning:

@@ -17,6 +17,7 @@
           "consent": { "type": "string" },
           "map": { "type": "string" },
           "brand": { "type": "string" },
+          "rules": { "type": "string" },
           "code": {
             "type": "object",
             "additionalProperties": false,

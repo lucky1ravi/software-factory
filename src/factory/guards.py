@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
+from pathlib import Path
 
-from factory.code import CodeOrder, has_links
+from factory.code import CodeOrder, has_links, lines_with
 from factory.stepfolder import matches
 
 # Only forms that nothing else has, because a false alarm stops the run.
@@ -33,11 +34,15 @@ def secrets_in(texts: Mapping[str, str]) -> list[str]:
 
 
 def forbidden(changed: Mapping[str, str], order: CodeOrder) -> list[str]:
-    """Changed files that the agent must leave alone, and every link."""
+    """Changed files that the agent must leave alone, and every link.
+
+    Git's own files are never allowed. They could hide a change from the next check.
+    """
     return [
         name
         for name, part in changed.items()
         if has_links(part)
+        or Path(name).name.startswith(".git")
         or matches(name, order.locked)
         or not matches(name, order.may_change)
     ]
@@ -45,12 +50,4 @@ def forbidden(changed: Mapping[str, str], order: CodeOrder) -> list[str]:
 
 def added(changed: Mapping[str, str]) -> dict[str, str]:
     """Only the new lines of a patch, by file."""
-    return {name: "\n".join(_new_lines(part)) for name, part in changed.items()}
-
-
-def _new_lines(part: str) -> Iterable[str]:
-    return (
-        line[1:]
-        for line in part.splitlines()
-        if line.startswith("+") and not line.startswith("+++ ")
-    )
+    return {name: "\n".join(lines_with("+", part)) for name, part in changed.items()}

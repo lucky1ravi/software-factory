@@ -68,7 +68,7 @@ def code_order(spec: AgentSpec, app: App) -> CodeOrder:
         results=code.results,
         command=code.commands[use.run] if use.run else None,
         times=use.times,
-        coverage=code.coverage,
+        coverage=code.coverage if use.run == "test" else None,
         java=code.java,
         environment=code.environment,
         cache=code.cache,
