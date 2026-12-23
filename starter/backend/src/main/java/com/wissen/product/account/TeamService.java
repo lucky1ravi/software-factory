@@ -19,6 +19,7 @@ public class TeamService {
 
     private final CompanyScope scope;
     private final AccountRepository accounts;
+    private final RecoveryCodeRepository recoveryCodes;
     private final History history;
     private final PasswordEncoder passwords;
 
@@ -40,6 +41,23 @@ public class TeamService {
             throw new AppException(HttpStatus.CONFLICT, "This email address is taken.");
         }
         return id;
+    }
+
+    /** For a forgotten password or a lost phone without recovery codes. */
+    public void resetSignIn(UUID company, UUID actor, UUID user, String temporary) {
+        if (actor.equals(user)) {
+            throw new AppException(HttpStatus.BAD_REQUEST,
+                    "Another admin has to reset your own sign-in.");
+        }
+        PasswordRules.check(temporary);
+        String hash = passwords.encode(temporary);
+        scope.run(company, () -> {
+            Account account = accounts.byId(user).orElseThrow(
+                    () -> new AppException(HttpStatus.NOT_FOUND, "There is no such user."));
+            accounts.resetSignIn(user, hash);
+            recoveryCodes.removeAll(user);
+            history.add(company, actor, "reset a user's sign-in", account.email());
+        });
     }
 
     public void deactivate(UUID company, UUID actor, UUID user) {

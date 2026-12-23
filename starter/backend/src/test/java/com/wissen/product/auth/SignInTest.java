@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.wissen.product.support.ApiTest;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
@@ -66,6 +67,83 @@ class SignInTest extends ApiTest {
                 .andReturn().getRequest().getSession(false);
         send(again, "/api/sign-in/code", "{\"code\":\"" + currentCode(secret) + "\"}")
                 .andExpect(status().isUnauthorized());
+    }
+
+    /** Sets up a new admin's phone, and returns the recovery codes shown once. */
+    private List<String> setUpPhone(String address) throws Exception {
+        MockHttpSession session = (MockHttpSession) password(new MockHttpSession(), address, PASSWORD)
+                .andReturn().getRequest().getSession(false);
+        send(session, "/api/sign-in/new-password", "{\"password\":\"" + NEW_PASSWORD + "\"}")
+                .andExpect(status().isOk());
+        String setup = api.perform(get("/api/sign-in/code-setup").session(session))
+                .andReturn().getResponse().getContentAsString();
+        String signedIn = send(session, "/api/sign-in/code",
+                "{\"code\":\"" + currentCode(JsonPath.read(setup, "$.secret")) + "\"}")
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(signedIn, "$.recoveryCodes");
+    }
+
+    private MockHttpSession atTheCodeStep(String address) throws Exception {
+        return (MockHttpSession) password(new MockHttpSession(), address, NEW_PASSWORD)
+                .andExpect(jsonPath("$.next").value("CODE"))
+                .andReturn().getRequest().getSession(false);
+    }
+
+    private ResultActions recover(MockHttpSession session, String code) throws Exception {
+        return send(session, "/api/sign-in/recovery", "{\"code\":\"" + code + "\"}");
+    }
+
+    @Test
+    void aRecoveryCodeWorksOnceAndLeadsToANewPhone() throws Exception {
+        SignedInUser admin = company("Lost phone");
+        String address = email(admin);
+        List<String> codes = setUpPhone(address);
+        assertThat(codes).hasSize(10).doesNotHaveDuplicates();
+        // Only hashes are kept.
+        List<String> stored = scope.call(admin.companyId(), () -> database
+                .sql("SELECT code_hash FROM recovery_codes WHERE user_id = :user")
+                .param("user", admin.id())
+                .query(String.class)
+                .list());
+        assertThat(stored).hasSize(10).doesNotContainAnyElementsOf(codes);
+
+        MockHttpSession session = atTheCodeStep(address);
+        recover(session, codes.getFirst().toLowerCase().replace("-", " "))
+                .andExpect(jsonPath("$.next").value("SET_UP_CODE"));
+        // Not signed in yet: the new phone comes first.
+        api.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+        String setup = api.perform(get("/api/sign-in/code-setup").session(session))
+                .andReturn().getResponse().getContentAsString();
+        send(session, "/api/sign-in/code",
+                "{\"code\":\"" + currentCode(JsonPath.read(setup, "$.secret")) + "\"}")
+                .andExpect(jsonPath("$.recoveryCodes.length()").value(10));
+        api.perform(get("/api/me").session(session)).andExpect(status().isOk());
+
+        // The used code and the other old ones are worth nothing now.
+        recover(atTheCodeStep(address), codes.getFirst()).andExpect(status().isUnauthorized());
+        recover(atTheCodeStep(address), codes.get(1)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void wrongRecoveryCodesLockTheAccountToo() throws Exception {
+        SignedInUser admin = company("Guessing");
+        String address = email(admin);
+        List<String> codes = setUpPhone(address);
+        MockHttpSession session = atTheCodeStep(address);
+        for (int attempt = 0; attempt < 5; attempt++) {
+            recover(session, "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
+        }
+        recover(session, codes.getFirst()).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aPasswordAloneCanNotUseARecoveryCodeOrANewPhoneOnASetUpAccount() throws Exception {
+        SignedInUser admin = company("Skipping");
+        String address = email(admin);
+        setUpPhone(address);
+        MockHttpSession session = atTheCodeStep(address);
+        api.perform(get("/api/sign-in/code-setup").session(session)).andExpect(status().isUnauthorized());
+        recover(new MockHttpSession(), "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
     }
 
     @Test

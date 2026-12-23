@@ -10,7 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.wissen.product.auth.SignedInUser;
 import com.wissen.product.support.ApiTest;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 
 /**
@@ -18,6 +20,9 @@ import org.springframework.dao.DataAccessException;
  * test like these.
  */
 class CompanySeparationTest extends ApiTest {
+
+    @Autowired
+    private RecoveryCodeRepository recoveryCodes;
 
     @Test
     void anAdminSeesOnlyTheirOwnPeople() throws Exception {
@@ -36,6 +41,27 @@ class CompanySeparationTest extends ApiTest {
                 .andExpect(status().isNotFound());
         assertThat(scope.call(theirs.companyId(), () -> accounts.byId(theirs.id()).orElseThrow().active()))
                 .isTrue();
+    }
+
+    @Test
+    void anotherCompanysSignInCannotBeReset() throws Exception {
+        SignedInUser ours = company("Ours");
+        SignedInUser theirs = company("Theirs");
+        api.perform(post("/api/team/" + theirs.id() + "/reset-sign-in").with(as(ours)).with(csrf())
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"temporaryPassword\":\"temporary-words-4\"}"))
+                .andExpect(status().isNotFound());
+        api.perform(get("/api/me").with(as(theirs))).andExpect(status().isOk());
+    }
+
+    @Test
+    void anotherCompanysRecoveryCodesAreInvisible() {
+        SignedInUser ours = company("Ours");
+        SignedInUser theirs = company("Theirs");
+        scope.run(theirs.companyId(),
+                () -> recoveryCodes.replace(theirs.companyId(), theirs.id(), List.of("a hash")));
+        boolean used = scope.call(ours.companyId(), () -> recoveryCodes.use(theirs.id(), "a hash"));
+        assertThat(used).isFalse();
     }
 
     @Test

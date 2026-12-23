@@ -2,6 +2,7 @@ package com.wissen.product.auth;
 
 import com.wissen.product.account.Account;
 import com.wissen.product.account.AccountRepository;
+import com.wissen.product.account.RecoveryCodeRepository;
 import com.wissen.product.account.PasswordRules;
 import com.wissen.product.data.CompanyScope;
 import com.wissen.product.history.History;
@@ -11,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -23,7 +25,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Signing in: password, then a new password if it was set by someone else, then the
- * code from an authenticator app. Too many wrong tries lock the account for a while.
+ * code from an authenticator app, or a recovery code when the phone is lost. Too many
+ * wrong tries lock the account for a while.
  */
 @Slf4j
 @Service
@@ -44,6 +47,7 @@ public class SignInService {
 
     private final CompanyScope scope;
     private final AccountRepository accounts;
+    private final RecoveryCodeRepository recoveryCodes;
     private final History history;
     private final PasswordEncoder passwords;
     private final SecretCipher cipher;
@@ -53,11 +57,13 @@ public class SignInService {
     // Checked for unknown addresses too, so that the time taken tells nothing.
     private final String nobody;
 
-    public SignInService(CompanyScope scope, AccountRepository accounts, History history,
+    public SignInService(CompanyScope scope, AccountRepository accounts,
+            RecoveryCodeRepository recoveryCodes, History history,
             PasswordEncoder passwords, SecretCipher cipher,
             @Value("${spring.application.name}") String product) {
         this.scope = scope;
         this.accounts = accounts;
+        this.recoveryCodes = recoveryCodes;
         this.history = history;
         this.passwords = passwords;
         this.cipher = cipher;
@@ -94,34 +100,78 @@ public class SignInService {
         });
     }
 
-    public Setup startSecondFactor(Account account) {
+    /** A new key for an authenticator app. Nothing is saved until a code from it arrives. */
+    public Setup newSecondFactor(Account account) {
         String secret = Totp.newSecret();
-        scope.run(account.companyId(),
-                () -> accounts.setSecondFactorSecret(account.id(), cipher.lock(secret)));
         String address = "otpauth://totp/%s:%s?secret=%s&issuer=%s"
                 .formatted(product, account.email(), secret, product);
         return new Setup(secret, address);
     }
 
-    public void checkCode(Account account, String code) {
-        if (account.isLocked(clock.instant()) || account.secondFactorSecret() == null) {
-            throw refused("a code for account " + account.id());
-        }
-        OptionalLong step = Totp.accept(cipher.open(account.secondFactorSecret()), code,
-                clock.instant(), account.secondFactorLastStep());
-        if (step.isEmpty()) {
-            countFailure(account);
-            throw refused("a wrong code for " + account.id());
-        }
+    /** Saves the new key once it has given a right code, and returns new recovery codes. */
+    public List<String> confirmSecondFactor(Account account, String secret, String code) {
+        // A new key has no used time step yet.
+        long step = accept(account, secret, code, 0);
+        List<String> codes = RecoveryCodes.fresh();
         scope.run(account.companyId(), () -> {
-            accounts.acceptSecondFactor(account.id(), step.getAsLong());
+            accounts.setSecondFactorSecret(account.id(), cipher.lock(secret));
+            accounts.acceptSecondFactor(account.id(), step);
+            recoveryCodes.replace(account.companyId(), account.id(),
+                    codes.stream().map(RecoveryCodes::hash).toList());
+            history.add(account.companyId(), account.id(), "set up a second factor", account.email());
             history.add(account.companyId(), account.id(), "signed in", account.email());
         });
+        return codes;
+    }
+
+    public void checkCode(Account account, String code) {
+        if (account.secondFactorSecret() == null) {
+            throw refused("a code for account " + account.id());
+        }
+        long step = accept(account, cipher.open(account.secondFactorSecret()), code,
+                account.secondFactorLastStep());
+        scope.run(account.companyId(), () -> {
+            accounts.acceptSecondFactor(account.id(), step);
+            history.add(account.companyId(), account.id(), "signed in", account.email());
+        });
+    }
+
+    /** Uses up one recovery code. The person then sets up a new phone. */
+    public void useRecoveryCode(Account account, String code) {
+        refuseIfLocked(account);
+        boolean right = scope.call(account.companyId(), () -> {
+            boolean found = recoveryCodes.use(account.id(), RecoveryCodes.hash(code));
+            if (found) {
+                accounts.clearFailures(account.id());
+                history.add(account.companyId(), account.id(), "used a recovery code", account.email());
+            }
+            return found;
+        });
+        if (!right) {
+            countFailure(account);
+            throw refused("a wrong recovery code for " + account.id());
+        }
     }
 
     /** The account as it is now, or nothing when it was switched off in the meantime. */
     public Optional<Account> current(UUID company, UUID id) {
         return scope.call(company, () -> accounts.byId(id).filter(Account::active));
+    }
+
+    private long accept(Account account, String secret, String code, long lastStep) {
+        refuseIfLocked(account);
+        OptionalLong step = Totp.accept(secret, code, clock.instant(), lastStep);
+        if (step.isEmpty()) {
+            countFailure(account);
+            throw refused("a wrong code for " + account.id());
+        }
+        return step.getAsLong();
+    }
+
+    private void refuseIfLocked(Account account) {
+        if (account.isLocked(clock.instant())) {
+            throw refused("a locked account " + account.id());
+        }
     }
 
     private void countFailure(Account account) {

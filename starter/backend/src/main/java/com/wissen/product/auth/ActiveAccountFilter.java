@@ -14,7 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Ends a session at once when the account was switched off or its role changed. */
+/** Ends a session at once when the account was switched off, reset, or given another role. */
 @Component
 @RequiredArgsConstructor
 public class ActiveAccountFilter extends OncePerRequestFilter {
@@ -38,7 +38,8 @@ public class ActiveAccountFilter extends OncePerRequestFilter {
 
     private boolean stillValid(SignedInUser user) {
         return scope.call(user.companyId(), () -> accounts.byId(user.id())
-                .filter(account -> account.active() && account.role() == user.role())
+                .filter(account -> account.active() && account.role() == user.role()
+                        && account.signInResets() == user.signInResets())
                 .isPresent());
     }
 }

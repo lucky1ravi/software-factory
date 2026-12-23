@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, post } from "../../api/client";
 import type { Member } from "../../api/types";
 import { Problem } from "../../components/Problem";
+import { ResetSignIn } from "./ResetSignIn";
 
 export function MemberList({ myEmail }: { myEmail: string }) {
   const queries = useQueryClient();
@@ -24,13 +25,16 @@ export function MemberList({ myEmail }: { myEmail: string }) {
             <span className="text-soft">{member.role === "ADMIN" ? "Admin" : "Member"}</span>
             {!member.active && <span className="text-danger">Switched off</span>}
             {member.active && member.email !== myEmail && (
-              <button
-                type="button"
-                className="ml-auto underline"
-                onClick={() => switchOff.mutate(member.id)}
-              >
-                Switch off {member.name}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="ml-auto underline"
+                  onClick={() => switchOff.mutate(member.id)}
+                >
+                  Switch off {member.name}
+                </button>
+                <ResetSignIn member={member} />
+              </>
             )}
           </li>
         ))}

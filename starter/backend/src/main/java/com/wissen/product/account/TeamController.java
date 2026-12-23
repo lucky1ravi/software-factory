@@ -38,6 +38,9 @@ public class TeamController {
     record Added(UUID id) {
     }
 
+    record Reset(@NotNull String temporaryPassword) {
+    }
+
     private final TeamService team;
 
     @GetMapping
@@ -52,6 +55,13 @@ public class TeamController {
     Added add(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody NewMember member) {
         return new Added(team.add(user.companyId(), user.id(), member.email(), member.name(),
                 member.role(), member.temporaryPassword()));
+    }
+
+    @PostMapping("/{id}/reset-sign-in")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetSignIn(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+            @Valid @RequestBody Reset reset) {
+        team.resetSignIn(user.companyId(), user.id(), id, reset.temporaryPassword());
     }
 
     @PostMapping("/{id}/deactivate")
