@@ -1,0 +1,68 @@
+{
+ "run_id": "0032-trial-lessons-staff-note-on-a-token",
+ "started_by": "lucky1ravi",
+ "started_at": "2026-12-23T14:49:49+00:00",
+ "source": "https://github.com/lucky1ravi/software-factory/issues/32",
+ "limit_usd": 5,
+ "limit_hours": 1,
+ "route": [
+  {
+   "kind": "agent",
+   "name": "intake-router",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  }
+ ],
+ "position": 0,
+ "status": "working",
+ "type": null,
+ "size": "S",
+ "app": null,
+ "client_work": false,
+ "fresh_from": 0,
+ "waiting": null,
+ "stop_reason": null,
+ "attempts": [
+  {
+   "agent": "intake-router",
+   "position": 0,
+   "token": "c10bb21e125f2d62",
+   "started_at": "2026-12-23T14:49:49+00:00",
+   "limit_usd": 0.25,
+   "limit_seconds": 300,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  }
+ ],
+ "approvals": [],
+ "rounds": {},
+ "failures": {},
+ "to_fix": [],
+ "open_points": [],
+ "learning": [],
+ "warned": [],
+ "log": [
+  {
+   "at": "2026-12-23T14:49:49+00:00",
+   "by": "lucky1ravi",
+   "what": "started from https://github.com/lucky1ravi/software-factory/issues/32"
+  }
+ ],
+ "pulls": {},
+ "tested": {},
+ "to_merge": null
+}
