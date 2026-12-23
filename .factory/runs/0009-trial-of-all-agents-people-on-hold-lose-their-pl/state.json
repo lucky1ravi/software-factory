@@ -18,20 +18,13 @@
   }
  ],
  "position": 0,
- "status": "waiting",
+ "status": "working",
  "type": null,
  "size": "S",
  "app": null,
  "client_work": false,
- "fresh_from": 0,
- "waiting": {
-  "kind": "plan",
-  "what": "intake-router",
-  "since": "2026-12-23T11:20:03+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 3:20pm (UTC)",
-  "back_to": 0,
-  "reminded": []
- },
+ "fresh_from": 1,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -55,6 +48,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "intake-router",
+   "position": 0,
+   "token": "1d12c03a5e54e3e7",
+   "started_at": "2026-12-23T13:05:13+00:00",
+   "limit_usd": 0.25,
+   "limit_seconds": 300,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -73,6 +86,11 @@
    "at": "2026-12-23T11:20:03+00:00",
    "by": "control program",
    "what": "waits: plan intake-router"
+  },
+  {
+   "at": "2026-12-23T13:05:13+00:00",
+   "by": "trial-approver",
+   "what": "asked for another try"
   }
  ],
  "pulls": {},
