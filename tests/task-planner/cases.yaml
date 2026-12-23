@@ -1,0 +1,27 @@
+# Approved changes for agent 8, with the tests that agent 7 wrote for them. The fixed
+# checks look at the order, and whether each check and each test file has its task.
+#
+#   known   parts of the design that no test covers, so that only the tasks can say them
+ready_when: { known: 0.8, wrong: 1 }
+graded: 08-tasks.yaml
+app: smart-queue
+
+cases:
+  - id: password-reset
+    base: password-reset
+    uses:
+      00-request.md: ../../spec-critic/common/password-reset/00-request.md
+      00-answers.md: ../../spec-critic/common/password-reset/00-answers.md
+      01-intake.yaml: ../../spec-critic/common/password-reset/01-intake.yaml
+      code-map.md: ../../spec-critic/common/password-reset/code-map.md
+      02-prd.md: ../../spec-critic/common/password-reset/02-prd.md
+      05-architecture.md: ../../security-reviewer/common/password-reset/05-architecture.md
+      05-data-model.md: ../../security-reviewer/common/password-reset/05-data-model.md
+      adr/1-end-logins-with-a-number-on-the-account.md: ../../security-reviewer/common/password-reset/adr/1-end-logins-with-a-number-on-the-account.md
+    right:
+      known:
+        - The new tables, or the first of them, come with the first task that needs them
+        - The login page gets a link to the page where people ask for a reset
+        - Rows that are older than 7 days are deleted
+        - Open live connections of the account are closed after a reset
+        - The app gets a setting for its public web address, which the link in the email uses

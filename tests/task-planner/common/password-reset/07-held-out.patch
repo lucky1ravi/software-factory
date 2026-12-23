@@ -1,0 +1,183 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldAfterResetTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldAfterResetTest.java
+new file mode 100644
+index 0000000..de264a8
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldAfterResetTest.java
+@@ -0,0 +1,60 @@
++package com.smartqueue.acceptance.heldout;
++import com.smartqueue.acceptance.FakeMailServer;
++import com.smartqueue.acceptance.ResetTestBase;
++import com.smartqueue.model.*;
++import org.junit.jupiter.api.Test;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++class HeldAfterResetTest extends ResetTestBase {
++
++    @Test void req_8_a_an_admin_is_logged_out_too() throws Exception {
++        AppUser admin = admin();
++        String one = login(admin.getEmail(), OLD), two = login(admin.getEmail(), OLD);
++        assertChanges(linkFor(admin.getEmail()), NEW);
++        assertEquals(401, getAs(one, "/api/admin/staff"));
++        assertEquals(401, getAs(two, "/api/admin/organization"));
++        assertEquals(200, getAs(login(admin.getEmail(), NEW), "/api/admin/staff"));
++    }
++
++    @Test void req_9_a_a_called_customer_waits_again_at_the_same_place() throws Exception {
++        Desk d = desk();
++        List<Long> before = waiting(d);
++        QueueToken first = queue.callNext(d.staff().getId());
++        assertEquals(TokenStatus.CALLED, statusOf(first));
++        assertChanges(linkFor(d.staff().getEmail()), NEW);
++        assertEquals(TokenStatus.WAITING, statusOf(first));
++        assertEquals(before, waiting(d));
++    }
++
++    @Test void req_11_a_every_active_admin_is_told_and_a_deactivated_one_is_not() throws Exception {
++        AppUser admin = admin();
++        AppUser second = auth.newUser("Second", address("admin2"), null, OLD, Role.ADMIN, admin.getOrganization());
++        AppUser gone = auth.newUser("Gone", address("admin3"), null, OLD, Role.ADMIN, admin.getOrganization());
++        gone.setActive(false);
++        users.save(gone);
++        AppUser staff = staffOf(admin, "Noor Haddad");
++        assertChanges(linkFor(staff.getEmail()), NEW);
++        for (AppUser a : new AppUser[]{admin, second}) {
++            FakeMailServer.Mail m = await(60, "an email to " + a.getEmail(), () -> MAIL.to(a.getEmail()).stream().findFirst());
++            assertTrue(m.text().contains("Noor Haddad"), m.text());
++        }
++        letTheMailJobFinish();
++        assertTrue(MAIL.to(gone.getEmail()).isEmpty());
++    }
++
++    @Test void req_13_a_the_record_of_a_failure_holds_no_address_and_the_secret_is_not_saved() throws Exception {
++        AppUser c = customer();
++        MAIL.refuse(c.getEmail());        // the server's answer repeats the address
++        ask(c.getEmail());
++        String reason = await(40, "a recorded failure", () -> db.queryForList(
++                "select e.failure_reason from password_email e join password_link l on e.password_link_id = l.id "
++                        + "where l.email = ? and e.status = 'FAILED'", String.class, c.getEmail()).stream().findFirst());
++        assertFalse(reason.contains(c.getEmail()), reason);
++
++        AppUser other = customer();
++        String token = linkFor(other.getEmail());
++        String saved = db.queryForList("select * from password_link where email = ?", other.getEmail()).toString();
++        assertFalse(saved.contains(token), "only a hash of the secret is saved");
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldAskAndLimitTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldAskAndLimitTest.java
+new file mode 100644
+index 0000000..cddda4a
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldAskAndLimitTest.java
+@@ -0,0 +1,56 @@
++package com.smartqueue.acceptance.heldout;
++import com.smartqueue.acceptance.ResetTestBase;
++import com.smartqueue.model.AppUser;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import java.util.*;
++import java.util.concurrent.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++
++class HeldAskAndLimitTest extends ResetTestBase {
++
++    @Test void req_1_a_the_link_never_takes_its_address_from_the_request() throws Exception {
++        AppUser c = customer();
++        Answer a = call(post("/api/password-reset/request").contentType(MediaType.APPLICATION_JSON)
++                .header("Host", "evil.example").header("Origin", "https://evil.example")
++                .header("X-Forwarded-Host", "evil.example").content("{\"email\":\"" + c.getEmail() + "\"}"));
++        assertEquals(202, a.status(), a.body());
++        awaitToken(c.getEmail(), 1);
++        String link = linkIn(linkMails(c.getEmail()).get(0));
++        assertTrue(link.startsWith(PUBLIC_URL + "/"), link);
++    }
++
++    @Test void req_4_b_capitals_and_spaces_do_not_get_around_the_limit() throws Exception {
++        String email = customer().getEmail();
++        askTimes(email, 5);
++        ask(email.toUpperCase());
++        ask("  " + email + "  ");
++        letTheMailJobFinish();
++        assertEquals(5, linkMails(email).size());
++    }
++
++    @Test void req_4_b_ten_requests_at_once_count_as_five() throws Exception {
++        String email = customer().getEmail();
++        ExecutorService pool = Executors.newFixedThreadPool(10);
++        CountDownLatch go = new CountDownLatch(1);
++        List<Future<Answer>> calls = new ArrayList<>();
++        for (int i = 0; i < 10; i++) calls.add(pool.submit(() -> { go.await(); return askRaw(email); }));
++        go.countDown();
++        for (Future<Answer> f : calls) assertEquals(202, f.get().status());
++        pool.shutdown();
++        awaitToken(email, 1);
++        letTheMailJobFinish();
++        assertTrue(linkMails(email).size() <= 5, "sent " + linkMails(email).size());
++        assertEquals(5, db.queryForObject("select count(*) from password_link where email = ?", Integer.class, email));
++    }
++
++    @Test void req_4_d_refused_requests_do_not_make_the_wait_longer() throws Exception {
++        String email = customer().getEmail();
++        askTimes(email, 5);
++        age(email, 40);
++        for (int i = 0; i < 5; i++) ask(email);
++        age(email, 21);
++        linkFor(email);
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldLinkAndPasswordTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldLinkAndPasswordTest.java
+new file mode 100644
+index 0000000..5bfe78c
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldLinkAndPasswordTest.java
+@@ -0,0 +1,49 @@
++package com.smartqueue.acceptance.heldout;
++import com.smartqueue.acceptance.ResetTestBase;
++import com.smartqueue.model.AppUser;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import java.util.*;
++import java.util.concurrent.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
++
++class HeldLinkAndPasswordTest extends ResetTestBase {
++
++    @Test void req_5_c_two_saves_at_once_change_the_password_only_once() throws Exception {
++        AppUser c = customer();
++        String token = linkFor(c.getEmail());
++        ExecutorService pool = Executors.newFixedThreadPool(2);
++        CountDownLatch go = new CountDownLatch(1);
++        List<Future<Answer>> calls = new ArrayList<>();
++        for (String p : new String[]{"first-Pass-1", "second-Pass-2"})
++            calls.add(pool.submit(() -> { go.await(); return complete(token, p, p); }));
++        go.countDown();
++        int first = calls.get(0).get().status(), second = calls.get(1).get().status();
++        pool.shutdown();
++        assertEquals(1, (first / 100 == 2 ? 1 : 0) + (second / 100 == 2 ? 1 : 0), first + " and " + second);
++        assertEquals(410, first / 100 == 2 ? second : first);
++    }
++
++    @Test void req_6_b_a_link_to_an_address_the_account_no_longer_has_is_refused() throws Exception {
++        AppUser admin = admin();
++        AppUser staff = staffOf(admin, "Sam");
++        String token = linkFor(staff.getEmail());
++        String body = "{\"name\":\"Sam\",\"email\":\"" + address("moved") + "\"}";
++        assertEquals(200, call(put("/api/admin/staff/" + staff.getId()).header("Authorization", "Bearer " + login(admin.getEmail(), OLD))
++                .contentType(MediaType.APPLICATION_JSON).content(body)).status());
++        assertDeadLink(complete(token, NEW, NEW));
++    }
++
++    @Test void req_7_c_blank_and_too_long_passwords_are_refused_like_at_registration() throws Exception {
++        AppUser c = customer();
++        String token = linkFor(c.getEmail());
++        for (String bad : new String[]{"        ", "x".repeat(101)}) {
++            Answer a = complete(token, bad, bad);
++            assertEquals(400, a.status(), a.body());
++        }
++        assertEquals(200, loginStatus(c.getEmail(), OLD));
++        assertChanges(token, "abc 12");
++        assertEquals(200, loginStatus(c.getEmail(), "abc 12"));
++    }
++}
