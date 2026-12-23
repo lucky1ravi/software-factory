@@ -38,6 +38,8 @@ RECORD_NAME = re.compile(r"(\d+)-[a-z0-9]+(?:-[a-z0-9]+)*\.md")
 FEWEST_OPTIONS, MOST_QUESTIONS = 2, 3
 ID = re.compile(r"REQ-\d+")
 AMOUNT = re.compile(r"([\d,.]+) = ([\d,.]+)")
+# "No order gets lost" is as exact as a number.
+EXACT = re.compile(r"\d|\b(?:no|none|never|every|each|all|always)\b", re.IGNORECASE)
 LIMIT = re.compile(r"Limit: US\$([\d,]+) a month")
 ESTIMATES = ("low", "expected", "high")
 
@@ -120,9 +122,10 @@ def _targets(design: str) -> Iterator[str]:
     if not rows and part(design, "Targets"):
         yield f'{DESIGN}: "## Targets" needs its table.'
     for row in rows:
-        if len(row) != 3 or not re.search(r"\d", row[1]) or not row[2]:
+        if len(row) != 3 or not EXACT.search(row[1]) or not row[2]:
             yield (
-                f'{DESIGN}: the target "{row[0]}" needs a number, and a way to test it.'
+                f'{DESIGN}: the target "{row[0]}" needs a number, or a word such as '
+                '"every" or "no", and a way to test it.'
             )
 
 

@@ -92,6 +92,7 @@ sequenceDiagram
 
 - **New in the stack** lists each tool, service or library that the app doesn't use today, or for a new app, that our standards don't have. Write one line for each: `- Valkey cache: REQ-4 fails without it, because … (adr/1-keep-the-counter-in-a-cache.md)`. Otherwise write "None".
 - **API** has every call that is new or changes, and only those. If there is none, write "None".
+- **Easy to get wrong** has the most important point first, and 12 points at most. Leave out what every developer does anyway.
 - **Targets** name numbers for speed, and for a new app also for how long it may be down and how much data may be lost.
 - **Requirements** has every requirement exactly once.
 

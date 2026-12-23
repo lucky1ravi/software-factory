@@ -85,6 +85,13 @@ def test_each_rule_for_a_design(
     assert problem in "\n".join(finding.text for finding in problems)
 
 
+def test_a_target_can_do_without_a_number(folder: Path) -> None:
+    text = (folder / DESIGN).read_text(encoding="utf-8")
+    text = text.replace("95% of calls in under 500 ms", "No entry gets lost")
+    (folder / DESIGN).write_text(text, encoding="utf-8")
+    assert {finding.kind for finding in found(folder)} == {"note"}
+
+
 def test_low_can_not_cost_more_than_high(folder: Path) -> None:
     text = (folder / COST).read_text(encoding="utf-8")
     text = text.replace("| 730 = 15.33 | 730", "| 2,190 = 45.99 | 730")
