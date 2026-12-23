@@ -24,6 +24,7 @@ from factory.code import (
     unpack,
 )
 from factory.errors import NotAllowedError, RecordError
+from factory.guards import forbidden
 from factory.pending import ACCEPTANCE, HELD_OUT, RESULTS
 
 ORDER = CodeOrder(
@@ -94,6 +95,12 @@ def test_an_agent_without_commands_may_change_its_part_of_the_app(
     assert f"Edit(/{tmp_path}/app/docs/**)" in allowed
     assert "Bash" not in allowed
     assert "sandbox" not in settings
+
+
+def test_the_builder_can_not_change_acceptance_tests_that_lie_among_its_own() -> None:
+    order = replace(ORDER, may_change=("tests/**",), locked=("tests/acceptance/**",))
+    changed = {"tests/menu.test": "", "tests/acceptance/list.test": ""}
+    assert forbidden(changed, order) == ["tests/acceptance/list.test"]
 
 
 # What travels between the machines
