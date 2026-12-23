@@ -129,5 +129,6 @@ def table_rows(text: str) -> Iterator[list[str]]:
 def _plain(text: str) -> str:
     """Text without case, line breaks, Markdown marks and curly quotes."""
     marks = {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u200b": ""}
-    text = text.translate(str.maketrans(marks))
+    # YAML doubles a quote that stands inside quoted text.
+    text = text.translate(str.maketrans(marks)).replace("''", "'")
     return " ".join(re.sub(r"[*_`]", "", text).lower().split())

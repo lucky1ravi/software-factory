@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.smartqueue.model.AppUser;
 import com.smartqueue.model.Branch;
@@ -24,6 +27,7 @@ import com.smartqueue.repo.ServiceTypeRepository;
 import com.smartqueue.repo.TokenRepository;
 import com.smartqueue.repo.UserRepository;
 import com.smartqueue.security.AuthUser;
+import com.smartqueue.security.JwtService;
 import com.smartqueue.service.AnalyticsService;
 import com.smartqueue.service.ApiException;
 import com.smartqueue.service.AppointmentService;
@@ -40,14 +44,20 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 
 /** One test for each bug in smart-queue.yaml. They decide, and no agent ever sees them. */
 @SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
         "spring.datasource.url=jdbc:h2:mem:known;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
+@AutoConfigureMockMvc
 class KnownBugsTest {
     private static int runs = 0;
 
+    @Autowired private MockMvc mvc;
+    @Autowired private JwtService jwt;
     @Autowired private AuthService auth;
     @Autowired private QueueService queue;
     @Autowired private PredictionService prediction;
@@ -189,11 +199,17 @@ class KnownBugsTest {
     }
 
     @Test
-    void longComment() {
+    void longComment() throws Exception {
         QueueToken token = served("a");
-        String comment = "x".repeat(1500);
-        var saved = feedback.submit(token.getCustomer().getId(), token.getId(), 5, 5, 5, comment);
-        assertEquals(1000, saved.getComment().length());
+        String comment = "x".repeat(1000);
+        String rating = "{\"serviceQuality\": 5, \"waitingExperience\": 5,"
+                + " \"staffBehaviour\": 5, \"comment\": \"" + comment + "\"}";
+        mvc.perform(post("/api/customer/tokens/" + token.getId() + "/feedback")
+                        .header("Authorization", "Bearer " + jwt.issue(token.getCustomer()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(rating))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.comment").value(comment));
     }
 
     @Test
