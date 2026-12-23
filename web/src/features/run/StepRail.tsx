@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
-
 import type { Step } from "../../api/types";
 import Barrier from "../../components/Barrier";
+import { phasesOf, stateOf, type Phase } from "../../components/phases";
+import Track from "../../components/Track";
 
 interface Props {
   steps: Step[];
@@ -24,40 +24,57 @@ const RING: Record<string, string> = {
   stopped: "bg-warnsoft text-warn",
 };
 
-export default function StepRail({ steps }: Props) {
-  const rail = useRef<HTMLOListElement>(null);
-  const at = steps.findIndex((step) => step.state !== "done" && step.state !== "later");
-  // A long route doesn't fit, so the step in hand is brought to the middle.
-  useEffect(() => {
-    const list = rail.current;
-    const item = list?.children[at] as HTMLElement | undefined;
-    if (list && item) list.scrollLeft = item.offsetLeft - (list.clientWidth - item.clientWidth) / 2;
-  }, [at]);
+const HERE = ["waiting", "working", "ready", "stopped"];
+
+function StepLine({ step }: { step: Step }) {
+  const gate = step.kind === "gate";
+  const words = [step.task, WORD[step.state], step.tries > 1 ? `${step.tries} tries` : ""];
   return (
-    <ol ref={rail} className="relative mt-5 flex gap-1 overflow-x-auto pb-1">
-      {steps.map((step, index) => (
-        <li
-          key={index}
-          aria-current={["waiting", "working", "ready", "stopped"].includes(step.state) ? "step" : undefined}
-          className="flex min-w-24 flex-1 flex-col items-center rounded-xl px-1 py-2 text-center aria-[current=step]:bg-band-soft"
-        >
-          {step.kind === "gate" ? (
-            <Barrier size={36} open={step.state === "done"} />
-          ) : (
-            <span className={`grid size-9 place-items-center rounded-full font-head font-semibold ${RING[step.state] ?? "border-2 border-track"}`}>
-              {step.number}
-            </span>
-          )}
-          <span className="mt-1 text-sm font-semibold leading-tight">
-            {step.kind === "gate" ? `Gate ${step.number}` : step.label}
-          </span>
-          {step.task && <span className="text-xs text-onmute">{step.task}</span>}
-          <span className="text-xs text-onmute">
-            {WORD[step.state]}
-            {step.tries > 1 ? `, ${step.tries} tries` : ""}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <li
+      aria-current={HERE.includes(step.state) ? "step" : undefined}
+      className="flex items-center gap-2 rounded-lg px-2 py-1 aria-[current=step]:bg-band-soft"
+    >
+      {gate ? (
+        <Barrier size={24} open={step.state === "done"} />
+      ) : (
+        <span className={`grid size-6 shrink-0 place-items-center rounded-full text-sm font-semibold ${RING[step.state] ?? "border-2 border-track"}`}>
+          {step.number}
+        </span>
+      )}
+      <span className="leading-tight">
+        <span className="font-semibold">{gate ? `Gate ${step.number}: ${step.label}` : step.label}</span>
+        <span className="ml-2 text-sm text-onmute">{words.filter(Boolean).join(", ")}</span>
+      </span>
+    </li>
+  );
+}
+
+function PhaseSteps({ phase }: { phase: Phase<Step> }) {
+  return (
+    <ul className="mt-2 grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+      {phase.steps.map((step, index) => <StepLine key={index} step={step} />)}
+      {phase.gate && <StepLine step={phase.gate} />}
+    </ul>
+  );
+}
+
+/** Where the run is: its phases, the steps of the one in hand, and the rest on request. */
+export default function StepRail({ steps }: Props) {
+  const phases = phasesOf(steps);
+  const current = phases.find((phase) => ["waiting", "now"].includes(stateOf(phase)));
+  return (
+    <div className="mt-5">
+      <Track marks={steps} />
+      {current && <PhaseSteps phase={current} />}
+      <details className="mt-2">
+        <summary className="font-semibold text-onmute">All {steps.length} steps</summary>
+        {phases.map((phase, index) => (
+          <div key={index} className="mt-3">
+            <h3 className="text-onmute">{phase.name}</h3>
+            <PhaseSteps phase={phase} />
+          </div>
+        ))}
+      </details>
+    </div>
   );
 }

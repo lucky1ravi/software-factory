@@ -3,6 +3,7 @@ import type { Decision, Detail } from "../../api/types";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import Markdown from "../../components/Markdown";
+import { runLink } from "../../router";
 import AnswerForm from "./AnswerForm";
 import GateForm from "./GateForm";
 import MoreActions from "./MoreActions";
@@ -23,17 +24,32 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
   const finished = summary.status === "done";
   const gate = actions.approve;
   const atGate = detail.steps.find((step) => step.kind === "gate" && step.state === "waiting");
+  const fresh = detail.documents.filter((doc) => doc.new);
   if (finished && !question && detail.notes.length === 0 && detail.open_points.length === 0) return null;
   return (
     <Card title={finished ? "Worth knowing" : summary.needs_you ? "Your turn" : "Where it stands"}>
       <div className="space-y-4">
         {gate && atGate && (
           <p>
-            <b>Gate {atGate.number}: {atGate.label}.</b> Read what is marked New, then decide.
+            <b>Gate {atGate.number}: {atGate.label}.</b> Your decision is needed.
           </p>
         )}
         {!finished && !question && !gate && <p>{summary.headline}.</p>}
         {question && <Markdown text={question} />}
+        {gate && fresh.length > 0 && (
+          <div>
+            <h3>Read before you decide</h3>
+            <ul className="mt-1 flex flex-wrap gap-2">
+              {fresh.map((doc) => (
+                <li key={doc.name}>
+                  <a href={runLink(id, doc.name)} className="block rounded-lg bg-soft px-3 py-1.5 font-semibold underline underline-offset-4">
+                    {doc.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {detail.open_points.length > 0 && (
           <div>
             <h3>Nobody decided these points yet</h3>

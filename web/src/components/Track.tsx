@@ -1,36 +1,42 @@
 import type { Mark } from "../api/types";
 import Barrier from "./Barrier";
+import { doneShare, phasesOf, stateOf } from "./phases";
 
 interface Props {
-  marks: Mark[];
+  marks: (Mark & { number?: number | null })[];
 }
 
-const DOT: Record<string, string> = {
-  done: "size-2.5 bg-lit",
-  later: "size-2.5 bg-track",
-  waiting: "size-4 bg-pink ring-4 ring-pink/30",
-  stopped: "size-4 bg-white ring-4 ring-white/20",
-  working: "size-4 bg-white ring-4 ring-white/20 animate-pulse",
-  ready: "size-4 bg-white ring-4 ring-white/20",
+const WORD = { done: "done", later: "not started", waiting: "waits for you", now: "under way" };
+
+const NAME = {
+  done: "text-onmute",
+  later: "text-onmute",
+  waiting: "font-semibold text-pink",
+  now: "font-semibold text-on",
 };
 
-/** A run as one line: dots are agents, barriers are the gates that need you. */
+/** A run as its phases. Each ends in a gate, where you decide. */
 export default function Track({ marks }: Props) {
-  const done = marks.filter((mark) => mark.state === "done").length;
+  const phases = phasesOf(marks);
   return (
-    <ol className="flex items-center text-on" aria-label={`${done} of ${marks.length} steps done`}>
-      {marks.map((mark, index) => (
-        <li key={index} className="relative flex h-10 flex-1 items-center justify-center" title={`${mark.label}: ${mark.state}`}>
-          <span className={`absolute left-0 right-0 h-1 ${mark.state === "done" ? "bg-lit" : "bg-track"}`} />
-          {mark.kind === "gate" ? (
-            <span className="relative rounded-lg bg-band px-0.5">
-              <Barrier size={24} open={mark.state === "done"} />
+    <ol className="flex gap-1.5 text-on">
+      {phases.map((phase, index) => {
+        const state = stateOf(phase);
+        return (
+          <li key={index} className="min-w-0 flex-1" aria-label={`${phase.name}: ${WORD[state]}`}>
+            <span className="flex h-6 items-center gap-1">
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-track">
+                <span
+                  className={`block h-full ${state === "waiting" ? "bg-pink" : "bg-lit"} ${state === "now" ? "animate-pulse" : ""}`}
+                  style={{ width: `${Math.max(doneShare(phase), state === "now" ? 0.15 : 0) * 100}%` }}
+                />
+              </span>
+              {phase.gate && <Barrier size={20} open={phase.gate.state === "done"} />}
             </span>
-          ) : (
-            <span className={`relative rounded-full ${DOT[mark.state] ?? DOT.later}`} />
-          )}
-        </li>
-      ))}
+            <span className={`block truncate text-sm leading-tight ${NAME[state]}`}>{phase.name}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }

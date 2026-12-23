@@ -7,7 +7,6 @@ import { usd, when } from "../../format";
 import { runLink } from "../../router";
 import RunRow from "./RunRow";
 import StopAll from "./StopAll";
-import TrackBoard from "./TrackBoard";
 
 function title(count: number): string {
   if (count === 0) return "Nothing needs you";
@@ -21,37 +20,44 @@ export default function TodayPage() {
   const yours = runs.filter((run) => run.needs_you);
   const moving = runs.filter((run) => !run.needs_you && run.status !== "done");
   const done = runs.filter((run) => run.status === "done");
-  const open = [...yours, ...moving];
+  const action = (waiting: string | null) => (waiting === "answer" ? "Answer" : "Review");
   return (
     <>
       <Band title={title(yours.length)} note="Pink is where you come in. Everything else runs by itself.">
-        <TrackBoard runs={open} />
+        <p className="mt-3 text-onmute">
+          <b className="text-on">{moving.length + starting.length}</b> under way
+          <span className="ml-6">
+            <b className="text-on">{usd(home.data.today_usd)}</b> of {usd(home.data.day_usd)} used today
+          </span>
+        </p>
       </Band>
       <Body>
         {home.error && <p role="status" className="text-warn">Not fresh: {home.error.message}</p>}
-        {me.approver && <StopAll stoppedBy={home.data.stopped_by} why={home.data.stopped_why} />}
-        <Card title="Waiting for you">
+        {me.approver && home.data.stopped_by && <StopAll stoppedBy={home.data.stopped_by} why={home.data.stopped_why} />}
+        <section aria-labelledby="yours" className="space-y-3">
+          <h2 id="yours">Waiting for you</h2>
           {yours.length === 0 && <p className="text-mute">Nothing. You can close the app.</p>}
-          {yours.map((run) => (
-            <RunRow key={run.id} run={run} action={run.waiting === "answer" ? "Answer" : "Review"} />
-          ))}
-        </Card>
-        <Card title="Under way">
+          <ul className="space-y-3">
+            {yours.map((run) => <RunRow key={run.id} run={run} action={action(run.waiting)} />)}
+          </ul>
+        </section>
+        <section aria-labelledby="moving" className="space-y-3">
+          <h2 id="moving">Under way</h2>
           {moving.length === 0 && starting.length === 0 && (
             <p className="text-mute">
               No work is under way. <a href="#/new" className="font-semibold underline">Start a request</a>
             </p>
           )}
-          {moving.map((run) => (
-            <RunRow key={run.id} run={run} action="Open" />
-          ))}
-          {starting.map((item) => (
-            <p key={item.issue} className="border-t border-rule py-3 first:border-t-0">
-              <span className="font-semibold">{item.title}</span>
-              <span className="block text-mute">Sent {when(item.since)}. The factory is starting it.</span>
-            </p>
-          ))}
-        </Card>
+          <ul className="space-y-3">
+            {moving.map((run) => <RunRow key={run.id} run={run} action="Open" />)}
+            {starting.map((item) => (
+              <li key={item.issue} className="rounded-2xl bg-sheet p-4 sm:px-5">
+                <h3 className="text-lg leading-snug">{item.title}</h3>
+                <p className="text-mute">Sent {when(item.since)}. The factory is starting it.</p>
+              </li>
+            ))}
+          </ul>
+        </section>
         {done.length > 0 && (
           <Card title="Finished">
             <ul>
@@ -67,8 +73,9 @@ export default function TodayPage() {
         {Object.entries(damaged).map(([id, reason]) => (
           <p key={id} role="alert" className="text-warn">The record of run {id} can't be read: {reason}</p>
         ))}
+        {me.approver && !home.data.stopped_by && <StopAll stoppedBy={null} why={null} />}
         <p className="text-mute">
-          {usd(home.data.today_usd)} of {usd(home.data.day_usd)} used today. Signed in as {me.login}
+          Signed in as {me.login}
           {me.approver ? "." : ", who can ask but not approve."}
         </p>
       </Body>

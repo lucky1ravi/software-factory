@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 
 import type { Detail } from "../api/types";
 import Markdown from "../components/Markdown";
+import { phasesOf, stateOf } from "../components/phases";
+import Track from "../components/Track";
 import DecisionPanel from "../features/run/DecisionPanel";
 import LessonCard from "../features/lessons/LessonCard";
 import NewRequestPage from "../features/request/NewRequestPage";
@@ -163,4 +165,32 @@ test("a request carries the attached files and links", async () => {
     links: ["https://example.com/a", "https://example.com/b"],
     files: [{ name: "prd.txt", data: btoa("Rule one") }],
   });
+});
+
+const step = (state: string) => ({ kind: "agent", state, label: "An agent", number: 2 });
+const gate = (number: number, state: string) => ({ kind: "gate", state, label: `Gate ${number}`, number });
+
+test("a run is cut into phases at its gates", () => {
+  const marks = [step("done"), gate(1, "done"), step("working"), gate(2, "later"), step("later")];
+  const phases = phasesOf(marks);
+  expect(phases.map((phase) => [phase.name, stateOf(phase)])).toEqual([
+    ["Scope", "done"],
+    ["Design", "now"],
+    ["Docs", "later"],
+  ]);
+});
+
+test("the track says in words which phase waits for you", () => {
+  render(<Track marks={[step("done"), { kind: "gate", state: "waiting", label: "Gate 3" }]} />);
+  expect(screen.getByRole("listitem", { name: "Build: waits for you" })).toBeInTheDocument();
+});
+
+test("a gate lists what to read before the decision", () => {
+  const documents = [
+    { name: "02-prd.md", title: "Requirements", group: "Documents", new: true },
+    { name: "00-request.md", title: "Your request", group: "Documents", new: false },
+  ];
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents }} busy={false} />);
+  expect(screen.getByRole("link", { name: "Requirements" })).toHaveAttribute("href", "#/run/0012-x/file/02-prd.md");
+  expect(screen.queryByRole("link", { name: "Your request" })).not.toBeInTheDocument();
 });
