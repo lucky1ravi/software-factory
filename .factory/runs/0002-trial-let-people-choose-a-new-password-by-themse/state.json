@@ -209,7 +209,7 @@
   }
  ],
  "position": 7,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -695,6 +695,24 @@
     "05-data-model.md": "b10eeb9cd4ac615cddd965941eab1487cbf658191ef5b7434a3846295f628e3f",
     "adr/1-end-logins-with-a-number-on-the-account.md": "89e017b20179c5c24ef883b5d7e5ffef3cc3d75a767a093eaa29dba8cc043aeb"
    },
+   "removed": []
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 7,
+   "token": "4ec0ec6d705529cb",
+   "started_at": "2026-12-23T05:59:44+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": []
   }
  ],
