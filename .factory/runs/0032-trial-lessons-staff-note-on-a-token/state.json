@@ -209,14 +209,14 @@
   }
  ],
  "position": 2,
- "status": "working",
+ "status": "stopped",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 2,
  "waiting": null,
- "stop_reason": null,
+ "stop_reason": "end of the second try",
  "attempts": [
   {
    "agent": "intake-router",
@@ -386,6 +386,11 @@
    "at": "2026-12-23T14:55:24+00:00",
    "by": "trial-approver",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-23T15:01:23+00:00",
+   "by": "trial-approver",
+   "what": "stopped: end of the second try"
   }
  ],
  "pulls": {},
