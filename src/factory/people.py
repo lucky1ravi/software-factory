@@ -51,9 +51,8 @@ class People:
                 "On client work, the person who started the run can't be the one "
                 "who approves the merge.",
             )
-        files = {k: v for a in state.attempts for k, v in a.files.items()}
         state.approvals.append(
-            Approval(gate, by, self.flow.now(), state.step.task, files)
+            Approval(gate, by, self.flow.now(), state.step.task, state.versions)
         )
         state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
