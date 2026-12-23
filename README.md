@@ -130,6 +130,7 @@ A lesson makes a repeat much less likely, but can't rule it out: an agent can st
 ## When an app is running
 
 - **Agent 13** turns the signals of a running app into a few tickets: alerts, errors, messages from users and updates. Open **Actions → Look after an app → Run workflow** and paste them. Each ticket becomes an issue. Add the label `factory` to it, and a run repairs it.
+- **Is it up?** Give the app a `health` address (https) in `.factory/apps.yaml` and set the repository variable `WATCH_HEALTH` to `true` (**Settings → Secrets and variables → Actions → Variables**). The workflow **Ask the running apps** then asks every hour, and when an app stops answering, agent 13 makes a ticket, once per outage. It is off until then, because the checks use your Actions minutes. It sees only whether the address answers: errors and slowness inside a working app still come to agent 13 by hand.
 - **Agent 14, the auditor,** reads what the other agents did: every morning about the last day, and on Mondays about the week. It reports on the issue "Daily work of the factory", with what a person should look at: a run that waits for days, an agent that uses too much money, the same failure in several runs, or an approval within seconds. After a day without any work it doesn't start, and costs nothing.
 
 ## Security checks on every change

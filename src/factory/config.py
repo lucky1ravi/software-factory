@@ -153,6 +153,8 @@ class App:
     packs: tuple[Path, ...] = ()
     # "always": every change gets the security review, whatever the request says.
     security_review: str | None = None
+    # Where the running app says that it is well. Empty while nothing runs.
+    health: str = ""
     code: AppCode | None = None
 
     @property

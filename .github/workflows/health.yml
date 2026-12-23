@@ -1,0 +1,52 @@
+# Every hour: does each running app still answer? Nothing of Claude is used unless one
+# has stopped. Then agent 13 makes a ticket.
+#
+# It is off until you set the repository variable WATCH_HEALTH to "true", because each
+# look uses a few of your GitHub Actions minutes. An app is asked only when it has a
+# `health` address in .factory/apps.yaml. Nothing of the app's code is read or run.
+name: Ask the running apps
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  look:
+    if: github.event_name == 'workflow_dispatch' || vars.WATCH_HEALTH == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One at a time with the other writers of the records.
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, issues: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+      RECORDS: records/.factory/runs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - name: Ask each app, and open a run for one that stopped answering
+        run: |
+          .venv/bin/python -m factory health-list > apps.txt
+          while read -r name; do
+            slug=$(echo "$name" | tr 'A-Z ' 'a-z-')
+            .venv/bin/python -m factory --records "$RECORDS" health \
+              --app "$name" --signals "$slug.yaml" </dev/null ||
+              echo "::warning::$name couldn't be asked."
+            if [ -f "$slug.yaml" ]; then
+              issue=$(scripts/daily-issue.sh "Daily work of the factory")
+              : > outputs.txt
+              .venv/bin/python -m factory --records "$RECORDS" operate "$issue" "$slug.yaml" \
+                --app "$name" --by "the health check" --outputs outputs.txt
+              run=$(sed -n 's/^run=//p' outputs.txt)
+              scripts/records.sh keep "$name stopped answering"
+              gh workflow run factory.yml -f run="$run" -f issue="$issue"
+              sleep 2
+            fi
+          done < apps.txt
+          scripts/records.sh keep "Asked the running apps"

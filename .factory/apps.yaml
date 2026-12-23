@@ -4,6 +4,8 @@
 #   brand    how the app looks: colours, type, page frames and words.
 #   rules    how we write its code. One file per language, read as one.
 #   packs    duties of this kind of app, such as for personal data: names of files in packs/.
+#   health   the running app's https address that answers when it is well. It is asked
+#            every hour once the repository variable WATCH_HEALTH is "true"
 #   consent  for client work: where the client's written permission is recorded.
 #            Without it, the run waits.
 #   code     needed as soon as agents write code. Until then, a run waits there.

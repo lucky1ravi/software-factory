@@ -19,6 +19,7 @@
           "brand": { "type": "string" },
           "rules": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
           "security_review": { "enum": ["always"] },
+          "health": { "type": "string", "pattern": "^https://[^\\s]+$" },
           "packs": {
             "type": "array",
             "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
