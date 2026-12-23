@@ -1,0 +1,110 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/LongCommentTest.java b/backend/src/test/java/com/smartqueue/acceptance/LongCommentTest.java
+new file mode 100644
+index 0000000..fd79729
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/LongCommentTest.java
+@@ -0,0 +1,104 @@
++package com.smartqueue.acceptance;
++
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.mock.web.MockHttpServletResponse;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:longcomment;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class LongCommentTest {
++    @Autowired MockMvc mvc;
++    @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired BranchRepository branches; @Autowired FeedbackRepository feedback;
++
++    final ObjectMapper mapper = new ObjectMapper();
++
++    record Visit(Long tokenId, String customerToken) {}
++
++    /** A customer whose visit is completed and not yet rated. */
++    Visit completedVisit() throws Exception {
++        String id = UUID.randomUUID().toString().substring(0, 8);
++        auth.registerOrganization("Comment Org " + id, "Bank", "addr", "1", "Admin", "admin-" + id + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("admin-" + id + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Cash"); dept = depts.save(dept);
++        ServiceType svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        AppUser staff = auth.newUser("Staff", "staff-" + id + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(staff); counters.save(c);
++        AppUser customer = auth.newUser("Cust", "cust-" + id + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        QueueToken t = queue.issueToken(customer.getId(), svc.getId(), TokenType.WALK_IN, false, null);
++        queue.callNext(staff.getId()); queue.complete(t.getId(), staff.getId());
++
++        String login = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
++                .content(mapper.writeValueAsString(Map.of("email", "cust-" + id + "@t.com", "password", "secret1"))))
++                .andReturn().getResponse().getContentAsString();
++        return new Visit(t.getId(), mapper.readTree(login).get("token").asText());
++    }
++
++    MockHttpServletResponse rate(Visit v, String comment) throws Exception {
++        Map<String, Object> body = new HashMap<>(Map.of("serviceQuality", 5, "waitingExperience", 3, "staffBehaviour", 4));
++        if (comment != null) body.put("comment", comment);
++        return mvc.perform(post("/api/customer/tokens/" + v.tokenId() + "/feedback")
++                .header("Authorization", "Bearer " + v.customerToken())
++                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(body)))
++                .andReturn().getResponse();
++    }
++
++    static String text(int length) {
++        return "The wait was long but the staff were kind. ".repeat(length / 40 + 1).substring(0, length);
++    }
++
++    void assertSaved(Visit v, String comment) {
++        var f = feedback.findByTokenId(v.tokenId()).orElseThrow(() -> new AssertionError("no rating was saved"));
++        assertEquals(comment, f.getComment());
++        assertEquals(List.of(5, 3, 4), List.of(f.getServiceQuality(), f.getWaitingExperience(), f.getStaffBehaviour()));
++    }
++
++    @Test void req_1_a_a_comment_of_400_characters_is_saved_with_the_rating() throws Exception {
++        Visit v = completedVisit();
++        String comment = text(400);
++        var res = rate(v, comment);
++        assertEquals(200, res.getStatus(), res.getContentAsString());
++        assertSaved(v, comment);
++    }
++
++    @Test void req_1_b_a_comment_of_1000_characters_is_saved_whole() throws Exception {
++        Visit v = completedVisit();
++        String comment = text(1000);
++        var res = rate(v, comment);
++        assertEquals(200, res.getStatus(), res.getContentAsString());
++        assertSaved(v, comment);
++    }
++
++    @Test void req_1_c_a_comment_over_1000_characters_never_breaks_the_app() throws Exception {
++        Visit v = completedVisit();
++        int status = rate(v, text(1001)).getStatus();
++        var saved = feedback.findByTokenId(v.tokenId());
++        if (status == 200) {
++            assertTrue(saved.orElseThrow().getComment().length() <= 1000);
++        } else {
++            assertEquals(400, status, "a comment that is too long is refused as a bad request");
++            assertTrue(saved.isEmpty(), "a refused rating is not saved");
++        }
++    }
++
++    @Test void req_1_d_a_rating_without_a_comment_is_saved() throws Exception {
++        Visit v = completedVisit();
++        var res = rate(v, null);
++        assertEquals(200, res.getStatus(), res.getContentAsString());
++        assertSaved(v, null);
++    }
++}

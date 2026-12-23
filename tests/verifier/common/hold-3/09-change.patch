@@ -1,0 +1,37 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index 23818d1..133044b 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -4,6 +4,8 @@ import com.smartqueue.repo.*;
+ import com.smartqueue.security.AuthUser;
+ import com.smartqueue.service.PredictionService.Estimate;
+ import com.smartqueue.service.Views.*;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.support.TransactionTemplate;
+ import java.time.*;
+@@ -20,6 +22,7 @@ import java.util.stream.*;
+ @Service
+ public class QueueService {
+     public static final List<TokenStatus> OPEN = List.of(TokenStatus.WAITING, TokenStatus.CALLED, TokenStatus.SERVING, TokenStatus.HELD);
++    private static final Logger log = LoggerFactory.getLogger(QueueService.class);
+     private static final List<TokenStatus> AT_COUNTER = List.of(TokenStatus.CALLED, TokenStatus.SERVING);
+ 
+     private final TokenRepository tokens;
+@@ -246,10 +249,14 @@ public class QueueService {
+                     notifications.notify(t.getCustomer(), "CALLED", "🔔 Reminder: token " + t.getCode() + " - please proceed to Counter " + c.getNumber() + " now.", t.getId());
+                 }
+                 case HELD, SKIPPED -> {
+-                    t.setQueuedAt(Instant.now());
++                    // On hold, a customer keeps the place. After a missed call, the customer goes to the back.
++                    if (t.getStatus() == TokenStatus.SKIPPED) t.setQueuedAt(Instant.now());
+                     t.setStatus(TokenStatus.WAITING); t.setCounter(null); t.setApproachingNotified(false);
+                     tokens.save(t);
+                     notifications.notify(t.getCustomer(), "RECALLED", "↩️ Token " + t.getCode() + " is back in the queue.", t.getId());
++                    AppUser customer = t.getCustomer();
++                    if (customer != null)
++                        log.info("Token {} is back in the queue: {}, {}, {}", t.getCode(), customer.getName(), customer.getEmail(), customer.getPhone());
+                     afterChange(t, "RECALLED");
+                 }
+                 default -> throw ApiException.conflict("Token is " + t.getStatus() + ", cannot recall");

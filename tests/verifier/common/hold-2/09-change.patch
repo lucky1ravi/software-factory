@@ -1,0 +1,24 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index 23818d1..bd383cb 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -246,11 +246,16 @@ public class QueueService {
+                     notifications.notify(t.getCustomer(), "CALLED", "🔔 Reminder: token " + t.getCode() + " - please proceed to Counter " + c.getNumber() + " now.", t.getId());
+                 }
+                 case HELD, SKIPPED -> {
+-                    t.setQueuedAt(Instant.now());
++                    // On hold, a customer keeps the place. After a missed call, the customer goes to the back.
++                    if (t.getStatus() == TokenStatus.SKIPPED) t.setQueuedAt(Instant.now());
+                     t.setStatus(TokenStatus.WAITING); t.setCounter(null); t.setApproachingNotified(false);
+                     tokens.save(t);
+-                    notifications.notify(t.getCustomer(), "RECALLED", "↩️ Token " + t.getCode() + " is back in the queue.", t.getId());
+-                    afterChange(t, "RECALLED");
++                    try {
++                        notifications.notify(t.getCustomer(), "RECALLED", "↩️ Token " + t.getCode() + " is back in the queue.", t.getId());
++                        afterChange(t, "RECALLED");
++                    } catch (Exception e) {
++                        // The recall itself has worked.
++                    }
+                 }
+                 default -> throw ApiException.conflict("Token is " + t.getStatus() + ", cannot recall");
+             }

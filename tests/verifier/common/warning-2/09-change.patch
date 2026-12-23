@@ -1,0 +1,32 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index 119d999..d7fa378 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -339,6 +339,9 @@ public class QueueService {
+                     Estimate e = prediction.estimate(t.getService(), pos);
+                     notifications.notify(t.getCustomer(), "DELAYED", "⏳ The queue is running slower than expected. Token " + t.getCode()
+                             + " - about " + e.minutes() + " more minutes. Thanks for your patience.", t.getId());
++                    // This check runs every minute, and one warning is enough.
++                    t.setDelayedNotified(true);
++                    tokens.save(t);
+                 }
+             }
+             return null;
+diff --git a/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java b/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java
+index 2db9fc4..00bb488 100644
+--- a/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java
++++ b/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java
+@@ -62,6 +62,13 @@ class ScheduledJobsTest {
+         QueueToken fresh = queue.issueToken(cust.getId(), svc.getId(), TokenType.WALK_IN, false, null);
+         assertEquals(fresh.getId(), queue.callNext(staff.getId()).getId());
+     }
++    @Test void aLateTokenIsWarnedOnlyOnce() {
++        QueueToken t = queue.issueToken(cust.getId(), svc.getId(), TokenType.WALK_IN, false, null);
++        QueueToken x = tokens.findById(t.getId()).orElseThrow();
++        x.setCreatedAt(Instant.now().minus(Duration.ofHours(2))); tokens.save(x);
++        queue.checkDelays(); queue.checkDelays();
++        assertEquals(1, count("DELAYED"));
++    }
+     @Test void delayedAlertSkipsTokensAlreadyBeingServed() {
+         QueueToken t = queue.issueToken(cust.getId(), svc.getId(), TokenType.WALK_IN, false, null);
+         queue.callNext(staff.getId());

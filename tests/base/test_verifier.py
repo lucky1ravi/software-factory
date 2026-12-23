@@ -9,6 +9,7 @@ import pytest
 import stand_in_claude as stand_in
 from conftest import REPO, Bench
 
+from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.config import form_problems, load_factory
 
@@ -162,3 +163,19 @@ def test_what_a_person_must_look_at_is_shown_at_gate_3(bench: Bench) -> None:
     bench.start()
     text = bench.engine.messages.now(bench.go())
     assert "Please look at REQ-1.a yourself: The page" in text
+
+
+@pytest.mark.parametrize(
+    ("name", "bad", "good"), [("cases", 7, 3), ("held-back", 3, 2)]
+)
+def test_no_test_shows_what_is_wrong_with_the_changes(
+    name: str, bad: int, good: int
+) -> None:
+    cases = load_cases(FACTORY, AGENT_10, name).cases
+    verdicts = [case.right["verdict"] for case in cases]
+    assert (verdicts.count("fix"), verdicts.count("pass")) == (bad, good)
+    for case in cases:
+        assert len(case.right["known"]) == (case.right["verdict"] == "fix")
+        assert case.files["09-change.patch"].startswith("diff --git ")
+        results = case.files["09-test-results.md"]
+        assert "## Failed tests\n\nNone\n" in results, case.name

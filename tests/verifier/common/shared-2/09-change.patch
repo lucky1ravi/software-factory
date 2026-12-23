@@ -1,0 +1,22 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/PredictionService.java b/backend/src/main/java/com/smartqueue/service/PredictionService.java
+index cd9760c..97094d5 100644
+--- a/backend/src/main/java/com/smartqueue/service/PredictionService.java
++++ b/backend/src/main/java/com/smartqueue/service/PredictionService.java
+@@ -29,6 +29,8 @@ public class PredictionService {
+     private final boolean mlEnabled;
+     private final ZoneId zone;
+     private volatile long mlDownUntil = 0;
++    /** Installations with one queue for each department can switch this off. */
++    @Value("${app.queue.count-shared-counters:true}") private boolean countSharedCounters = true;
+ 
+     public PredictionService(CounterRepository counters, TokenRepository tokens,
+                              @Value("${app.ml.url:http://localhost:5000}") String url,
+@@ -48,7 +50,7 @@ public class PredictionService {
+     private List<Counter> operationalCounters(Department dept) {
+         return counters.findByBranchIdOrderByNumber(dept.getBranch().getId()).stream()
+                 .filter(Counter::isOperational)
+-                .filter(c -> c.getDepartment() != null && c.getDepartment().getId().equals(dept.getId()))
++                .filter(c -> c.getDepartment() == null ? countSharedCounters : c.getDepartment().getId().equals(dept.getId()))
+                 .toList();
+     }
+ 
