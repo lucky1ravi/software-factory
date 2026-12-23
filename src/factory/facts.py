@@ -73,7 +73,7 @@ def _returns(state: RunState) -> Iterator[str]:
     """Work that a program or a reviewer sent back, in the order of the run."""
     for attempt in state.attempts:
         if attempt.outcome in ("failed", "broken"):
-            what = "; ".join(attempt.problems)[:HOW_LONG]
+            what = " ".join(attempt.problems)[:HOW_LONG]
             yield f"- {_who(attempt)}: {what}"
     for pair, rounds in state.rounds.items():
         yield f"- Rounds between {pair}: {rounds}"

@@ -115,7 +115,7 @@ def test_the_facts_are_complete(bench: Bench) -> None:
     text = facts(bench.state(), bench.engine.factory)
     assert "| Money | US$40.00 | US$0.50 |" in text
     assert "| 9 Builder | 2 | 1 | US$0.20 | 2 |" in text
-    assert "- builder: list: req_1_a_shows_the_list fails" in text
+    assert "- builder: A hidden test for REQ-1.a fails." in text
     assert f"{RAVI}: approved gate-3" in text
 
 
