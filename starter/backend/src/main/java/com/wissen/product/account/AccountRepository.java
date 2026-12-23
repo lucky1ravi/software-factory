@@ -75,6 +75,18 @@ public class AccountRepository {
                 .update();
     }
 
+    /** A new password that the person chose themselves. Every session ends. */
+    public void replaceForgottenPassword(UUID id, String passwordHash) {
+        database.sql("""
+                        UPDATE users SET password_hash = :hash, must_change_password = false,
+                               sign_in_resets = sign_in_resets + 1
+                        WHERE id = :id
+                        """)
+                .param("hash", passwordHash)
+                .param("id", id)
+                .update();
+    }
+
     public void setSecondFactorSecret(UUID id, String lockedSecret) {
         database.sql("UPDATE users SET second_factor_secret = :secret WHERE id = :id")
                 .param("secret", lockedSecret)

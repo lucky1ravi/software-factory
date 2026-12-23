@@ -4,21 +4,34 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SignInPage } from "./SignInPage";
 
+const PASSWORD_ONLY = { passwordReset: false, companySignIn: false, next: null };
+
+/** Answers in order. What the sign-in screen offers is asked for apart from these. */
 function server(...answers: [number, unknown][]) {
-  const fetch = vi.fn();
-  for (const [status, body] of answers) {
-    fetch.mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
-  }
+  serverOffering(PASSWORD_ONLY, ...answers);
+}
+
+function serverOffering(offered: object, ...answers: [number, unknown][]) {
+  const waiting = [...answers];
+  const fetch = vi.fn((path: string) => {
+    const [status, body] =
+      path === "/api/sign-in/options" ? [200, offered] : (waiting.shift() ?? [500, {}]);
+    return Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status }));
+  });
   vi.stubGlobal("fetch", fetch);
 }
 
-async function signIn(onDone: () => void = () => {}) {
-  const user = userEvent.setup();
+function show(onDone: () => void = () => {}) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SignInPage onDone={onDone} />
     </QueryClientProvider>,
   );
+  return userEvent.setup();
+}
+
+async function signIn(onDone: () => void = () => {}) {
+  const user = show(onDone);
   await user.type(screen.getByLabelText("Email"), "asha@example.com");
   await user.type(screen.getByLabelText("Password"), "a long test password");
   await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -55,6 +68,29 @@ describe("signing in", () => {
     expect(done).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "I have saved them" }));
     expect(done).toHaveBeenCalled();
+  });
+
+  it("offers no link or company sign-in unless the server has them", async () => {
+    server();
+    show();
+    await screen.findByLabelText("Email");
+    expect(screen.queryByRole("button", { name: "Forgot your password?" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in with your company account" })).toBeNull();
+  });
+
+  it("sends a link for a forgotten password", async () => {
+    serverOffering({ ...PASSWORD_ONLY, passwordReset: true }, [204, null]);
+    const user = show();
+    await user.click(await screen.findByRole("button", { name: "Forgot your password?" }));
+    await user.type(screen.getByLabelText("Email"), "asha@example.com");
+    await user.click(screen.getByRole("button", { name: "Send the link" }));
+    expect((await screen.findByRole("status")).textContent).toContain("a link is on its way");
+  });
+
+  it("goes on with the code after the company sign-in", async () => {
+    serverOffering({ ...PASSWORD_ONLY, companySignIn: true, next: "CODE" });
+    show();
+    expect(await screen.findByLabelText("Six-digit code from your app")).toBeDefined();
   });
 
   it("says when the password is wrong", async () => {

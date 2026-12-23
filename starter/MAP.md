@@ -11,7 +11,7 @@ Each person belongs to one company. A company never sees another company's data.
 
 ## What it does
 
-- **Sign-in:** email and password, a new password at the first sign-in, and a six-digit code from an authenticator app. Five wrong tries lock the account for 15 minutes. A session ends after 30 minutes without use. Ten recovery codes, shown once, stand in for a lost phone.
+- **Sign-in:** email and password, a new password at the first sign-in, and a six-digit code from an authenticator app. Five wrong tries lock the account for 15 minutes. A session ends after 30 minutes without use. Ten recovery codes, shown once, stand in for a lost phone. When they are set up: a forgotten password is reset by a link in an email, and people can sign in through their company's login (accounts are still added by an admin).
 - **Team:** admins add people with a temporary password, reset a person's sign-in, and switch people off. A reset or switched-off person is out at once.
 - **History:** who did what and when. Lines are only ever added.
 
@@ -26,7 +26,7 @@ Each person belongs to one company. A company never sees another company's data.
 
 Follow what the team feature does (`account/` and `features/team/`).
 
-1. **A new migration** (`V2__name.sql`). Every table of company data gets a `company_id`, row level security with the `own_company` policy, and only the grants that the app needs for `${appUser}`. Never change a migration that exists.
+1. **A new migration** (the next free number, `V4__name.sql` or later). Every table of company data gets a `company_id`, row level security with the `own_company` policy, and only the grants that the app needs for `${appUser}`. Never change a migration that exists.
 2. **All database work runs inside `CompanyScope`.** The company comes from who is signed in, never from the request.
 3. **Every change of data adds a line to `History`,** in the same `CompanyScope`.
 4. **Who may call it** is set in `SecurityConfig`. What isn't named there is refused.

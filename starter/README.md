@@ -21,14 +21,24 @@ cd frontend && npm ci && npm test    # needs Node 22
 
 The pipeline also starts the whole product and goes through it in a browser (`e2e/`), checks every screen on the way for accessibility (WCAG 2.2 AA, as far as a program can tell), and runs a small load test against the targets in `e2e/targets.json`.
 
+## Forgotten passwords and company sign-in
+
+Both are off until you set them. The settings are at the end of `.env.example`.
+
+- **Password by email.** Needs `PUBLIC_ADDRESS`, `MAIL_FROM` and a mail server with TLS. The link works once, for 30 minutes, and ends the person's open sessions. The second factor is still asked for.
+- **Company sign-in** (OpenID Connect, such as Microsoft Entra ID, Google Workspace or Okta). An admin still adds each person first: a company login alone creates no account. Only addresses of `SSO_EMAIL_DOMAIN` can use it, and the product still asks for its own second factor. It needs `COOKIE_SAME_SITE=lax`, and the app won't start with half of the settings.
+  - `SSO_TRUST_EMAIL=true` is for a login that doesn't say whether it checked the address, as Entra ID doesn't. Use it only with your own company's issuer address, never a shared one.
+  - `SSO_TRUST_SECOND_FACTOR=true` skips the product's code. Use it only when the company login always asks for a second factor.
+  - There is one company login for the whole product, so don't switch it on when several customer companies share it.
+
 ## What is protected, and how
 
 | Risk | What stops it |
 | --- | --- |
 | A stolen or guessed password | Second factor, 12 characters or more, a lock after five wrong tries |
-| A lost phone or a forgotten password | Ten recovery codes, each good once; only their hashes are kept. An admin can reset a person's sign-in, which ends their sessions |
+| A lost phone or a forgotten password | Ten recovery codes, each good once; only their hashes are kept. An admin can reset a person's sign-in, which ends their sessions. A password can also be reset by email, when that is set up |
 | One company reading another's data | Row level security in the database. The app's login can't get around it, and the app refuses to start with a login that could |
-| A forged request from another site | Anti-forgery value, strict cookies |
+| A forged request from another site | Anti-forgery value, and cookies that stay on this site (`lax` with company sign-in) |
 | A script planted in a page | Strict content security policy |
 | Changing the record of who did what | The database refuses to change or delete history |
 | Secrets in the code | All come from settings. There is no default password |
@@ -47,4 +57,4 @@ The pipeline also starts the whole product and goes through it in a browser (`e2
 
 ## Not there yet
 
-Resetting a forgotten password by email (it needs a mail service), and sign-in through a company's own login (SSO). If the only admin loses the phone and every recovery code, someone with access to the database has to help.
+Password reset by email and company sign-in have been tested only against stand-ins, not a real mail server or company login. If the only admin loses the phone and every recovery code, someone with access to the database has to help.

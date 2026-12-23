@@ -1,6 +1,7 @@
 package com.wissen.product.auth;
 
 import com.wissen.product.account.Account;
+import com.wissen.product.config.ProductProperties;
 import com.wissen.product.web.AppException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,12 +16,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -55,6 +51,10 @@ public class SignInController {
     record Step(SignInService.Next next) {
     }
 
+    /** What the sign-in screen offers, and the step that a company sign-in left open. */
+    record Options(boolean passwordReset, boolean companySignIn, SignInService.Next next) {
+    }
+
     /** New recovery codes are shown once, right after a phone was set up. */
     record SignedIn(List<String> recoveryCodes) {
     }
@@ -63,7 +63,19 @@ public class SignInController {
     private static final long MINUTES_TO_FINISH = 10;
 
     private final SignInService signIn;
-    private final SecurityContextRepository sessions = new HttpSessionSecurityContextRepository();
+    private final SignedInSessions sessions;
+    private final PasswordReset passwordReset;
+    private final ProductProperties settings;
+
+    @GetMapping("/options")
+    Options options(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object stored = session == null ? null : session.getAttribute(PENDING);
+        SignInService.Next next = stored instanceof Pending pending && pending.until().isAfter(Instant.now())
+                ? pending.next()
+                : null;
+        return new Options(passwordReset.isSetUp(), StringUtils.hasText(settings.sso().issuer()), next);
+    }
 
     @PostMapping
     Step password(@Valid @RequestBody Credentials credentials, HttpServletRequest request) {
@@ -113,15 +125,7 @@ public class SignInController {
             throw startAgain();
         }
         session.removeAttribute(PENDING);
-        // A new session number, so that one that was planted before is worth nothing.
-        request.changeSessionId();
-        SignedInUser user = new SignedInUser(account.id(), account.companyId(), account.role(),
-                account.signInResets());
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null,
-                List.of(new SimpleGrantedAuthority("ROLE_" + account.role().name()))));
-        SecurityContextHolder.setContext(context);
-        sessions.saveContext(context, request, response);
+        sessions.open(account, request, response);
         return new SignedIn(recoveryCodes);
     }
 
@@ -133,11 +137,11 @@ public class SignInController {
         return new Step(SignInService.Next.SET_UP_CODE);
     }
 
-    private static SignInService.Next codeStep(Account account) {
+    static SignInService.Next codeStep(Account account) {
         return account.secondFactorConfirmed() ? SignInService.Next.CODE : SignInService.Next.SET_UP_CODE;
     }
 
-    private static void keep(HttpSession session, Account account, SignInService.Next next) {
+    static void keep(HttpSession session, Account account, SignInService.Next next) {
         Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
         session.setAttribute(PENDING, new Pending(account.companyId(), account.id(), next, until, null));
     }
