@@ -209,7 +209,7 @@
   }
  ],
  "position": 2,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -324,12 +324,14 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-23T15:00:50+00:00",
+   "usd": 0.0352918,
+   "turns": 6,
+   "session": "9a29ba0f-d988-4099-bb08-8d35c0287247",
+   "outcome": "failed",
+   "problems": [
+    "Issue 4: \"Don't enter health, ID or payment details\" is only a suggestion, and the person answered that question in their own words. It proves nothing. If the issue still stands, quote their answer. If not, take it out."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -340,10 +342,11 @@
  "approvals": [],
  "rounds": {},
  "failures": {
-  "spec-critic: issue #: \"the note field says \\\"don't enter health, id or payment details\\\".\" isn't in #-answers.md. copy the words exactly.": 1
+  "spec-critic: issue #: \"the note field says \\\"don't enter health, id or payment details\\\".\" isn't in #-answers.md. copy the words exactly.": 1,
+  "spec-critic: issue #: \"don't enter health, id or payment details\" is only a suggestion, and the person answered that question in their own words. it proves nothing. if the issue still stands, quote their answer. i": 1
  },
  "to_fix": [
-  "Issue 4: \"The note field says \\\"Don't enter health, ID or payment details\\\".\" isn't in 00-answers.md. Copy the words exactly."
+  "Issue 4: \"Don't enter health, ID or payment details\" is only a suggestion, and the person answered that question in their own words. It proves nothing. If the issue still stands, quote their answer. If not, take it out."
  ],
  "open_points": [],
  "learning": [],

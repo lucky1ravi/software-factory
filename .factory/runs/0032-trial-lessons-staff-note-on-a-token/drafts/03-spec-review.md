@@ -24,7 +24,7 @@
 
 ### 4. Suggestion: Let a person decide on the hint at the note field
 - About: Later
-- Line: 00-answers.md, "The note field says \"Don't enter health, ID or payment details\"."
+- Line: 00-answers.md, "Don't enter health, ID or payment details"
 - Problem: The reply to question 5 speaks only about how long notes are kept, so it is unclear whether the hint was turned down, and it matters more now that notes are not deleted.
 - Fix: Ask the person whether the hint belongs in this change.
 
