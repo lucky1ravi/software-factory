@@ -135,12 +135,27 @@
   const emailOf = (role) => Object.keys(accounts).find((key) => accounts[key].role === role);
   const data = {
     who: 'Customer', email: '', typed: '', counts: {}, result: 'sent', error: '', linkUsed: false,
-    msg: '', serving: true, elsewhere: { Customer: false, Staff: false },
+    msg: '', serving: 'A-57', queue: ['A-58', 'A-59', 'A-60'], back: '', elsewhere: { Customer: false, Staff: false },
+  };
+  const holders = { 'A-57': 'Anna Berg', 'A-58': 'Leo Martins', 'A-59': 'Mia Chen', 'A-60': 'Omar Haddad' };
+  const atCounter = () => { data.serving = 'A-57'; data.queue = ['A-58', 'A-59', 'A-60']; data.back = ''; };
+  // A password change puts the current customer back at the same place.
+  const release = () => {
+    if (!data.serving) return;
+    data.queue.unshift(data.serving);
+    data.back = data.serving;
+    data.serving = '';
+  };
+  // Screens that come after a password change: the old sample password no longer works.
+  const renewed = (role, password) => {
+    const account = accounts[emailOf(role)];
+    if (account.password === 'old-password') account.password = password;
   };
   const as = (role) => () => { data.who = role; data.email = emailOf(role); data.msg = ''; data.error = ''; data.typed = ''; };
   const customer = as('Customer');
   const prepare = {
-    login: customer, ask: customer, 'email-off': customer, changed: customer,
+    login: customer, ask: customer, 'email-off': customer,
+    changed: () => { customer(); renewed('Customer', 'river-lamp-42'); },
     'ask-invalid': () => { customer(); data.typed = 'anna@'; data.error = 'invalid'; },
     sent: () => { customer(); data.result = 'sent'; data.counts[data.email] = 1; data.linkUsed = false; },
     'sent-unknown': () => { customer(); data.email = 'nobody@example.com'; data.result = 'none'; },
@@ -152,10 +167,10 @@
     'choose-rule': () => { customer(); data.error = 'rule'; },
     'link-dead': customer,
     ticket: () => { customer(); data.elsewhere.Customer = false; },
-    'ticket-elsewhere': () => { customer(); data.elsewhere.Customer = true; },
+    'ticket-elsewhere': () => { customer(); renewed('Customer', 'river-lamp-42'); data.elsewhere.Customer = true; },
     'staff-login': as('Staff'),
-    counter: () => { as('Staff')(); data.elsewhere.Staff = true; data.serving = true; },
-    'counter-after': () => { as('Staff')(); data.elsewhere.Staff = false; data.serving = false; },
+    counter: () => { as('Staff')(); renewed('Staff', 'green-door-77'); atCounter(); data.elsewhere.Staff = true; },
+    'counter-after': () => { as('Staff')(); renewed('Staff', 'green-door-77'); atCounter(); release(); data.elsewhere.Staff = false; },
     'admin-home': as('Organization admin'),
   };
 
@@ -221,20 +236,19 @@
       <div class="boxes"><div>Place in queue<b>1</b></div><div>Waiting time<b>about 5 min</b></div></div>
       ${data.elsewhere.Customer ? '<button class="btn second" data-do="cancelToken">Cancel token</button>' : ''}
     </section></div>`;
-  const counter = () => {
-    const waiting = data.serving ? ['A-58', 'A-59', 'A-60'] : ['A-57', 'A-58', 'A-59', 'A-60'];
-    return `${header('<span aria-current="page">My counter</span>')}<div class="wrap">
+  const counter = () => `${header('<span aria-current="page">My counter</span>')}<div class="wrap">
       <section class="panel" data-req="REQ-8 REQ-9">
         <p>Counter 2 · General medicine</p>
         ${data.serving
-          ? '<div class="num">A-57</div><p>Being served: Anna Berg</p><button class="btn" data-do="complete">Complete</button>'
-          : '<p style="font-size:24px">No current customer</p><button class="btn" data-do="callNext">Call next</button>'}
+          ? `<div class="num">${data.serving}</div><p>Being served: ${holders[data.serving]}</p><button class="btn" data-do="complete">Complete</button>`
+          : `<p style="font-size:24px">No current customer</p>${data.queue.length ? '<button class="btn" data-do="callNext">Call next</button>' : ''}`}
       </section>
       <section class="card" data-req="REQ-9"><h1>Waiting</h1>
-        ${data.serving ? '' : '<p class="quiet">A-57 is waiting again, at the same place as before.</p>'}
-        <ol class="queue">${waiting.map((n, i) => `<li><b>${n}</b><span class="quiet">place ${i + 1}</span></li>`).join('')}</ol>
+        ${data.back ? `<p class="quiet">${data.back} is waiting again, at the same place as before.</p>` : ''}
+        ${data.queue.length
+          ? `<ol class="queue">${data.queue.map((n, i) => `<li><b>${n}</b><span class="quiet">place ${i + 1}</span></li>`).join('')}</ol>`
+          : '<p>Nobody is waiting.</p>'}
       </section></div>`;
-  };
 
   const views = {
     login: () => loginBox(data.msg),
@@ -303,7 +317,7 @@
       if (first.length < 6) { data.error = 'rule'; go('choose-rule'); return; }
       accounts[data.email].password = first;
       data.linkUsed = true; data.error = ''; data.msg = '';
-      if (data.who === 'Staff') { data.serving = false; data.elsewhere.Staff = false; }
+      if (data.who === 'Staff') { release(); data.elsewhere.Staff = false; }
       if (data.who === 'Customer') data.elsewhere.Customer = false;
       go('changed');
     },
@@ -318,13 +332,19 @@
       data.elsewhere[account.role] = false;
       go(home[account.role]);
     },
-    logout: () => { data.msg = ''; go(data.who === 'Staff' ? 'staff-login' : 'login'); },
+    logout: () => {
+      if (data.who === 'Staff' && data.elsewhere.Staff) { release(); data.elsewhere.Staff = false; }
+      data.msg = '';
+      go(data.who === 'Staff' ? 'staff-login' : 'login');
+    },
     cancelToken: () => loggedOut('Your password was changed, so you were logged out. Your token was not cancelled. Log in with your new password.'),
     complete: () => {
-      data.serving = false;
-      if (data.elsewhere.Staff) loggedOut('Your password was changed, so you were logged out. The visit was not completed. A-57 is waiting again at the same place.');
+      if (!data.elsewhere.Staff) { data.serving = ''; return; }
+      release();
+      data.elsewhere.Staff = false;
+      loggedOut(`Your password was changed, so you were logged out. The visit was not completed. ${data.back} is waiting again at the same place.`);
     },
-    callNext: () => { data.serving = true; data.elsewhere.Staff = false; },
+    callNext: () => { data.serving = data.queue.shift(); data.back = ''; },
   };
 
   const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];

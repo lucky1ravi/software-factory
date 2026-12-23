@@ -17,3 +17,6 @@
 
 ## Changes
 - First version. The two comments ("Please write the brief") ask for no change to the prototype.
+- Screens opened after a password change now use a new sample password, and the old one is refused.
+- A completed visit leaves the queue. "Waiting again" shows only after a password change, and "Call next" calls the next number (made-up names).
+- "Logout" on "My counter: password changed elsewhere" puts A-57 back at place 1.

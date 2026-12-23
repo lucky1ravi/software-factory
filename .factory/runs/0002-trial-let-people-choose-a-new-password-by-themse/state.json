@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -550,14 +550,20 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T00:43:53+00:00",
+   "usd": 0.17652489999999998,
+   "turns": 16,
+   "session": "6f881e74-c881-4420-9dc0-271b08dbd24a",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-notes.md": "01291cc93cfada39940cf1ae2aa23f1f1914eb62c859363816a291249f1d5e6a",
+    "prototype/index.html": "3594910c045c2398848aa43880a0a476eb34278eb260f3a63a8260234e2a6b1a",
+    "prototype/pictures/laptop-changed.png": "4bfb0dd2eecf6a69a8c58f8cb2189437785c0cc3667f894441df620c5de29905",
+    "prototype/pictures/overview-4.png": "f010c98e16955404ef32b71d70f4350c27b2055284eef15d536633955fc7d886",
+    "prototype/pictures/phone-4.png": "7b7e536c970143da2732fd3624a4242874d88629b699a0fe4b5bacc6b41e7f3a"
+   },
    "removed": []
   }
  ],
@@ -566,11 +572,7 @@
   "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-7, REQ-8; changed, login, staff-login: When \"changed\", \"ticket-elsewhere\" or \"counter\" is opened from the menu, the page asks for the new password, but the sample box offers \"old-password\" and that still logs in, against REQ-7.a. Give the sample account a new password on these screens, so that the box shows it and the old one is refused.",
-  "REQ-9; counter-after: After \"Call next\" and \"Complete\", A-57 is back at place 1 with \"A-57 is waiting again, at the same place as before\", although the visit was completed. Take A-57 off the list after a normal \"Complete\", and show the sentence only after a password change.",
-  "REQ-9; counter, counter-after: After \"Logout\" on \"My counter: password changed elsewhere\" and a new login, the counter still shows A-57 being served, but REQ-9.a says it is waiting again. Let \"Logout\" on this screen put A-57 back at place 1, as \"Complete\" does."
- ],
+ "to_fix": [],
  "open_points": [],
  "warned": [],
  "log": [
