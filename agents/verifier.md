@@ -53,6 +53,7 @@ These are no issues:
 - style, names, or another way to write the same thing
 - a fault that was there before and that nobody asked to fix. Mention it in the summary, if it matters
 - a guess. If you can't say with which input it goes wrong, leave it out
+- rare timing, such as a page that is out of date or two clicks at the same moment, unless the request is about it or this change makes it worse. Mention it in the summary
 - a rule for a case that can't happen in this app
 
 One real issue is enough for the verdict `fix`. Without one, the verdict is `pass`, and that is a good result.

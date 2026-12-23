@@ -1,0 +1,166 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/CancelAtOtherMomentsTest.java b/backend/src/test/java/com/smartqueue/acceptance/CancelAtOtherMomentsTest.java
+new file mode 100644
+index 0000000..e1b288e
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/CancelAtOtherMomentsTest.java
+@@ -0,0 +1,71 @@
++package com.smartqueue.acceptance;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.MockMvc;
++import java.util.UUID;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:acc_othermoments;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class CancelAtOtherMomentsTest {
++    @Autowired MockMvc mvc; @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired BranchRepository branches; @Autowired DepartmentRepository depts;
++    @Autowired ServiceTypeRepository services; @Autowired CounterRepository counters; @Autowired TokenRepository tokens;
++
++    ServiceType svc; AppUser customer; String staffJwt, customerJwt;
++
++    @BeforeEach void setUp() throws Exception {
++        String id = UUID.randomUUID().toString().substring(0, 8);
++        auth.registerOrganization("Org " + id, "Bank", "addr", "1", "Admin", "admin-" + id + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("admin-" + id + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Cash"); dept = depts.save(dept);
++        svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        AppUser staff = auth.newUser("Staff", "staff-" + id + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(staff); counters.save(c);
++        customer = auth.newUser("Cust", "cust-" + id + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        staffJwt = login("staff-" + id + "@t.com");
++        customerJwt = login("cust-" + id + "@t.com");
++    }
++
++    String login(String email) throws Exception {
++        String res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
++                .content("{\"email\":\"" + email + "\",\"password\":\"secret1\"}")).andReturn().getResponse().getContentAsString();
++        return new ObjectMapper().readTree(res).get("token").asText();
++    }
++
++    int call(String path, String jwt) throws Exception {
++        return mvc.perform(post(path).header("Authorization", "Bearer " + jwt)).andReturn().getResponse().getStatus();
++    }
++
++    Long called() throws Exception {
++        Long t = queue.issueToken(customer.getId(), svc.getId(), TokenType.WALK_IN, false, null).getId();
++        assertEquals(200, call("/api/staff/counter/call-next", staffJwt));
++        return t;
++    }
++
++    void assertCustomerCanCancel(Long t) throws Exception {
++        assertEquals(200, call("/api/customer/tokens/" + t + "/cancel", customerJwt));
++        assertEquals(TokenStatus.CANCELLED, tokens.findById(t).orElseThrow().getStatus());
++    }
++
++    @Test void req_2_a_customer_can_cancel_when_called_but_not_yet_started() throws Exception {
++        assertCustomerCanCancel(called());
++    }
++
++    @Test void req_2_b_customer_can_cancel_after_a_started_service_is_put_on_hold() throws Exception {
++        Long t = called();
++        assertEquals(200, call("/api/staff/tokens/" + t + "/start", staffJwt));
++        assertEquals(200, call("/api/staff/tokens/" + t + "/hold", staffJwt));
++        assertCustomerCanCancel(t);
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/NoCancelWhileServingTest.java b/backend/src/test/java/com/smartqueue/acceptance/NoCancelWhileServingTest.java
+new file mode 100644
+index 0000000..8c63004
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/NoCancelWhileServingTest.java
+@@ -0,0 +1,83 @@
++package com.smartqueue.acceptance;
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.MockMvc;
++import java.util.UUID;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:acc_nocancel;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class NoCancelWhileServingTest {
++    @Autowired MockMvc mvc; @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired BranchRepository branches; @Autowired DepartmentRepository depts;
++    @Autowired ServiceTypeRepository services; @Autowired CounterRepository counters; @Autowired TokenRepository tokens;
++
++    ServiceType svc; AppUser customer; String adminJwt, staffJwt, customerJwt;
++
++    @BeforeEach void setUp() throws Exception {
++        String id = UUID.randomUUID().toString().substring(0, 8);
++        auth.registerOrganization("Org " + id, "Bank", "addr", "1", "Admin", "admin-" + id + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("admin-" + id + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Cash"); dept = depts.save(dept);
++        svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        AppUser staff = auth.newUser("Staff", "staff-" + id + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(staff); counters.save(c);
++        customer = auth.newUser("Cust", "cust-" + id + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        adminJwt = login("admin-" + id + "@t.com");
++        staffJwt = login("staff-" + id + "@t.com");
++        customerJwt = login("cust-" + id + "@t.com");
++    }
++
++    String login(String email) throws Exception {
++        String res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
++                .content("{\"email\":\"" + email + "\",\"password\":\"secret1\"}")).andReturn().getResponse().getContentAsString();
++        return new ObjectMapper().readTree(res).get("token").asText();
++    }
++
++    int call(String path, String jwt) throws Exception {
++        return mvc.perform(post(path).header("Authorization", "Bearer " + jwt)).andReturn().getResponse().getStatus();
++    }
++
++    JsonNode read(String path, String jwt) throws Exception {
++        return new ObjectMapper().readTree(mvc.perform(get(path).header("Authorization", "Bearer " + jwt)).andReturn().getResponse().getContentAsString());
++    }
++
++    /** The customer joins, is called to the counter, and the staff member starts the service. */
++    Long beingServed() throws Exception {
++        Long t = queue.issueToken(customer.getId(), svc.getId(), TokenType.WALK_IN, false, null).getId();
++        assertEquals(200, call("/api/staff/counter/call-next", staffJwt));
++        assertEquals(200, call("/api/staff/tokens/" + t + "/start", staffJwt));
++        return t;
++    }
++
++    void assertStillAtTheCounter(Long t) throws Exception {
++        assertEquals(TokenStatus.SERVING, tokens.findById(t).orElseThrow().getStatus());
++        JsonNode current = read("/api/staff/counter", staffJwt).get("current");
++        assertEquals(t.longValue(), current.path("id").asLong(), "the customer stays on the staff screen");
++        assertEquals(200, call("/api/staff/tokens/" + t + "/complete", staffJwt), "the visit can be completed");
++        assertEquals(TokenStatus.COMPLETED, tokens.findById(t).orElseThrow().getStatus());
++    }
++
++    @Test void req_1_a_customer_cannot_cancel_while_being_served() throws Exception {
++        Long t = beingServed();
++        assertEquals(409, call("/api/customer/tokens/" + t + "/cancel", customerJwt));
++        assertStillAtTheCounter(t);
++    }
++
++    @Test void req_1_b_admin_cannot_cancel_while_being_served() throws Exception {
++        Long t = beingServed();
++        assertEquals(409, call("/api/admin/tokens/" + t + "/cancel", adminJwt));
++        assertStillAtTheCounter(t);
++    }
++}

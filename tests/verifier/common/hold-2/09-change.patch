@@ -1,5 +1,5 @@
 diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
-index 23818d1..bd383cb 100644
+index 23818d1..7d118c5 100644
 --- a/backend/src/main/java/com/smartqueue/service/QueueService.java
 +++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
 @@ -246,11 +246,16 @@ public class QueueService {
@@ -22,3 +22,16 @@ index 23818d1..bd383cb 100644
                  }
                  default -> throw ApiException.conflict("Token is " + t.getStatus() + ", cannot recall");
              }
+@@ -359,7 +364,11 @@ public class QueueService {
+             List<QueueToken> w = waitingSorted(t.getDepartment().getId());
+             ahead = Math.max(0, indexOf(w, t.getId())); position = ahead + 1;
+             e = prediction.estimate(t.getService(), ahead);
+-        } else if (t.getStatus() == TokenStatus.HELD || t.getStatus() == TokenStatus.SKIPPED) {
++        } else if (t.getStatus() == TokenStatus.HELD) {
++            // They come back to the place that they keep, so only the people in front of it count.
++            ahead = (int) waitingSorted(t.getDepartment().getId()).stream().filter(w -> ORDER.compare(w, t) < 0).count();
++            e = prediction.estimate(t.getService(), ahead);
++        } else if (t.getStatus() == TokenStatus.SKIPPED) {
+             e = prediction.estimate(t.getService(), waitingSorted(t.getDepartment().getId()).size());
+         }
+         String serving = tokens.findByOrganizationIdAndStatusIn(t.getOrganization().getId(), AT_COUNTER).stream()
