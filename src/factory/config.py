@@ -70,6 +70,16 @@ class Workflow:
     reminders: Reminders
     gates: Mapping[str, Gate]
     routes: Mapping[str, tuple[RouteStep, ...]]
+    # Who may approve one gate only, beside the approvers.
+    gate_approvers: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    # The gates where a risky run needs two different people, and what makes it risky.
+    two_person_gates: tuple[str, ...] = ()
+    two_person_touches: tuple[str, ...] = ()
+
+    def may_approve(self, gate: str) -> tuple[str, ...]:
+        """Everyone who may approve this gate, each once."""
+        people = (*self.approvers, *self.backup, *self.gate_approvers.get(gate, ()))
+        return tuple({name.casefold(): name for name in people}.values())
 
 
 @dataclass(frozen=True)
@@ -259,6 +269,12 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
             name: tuple(parse_step(step) for step in steps)
             for name, steps in raw["routes"].items()
         },
+        gate_approvers={
+            gate: tuple(names)
+            for gate, names in (raw.get("gate_approvers") or {}).items()
+        },
+        two_person_gates=tuple((raw.get("two_people") or {}).get("gates", ())),
+        two_person_touches=tuple((raw.get("two_people") or {}).get("touches", ())),
     )
     _check_names(factory, workflow)
     for file in workflow.shared:
@@ -275,6 +291,14 @@ def _timezone(name: str) -> ZoneInfo:
 
 
 def _check_names(factory: Factory, workflow: Workflow) -> None:
+    named = {*workflow.gate_approvers, *workflow.two_person_gates}
+    if named - workflow.gates.keys():
+        raise ConfigError(f"workflow.yaml names unknown gates: {sorted(named)}")
+    for gate in workflow.two_person_gates:
+        if len(workflow.may_approve(gate)) < 2:
+            raise ConfigError(
+                f"{gate} asks for two people, but only one person may approve it."
+            )
     steps = [step for route in workflow.routes.values() for step in route]
     agents = names_in(steps, "agent")
     agents |= {gate.sends_back_to for gate in workflow.gates.values()}

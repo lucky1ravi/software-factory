@@ -81,6 +81,10 @@ On the app's **New request** page you can add requirement documents (Word, PDF, 
 
 Open any document of a run in the app and choose **Download as Word**. The file starts with its number, version, status, who prepared it and who approved it. For a PDF, save it as PDF from Word.
 
+## Who may approve
+
+`approvers` in `.factory/workflow.yaml` may approve every gate. Under `gate_approvers` you can name people for one gate only, such as an architect for gate 2. Under `two_people` you can ask for two different people at a gate when a change touches sign-in, payments or personal data. It is off until you name the gates, because it needs two people who may approve.
+
 ## Changed your mind?
 
 While a run waits for you, write `/change what you want different` on its issue, or use **Change what you want** on the run's page. The requirements change first, then everything after them is done again, with the earlier documents as a start. Every gate asks again. What is already merged into the app stays.

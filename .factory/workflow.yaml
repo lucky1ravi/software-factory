@@ -8,6 +8,14 @@ shared: [standards.md, prices.yaml]
 approvers: [lucky1ravi]
 backup: [] # gets the reminder after 24 hours
 
+# Who may approve one gate only, beside the approvers, such as
+#   gate_approvers: { gate-1: [product-owner], gate-2: [architect], gate-4: [release-owner] }
+gate_approvers: {}
+
+# A second person for risky changes. Name the gates once two people may approve them,
+# such as gates: [gate-3, gate-4]. One person can't give both approvals.
+two_people: { gates: [], touches: [login, payments, personal_data] }
+
 limits:
   day_usd: 150
   warn_at: 0.8

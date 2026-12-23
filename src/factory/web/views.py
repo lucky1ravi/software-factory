@@ -62,6 +62,8 @@ class Person:
 
     login: str
     approver: bool
+    # The gates this person may decide, which can be more than an approver's.
+    gates: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -169,7 +171,16 @@ class Detail:
 def person(login: str, workflow: Workflow) -> Person:
     """Whether this login may approve."""
     approvers = workflow.approvers + workflow.backup
-    return Person(login, login.casefold() in {n.casefold() for n in approvers})
+    folded = login.casefold()
+    return Person(
+        login,
+        folded in {n.casefold() for n in approvers},
+        tuple(
+            gate
+            for gate in workflow.gates
+            if folded in {n.casefold() for n in workflow.may_approve(gate)}
+        ),
+    )
 
 
 def today_usd(snapshot: Snapshot, workflow: Workflow, now: datetime) -> float:
@@ -331,12 +342,14 @@ def actions(
     waiting = state.waiting.kind if state.status == "waiting" and state.waiting else ""
     gate = state.step.name if waiting == "gate" else None
     choices: tuple[Choice, ...] = ()
-    if gate and who.approver:
+    if gate not in who.gates:
+        gate = None
+    if gate:
         choices = _send_back_to(state, factory, workflow, gate)
     back = state.waiting.back_to if state.waiting else None
     return Actions(
-        approve=gate if who.approver else None,
-        send_back=gate if who.approver else None,
+        approve=gate,
+        send_back=gate,
         send_back_to=choices,
         answer=waiting == "answer" and asked,
         again=who.approver
