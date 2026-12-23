@@ -1,0 +1,73 @@
+# How to run the software factory
+
+There are three parts. The agents always run on **GitHub**. You watch and approve them in the app, which runs on **your computer** or **on the web** (your own AWS account). You need GitHub and one of the two apps, not both.
+
+| I want to | Go to |
+| --- | --- |
+| Set up the factory (once) | [1. GitHub](#1-github-where-the-agents-run) |
+| Use the screens on my own computer | [2. Your computer](#2-the-app-on-your-computer) |
+| Open the screens from anywhere, also on a phone | [3. The web](#3-the-app-on-the-web-your-aws-account) |
+| Change or test the factory itself | [4. For developers](#4-for-developers) |
+
+**Never paste a token or key in an issue, a file or a chat.**
+
+## 1. GitHub: where the agents run
+
+This is done for `lucky1ravi/software-factory`. You only need it again for a copy of this repository.
+
+1. Merge the first pull request. GitHub then makes the label `factory` by itself.
+2. On your own computer, run `claude setup-token` in a terminal, and approve it in the browser. This needs [Claude Code](https://code.claude.com/docs/en/setup) and a paid Claude plan. The token that it prints works for one year.
+3. In this repository, open **Settings → Secrets and variables → Actions** and choose **New repository secret**. Name it `CLAUDE_CODE_OAUTH_TOKEN` and paste the token there. Never put it in an issue, a file or a chat. Everything that the agents do counts towards your Claude plan.
+4. Open **Actions → Test an agent → Run workflow**. It gives agent 1 its 30 test requests and shows the score.
+5. The agents 7 to 12 read an app's code and open pull requests in its repository. For that, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories of your apps only, with the permissions **Contents** and **Pull requests**, both "Read and write". Save it as the secret `APPS_TOKEN`, in the same place as in step 3. Until then, a run waits before agent 7 and says so.
+
+To give work without the app, open **Issues → New issue → Request**. Reply to the agents on that issue; the [replies are listed in the README](../README.md#use-it).
+
+## 2. The app on your computer
+
+Only your computer can reach it.
+
+1. Install [Python](https://www.python.org/downloads/) 3.11 or newer, once.
+2. Get the repository: clone it, or on its GitHub page choose **Code → Download ZIP** and unpack it.
+3. Windows: double-click `start-app.bat`. Mac or Linux: run `./start-app.sh`. The first start takes a minute or two, then your browser opens.
+4. The first time, the app asks for a key. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Contents** "Read-only", and **Issues** and **Actions** "Read and write". Paste it into the app. It's kept in your computer's password store.
+
+To look around without a key: `start-app.bat --demo` or `./start-app.sh --demo`. The runs you see then are made up, and nothing is sent anywhere.
+
+## 3. The app on the web (your AWS account)
+
+The same screens on AWS's free `cloudfront.net` address. Only the GitHub accounts that you allow get in.
+
+You need Python (as above) and the [AWS command line](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
+
+1. Get the latest code: `git pull` in the repository's folder. If Git on Windows says `Unsupported SSL backend`, use `git -c http.sslBackend=schannel pull`.
+2. Run `aws login` and sign in to **your own** AWS account.
+3. Windows: double-click `publish-web.bat`. Mac or Linux: `python3 deploy/publish.py`. It shows which account you're signed in to. **If that isn't your own account, don't type `yes`.** The first time takes about 10 minutes.
+4. Open the address that it prints, and sign in with a GitHub key like the one in part 2. The browser keeps it, encrypted, for 7 days, so save it in your password manager.
+
+**What it is:** one Lambda function in Mumbai with CloudFront in front of it (`deploy/app.yaml`). There is no database and no stored password or key.
+
+**Cost:** for one person it stays within AWS's [always-free amounts](https://aws.amazon.com/free/serverless); only the few stored files can cost some cents a month. If you give an email address when publishing, AWS writes to you if the account costs more than US$5 in a month.
+
+**Bring it up to date:** repeat steps 1 to 3. Do this also after you change `.factory/` or `agents/`, because the web app carries its own copy of them.
+
+**Remove it:** in the AWS console, delete the CloudFormation stack `software-factory-app` in Mumbai, then the S3 bucket whose name starts with `software-factory-app-`.
+
+## 4. For developers
+
+### The app's code
+
+The screens are written in React (folder `web/`) and the server in Python (`src/factory/web/`). The built screens are kept in the repository, so running the app needs no Node. After a change to `web/`, run `npm ci`, `npm test` and `npm run build` there, and commit the result.
+
+### Run the agents on your own computer
+
+This is tested on Linux. You need [uv](https://docs.astral.sh/uv/), Claude Code, Google Chrome and the program `bubblewrap`. Set the token from part 1 as `CLAUDE_CODE_OAUTH_TOKEN` in the same terminal.
+
+Claude Code then leaves empty files in your home folder, such as `.bash_profile`. Delete the empty ones afterwards, because an empty `.bash_profile` hides your own `.profile`.
+
+```bash
+uv run pytest
+uv run factory start 0001-my-test --request request.md --by lucky1ravi
+uv run factory run 0001-my-test
+uv run factory do 0001-my-test "/approve gate-1" --by lucky1ravi
+```
