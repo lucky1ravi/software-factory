@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -73,6 +73,21 @@ class Workflow:
 
 
 @dataclass(frozen=True)
+class CodeUse:
+    """What an agent does with an app's code.
+
+    `changes` names the part of the app that it may change. `run` is the command that
+    decides afterwards, on another machine, and `times` how often it runs. `reviews` is
+    set when the agent gets the code only while it reviews this agent's work.
+    """
+
+    changes: str = "nothing"
+    run: str | None = None
+    times: int = 1
+    reviews: str | None = None
+
+
+@dataclass(frozen=True)
 class AgentSpec:
     """What one agent runs on, what it gets and what it hands over."""
 
@@ -88,6 +103,27 @@ class AgentSpec:
     also: tuple[str, ...]
     hands_over: tuple[str, ...]
     form: str | None = None
+    code: CodeUse | None = None
+
+
+@dataclass(frozen=True)
+class AppCode:
+    """Where an app's code is, how to test it, and which parts agents may change.
+
+    `parts` has the paths of each part, by name. Only the commands under `commands` run
+    outside the agents' closed box: `set_up` gets the packages, and the others test.
+    `plan` is the file that the command of this name writes, for the servers.
+    """
+
+    branch: str
+    parts: Mapping[str, tuple[str, ...]]
+    commands: Mapping[str, str]
+    results: str
+    coverage: str | None = None
+    plan: str | None = None
+    java: int | None = None
+    environment: Mapping[str, str] = field(default_factory=dict)
+    cache: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -101,6 +137,18 @@ class App:
     consent: str | None = None
     map: Path | None = None
     brand: Path | None = None
+    rules: Path | None = None
+    code: AppCode | None = None
+
+    @property
+    def guides(self) -> dict[str, Path]:
+        """What agents read about this app, by the name that a run gives it."""
+        files = {
+            "code-map.md": self.map,
+            "brand.md": self.brand,
+            "coding-rules.md": self.rules,
+        }
+        return {name: path for name, path in files.items() if path}
 
 
 @dataclass(frozen=True)
@@ -179,6 +227,8 @@ def _agent(name: str, entry: Mapping[str, Any]) -> AgentSpec:
         key: tuple(value) if isinstance(value, list) else value
         for key, value in entry.items()
     }
+    if "code" in fields:
+        fields["code"] = CodeUse(**fields["code"])
     return AgentSpec(name=name, **fields)
 
 
@@ -237,11 +287,19 @@ def load_apps(factory: Factory, path: Path) -> tuple[App, ...]:
 
 def _app(entry: Mapping[str, Any], settings: Path) -> App:
     fields = dict(entry)
-    for name in ("map", "brand"):
+    for name in ("map", "brand", "rules"):
         if name in fields:
             fields[name] = settings / fields[name]
             if not fields[name].is_file():
                 raise ConfigError(
                     f"The {name} of {entry['name']} is missing: {entry[name]}"
                 )
+    if "code" in fields:
+        fields["code"] = _app_code(fields["code"])
     return App(**fields)
+
+
+def _app_code(entry: Mapping[str, Any]) -> AppCode:
+    parts = {name: tuple(paths) for name, paths in entry["parts"].items()}
+    cache = tuple(entry.get("cache", ()))
+    return AppCode(**{**entry, "parts": parts, "cache": cache})

@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Read(./**)", "Edit(./07-test-plan.md)", "Edit(./07-held-out.md)"],
+    "deny": ["NotebookEdit", "WebFetch", "WebSearch", "Agent", "mcp__*"]
+  }
+}

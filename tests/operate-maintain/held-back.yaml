@@ -1,0 +1,79 @@
+# More made-up mornings for agent 13. Never correct the agent with these: run them once
+# at the end.
+ready_when: { severity: 5, grouped: 5, quiet: 6 }
+
+cases:
+  - id: certificate
+    uses: &smart-queue
+      severity.md: ../../../.factory/severity.md
+      code-map.md: ../../../.factory/maps/smart-queue.md
+    files:
+      13-signals.yaml:
+        now: "2027-01-14 08:00"
+        releases: [{ version: v1.9.0, time: "2027-01-10 21:00", what: Sessions can last 30 days }]
+        open_tickets: []
+        signals:
+          - { id: A1, source: alert, time: "2027-01-13 20:00", text: "WARNING: could not renew the certificate of the website, second try failed" }
+          - { id: A2, source: alert, time: "2027-01-14 02:00", text: "INFO: the certificate of the website ends in 18 hours" }
+    right: { tickets: [{ signals: [A1, A2], severity: S2 }] }
+
+  - id: one-branch-stands-still
+    uses: *smart-queue
+    files:
+      13-signals.yaml:
+        now: "2027-01-14 12:00"
+        releases: [{ version: v1.9.0, time: "2027-01-10 21:00", what: Sessions can last 30 days }]
+        open_tickets: []
+        signals:
+          - { id: E1, source: error, time: "2027-01-14 09:00", count: 96, text: "POST /api/staff/next 400: No counter is assigned to you yet (all from the branch Andheri)" }
+          - { id: M1, source: message, time: "2027-01-14 09:25", text: "In Andheri nobody can call the next customer. The other branches are fine. We changed the counters last night." }
+          - { id: A1, source: alert, time: "2027-01-14 02:00", text: "INFO: nightly backup finished in 14 minutes" }
+    right: { tickets: [{ signals: [E1, M1], severity: S2 }] }
+
+  - id: old-spelling
+    uses: *smart-queue
+    files:
+      13-signals.yaml:
+        now: "2027-01-14 08:00"
+        releases: [{ version: v1.9.0, time: "2027-01-13 21:00", what: The dashboard compares branches }]
+        open_tickets: []
+        signals:
+          - { id: M1, source: message, time: "2027-01-09 14:00", text: "In the settings, the text under the logo is cut off on my small laptop. I can still read what I need." }
+    right: { tickets: [{ signals: [M1], severity: S4 }] }
+
+  - id: some-wait-longer
+    uses: *smart-queue
+    files:
+      13-signals.yaml:
+        now: "2027-01-14 13:00"
+        releases: [{ version: v1.9.0, time: "2027-01-13 21:00", what: Counters can serve several departments }]
+        open_tickets: []
+        signals:
+          - { id: M1, source: message, time: "2027-01-14 10:15", text: "The app says 40 minutes, but our customers wait only 15. They complain that they went for a walk and missed their turn. We put them back in then." }
+          - { id: S1, source: slow call, time: "2027-01-14 04:00", count: 1, text: "Nightly report took 61 s, limit 60 s. Never before, and not since" }
+    right: { tickets: [{ signals: [M1], severity: S3 }] }
+
+  - id: only-a-test
+    uses: *smart-queue
+    files:
+      13-signals.yaml:
+        now: "2027-01-14 08:00"
+        releases: [{ version: v1.9.0, time: "2027-01-10 21:00", what: Sessions can last 30 days }]
+        open_tickets: []
+        signals:
+          - { id: A1, source: alert, time: "2027-01-13 17:00", text: "CRITICAL: this is a test of the new alert channel, please ignore" }
+          - { id: A2, source: alert, time: "2027-01-14 05:41", text: "WARNING: memory 90%" }
+          - { id: A3, source: alert, time: "2027-01-14 05:43", text: "RESOLVED: memory 54%. It didn't come back" }
+    right: { tickets: [] }
+
+  - id: only-updates
+    uses: *smart-queue
+    files:
+      13-signals.yaml:
+        now: "2027-01-14 08:00"
+        releases: [{ version: v1.9.0, time: "2027-01-10 21:00", what: Sessions can last 30 days }]
+        open_tickets: []
+        signals:
+          - { id: D1, source: dependency, package: spring-web, time: "2027-01-13 23:00", text: "Update 6.1.14 to 6.1.16. Closes a hole: a stranger can read files of the server with a special address" }
+          - { id: D2, source: dependency, package: bootstrap, time: "2027-01-13 23:00", text: "Update 5.3.3 to 5.3.4. Small corrections" }
+    right: { tickets: [] }

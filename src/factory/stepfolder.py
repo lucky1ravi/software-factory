@@ -11,9 +11,14 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from factory.code import CodeOrder, TestRun
 from factory.errors import RecordError
+from factory.infrastructure import ServerPlan
 
 LINK = "link"
+# The folder with the app's code, inside the agent's own folder.
+APP = "app"
+CHECKED = "checked.json"
 EMPTY = hashlib.sha256(b"").hexdigest()
 
 
@@ -31,6 +36,7 @@ class StepOrder:
     tools: tuple[str, ...]
     form: str
     prompt: str
+    code: CodeOrder | None = None
 
 
 @dataclass(frozen=True)
@@ -47,6 +53,8 @@ class AgentResult:
     plan_used_up: bool = False
     links: tuple[str, ...] = ()
     models: tuple[str, ...] = ()
+    # What it tried and wasn't allowed to do.
+    denied: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -95,8 +103,13 @@ def snapshot(folder: Path) -> dict[str, str]:
         if path.is_symlink():
             found[name] = LINK
         elif path.is_file():
-            found[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+            found[name] = fingerprint(path)
     return found
+
+
+def fingerprint(path: Path) -> str:
+    """A short text that changes whenever the file's content changes."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 class StepFolder:
@@ -105,6 +118,14 @@ class StepFolder:
     def __init__(self, path: Path) -> None:
         self.path = path
         self.work = path / "work"
+        # The app's code as the step starts, and what the agent changed in it.
+        self.archive = path / "code.tgz"
+        self.app = self.work / APP
+        self.patches = path / "patches"
+        self.draft = path / "draft.patch"
+        self.patch = path / "app.patch"
+        # Goes to another machine than the agent's.
+        self.hidden = path.with_name(f"{path.name}-hidden")
 
     def prepare(
         self,
@@ -117,8 +138,8 @@ class StepFolder:
         `drafts` are its own files from a hand-over that failed. They come after the
         snapshot, so that they count as its work even if it leaves them as they are.
         """
-        if self.path.exists():
-            shutil.rmtree(self.path)
+        for old in (self.path, self.hidden):
+            shutil.rmtree(old, ignore_errors=True)
         self.work.mkdir(parents=True)
         self._copy(inputs)
         self._write("order.json", asdict(order))
@@ -129,7 +150,8 @@ class StepFolder:
         """Read the order back."""
         data = self._read("order.json")
         try:
-            return StepOrder(**{**data, "tools": tuple(data["tools"])})
+            code = CodeOrder.from_json(data["code"]) if data["code"] else None
+            return StepOrder(**{**data, "tools": tuple(data["tools"]), "code": code})
         except (KeyError, TypeError) as error:
             raise RecordError(f"order.json is damaged: {error}") from error
 
@@ -150,10 +172,42 @@ class StepFolder:
             return None
         data = self._read("result.json")
         try:
-            lists = {name: tuple(data[name]) for name in ("links", "models")}
+            lists = {name: tuple(data[name]) for name in ("links", "models", "denied")}
             return AgentResult(**{**data, **lists})
         except (KeyError, TypeError) as error:
             raise RecordError(f"result.json is damaged: {error}") from error
+
+    def write_runs(self, runs: Iterable[TestRun], before: TestRun | None) -> None:
+        """Keep what the tests said, and what they said without the agent's change."""
+        data = {"runs": [asdict(run) for run in runs]}
+        self._write(CHECKED, {**data, "before": asdict(before) if before else None})
+
+    def write_servers(self, plan: ServerPlan) -> None:
+        """Keep what the change would do to the servers."""
+        self._write(CHECKED, {"runs": [], "before": None, "servers": asdict(plan)})
+
+    def servers(self) -> ServerPlan | None:
+        """What the change would do to the servers, if that was found out."""
+        if not (self.path / CHECKED).is_file():
+            return None
+        found = self._read(CHECKED).get("servers")
+        return ServerPlan(*map(tuple, found.values())) if found else None
+
+    def runs(self) -> tuple[TestRun, ...]:
+        """What the tests said. Empty when they didn't run."""
+        if not (self.path / CHECKED).is_file():
+            return ()
+        try:
+            return tuple(TestRun.from_json(run) for run in self._read(CHECKED)["runs"])
+        except (KeyError, TypeError) as error:
+            raise RecordError(f"{CHECKED} is damaged: {error}") from error
+
+    def run_before(self) -> TestRun | None:
+        """What the tests said without the agent's change, if they ran."""
+        if not (self.path / CHECKED).is_file():
+            return None
+        before = self._read(CHECKED)["before"]
+        return TestRun.from_json(before) if before else None
 
     def changes(self) -> Changes:
         """Compare the work folder with how it started."""

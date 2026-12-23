@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from factory.config import Factory, Workflow, read_yaml
+from factory.config import AgentSpec, Factory, Workflow, read_yaml
 from factory.errors import ConfigError
 from factory.routes import for_tasks, task_order
 from factory.state import Clock, Event, RunState, Waiting, WaitKind
 
 CONTROL = "control program"
 TASKS_FILE = "08-tasks.yaml"
+MERGE_GATE = "gate-3"
+CHANGES_CODE = ("source", "infra", "docs")
 
 
 class Flow:
@@ -20,6 +22,11 @@ class Flow:
         self.factory = factory
         self.workflow = workflow
         self.clock = clock
+
+    def maker(self, gate: str) -> AgentSpec | None:
+        """The agent whose change goes into the app at this gate, if there is one."""
+        spec = self.factory.agents[self.workflow.gates[gate].sends_back_to]
+        return spec if spec.code and spec.code.changes in CHANGES_CODE else None
 
     def now(self) -> str:
         """The current time as text."""

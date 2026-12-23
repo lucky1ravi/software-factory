@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "points", "rules", "goals"],
+  "properties": {
+    "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "points": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "run", "what", "next_step"],
+        "properties": {
+          "kind": {
+            "enum": ["waits too long", "too expensive", "same failure", "too many rounds", "approved too fast", "refused access", "limit raised", "other"]
+          },
+          "run": { "type": ["string", "null"] },
+          "what": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "next_step": { "type": "string", "minLength": 1, "maxLength": 300 }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["where", "change", "because"],
+        "properties": {
+          "where": { "type": "string", "minLength": 1 },
+          "change": { "type": "string", "minLength": 1, "maxLength": 600 },
+          "because": { "type": "string", "minLength": 1, "maxLength": 400 }
+        }
+      }
+    },
+    "goals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["run", "reached", "why"],
+        "properties": {
+          "run": { "type": "string", "minLength": 1 },
+          "reached": { "enum": ["yes", "partly", "no"] },
+          "why": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      }
+    }
+  }
+}

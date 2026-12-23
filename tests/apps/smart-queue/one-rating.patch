@@ -1,0 +1,45 @@
+diff --git a/backend/src/main/java/com/smartqueue/model/Feedback.java b/backend/src/main/java/com/smartqueue/model/Feedback.java
+index cee3b1a..90663d5 100644
+--- a/backend/src/main/java/com/smartqueue/model/Feedback.java
++++ b/backend/src/main/java/com/smartqueue/model/Feedback.java
+@@ -7,7 +7,7 @@ import java.time.Instant;
+ public class Feedback {
+     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
+     @ManyToOne(optional = false) private Organization organization;
+-    @OneToOne(optional = false) private QueueToken token;
++    @ManyToOne(optional = false) private QueueToken token;
+     @ManyToOne private AppUser customer;
+     private int serviceQuality;      // 1..5
+     private int waitingExperience;   // 1..5
+diff --git a/backend/src/main/java/com/smartqueue/service/FeedbackService.java b/backend/src/main/java/com/smartqueue/service/FeedbackService.java
+index e8608a1..88e28c4 100644
+--- a/backend/src/main/java/com/smartqueue/service/FeedbackService.java
++++ b/backend/src/main/java/com/smartqueue/service/FeedbackService.java
+@@ -16,7 +16,6 @@ public class FeedbackService {
+         QueueToken t = tokens.findById(tokenId).orElseThrow(() -> ApiException.notFound("Token"));
+         if (t.getCustomer() == null || !t.getCustomer().getId().equals(customerId)) throw ApiException.forbidden("Not your token");
+         if (t.getStatus() != TokenStatus.COMPLETED) throw ApiException.conflict("You can rate a token after the service is completed");
+-        if (repo.existsByTokenId(tokenId)) throw ApiException.conflict("Feedback already submitted");
+         for (int r : new int[]{service, waiting, staff}) if (r < 1 || r > 5) throw ApiException.bad("Ratings must be between 1 and 5");
+         Feedback f = new Feedback();
+         f.setOrganization(t.getOrganization()); f.setToken(t); f.setCustomer(t.getCustomer());
+diff --git a/backend/src/test/java/com/smartqueue/QueueFlowTest.java b/backend/src/test/java/com/smartqueue/QueueFlowTest.java
+index 37e3c39..155b93c 100644
+--- a/backend/src/test/java/com/smartqueue/QueueFlowTest.java
++++ b/backend/src/test/java/com/smartqueue/QueueFlowTest.java
+@@ -103,15 +103,6 @@ class QueueFlowTest {
+         assertTrue(notifs.findTop50ByUserIdOrderByCreatedAtDesc(cs.get(0).getId()).stream().anyMatch(n -> n.getType().equals("COMPLETED")));
+     }
+ 
+-    @Test void feedbackOnlyAfterCompletionAndOnlyOnce() {
+-        AppUser u = customer(1); QueueToken t = take(u);
+-        assertThrows(ApiException.class, () -> feedback.submit(u.getId(), t.getId(), 5, 5, 5, "x"));
+-        queue.callNext(staff1.getId()); queue.complete(t.getId(), staff1.getId());
+-        feedback.submit(u.getId(), t.getId(), 5, 4, 5, "great");
+-        assertThrows(ApiException.class, () -> feedback.submit(u.getId(), t.getId(), 5, 4, 5, "again"));
+-        assertEquals(1, analytics.feedbackSummary(org.getId()).get("count"));
+-    }
+-
+     @Test void analyticsAndRecommendationSuggestOpeningACounter() {
+         c2.setActive(false); counters.save(c2);
+         for (int i = 1; i <= 10; i++) take(customer(i));                 // 10 waiting, 1 open counter -> 10 per counter >= 8

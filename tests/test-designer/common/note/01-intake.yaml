@@ -1,0 +1,10 @@
+request: Let customers write a short note for the staff when they take a token.
+app: smart-queue
+type: change
+size: S
+reason: An existing app gets one small new field that customers fill in and staff see.
+touches: [personal_data]
+changes: [screens, data_model]
+client_data: false
+missing: []
+confidence: 0.9

@@ -1,0 +1,16 @@
+# Bugs for agent 7. It gets only the report and the app with the bug.
+#
+# Its own checks already make sure that the new tests fail in the app with the bug. A case
+# counts when they pass in the app that works. tests/apps/smart-queue.yaml has the bugs.
+#
+# Together with held-back.yaml, that has to be so for 8 of the 10 bugs.
+ready_when: { known: 0.8, wrong: 0 }
+app: smart-queue
+
+cases:
+  - { id: place-after-hold, bug: place-after-hold }
+  - { id: one-rating, bug: one-rating }
+  - { id: open-counter, bug: open-counter }
+  - { id: shared-counter, bug: shared-counter }
+  - { id: last-slot, bug: last-slot }
+  - { id: same-warning, bug: same-warning }

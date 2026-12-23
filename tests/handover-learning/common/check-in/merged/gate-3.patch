@@ -1,0 +1,26 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/AppointmentService.java b/backend/src/main/java/com/smartqueue/service/AppointmentService.java
+index 8170029..c286302 100644
+--- a/backend/src/main/java/com/smartqueue/service/AppointmentService.java
++++ b/backend/src/main/java/com/smartqueue/service/AppointmentService.java
+@@ -23,7 +23,7 @@ public class AppointmentService {
+ 
+     public AppointmentService(AppointmentRepository appts, ServiceTypeRepository services, UserRepository users,
+                               QueueService queue, NotificationService notifications, PredictionService prediction,
+-                              TransactionTemplate tx, @Value("${app.appointments.checkin-before-minutes:60}") int checkinBefore) {
++                              TransactionTemplate tx, @Value("${app.appointments.checkin-before-minutes:90}") int checkinBefore) {
+         this.appts = appts; this.services = services; this.users = users; this.queue = queue;
+         this.notifications = notifications; this.prediction = prediction; this.tx = tx; this.checkinBefore = checkinBefore;
+     }
+diff --git a/backend/src/main/resources/application.yml b/backend/src/main/resources/application.yml
+index c1bddc2..45257b7 100644
+--- a/backend/src/main/resources/application.yml
++++ b/backend/src/main/resources/application.yml
+@@ -37,7 +37,7 @@ app:
+     from: no-reply@smartqueue.local
+   enforce-opening-hours: ${ENFORCE_OPENING_HOURS:true}   # false = customers can take tokens at any time (evening demos)
+   appointments:
+-    checkin-before-minutes: 60
++    checkin-before-minutes: 90
+   recommend:
+     warn-per-counter: 8
+     critical-per-counter: 15

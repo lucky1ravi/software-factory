@@ -1,0 +1,43 @@
+diff --git a/backend/src/main/java/com/smartqueue/model/QueueToken.java b/backend/src/main/java/com/smartqueue/model/QueueToken.java
+index 6554d20..50101a4 100644
+--- a/backend/src/main/java/com/smartqueue/model/QueueToken.java
++++ b/backend/src/main/java/com/smartqueue/model/QueueToken.java
+@@ -38,13 +38,13 @@ public class QueueToken {
+     private String note;
+     /** Name of a walk-in without an account (customer == null), entered by staff. Optional. */
+     @Column(length = 100) private String guestName;
+-    /** First time the customer was called. calledAt moves on every re-call, so waits are measured with this one. */
++    /** First time the customer was called. calledAt moves on every re-call. */
+     private Instant firstCalledAt;
+     /** Work ahead at join time, in customers per counter-round, including those already being served (ML input). */
+     private Double workAheadAtJoin;
+ 
+-    /** Moment the wait ended: the first call (older rows only have calledAt). */
+-    public Instant waitEndedAt() { return firstCalledAt != null ? firstCalledAt : calledAt; }
++    /** Moment the wait ended. */
++    public Instant waitEndedAt() { return calledAt; }
+ 
+     public String displayName() { return customer != null ? customer.getName() : guestName != null ? guestName : "Walk-in"; }
+ 
+diff --git a/backend/src/test/java/com/smartqueue/QueueFlowTest.java b/backend/src/test/java/com/smartqueue/QueueFlowTest.java
+index 37e3c39..e0638ac 100644
+--- a/backend/src/test/java/com/smartqueue/QueueFlowTest.java
++++ b/backend/src/test/java/com/smartqueue/QueueFlowTest.java
+@@ -273,17 +273,6 @@ class QueueFlowTest {
+     }
+ 
+     // ------------------------------------------------------------ measured wait, lost staff access
+-    @Test void measuredWaitEndsAtTheFirstCall() {
+-        QueueToken t = take(customer(1));
+-        queue.callNext(staff1.getId());
+-        QueueToken x = tokens.findById(t.getId()).orElseThrow();       // pretend: joined 30 min ago, called 20 min ago
+-        x.setCreatedAt(java.time.Instant.now().minusSeconds(1800)); x.setFirstCalledAt(java.time.Instant.now().minusSeconds(1200)); tokens.save(x);
+-        queue.hold(t.getId(), staff1.getId()); queue.recall(t.getId(), staff1.getId()); queue.callNext(staff1.getId());
+-        queue.transfer(t.getId(), staff1.getId(), svc.getId()); queue.callNext(staff1.getId()); queue.complete(t.getId(), staff1.getId());
+-        assertEquals(10, tokens.findById(t.getId()).orElseThrow().waitedMinutes(), "hold and transfer must not lengthen the wait");
+-        assertEquals(10.0, (double) analytics.summary(org.getId(), null).get("avgWaitMinutes"), 0.1);
+-    }
+-
+     @Test void deactivatedStaffCannotServeAndTheirCustomerIsRequeued() {
+         QueueToken a = take(customer(1)); take(customer(2));
+         queue.callNext(staff1.getId());

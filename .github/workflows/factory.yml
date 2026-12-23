@@ -2,6 +2,7 @@
 #
 #   event   handles what happened and prepares the step   can write, has no Claude
 #   agent   runs the agent                                has Claude, can't write
+#   check   tests what the agent changed in an app        has no login at all
 #   save    checks the result and moves the run on        can write, has no Claude
 name: Factory
 run-name: Issue ${{ github.event.issue.number || inputs.issue }}
@@ -40,8 +41,9 @@ jobs:
     outputs:
       run: ${{ steps.event.outputs.run }}
       issue: ${{ steps.event.outputs.issue }}
-      has_step: ${{ steps.event.outputs.has_step }}
-      minutes: ${{ steps.event.outputs.minutes }}
+      has_step: ${{ steps.after.outputs.has_step || steps.event.outputs.has_step }}
+      minutes: ${{ steps.after.outputs.minutes || steps.event.outputs.minutes }}
+      check: ${{ steps.after.outputs.check || steps.event.outputs.check }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -52,6 +54,24 @@ jobs:
         run: >-
           .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
           event "$GITHUB_EVENT_NAME" "$GITHUB_EVENT_PATH" --outputs "$GITHUB_OUTPUT"
+      - id: merge
+        name: Merge what was approved
+        if: steps.event.outputs.merge != ''
+        continue-on-error: true
+        run: scripts/app.sh merge "$PULL" "$COMMIT"
+        env:
+          PULL: ${{ steps.event.outputs.merge }}
+          COMMIT: ${{ steps.event.outputs.commit }}
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+      - id: after
+        name: Go on after the merge
+        if: steps.event.outputs.merge != ''
+        run: >-
+          .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
+          merged "$RUN" "$OUTCOME" --outputs "$GITHUB_OUTPUT"
+        env:
+          RUN: ${{ steps.event.outputs.run }}
+          OUTCOME: ${{ steps.merge.outcome }}
       - run: scripts/records.sh keep "Issue $ISSUE, $GITHUB_EVENT_NAME"
         env: { ISSUE: "${{ steps.event.outputs.issue }}" }
       - name: Tell people
@@ -69,9 +89,23 @@ jobs:
             gh workflow run factory.yml -f run="$run" -f issue="$((10#${run%%-*}))"
           done
         env: { WAKE: "${{ steps.event.outputs.wake }}" }
+      # If this can't read the repository, the next command says so to the person.
+      - name: Get the app's code
+        if: steps.after.outputs.repo != '' || steps.event.outputs.repo != ''
+        run: |
+          scripts/app.sh get "$REPO" "$BRANCH" code || rm -rf code
+          .venv/bin/python -m factory lay-out step code
+        env:
+          REPO: ${{ steps.after.outputs.repo || steps.event.outputs.repo }}
+          BRANCH: ${{ steps.after.outputs.branch || steps.event.outputs.branch }}
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.event.outputs.has_step == 'true'
+        if: steps.after.outputs.has_step == 'true' || steps.event.outputs.has_step == 'true'
         with: { name: step, path: step, retention-days: 5, if-no-files-found: error }
+      # The agent's machine never gets these.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.after.outputs.check == 'true' || steps.event.outputs.check == 'true'
+        with: { name: hidden, path: step-hidden, retention-days: 5, if-no-files-found: ignore }
 
   agent:
     needs: event
@@ -105,12 +139,37 @@ jobs:
           path: |
             step/result.json
             step/work
+            step/app.patch
           retention-days: 5
           # A stray hidden file must be seen by the check, not dropped on the way.
           include-hidden-files: true
 
-  save:
+  check:
     needs: [event, agent]
+    if: needs.event.outputs.check == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: step, path: step }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: result, path: result }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with: { name: hidden, path: step-hidden }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - name: Test the change
+        run: |
+          if [ -f result/app.patch ]; then mv result/app.patch step/; fi
+          .venv/bin/python -m factory try-out step
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: checked, path: step/checked.json, retention-days: 5, if-no-files-found: ignore }
+
+  save:
+    needs: [event, agent, check]
     # Also after a crash or a cancelled agent, so that the run knows about it.
     if: always() && needs.event.outputs.has_step == 'true'
     runs-on: ubuntu-24.04
@@ -131,18 +190,43 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with: { name: result, path: result }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.check.result == 'success'
+        continue-on-error: true
+        with: { name: checked, path: checked }
       - name: Take only the work and the report from the agent's machine
         run: |
           if [ -f result/result.json ]; then
             rm -rf step/work
             mkdir -p result/work
             mv result/work result/result.json step/
+            if [ -f result/app.patch ]; then mv result/app.patch step/; fi
           fi
+          if [ -f checked/checked.json ]; then mv checked/checked.json step/; fi
       - id: save
         name: Check the result
         run: >-
           .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
           save "$RUN" step --outputs "$GITHUB_OUTPUT"
+      - name: Show the change as a pull request
+        if: steps.save.outputs.repo != ''
+        run: |
+          scripts/app.sh propose "$REPO" "$BASE" "$BRANCH" > address.txt || true
+          .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT" \
+            proposed "$RUN" address.txt
+        env:
+          REPO: ${{ steps.save.outputs.repo }}
+          BASE: ${{ steps.save.outputs.base }}
+          BRANCH: ${{ steps.save.outputs.branch }}
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+      - name: Open the tickets
+        if: steps.save.outputs.tickets != ''
+        run: |
+          gh label create operations --force --description "Found in a running app"
+          for title in tickets/*.txt; do
+            gh issue create --title "$(cat "$title")" --body-file "${title%.txt}.md" \
+              --label operations
+          done
       - run: scripts/records.sh keep "$RUN"
       - run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
       - name: Go on with the next step

@@ -14,8 +14,11 @@ from factory.claude import ClaudeCode
 from factory.config import App, Factory, form_problems, read_yaml
 from factory.engine import HAND_OVER_FORM
 from factory.errors import ConfigError
+from factory.known_apps import KnownApp, load_known_app
 from factory.stepfolder import StepFolder, StepOrder
 
+# The one point of a case about a bug, unless the case has planted faults.
+DECIDES = "tests that the agent never saw say that it's right"
 PROMPT = (
     "Do your step. Your input files are in the current folder. Read them first.\n"
     "Answer with the filled-in form."
@@ -26,13 +29,16 @@ PROMPT = (
 class Case:
     """One test: the files an agent gets, and the right answer.
 
-    `client` holds the facts that a scripted client knows, for agents that ask.
+    `client` holds the facts that a scripted client knows, for agents that ask. `bug` is
+    one of the known bugs in tests/apps/, for agents that work with code. `right` can
+    also name the `verdict` that a reviewer has to reach.
     """
 
     name: str
     files: Mapping[str, str]
     right: Mapping[str, Any]
     client: str = ""
+    bug: str | None = None
 
 
 @dataclass(frozen=True)
@@ -43,7 +49,8 @@ class CaseSet:
     is a pattern for the headings under which a point counts. Without `places`, the
     grader names the file. `then` names a second
     agent, which judges the work of the first one as in a real run. `reviews` says
-    whose work a reviewer gets, if it has more than one kind of review.
+    whose work a reviewer gets, if it has more than one kind of review. `app` is the
+    known app in tests/apps/ that the cases are about.
     """
 
     agent: str
@@ -54,6 +61,7 @@ class CaseSet:
     places: str = ""
     then: str | None = None
     reviews: str | None = None
+    app: str | None = None
 
     def only(self, names: str) -> CaseSet:
         """Just these cases, such as "one,two". Empty text means all of them."""
@@ -105,8 +113,11 @@ def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
     raw = read_yaml(folder / f"{name}.yaml")
     named = raw.get("grader")
     grader = folder / (named or "grader.md")
+    app = load_known_app(factory, raw["app"]) if "app" in raw else None
     try:
-        cases = tuple(_case(entry, folder / "common", raw) for entry in raw["cases"])
+        cases = tuple(
+            _case(entry, folder / "common", raw, app) for entry in raw["cases"]
+        )
         text = grader.read_text(encoding="utf-8") if named or grader.is_file() else ""
         return CaseSet(
             agent=agent,
@@ -117,19 +128,27 @@ def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
             places=raw.get("places", ""),
             then=raw.get("then"),
             reviews=raw.get("reviews"),
+            app=raw.get("app"),
         )
     except (KeyError, TypeError, OSError) as error:
         raise ConfigError(f"The test cases of {agent} are wrong: {error}") from error
 
 
-def _case(entry: Mapping[str, Any], common: Path, shared: Mapping[str, Any]) -> Case:
+def _case(
+    entry: Mapping[str, Any],
+    common: Path,
+    shared: Mapping[str, Any],
+    app: KnownApp | None,
+) -> Case:
     """Read one case.
 
     `uses` gives files that several cases share, with their places, and `base` a folder
     with a whole set of them. Both start from common/. `planted` lists faults, each with
     the changes that put it there.
     """
-    paths = {name: common / place for name, place in entry.get("uses", {}).items()}
+    # A set may have no common folder of its own, and use only files from elsewhere.
+    uses = entry.get("uses", {}).items()
+    paths = {name: (common / place).resolve() for name, place in uses}
     if "base" in entry:
         base = common / entry["base"]
         paths |= {
@@ -137,7 +156,9 @@ def _case(entry: Mapping[str, Any], common: Path, shared: Mapping[str, Any]) -> 
             for path in sorted(base.rglob("*"))
             if path.is_file()
         }
-    files = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
+    bug = entry.get("bug")
+    files = app.files(bug) if app and bug else {}
+    files |= {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
     for name, content in entry.get("files", {}).items():
         # A form is easier to read as part of the YAML than as text inside it.
         is_text = isinstance(content, str)
@@ -148,9 +169,9 @@ def _case(entry: Mapping[str, Any], common: Path, shared: Mapping[str, Any]) -> 
         if files[name].count(old) != 1:
             raise ConfigError(f"{entry['id']}: {name} must have this once: {old!r}")
         files[name] = files[name].replace(old, change["new"])
-    faults = {"known": [fault["fault"] for fault in planted]}
-    right = {"document": shared.get("graded"), **faults, **entry.get("right", {})}
-    return Case(entry["id"], files, right, entry.get("client", ""))
+    known = [fault["fault"] for fault in planted] or ([DECIDES] if bug else [])
+    right = {"document": shared.get("graded"), "known": known, **entry.get("right", {})}
+    return Case(entry["id"], files, right, entry.get("client", ""), bug)
 
 
 def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFolder:

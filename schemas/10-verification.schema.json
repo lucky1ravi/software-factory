@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "verdict", "checks", "issues"],
+  "properties": {
+    "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
+    "verdict": { "enum": ["pass", "fix"] },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "holds", "proof", "where", "words"],
+        "properties": {
+          "check": { "type": "string", "pattern": "^REQ-[0-9]+\\.[a-z]$" },
+          "holds": { "enum": ["yes", "no", "a person must look"] },
+          "proof": { "enum": ["test", "code", "none"] },
+          "where": { "type": "string" },
+          "words": { "type": "string" }
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["where", "what"],
+        "properties": {
+          "where": { "type": "string", "minLength": 1 },
+          "what": { "type": "string", "minLength": 1, "maxLength": 600 }
+        }
+      }
+    }
+  }
+}

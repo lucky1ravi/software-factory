@@ -98,6 +98,14 @@ routes:
     - gate-4
     - handover-learning
 
+  # No request starts this one. It looks at the signals of an app that is running.
+  operate:
+    - operate-maintain
+
+  # Nor this one. It looks at all runs, every morning.
+  audit:
+    - auditor
+
   # For a Jira backlog, add test-designer and task-planner after gate-2.
   document:
     - intake-router

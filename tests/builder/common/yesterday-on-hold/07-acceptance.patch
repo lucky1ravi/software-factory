@@ -1,0 +1,188 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/TodaysHoldStaysTest.java b/backend/src/test/java/com/smartqueue/acceptance/TodaysHoldStaysTest.java
+new file mode 100644
+index 0000000..97cd488
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/TodaysHoldStaysTest.java
+@@ -0,0 +1,53 @@
++package com.smartqueue.acceptance;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-3: a token held today stays as it is. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false", "app.enforce-opening-hours=false",
++        "spring.datasource.url=jdbc:h2:mem:accept-hold-today;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class TodaysHoldStaysTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired Jobs jobs;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired TokenRepository tokens; @Autowired BranchRepository branches;
++
++    ServiceType svc; AppUser staff, cust;
++
++    @BeforeEach void setUp() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Today Org " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        svc = new ServiceType(); svc.setDepartment(d); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(5); svc = services.save(svc);
++        staff = auth.newUser("S", "s" + n + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(d); c.setStaff(staff); counters.save(c);
++        cust = auth.newUser("Cu", "c" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++    }
++
++    QueueToken heldToday() {
++        QueueToken t = queue.takeToken(cust.getId(), svc.getId());
++        queue.callNext(staff.getId());
++        queue.hold(t.getId(), staff.getId());
++        return t;
++    }
++
++    @Test void req_3_a_token_held_today_can_still_be_recalled() {
++        QueueToken t = heldToday();
++        jobs.expireOldTokens();
++        assertEquals(TokenStatus.HELD, tokens.findById(t.getId()).orElseThrow().getStatus());
++        queue.recall(t.getId(), staff.getId());
++        assertEquals(TokenStatus.WAITING, tokens.findById(t.getId()).orElseThrow().getStatus());
++    }
++
++    @Test void req_3_b_token_held_today_still_blocks_a_second_token() {
++        heldToday();
++        jobs.expireOldTokens();
++        ApiException e = assertThrows(ApiException.class, () -> queue.takeToken(cust.getId(), svc.getId()));
++        assertEquals(409, e.status().value());
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/YesterdaysHoldFreesCustomerTest.java b/backend/src/test/java/com/smartqueue/acceptance/YesterdaysHoldFreesCustomerTest.java
+new file mode 100644
+index 0000000..5903121
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/YesterdaysHoldFreesCustomerTest.java
+@@ -0,0 +1,57 @@
++package com.smartqueue.acceptance;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.time.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-1: a token held yesterday is closed at the end of its day and does not block its owner. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false", "app.enforce-opening-hours=false",
++        "spring.datasource.url=jdbc:h2:mem:accept-hold-frees;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class YesterdaysHoldFreesCustomerTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired Jobs jobs; @Autowired PredictionService prediction;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired TokenRepository tokens; @Autowired BranchRepository branches;
++
++    ServiceType svc; AppUser staff, cust;
++
++    @BeforeEach void setUp() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Hold Org " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        svc = new ServiceType(); svc.setDepartment(d); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(5); svc = services.save(svc);
++        staff = auth.newUser("S", "s" + n + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(d); c.setStaff(staff); counters.save(c);
++        cust = auth.newUser("Cu", "c" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++    }
++
++    /** Takes a token, has it called and put on hold, then moves it to yesterday evening. */
++    QueueToken heldYesterday() {
++        QueueToken t = queue.takeToken(cust.getId(), svc.getId());
++        queue.callNext(staff.getId());
++        queue.hold(t.getId(), staff.getId());
++        Instant evening = LocalDate.now(prediction.zone()).atStartOfDay(prediction.zone()).toInstant().minus(Duration.ofHours(6));
++        QueueToken x = tokens.findById(t.getId()).orElseThrow();
++        x.setCreatedAt(evening); x.setQueuedAt(evening); x.setCalledAt(evening); x.setFirstCalledAt(evening);
++        return tokens.save(x);
++    }
++
++    @Test void req_1_a_token_held_yesterday_is_cancelled() {
++        QueueToken old = heldYesterday();
++        jobs.expireOldTokens();
++        assertEquals(TokenStatus.CANCELLED, tokens.findById(old.getId()).orElseThrow().getStatus());
++    }
++
++    @Test void req_1_b_customer_held_yesterday_can_take_a_token_today() {
++        QueueToken old = heldYesterday();
++        jobs.expireOldTokens();
++        QueueToken fresh = assertDoesNotThrow(() -> queue.takeToken(cust.getId(), svc.getId()));
++        assertNotEquals(old.getId(), fresh.getId());
++        assertEquals(TokenStatus.WAITING, tokens.findById(fresh.getId()).orElseThrow().getStatus());
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/YesterdaysHoldLeavesQueueTest.java b/backend/src/test/java/com/smartqueue/acceptance/YesterdaysHoldLeavesQueueTest.java
+new file mode 100644
+index 0000000..8485f2d
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/YesterdaysHoldLeavesQueueTest.java
+@@ -0,0 +1,60 @@
++package com.smartqueue.acceptance;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import com.smartqueue.service.Views.StaffTokenView;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.time.*;
++import java.util.List;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-2: a token held yesterday is no longer part of today's queue for staff. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false", "app.enforce-opening-hours=false",
++        "spring.datasource.url=jdbc:h2:mem:accept-hold-queue;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class YesterdaysHoldLeavesQueueTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired Jobs jobs; @Autowired PredictionService prediction;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired TokenRepository tokens; @Autowired BranchRepository branches;
++
++    ServiceType svc; AppUser staff, cust;
++
++    @BeforeEach void setUp() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Queue Org " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        svc = new ServiceType(); svc.setDepartment(d); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(5); svc = services.save(svc);
++        staff = auth.newUser("S", "s" + n + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(d); c.setStaff(staff); counters.save(c);
++        cust = auth.newUser("Cu", "c" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++    }
++
++    QueueToken heldYesterday() {
++        QueueToken t = queue.takeToken(cust.getId(), svc.getId());
++        queue.callNext(staff.getId());
++        queue.hold(t.getId(), staff.getId());
++        Instant evening = LocalDate.now(prediction.zone()).atStartOfDay(prediction.zone()).toInstant().minus(Duration.ofHours(6));
++        QueueToken x = tokens.findById(t.getId()).orElseThrow();
++        x.setCreatedAt(evening); x.setQueuedAt(evening); x.setCalledAt(evening); x.setFirstCalledAt(evening);
++        return tokens.save(x);
++    }
++
++    @SuppressWarnings("unchecked")
++    @Test void req_2_a_token_held_yesterday_is_not_in_the_staff_held_list() {
++        QueueToken old = heldYesterday();
++        jobs.expireOldTokens();
++        List<StaffTokenView> held = (List<StaffTokenView>) queue.staffState(staff.getId()).get("held");
++        assertTrue(held.stream().noneMatch(v -> v.id().equals(old.getId())), "yesterday's token is still listed as held");
++    }
++
++    @Test void req_2_b_token_held_yesterday_cannot_be_recalled() {
++        QueueToken old = heldYesterday();
++        jobs.expireOldTokens();
++        ApiException e = assertThrows(ApiException.class, () -> queue.recall(old.getId(), staff.getId()));
++        assertEquals(409, e.status().value());
++        assertNotEquals(TokenStatus.WAITING, tokens.findById(old.getId()).orElseThrow().getStatus());
++    }
++}

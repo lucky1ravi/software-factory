@@ -1,0 +1,12 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index f4ce409..4412265 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -140,7 +140,6 @@ public class QueueService {
+                 if (t.getCustomer() == null || !t.getCustomer().getId().equals(actor.id())) throw ApiException.forbidden("Not your token");
+             } else if (!t.getOrganization().getId().equals(actor.orgId())) throw ApiException.forbidden("Not your organization's token");
+             if (!t.getStatus().isOpen() && t.getStatus() != TokenStatus.SKIPPED) throw ApiException.conflict("Token is already " + t.getStatus());
+-            if (t.getStatus() == TokenStatus.SERVING) throw ApiException.conflict("Service already started - it cannot be cancelled");
+             t.setStatus(TokenStatus.CANCELLED); t.setCompletedAt(Instant.now());
+             tokens.save(t);
+             if (actor.role() != Role.CUSTOMER) notifications.notify(t.getCustomer(), "CANCELLED", "Your token " + t.getCode() + " was cancelled by the organization.", t.getId());

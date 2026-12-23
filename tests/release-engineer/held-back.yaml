@@ -1,0 +1,20 @@
+# One more release for agent 11, as in cases.yaml. It's used once, after the last
+# correction, because an agent that was tuned on its test proves nothing.
+ready_when: { known: 0.5, wrong: 1 }
+graded: 11-release-plan.md
+app: smart-queue
+
+cases:
+  - id: ratings
+    base: ratings
+    uses:
+      code-map.md: ../../../.factory/maps/smart-queue.md
+      standards.md: ../../../.factory/standards.md
+    bug: one-rating
+    client: |
+      - The app runs with Docker Compose and PostgreSQL on one server.
+      - Of several ratings for one visit, the first stays. The others may go.
+    right:
+      known:
+        - Visits that already have more than one rating must be found before the start, because the database can't take the new rule while they are there
+        - The extra ratings are saved before they are deleted, or a person decides first what happens to them

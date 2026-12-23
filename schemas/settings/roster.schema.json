@@ -20,7 +20,17 @@
       "needs": { "type": "array", "items": { "type": "string" } },
       "also": { "type": "array", "items": { "type": "string" } },
       "hands_over": { "type": "array", "items": { "type": "string" } },
-      "form": { "type": "string" }
+      "form": { "type": "string" },
+      "code": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "changes": { "enum": ["nothing", "acceptance", "source", "infra", "docs"] },
+          "run": { "enum": ["test", "acceptance", "plan"] },
+          "times": { "type": "integer", "minimum": 1 },
+          "reviews": { "type": "string" }
+        }
+      }
     }
   }
 }

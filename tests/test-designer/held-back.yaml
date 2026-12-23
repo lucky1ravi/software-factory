@@ -1,0 +1,11 @@
+# More bugs for agent 7. Never correct the agent with these: run them once at the end.
+ready_when: { known: 0.75, wrong: 0 }
+app: smart-queue
+
+cases:
+  - { id: yesterday-on-hold, bug: yesterday-on-hold }
+  - { id: long-comment, bug: long-comment }
+  - id: cancel-at-the-counter
+    bug: cancel-at-the-counter
+    client: "- Serving starts when I press Start. Her phone still showed the old page."
+  - { id: wait-after-hold, bug: wait-after-hold }

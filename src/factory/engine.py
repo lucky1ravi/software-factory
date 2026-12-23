@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import secrets
 import shutil
+import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -13,26 +14,45 @@ from typing import Any
 import yaml
 
 from factory import limits
-from factory.checks import CheckInput, Finding, load_checks
-from factory.config import AgentSpec, App, form_problems
+from factory.checks import CheckInput, CodeFacts, Finding, load_checks
+from factory.code import Code, CodeOrder, by_file, unpack
+from factory.config import AgentSpec, App, form_problems, read_yaml
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
-from factory.flow import CONTROL, Flow
-from factory.messages import Messages, bullets, numbered
+from factory.facts import FACTS, facts
+from factory.flow import CONTROL, TASKS_FILE, Flow
+from factory.guards import added, forbidden, secrets_in
+from factory.messages import Messages, Ticket, bullets, numbered, quiet
+from factory.pending import Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, for_form
 from factory.state import Attempt, RunState
-from factory.stepfolder import AgentResult, StepFolder, StepOrder, matches
+from factory.stepfolder import (
+    AgentResult,
+    StepFolder,
+    StepOrder,
+    fingerprint,
+    matches,
+)
 
 REQUEST_FILE = "00-request.md"
 ANSWERS_FILE = "00-answers.md"
 APPS_FILE = "apps.yaml"
-MAP_FILE, BRAND_FILE = "code-map.md", "brand.md"
+# The checks on these agents look into the app's code.
+READS = ("nothing", "docs")
+# How the title of a pull request starts, by the part of the app that it changes.
+KINDS = {"source": "", "infra": "Servers for: ", "docs": "Documents for: "}
 INTAKE_FORM = "01-intake"
+TICKETS = "13-tickets.yaml"
+REPORT_FORM = "14-report"
 HAND_OVER_FORM = "hand-over"
 # Where a hand-over that failed a check waits for its correction.
 DRAFTS = "drafts"
+DRAFT_CHANGE = "app.patch"
+UNTESTED = "The tests didn't run on the second machine."
 # A step that is this far over its time has crashed without telling anyone.
 GRACE = timedelta(minutes=10)
+# Getting an app's packages, and testing the change on a second machine.
+CODE_SECONDS = 45 * 60
 BROKEN_TRIES = 2
 
 
@@ -59,10 +79,39 @@ class Engine:
 
     def start(self, run_id: str, request: str, by: str, source: str) -> RunState:
         """Open a run for one request. The first step is always the intake."""
-        if self.records.exists(run_id):
-            raise NotAllowedError(f"The run {run_id} already exists.")
         if not request.strip():
             raise NotAllowedError("The request is empty.")
+        listed = [{"name": app.name, "about": app.about} for app in self.apps]
+        files = {REQUEST_FILE: request, APPS_FILE: _yaml({"apps": listed})}
+        files |= {path.name: path.read_text("utf-8") for path in self.workflow.shared}
+        intake = self.workflow.routes["small_fix"][0]
+        return self._open(run_id, [intake], files, by, source)
+
+    def start_duty(
+        self, run_id: str, duty: str, files: Mapping[str, str], by: str, app: str | None
+    ) -> RunState:
+        """Open a run that no request started, such as a look at the signals."""
+        known = next((one for one in self.apps if one.name == app), None)
+        if app and known is None:
+            raise NotAllowedError(f"The settings don't know the app {app}.")
+        guides = known.guides if known else {}
+        texts = {name: path.read_text("utf-8") for name, path in guides.items()}
+        route = list(self.workflow.routes[duty])
+        state = self._open(run_id, route, {**texts, **files}, by, "a duty")
+        state.type, state.app = duty, app
+        self.records.save(state)
+        return state
+
+    def _open(
+        self,
+        run_id: str,
+        route: list[RouteStep],
+        files: Mapping[str, str],
+        by: str,
+        source: str,
+    ) -> RunState:
+        if self.records.exists(run_id):
+            raise NotAllowedError(f"The run {run_id} already exists.")
         small = self.workflow.limits.runs["S"]
         state = RunState(
             run_id=run_id,
@@ -71,15 +120,13 @@ class Engine:
             source=source,
             limit_usd=small.usd,
             limit_hours=small.hours,
-            route=[self.workflow.routes["small_fix"][0]],
+            route=route,
         )
         folder = self.records.folder(run_id)
         folder.mkdir(parents=True)
-        (folder / REQUEST_FILE).write_text(request, encoding="utf-8")
-        listed = [{"name": app.name, "about": app.about} for app in self.apps]
-        _write_yaml(folder / APPS_FILE, {"apps": listed})
-        for path in self.workflow.shared:
-            shutil.copyfile(path, folder / path.name)
+        for name, text in files.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_text(text, encoding="utf-8")
         self.flow.log(state, by, f"started from {source}")
         self.flow.settle(state, folder)
         self.records.save(state)
@@ -99,6 +146,12 @@ class Engine:
             self.records.save(state)
             return Planned(None, self.messages.now(state))
         spec = self.factory.agents[state.step.name]
+        app = self._app(state)
+        with_code = uses_code(spec, state.step)
+        if with_code and (app is None or app.code is None):
+            self.flow.wait(state, "code", spec.name, back_to=state.position)
+            self.records.save(state)
+            return Planned(None, self.messages.now(state))
         try:
             allowed = limits.allowance(
                 spec, state, self._spent_today(), self.workflow.limits
@@ -108,6 +161,7 @@ class Engine:
             self.records.save(state)
             return Planned(None, self.messages.now(state))
         folder = StepFolder(out)
+        code = code_order(spec, app) if with_code and app else None
         inputs, drafts = self._inputs(state, spec), self._drafts(state)
         token = secrets.token_hex(8)
         folder.prepare(
@@ -121,11 +175,17 @@ class Engine:
                 seconds=allowed.seconds,
                 tools=spec.tools,
                 form=spec.form or HAND_OVER_FORM,
-                prompt=_prompt(state, spec, sorted(inputs), sorted(drafts)),
+                prompt=_prompt(state, spec, sorted(inputs), sorted(drafts), code),
+                code=code,
             ),
             inputs,
             drafts,
         )
+        if with_code:
+            self._pending(state).give(spec, state.step, folder)
+            failed = self.records.folder(run_id) / DRAFTS / DRAFT_CHANGE
+            if self._corrects_itself(state) and failed.is_file():
+                shutil.copyfile(failed, folder.draft)
         state.attempts.append(
             Attempt(
                 agent=spec.name,
@@ -135,6 +195,7 @@ class Engine:
                 limit_usd=allowed.usd,
                 limit_seconds=allowed.seconds,
                 task=state.step.task,
+                spare_seconds=CODE_SECONDS if code else 0,
             )
         )
         state.status = "working"
@@ -154,34 +215,119 @@ class Engine:
             happened = "The step ended after the run was stopped. Its work isn't used."
         elif result is None or not result.ok:
             happened = self._broken(state, attempt, result)
+        elif _is_untested(folder):
+            happened = self._broken(state, attempt, replace(result, problem=UNTESTED))
         else:
             happened = self._judge(state, attempt, folder, result)
         parts = [happened, *self._warnings(state), self.messages.now(state)]
         self.records.save(state)
         return "\n\n".join(parts) if happened else ""
 
+    def pull_request(self, run_id: str) -> PullRequest | None:
+        """The change that a person decides about now, if there is one."""
+        state = self.records.load(run_id)
+        maker, app = self._maker(state), self._app(state)
+        patch = self._pending(state).pull(maker) if maker else ""
+        if not maker or not patch or not app or not app.code or not app.repo:
+            return None
+        return PullRequest(
+            repo=app.repo,
+            base=app.code.branch,
+            branch=f"factory/{run_id}-{state.change}",
+            title=self._title(state, maker),
+            body=self._body(state, maker),
+            patch=patch,
+        )
+
+    def tickets(self, run_id: str) -> list[Ticket]:
+        """What agent 13 wants people to look at, once its run is over."""
+        state, path = self.records.load(run_id), self.records.folder(run_id) / TICKETS
+        if state.status != "done" or not path.is_file():
+            return []
+        return [self.messages.ticket(state, one) for one in read_yaml(path)["tickets"]]
+
+    def _maker(self, state: RunState) -> AgentSpec | None:
+        """Whose change waits: at a gate, or after the last step of the run."""
+        if state.waiting and state.waiting.kind == "gate":
+            return self.flow.maker(state.waiting.what)
+        if state.status == "done" and state.route[-1].kind == "agent":
+            return self.factory.agents[state.route[-1].name]
+        return None
+
+    def _title(self, state: RunState, maker: AgentSpec) -> str:
+        folder = self.records.folder(state.run_id)
+        if state.status != "done" and state.step.task:
+            tasks = read_yaml(folder / TASKS_FILE)["tasks"]
+            own = next(task for task in tasks if task["id"] == state.step.task)
+            return f"{own['id']}: {own['title']}"[:120]
+        request = read_yaml(folder / "01-intake.yaml")["request"]
+        what = KINDS[maker.code.changes] if maker.code else ""
+        return f"{what}{request}"[:120]
+
+    def _body(self, state: RunState, maker: AgentSpec) -> str:
+        """What the agent wrote about its change, and where to decide."""
+        done = state.status == "done"
+        task = None if done else state.step.task
+        seen = _visible(self.records.folder(state.run_id), task)
+        document = seen.get(maker.hands_over[0])
+        text = quiet(document.read_text(encoding="utf-8")) if document else ""
+        if done:
+            what = "The run is finished, so merge this here if it's right."
+        else:
+            gate = state.step.name
+            what = (
+                f"Decide on the issue of the run: `/approve {gate}` merges it, and "
+                f"`/send-back {gate}` with a comment sends it back."
+            )
+        return (
+            f"{text}\n\n---\nThe software factory made this change in the run "
+            f"`{state.run_id}`. {what}\n"
+        )
+
     # Preparing a step
 
     def _inputs(self, state: RunState, spec: AgentSpec) -> dict[str, Path]:
-        seen = _visible(self.records.folder(state.run_id), state.step.task)
+        run_folder = self.records.folder(state.run_id)
+        if FACTS in spec.needs:
+            text = facts(state, self.factory)
+            (run_folder / FACTS).write_text(text, encoding="utf-8")
+        seen = _visible(run_folder, state.step.task)
         missing = [need for need in spec.needs if not _any(seen, need)]
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
         wanted = (*spec.needs, *spec.also)
         return {name: path for name, path in seen.items() if matches(name, wanted)}
 
-    def _drafts(self, state: RunState) -> dict[str, Path]:
-        """What this agent wrote, if its last hand-over here failed a check."""
+    def _app(self, state: RunState) -> App | None:
+        return next((app for app in self.apps if app.name == state.app), None)
+
+    def _pending(self, state: RunState) -> Pending:
+        folder = self.records.folder(state.run_id)
+        task = None if state.status == "done" else state.step.task
+        return Pending(self.factory, folder, task)
+
+    def _corrects_itself(self, state: RunState) -> bool:
+        """Whether this agent's last hand-over at this step failed a check."""
         judged = [attempt for attempt in state.attempts if attempt.outcome != "broken"]
-        if not judged or judged[-1].outcome != "failed":
+        return (
+            bool(judged)
+            and judged[-1].outcome == "failed"
+            and judged[-1].position == state.position
+        )
+
+    def _drafts(self, state: RunState) -> dict[str, Path]:
+        """The documents that this agent wrote, if it has to correct them."""
+        if not self._corrects_itself(state):
             return {}
-        if judged[-1].position != state.position:
-            return {}
-        return _files(self.records.folder(state.run_id) / DRAFTS)
+        drafts = _files(self.records.folder(state.run_id) / DRAFTS)
+        return {name: path for name, path in drafts.items() if name != DRAFT_CHANGE}
 
     def _keep_drafts(self, state: RunState, folder: StepFolder) -> None:
         drafts = self.records.folder(state.run_id) / DRAFTS
         shutil.rmtree(drafts, ignore_errors=True)
+        if folder.patch.is_file():
+            drafts.mkdir(parents=True)
+            shutil.copyfile(folder.patch, drafts / DRAFT_CHANGE)
         spec = self.factory.agents[state.step.name]
         for name in folder.changes().inside(() if spec.form else spec.hands_over):
             (drafts / name).parent.mkdir(parents=True, exist_ok=True)
@@ -207,6 +353,7 @@ class Engine:
         attempt.usd = result.usd if result else attempt.limit_usd
         attempt.turns = result.turns if result else 0
         attempt.session = result.session if result else None
+        attempt.denied = list(result.denied) if result else []
 
     def _broken(
         self, state: RunState, attempt: Attempt, result: AgentResult | None
@@ -238,17 +385,26 @@ class Engine:
         spec, step = self.factory.agents[attempt.agent], state.step
         # A form is saved by the control program, so its agent may write nothing.
         allowed = () if spec.form else spec.hands_over
+        order = folder.order().code
+        changed = by_file(folder.patch) if folder.patch.is_file() else {}
         strays = folder.changes().outside(allowed)
+        strays += forbidden(changed, order) if order else list(changed)
         if strays:
-            attempt.outcome = "failed"
-            attempt.problems = [f"changed {name}" for name in strays]
-            self.flow.stop(
+            return self._break_off(
                 state,
-                CONTROL,
-                f"{self._name(attempt)} changed files outside its list: "
-                f"{', '.join(strays[:5])}. The changes are thrown away.",
+                attempt,
+                f"changed files outside its list: {', '.join(strays[:5])}. The "
+                "changes are thrown away.",
             )
-            return f"{self._name(attempt)} broke a rule."
+        leaked = secrets_in({**_texts(folder), **added(changed)})
+        if leaked:
+            return self._break_off(
+                state,
+                attempt,
+                f"wrote {', '.join(leaked[:5])}. The changes are thrown away. If the "
+                "key is real, cancel it now where it was made, because GitHub keeps "
+                "the files of this step for a few days.",
+            )
         answer = result.answer or {}
         findings = self._findings(state, spec, step, folder, answer)
         fixes = [finding.text for finding in findings if finding.kind == "fix"]
@@ -269,6 +425,12 @@ class Engine:
         attempt.notes = [found.text for found in findings if found.kind == "note"]
         return self._passed(state, attempt, folder, answer)
 
+    def _break_off(self, state: RunState, attempt: Attempt, what: str) -> str:
+        """Stop the run, because an agent did what it must never do."""
+        attempt.outcome, attempt.problems = "failed", [what]
+        self.flow.stop(state, CONTROL, f"{self._name(attempt)} {what}")
+        return f"{self._name(attempt)} broke a rule."
+
     def _findings(
         self,
         state: RunState,
@@ -285,14 +447,38 @@ class Engine:
         if checks is None or any(finding.kind == "fix" for finding in found):
             return found
         run_folder = self.records.folder(state.run_id)
-        return found + checks.check(
-            CheckInput(
-                answer=answer,
-                files=folder.work,
-                apps=self.apps,
-                person_answered=(run_folder / ANSWERS_FILE).is_file(),
-                reviews=step.reviews,
-            )
+        given = CheckInput(
+            answer=answer,
+            files=folder.work,
+            apps=self.apps,
+            person_answered=(run_folder / ANSWERS_FILE).is_file(),
+            reviews=step.reviews,
+            task=step.task,
+            code=self._facts(state, folder),
+        )
+        if not given.code or not spec.code or spec.code.changes not in READS:
+            return found + checks.check(given)
+        with tempfile.TemporaryDirectory() as place:
+            app = Path(place) / "app"
+            unpack(folder.archive, app)
+            Code(app, Path(place) / "history").apply(folder.patch)
+            code = replace(given.code, app=app)
+            return found + checks.check(replace(given, code=code))
+
+    def _facts(self, state: RunState, folder: StepFolder) -> CodeFacts | None:
+        if not folder.patch.is_file():
+            return None
+        runs = folder.runs()
+        hidden = self._pending(state).hidden(runs[-1]) if runs else frozenset()
+        app = self._app(state)
+        return CodeFacts(
+            changed=by_file(folder.patch),
+            runs=runs,
+            before=folder.run_before(),
+            hidden=hidden,
+            parts=app.code.parts if app and app.code else {},
+            new_tests=self._pending(state).new_tests,
+            servers=folder.servers(),
         )
 
     def _failed(self, state: RunState, attempt: Attempt, fixes: list[str]) -> str:
@@ -335,7 +521,9 @@ class Engine:
             return f"{done}\n\n{summary}"
         written = self.messages.files(state, attempt.files)
         notes = [self.messages.notes(attempt.notes)] if attempt.notes else []
-        summary = "\n\n".join([f"{done} {answer['summary']}", *notes, *written])
+        report = [self.messages.report(answer)] if spec.form == REPORT_FORM else []
+        parts = [f"{done} {answer['summary']}", *report, *notes, *written]
+        summary = "\n\n".join(filter(None, parts))
         if step.reviews and answer.get("verdict") == "fix":
             return f"{summary}\n\n{self._send_to_maker(state, answer)}"
         self.flow.go_to(state, state.position + 1, run_folder)
@@ -346,12 +534,10 @@ class Engine:
         state.type, state.size, state.app = form["type"], form["size"], form["app"]
         state.limit_usd, state.limit_hours = run_limit.usd, run_limit.hours
         state.route = for_form(self.workflow.routes[form["type"]], conditions(form))
-        app = next((app for app in self.apps if app.name == state.app), None)
+        app = self._app(state)
         state.client_work = form["client_data"] or bool(app and app.client)
-        guides = {MAP_FILE: app.map, BRAND_FILE: app.brand} if app else {}
-        for name, guide in guides.items():
-            if guide:
-                shutil.copyfile(guide, self.records.folder(state.run_id) / name)
+        for name, guide in (app.guides if app else {}).items():
+            shutil.copyfile(guide, self.records.folder(state.run_id) / name)
 
     def _send_to_maker(self, state: RunState, answer: Mapping[str, Any]) -> str:
         step = state.step
@@ -404,6 +590,13 @@ class Engine:
         marks = folder.fingerprints(written)
         attempt.files = {f"{prefix}{name}": mark for name, mark in marks.items()}
         attempt.removed = [f"{prefix}{name}" for name in changes.removed]
+        if folder.patch.is_file():
+            pending = self._pending(state)
+            kept = pending.keep(spec, by_file(folder.patch))
+            if folder.runs() and spec.code and spec.code.changes == "source":
+                results = pending.keep_results(folder.runs()[-1], folder.run_before())
+                kept[results.relative_to(run_folder).as_posix()] = results
+            attempt.files |= {name: fingerprint(path) for name, path in kept.items()}
 
     def _warnings(self, state: RunState) -> list[str]:
         found = limits.new_warnings(state, self._spent_today(), self.workflow.limits)
@@ -415,10 +608,27 @@ class Engine:
         return name[:1].upper() + name[1:]
 
 
+def _is_untested(folder: StepFolder) -> bool:
+    """Whether the tests that decide are missing, so that nobody can judge the work."""
+    order = folder.order().code
+    if order is None or order.command is None or not folder.patch.is_file():
+        return False
+    return not folder.runs() and folder.servers() is None
+
+
+def _texts(folder: StepFolder) -> dict[str, str]:
+    """What the agent wrote in its documents. Pictures have no text."""
+    return {
+        name: (folder.work / name).read_text(encoding="utf-8", errors="ignore")
+        for name in folder.changes().written
+    }
+
+
 def is_overdue(attempt: Attempt, now: datetime) -> bool:
     """Whether a step is so late that it must have crashed."""
     started = datetime.fromisoformat(attempt.started_at)
-    return now > started + timedelta(seconds=attempt.limit_seconds) + GRACE
+    allowed = attempt.limit_seconds + attempt.spare_seconds
+    return now > started + timedelta(seconds=allowed) + GRACE
 
 
 def _hand_over_findings(
@@ -446,7 +656,11 @@ def _hand_over_findings(
 
 
 def _prompt(
-    state: RunState, spec: AgentSpec, inputs: Sequence[str], drafts: Sequence[str]
+    state: RunState,
+    spec: AgentSpec,
+    inputs: Sequence[str],
+    drafts: Sequence[str],
+    code: CodeOrder | None,
 ) -> str:
     lines = [f"Do your step for run {state.run_id}."]
     if state.step.reviews:
@@ -457,6 +671,8 @@ def _prompt(
     ]
     if state.step.task:
         lines.append(f"Work on task {state.step.task} only.")
+    if code:
+        lines += _about_code(code)
     if state.to_fix:
         lines.append("Your last hand-over came back. Correct these points only:")
         lines += [f"- {point}" for point in state.to_fix]
@@ -472,6 +688,22 @@ def _prompt(
             "Write your files in the current folder, then fill in the hand-over form."
         )
     return "\n".join(lines)
+
+
+def _about_code(code: CodeOrder) -> list[str]:
+    """What an agent has to know about the app's code, from the app's settings."""
+    may = ", ".join(code.may_change)
+    lines = [
+        "The app's code is in the folder app/. "
+        + (f"There, you may change only: {may}" if may else "Don't change it.")
+    ]
+    if code.command:
+        lines.append(
+            "These commands work in the folder app/:\n"
+            f"- acceptance tests: {code.acceptance}\n"
+            f"- all tests: {code.test}"
+        )
+    return lines
 
 
 def _visible(run_folder: Path, task: str | None) -> dict[str, Path]:
@@ -495,5 +727,8 @@ def _any(names: Mapping[str, Path], pattern: str) -> bool:
 
 
 def _write_yaml(path: Path, data: Mapping[str, Any]) -> None:
-    text = yaml.safe_dump(dict(data), sort_keys=False, allow_unicode=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(_yaml(data), encoding="utf-8")
+
+
+def _yaml(data: Mapping[str, Any]) -> str:
+    return yaml.safe_dump(dict(data), sort_keys=False, allow_unicode=True)

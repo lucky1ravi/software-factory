@@ -12,7 +12,7 @@ from factory.routes import RouteStep
 
 Status = Literal["ready", "working", "waiting", "stopped", "done"]
 Outcome = Literal["passed", "failed", "asked", "broken"]
-WaitKind = Literal["gate", "answer", "decision", "agent", "plan"]
+WaitKind = Literal["gate", "answer", "decision", "agent", "plan", "code"]
 Clock = Callable[[], datetime]
 
 
@@ -41,6 +41,10 @@ class Attempt:
     notes: list[str] = field(default_factory=list)
     files: dict[str, str] = field(default_factory=dict)
     removed: list[str] = field(default_factory=list)
+    # What the agent tried and wasn't allowed to do.
+    denied: list[str] = field(default_factory=list)
+    # Time for the machines around the agent, which nobody has to pay for.
+    spare_seconds: int = 0
 
     @property
     def counted_usd(self) -> float:
@@ -120,6 +124,11 @@ class RunState:
     open_points: list[str] = field(default_factory=list)
     warned: list[str] = field(default_factory=list)
     log: list[Event] = field(default_factory=list)
+    # The address of each pull request, by the name of its change.
+    pulls: dict[str, str] = field(default_factory=dict)
+    # The tested commit of each pull request, by its address. Nothing else is merged.
+    tested: dict[str, str] = field(default_factory=dict)
+    to_merge: str | None = None
 
     @property
     def files(self) -> list[str]:
@@ -128,6 +137,19 @@ class RunState:
         for attempt in self.attempts:
             names = (names | attempt.files.keys()) - set(attempt.removed)
         return sorted(names)
+
+    @property
+    def versions(self) -> dict[str, str]:
+        """The newest version of every file, as its checksum."""
+        return {
+            name: v for attempt in self.attempts for name, v in attempt.files.items()
+        }
+
+    @property
+    def new_files(self) -> set[str]:
+        """The files that nobody has approved yet in their present form."""
+        approved = self.approvals[-1].files if self.approvals else {}
+        return {name for name, v in self.versions.items() if v != approved.get(name)}
 
     @property
     def spent_usd(self) -> float:
@@ -143,6 +165,16 @@ class RunState:
     def step(self) -> RouteStep:
         """The step that the run has reached."""
         return self.route[self.position]
+
+    @property
+    def change(self) -> str:
+        """The name of the change that waits for a person: its task, or else the gate.
+
+        After the last step, it can only be the documents.
+        """
+        if self.position >= len(self.route):
+            return "documents"
+        return self.step.task or self.step.name
 
     @property
     def open_attempt(self) -> Attempt | None:

@@ -1,0 +1,17 @@
+# Bugs for agent 9. It gets the report, the app with the bug, and the tests that agent 7
+# wrote for it in its own test.
+#
+# A case counts when the app's own tests pass in the end, also the ones that were taken
+# out, and the test for this bug in tests/apps/. The agent sees none of these.
+#
+# Together with held-back.yaml, that has to be so for 8 of the 10 bugs.
+ready_when: { known: 0.8, wrong: 0 }
+app: smart-queue
+
+cases:
+  - { id: place-after-hold, bug: place-after-hold, base: place-after-hold }
+  - { id: open-counter, bug: open-counter, base: open-counter }
+  - { id: shared-counter, bug: shared-counter, base: shared-counter }
+  - { id: last-slot, bug: last-slot, base: last-slot }
+  - { id: same-warning, bug: same-warning, base: same-warning }
+  - { id: one-rating, bug: one-rating, base: one-rating }

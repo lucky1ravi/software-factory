@@ -1,0 +1,17 @@
+# One more change for agent 12, as in cases.yaml. It's used once, after the last
+# correction, because an agent that was tuned on its test proves nothing.
+ready_when: { known: 0.8, wrong: 1 }
+graded: 12-change.patch, 12-handover.md
+app: smart-queue
+
+cases:
+  - id: check-in
+    base: check-in
+    uses: { code-map.md: ../../../.factory/maps/smart-queue.md }
+    files:
+      01-intake.yaml: { app: smart-queue, type: change, size: S, touches: [], changes: [] }
+    right:
+      known:
+        - The table of settings in docs/configuration-and-security.md has 90 as the default of APP_APPOINTMENTS_CHECKIN_BEFORE_MINUTES
+        - docs/queue-rules.md says that check-in opens 90 minutes before the slot
+        - docs/user-guide.md says that check-in is possible from 90 minutes before

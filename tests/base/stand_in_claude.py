@@ -15,16 +15,51 @@ import time
 from pathlib import Path
 from typing import Any
 
-FILES = {
-    "test-designer": ["07-test-plan.md"],
-    "builder": ["09-build-log.md"],
-    "verifier": ["10-verification.json"],
-    "release-engineer": ["11-release-plan.md"],
-    "handover-learning": ["12-handover.md"],
+TASKS = """first: []
+tasks:
+  - id: T-001
+    title: Show the list
+    goal: Staff see the list.
+    checks: [REQ-1.a]
+    tests: [tests/acceptance/list.test]
+    depends_on: []
+    files: [src/T-001.txt]
+    lines: 10
+    done_when: [The tests in list.test pass.]
+  - id: T-002
+    title: Say when the list is empty
+    goal: The page says when there is nothing.
+    checks: [REQ-1.b]
+    tests: [tests/acceptance/empty.test]
+    depends_on: [T-001]
+    files: [src/T-002.txt]
+    lines: 10
+    done_when: [The tests in empty.test pass.]
+"""
+# The tiny app's tests: a name, and a word that must be in its source.
+ACCEPTANCE = {
+    "list.test": "req_1_a_shows_the_list: list\nreq_1_a_keeps_the_menu: menu\n",
+    "empty.test": "req_1_b_says_it_is_empty: empty\n",
 }
-TASKS = """tasks:
-  - {id: T-002, depends_on: [T-001]}
-  - {id: T-001, depends_on: []}
+HELD_OUT = {
+    "heldout/more.test": "req_1_a_shows_another_list: list\n",
+    "heldout/none.test": "req_1_b_says_so_again: empty\n",
+}
+TEST_PLAN = """# Test plan: a list
+
+## What must be true
+### REQ-1: Show the list
+- REQ-1.a: Given a list, when staff open it, then they see it.
+- REQ-1.b: Given no list, when staff open it, then the page says so.
+
+## Tests
+{rows}
+
+## Not tested
+None
+"""
+TABLE = """| Check | Test | Today |
+| --- | --- | --- |
 """
 PRD = """# Test
 
@@ -238,9 +273,119 @@ THREAT = """### {number}. {severity}: A hole
 - Fix: Close it.
 - Test: Given a stranger, when they ask for the list, then they get nothing.
 """
+BUILD_LOG = """# The list is there
+
+## Why
+It was missing.
+
+## Plan
+1. Add it.
+
+## What changed
+| File | Change |
+| --- | --- |
+| src | The list |
+
+## How it was tested
+All tests pass.
+
+## Risk
+Low.
+
+## What I noticed
+Nothing
+"""
+# What the Builder adds to the tiny app for each task, or for all of them.
+WORDS = {"T-001": "list", "T-002": "empty", None: "list empty"}
+RELEASE = """# Release: a list
+
+## In short
+Staff get a list.
+
+## What people notice
+- Staff: the list.
+
+## Before
+- [ ] Nothing
+
+## Steps
+1. Run `git pull`.
+
+## Database
+No change
+
+## Servers
+{servers}
+
+## Watch
+| What | Normal | Go back when |
+| --- | --- | --- |
+| Errors | None | There is one |
+
+## Undo
+1. Run `git revert HEAD`.
+
+## Afterwards
+- Nothing
+"""
+HANDOVER = """# Handover: a list
+
+## For users
+Staff see a list.
+
+## How to show it
+1. Open the list.
+
+## How to run it
+Nothing new
+
+## When something goes wrong
+| What you see | Likely cause | What to do |
+| --- | --- | --- |
+| No list | It's empty | Add something |
+
+## What is not done
+- Nothing
+
+## Documents
+{documents}
+"""
+LESSONS = """# Lessons: a list
+
+## Estimate against actual
+| What | Planned at most | Really | Why |
+| --- | --- | --- | --- |
+| Money | {planned} | {used} | It was small |
+
+## What came back
+- Nothing
+
+## Proposed changes
+None
+"""
+CODE_REVIEW = """# Security review: a list
+
+## In short
+It's safe enough.
+
+## Changed files
+| File | What changes for security | Threats |
+| --- | --- | --- |
+{files}
+
+## Threats
+
+{threats}
+
+## Agreed fixes
+{agreed}
+
+## Handled well
+- None
+"""
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
-REVIEWERS = {"spec-critic", "security-reviewer", "verifier"}
+REVIEWERS = {"spec-critic", "security-reviewer"}
 
 
 def option(name: str) -> str:
@@ -306,6 +451,31 @@ def attack(issues: list[dict[str, str]], severity: str) -> None:
     write("06-threat-model.md", text)
 
 
+def attack_code(issues: list[dict[str, str]], severity: str) -> None:
+    """Write what the Security Reviewer's checks expect about a change."""
+    patch = Path("09-change.patch").read_text(encoding="utf-8")
+    names = re.findall(r"^diff --git a/(\S+)", patch, re.MULTILINE)
+    where, line = names[0], Path("app", names[0]).read_text(encoding="utf-8")
+    threat = THREAT.replace("`GET /api/list`", f"`{where}`\n- Line: `{line.strip()}`")
+    found = [
+        threat.format(number=n, severity=severity, what=issue["what"])
+        for n, issue in enumerate(issues, 1)
+    ]
+    numbers = ", ".join(str(n) for n in range(1, len(issues) + 1)) or "None: only staff"
+    model = Path("06-threat-model.md")
+    known = model.read_text(encoding="utf-8") if model.is_file() else ""
+    agreed = "".join(
+        f"| {number} | It's closed |\n"
+        for number in re.findall(r"^### (\d+)\.", known, re.MULTILINE)
+    )
+    text = CODE_REVIEW.format(
+        files="\n".join(f"| `{name}` | The list | {numbers} |" for name in names),
+        threats="\n".join(found) or "None",
+        agreed=f"| Threat | Closed by |\n| --- | --- |\n{agreed}" if agreed else "None",
+    )
+    write("06-security-review.md", text)
+
+
 def draw(pages: dict[str, Any]) -> None:
     """Write what the Prototype Builder's checks expect.
 
@@ -325,6 +495,59 @@ def design(move: dict[str, Any]) -> None:
     write("05-cost-estimate.md", COST.format(no_price=no_price))
     if new != "None":
         write("adr/1-keep-the-list-in-a-cache.md", RECORD)
+
+
+def test_design(tests: dict[str, str], held_out: dict[str, str]) -> None:
+    """Write tests for the tiny app, and the tables that the checks compare."""
+    source = Path("app/src/words.txt").read_text(encoding="utf-8").split()
+    tables = []
+    for files in (tests, held_out):
+        rows = TABLE
+        for name, lines in files.items():
+            write(f"app/tests/acceptance/{name}", lines)
+            for test, _, word in (line.partition(": ") for line in lines.splitlines()):
+                check = f"REQ-{test[4]}.{test[6]}"
+                today = "passes: stays" if word in source else "fails: not there"
+                rows += f"| {check} | `{Path(name).stem}.{test}` | {today} |\n"
+        tables.append(rows)
+    write("07-test-plan.md", TEST_PLAN.format(rows=tables[0]))
+    write("07-held-out.md", tables[1] if held_out else "None\n")
+
+
+def build(order: str, words: str | None) -> None:
+    """Add what this task needs to the tiny app's source."""
+    task = re.search(r"Work on task (\S+) only", order)
+    words = words or WORDS[task[1] if task else None]
+    write(f"app/src/{task[1] if task else 'all'}.txt", f"{words}\n")
+    write("09-build-log.md", BUILD_LOG)
+
+
+def hand_over(documents: dict[str, str]) -> None:
+    """Write what the last agent's checks expect, and correct some documents."""
+    facts = Path("12-facts.md").read_text(encoding="utf-8")
+    planned, used = re.findall(r"US\$[\d.]+", facts)[:2]
+    rows = "".join(f"| {name} | The list |\n" for name in documents)
+    table = f"| Document | What changed in it |\n| --- | --- |\n{rows}"
+    write("12-handover.md", HANDOVER.format(documents=table if rows else "None"))
+    write("12-lessons.md", LESSONS.format(planned=planned, used=used))
+    for name, text in documents.items():
+        write(f"app/{name}", text)
+
+
+def verify(order: str = "") -> dict[str, Any]:
+    """Fill in the Verifier's form, with a test as the proof for each check."""
+    done = {"summary": "It does what was asked.", "verdict": "pass", "issues": []}
+    if "of the release-engineer" in order:
+        return {**done, "checks": []}
+    path = Path("09-test-results.md")
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    tests = re.findall(r"^\| (\S+: req_1_(\w)_\S+) \|", text, re.MULTILINE)
+    proofs = {f"REQ-1.{letter}": name for name, letter in tests} or {"REQ-1.a": ""}
+    checks = [
+        {"check": check, "holds": "yes", "proof": "test", "where": name, "words": ""}
+        for check, name in proofs.items()
+    ]
+    return {**done, "checks": checks}
 
 
 def answer_question(scenario: Path, text: str) -> dict[str, Any]:
@@ -386,10 +609,10 @@ def main() -> int:
     if move.get("crash"):
         sys.stderr.write("Segmentation fault\n")
         return 1
-    for name in FILES.get(agent, []) if move.get("writes", True) else []:
-        write(name, f"{agent}, session {session}\n")
     answer = {"status": "done", "summary": f"{agent} did its work."}
-    if agent in REVIEWERS:
+    if agent == "verifier":
+        answer = verify(option("-p"))
+    elif agent in REVIEWERS:
         answer["verdict"] = "pass"
     answer = move.get("answer", answer | move.get("note", {}))
     if agent == "product-analyst" and move.get("writes", True):
@@ -397,15 +620,28 @@ def main() -> int:
     if agent == "spec-critic" and move.get("writes", True):
         criticize(answer.get("issues", []), option("-p"))
     if agent == "security-reviewer" and move.get("writes", True):
-        attack(answer.get("issues", []), move.get("severity", "High"))
+        report_on = attack_code if "of the builder" in option("-p") else attack
+        report_on(answer.get("issues", []), move.get("severity", "High"))
     if agent == "prototype-builder" and move.get("writes", True):
         draw(move.get("pages", {}))
     if agent == "architect" and move.get("writes", True):
         design(move)
+    if agent == "test-designer" and move.get("writes", True):
+        test_design(move.get("tests", ACCEPTANCE), move.get("held_out", HELD_OUT))
+    if agent == "builder" and move.get("writes", True):
+        build(option("-p"), move.get("words"))
+    if agent == "handover-learning":
+        hand_over(move.get("documents", {}))
+    if agent == "release-engineer":
+        servers = move.get("servers", {})
+        text = "The new ones" if servers else "No change"
+        write("11-release-plan.md", RELEASE.format(servers=text))
+        for name, content in servers.items():
+            write(f"app/infra/{name}", content)
     if agent == "task-planner":
         write("08-tasks.yaml", move.get("tasks", TASKS))
     for name in move.get("also_writes", []):
-        write(name, "not on the list\n")
+        write(name, move.get("text", "not on the list\n"))
     if "empties" in move:
         write(move["empties"], "")
     if "link" in move:

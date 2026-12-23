@@ -12,8 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from factory.code import CodeOrder, environment
 from factory.config import read_json
-from factory.stepfolder import AgentResult, StepFolder, StepOrder
+from factory.stepfolder import APP, AgentResult, StepFolder, StepOrder
 
 PLUGIN = "software-factory"
 # The session sees these and nothing else, so it never holds a GitHub, Jira or
@@ -32,7 +33,17 @@ PASSED_ON = (
     "CLAUDE_CODE_OAUTH_TOKEN",
 )
 LOGINS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
+# An app's tests may take longer than the usual two minutes for a command. And every
+# command starts in the agent's own folder, wherever the last one went.
+COMMANDS = {
+    "BASH_DEFAULT_TIMEOUT_MS": "600000",
+    "BASH_MAX_TIMEOUT_MS": "1200000",
+    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1",
+}
 USED_UP = 429
+# Where the tools of a session say what they want.
+ASKED_FOR = ("command", "file_path", "path", "pattern")
+MOST_DENIED = 20
 HOW_TO_LOG_IN = (
     "Run `claude setup-token` on your computer, and save the result in this "
     "repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN."
@@ -69,10 +80,13 @@ class ClaudeCode:
         self.environment = environment
         self.program = tuple(program)
 
-    def command(self, order: StepOrder) -> list[str]:
+    def command(self, order: StepOrder, work: Path) -> list[str]:
         """The full command. Every limit is passed here, not left to the agent."""
         form = read_json(self.home / "schemas" / f"{order.form}.schema.json")
-        permissions = self.home / "permissions" / f"{order.agent}.json"
+        permissions = read_json(self.home / "permissions" / f"{order.agent}.json")
+        settings = with_full_paths(permissions, order.code, work.resolve())
+        if "Bash" in order.tools:
+            settings = closed_box(settings, order.code)
         return [
             *self.program,
             "-p",
@@ -82,7 +96,7 @@ class ClaudeCode:
             "--agent",
             f"{PLUGIN}:{order.agent}",
             "--settings",
-            str(permissions),
+            json.dumps(settings),
             *_limits(order.model, order.tools, order.turns, order.usd, form),
         ]
 
@@ -94,10 +108,12 @@ class ClaudeCode:
         """
         order = folder.order()
         limits = (order.usd, order.seconds)
+        extra = {**environment(order.code), **COMMANDS} if order.code else {}
         with tempfile.TemporaryDirectory() as place:
             work = Path(place) / "work"
             shutil.move(folder.work, work)
-            result = self._session(self.command(order), work, "", *limits)
+            command = self.command(order, work)
+            result = self._session(command, work, "", *limits, extra)
             shutil.move(work, folder.work)
         return result
 
@@ -110,7 +126,13 @@ class ClaudeCode:
             return self._session(command, Path(empty), question.text, *limits)
 
     def _session(
-        self, command: Sequence[str], folder: Path, text: str, usd: float, seconds: int
+        self,
+        command: Sequence[str],
+        folder: Path,
+        text: str,
+        usd: float,
+        seconds: int,
+        extra: Mapping[str, str] | None = None,
     ) -> AgentResult:
         """Run a session, and turn every way it can end into a result."""
         if not any(self.environment.get(name) for name in LOGINS):
@@ -119,7 +141,7 @@ class ClaudeCode:
             done = subprocess.run(
                 command,
                 cwd=folder,
-                env=self._session_environment(),
+                env={**(extra or {}), **self._session_environment()},
                 input=text,
                 capture_output=True,
                 text=True,
@@ -141,6 +163,47 @@ class ClaudeCode:
         # GitHub passes a missing secret as empty text, which isn't a login.
         kept = {k: v for k, v in self.environment.items() if k in PASSED_ON and v}
         return {**kept, "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"}
+
+
+def with_full_paths(
+    permissions: Mapping[str, Any], code: CodeOrder | None, work: Path
+) -> dict[str, Any]:
+    """An agent's permissions, with the files of the app that it may change.
+
+    Every rule for files gets the full path of the agent's folder. "./" means the folder
+    where the last command ended, so after one `cd` an agent couldn't save its work.
+    """
+    own = permissions["permissions"]
+    files = [f"Edit(./{APP}/{path})" for path in (code.may_change if code else ())]
+    rules = [rule.replace("(./", f"(/{work}/") for rule in (*own["allow"], *files)]
+    return {"permissions": {**own, "allow": rules}}
+
+
+def closed_box(
+    permissions: Mapping[str, Any], code: CodeOrder | None
+) -> dict[str, Any]:
+    """These permissions, with a box around every command that the agent runs.
+
+    In the box, a command has no internet and no login. It can write only in the agent's
+    folder, and in the folders where the app's tools keep their packages.
+    """
+    own = permissions["permissions"]
+    cache = list(code.cache) if code else []
+    return {
+        "permissions": {
+            **own,
+            "allow": [*own["allow"], "Bash"],
+            "blockReadsOutsideWorkingDirectories": True,
+        },
+        "sandbox": {
+            "enabled": True,
+            "failIfUnavailable": True,
+            "autoAllowBashIfSandboxed": True,
+            "allowUnsandboxedCommands": False,
+            "network": {"allowedDomains": [], "strictAllowlist": True},
+            "filesystem": {"allowWrite": cache, "allowRead": cache},
+        },
+    }
 
 
 def _limits(
@@ -192,7 +255,18 @@ def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
         worth_a_retry=not 400 <= status < 500,
         plan_used_up=status == USED_UP,
         models=tuple(sorted(report.get("modelUsage") or ())),
+        denied=_denied(report),
     )
+
+
+def _denied(report: Mapping[str, Any]) -> tuple[str, ...]:
+    """What the session tried and wasn't allowed to do, in a few words each."""
+    tries = []
+    for denial in report.get("permission_denials") or ():
+        wish = denial.get("tool_input") or {}
+        what = next((wish[key] for key in ASKED_FOR if wish.get(key)), "")
+        tries.append(f"{denial.get('tool_name')}: {what}"[:300])
+    return tuple(tries[:MOST_DENIED])
 
 
 def _problem(report: Mapping[str, Any]) -> str | None:

@@ -34,8 +34,6 @@ ROUTES = [
 def test_a_run_visits_the_planned_agents_and_gates(
     bench: Bench, kind: str, form: dict[str, Any], expected: str
 ) -> None:
-    # Agent 6 can't review code yet and would ask a person. That isn't tested here.
-    (bench.home / "checks" / "security_reviewer.py").unlink()
     app = None if kind == "new_product" else "PropertyOS"
     bench.play({}, type=kind, app=app, **form)
     bench.start()
@@ -45,19 +43,21 @@ def test_a_run_visits_the_planned_agents_and_gates(
         done = state.attempts[len([v for v in visited if v[0] != "G"]) :]
         numbers = bench.engine.factory.agents
         visited += [str(numbers[attempt.agent].number) for attempt in done]
-        if state.waiting:
+        if state.waiting and state.waiting.kind == "code":
+            bench.people.resume(RUN, RAVI, "PropertyOS")
+        elif state.waiting:
             visited.append(state.waiting.what.replace("gate-", "G"))
-            bench.people.approve(RUN, state.waiting.what, RAVI)
+            bench.approve(state.waiting.what)
     assert " ".join(visited) == expected
 
 
 def test_tasks_run_in_order_of_what_they_depend_on(bench: Bench) -> None:
     bench.start()
     bench.go()
-    bench.people.approve(RUN, "gate-1", RAVI)
+    bench.approve("gate-1")
     bench.go()
     assert bench.state().step.task == "T-001"
-    bench.people.approve(RUN, "gate-3", RAVI)
+    bench.approve("gate-3")
     assert bench.go().step.task == "T-002"
     assert "tasks/T-001/09-build-log.md" in bench.files()
 
@@ -74,10 +74,12 @@ def test_tasks_run_in_order_of_what_they_depend_on(bench: Bench) -> None:
 def test_a_task_list_that_makes_no_sense_comes_to_a_person(
     bench: Bench, tasks: str, reason: str
 ) -> None:
+    # Agent 8 has checks for this too. Here, the control program is on its own.
+    (bench.home / "checks" / "task_planner.py").unlink()
     bench.play({"task-planner": [{"tasks": tasks}]})
     bench.start()
     bench.go()
-    bench.people.approve(RUN, "gate-1", RAVI)
+    bench.approve("gate-1")
     waiting = bench.go().waiting
     assert waiting is not None
     assert waiting.kind == "decision"
@@ -87,7 +89,7 @@ def test_a_task_list_that_makes_no_sense_comes_to_a_person(
 def test_the_approval_names_the_exact_files(bench: Bench) -> None:
     bench.start()
     bench.go()
-    bench.people.approve(RUN, "gate-1", RAVI)
+    bench.approve("gate-1")
     approval = bench.state().approvals[0]
     assert (approval.gate, approval.by) == ("gate-1", RAVI)
     assert len(approval.files["02-prd.md"]) == 64

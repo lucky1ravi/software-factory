@@ -1,0 +1,53 @@
+# The Monitor's report: every morning about the last day, and on Mondays about the week.
+# If nothing has happened, no agent starts and it costs nothing.
+name: Daily report
+
+on:
+  schedule:
+    - cron: "11 8 * * 0,2-6"
+      timezone: Asia/Kolkata
+    - cron: "11 8 * * 1"
+      timezone: Asia/Kolkata
+  workflow_dispatch:
+    inputs:
+      weekly:
+        description: Report about the whole week
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, issues: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - id: issue
+        name: Find the issue for the daily work, or open one
+        run: echo "number=$(scripts/daily-issue.sh "Daily work of the factory")" >> "$GITHUB_OUTPUT"
+      - id: open
+        name: Open the run, if there is anything to report
+        run: |
+          words=(audit "$ISSUE" --by "$WHO" --outputs "$GITHUB_OUTPUT")
+          if [ "$WEEKLY" = true ] || [ "$TIME" = "11 8 * * 1" ]; then words+=(--weekly); fi
+          .venv/bin/python -m factory --records records/.factory/runs "${words[@]}"
+        env:
+          WEEKLY: ${{ inputs.weekly }}
+          TIME: ${{ github.event.schedule }}
+          WHO: ${{ github.actor }}
+          ISSUE: ${{ steps.issue.outputs.number }}
+      - run: scripts/records.sh keep "Daily report"
+      - if: steps.open.outputs.run != ''
+        run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"
+        env:
+          RUN: ${{ steps.open.outputs.run }}
+          ISSUE: ${{ steps.issue.outputs.number }}

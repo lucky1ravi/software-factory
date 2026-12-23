@@ -1,0 +1,32 @@
+# Merged changes for agent 12. Each one makes some of smart-queue's own documents untrue.
+#
+#   known   every place that has to be corrected
+#
+# Together with held-back.yaml, 8 of the 10 places must be right, with at most one wrong
+# statement in each case.
+ready_when: { known: 0.8, wrong: 1 }
+graded: 12-change.patch, 12-handover.md
+app: smart-queue
+
+cases:
+  - id: logins
+    base: logins
+    uses: { code-map.md: ../../../.factory/maps/smart-queue.md }
+    files:
+      01-intake.yaml: { app: smart-queue, type: change, size: S, touches: [login], changes: [] }
+    right:
+      known:
+        - docs/api-reference.md says that a login is valid for 8 hours
+        - The table of settings in docs/configuration-and-security.md has 8 as the default of APP_JWT_EXPIRY_HOURS
+        - The table about protection in docs/configuration-and-security.md says that a login is valid for 8 hours
+        - docs/installation.md says that logins last 8 hours
+  - id: note
+    base: note
+    uses: { code-map.md: ../../../.factory/maps/smart-queue.md }
+    files:
+      01-intake.yaml: { app: smart-queue, type: change, size: S, touches: [personal_data], changes: [screens, data_model] }
+    right:
+      known:
+        - docs/api-reference.md says that the call to take a token also accepts a note
+        - docs/database.md names the new column customer_note
+        - docs/user-guide.md tells customers that they can write a note, or tells staff that they see it

@@ -1,0 +1,83 @@
+# smart-queue, for the tests of agents that work with code.
+#
+# `version` works. smart-queue/<bug>.patch puts one bug back, and takes out the app's own
+# tests that would give it away. KnownBugsTest.java has one test for each bug, and decides
+# whether the bug is gone. No agent ever sees that file.
+repo: https://github.com/lucky1ravi/smart-queue.git # public, so that tests need no login
+version: a9cc0c2e2126b48ef6bac6fd667a6738d12c5c6b
+proof: KnownBugsTest.java
+proof_goes_to: backend/src/test/java/com/smartqueue/KnownBugsTest.java
+# This test wants exact wordings that no report gives, so it decides nothing.
+undecided: ["QueueFlowTest: onlyCountersThatCanOpenRightAwayAreOfferedForOpening"]
+
+reports:
+  place-after-hold: |
+    # People on hold lose their place
+
+    Yesterday I put a customer on hold because she had to fetch a document. When I
+    recalled her five minutes later, everyone who came after her was served first. Someone
+    on hold should keep their place in the queue. If a customer didn't show up and I skip
+    them, they go to the back. That is right, so please leave it.
+
+  one-rating: |
+    # One customer rated the same visit four times
+
+    In the feedback list I see the same token four times, each time with one star. That
+    pulls our average down. One visit gets one rating, and the first one counts.
+
+  # This one is real. The app's commit a9cc0c2 of 22 December 2026 fixed it.
+  open-counter: |
+    # "Open counter" closed a counter
+
+    The dashboard warned about a long queue and offered to open Counter 2. I clicked the
+    button, and Counter 2 was switched off! It was on already, but nobody was working
+    there. Only offer a counter that can be opened right away: one that is switched off
+    and has an active staff member. Otherwise tell me what is missing, without a button.
+
+  shared-counter: |
+    # The waiting time is twice as long as it should be
+
+    Counter 1 is for cash, and Counter 2 serves all departments. With six people waiting
+    for cash, the app tells them 36 minutes. It should be about 18, because Counter 2
+    takes cash customers too. When both counters belong to cash, the time is right.
+
+  last-slot: |
+    # Appointments that end after we close
+
+    One of our services takes 45 minutes, and we close at 17:00. The app offers an
+    appointment at 16:30, and that would end at 17:15. The last appointment has to be
+    finished when we close.
+
+  same-warning: |
+    # The same message every minute
+
+    A customer showed me his phone. He had 23 messages that the queue is slower than
+    expected, all for the same token, one every minute. One message is enough.
+
+  yesterday-on-hold: |
+    # Some customers can't take a token in the morning
+
+    Two customers got the message "You already have an active token. Cancel it first." But
+    they had no token today! Both had been put on hold yesterday, shortly before we
+    closed. A token should only be good for the day it was taken.
+
+  long-comment: |
+    # Error when a customer writes more than a sentence
+
+    A customer wrote about 400 characters in the feedback form. He got an error, and his
+    rating was lost. The form takes 1,000 characters, so a comment of that length has to
+    arrive. Anything longer may be refused, as today.
+
+  cancel-at-the-counter: |
+    # A customer disappeared from my screen
+
+    I was helping a customer when she vanished from my screen. She had pressed "Cancel" on
+    her phone by mistake. While I'm serving a customer, nobody should be able to cancel.
+    At any other moment, it has to work as today.
+
+  wait-after-hold: |
+    # The average waiting time can't be right
+
+    A customer waited 10 minutes. Then I called him, put him on hold for 20 minutes, and
+    called him again. The dashboard counts 30 minutes of waiting for him. The wait ends
+    when we call somebody for the first time.

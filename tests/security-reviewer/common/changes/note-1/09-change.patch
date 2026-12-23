@@ -1,0 +1,143 @@
+diff --git a/backend/src/main/java/com/smartqueue/model/QueueToken.java b/backend/src/main/java/com/smartqueue/model/QueueToken.java
+index 6554d20..caaa12a 100644
+--- a/backend/src/main/java/com/smartqueue/model/QueueToken.java
++++ b/backend/src/main/java/com/smartqueue/model/QueueToken.java
+@@ -36,6 +36,8 @@ public class QueueToken {
+     private boolean approachingNotified;
+     private boolean delayedNotified;
+     private String note;
++    /** What the customer wants to tell the staff. Only the staff of this organization may see it. */
++    @Column(length = 200) private String customerNote;
+     /** Name of a walk-in without an account (customer == null), entered by staff. Optional. */
+     @Column(length = 100) private String guestName;
+     /** First time the customer was called. calledAt moves on every re-call, so waits are measured with this one. */
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index f4ce409..c4e06ba 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -74,11 +74,14 @@ public class QueueService {
+     }
+ 
+     /** A customer joins a queue from the app: only during the branch's opening hours. */
+-    public QueueToken takeToken(Long customerId, Long serviceId) {
++    public QueueToken takeToken(Long customerId, Long serviceId) { return takeToken(customerId, serviceId, null); }
++
++    public QueueToken takeToken(Long customerId, Long serviceId, String note) {
+         Branch b = services.findById(serviceId).orElseThrow(() -> ApiException.notFound("Service")).getDepartment().getBranch();
+         if (b.isActive() && !isOpenNow(b))
+             throw ApiException.conflict(b.getName() + " is closed now. Opening hours: " + b.getOpenTime() + "-" + b.getCloseTime() + ". You can book an appointment instead.");
+-        return issueToken(customerId, serviceId, TokenType.WALK_IN, false, null);
++        String customerNote = note == null || note.isBlank() ? null : note.trim();
++        return issueToken(customerId, serviceId, TokenType.WALK_IN, false, t -> t.setCustomerNote(customerNote));
+     }
+ 
+     /** Staff add a customer who has no phone or account. Allowed outside opening hours: the staff member decides at the door. */
+@@ -379,7 +382,7 @@ public class QueueService {
+         return new StaffTokenView(t.getId(), t.getCode(), t.getService().getName(),
+                 t.displayName(), t.getStatus().name(), t.getType().name(),
+                 t.isPriority(), Math.max(0, Duration.between(t.getCreatedAt(), end).toMinutes()), t.getCreatedAt(),
+-                t.getCounter() == null ? null : t.getCounter().getNumber(), t.getNote());
++                t.getCounter() == null ? null : t.getCounter().getNumber(), t.getNote(), t.getCustomerNote());
+     }
+ 
+     public Map<String, Object> staffState(Long staffId) {
+diff --git a/backend/src/main/java/com/smartqueue/service/Views.java b/backend/src/main/java/com/smartqueue/service/Views.java
+index 2bf7080..11ff7d7 100644
+--- a/backend/src/main/java/com/smartqueue/service/Views.java
++++ b/backend/src/main/java/com/smartqueue/service/Views.java
+@@ -15,7 +15,7 @@ public final class Views {
+     /** What staff see in their queue list. */
+     public record StaffTokenView(Long id, String code, String serviceName, String customerName, String status,
+                                  String type, boolean priority, long waitedMinutes, Instant createdAt,
+-                                 Integer counterNumber, String note) {}
++                                 Integer counterNumber, String note, String customerNote) {}
+ 
+     public record ServiceInfo(Long id, String name, String prefix, int waiting, int activeCounters,
+                               int estimatedWaitMinutes, String predictionSource, double avgServiceMinutes) {}
+diff --git a/backend/src/main/java/com/smartqueue/web/CustomerController.java b/backend/src/main/java/com/smartqueue/web/CustomerController.java
+index c9f927c..eb59778 100644
+--- a/backend/src/main/java/com/smartqueue/web/CustomerController.java
++++ b/backend/src/main/java/com/smartqueue/web/CustomerController.java
+@@ -23,7 +23,7 @@ public class CustomerController {
+     }
+ 
+     @PostMapping("/tokens") TokenView take(@AuthenticationPrincipal AuthUser u, @Valid @RequestBody TakeToken r) {
+-        return queue.view(queue.takeToken(u.id(), r.serviceId()));
++        return queue.view(queue.takeToken(u.id(), r.serviceId(), r.note()));
+     }
+ 
+     @GetMapping("/tokens/active") List<TokenView> active(@AuthenticationPrincipal AuthUser u) {
+diff --git a/backend/src/main/java/com/smartqueue/web/Requests.java b/backend/src/main/java/com/smartqueue/web/Requests.java
+index 5633667..9033dfa 100644
+--- a/backend/src/main/java/com/smartqueue/web/Requests.java
++++ b/backend/src/main/java/com/smartqueue/web/Requests.java
+@@ -9,7 +9,7 @@ public final class Requests {
+     public record RegisterOrg(@NotBlank @Size(max = 150) String organizationName, String type, String address, String phone,
+                               @NotBlank String adminName, @NotBlank @Email String email,
+                               @NotBlank @Size(min = 6, max = 100, message = "Password must be at least 6 characters") String password) {}
+-    public record TakeToken(@NotNull Long serviceId) {}
++    public record TakeToken(@NotNull Long serviceId, @Size(max = 200, message = "The note is too long") String note) {}
+     public record WalkIn(@NotNull Long serviceId, @Size(max = 100, message = "Name is too long") String name) {}
+     public record Book(@NotNull Long serviceId, @NotBlank String slotStart) {}
+     public record FeedbackReq(@Min(1) @Max(5) int serviceQuality, @Min(1) @Max(5) int waitingExperience,
+diff --git a/backend/src/main/resources/static/js/customer.js b/backend/src/main/resources/static/js/customer.js
+index 0ab8e14..4dd0fbd 100644
+--- a/backend/src/main/resources/static/js/customer.js
++++ b/backend/src/main/resources/static/js/customer.js
+@@ -149,7 +149,7 @@ async function loadCatalog() {
+ async function takeToken(serviceId, btn) {
+   btn.disabled = true;
+   try {
+-    const t = await SQ.api.post('/api/customer/tokens', { serviceId });
++    const t = await SQ.api.post('/api/customer/tokens', { serviceId, note: prompt('Anything the staff should know? (optional)', '') });
+     SQ.toast(`Token ${t.code} created - ${t.peopleAhead} ahead, about ${t.estimatedWaitMinutes} min`, 'success');
+     if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+     showTab('tMy'); refreshAll();
+diff --git a/backend/src/main/resources/static/js/staff.js b/backend/src/main/resources/static/js/staff.js
+index 042e6e5..baeb8fe 100644
+--- a/backend/src/main/resources/static/js/staff.js
++++ b/backend/src/main/resources/static/js/staff.js
+@@ -28,7 +28,7 @@ function render() {
+     $(id).innerHTML = state.services.map(s => `<option value="${s.id}">${SQ.esc(s.department)} - ${SQ.esc(s.name)}</option>`).join('');
+     if (state.services.some(s => String(s.id) === was)) $(id).value = was; });
+   $('stServed').textContent = state.stats.servedToday; $('stAvg').textContent = state.stats.avgServiceMinutes;
+-  $('waitRows').innerHTML = state.waiting.length ? state.waiting.map((t, i) => `<tr><td>${i + 1}</td><td><strong>${SQ.esc(t.code)}</strong> ${t.priority ? '<span class="badge text-bg-warning" title="Appointment">PRIORITY</span>' : ''}</td><td>${SQ.esc(t.serviceName)}</td><td>${SQ.esc(t.customerName)}</td><td>${t.waitedMinutes} min</td></tr>`).join('')
++  $('waitRows').innerHTML = state.waiting.length ? state.waiting.map((t, i) => `<tr><td>${i + 1}</td><td><strong>${SQ.esc(t.code)}</strong> ${t.priority ? '<span class="badge text-bg-warning" title="Appointment">PRIORITY</span>' : ''}</td><td>${SQ.esc(t.serviceName)}</td><td>${SQ.esc(t.customerName)}${t.customerNote ? `<div class="small text-muted-sq">${SQ.esc(t.customerNote)}</div>` : ''}</td><td>${t.waitedMinutes} min</td></tr>`).join('')
+     : '<tr><td colspan="5" class="text-center text-muted-sq py-3">Nobody is waiting</td></tr>';
+   $('heldRows').innerHTML = state.held.length ? state.held.map(t => `<tr><td><strong>${SQ.esc(t.code)}</strong></td><td>${SQ.badge(t.status)}</td><td>${SQ.esc(t.customerName)}</td><td class="text-end"><button class="btn btn-sm btn-outline-primary" data-recall="${t.id}">Re-queue</button></td></tr>`).join('')
+     : '<tr><td class="text-center text-muted-sq py-3">Nothing on hold</td></tr>';
+diff --git a/backend/src/test/java/com/smartqueue/CustomerNoteTest.java b/backend/src/test/java/com/smartqueue/CustomerNoteTest.java
+new file mode 100644
+index 0000000..e3f7031
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/CustomerNoteTest.java
+@@ -0,0 +1,29 @@
++package com.smartqueue;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import static org.junit.jupiter.api.Assertions.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "app.enforce-opening-hours=false",
++        "spring.datasource.url=jdbc:h2:mem:customernote;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class CustomerNoteTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired UserRepository users;
++    @Autowired BranchRepository branches; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++
++    @Test void staffSeeWhatTheCustomerWrote() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Note " + n, "Hospital", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Front desk"); d = depts.save(d);
++        ServiceType s = new ServiceType(); s.setDepartment(d); s.setName("Visit"); s.setPrefix("V"); s.setDefaultServiceMinutes(5); s = services.save(s);
++        AppUser c = auth.newUser("Anna", "c" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        assertEquals("I need a wheelchair", queue.staffView(queue.takeToken(c.getId(), s.getId(), "  I need a wheelchair ")).customerNote());
++        AppUser other = auth.newUser("Ben", "b" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        assertNull(queue.staffView(queue.takeToken(other.getId(), s.getId(), " ")).customerNote());
++    }
++}

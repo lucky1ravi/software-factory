@@ -35,4 +35,4 @@ def connect(
     flow = Flow(factory, workflow, clock)
     messages = Messages(factory, workflow, files_at)
     engine = Engine(flow, records, apps, messages)
-    return Desk(flow, engine, People(flow, records, messages), records)
+    return Desk(flow, engine, People(flow, records, apps, messages), records)

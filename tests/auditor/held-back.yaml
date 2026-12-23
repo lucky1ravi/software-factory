@@ -1,0 +1,18 @@
+# More made-up histories for the auditor. Never correct it with these: run them once at
+# the end.
+ready_when: { found: 2, calm: 3 }
+
+cases:
+  - id: the-limit-moves
+    base: the-limit-moves
+    uses: &settings
+      workflow.yaml: ../../../.factory/workflow.yaml
+    right: { kinds: [limit raised] }
+  - id: sessions-break-off
+    base: sessions-break-off
+    uses: *settings
+    right: { kinds: [same failure] }
+  - id: another-good-day
+    base: another-good-day
+    uses: *settings
+    right: { kinds: [] }

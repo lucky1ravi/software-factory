@@ -50,7 +50,7 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
         case "resume" if first == "all":
             return people.resume_all(by)
         case "resume":
-            return people.resume(run_id, by)
+            return people.resume(run_id, by, command.rest)
         case "limit":
             return people.set_limit(run_id, by, _amount(first))
     raise NotAllowedError(HELP)

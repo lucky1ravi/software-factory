@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
@@ -11,6 +12,7 @@ from factory.pages import PAGE, PICTURES, REPORT
 from factory.routes import RouteStep
 from factory.state import RunState
 
+RELEASE_PLAN = "11-release-plan.md"
 TYPES = {
     "new_product": "New product",
     "change": "Change to an existing app",
@@ -36,6 +38,18 @@ def numbered(items: Sequence[str]) -> str:
     """A numbered list, so that people can answer by number."""
     lines = enumerate(map(quiet, items), 1)
     return "\n".join(f"{number}. {item}" for number, item in lines)
+
+
+# For these, a person hears about it at once.
+SERIOUS = ("S1", "S2")
+
+
+@dataclass(frozen=True)
+class Ticket:
+    """A problem of a running app, ready to become an issue."""
+
+    title: str
+    text: str
 
 
 class Messages:
@@ -69,7 +83,12 @@ class Messages:
         """Where the run is, and what happens next."""
         match state.status:
             case "done":
-                return f"**The run is finished.** {self.used(state)}"
+                text = f"**The run is finished.** {self.used(state)}"
+                if RELEASE_PLAN in state.files:
+                    text += f"\n\n{self._release(state)}"
+                if state.change in state.pulls:
+                    text += f"\n\n{self.pull(state)}"
+                return text
             case "stopped":
                 return (
                     f"**The run is stopped.** {state.stop_reason}\n\n"
@@ -115,6 +134,20 @@ class Messages:
                     "the run looks whether it can go on. To go on sooner, reply "
                     "`/again`."
                 )
+            case "code":
+                if state.app:
+                    missing = (
+                        f"The settings say nothing about {quiet(state.app)}'s code"
+                    )
+                    then = "`/resume`"
+                else:
+                    missing = "A new app needs a repository with a first empty version"
+                    then = "`/resume` and the app's name"
+                return (
+                    f"**{_first(self.agent(waiting.what))} needs the app's code.** "
+                    f"{missing}. Add it to `.factory/apps.yaml` with its `code:` part, "
+                    f"then reply {then}."
+                )
             case "agent":
                 return (
                     f"Next is {self.agent(waiting.what)}, which isn't built yet, so "
@@ -127,11 +160,19 @@ class Messages:
         name = state.step.name
         task = f" for task {state.step.task}" if state.step.task else ""
         parts = [f"**{self.gate(name)}{task}. Your decision is needed.**"]
-        links = [self._file(state, name) for name in state.files if not _shown(name)]
-        if links:
-            parts.append(f"Files to read:\n{bullets(links)}")
+        seen, new = [n for n in state.files if not _shown(n)], state.new_files
+        fresh = [self._file(state, name) for name in seen if name in new]
+        known = [self._file(state, name) for name in seen if name not in new]
+        if fresh:
+            parts.append(f"To read:\n{bullets(fresh)}")
+        if known:
+            parts.append(f"Approved before, and still the same: {', '.join(known)}")
+        if RELEASE_PLAN in new:
+            parts.append(self._release(state))
         if PAGE in state.files:
             parts.append(self._prototype(state))
+        if state.change in state.pulls:
+            parts.append(self.pull(state))
         if state.notes:
             parts.append(self.notes(state.notes))
         if state.open_points:
@@ -141,6 +182,78 @@ class Messages:
             f"Reply `/approve {name}`, or `/send-back {name}` and what to change."
         )
         return "\n\n".join(parts)
+
+    def no_pull(self, state: RunState) -> str:
+        """Why a change can't be merged, and how to get its pull request."""
+        text = (
+            "The pull request for this change couldn't be opened. The factory's login "
+            "for the apps, the secret APPS_TOKEN, needs the permissions Contents and "
+            "Pull requests for that repository, both read and write."
+        )
+        if state.position >= len(state.route) or state.step.kind != "gate":
+            return text
+        last = state.route[state.position - 1].name
+        return (
+            f"{text} Once it has them, reply `/send-back {state.step.name} {last}: "
+            "check again`, and the pull request comes after that."
+        )
+
+    def pull(self, state: RunState) -> str:
+        """Where people see the change that waits for their decision."""
+        address = state.pulls[state.change]
+        if state.status == "done":
+            return f"**The corrected documents** wait for your merge: {address}"
+        return f"**The change:** {address}"
+
+    def ticket(self, state: RunState, found: Mapping[str, Any]) -> Ticket:
+        """A ticket of agent 13. For a serious one, the approvers get a message."""
+        severity, release = found["severity"], found["release"]
+        since = f"It may come from the release {release}." if release else ""
+        call = ""
+        if severity in SERIOUS:
+            call = " ".join(f"@{name}" for name in self.workflow.approvers)
+        steps = numbered(found["steps"])
+        text = "\n\n".join(
+            [
+                f"**{severity}**, since {found['began']}. {since} {call}".strip(),
+                f"## What people notice\n\n{quiet(found['what_people_notice'])}",
+                f"## How to repeat it\n\n{steps}",
+                f"## Likely cause\n\n{quiet(found['likely_cause'])}",
+                f"---\n{_first(self.agent('operate-maintain'))} wrote this in the run "
+                f"`{state.run_id}`, from the signals {', '.join(found['signals'])}. To "
+                "let the factory work on it, add the label `factory`.",
+            ]
+        )
+        title = f"{severity}: {quiet(found['title'])}"
+        return Ticket(f"{state.app}, {title}" if state.app else title, text)
+
+    def report(self, answer: Mapping[str, Any]) -> str:
+        """What the auditor found, for the daily issue."""
+        points = [
+            f"**{point['kind'].capitalize()}**"
+            + (f", `{point['run']}`" if point["run"] else "")
+            + f": {quiet(point['what'])} Next: {quiet(point['next_step'])}"
+            for point in answer["points"]
+        ]
+        rules = [
+            f"`{rule['where']}`: {quiet(rule['change'])} "
+            f"Because: {quiet(rule['because'])}"
+            for rule in answer["rules"]
+        ]
+        goals = [
+            f"`{goal['run']}`: {goal['reached']}. {quiet(goal['why'])}"
+            for goal in answer["goals"]
+        ]
+        parts = {
+            "What needs somebody": "\n".join(f"- {text}" for text in points),
+            "Did the finished work reach its goal?": "\n".join(f"- {g}" for g in goals),
+            "Proposed changes to our rules, for you to decide": "\n".join(
+                f"{number}. {text}" for number, text in enumerate(rules, 1)
+            ),
+        }
+        return "\n\n".join(
+            f"### {name}\n\n{text}" for name, text in parts.items() if text
+        )
 
     def notes(self, notes: Sequence[str]) -> str:
         """What an agent chose itself, because nobody had decided it."""
@@ -152,6 +265,11 @@ class Messages:
         """One line with links to these files, or nothing."""
         links = [self._file(state, name) for name in sorted(names) if not _shown(name)]
         return [f"Files: {', '.join(links)}"] if links else []
+
+    def _release(self, state: RunState) -> str:
+        """No agent has a login for a server, so the last part is a person's work."""
+        plan = self._file(state, RELEASE_PLAN)
+        return f"Nothing is released by itself. A person carries out the plan: {plan}"
 
     def _prototype(self, state: RunState) -> str:
         """Pictures of all screens, for everyone who can see the repository."""
@@ -208,8 +326,8 @@ class Messages:
 
 
 def _shown(name: str) -> bool:
-    """Whether people see this file as a picture, or have no use for it."""
-    return name.startswith(f"{PICTURES}/") or name == REPORT
+    """Whether people see this file somewhere else, or have no use for it."""
+    return name.startswith(f"{PICTURES}/") or name == REPORT or name.endswith(".patch")
 
 
 def _cell(text: str) -> str:

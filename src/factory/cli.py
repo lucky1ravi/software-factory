@@ -11,23 +11,41 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from factory.agent_tests import Report, load_cases, run_cases, score
+from factory.agent_tests import CaseSet, Report, load_cases, run_cases, score
 from factory.claude import ClaudeCode, current_environment
 from factory.commands import HELP, carry_out, read_command
-from factory.config import MODELS, load_apps, load_factory, load_workflow, read_json
+from factory.config import (
+    MODELS,
+    App,
+    Factory,
+    load_apps,
+    load_factory,
+    load_workflow,
+    read_json,
+)
 from factory.desk import Desk, connect
 from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
+from factory.known_apps import Workshop, load_known_app
+from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.pages import open_in_browser, was_changed
 from factory.records import Records
-from factory.stepfolder import StepFolder
+from factory.state import utc_now
+from factory.stepfolder import AgentResult, StepFolder
+from factory.workbench import lay_out, run_agent, try_out
 from factory.workers import out_of_date, worker_files
 from factory.written_tests import Bench, WrittenReport, score_written
 
 log = logging.getLogger("factory")
 # Time for a machine to start, to open a prototype, and to hand the result back.
 SPARE_MINUTES = 8
+# Time to get the packages of an app before its agent starts.
+CODE_MINUTES = 15
+NO_CODE = (
+    "The app's repository can't be read. The factory needs a GitHub token for it, "
+    "saved in this repository's Actions secrets as APPS_TOKEN."
+)
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -53,6 +71,8 @@ def run(options: argparse.Namespace) -> None:
     with tempfile.TemporaryDirectory() as scratch:
         planned = engine.plan(options.run_id, Path(scratch) / "step")
         while planned.folder:
+            if planned.folder.order().code:
+                raise NotAllowedError("Steps with an app's code run only on GitHub.")
             planned.folder.write_result(claude.run(planned.folder))
             open_in_browser(planned.folder)
             log.info(engine.save(options.run_id, planned.folder))
@@ -93,6 +113,9 @@ def event(options: argparse.Namespace) -> None:
         desk = open_desk(options)
         run_id, message = receive(desk, arrival, options.out)
         values |= {"run": run_id, **step_values(options.out)}
+        state = desk.records.load(run_id)
+        values["merge"] = state.to_merge or ""
+        values["commit"] = state.tested.get(values["merge"], "")
         values |= other_runs(desk, arrival, run_id)
     except (ConfigError, NotAllowedError, RecordError) as error:
         # The person should read why, so this isn't a failed job.
@@ -114,11 +137,13 @@ def receive(desk: Desk, arrival: Arrival, out: Path) -> tuple[str, str]:
             found = desk.records.starting_with(prefix(arrival.issue))
             if not found:
                 raise RecordError("This issue has no run yet.")
-            run_id = found[0]
+            # The issue for the daily duties has many runs, and the last one counts.
+            run_id = found[-1]
             said = carry_out(desk.people, run_id, arrival.by, arrival.command)
         case GoOn():
             run_id, said = arrival.run_id, ""
-    if desk.records.load(run_id).status != "ready":
+    state = desk.records.load(run_id)
+    if state.status != "ready" or state.to_merge:
         return run_id, said
     planned: Planned = desk.engine.plan(run_id, out)
     if planned.folder is None or isinstance(arrival, NewRequest):
@@ -144,15 +169,52 @@ def step_values(out: Path) -> dict[str, str]:
     """Tell the next job whether there is a step, and how long it may take."""
     if not (out / "order.json").is_file():
         return {}
-    minutes = math.ceil(StepFolder(out).order().seconds / 60) + SPARE_MINUTES
-    return {"has_step": "true", "minutes": str(minutes)}
+    order = StepFolder(out).order()
+    minutes = math.ceil(order.seconds / 60) + SPARE_MINUTES
+    if order.code is None:
+        return {"has_step": "true", "minutes": str(minutes)}
+    return {
+        "has_step": "true",
+        "minutes": str(minutes + CODE_MINUTES),
+        "repo": order.code.repo,
+        "branch": order.code.branch,
+        "check": str(order.code.command is not None).lower(),
+    }
+
+
+def merged(options: argparse.Namespace) -> None:
+    """Go on after a merge, or say why it didn't work."""
+    desk = open_desk(options)
+    refused = "GitHub refused it. Maybe the branch was changed after the tests."
+    problem = "" if options.outcome == "success" else refused
+    message = desk.people.merged(options.run_id, problem)
+    if desk.records.load(options.run_id).status == "ready":
+        desk.engine.plan(options.run_id, options.out)
+    log.info(message)
+    with options.message.open("a", encoding="utf-8") as file:
+        file.write(f"\n\n{message}")
+    write_outputs(options.outputs, {"has_step": "false", **step_values(options.out)})
+
+
+def lay_out_code(options: argparse.Namespace) -> None:
+    """Put a run's earlier changes on the app's code, and pack it for the agent."""
+    folder = StepFolder(options.folder)
+    if options.code.is_dir():
+        lay_out(folder, options.code)
+    else:
+        problem = AgentResult(ok=False, problem=NO_CODE, worth_a_retry=False)
+        folder.write_result(problem)
+
+
+def try_out_change(options: argparse.Namespace) -> None:
+    """Test an agent's change on a clean machine. This part has no login."""
+    try_out(StepFolder(options.folder))
 
 
 def work(options: argparse.Namespace) -> None:
     """Run the agent of a prepared step. Only this part needs Claude access."""
     folder = StepFolder(options.folder)
-    result = ClaudeCode(options.home, current_environment()).run(folder)
-    folder.write_result(result)
+    result = run_agent(ClaudeCode(options.home, current_environment()), folder)
     log.info("%s", result.problem or f"Finished in {result.turns} turns.")
     write_outputs(options.outputs, {"pages": str(was_changed(folder)).lower()})
 
@@ -169,7 +231,70 @@ def save(options: argparse.Namespace) -> None:
     log.info(message)
     options.message.write_text(message, encoding="utf-8")
     ready = desk.records.load(options.run_id).status == "ready"
-    write_outputs(options.outputs, {"more": str(ready).lower()})
+    values = {"more": str(ready).lower()}
+    pull = desk.engine.pull_request(options.run_id)
+    if pull:
+        options.pull.mkdir(parents=True, exist_ok=True)
+        (options.pull / "change.patch").write_text(pull.patch, encoding="utf-8")
+        (options.pull / "body.md").write_text(pull.body, encoding="utf-8")
+        (options.pull / "title.txt").write_text(pull.title, encoding="utf-8")
+        values |= {"repo": pull.repo, "base": pull.base, "branch": pull.branch}
+    tickets = desk.engine.tickets(options.run_id)
+    if tickets:
+        options.tickets.mkdir(parents=True, exist_ok=True)
+        values["tickets"] = str(len(tickets))
+    for number, ticket in enumerate(tickets, 1):
+        (options.tickets / f"{number}.txt").write_text(ticket.title, encoding="utf-8")
+        (options.tickets / f"{number}.md").write_text(ticket.text, encoding="utf-8")
+    write_outputs(options.outputs, values)
+
+
+def proposed(options: argparse.Namespace) -> None:
+    """Remember the pull request of a finished change, and add it to the message."""
+    text = options.address.read_text(encoding="utf-8").strip()
+    desk = open_desk(options)
+    if text.startswith("https://"):
+        address, _, commit = text.partition(" ")
+        said = desk.people.proposed(options.run_id, address, commit)
+    else:
+        said = desk.people.messages.no_pull(desk.records.load(options.run_id))
+    with options.message.open("a", encoding="utf-8") as file:
+        file.write(f"\n\n{said}")
+
+
+def operate(options: argparse.Namespace) -> None:
+    """Open a run in which agent 13 looks at the signals of an app."""
+    files = {
+        "13-signals.yaml": options.signals.read_text(encoding="utf-8"),
+        "severity.md": (options.settings / "severity.md").read_text(encoding="utf-8"),
+    }
+    run_id = f"{prefix(options.issue)}operate-{utc_now():%Y%m%d-%H%M%S}"
+    desk = open_desk(options)
+    desk.engine.start_duty(run_id, "operate", files, options.by, options.app)
+    log.info("Started %s", run_id)
+    write_outputs(options.outputs, {"run": run_id})
+
+
+def audit(options: argparse.Namespace) -> None:
+    """Open a run in which the auditor looks at all runs, if there is anything new."""
+    desk, now = open_desk(options), utc_now()
+    period = WEEK if options.weekly else DAY
+    # The auditor's own runs would only make noise.
+    states = [state for state in desk.records.all() if state.type != "audit"]
+    if not happened(states, now - period):
+        log.info("Nothing has happened, so there is no report.")
+        return
+    settings = options.settings / "workflow.yaml"
+    files = {
+        OVERVIEW: overview(states, now, period, desk.flow.workflow),
+        "workflow.yaml": settings.read_text(encoding="utf-8"),
+    }
+    if options.weekly:
+        files |= finished_work(desk.records, states, now - period)
+    run_id = f"{prefix(options.issue)}audit-{now:%Y%m%d-%H%M%S}"
+    desk.engine.start_duty(run_id, "audit", files, options.by, None)
+    log.info("Started %s", run_id)
+    write_outputs(options.outputs, {"run": run_id})
 
 
 def remind(options: argparse.Namespace) -> None:
@@ -183,6 +308,23 @@ def remind(options: argparse.Namespace) -> None:
     write_outputs(options.outputs, {"wake": " ".join(people.go_on())})
 
 
+def open_workshop(
+    factory: Factory, cases: CaseSet, apps: tuple[App, ...], out: Path
+) -> Workshop | None:
+    """Get the app that these cases are about, if they need one."""
+    if cases.app is None:
+        return None
+    app = next((app for app in apps if app.name == cases.app), None)
+    if app is None:
+        raise ConfigError(f"The settings don't know the app {cases.app}.")
+    return Workshop(load_known_app(factory, app.name), app, out)
+
+
+def is_only_a_form(factory: Factory, cases: CaseSet) -> bool:
+    """Whether the answers can be compared field by field, without a run around them."""
+    return bool(factory.agents[cases.agent].form) and not cases.grader
+
+
 def test(options: argparse.Namespace) -> None:
     """Run an agent's test cases, or score answers that are already there."""
     factory = load_factory(options.home).at_most(options.model)
@@ -194,7 +336,7 @@ def test(options: argparse.Namespace) -> None:
     report: Report | WrittenReport
     with tempfile.TemporaryDirectory() as scratch:
         out = options.folder or Path(scratch)
-        if factory.agents[options.agent].form:
+        if is_only_a_form(factory, cases):
             if answers is None:
                 answers = run_cases(factory, cases, claude, options.max_usd, out)
             report = score(factory, cases, answers, apps, out)
@@ -202,7 +344,8 @@ def test(options: argparse.Namespace) -> None:
             if answers is None:
                 settings = options.home / ".factory" / "workflow.yaml"
                 workflow = load_workflow(factory, settings)
-                bench = Bench(factory, workflow, apps, claude, out)
+                shop = open_workshop(factory, cases, apps, out)
+                bench = Bench(factory, workflow, apps, claude, out, shop)
                 answers = bench.play_all(cases, options.max_usd)
             report = score_written(cases, answers)
     if options.keep:
@@ -277,11 +420,43 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--outputs", type=Path)
 
     add(look, "look").add_argument("folder", type=Path)
+    add(try_out_change, "try-out").add_argument("folder", type=Path)
+
+    entry = add(lay_out_code, "lay-out")
+    entry.add_argument("folder", type=Path)
+    entry.add_argument("code", type=Path, help="the app's code, from its repository")
+
+    entry = add(proposed, "proposed")
+    entry.add_argument("run_id")
+    entry.add_argument("address", type=Path, help="a file with the address")
+    entry.add_argument("--message", type=Path, default=here / "message.md")
+
+    entry = add(merged, "merged")
+    entry.add_argument("run_id")
+    entry.add_argument("outcome", help="success, or anything else")
+    entry.add_argument("--out", type=Path, default=here / "step")
+    entry.add_argument("--message", type=Path, default=here / "message.md")
+    entry.add_argument("--outputs", type=Path)
 
     entry = add(save, "save")
     entry.add_argument("run_id")
     entry.add_argument("folder", type=Path)
+    entry.add_argument("--pull", type=Path, default=here / "pull")
+    entry.add_argument("--tickets", type=Path, default=here / "tickets")
     entry.add_argument("--message", type=Path, default=here / "message.md")
+    entry.add_argument("--outputs", type=Path)
+
+    entry = add(operate, "operate")
+    entry.add_argument("issue", type=int, help="where the messages of the run go")
+    entry.add_argument("signals", type=Path)
+    entry.add_argument("--app")
+    entry.add_argument("--by", required=True)
+    entry.add_argument("--outputs", type=Path)
+
+    entry = add(audit, "audit")
+    entry.add_argument("issue", type=int, help="where the report goes")
+    entry.add_argument("--weekly", action="store_true")
+    entry.add_argument("--by", required=True)
     entry.add_argument("--outputs", type=Path)
 
     entry = add(remind, "remind")

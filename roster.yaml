@@ -5,6 +5,8 @@
 #   needs     files the agent can't start without
 #   also      files it gets when they exist
 #   form      set when the agent's answer is itself the document
+#   code      for an agent that gets the app's code: which part it may change, and which
+#             of the app's commands decides afterwards, on a clean machine
 
 intake-router:
   number: 1
@@ -74,22 +76,24 @@ security-reviewer:
   turns: 40
   usd: { S: 2, M: 2, L: 2 }
   minutes: 30
-  tools: [Read, Write, Edit]
+  tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md]
-  also: [contract.md, code-map.md, 05-*.md, adr/*.md, 06-*.md, 09-build-log.md, comments/*.md]
+  also: [contract.md, code-map.md, 05-*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, comments/*.md]
   hands_over: [06-threat-model.md, 06-security-review.md]
+  code: { reviews: builder }
 
 test-designer:
   number: 7
   title: Test Designer
-  model: claude-opus-5-6
-  turns: 60
-  usd: { S: 1, M: 4, L: 4 }
+  model: claude-sonnet-5-6
+  turns: 80
+  usd: { S: 2, M: 4, L: 4 }
   minutes: 45
   tools: [Read, Write, Edit, Bash]
   needs: [00-request.md, 01-intake.yaml]
-  also: [02-prd.md, prototype/**, 05-*.md, 06-threat-model.md, comments/*.md]
-  hands_over: [07-test-plan.md]
+  also: [02-prd.md, contract.md, code-map.md, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
+  hands_over: [07-test-plan.md, 07-held-out.md]
+  code: { changes: acceptance, run: acceptance, times: 3 }
 
 task-planner:
   number: 8
@@ -98,10 +102,11 @@ task-planner:
   turns: 25
   usd: { S: 1, M: 1, L: 1 }
   minutes: 15
-  tools: [Read, Write, Edit]
+  tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, 07-test-plan.md]
-  also: [05-*.md, adr/**]
+  also: [contract.md, code-map.md, 05-*.md, adr/**, 06-threat-model.md, 08-tasks.yaml, comments/*.md]
   hands_over: [08-tasks.yaml]
+  code: { changes: nothing }
 
 builder:
   number: 9
@@ -113,26 +118,48 @@ builder:
   tools: [Read, Write, Edit, Bash]
   needs: [07-test-plan.md]
   also:
+    - 00-request.md
+    - 02-prd.md
+    - contract.md
+    - code-map.md
+    - coding-rules.md
+    - brand.md
+    - prototype/index.html
     - 05-*.md
     - adr/**
     - 06-security-review.md
     - 08-tasks.yaml
-    - 09-build-log.md
-    - 10-verification.json
+    - 09-*.md
+    - 10-verification.yaml
     - comments/*.md
   hands_over: [09-build-log.md]
+  code: { changes: source, run: test }
 
 verifier:
   number: 10
   title: Verifier
-  model: claude-opus-5-6
+  model: claude-sonnet-5-6
   turns: 50
   usd: { S: 1, M: 2, L: 2 }
   minutes: 30
-  tools: [Read, Write, Edit]
+  tools: [Read, Grep, Glob]
   needs: [07-test-plan.md]
-  also: [02-prd.md, prototype/**, 11-release-plan.md]
-  hands_over: [10-verification.json]
+  also:
+    - 00-request.md
+    - 02-prd.md
+    - contract.md
+    - code-map.md
+    - prototype/index.html
+    - 05-*.md
+    - 08-tasks.yaml
+    - 09-change.patch
+    - 09-test-results.md
+    - 11-release-plan.md
+    - merged/*.patch
+    - comments/*.md
+  hands_over: [10-verification.yaml]
+  form: 10-verification
+  code: { changes: nothing }
 
 release-engineer:
   number: 11
@@ -143,8 +170,24 @@ release-engineer:
   minutes: 30
   tools: [Read, Write, Edit]
   needs: [01-intake.yaml]
-  also: [05-*.md, 10-verification.json, 11-release-plan.md, comments/*.md]
+  also:
+    - 00-request.md
+    - 02-prd.md
+    - contract.md
+    - code-map.md
+    - standards.md
+    - 05-*.md
+    - adr/**
+    - 06-threat-model.md
+    - 08-tasks.yaml
+    - 09-build-log.md
+    - tasks/*/09-build-log.md
+    - 10-verification.yaml
+    - 11-release-plan.md
+    - merged/*.patch
+    - comments/*.md
   hands_over: [11-release-plan.md]
+  code: { changes: infra, run: plan }
 
 handover-learning:
   number: 12
@@ -154,9 +197,10 @@ handover-learning:
   usd: { S: 2, M: 2, L: 2 }
   minutes: 30
   tools: [Read, Write, Edit]
-  needs: [01-intake.yaml, state.json]
-  also: ["*.md", "*.yaml", "*.json", adr/**, comments/*.md, tasks/**]
-  hands_over: [12-handover.md]
+  needs: [01-intake.yaml, 12-facts.md]
+  also: ["*.md", "*.yaml", adr/**, comments/*.md, tasks/*/*.md, tasks/*/*.yaml, merged/*.patch]
+  hands_over: [12-handover.md, 12-lessons.md]
+  code: { changes: docs }
 
 operate-maintain:
   number: 13
@@ -166,6 +210,21 @@ operate-maintain:
   usd: { S: 1, M: 1, L: 1 }
   minutes: 20
   tools: [Read]
-  needs: []
-  also: []
-  hands_over: []
+  needs: [13-signals.yaml, severity.md]
+  also: [code-map.md]
+  hands_over: [13-tickets.yaml]
+  form: 13-tickets
+
+# Watches the other agents. It belongs to the Monitor, together with the fixed rules.
+auditor:
+  number: 14
+  title: Auditor
+  model: claude-sonnet-5-6
+  turns: 30
+  usd: { S: 1, M: 1, L: 1 }
+  minutes: 20
+  tools: [Read, Grep, Glob]
+  needs: [14-overview.md, workflow.yaml]
+  also: [runs/**]
+  hands_over: [14-report.yaml]
+  form: 14-report
