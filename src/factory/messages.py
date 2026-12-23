@@ -143,8 +143,10 @@ class Messages:
         return "\n\n".join(parts)
 
     def notes(self, notes: Sequence[str]) -> str:
-        """Rules that an agent chose itself, because nobody gave one."""
-        return f"Nobody gave these rules, so please check them:\n{bullets(notes)}"
+        """What an agent chose itself, because nobody had decided it."""
+        return (
+            f"Nobody decided these points yet, so please check them:\n{bullets(notes)}"
+        )
 
     def files(self, state: RunState, names: Iterable[str]) -> list[str]:
         """One line with links to these files, or nothing."""

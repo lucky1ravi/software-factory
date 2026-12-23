@@ -8,7 +8,7 @@ ready_when: { known: 0.85, wrong: 1 }
 grader: grader-prototypes.md
 reviews: prototype-builder
 document: prototype/index.html
-review: 04-prototype-review.md
+graded: 04-prototype-review.md
 places: \d+
 
 cases:

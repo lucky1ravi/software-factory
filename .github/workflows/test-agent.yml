@@ -11,10 +11,10 @@ on:
         default: intake-router
       set:
         description: >-
-          Which requests. Never correct an agent with the held-back ones. Agent 3 has
-          prototypes as well.
+          Which requests. Never correct an agent with the held-back ones, or agent 5
+          with the decisions. Agent 3 has prototypes as well.
         type: choice
-        options: [cases, held-back, prototypes]
+        options: [cases, held-back, prototypes, decisions]
         default: cases
       only:
         description: Only these requests, with commas. Empty means all of them.
@@ -23,6 +23,13 @@ on:
         description: Most money for the whole test, in US dollars
         required: true
         default: "2"
+      model:
+        description: >-
+          The dearest model that an agent may use here. Sonnet costs half as much per
+          token as Opus. An agent on a cheaper model keeps it.
+        type: choice
+        options: [claude-sonnet-5-6, claude-opus-5-6]
+        default: claude-sonnet-5-6
 
 permissions: { contents: read }
 
@@ -38,13 +45,15 @@ jobs:
       - name: Run the test
         run: >-
           .venv/bin/python -m factory test "$AGENT"
-          --set "$SET" --only "$ONLY" --max-usd "$MAX_USD" --keep answers.json --folder played
+          --set "$SET" --only "$ONLY" --max-usd "$MAX_USD" --model "$MODEL"
+          --keep answers.json --folder played
         env:
           PYTHONPATH: src
           AGENT: ${{ inputs.agent }}
           SET: ${{ inputs.set }}
           ONLY: ${{ inputs.only }}
           MAX_USD: ${{ inputs.max_usd }}
+          MODEL: ${{ inputs.model }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

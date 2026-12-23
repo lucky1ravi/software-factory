@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import REPO
 from conftest import Bench as Factory
 
 from factory.agent_tests import Case, CaseSet
@@ -89,6 +90,39 @@ def test_a_review_is_graded_as_it_is(play: Play) -> None:
     assert report.ready
     # In real work it would go back to the author. Here, its first review counts.
     assert [a["agent"] for a in played["one"]["attempts"]] == ["spec-critic"]
+
+
+@pytest.mark.parametrize(
+    ("where", "words", "ready"),
+    [
+        ("05-architecture.md", "The call that reads the list", True),
+        ("adr/1-keep-the-list-in-a-cache.md", "one more thing to run", True),
+        ("1-keep-the-list-in-a-cache.md", "one more thing to run", True),
+        ("05-data-model.md", "The call that reads the list", False),
+        ("", "The call that reads the list", False),
+        # The agent only got this file, so it proves nothing.
+        ("02-prd.md", "Staff can do it", False),
+    ],
+)
+def test_a_design_is_graded_over_all_its_files(
+    play: Play, where: str, words: str, ready: bool
+) -> None:
+    prd = "## Requirements\n\n### REQ-1: Add a list\nStaff can do it."
+    files = {**case("one").files, "02-prd.md": prd}
+    for name in ("standards.md", "prices.yaml"):
+        files[name] = (REPO / ".factory" / name).read_text(encoding="utf-8")
+    right = {"document": "05-*.md, adr/*.md", "known": ["The list is read"]}
+    cache = "- Cache: it's slow (adr/1-keep-the-list-in-a-cache.md)"
+    report, _ = play(
+        Case("one", files, right),
+        agent="architect",
+        places="",
+        moves={"architect": [{"new": cache}]},
+        grade={
+            "points": [{"number": 1, "found": True, "where": where, "words": words}]
+        },
+    )
+    assert report.ready is ready, report.text()
 
 
 def test_a_point_that_is_not_found_counts_as_missing(play: Play) -> None:

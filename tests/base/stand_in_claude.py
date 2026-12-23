@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 FILES = {
-    "architect": ["05-architecture.md", "adr/0001-first.md"],
     "security-reviewer": ["06-threat-model.md"],
     "test-designer": ["07-test-plan.md"],
     "builder": ["09-build-log.md"],
@@ -115,6 +114,107 @@ NOTES = """# Notes
 ## Changes
 - First version.
 """
+DESIGN = """# Design: a list
+
+## In short
+The list gets a page. It costs US$15.33 more a month.
+
+## Tools
+| For | Tool | Why |
+| --- | --- | --- |
+| Back end | Java 21 | Used today |
+
+## New in the stack
+{new}
+
+## Parts
+| Part | Today | After this |
+| --- | --- | --- |
+| leasing | Has homes | Also has the list |
+
+## Main flow
+```mermaid
+sequenceDiagram
+  Staff->>App: Open the list
+```
+
+## API
+| Call | Who may use it | What it does | When it refuses | For |
+| --- | --- | --- | --- | --- |
+| `GET /api/list` | Staff | Reads the list | 403 for anyone else | REQ-1 |
+
+## Easy to get wrong
+- **An empty list:** the page says so.
+
+## Targets
+| What | Target | How to test it |
+| --- | --- | --- |
+| Open the list | 95% of calls in under 500 ms | Load test |
+
+## What I assumed
+- 100 staff.
+
+## Not needed now
+- A cache.
+
+## Requirements
+| Requirement | How it's met |
+| --- | --- |
+| REQ-1 | The call that reads the list |
+"""
+DATA = """# Data: a list
+
+## Tables
+None
+
+## Migration
+None
+
+## Going back
+None
+
+## Personal data
+None
+"""
+COST = """# Monthly cost: a list
+
+## What I assumed
+| What | Low | Expected | High |
+| --- | --- | --- | --- |
+| Staff | 10 | 100 | 1,000 |
+
+## Cost
+| Price | Low | Expected | High |
+| --- | --- | --- | --- |
+| PostgreSQL db.t4g.micro | 730 = 15.33 | 730 = 15.33 | 1,460 = 30.66 |
+| **Total** | 15.33 | 15.33 | 30.66 |
+
+## Not in the price list
+{no_price}
+
+## Compared with our limit
+There is no limit yet.
+"""
+RECORD = """# 1. Keep the list in a cache
+
+Status: proposed
+
+## Context
+REQ-1 needs it.
+
+## Decision
+We keep it in a cache.
+
+## Alternatives considered
+| Option | Cost a month | Risk | Why not |
+| --- | --- | --- | --- |
+| The database | US$0 | None | Too slow |
+| A file | US$0 | It gets old | Too old |
+
+## Consequences
+- Good: it's fast.
+- Bad: one more thing to run.
+"""
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
 REVIEWERS = {"spec-critic", "security-reviewer", "verifier"}
@@ -183,6 +283,16 @@ def draw(pages: dict[str, Any]) -> None:
     write("04-prototype-notes.md", NOTES)
 
 
+def design(move: dict[str, Any]) -> None:
+    """Write what the Architect's checks expect, with a new tool if the move has one."""
+    new, no_price = move.get("new", "None"), move.get("no_price", "None")
+    write("05-architecture.md", DESIGN.format(new=new))
+    write("05-data-model.md", DATA)
+    write("05-cost-estimate.md", COST.format(no_price=no_price))
+    if new != "None":
+        write("adr/1-keep-the-list-in-a-cache.md", RECORD)
+
+
 def answer_question(scenario: Path, text: str) -> dict[str, Any]:
     """Play the client, who says yes to everything, or a grader who finds it all."""
     if "answers" in json.loads(option("--json-schema"))["properties"]:
@@ -207,6 +317,7 @@ def report(answer: Any, move: dict[str, Any], session: str) -> str:
             "is_error": "ending" in move,
             "total_cost_usd": move.get("usd", 0.1),
             "num_turns": 3,
+            "modelUsage": {option("--model"): {}},
             "session_id": session,
             "structured_output": answer,
             **move.get("report", {}),
@@ -253,6 +364,8 @@ def main() -> int:
         criticize(answer.get("issues", []), option("-p"))
     if agent == "prototype-builder" and move.get("writes", True):
         draw(move.get("pages", {}))
+    if agent == "architect" and move.get("writes", True):
+        design(move)
     if agent == "task-planner":
         write("08-tasks.yaml", move.get("tasks", TASKS))
     for name in move.get("also_writes", []):

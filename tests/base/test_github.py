@@ -215,3 +215,32 @@ def test_an_agent_that_writes_is_tested_on_the_bench(
     # The same answers can be scored again without any new session.
     words = ("test", name, "--only", "phone-demo", "--answers", str(kept))
     assert machines.factory(*words) == 0
+
+
+@pytest.mark.parametrize(
+    ("chosen", "model"),
+    [
+        ([], "claude-sonnet-5-6"),
+        (["--model", "claude-opus-5-6"], "claude-opus-5-6"),
+    ],
+)
+def test_an_agent_test_says_which_models_worked(
+    machines: Machines,
+    caplog: pytest.LogCaptureFixture,
+    chosen: list[str],
+    model: str,
+) -> None:
+    home = machines.bench.home
+    shutil.copytree(REPO / "tests" / "product-analyst", home / "tests/product-analyst")
+    # Here the agent uses Opus in real runs, whatever the real roster says.
+    roster = home / "roster.yaml"
+    text = roster.read_text(encoding="utf-8")
+    roster.write_text(text.replace("claude-sonnet-5-6", "claude-opus-5-6"))
+    with caplog.at_level("INFO"):
+        words = ("test", "product-analyst", "--only", "ratings", *chosen)
+        assert machines.factory(*words) == 0
+    options = machines.bench.last_seen("product-analyst")["options"]
+    assert options[options.index("--model") + 1] == model
+    # The grader uses Sonnet, whatever the agent uses.
+    used = sorted({"claude-sonnet-5-6", model})
+    assert f"models that worked: {', '.join(used)}\n" in caplog.text

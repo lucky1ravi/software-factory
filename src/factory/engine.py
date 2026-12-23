@@ -78,6 +78,8 @@ class Engine:
         (folder / REQUEST_FILE).write_text(request, encoding="utf-8")
         listed = [{"name": app.name, "about": app.about} for app in self.apps]
         _write_yaml(folder / APPS_FILE, {"apps": listed})
+        for path in self.workflow.shared:
+            shutil.copyfile(path, folder / path.name)
         self.flow.log(state, by, f"started from {source}")
         self.flow.settle(state, folder)
         self.records.save(state)

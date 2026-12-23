@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -16,6 +16,8 @@ from factory.errors import ConfigError
 from factory.routes import RouteStep, names_in, parse_step
 
 Size = Literal["S", "M", "L"]
+# From the cheapest to the dearest.
+MODELS = ("claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6")
 
 
 @dataclass(frozen=True)
@@ -55,9 +57,13 @@ class Reminders:
 
 @dataclass(frozen=True)
 class Workflow:
-    """The steps, limits, gates and people of one repository."""
+    """The steps, limits, gates and people of one repository.
+
+    Every run gets a copy of the `shared` files.
+    """
 
     timezone: ZoneInfo
+    shared: tuple[Path, ...]
     approvers: tuple[str, ...]
     backup: tuple[str, ...]
     limits: Limits
@@ -108,6 +114,14 @@ class Factory:
         """An agent counts as built once its worker file exists."""
         return (self.home / "agents" / f"{agent}.md").is_file()
 
+    def at_most(self, model: str) -> Factory:
+        """The same factory, with no agent on a dearer model than this one."""
+        agents = {
+            name: replace(spec, model=min(spec.model, model, key=MODELS.index))
+            for name, spec in self.agents.items()
+        }
+        return replace(self, agents=agents)
+
     def form(self, name: str) -> dict[str, Any]:
         """Load one of the forms that agents' answers must match."""
         return read_json(self.home / "schemas" / f"{name}.schema.json")
@@ -154,6 +168,9 @@ def load_factory(home: Path) -> Factory:
     """Load the roster of agents from the factory repository."""
     raw = _checked(home, "roster", home / "roster.yaml")
     agents = {name: _agent(name, entry) for name, entry in raw.items()}
+    unknown = {spec.model for spec in agents.values()} - set(MODELS)
+    if unknown:
+        raise ConfigError(f"roster.yaml names unknown models: {sorted(unknown)}")
     return Factory(home, agents)
 
 
@@ -171,6 +188,7 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
     limits = raw["limits"]
     workflow = Workflow(
         timezone=_timezone(raw["timezone"]),
+        shared=tuple(path.parent / name for name in raw["shared"]),
         approvers=tuple(raw["approvers"]),
         backup=tuple(raw["backup"]),
         limits=Limits(
@@ -188,6 +206,9 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
         },
     )
     _check_names(factory, workflow)
+    for file in workflow.shared:
+        if not file.is_file():
+            raise ConfigError(f"{path.name} shares {file.name}, but it's missing")
     return workflow
 
 

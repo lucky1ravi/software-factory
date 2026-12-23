@@ -2,6 +2,9 @@
 version: 1
 timezone: Asia/Kolkata
 
+# Every run gets a copy of these files, and keeps it as it was at the start.
+shared: [standards.md, prices.yaml]
+
 approvers: [lucky1ravi]
 backup: [] # gets the reminder after 24 hours
 

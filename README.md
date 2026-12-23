@@ -2,7 +2,7 @@
 
 Write down what you need, and a team of 13 AI agents takes it to a tested, released product. People decide at four gates. A control program watches the money, the time and the rules. It is ordinary code with no AI in it, so no agent can talk it round.
 
-**Status, 23 December 2026:** the control program and four agents are built: agent 1 (Intake & Router), agent 2 (Product Analyst), agent 3 (Spec Critic & Scope Guard) and agent 4 (Prototype Builder). A request for a demo goes all the way: it ends with an approved, clickable prototype. Every other run waits after Gate 1, because agents 5 to 13 aren't built yet.
+**Status, 23 December 2026:** the control program and five agents are built: agent 1 (Intake & Router), agent 2 (Product Analyst), agent 3 (Spec Critic & Scope Guard), agent 4 (Prototype Builder) and agent 5 (Architect). A request for a demo goes all the way: it ends with an approved, clickable prototype. Every other run goes on until it needs one of the agents 6 to 13, which aren't built yet. It waits there.
 
 ## Set up once
 
@@ -18,6 +18,8 @@ This is done here. You only need it again for a copy of this repository.
 Open **Issues → New issue → Request** and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, at most 10, each with a suggested answer. Agent 3 then looks for faults in the requirements, and agent 2 corrects them.
 
 If the work has screens, agent 4 builds a clickable prototype with sample data. A program opens it in a real browser, clicks every button and takes pictures, and agent 3 compares it with the requirements. At Gate 1 you see the pictures of all screens, how to open the prototype on your own computer, and what is still open after the second look.
+
+After Gate 1, agent 5 designs how to build it: the tools, the parts, the calls, the data and the monthly cost. It writes a decision record for every big choice. It uses what the app already has, and anything new is shown to you at Gate 2 with the reason.
 
 You reply on the issue:
 
@@ -44,6 +46,7 @@ A reply counts only when it starts with the command.
 - **Files:** an agent sees only its own input files, and can hand over only the files on its list.
 - **Sources:** every requirement quotes what a person said or accepted, and the program looks the words up. If the team needs a rule that nobody gave, you get it to check. A reviewer has to quote the line that it finds wrong, too.
 - **Logins:** the machine that runs an agent can't write to GitHub. The machines that can write have no Claude access.
+- **Costs:** a design can use only prices from Amazon's official list, and the program calculates every amount again. Gate 2 shows the monthly cost, and says when it's above your limit.
 - **Prototypes:** a prototype is one file that needs no internet. The browser that opens it has no login, and can't reach any other page or file.
 - **Client work:** the person who started a run can't approve its merge. That needs a second approver, and there is none yet. Runs on client apps also wait until the client's permission is recorded in `.factory/apps.yaml`.
 - **Reminders:** you get one after 4 hours. After 24 hours it goes to the backup too.
@@ -58,6 +61,8 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 | `.factory/` | Settings: approvers, limits, gates, routes and the list of apps |
 | `.factory/maps/` | What each app does today. Update a map when its app has changed, or the agents ask about things that exist already |
 | `.factory/brands/` | How each app looks: colours, type, page frame and labels. Agent 4 follows it, so that people recognise their app |
+| `.factory/standards.md` | The tools that you normally build with, and your limit for monthly costs. Please check it once |
+| `.factory/prices.yaml` | What cloud services cost in Mumbai. `python3 scripts/update_prices.py` writes it from Amazon's public price list |
 | `roster.yaml` | The 13 agents: model, limits, input files and output files |
 | `skills/<agent>/SKILL.md` | The agent's instructions. This is the text to edit |
 | `agents/` | Made from the two above by `factory workers`. Don't edit these |
@@ -70,7 +75,7 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 
 1. Write its instructions, permissions, checks and test requests, in the places above. Agent 1 is the example for an agent that fills in a form, agent 2 for one that writes documents, agent 3 for one that reviews, and agent 4 for one that builds something.
 2. Run `uv run factory workers`. The agent counts as built once its file is in `agents/`.
-3. Test it with real requests: **Actions → Test an agent → Run workflow**. It must reach the pass marks in its `cases.yaml`. While you correct it, run single requests with `only`.
+3. Test it with real requests: **Actions → Test an agent → Run workflow**. It must reach the pass marks in its `cases.yaml`. While you correct it, run single requests with `only`. Tests use Claude Sonnet 5.6 at most, also for an agent that uses Opus 5.6 in real runs, because it costs half as much per token. Choose Opus under `model` for a last test on the model of the real runs.
 4. Open a pull request. Runs that wait for this agent go on after you merge it and reply `/resume`.
 
 ## Try it on your computer
