@@ -87,8 +87,8 @@
    "steps": []
   }
  ],
- "position": 5,
- "status": "working",
+ "position": 6,
+ "status": "ready",
  "type": "small_fix",
  "size": "S",
  "app": "smart-queue",
@@ -266,14 +266,16 @@
    "limit_usd": 0.75,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T13:35:16+00:00",
+   "usd": 0.23581080000000001,
+   "turns": 19,
+   "session": "9a2f83cb-0c0e-429b-aae7-9752ea2c86b8",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "11-release-plan.md": "b6949038fb1ba8969ef11d41622dab6e0148c54bf0c795d140004add6148b320"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
