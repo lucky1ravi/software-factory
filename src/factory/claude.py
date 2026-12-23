@@ -83,11 +83,10 @@ class ClaudeCode:
     def command(self, order: StepOrder, work: Path) -> list[str]:
         """The full command. Every limit is passed here, not left to the agent."""
         form = read_json(self.home / "schemas" / f"{order.form}.schema.json")
-        permissions = self.home / "permissions" / f"{order.agent}.json"
-        settings = str(permissions)
+        permissions = read_json(self.home / "permissions" / f"{order.agent}.json")
+        settings = with_full_paths(permissions, order.code, work.resolve())
         if "Bash" in order.tools:
-            box = closed_box(read_json(permissions), order.code, work.resolve())
-            settings = json.dumps(box)
+            settings = closed_box(settings, order.code)
         return [
             *self.program,
             "-p",
@@ -97,7 +96,7 @@ class ClaudeCode:
             "--agent",
             f"{PLUGIN}:{order.agent}",
             "--settings",
-            settings,
+            json.dumps(settings),
             *_limits(order.model, order.tools, order.turns, order.usd, form),
         ]
 
@@ -166,25 +165,34 @@ class ClaudeCode:
         return {**kept, "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"}
 
 
-def closed_box(
+def with_full_paths(
     permissions: Mapping[str, Any], code: CodeOrder | None, work: Path
 ) -> dict[str, Any]:
-    """An agent's permissions, with a box around every command that it runs.
+    """An agent's permissions, with the files of the app that it may change.
 
-    In the box, a command has no internet and no login. It can write only in the agent's
-    folder, and in the folders where the app's tools keep their packages.
-
-    Every rule for files gets the full path of that folder. "./" means the folder where
-    the last command ended, so after one `cd` the agent couldn't save its work any more.
+    Every rule for files gets the full path of the agent's folder. "./" means the folder
+    where the last command ended, so after one `cd` an agent couldn't save its work.
     """
     own = permissions["permissions"]
     files = [f"Edit(./{APP}/{path})" for path in (code.may_change if code else ())]
     rules = [rule.replace("(./", f"(/{work}/") for rule in (*own["allow"], *files)]
+    return {"permissions": {**own, "allow": rules}}
+
+
+def closed_box(
+    permissions: Mapping[str, Any], code: CodeOrder | None
+) -> dict[str, Any]:
+    """These permissions, with a box around every command that the agent runs.
+
+    In the box, a command has no internet and no login. It can write only in the agent's
+    folder, and in the folders where the app's tools keep their packages.
+    """
+    own = permissions["permissions"]
     cache = list(code.cache) if code else []
     return {
         "permissions": {
             **own,
-            "allow": [*rules, "Bash"],
+            "allow": [*own["allow"], "Bash"],
             "blockReadsOutsideWorkingDirectories": True,
         },
         "sandbox": {
