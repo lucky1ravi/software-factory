@@ -133,6 +133,10 @@ pip install -r requirements-scan.txt   # best in its own environment
 PYTHONPATH=src python -m factory scan <folder>
 ```
 
+## Watching for new weak points
+
+Every morning the workflow **Watch the apps** checks each app's packages against OSV. The first time it only remembers what is there. After that, something newly published goes to agent 13, which makes tickets. Claude is used only when there is something new. It needs `APPS_TOKEN` to read the apps.
+
 ## The rules it keeps
 
 - **Money and time:** a small run gets US$5 and 1 hour, a medium one US$40 and 6 hours, and a large one US$250 and 24 hours. All runs together get US$150 a day. You get a warning at 80%, and at the limit the run stops.

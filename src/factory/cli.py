@@ -12,7 +12,9 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from factory import database
+import yaml
+
+from factory import database, watch
 from factory.agent_tests import CaseSet, Report, load_cases, run_cases, score
 from factory.claude import ClaudeCode, current_environment
 from factory.commands import HELP, carry_out, read_command
@@ -33,14 +35,15 @@ from factory.known_apps import Workshop, load_known_app
 from factory.lessons import LessonBook
 from factory.new_app import new_app
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
-from factory.packages import maven_projects
+from factory.packages import listed, maven_projects
 from factory.pages import open_in_browser, was_changed
+from factory.pending import code_order
 from factory.records import Records
 from factory.scan import SETTINGS, Scan, Scans, load_settings, report, scan
 from factory.state import utc_now
 from factory.stepfolder import AgentResult, StepFolder
 from factory.uploads import sources, upload_of
-from factory.workbench import lay_out, run_agent, try_out
+from factory.workbench import java_packages, lay_out, run_agent, try_out
 from factory.workers import out_of_date, worker_files
 from factory.written_tests import Bench, WrittenReport, score_written
 
@@ -111,6 +114,46 @@ def load_database(options: argparse.Namespace) -> None:
     except psycopg.Error as error:
         raise FactoryError(f"The database said no: {error}") from error
     log.info("Copied %s runs and %s lessons.", len(runs), len(lessons))
+
+
+def watch_apps(options: argparse.Namespace) -> None:
+    """List the apps whose packages are watched: name, repository and branch."""
+    for app in load_apps(load_factory(options.home), options.settings / "apps.yaml"):
+        if app.code and app.repo:
+            log.info("%s\t%s\t%s", app.name, app.repo, app.code.branch)
+
+
+def watch_app(options: argparse.Namespace) -> None:
+    """Look for new weak points in an app's packages."""
+    factory = load_factory(options.home)
+    apps = load_apps(factory, options.settings / "apps.yaml")
+    app = next((one for one in apps if one.name == options.app and one.code), None)
+    if app is None:
+        raise ConfigError(f"There is no app with code called {options.app}")
+    packages, _ = listed(options.code)
+    packages += java_packages(options.code, code_order(factory.agents["builder"], app))
+    slug = app.name.lower().replace(" ", "-")
+    seen = options.records / "watch" / f"{slug}.json"
+    known = watch.read_known(seen)
+    now = f"{utc_now():%Y-%m-%d %H:%M}"
+    found = watch.look(packages, known, now)
+    watch.write_known(seen, found.known)
+    if known is None:
+        log.info(
+            "First look at %s: %s serious weak points are there already.",
+            app.name,
+            len(found.known),
+        )
+    if found.signals:
+        data = {
+            "now": now,
+            "releases": [],
+            "open_tickets": [],
+            "signals": list(found.signals),
+        }
+        options.signals.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
+    log.info("%s new packages to look at in %s.", len(found.signals), app.name)
+    write_outputs(options.outputs, {"found": str(bool(found.signals)).lower()})
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -502,6 +545,13 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--to", type=Path, required=True, help="an empty folder")
 
     add(load_database, "db-load")
+    add(watch_apps, "watch-list")
+
+    entry = add(watch_app, "watch")
+    entry.add_argument("--app", required=True)
+    entry.add_argument("--code", type=Path, required=True, help="the app's code")
+    entry.add_argument("--signals", type=Path, required=True)
+    entry.add_argument("--outputs", type=Path)
 
     entry = add(scan_folder, "scan")
     entry.add_argument("folder", type=Path)
