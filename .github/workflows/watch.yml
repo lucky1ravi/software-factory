@@ -1,0 +1,96 @@
+# Every morning: are there new weak points in the packages of the apps? Nothing of
+# Claude is used unless something new turned up. Then agent 13 makes tickets.
+#
+#   look   reads the apps' code. Maven runs what their pom.xml says, so this machine
+#          can't write anything here.
+#   tell   opens the runs. It never sees the apps' code.
+name: Watch the apps
+
+on:
+  schedule:
+    - cron: "23 1 * * *" # 06:53 in India
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  PYTHONPATH: src
+  RECORDS: records/.factory/runs
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: read }
+    outputs:
+      found: ${{ steps.look.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Get the apps' code
+        run: |
+          .venv/bin/python -m factory watch-list > apps.tsv
+          mkdir -p code
+          while IFS="$(printf '\t')" read -r name repo branch; do
+            scripts/app.sh get "$repo" "$branch" "code/$name" </dev/null ||
+              echo "::warning::$name can't be read, so it isn't watched."
+          done < apps.tsv
+        env:
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+      - id: look
+        name: Look for new weak points
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          mkdir -p out
+          while IFS="$(printf '\t')" read -r name repo branch; do
+            [ -d "code/$name" ] || continue
+            slug=$(echo "$name" | tr 'A-Z ' 'a-z-')
+            .venv/bin/python -m factory --records "$RECORDS" watch \
+              --app "$name" --code "code/$name" --signals "out/$slug.yaml" </dev/null ||
+              echo "::warning::$name couldn't be looked at."
+            if [ -f "out/$slug.yaml" ]; then
+              printf '%s\n' "$name" > "out/$slug.app"
+              echo "found=true" >> "$GITHUB_OUTPUT"
+            fi
+          done < apps.tsv
+          cp -r "$RECORDS/watch" out/watch 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: watch, path: out, retention-days: 5, if-no-files-found: ignore }
+
+  tell:
+    needs: look
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One at a time with the other writers of the records.
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, issues: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with: { name: watch, path: out }
+      - name: Remember what was seen, and open a run for what is new
+        run: |
+          mkdir -p "$RECORDS/watch"
+          cp out/watch/*.json "$RECORDS/watch/" 2>/dev/null || true
+          scripts/records.sh keep "Looked at the apps"
+          for file in out/*.yaml; do
+            [ -f "$file" ] || continue
+            issue=$(scripts/daily-issue.sh "Daily work of the factory")
+            : > outputs.txt
+            .venv/bin/python -m factory --records "$RECORDS" operate "$issue" "$file" \
+              --app "$(cat "${file%.yaml}.app")" --by "the daily watch" --outputs outputs.txt
+            run=$(sed -n 's/^run=//p' outputs.txt)
+            scripts/records.sh keep "New weak points"
+            gh workflow run factory.yml -f run="$run" -f issue="$issue"
+            sleep 2
+          done

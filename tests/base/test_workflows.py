@@ -88,8 +88,15 @@ def test_only_machines_without_an_agent_can_open_the_apps() -> None:
     for path in FILES:
         for name, spec in load(path.name)["jobs"].items():
             if "APPS_TOKEN" in str(spec):
-                assert (path.stem, name) in {("factory", "event"), ("factory", "save")}
+                allowed = {("factory", "event"), ("factory", "save"), ("watch", "look")}
+                assert (path.stem, name) in allowed
                 assert not [login for login in CLAUDE if login in str(spec)]
+
+
+def test_the_machine_that_reads_apps_for_the_watch_cannot_write_here() -> None:
+    look = load("watch.yml")["jobs"]["look"]
+    assert look["permissions"] == {"contents": "read"}
+    assert "secrets." not in str(load("watch.yml")["jobs"]["tell"])
 
 
 def test_the_agents_machine_never_gets_the_hidden_tests() -> None:

@@ -127,7 +127,7 @@ class _Start:
 
 
 def _look_first(copy: Path, order: CodeOrder, settings: ScanSettings) -> _Start:
-    java = _java_packages(copy, order)
+    java = java_packages(copy, order)
     return _Start(scan(copy, settings, java), java, declared_maven(copy))
 
 
@@ -137,7 +137,7 @@ def _look_again(copy: Path, settings: ScanSettings, start: _Start) -> Scan:
     return scan(copy, settings, java, skipped)
 
 
-def _java_packages(folder: Path, order: CodeOrder) -> list[Package]:
+def java_packages(folder: Path, order: CodeOrder) -> list[Package]:
     """Maven's full list. It needs the internet, so it sees only the unchanged code."""
     found: list[Package] = []
     for pom in maven_projects(folder):
