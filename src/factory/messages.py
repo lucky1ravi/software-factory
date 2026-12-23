@@ -168,7 +168,7 @@ class Messages:
             "for the apps, the secret APPS_TOKEN, needs the permissions Contents and "
             "Pull requests for that repository, both read and write."
         )
-        if state.step.kind != "gate":
+        if state.position >= len(state.route) or state.step.kind != "gate":
             return text
         last = state.route[state.position - 1].name
         return (
