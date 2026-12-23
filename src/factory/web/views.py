@@ -1,0 +1,390 @@
+"""Turn the records into what the screens show."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+
+from factory.config import Factory, Workflow
+from factory.limits import spent_on
+from factory.routes import RouteStep
+from factory.state import RunState
+from factory.web.reading import Run, Snapshot
+
+# Waiting of these kinds ends only when a person does something.
+NEEDS_A_PERSON = ("gate", "answer", "decision", "code")
+RULE_FILES = (
+    "apps.yaml",
+    "brand.md",
+    "code-map.md",
+    "coding-rules.md",
+    "prices.yaml",
+    "standards.md",
+)
+TITLES = {
+    "00-request": "Your request",
+    "00-answers": "Your answers",
+    "01-intake": "Intake form",
+    "02-brief": "Brief",
+    "02-prd": "Requirements",
+    "03-spec-review": "Review of the requirements",
+    "04-prototype-notes": "Notes on the prototype",
+    "04-prototype-review": "Review of the prototype",
+    "05-architecture": "Architecture",
+    "05-data-model": "Data model",
+    "05-cost-estimate": "Cost estimate",
+    "06-threat-model": "Security review",
+    "07-test-plan": "Test plan",
+    "07-held-out": "Held-back tests",
+    "08-tasks": "Tasks",
+    "09-build-log": "Build log",
+    "09-test-results": "Test results",
+    "10-verification": "Independent check",
+    "11-release-plan": "Release plan",
+    "12-change": "The whole change",
+    "12-facts": "Facts for the handover",
+    "12-handover": "Handover",
+    "12-lessons": "Lessons",
+    "prototype/index": "Prototype you can click",
+}
+
+
+@dataclass(frozen=True)
+class Person:
+    """Who is using the app, and what they may do."""
+
+    login: str
+    approver: bool
+
+
+@dataclass(frozen=True)
+class Mark:
+    """One step on the small track of a run."""
+
+    kind: str
+    state: str
+    label: str
+
+
+@dataclass(frozen=True)
+class Summary:
+    """One line about a run."""
+
+    id: str
+    issue: int | None
+    title: str
+    app: str | None
+    type: str | None
+    status: str
+    waiting: str | None
+    since: str | None
+    needs_you: bool
+    working_on: str
+    headline: str
+    spent_usd: float
+    limit_usd: float
+    steps_done: int
+    steps: int
+    started_at: str
+    started_by: str
+    track: tuple[Mark, ...]
+
+
+@dataclass(frozen=True)
+class Step:
+    """One step of a run's route."""
+
+    kind: str
+    label: str
+    number: int | None
+    task: str | None
+    state: str
+    tries: int
+    usd: float
+
+
+@dataclass(frozen=True)
+class Document:
+    """A file of a run that a person can open."""
+
+    name: str
+    title: str
+    group: str
+    new: bool
+
+
+@dataclass(frozen=True)
+class Choice:
+    """An agent that work can be sent back to."""
+
+    agent: str
+    label: str
+
+
+@dataclass(frozen=True)
+class Actions:
+    """What this person can do to this run now."""
+
+    approve: str | None = None
+    send_back: str | None = None
+    send_back_to: tuple[Choice, ...] = ()
+    answer: bool = False
+    again: bool = False
+    resume: bool = False
+    needs_app_name: bool = False
+    stop: bool = False
+    limit: bool = False
+
+
+@dataclass(frozen=True)
+class Detail:
+    """Everything about one run."""
+
+    summary: Summary
+    steps: tuple[Step, ...]
+    documents: tuple[Document, ...]
+    actions: Actions
+    question: str
+    notes: tuple[str, ...]
+    open_points: tuple[str, ...]
+    pulls: Mapping[str, str]
+    minutes_used: float
+    minutes_limit: float
+    log: tuple[Mapping[str, str], ...]
+    # A decision counts only for what the person saw. This changes when the run does.
+    seen: str
+
+
+def person(login: str, workflow: Workflow) -> Person:
+    """Whether this login may approve."""
+    approvers = workflow.approvers + workflow.backup
+    return Person(login, login.casefold() in {n.casefold() for n in approvers})
+
+
+def today_usd(snapshot: Snapshot, workflow: Workflow, now: datetime) -> float:
+    """What today's agents have cost, by the factory's time zone."""
+    states = [run.state for run in snapshot.runs]
+    return spent_on(now.astimezone(workflow.timezone).date(), states, workflow.timezone)
+
+
+def summary(run: Run, factory: Factory) -> Summary:
+    """One run in one line."""
+    state = run.state
+    waiting = state.waiting if state.status == "waiting" else None
+    working = ""
+    if state.status in ("working", "ready") and state.position < len(state.route):
+        working = _label(factory, state.step)
+    return Summary(
+        id=state.run_id,
+        issue=run.issue,
+        title=run.title,
+        app=state.app,
+        type=state.type,
+        status=state.status,
+        waiting=waiting.kind if waiting else None,
+        since=waiting.since if waiting else None,
+        needs_you=bool(waiting and waiting.kind in NEEDS_A_PERSON),
+        working_on=working,
+        headline=_headline(state, factory),
+        spent_usd=round(state.spent_usd, 2),
+        limit_usd=state.limit_usd,
+        steps_done=min(state.position, len(state.route)),
+        steps=len(state.route),
+        started_at=state.started_at,
+        started_by=state.started_by,
+        track=tuple(
+            Mark(step.kind, _where(state, index), _step_label(step, factory))
+            for index, step in enumerate(state.route)
+        ),
+    )
+
+
+def detail(run: Run, factory: Factory, workflow: Workflow, who: Person) -> Detail:
+    """Everything about one run, for one person."""
+    state = run.state
+    waiting = state.waiting if state.status == "waiting" else None
+    question = waiting.note if waiting else (state.stop_reason or "")
+    if state.status not in ("waiting", "stopped"):
+        question = ""
+    return Detail(
+        summary=summary(run, factory),
+        steps=tuple(
+            _step(state, index, step, factory, workflow)
+            for index, step in enumerate(state.route)
+        ),
+        documents=tuple(documents(run)),
+        actions=actions(state, factory, workflow, who),
+        question=question,
+        notes=tuple(state.notes),
+        open_points=tuple(state.open_points),
+        pulls=state.pulls,
+        minutes_used=round(state.seconds_worked / 60, 1),
+        minutes_limit=state.limit_hours * 60,
+        log=tuple({"at": e.at, "by": e.by, "what": e.what} for e in state.log),
+        seen=seen(state),
+    )
+
+
+def seen(state: RunState) -> str:
+    """A short mark of what a person looks at: the step, the wait and the files."""
+    waiting = state.waiting
+    parts = [
+        state.status,
+        state.position,
+        waiting.since if waiting else "",
+        sorted(state.versions.items()),
+        state.pulls,
+        state.tested,
+    ]
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:16]
+
+
+def documents(run: Run) -> list[Document]:
+    """The files that a person can read, oldest step first."""
+    state = run.state
+    new = state.new_files if state.status == "waiting" else set()
+    found = []
+    for name in sorted(run.files):
+        if name == "state.json" or name.endswith("/pages.json"):
+            continue
+        stem = name.rsplit(".", 1)[0]
+        if name in RULE_FILES:
+            group = "Rules that this run uses"
+        elif name.startswith("prototype/"):
+            group = "Prototype"
+        elif name.startswith("comments/"):
+            group = "What you sent back"
+        else:
+            group = "Documents"
+        found.append(Document(name, TITLES.get(stem, name), group, name in new))
+    return found
+
+
+def actions(
+    state: RunState, factory: Factory, workflow: Workflow, who: Person
+) -> Actions:
+    """What the factory would accept from this person now. It checks again itself."""
+    if state.status == "done":
+        return Actions()
+    asked = who.approver or who.login.casefold() == state.started_by.casefold()
+    waiting = state.waiting.kind if state.status == "waiting" and state.waiting else ""
+    gate = state.step.name if waiting == "gate" else None
+    choices: tuple[Choice, ...] = ()
+    if gate and who.approver:
+        choices = _send_back_to(state, factory, workflow, gate)
+    back = state.waiting.back_to if state.waiting else None
+    return Actions(
+        approve=gate if who.approver else None,
+        send_back=gate if who.approver else None,
+        send_back_to=choices,
+        answer=waiting == "answer" and asked,
+        again=who.approver
+        and waiting in ("decision", "agent", "plan")
+        and back is not None,
+        resume=who.approver and (state.status == "stopped" or waiting == "code"),
+        needs_app_name=waiting == "code" and state.app is None,
+        stop=asked and state.status != "stopped",
+        limit=who.approver,
+    )
+
+
+def _send_back_to(
+    state: RunState, factory: Factory, workflow: Workflow, gate: str
+) -> tuple[Choice, ...]:
+    worked = {a.agent for a in state.attempts if a.task in (None, state.step.task)}
+    usual = workflow.gates[gate].sends_back_to
+    order = sorted(
+        worked, key=lambda name: (name != usual, factory.agents[name].number)
+    )
+    return tuple(Choice(name, _agent(factory, name)) for name in order)
+
+
+def _step(
+    state: RunState,
+    index: int,
+    step: RouteStep,
+    factory: Factory,
+    workflow: Workflow,
+) -> Step:
+    tries = [a for a in state.attempts if a.position == index]
+    if step.kind == "gate":
+        label = workflow.gates[step.name].title
+        number: int | None = int(step.name.removeprefix("gate-"))
+    elif step.kind == "each_task":
+        label, number = "Build each task", None
+    else:
+        spec = factory.agents[step.name]
+        label, number = spec.title, spec.number
+    return Step(
+        step.kind,
+        label,
+        number,
+        step.task,
+        _where(state, index),
+        len(tries),
+        round(sum(a.counted_usd for a in tries), 2),
+    )
+
+
+def _where(state: RunState, index: int) -> str:
+    """Whether a step is done, under way or still to come."""
+    if index < state.position or state.status == "done":
+        return "done"
+    return state.status if index == state.position else "later"
+
+
+def _step_label(step: RouteStep, factory: Factory) -> str:
+    """A short name for a step, for the small track."""
+    if step.kind == "gate":
+        return step.name.replace("gate-", "Gate ")
+    if step.kind == "each_task":
+        return "Tasks"
+    return factory.agents[step.name].title
+
+
+def _headline(state: RunState, factory: Factory) -> str:
+    """One plain sentence about where the run is."""
+    match state.status:
+        case "done":
+            return "Finished"
+        case "stopped":
+            return "Stopped"
+        case "working":
+            return f"{_label(factory, state.step)} is working"
+        case "ready":
+            return f"Next: {_label(factory, state.step)}"
+    waiting = state.waiting
+    if waiting is None:
+        return "Waiting"
+    match waiting.kind:
+        case "gate":
+            return "Waits for your approval"
+        case "answer":
+            return "Has a question for you"
+        case "decision":
+            return "Needs your decision"
+        case "plan":
+            return "Waits until your Claude plan is free again"
+        case "code":
+            return "Needs the app's code"
+        case "agent":
+            return "Waits for an agent that isn't built yet"
+
+
+def _label(factory: Factory, step: RouteStep) -> str:
+    if step.kind == "agent":
+        return _agent(factory, step.name)
+    return step.name.replace("gate-", "Gate ")
+
+
+def _agent(factory: Factory, name: str) -> str:
+    spec = factory.agents[name]
+    return f"Agent {spec.number}, {spec.title}"
+
+
+def latest_first(runs: Sequence[Summary]) -> list[Summary]:
+    """Runs that wait for a person come first, then the newest."""
+    return sorted(runs, key=lambda run: (run.needs_you, run.started_at), reverse=True)

@@ -1,0 +1,2 @@
+*.bat text eol=crlf
+src/factory/web/static/** -text linguist-generated=true

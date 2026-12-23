@@ -9,6 +9,8 @@ dependencies = ["jsonschema>=4.21", "pyyaml>=6.0", "tzdata>=2024.1"]
 [project.optional-dependencies]
 # Only the machine that opens a prototype needs it.
 browser = ["playwright>=1.55"]
+# The factory app, which runs on your own computer.
+app = ["fastapi>=0.115", "keyring>=25", "uvicorn>=0.34"]
 
 [project.scripts]
 factory = "factory.cli:main"
@@ -16,6 +18,9 @@ factory = "factory.cli:main"
 [dependency-groups]
 dev = [
     "black>=24",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "keyring>=25",
     "isort>=5.13",
     "mypy>=1.10",
     "playwright>=1.55",
@@ -23,6 +28,7 @@ dev = [
     "ruff>=0.6",
     "types-jsonschema",
     "types-pyyaml",
+    "uvicorn>=0.34",
 ]
 
 [build-system]

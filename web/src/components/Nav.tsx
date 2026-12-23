@@ -1,0 +1,40 @@
+import type { Route } from "../router";
+import Barrier from "./Barrier";
+
+interface Props {
+  current: Route["page"];
+}
+
+const LINKS = [
+  { page: "today", href: "#/", label: "Today" },
+  { page: "money", href: "#/money", label: "Money" },
+  { page: "report", href: "#/report", label: "Daily report" },
+  { page: "alerts", href: "#/alerts", label: "Alerts" },
+  { page: "factory", href: "#/factory", label: "Agents" },
+] as const;
+
+export default function Nav({ current }: Props) {
+  return (
+    <header className="bg-band text-on">
+      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-3 font-head text-lg font-medium">
+        <a href="#/" className="mr-3 flex items-center gap-2 text-xl font-semibold">
+          <Barrier size={30} />
+          Software factory
+        </a>
+        {LINKS.map((link) => (
+          <a
+            key={link.page}
+            href={link.href}
+            aria-current={current === link.page ? "page" : undefined}
+            className="rounded-lg px-3 py-1.5 hover:bg-band-soft aria-[current=page]:bg-band-soft"
+          >
+            {link.label}
+          </a>
+        ))}
+        <a href="#/new" className="ml-auto rounded-lg bg-on px-4 py-2 font-semibold text-band hover:bg-white">
+          New request
+        </a>
+      </nav>
+    </header>
+  );
+}

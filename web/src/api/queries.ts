@@ -1,0 +1,62 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { get, post } from "./client";
+import type {
+  AppInfo,
+  Decision,
+  FactorySettings,
+  Home,
+  Report,
+  RunFile,
+  RunView,
+  Setup,
+  Ticket,
+} from "./types";
+
+export const useSetup = () =>
+  useQuery({ queryKey: ["setup"], queryFn: () => get<Setup>("/api/setup") });
+
+export const useHome = () =>
+  useQuery({ queryKey: ["home"], queryFn: () => get<Home>("/api/home"), refetchInterval: 15_000 });
+
+export const useRun = (id: string) =>
+  useQuery({
+    queryKey: ["run", id],
+    queryFn: () => get<RunView>(`/api/runs/${encodeURIComponent(id)}`),
+    refetchInterval: 10_000,
+  });
+
+/** `seen` is part of the key, so a file is read again when the run has moved on. */
+export const useRunFile = (id: string, name: string, seen: string) =>
+  useQuery({
+    queryKey: ["file", id, name, seen],
+    queryFn: () =>
+      get<RunFile>(`/api/runs/${encodeURIComponent(id)}/file?name=${encodeURIComponent(name)}`),
+  });
+
+export const useApps = () =>
+  useQuery({ queryKey: ["apps"], queryFn: () => get<AppInfo[]>("/api/apps"), staleTime: Infinity });
+
+export const useFactorySettings = () =>
+  useQuery({
+    queryKey: ["settings"],
+    queryFn: () => get<FactorySettings>("/api/settings"),
+    staleTime: Infinity,
+  });
+
+export const useReports = () =>
+  useQuery({ queryKey: ["reports"], queryFn: () => get<Report[]>("/api/reports") });
+
+export const useTickets = () =>
+  useQuery({ queryKey: ["tickets"], queryFn: () => get<Ticket[]>("/api/tickets") });
+
+/** A change on the server, after which everything on screen is read again. */
+export function useSend<TInput, TResult = unknown>(send: (input: TInput) => Promise<TResult>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: send, onSettled: () => client.invalidateQueries() });
+}
+
+export const useDecide = (id: string) =>
+  useSend((decision: Decision) =>
+    post(`/api/runs/${encodeURIComponent(id)}/decision`, decision),
+  );

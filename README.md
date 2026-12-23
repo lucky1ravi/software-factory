@@ -14,9 +14,24 @@ This is done here. You only need it again for a copy of this repository.
 4. Open **Actions → Test an agent → Run workflow**. It gives agent 1 its 30 test requests and shows the score.
 5. The agents 7 to 12 read an app's code and open pull requests in its repository. For that, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories of your apps only, with the permissions **Contents** and **Pull requests**, both "Read and write". Save it as the secret `APPS_TOKEN`, in the same place as in step 3. Until then, a run waits before agent 7 and says so.
 
+## The app
+
+The factory has its own screens, so you don't need to open GitHub. It shows what waits for you, each run with its documents and prototype, the money used, the daily report and the alerts. You approve, send back, answer and stop there. GitHub stays the engine underneath, and every button becomes a command on the run's issue, under your name.
+
+It runs on your computer and only your computer can reach it.
+
+1. Install [Python](https://www.python.org/downloads/) 3.11 or newer, once.
+2. Download this repository (on its GitHub page: **Code → Download ZIP**, then unpack it), or clone it.
+3. Windows: double-click `start-app.bat`. Mac or Linux: run `./start-app.sh`. The first start takes a minute or two, then your browser opens.
+4. The first time, the app asks for a key. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Contents** "Read-only", and **Issues** and **Actions** "Read and write". Paste it into the app. It's kept in your computer's password store. Don't paste it anywhere else.
+
+To look around first, without a key: `start-app.bat --demo` or `./start-app.sh --demo`. The runs you see then are made up, and nothing is sent anywhere.
+
+The screens are written in React (folder `web/`) and the server in Python (`src/factory/web/`). The built screens are kept in the repository, so running the app needs no Node. After a change to `web/`, run `npm ci`, `npm test` and `npm run build` there, and commit the result.
+
 ## Use it
 
-Open **Issues → New issue → Request** and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, at most 10, each with a suggested answer. Agent 3 then looks for faults in the requirements, and agent 2 corrects them.
+Press **New request** in the app, or open **Issues → New issue → Request**, and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, at most 10, each with a suggested answer. Agent 3 then looks for faults in the requirements, and agent 2 corrects them.
 
 If the work has screens, agent 4 builds a clickable prototype with sample data. A program opens it in a real browser, clicks every button and takes pictures, and agent 3 compares it with the requirements. At Gate 1 you see the pictures of all screens, how to open the prototype on your own computer, and what is still open after the second look.
 
