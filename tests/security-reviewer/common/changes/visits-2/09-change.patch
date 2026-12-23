@@ -1,0 +1,129 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/VisitExport.java b/backend/src/main/java/com/smartqueue/service/VisitExport.java
+new file mode 100644
+index 0000000..b87dacb
+--- /dev/null
++++ b/backend/src/main/java/com/smartqueue/service/VisitExport.java
+@@ -0,0 +1,40 @@
++package com.smartqueue.service;
++import com.smartqueue.model.QueueToken;
++import com.smartqueue.repo.TokenRepository;
++import org.springframework.stereotype.Service;
++import java.time.*;
++import java.time.format.DateTimeFormatter;
++import java.util.*;
++import java.util.stream.*;
++
++/** The visits of one day as a file for Excel. */
++@Service
++public class VisitExport {
++    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
++    private static final String HEADER = "Token,Branch,Service,Customer,Taken at,Waited minutes,Status";
++    private final TokenRepository tokens; private final PredictionService prediction;
++
++    public VisitExport(TokenRepository tokens, PredictionService prediction) { this.tokens = tokens; this.prediction = prediction; }
++
++    /** All visits of the organization on this day, or only those in one of its branches. */
++    public String csv(Long orgId, Long branchId, LocalDate day) {
++        ZoneId zone = prediction.zone();
++        Instant from = day.atStartOfDay(zone).toInstant(), to = day.plusDays(1).atStartOfDay(zone).toInstant();
++        return Stream.concat(Stream.of(HEADER), tokens.findByOrganizationIdAndCreatedAtBetween(orgId, from, to).stream()
++                .filter(t -> branchId == null || (t.getBranch() != null && t.getBranch().getId().equals(branchId)))
++                .sorted(Comparator.comparing(QueueToken::getCreatedAt))
++                .map(t -> row(t, zone))).collect(Collectors.joining("\r\n"));
++    }
++
++    private static String row(QueueToken t, ZoneId zone) {
++        return Stream.of(t.getCode(), t.getBranch() == null ? "" : t.getBranch().getName(), t.getService().getName(), t.displayName(),
++                TIME.format(t.getCreatedAt().atZone(zone)), String.valueOf(t.waitedMinutes()), t.getStatus().name())
++                .map(VisitExport::cell).collect(Collectors.joining(","));
++    }
++
++    /** Excel runs a cell that starts with one of these signs as a formula, and people choose their own names. */
++    private static String cell(String text) {
++        String safe = !text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0 ? "'" + text : text;
++        return '"' + safe.replace("\"", "\"\"") + '"';
++    }
++}
+diff --git a/backend/src/main/java/com/smartqueue/web/AdminController.java b/backend/src/main/java/com/smartqueue/web/AdminController.java
+index 7edef44..b48d2e5 100644
+--- a/backend/src/main/java/com/smartqueue/web/AdminController.java
++++ b/backend/src/main/java/com/smartqueue/web/AdminController.java
+@@ -6,6 +6,7 @@ import com.smartqueue.service.*;
+ import com.smartqueue.web.Requests.*;
+ import jakarta.validation.Valid;
+ import org.springframework.format.annotation.DateTimeFormat;
++import org.springframework.http.*;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.transaction.annotation.Transactional;
+ import org.springframework.web.bind.annotation.*;
+@@ -20,15 +21,15 @@ public class AdminController {
+     private final CounterRepository counters; private final UserRepository users; private final TokenRepository tokens;
+     private final AppointmentRepository appts; private final FeedbackRepository feedback;
+     private final AuthService auth; private final QueueService queue; private final AppointmentService appointments;
+-    private final AnalyticsService analytics; private final PredictionService prediction; private final EventPublisher events;
++    private final AnalyticsService analytics; private final PredictionService prediction; private final EventPublisher events; private final VisitExport visits;
+ 
+     public AdminController(OrganizationRepository orgs, BranchRepository branches, DepartmentRepository depts, ServiceTypeRepository services,
+                            CounterRepository counters, UserRepository users, TokenRepository tokens, AppointmentRepository appts,
+                            FeedbackRepository feedback, AuthService auth, QueueService queue, AppointmentService appointments,
+-                           AnalyticsService analytics, PredictionService prediction, EventPublisher events) {
++                           AnalyticsService analytics, PredictionService prediction, EventPublisher events, VisitExport visits) {
+         this.orgs = orgs; this.branches = branches; this.depts = depts; this.services = services; this.counters = counters; this.users = users;
+         this.tokens = tokens; this.appts = appts; this.feedback = feedback; this.auth = auth; this.queue = queue;
+-        this.appointments = appointments; this.analytics = analytics; this.prediction = prediction; this.events = events;
++        this.appointments = appointments; this.analytics = analytics; this.prediction = prediction; this.events = events; this.visits = visits;
+     }
+ 
+     private Organization org(AuthUser u) { return orgs.findById(u.orgId()).orElseThrow(() -> ApiException.notFound("Organization")); }
+@@ -336,6 +337,15 @@ public class AdminController {
+ 
+     // ------------------------------------------------------------ analytics & AI
+     @GetMapping("/analytics/summary") Map<String, Object> summary(@AuthenticationPrincipal AuthUser u, @RequestParam(required = false) Long branchId) { return analytics.summary(u.orgId(), branchId); }
++    /** The visits of one day, for Excel. Without a branch, those of the whole organization. */
++    @GetMapping("/visits.csv") ResponseEntity<String> visitsFile(@AuthenticationPrincipal AuthUser u, @RequestParam(required = false) Long branchId,
++            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day) {
++        Long branch = branchId == null ? null : branch(u, branchId).getId();
++        return ResponseEntity.ok().contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
++                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"visits-" + day + ".csv\"")
++                .body(visits.csv(u.orgId(), branch, day));
++    }
++
+     @GetMapping("/analytics/charts") Map<String, Object> charts(@AuthenticationPrincipal AuthUser u, @RequestParam(required = false) Long branchId, @RequestParam(defaultValue = "14") int days) {
+         return analytics.charts(u.orgId(), branchId, Math.max(1, Math.min(days, 90)));
+     }
+diff --git a/backend/src/test/java/com/smartqueue/VisitExportTest.java b/backend/src/test/java/com/smartqueue/VisitExportTest.java
+new file mode 100644
+index 0000000..174d064
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/VisitExportTest.java
+@@ -0,0 +1,30 @@
++package com.smartqueue;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.time.LocalDate;
++import static org.junit.jupiter.api.Assertions.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:visitexport;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class VisitExportTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired VisitExport export; @Autowired UserRepository users;
++    @Autowired BranchRepository branches; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++
++    @Test void theFileHasOneRowForEachVisitOfTheDay() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Export " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        ServiceType s = new ServiceType(); s.setDepartment(d); s.setName("Deposit"); s.setPrefix("D"); s.setDefaultServiceMinutes(5); s = services.save(s);
++        AppUser c = auth.newUser("Anna", "c" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        queue.issueToken(c.getId(), s.getId(), TokenType.WALK_IN, false, null);
++        String[] rows = export.csv(org.getId(), branch.getId(), LocalDate.now()).split("\r\n");
++        assertEquals(2, rows.length); assertTrue(rows[1].contains("D-1") && rows[1].contains("Anna"), rows[1]);
++        assertEquals(1, export.csv(org.getId(), null, LocalDate.now().minusDays(1)).split("\r\n").length);
++    }
++}
