@@ -51,6 +51,9 @@ class People:
                 "On client work, the person who started the run can't be the one "
                 "who approves the merge.",
             )
+        pull = state.pulls.get(state.change)
+        if not pull and self._has_change(state, gate):
+            raise NotAllowedError(self.messages.no_pull(state))
         files = {k: v for a in state.attempts for k, v in a.files.items()}
         state.approvals.append(
             Approval(gate, by, self.flow.now(), state.step.task, files)
@@ -58,7 +61,6 @@ class People:
         state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
         said = f"@{by} approved {self.messages.gate(gate)}."
-        pull = state.pulls.get(state.change)
         if pull:
             # The next step needs the change in the app, so the merge comes first.
             state.to_merge = pull
@@ -66,6 +68,12 @@ class People:
             return said
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, said)
+
+    def _has_change(self, state: RunState, gate: str) -> bool:
+        """Whether something has to be merged at this gate."""
+        maker, folder = self.flow.maker(gate), self.records.folder(state.run_id)
+        pending = Pending(self.flow.factory, folder, state.step.task)
+        return bool(maker and pending.pull(maker))
 
     def proposed(self, run_id: str, address: str, commit: str) -> str:
         """Remember the pull request that shows a finished change."""
