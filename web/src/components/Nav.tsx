@@ -21,11 +21,13 @@ export default function Nav({ current, web }: Props) {
   const waiting = useLessons().data?.filter((one) => one.status === "waiting").length ?? 0;
   return (
     <header className="bg-band text-on">
-      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-3 font-head text-lg font-medium">
-        <a href="#/" className="mr-3 flex items-center gap-2 text-xl font-semibold">
+      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 gap-y-2 px-4 py-3 font-head text-lg font-medium">
+        <a href="#/" className="mr-auto flex items-center gap-2 text-xl font-semibold lg:mr-3">
           <Barrier size={30} />
           Software factory
         </a>
+        {/* On a phone the pages go under the name, all of them in sight. */}
+        <div className="order-last flex w-full flex-wrap text-base lg:order-none lg:mr-auto lg:w-auto lg:gap-1 lg:text-lg">
         {LINKS.map((link) => (
           <a
             key={link.page}
@@ -42,7 +44,8 @@ export default function Nav({ current, web }: Props) {
             )}
           </a>
         ))}
-        <a href="#/new" className="ml-auto rounded-lg bg-on px-4 py-2 font-semibold text-band hover:bg-white">
+        </div>
+        <a href="#/new" className="rounded-lg bg-on px-4 py-2 font-semibold text-band hover:bg-white">
           New request
         </a>
         {web && <SignOut />}
