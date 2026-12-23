@@ -1,0 +1,158 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: The software factory's app on the web. A function, and a web address in front of it.
+
+Parameters:
+  AllowedLogins:
+    Type: String
+    Default: lucky1ravi
+    Description: GitHub logins that may sign in, with commas between them.
+  FactoryRepo:
+    Type: String
+    Default: lucky1ravi/software-factory
+  RecordsBranch:
+    Type: String
+    Default: factory-runs
+  CookieSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+  OriginSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+  AlarmEmail:
+    Type: String
+    Default: ""
+    Description: Gets an email if this AWS account costs more than 5 US dollars in a month.
+
+Conditions:
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}
+      RetentionInDays: 14
+
+  App:
+    Type: AWS::Lambda::Function
+    DependsOn: Logs
+    Properties:
+      FunctionName: !Ref AWS::StackName
+      Runtime: python3.12
+      Architectures: [x86_64]
+      Handler: lambda_app.handler
+      Code: build/package
+      Role: !GetAtt Role.Arn
+      MemorySize: 512
+      Timeout: 30
+      Environment:
+        Variables:
+          ALLOWED_LOGINS: !Ref AllowedLogins
+          FACTORY_REPO: !Ref FactoryRepo
+          RECORDS_BRANCH: !Ref RecordsBranch
+          COOKIE_SECRET: !Ref CookieSecret
+          ORIGIN_SECRET: !Ref OriginSecret
+
+  Address:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt App.Arn
+      AuthType: NONE
+
+  # The function's own address is public, and it refuses every request that lacks the
+  # secret header. AWS wants both of these permissions for such an address.
+  AllowAddress:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref App
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  AllowInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref App
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  TellHost:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub ${AWS::StackName}-host
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Tells the app which web address the browser used.
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          request.headers['x-app-host'] = { value: request.headers.host.value };
+          return request;
+        }
+
+  Web:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Ref AWS::StackName
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: app
+            DomainName: !Select [2, !Split ["/", !GetAtt Address.FunctionUrl]]
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+            OriginCustomHeaders:
+              - HeaderName: x-origin-secret
+                HeaderValue: !Ref OriginSecret
+        DefaultCacheBehavior:
+          TargetOriginId: app
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          # Nothing is kept in between: what one person sees is never given to another.
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt TellHost.FunctionMetadata.FunctionARN
+
+  CostAlarm:
+    Type: AWS::Budgets::Budget
+    Condition: HasAlarmEmail
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: 5, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlarmEmail
+
+Outputs:
+  WebAddress:
+    Value: !Sub https://${Web.DomainName}

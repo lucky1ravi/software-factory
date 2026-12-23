@@ -13,10 +13,10 @@ from fastapi.testclient import TestClient
 from factory.commands import carry_out, read_command
 from factory.desk import connect
 from factory.records import Records
-from factory.web.__main__ import settings
 from factory.web.api import GUARD_HEADER, STATIC, Session, create_app
 from factory.web.decide import Decision, DecisionError, command_line, stop_all_line
 from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
+from factory.web.known import settings
 from factory.web.reading import ROOT
 from factory.web.service import Conflict, NotFound, Service
 
@@ -273,7 +273,11 @@ def test_mistakes_come_back_as_plain_words(client: TestClient) -> None:
 def test_without_a_token_only_setup_answers() -> None:
     app = create_app(Session(None), frozenset({HOST}))
     client = TestClient(app, base_url=f"http://{HOST}")
-    assert client.get("/api/setup").json() == {"ready": False, "problem": ""}
+    assert client.get("/api/setup").json() == {
+        "ready": False,
+        "problem": "",
+        "web": False,
+    }
     assert client.get("/api/home").status_code == 401
 
 

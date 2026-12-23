@@ -1,8 +1,10 @@
 import type { Route } from "../router";
 import Barrier from "./Barrier";
+import SignOut from "./SignOut";
 
 interface Props {
   current: Route["page"];
+  web: boolean;
 }
 
 const LINKS = [
@@ -13,7 +15,7 @@ const LINKS = [
   { page: "factory", href: "#/factory", label: "Agents" },
 ] as const;
 
-export default function Nav({ current }: Props) {
+export default function Nav({ current, web }: Props) {
   return (
     <header className="bg-band text-on">
       <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-3 font-head text-lg font-medium">
@@ -34,6 +36,7 @@ export default function Nav({ current }: Props) {
         <a href="#/new" className="ml-auto rounded-lg bg-on px-4 py-2 font-semibold text-band hover:bg-white">
           New request
         </a>
+        {web && <SignOut />}
       </nav>
     </header>
   );

@@ -5,14 +5,23 @@ import "@fontsource/barlow-semi-condensed/500.css";
 import "@fontsource/barlow-semi-condensed/600.css";
 import "./styles.css";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { ApiError } from "./api/client";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
 
-const client = new QueryClient({
+const client: QueryClient = new QueryClient({
+  queryCache: new QueryCache({
+    // A sign-in that ran out leads back to the sign-in screen.
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 401) {
+        void client.invalidateQueries({ queryKey: ["setup"] });
+      }
+    },
+  }),
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
 });
 

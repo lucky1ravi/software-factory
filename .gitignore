@@ -11,3 +11,4 @@ dist/
 /reminders/
 /message.md
 node_modules/
+deploy/build/

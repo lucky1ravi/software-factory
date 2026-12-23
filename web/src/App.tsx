@@ -35,10 +35,10 @@ export default function App() {
   const route = useRoute();
   if (setup.error) return <ErrorNote error={setup.error} />;
   if (!setup.data) return null;
-  if (!setup.data.ready) return <SignInPage problem={setup.data.problem} />;
+  if (!setup.data.ready) return <SignInPage problem={setup.data.problem} web={setup.data.web} />;
   return (
     <>
-      <Nav current={route.page} />
+      <Nav current={route.page} web={setup.data.web} />
       <main>{page(route)}</main>
     </>
   );

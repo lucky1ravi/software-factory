@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -62,8 +63,9 @@ class TokenBody(BaseModel):
     token: str = Field(max_length=500)
 
 
+# The web session needs the arguments that this one, on your own computer, ignores.
 class Session:
-    """The service, once there is a token that works."""
+    """The service, once there is a token that works. One person, on their computer."""
 
     def __init__(
         self, service: Service | None, sign_in: Callable[[str], Service] | None = None
@@ -72,29 +74,64 @@ class Session:
         self.sign_in = sign_in
         self.problem = ""
 
-    def use(self) -> Service:
+    def use(self, request: Request) -> Service:  # noqa: ARG002
         if self.service is None:
             raise NotSignedIn
         return self.service
+
+    def state(self, request: Request) -> dict[str, Any]:  # noqa: ARG002
+        return {
+            "ready": self.service is not None,
+            "problem": self.problem,
+            "web": False,
+        }
+
+    def connect(self, token: str, response: Response) -> None:  # noqa: ARG002
+        if self.sign_in is None or self.service is not None:
+            raise Conflict("The app is signed in already.")
+        self.service = self.sign_in(token)
+        self.problem = ""
+
+    def disconnect(self, response: Response) -> None:  # noqa: ARG002
+        raise Conflict("On your own computer there is nothing to sign out of.")
+
+    def forget(self, response: Response) -> None:  # noqa: ARG002
+        """GitHub no longer takes the key. Here the person changes it by hand."""
 
 
 class NotSignedIn(Exception):
     """No token yet."""
 
 
-def create_app(session: Session, hosts: frozenset[str]) -> FastAPI:
-    """Set up the server. `hosts` are the only names it answers to."""
+def create_app(
+    session: Session, hosts: frozenset[str], origin_secret: str = ""
+) -> FastAPI:
+    """Set up the server.
+
+    On your computer, `hosts` are the only names it answers to. On the web the
+    server sits behind a network that proves itself with `origin_secret` and says
+    which name the browser used.
+    """
     app = FastAPI(title="Factory app", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
     async def guard(request: Request, call_next: Any) -> Response:
         # Another website could point a name of its own at this computer, so the
         # server answers only to its own names.
-        if request.headers.get("host", "").lower() not in hosts:
+        if origin_secret:
+            proof = request.headers.get("x-origin-secret", "")
+            if not secrets.compare_digest(proof.encode(), origin_secret.encode()):
+                return _error(403, "Open the app at its own web address.")
+            host = request.headers.get("x-app-host", "").lower()
+            known = frozenset({host})
+        else:
+            host = request.headers.get("host", "").lower()
+            known = hosts
+        if not host or host not in known:
             return _error(403, "This app answers only on your own computer.")
         if request.method not in ("GET", "HEAD"):
             origin = request.headers.get("origin")
-            foreign = origin and origin.split("//", 1)[-1].lower() not in hosts
+            foreign = origin and origin.split("//", 1)[-1].lower() not in known
             if request.headers.get(GUARD_HEADER) != "1" or foreign:
                 return _error(403, "This request didn't come from the app.")
         response: Response = await call_next(request)
@@ -102,9 +139,11 @@ def create_app(session: Session, hosts: frozenset[str]) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
+        if origin_secret:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
 
-    _errors(app)
+    _errors(app, session)
     _reading(app, session)
     _writing(app, session)
     _screens(app)
@@ -113,84 +152,86 @@ def create_app(session: Session, hosts: frozenset[str]) -> FastAPI:
 
 def _reading(app: FastAPI, session: Session) -> None:
     @app.get("/api/setup")
-    def setup() -> dict[str, Any]:
-        return {"ready": session.service is not None, "problem": session.problem}
+    def setup(request: Request) -> dict[str, Any]:
+        return session.state(request)
 
     @app.get("/api/home")
-    def home() -> dict[str, Any]:
-        return session.use().home()
+    def home(request: Request) -> dict[str, Any]:
+        return session.use(request).home()
 
     @app.get("/api/runs/{run_id}")
-    def run(run_id: str) -> dict[str, Any]:
-        return session.use().run(run_id)
+    def run(request: Request, run_id: str) -> dict[str, Any]:
+        return session.use(request).run(run_id)
 
     @app.get("/api/runs/{run_id}/file")
-    def file(run_id: str, name: str) -> dict[str, str]:
-        return session.use().file(run_id, name)
+    def file(request: Request, run_id: str, name: str) -> dict[str, str]:
+        return session.use(request).file(run_id, name)
 
     @app.get("/preview/{run_id}")
-    def preview(run_id: str, name: str) -> HTMLResponse:
-        page = session.use().page(run_id, name)
+    def preview(request: Request, run_id: str, name: str) -> HTMLResponse:
+        page = session.use(request).page(run_id, name)
         return HTMLResponse(page, headers={"Content-Security-Policy": PREVIEW_RULES})
 
     @app.get("/api/settings")
-    def factory_settings() -> dict[str, Any]:
-        return session.use().factory_settings()
+    def factory_settings(request: Request) -> dict[str, Any]:
+        return session.use(request).factory_settings()
 
     @app.get("/api/apps")
-    def apps() -> list[dict[str, Any]]:
-        return session.use().apps()
+    def apps(request: Request) -> list[dict[str, Any]]:
+        return session.use(request).apps()
 
     @app.get("/api/reports")
-    def reports() -> list[dict[str, Any]]:
-        return session.use().reports()
+    def reports(request: Request) -> list[dict[str, Any]]:
+        return session.use(request).reports()
 
     @app.get("/api/tickets")
-    def tickets() -> list[dict[str, Any]]:
-        return session.use().tickets()
+    def tickets(request: Request) -> list[dict[str, Any]]:
+        return session.use(request).tickets()
 
 
 def _writing(app: FastAPI, session: Session) -> None:
     @app.post("/api/setup")
-    def sign_in(body: TokenBody) -> dict[str, bool]:
-        if session.sign_in is None or session.service is not None:
-            raise Conflict("The app is signed in already.")
-        session.service = session.sign_in(body.token.strip())
-        session.problem = ""
+    def sign_in(body: TokenBody, response: Response) -> dict[str, bool]:
+        session.connect(body.token.strip(), response)
         return {"ready": True}
 
+    @app.post("/api/sign-out")
+    def sign_out(response: Response) -> dict[str, bool]:
+        session.disconnect(response)
+        return {"ready": False}
+
     @app.post("/api/runs/{run_id}/decision")
-    def decide(run_id: str, body: DecisionBody) -> dict[str, str]:
+    def decide(request: Request, run_id: str, body: DecisionBody) -> dict[str, str]:
         decision = Decision(body.command, body.text, body.gate, body.agent)
-        return {"sent": session.use().decide(run_id, decision, body.seen)}
+        return {"sent": session.use(request).decide(run_id, decision, body.seen)}
 
     @app.post("/api/requests")
-    def request(body: RequestBody) -> dict[str, int]:
-        issue = session.use().request(body.title, body.want, body.app, body.when)
+    def new_request(request: Request, body: RequestBody) -> dict[str, int]:
+        issue = session.use(request).request(body.title, body.want, body.app, body.when)
         return {"issue": issue}
 
     @app.post("/api/stop-all")
-    def stop_all(body: ReasonBody) -> dict[str, bool]:
-        session.use().stop_all(body.reason)
+    def stop_all(request: Request, body: ReasonBody) -> dict[str, bool]:
+        session.use(request).stop_all(body.reason)
         return {"sent": True}
 
     @app.post("/api/resume-all")
-    def resume_all() -> dict[str, bool]:
-        session.use().resume_all()
+    def resume_all(request: Request) -> dict[str, bool]:
+        session.use(request).resume_all()
         return {"sent": True}
 
     @app.post("/api/tickets/{issue}/start")
-    def work_on(issue: int) -> dict[str, bool]:
-        session.use().work_on(issue)
+    def work_on(request: Request, issue: int) -> dict[str, bool]:
+        session.use(request).work_on(issue)
         return {"sent": True}
 
     @app.post("/api/alerts")
-    def alerts(body: AlertsBody) -> dict[str, bool]:
-        session.use().alerts(body.app, body.signals)
+    def alerts(request: Request, body: AlertsBody) -> dict[str, bool]:
+        session.use(request).alerts(body.app, body.signals)
         return {"sent": True}
 
 
-def _errors(app: FastAPI) -> None:
+def _errors(app: FastAPI, session: Session) -> None:
     codes: dict[type[Exception], int] = {
         NotFound: 404,
         Conflict: 409,
@@ -211,7 +252,12 @@ def _errors(app: FastAPI) -> None:
 
     @app.exception_handler(RemoteError)
     def refused(_: Request, error: RemoteError) -> Response:
-        return _error(502, str(error))
+        # A key that GitHub no longer takes means: sign in again.
+        if error.status != 401:
+            return _error(502, str(error))
+        response = _error(401, str(error))
+        session.forget(response)
+        return response
 
 
 def _screens(app: FastAPI) -> None:

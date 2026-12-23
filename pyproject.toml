@@ -11,6 +11,8 @@ dependencies = ["jsonschema>=4.21", "pyyaml>=6.0", "tzdata>=2024.1"]
 browser = ["playwright>=1.55"]
 # The factory app, which runs on your own computer.
 app = ["fastapi>=0.115", "keyring>=25", "uvicorn>=0.34"]
+# The same app on AWS, where a request arrives as a Lambda event.
+cloud = ["cryptography>=44", "fastapi>=0.115", "mangum>=0.19"]
 
 [project.scripts]
 factory = "factory.cli:main"
@@ -18,10 +20,12 @@ factory = "factory.cli:main"
 [dependency-groups]
 dev = [
     "black>=24",
+    "cryptography>=44",
     "fastapi>=0.115",
     "httpx>=0.28",
     "keyring>=25",
     "isort>=5.13",
+    "mangum>=0.19",
     "mypy>=1.10",
     "playwright>=1.55",
     "pytest>=8",
@@ -52,9 +56,13 @@ src = ["src", "checks", "tests"]
 select = ["E", "F", "B", "UP", "SIM", "RET", "ARG", "PTH", "T20", "BLE", "TRY"]
 ignore = ["TRY003"]
 
+[tool.ruff.lint.per-file-ignores]
+# A script that talks to the person who runs it.
+"deploy/publish.py" = ["T201"]
+
 [tool.mypy]
 strict = true
-files = ["src", "checks", "tests/base"]
+files = ["src", "checks", "tests/base", "deploy"]
 mypy_path = "src"
 
 [tool.pytest.ini_options]

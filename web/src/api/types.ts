@@ -139,6 +139,8 @@ export interface Ticket {
 export interface Setup {
   ready: boolean;
   problem: string;
+  /** True when the app runs on the web and not on your own computer. */
+  web: boolean;
 }
 
 export type CommandName = "approve" | "send-back" | "answer" | "again" | "stop" | "resume" | "limit";
