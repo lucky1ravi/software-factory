@@ -209,7 +209,7 @@
   }
  ],
  "position": 3,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -540,6 +540,24 @@
    "files": {
     "04-prototype-review.md": "f42f952198f816fcdd7e7b859e077b47bafc03735d8fa74e9f7ffdb77cf7a9f3"
    },
+   "removed": []
+  },
+  {
+   "agent": "prototype-builder",
+   "position": 3,
+   "token": "41c0e0b6ffcb03f8",
+   "started_at": "2026-12-23T00:41:30+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": []
   }
  ],
