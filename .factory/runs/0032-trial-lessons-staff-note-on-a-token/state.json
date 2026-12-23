@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -279,14 +279,17 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T14:56:48+00:00",
+   "usd": 0.09349929999999998,
+   "turns": 9,
+   "session": "96e56adc-49b5-48e5-a2fc-266e9e2069eb",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "e642ca8507fc50ee8ffa67387b2667c7be83cf6cadfc55c5d84618c43199270b",
+    "02-prd.md": "92d9ae95dd2ff7814f367b26e3c4412ec64911d4e15f0a7d15ab6c165373c5cc"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -297,9 +300,7 @@
  "failures": {},
  "to_fix": [],
  "open_points": [],
- "learning": [
-  "L2"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
