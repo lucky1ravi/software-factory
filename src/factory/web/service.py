@@ -191,7 +191,7 @@ class Service:
         found = self.file(run_id, name)
         if found["kind"] != "page":
             raise NotFound("That file isn't a page.")
-        return found["content"]
+        return str(found["content"])
 
     def decide(self, run_id: str, decision: Decision, seen: str) -> str:
         """Send one decision about one run."""
