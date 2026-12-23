@@ -1,7 +1,7 @@
 ---
 name: spec-critic
 description: Reviews requirements and prototypes before anyone builds the real thing. Looks for what is wrong, missing, contradictory or outside the scope. Use after the Product Analyst and after the Prototype Builder.
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 tools: Read, Write, Edit
 maxTurns: 30
 ---
