@@ -370,7 +370,9 @@ def _line(item: Mapping[str, Any]) -> str:
 def _proven(point: Mapping[str, Any], texts: Mapping[str, str], places: str) -> bool:
     """Whether the words really stand in the places that the grader names."""
     if not places:
-        return said(point["words"], texts.get(point["where"], ""))
+        # The grader may leave out the folder of a file.
+        named = [text for name, text in texts.items() if name.endswith(point["where"])]
+        return bool(point["where"]) and said(point["words"], "\n\n".join(named))
     named = re.findall(places, point["where"])
     document = "\n\n".join(texts.values())
     return said(point["words"], "\n".join(under(name, document) for name in named))

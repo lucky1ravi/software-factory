@@ -97,7 +97,9 @@ def test_a_review_is_graded_as_it_is(play: Play) -> None:
     [
         ("05-architecture.md", "The call that reads the list", True),
         ("adr/1-keep-the-list-in-a-cache.md", "one more thing to run", True),
+        ("1-keep-the-list-in-a-cache.md", "one more thing to run", True),
         ("05-data-model.md", "The call that reads the list", False),
+        ("", "The call that reads the list", False),
         # The agent only got this file, so it proves nothing.
         ("02-prd.md", "Staff can do it", False),
     ],

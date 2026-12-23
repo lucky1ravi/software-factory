@@ -120,7 +120,7 @@ The old version works with the new column. Nothing has to be undone.
 - Who cancelled and when. It's deleted with the booking after 2 years.
 ```
 
-Each step of the migration says why the old version keeps working while it runs. When no data changes, write "None" under all four headings.
+Each step of the migration says why the old version keeps working while it runs. Neither a step nor the way back deletes data that a requirement or a person still needs. When no data changes, write "None" under all four headings.
 
 ### `05-cost-estimate.md`
 
