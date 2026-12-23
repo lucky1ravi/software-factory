@@ -341,6 +341,18 @@ class People:
         self.records.save(state)
         return f"Lesson {lesson.id} is rejected. No agent reads it."
 
+    def same_lesson(self, run_id: str, by: str, lesson_id: str, into: str) -> str:
+        """Two lessons are one mistake: keep the earlier one, and count it again."""
+        state = self._for_approver(run_id, by, "join two lessons")
+        kept = self.lessons.same(lesson_id, into, by, self.flow.now())
+        self.flow.log(state, by, f"lesson {lesson_id} is the same as {kept.id}")
+        self.records.save(state)
+        return (
+            f"Lesson {lesson_id} is the same mistake as {kept.id}, so only {kept.id} "
+            f"stays. It has happened again {kept.repeats} times: make it clearer with "
+            f"`/lesson approve {kept.id}` and the new words."
+        )
+
     def _learn(
         self,
         state: RunState,
@@ -380,10 +392,18 @@ class People:
                 f"again ({lesson.repeats} times). Make the rule clearer with "
                 f"`/lesson approve {lesson.id}` and the new words."
             )
-        return (
+        said = (
             f"I noted it as lesson {lesson.id}, for {lesson.where()}. It counts once "
             f"it's approved: {decide}."
         )
+        if lesson.like:
+            earlier = self.lessons.get(lesson.like)
+            said += (
+                f"\n⚠️ It looks like lesson {earlier.id}:\n> {quiet(earlier.text)}\n"
+                "If it is the same mistake, reply "
+                f"`/lesson same {lesson.id} {earlier.id}`."
+            )
+        return said
 
     def stop(self, run_id: str, by: str, reason: str) -> str:
         """Stop one run. A step that is under way ends without being used."""

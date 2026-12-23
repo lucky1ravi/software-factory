@@ -17,6 +17,7 @@ interface Decision extends Checks {
   approve: boolean;
   text: string;
   everywhere: boolean;
+  same_as?: string;
 }
 
 export default function LessonCard({ lesson }: Props) {
@@ -37,6 +38,21 @@ export default function LessonCard({ lesson }: Props) {
           It happened again {lesson.repeats === 1 ? "once" : `${lesson.repeats} times`}. Make the rule clearer.
         </p>
       )}
+      {lesson.status === "waiting" && lesson.like && (
+        <div className="mb-3 space-y-2">
+          <p className="font-semibold">It looks like {lesson.like}: “{lesson.like_text}”</p>
+          <Button
+            look="plain"
+            disabled={send.isPending}
+            onClick={() => send.mutate({ approve: true, text: "", everywhere: false, never: "", always: "", same_as: lesson.like })}
+          >
+            Same mistake as {lesson.like}
+          </Button>
+        </div>
+      )}
+      {lesson.doubts.map((doubt) => (
+        <p key={doubt} className="mb-3 font-semibold">{doubt}</p>
+      ))}
       {lesson.status === "waiting" && <LessonForm lesson={lesson} busy={send.isPending} onSave={save} onReject={reject} />}
       {lesson.status !== "waiting" && (
         <div className="space-y-3">
@@ -51,6 +67,9 @@ export default function LessonCard({ lesson }: Props) {
               <>
                 <Button look="plain" onClick={() => setEditing(!editing)}>{editing ? "Cancel" : "Change"}</Button>
                 <Button look="plain" disabled={send.isPending} onClick={reject}>Stop using it</Button>
+                {lesson.doubts.some((doubt) => doubt.includes("months ago")) && (
+                  <Button look="plain" disabled={send.isPending} onClick={() => save(lesson.text, false, { never: lesson.never, always: lesson.always })}>Still right</Button>
+                )}
               </>
             )}
             {!inUse && (

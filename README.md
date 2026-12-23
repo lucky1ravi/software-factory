@@ -122,7 +122,9 @@ When you send work back, answer a question, write `/again` with advice or `/wron
 
 - **Where it counts:** for the app it was learned on. A lesson from a new product stays in that product's run until the product has a name in the settings. You can use a lesson in every run. A lesson from client work has to be written again in general words first.
 - **Who reads it:** the agent, before each task. The agents that check its work read it too, and report a broken lesson as a fault. What each one was told stays in the run's `lessons/` folder.
-- **When it happens again:** the factory counts it and tells you, so that you can make the rule clearer.
+- **When it happens again:** the factory counts it and tells you, so that you can make the rule clearer. That counts when you say the same words again, when a checking agent names the lesson, and when the program's check of the lesson stops the work.
+- **Said in other words:** when a new lesson looks like an earlier one, the factory points it out. You decide: **Same mistake** joins the two and counts a repeat (`/lesson same L5 L1`). It compares words, and the agent that corrects its work can name the lesson too. It can miss two rules that share no words.
+- **Tidying:** the Lessons screen says which lessons may say the same, which may disagree, and which are more than 6 months old. Two lessons whose program checks can't both pass are refused.
 - **Limits:** 30 approved lessons for one agent at most. A lesson can't switch off a check, a gate or a security rule. Words that look like a password or key are never noted. Every approval and rejection is in the run's log.
 
 A lesson makes a repeat much less likely, but can't rule it out: an agent can still miss it. Only a check by a program can rule it out. The factory doesn't write such a check by itself: you name the words with `never:` or `always:`, and only a mistake that shows up as words can be checked that way.

@@ -60,6 +60,7 @@ class LessonBody(BaseModel):
     everywhere: bool = False
     never: str = Field(default="", max_length=120)
     always: str = Field(default="", max_length=120)
+    same_as: str = Field(default="", pattern=r"^(L[0-9]{1,6})?$")
 
 
 class Attached(BaseModel):
@@ -261,6 +262,7 @@ def _writing(app: FastAPI, session: Session) -> None:
             body.everywhere,
             body.never,
             body.always,
+            body.same_as,
         )
         return {"sent": True}
 

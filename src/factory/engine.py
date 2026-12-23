@@ -22,7 +22,7 @@ from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
 from factory.flow import CONTROL, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
-from factory.lessons import LessonBook, broken_checks, for_agent, read_as
+from factory.lessons import LessonBook, broken_checks, for_agent, named, read_as
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.pending import Pending, PullRequest, code_order, uses_code
 from factory.records import Records
@@ -501,9 +501,25 @@ class Engine:
         if spec.form:
             texts["the form"] = json.dumps(dict(answer))
         finished = answer.get("status", "done") == "done"
-        return [
-            Finding("fix", text) for text in broken_checks(checked, texts, finished)
-        ]
+        broken = broken_checks(checked, texts, finished)
+        # The check stopped it, and the lesson's words didn't. That is a repeat.
+        for text in broken:
+            self._count_broken(state, spec.name, text)
+        return [Finding("fix", text) for text in broken]
+
+    def _count_broken(self, state: RunState, agent: str, text: str) -> bool:
+        """Count a repeat of every lesson of this agent that the text names."""
+        theirs = {
+            lesson.id
+            for lesson in self.lessons.all()
+            if lesson.kind == "avoid" and lesson.applies(agent, state.app, state.run_id)
+        }
+        found = [lesson_id for lesson_id in named(text) if lesson_id in theirs]
+        for lesson_id in found:
+            if lesson_id not in state.broke:
+                self.lessons.repeated(lesson_id)
+                state.broke.append(lesson_id)
+        return bool(found)
 
     def _break_off(self, state: RunState, attempt: Attempt, what: str) -> str:
         """Stop the run, because an agent did what it must never do."""
@@ -653,6 +669,9 @@ class Engine:
             rule = str(answer.get("lesson") or "")
             if rule and not secrets_in({"lesson": rule}):
                 self.lessons.reword(lesson_id, rule)
+            # The agent knows best whether this is a mistake that it was told about.
+            if same_as := str(answer.get("same_as") or ""):
+                self.lessons.looks_like(lesson_id, same_as)
         state.learning = []
 
     def _choose_route(self, state: RunState, form: Mapping[str, Any]) -> None:
@@ -678,10 +697,12 @@ class Engine:
         run_folder = self.records.folder(state.run_id)
         pair = f"{maker} and {step.name}{f' {step.task}' if step.task else ''}"
         state.rounds[pair] = state.rounds.get(pair, 0) + 1
-        # What a checking agent found is worth remembering, if a person agrees.
-        said = "; ".join(issues)
+        # What breaks a lesson counts there. The rest is worth remembering, if a
+        # person agrees.
+        new = [issue for issue in issues if not self._count_broken(state, maker, issue)]
+        said = "; ".join(new)
         lesson = None
-        if not secrets_in({"issues": said}):
+        if said and not secrets_in({"issues": said}):
             lesson = self.lessons.add(
                 agent=maker,
                 app=state.app,
@@ -841,7 +862,8 @@ def _prompt(
             "In `lesson` on the hand-over form, give the rule that would have "
             "prevented exactly this, in one or two sentences that also fit other "
             "projects, without names or data of this one. It is only about the "
-            "correction, not about other faults in your work."
+            "correction, not about other faults in your work. If a lesson that you "
+            "were told says this already, give its number in `same_as`."
         )
     if drafts:
         lines.append(
