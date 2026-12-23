@@ -189,21 +189,14 @@
   }
  ],
  "position": 3,
- "status": "waiting",
+ "status": "stopped",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 2,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-1",
-  "since": "2026-12-23T14:43:23+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
- "stop_reason": null,
+ "waiting": null,
+ "stop_reason": "end of the first try",
  "attempts": [
   {
    "agent": "intake-router",
@@ -359,6 +352,11 @@
    "at": "2026-12-23T14:43:23+00:00",
    "by": "control program",
    "what": "waits: gate gate-1"
+  },
+  {
+   "at": "2026-12-23T14:49:04+00:00",
+   "by": "trial-approver",
+   "what": "stopped: end of the first try"
   }
  ],
  "pulls": {},
