@@ -1,37 +1,24 @@
-summary: I checked all six checks against the code and the acceptance tests, plus
-  the other users of the queue order, the docs and the new held-token estimate. Recalling
-  a held token now keeps its joining time, while skipped and transferred tokens still
-  go to the back, and I found no issue.
-verdict: pass
-checks:
-- check: REQ-1.a
-  holds: 'yes'
-  proof: test
-  where: 'HoldKeepsPlaceTest: req_1_a_recalled_customer_is_called_before_those_who_came_later'
-  words: ''
-- check: REQ-1.b
-  holds: 'yes'
-  proof: test
-  where: 'HoldKeepsPlaceTest: req_1_b_recalled_customer_sees_nobody_ahead'
-  words: ''
-- check: REQ-1.c
-  holds: 'yes'
-  proof: test
-  where: 'HoldKeepsPlaceTest: req_1_c_customer_held_during_service_keeps_the_place'
-  words: ''
-- check: REQ-1.d
-  holds: 'yes'
-  proof: test
-  where: 'HoldKeepsPlaceTest: req_1_d_recalled_customer_stays_behind_a_checked_in_appointment'
-  words: ''
-- check: REQ-2.a
-  holds: 'yes'
-  proof: test
-  where: 'SkipGoesToBackTest: req_2_a_skipped_customer_goes_to_the_back'
-  words: ''
-- check: REQ-2.b
-  holds: 'yes'
-  proof: test
-  where: 'SkipGoesToBackTest: req_2_b_held_keeps_the_place_and_skipped_goes_to_the_back'
-  words: ''
-issues: []
+summary: I checked the plan against the merged change, the run script, settings, docs,
+  ordering code and demo data; the start and undo commands fit the app, and there
+  is no schema change. The verdict rests on the live check in step 5, which can fail
+  or call the wrong person when others are waiting and leaves test tokens in the queue.
+  Also, the plan's path `app/docs/testing.md` is `docs/testing.md` in a clone.
+verdict: fix
+checks: []
+issues:
+- where: Steps
+  what: 'Step 5 needs an empty queue but doesn''t say so. Staff can only ''call next'',
+    and demo data seeded during the day can leave WAITING (and SERVING) tokens. Add
+    two walk-ins with others waiting: ''call the first'' calls an older customer,
+    so the check seems to fail, or on a copy in use a real customer is called and
+    held. Say to use a department and counter with nobody waiting or being served.'
+- where: Steps
+  what: 'Step 5 never removes its test walk-ins. After add two, call, hold, recall,
+    both stay WAITING until midnight. Run before opening on a copy in use, staff call
+    these non-existent people and real customers see two extra ahead. Add: cancel
+    both under Admin → Live queues (or serve and complete them) before opening.'
+- where: Undo
+  what: '`git checkout <version>` leaves the folder on a detached HEAD. When the fix
+    is released again, step 3''s `git pull` stops with ''You are not currently on
+    a branch'', and the plan gives no way out. Add `git checkout master` before `git
+    pull` for a copy that was rolled back.'
