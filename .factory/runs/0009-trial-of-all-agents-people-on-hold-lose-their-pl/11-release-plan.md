@@ -21,10 +21,10 @@ The app's documents describe no live installation, so the steps below cover both
 ## Steps
 1. If a copy is running, note its version with `git rev-parse HEAD` in its folder. You need it to go back.
 2. Stop the running copy with `Ctrl+C`. Skip this on a first start.
-3. Get the code. Existing copy: `git pull` in the same folder, so that it keeps its data (`backend/data` for H2). First start: `git clone https://github.com/lucky1ravi/smart-queue`, then `cd smart-queue`. You see it worked when `git log` shows this change.
+3. Get the code. Existing copy: `git pull` in the same folder (if this copy was rolled back before, run `git checkout master` first), so that it keeps its data (`backend/data` for H2). First start: `git clone https://github.com/lucky1ravi/smart-queue`, then `cd smart-queue`. You see it worked when `git log` shows this change.
 4. Start it the same way as before, with the same settings. The documented default is `./run-local.sh`; a first start with real people is `JWT_SECRET=<your secret> SEED_DEMO=false APP_TIMEZONE=Asia/Kolkata ./run-local.sh`. With PostgreSQL, add `-Dspring-boot.run.profiles=postgres`. It worked when http://localhost:8080 opens and the log shows no errors.
    - Docker (`docker compose up --build`) is the other documented way, but its images have never been built, its file holds a placeholder `JWT_SECRET`, and it does not set `SEED_DEMO=false`. Do not use it for a first start with real people as it is.
-5. On a test copy, or with a test customer outside opening hours (staff can add walk-ins): add two walk-ins, call the first, hold, recall. The first must be next again.
+5. Check it on a test copy, or on the copy in use before opening. Use a department and a staff counter with nobody waiting or being served there (for a counter that serves all departments: nobody in the whole branch), because staff can only "call next" and would otherwise call and hold someone else. If there is no such counter, use a test copy. Add two walk-ins for that department, call the first, hold, recall. It worked when the first is next again. Then, before opening, cancel both test walk-ins as admin under Admin → Live queues, and see that neither is listed there.
 
 ## Database
 No change. Tokens held at the time of the restart keep their place when recalled by the new version. Tokens that were recalled before the update keep the later place they got then.
@@ -43,6 +43,7 @@ No change.
 1. Stop the app with `Ctrl+C`.
 2. In the same folder run `git checkout <version noted in step 1>`.
 3. Start it as before (step 4). This takes one restart, expected to be a few minutes (not measured). No data is lost. Held customers recalled after going back are sent to the back again.
+4. This leaves the folder on a detached HEAD. When the fix is released again, run `git checkout master` before the `git pull` in step 3.
 
 ## Afterwards
 - After the first busy day, ask staff whether held customers came back in the right order, and whether anyone held for a long time caused complaints. If so, decide on a time limit for holds as a separate change.

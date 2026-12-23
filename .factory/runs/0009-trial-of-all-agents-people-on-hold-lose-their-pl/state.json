@@ -87,8 +87,8 @@
    "steps": []
   }
  ],
- "position": 5,
- "status": "working",
+ "position": 6,
+ "status": "ready",
  "type": "small_fix",
  "size": "S",
  "app": "smart-queue",
@@ -310,14 +310,16 @@
    "limit_usd": 0.75,
    "limit_seconds": 1742,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T13:39:31+00:00",
+   "usd": 0.21448850000000003,
+   "turns": 13,
+   "session": "b0ea4d5a-9903-48cd-a754-44d5e5fe6919",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "11-release-plan.md": "51965404093a34c22e7d32f6398deae71222fe8e206c0bb1604a68b1f5cd2126"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -352,11 +354,7 @@
   "verifier: steps: step # needs an empty queue but doesn't say so. staff can only 'call next', and demo data seeded during the day can leave waiting (and serving) tokens. add two walk-ins with others waiting: 'ca": 1,
   "verifier: undo: `git checkout <version>` leaves the folder on a detached head. when the fix is released again, step #'s `git pull` stops with 'you are not currently on a branch', and the plan gives no way out. ": 1
  },
- "to_fix": [
-  "Steps: Step 5 needs an empty queue but doesn't say so. Staff can only 'call next', and demo data seeded during the day can leave WAITING (and SERVING) tokens. Add two walk-ins with others waiting: 'call the first' calls an older customer, so the check seems to fail, or on a copy in use a real customer is called and held. Say to use a department and counter with nobody waiting or being served.",
-  "Steps: Step 5 never removes its test walk-ins. After add two, call, hold, recall, both stay WAITING until midnight. Run before opening on a copy in use, staff call these non-existent people and real customers see two extra ahead. Add: cancel both under Admin \u2192 Live queues (or serve and complete them) before opening.",
-  "Undo: `git checkout <version>` leaves the folder on a detached HEAD. When the fix is released again, step 3's `git pull` stops with 'You are not currently on a branch', and the plan gives no way out. Add `git checkout master` before `git pull` for a copy that was rolled back."
- ],
+ "to_fix": [],
  "open_points": [],
  "warned": [],
  "log": [
