@@ -10,6 +10,7 @@ import stand_in_claude as stand_in
 import yaml
 from conftest import REPO, TINY, Bench
 
+from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.config import load_factory
 
@@ -72,6 +73,7 @@ def test_a_question_needs_no_list(folder: Path) -> None:
         (0, {"tests": [*TESTS]}, "which tests REQ-1.b, but not this check"),
         (0, {"tests": ["tests/menu.test"]}, "tests/menu.test isn't a new test file"),
         (0, {"files": ["run_tests.py"]}, "the Builder can't change run_tests.py"),
+        (0, {"files": ["app/src/T-001.txt"]}, "without `app/` in front"),
         (1, {"files": ["src/T-001.txt"], "depends_on": []}, "T-002 must depend on"),
     ],
 )
@@ -115,3 +117,11 @@ def test_a_list_with_a_fault_goes_back_to_its_agent(bench: Bench) -> None:
     assert "REQ-1.b belongs to no task" in seen["prompt"]
     assert "app/tests/acceptance/list.test" in seen["files"]
     assert not [name for name in seen["files"] if "heldout" in name]
+
+
+@pytest.mark.parametrize("name", ["cases", "held-back"])
+def test_the_test_changes_have_their_acceptance_tests(name: str) -> None:
+    for case in load_cases(FACTORY, AGENT_8, name).cases:
+        assert case.right["known"]
+        assert case.files["07-acceptance.patch"].startswith("diff --git ")
+        assert {"01-intake.yaml", "02-prd.md", "code-map.md"} <= case.files.keys()
