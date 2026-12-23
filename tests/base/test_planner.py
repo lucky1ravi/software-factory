@@ -8,8 +8,9 @@ from typing import Any
 import yaml
 from conftest import RAVI, REPO, RUN, Bench
 
+from factory.agent_tests import load_cases
 from factory.checks import CheckInput, load_checks
-from factory.cli import receive
+from factory.cli import is_only_a_form, receive
 from factory.commands import carry_out, read_command
 from factory.config import load_factory
 from factory.desk import Desk
@@ -98,3 +99,15 @@ def test_an_approved_plan_is_read_by_later_runs(bench: Bench) -> None:
     bench.start("0043-next")
     bench.go("0043-next")
     assert bench.records.folder("0043-next").joinpath("product-plan.md").is_file()
+
+
+def test_every_case_file_has_the_pass_marks_that_its_report_reads() -> None:
+    """A wrong key shows up only after real sessions are paid for."""
+    factory = load_factory(REPO)
+    for path in sorted((REPO / "tests").glob("*/*.yaml")):
+        agent = path.parent.name
+        if agent not in factory.agents:
+            continue
+        cases = load_cases(factory, agent, path.stem)
+        if not is_only_a_form(factory, cases):
+            assert set(cases.ready_when) == {"known", "wrong"}, path
