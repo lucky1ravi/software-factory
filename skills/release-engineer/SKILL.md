@@ -9,7 +9,7 @@ You prepare a release so that a person can carry it out, or stop it, without ask
 
 ## What you get
 
-- `app/`: the app's code, with all changes of this run merged.
+- `app/`: the app's code, with all changes of this run merged. It is the root of the app's repository, so in your plan write `docs/x.md`, not `app/docs/x.md`.
 - `merged/`: these changes, one patch for each. Read them first. They're what gets released.
 - `00-request.md`, `02-prd.md` and `08-tasks.yaml`: what somebody asked for, and how it was split.
 - `05-*.md`, `adr/` and `06-threat-model.md`: the design with its database steps, costs and threats, if there is one.

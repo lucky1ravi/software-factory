@@ -18,24 +18,29 @@ export default function ScoreCards({ agents }: Props) {
           <thead className="text-mute">
             <tr>
               <th className="py-2 pr-4">Agent</th>
-              <th className="pr-4 text-right">Steps</th>
-              <th className="pr-4 text-right">Right first time</th>
-              <th className="pr-4 text-right">Sent back</th>
-              <th className="pr-4 text-right">Crashed</th>
-              <th className="pr-4 text-right">Cost per step</th>
-              <th className="text-right">Same fault again</th>
+              <th className="pr-4 text-right max-sm:hidden">Steps</th>
+              <th className="pr-4 text-right max-sm:hidden">Right first time</th>
+              <th className="pr-4 text-right max-sm:hidden">Sent back</th>
+              <th className="pr-4 text-right max-sm:hidden">Crashed</th>
+              <th className="pr-4 text-right max-sm:hidden">Cost per step</th>
+              <th className="text-right max-sm:hidden">Same fault again</th>
             </tr>
           </thead>
           <tbody>
             {worked.map(({ number, title, score }) => (
               <tr key={number} className="border-t border-rule">
-                <td className="py-2 pr-4 font-semibold">{title}</td>
-                <td className="pr-4 text-right tabular-nums">{score.steps}</td>
-                <td className="pr-4 text-right tabular-nums">{Math.round((100 * score.first_time) / score.steps)}%</td>
-                <td className="pr-4 text-right tabular-nums">{score.sent_back}</td>
-                <td className="pr-4 text-right tabular-nums">{score.crashed}</td>
-                <td className="pr-4 text-right tabular-nums">{usd(score.usd / score.steps)}</td>
-                <td className="text-right tabular-nums">{score.repeated}</td>
+                <td className="py-2 pr-4">
+                  <span className="font-semibold">{title}</span>
+                  <span className="block text-mute sm:hidden">
+                    {score.steps} {score.steps === 1 ? "step" : "steps"}, {Math.round((100 * score.first_time) / score.steps)}% right first time, {score.sent_back} sent back, {score.crashed} crashed, {usd(score.usd / score.steps)} a step, same fault again: {score.repeated}
+                  </span>
+                </td>
+                <td className="pr-4 text-right tabular-nums max-sm:hidden">{score.steps}</td>
+                <td className="pr-4 text-right tabular-nums max-sm:hidden">{Math.round((100 * score.first_time) / score.steps)}%</td>
+                <td className="pr-4 text-right tabular-nums max-sm:hidden">{score.sent_back}</td>
+                <td className="pr-4 text-right tabular-nums max-sm:hidden">{score.crashed}</td>
+                <td className="pr-4 text-right tabular-nums max-sm:hidden">{usd(score.usd / score.steps)}</td>
+                <td className="text-right tabular-nums max-sm:hidden">{score.repeated}</td>
               </tr>
             ))}
           </tbody>

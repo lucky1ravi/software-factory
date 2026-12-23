@@ -43,6 +43,11 @@ jobs:
         with: { persist-credentials: false }
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements-browser.txt
       - run: scripts/install-claude.sh
+      # Agents that change code are judged with the same security checks as in a run.
+      - name: Get the code scanner
+        run: |
+          python3 -m venv "$RUNNER_TEMP/scan"
+          "$RUNNER_TEMP/scan/bin/pip" install --quiet --require-hashes -r requirements-scan.txt
       - name: Run the test
         run: >-
           .venv/bin/python -m factory test "$AGENT"
@@ -50,6 +55,7 @@ jobs:
           --keep answers.json --folder played
         env:
           PYTHONPATH: src
+          FACTORY_SEMGREP: ${{ runner.temp }}/scan/bin/semgrep
           AGENT: ${{ inputs.agent }}
           SET: ${{ inputs.set }}
           ONLY: ${{ inputs.only }}

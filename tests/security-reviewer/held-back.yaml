@@ -8,6 +8,7 @@ cases:
     base: delivery-log
     uses:
       02-prd.md: ../../spec-critic/common/delivery-log/02-prd.md
+      00-request.md: ../../spec-critic/common/delivery-log/00-request.md
       code-map.md: ../../architect/common/PropertyOS.md
     planted:
       - fault: The list sends the full recipient to the browser, and only the page masks it, so every platform administrator can read it without a reason and without a record
@@ -59,6 +60,7 @@ cases:
     base: files-out-of-the-database
     uses:
       02-prd.md: ../../architect/common/files-out-of-the-database/02-prd.md
+      00-request.md: requests/files-out-of-the-database.md
       code-map.md: ../../architect/common/files-out-of-the-database/code-map.md
     planted:
       - fault: An uploaded file is shown in the browser with the type that the uploader named, under the address of the app, so an uploaded HTML or SVG file can run code as the person who opens it
@@ -94,4 +96,5 @@ cases:
     base: one-database-for-all
     uses:
       02-prd.md: ../../architect/common/one-database-for-all/02-prd.md
+      00-request.md: requests/one-database-for-all.md
       code-map.md: ../../architect/common/one-database-for-all/code-map.md

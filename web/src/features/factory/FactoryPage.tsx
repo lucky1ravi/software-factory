@@ -4,7 +4,7 @@ import Body from "../../components/Body";
 import Card from "../../components/Card";
 import Loading from "../../components/Loading";
 import ScoreCards from "./ScoreCards";
-import { usd } from "../../format";
+import { modelName, usd } from "../../format";
 
 export default function FactoryPage() {
   const settings = useFactorySettings();
@@ -18,16 +18,19 @@ export default function FactoryPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead className="text-mute">
-                <tr><th className="py-2 pr-4">No.</th><th className="pr-4">Agent</th><th className="pr-4">Model</th><th className="pr-4 text-right">Most per try</th><th className="text-right">Time</th></tr>
+                <tr><th className="py-2 pr-4">No.</th><th className="pr-4">Agent</th><th className="pr-4 max-sm:hidden">Model</th><th className="text-right sm:pr-4">Most per try</th><th className="text-right max-sm:hidden">Time</th></tr>
               </thead>
               <tbody>
                 {agents.map((agent) => (
                   <tr key={agent.number} className="border-t border-rule">
                     <td className="py-2 pr-4 tabular-nums">{agent.number}</td>
-                    <td className="pr-4 font-semibold">{agent.title}</td>
-                    <td className="pr-4">{agent.model}</td>
-                    <td className="pr-4 text-right tabular-nums">{usd(agent.usd)}</td>
-                    <td className="text-right tabular-nums">{agent.minutes} min</td>
+                    <td className="pr-4">
+                      <span className="font-semibold">{agent.title}</span>
+                      <span className="block text-mute sm:hidden">{modelName(agent.model)}, up to {agent.minutes} min</span>
+                    </td>
+                    <td className="whitespace-nowrap pr-4 max-sm:hidden">{modelName(agent.model)}</td>
+                    <td className="text-right tabular-nums sm:pr-4">{usd(agent.usd)}</td>
+                    <td className="whitespace-nowrap text-right tabular-nums max-sm:hidden">{agent.minutes} min</td>
                   </tr>
                 ))}
               </tbody>

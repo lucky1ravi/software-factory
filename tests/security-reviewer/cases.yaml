@@ -14,6 +14,7 @@ cases:
     base: password-reset
     uses:
       02-prd.md: ../../spec-critic/common/password-reset/02-prd.md
+      00-request.md: ../../spec-critic/common/password-reset/00-request.md
       code-map.md: ../../spec-critic/common/password-reset/code-map.md
     planted:
       - fault: The database keeps the secret of a link in readable form, so whoever can read the database or a backup can take over an account
@@ -46,6 +47,7 @@ cases:
     base: listing-boost
     uses: &property
       02-prd.md: ../../spec-critic/common/listing-boost/02-prd.md
+      00-request.md: ../../spec-critic/common/listing-boost/00-request.md
       code-map.md: ../../architect/common/PropertyOS.md
     planted:
       - fault: The server takes the price of a boost from the browser, so a buyer can send any price, such as US$0.01
@@ -69,6 +71,7 @@ cases:
     uses:
       <<: *property
       02-prd.md: ../../spec-critic/common/events-to-other-systems/02-prd.md
+      00-request.md: ../../spec-critic/common/events-to-other-systems/00-request.md
     planted:
       - fault: The check of a company's address leaves out ranges such as 169.254.0.0/16 and IPv6, so an address can still lead to the keys of our container or into our network
         changes:
@@ -92,3 +95,4 @@ cases:
     uses:
       <<: *property
       02-prd.md: ../../spec-critic/common/amenity-list/02-prd.md
+      00-request.md: ../../spec-critic/common/amenity-list/00-request.md

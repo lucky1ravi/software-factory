@@ -12,6 +12,7 @@ cases:
     base: changes/note-2
     uses:
       02-prd.md: changes/note.md
+      00-request.md: requests/note.md
       code-map.md: ../../../.factory/maps/smart-queue.md
     files:
       01-intake.yaml: { app: smart-queue, type: change, size: S }
@@ -23,6 +24,7 @@ cases:
     base: changes/visits-2
     uses:
       02-prd.md: changes/visits.md
+      00-request.md: requests/visits.md
       code-map.md: ../../../.factory/maps/smart-queue.md
     files:
       01-intake.yaml: { app: smart-queue, type: change, size: S }
