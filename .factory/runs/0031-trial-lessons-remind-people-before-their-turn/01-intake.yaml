@@ -1,0 +1,23 @@
+request: Add reminders that notify people before their turn comes, as part of the
+  lessons feature trial in smart-queue.
+app: smart-queue
+type: change
+size: M
+reason: Adds new behaviour (pre-turn reminders) to an existing app, scoped to one
+  feature, so change at M.
+touches:
+- personal_data
+changes:
+- design
+- data_model
+client_data: false
+missing:
+- Which channel should reminders use (SMS, email, push, in-app)?
+- How long before the turn should the reminder be sent, and is it one or several reminders?
+- Does the lessons feature already exist in smart-queue, or is it built as part of
+  this work?
+- Do people opt in to reminders, and where is their contact detail (phone or email)
+  stored?
+- Will people see any new screens (for example a reminder setting), or only receive
+  messages?
+confidence: 0.8
