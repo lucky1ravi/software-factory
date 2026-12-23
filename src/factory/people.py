@@ -11,6 +11,7 @@ from factory.config import App
 from factory.engine import ANSWERS_FILE, is_overdue
 from factory.errors import NotAllowedError
 from factory.flow import CONTROL, MERGE_GATE, Flow
+from factory.guards import secrets_in
 from factory.lessons import Kind, LessonBook
 from factory.messages import Messages, quiet
 from factory.pending import Pending
@@ -196,21 +197,26 @@ class People:
         return noted
 
     def approve_lesson(
-        self, by: str, lesson_id: str, words: str, everywhere: bool
+        self, run_id: str, by: str, lesson_id: str, words: str, everywhere: bool
     ) -> str:
         """Let an agent read a lesson from now on."""
-        self._check_approver(by, "approve a lesson")
-        lesson = self.lessons.approve(lesson_id, by, words, everywhere)
-        where = f"runs on {lesson.app}" if lesson.app else "every run"
+        state = self._for_approver(run_id, by, "approve a lesson")
+        now = self.flow.now()
+        lesson = self.lessons.approve(lesson_id, by, now, words, everywhere)
+        self.flow.log(state, by, f"approved lesson {lesson.id}: {lesson.text}")
+        self.records.save(state)
+        name = self.messages.agent(lesson.agent)
         return (
-            f"Lesson {lesson.id} counts now. {self.messages.agent(lesson.agent)} "
-            f"reads it in {where}:\n> {quiet(lesson.text)}"
+            f"Lesson {lesson.id} counts now. {name[:1].upper() + name[1:]} reads it in "
+            f"{lesson.where()}:\n> {quiet(lesson.text)}"
         )
 
-    def reject_lesson(self, by: str, lesson_id: str) -> str:
+    def reject_lesson(self, run_id: str, by: str, lesson_id: str) -> str:
         """Keep a lesson away from the agents."""
-        self._check_approver(by, "reject a lesson")
-        lesson = self.lessons.reject(lesson_id, by)
+        state = self._for_approver(run_id, by, "reject a lesson")
+        lesson = self.lessons.reject(lesson_id, by, self.flow.now())
+        self.flow.log(state, by, f"rejected lesson {lesson.id}")
+        self.records.save(state)
         return f"Lesson {lesson.id} is rejected. No agent reads it."
 
     def _learn(
@@ -223,21 +229,38 @@ class People:
         correcting: bool = True,
     ) -> str:
         """Note a proposed lesson, and say where to decide about it."""
+        if secrets_in({"words": words}):
+            return (
+                "I didn't note a lesson, because the words look as if they hold a "
+                "password or a key. Say it again without that."
+            )
+        # Agent 1 finds out the app, so its lessons can't belong to one.
+        intake = agent == INTAKE
         lesson = self.lessons.add(
             agent=agent,
-            # Agent 1 finds out the app, so its lessons can't belong to one.
-            app=None if agent == INTAKE else state.app,
+            app=None if intake else state.app,
             kind=kind,
             said=words,
             by=by,
             at=self.flow.now(),
             run_id=state.run_id,
+            everywhere=intake,
+            client=state.client_work,
         )
         if correcting:
             state.learning = [lesson.id]
+        decide = f"`/lesson approve {lesson.id}`"
+        if lesson.status == "approved":
+            if kind == "keep":
+                return f"This is lesson {lesson.id} already."
+            return (
+                f"⚠️ This is lesson {lesson.id} already, so the mistake happened "
+                f"again ({lesson.repeats} times). Make the rule clearer with "
+                f"`/lesson approve {lesson.id}` and the new words."
+            )
         return (
-            f"I noted it as lesson {lesson.id}. It counts once it's approved: "
-            f"`/lesson approve {lesson.id}`."
+            f"I noted it as lesson {lesson.id}, for {lesson.where()}. It counts once "
+            f"it's approved: {decide}."
         )
 
     def stop(self, run_id: str, by: str, reason: str) -> str:
@@ -292,6 +315,7 @@ class People:
             )
         state.app = app.name
         state.client_work = state.client_work or bool(app.client)
+        self.lessons.claim(state.run_id, app.name)
 
     def set_limit(self, run_id: str, by: str, usd: float) -> str:
         """Change how much money one run may use."""

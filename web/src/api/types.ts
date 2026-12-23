@@ -100,6 +100,10 @@ export interface Lesson {
   at: string;
   run_id: string;
   status: "waiting" | "approved" | "rejected";
+  where: string;
+  everywhere: boolean;
+  client: boolean;
+  repeats: number;
 }
 
 export interface Message {

@@ -301,7 +301,13 @@ class Engine:
             text = facts(state, self.factory)
             (run_folder / FACTS).write_text(text, encoding="utf-8")
         # Read fresh for every step, so that a new lesson counts at once.
-        learned = for_agent(self.lessons.all(), spec.name, state.app)
+        learned = for_agent(
+            self.lessons.all(),
+            spec.name,
+            state.app,
+            state.run_id,
+            state.step.reviews,
+        )
         told = run_folder / read_as(spec.name)
         if learned:
             told.parent.mkdir(exist_ok=True)
@@ -501,6 +507,7 @@ class Engine:
     def _failed(self, state: RunState, attempt: Attempt, fixes: list[str]) -> str:
         attempt.outcome, attempt.problems = "failed", fixes
         state.to_fix = fixes
+        self._note_habits(state, attempt.agent, fixes)
         text = f"{self._name(attempt)} handed over work that fails a check"
         repeated = self._seen_before(state, attempt.agent, fixes)
         if repeated or len(state.tries_here("failed")) >= self.workflow.limits.tries:
@@ -510,6 +517,31 @@ class Engine:
             return f"{text}."
         self.flow.settle(state, self.records.folder(state.run_id))
         return f"{text}:\n{bullets(fixes)}"
+
+    def _note_habits(self, state: RunState, agent: str, fixes: list[str]) -> None:
+        """A check that failed in another run too is a habit, so propose a lesson."""
+        earlier = {
+            limits.failure_signature(problem)
+            for other in self.records.all()
+            if other.run_id != state.run_id
+            for attempt in other.attempts
+            if attempt.agent == agent and attempt.outcome == "failed"
+            for problem in attempt.problems
+        }
+        for fix in fixes:
+            key = limits.failure_signature(fix)
+            if key in earlier and not secrets_in({"fix": fix}):
+                self.lessons.add(
+                    agent=agent,
+                    app=state.app,
+                    kind="avoid",
+                    said=fix,
+                    by="the program's check",
+                    at=self.flow.now(),
+                    run_id=state.run_id,
+                    client=state.client_work,
+                    key=key,
+                )
 
     def _seen_before(self, state: RunState, agent: str, problems: list[str]) -> bool:
         keys = {f"{agent}: {limits.failure_signature(text)}" for text in problems}
@@ -583,15 +615,20 @@ class Engine:
         pair = f"{maker} and {step.name}{f' {step.task}' if step.task else ''}"
         state.rounds[pair] = state.rounds.get(pair, 0) + 1
         # What a checking agent found is worth remembering, if a person agrees.
-        lesson = self.lessons.add(
-            agent=maker,
-            app=state.app,
-            kind="avoid",
-            said="; ".join(issues),
-            by=step.name,
-            at=self.flow.now(),
-            run_id=state.run_id,
-        )
+        said = "; ".join(issues)
+        lesson = None
+        if not secrets_in({"issues": said}):
+            lesson = self.lessons.add(
+                agent=maker,
+                app=state.app,
+                kind="avoid",
+                said=said,
+                by=step.name,
+                at=self.flow.now(),
+                run_id=state.run_id,
+                client=state.client_work,
+                key=limits.failure_signature(said),
+            )
         spent = state.rounds[pair] >= step.rounds
         back = self.flow.last_step_of(state, maker, step.task)
         if spent and step.after_rounds == "next_gate":
@@ -609,7 +646,7 @@ class Engine:
             return "The work doesn't pass yet."
         if back is None:
             raise RecordError(f"No earlier step by {maker} to send the work back to.")
-        state.learning = [lesson.id]
+        state.learning = [lesson.id] if lesson else []
         self.flow.go_to(state, back, run_folder)
         return f"It goes back to {self.messages.agent(maker)}:\n{bullets(issues)}"
 

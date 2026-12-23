@@ -7,47 +7,50 @@ import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import { runLink } from "../../router";
+import LessonForm from "./LessonForm";
 
 interface Props {
   lesson: Lesson;
 }
 
+interface Decision {
+  approve: boolean;
+  text: string;
+  everywhere: boolean;
+}
+
 export default function LessonCard({ lesson }: Props) {
-  const [text, setText] = useState(lesson.text);
-  const [everywhere, setEverywhere] = useState(false);
-  const send = useSend((approve: boolean) =>
-    post(`/api/lessons/${encodeURIComponent(lesson.id)}`, { approve, text, everywhere }),
-  );
-  const waiting = lesson.status === "waiting";
+  const [editing, setEditing] = useState(false);
+  const send = useSend((decision: Decision) => post(`/api/lessons/${encodeURIComponent(lesson.id)}`, decision));
+  const save = (text: string, everywhere: boolean) => send.mutate({ approve: true, text, everywhere });
+  const reject = () => send.mutate({ approve: false, text: "", everywhere: false });
+  const inUse = lesson.status === "approved";
   return (
     <Card title={`${lesson.id}: ${lesson.agent_title}`}>
       <p className="mb-3 text-mute">
-        {lesson.kind === "keep" ? "Something to keep doing" : "A mistake not to repeat"}, for{" "}
-        {lesson.app ? `the app ${lesson.app}` : "every app"}. From{" "}
+        {lesson.kind === "keep" ? "Something to keep doing" : "A mistake not to repeat"}, for {lesson.where}. From{" "}
         <a href={runLink(lesson.run_id)} className="underline">{lesson.run_id}</a>, by {lesson.by}.
       </p>
-      {waiting ? (
+      {lesson.repeats > 0 && lesson.kind === "avoid" && (
+        <p className="mb-3 font-semibold">
+          It happened again {lesson.repeats === 1 ? "once" : `${lesson.repeats} times`}. Make the rule clearer.
+        </p>
+      )}
+      {lesson.status === "waiting" && <LessonForm lesson={lesson} busy={send.isPending} onSave={save} onReject={reject} />}
+      {lesson.status !== "waiting" && (
         <div className="space-y-3">
-          <label className="block font-semibold">
-            What the agent will read
-            <textarea rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} className="mt-1 font-normal" />
-          </label>
-          {text !== lesson.said && <p className="text-mute">What was said: {lesson.said}</p>}
-          {lesson.app && (
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} className="w-auto" />
-              Use it for every app
-            </label>
-          )}
+          {editing ? <LessonForm lesson={lesson} busy={send.isPending} onSave={save} /> : <p>{lesson.text}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button look="yours" disabled={send.isPending || !text.trim()} onClick={() => send.mutate(true)}>Approve</Button>
-            <Button look="plain" disabled={send.isPending} onClick={() => send.mutate(false)}>Reject</Button>
+            {inUse && (
+              <>
+                <Button look="plain" onClick={() => setEditing(!editing)}>{editing ? "Cancel" : "Change"}</Button>
+                <Button look="plain" disabled={send.isPending} onClick={reject}>Stop using it</Button>
+              </>
+            )}
+            {!inUse && (
+              <Button look="plain" disabled={send.isPending} onClick={() => save(lesson.text, false)}>Use it after all</Button>
+            )}
           </div>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <p>{lesson.text}</p>
-          <Button look="plain" disabled={send.isPending} onClick={() => send.mutate(false)}>Stop using it</Button>
         </div>
       )}
       <ErrorNote error={send.error} />
