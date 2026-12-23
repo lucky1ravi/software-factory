@@ -53,6 +53,24 @@ You reply on the issue:
 
 A reply counts only when it starts with the command.
 
+## Start a new product
+
+The folder `starter/` is a secure, empty web app: sign-in with a second factor, roles, companies kept apart by the database, and a history of changes. A new product begins as a copy of it.
+
+```
+set PYTHONPATH=src        (on Mac or Linux: export PYTHONPATH=src)
+python -m factory new-app --name "Hiring Tracker" --repo you/hiring-tracker --about "Positions, candidates and who waits on whom" --to ..\hiring-tracker
+```
+
+The command makes the copy and adds the app to `.factory/`. Then:
+
+1. Make the empty private repository on GitHub.
+2. In the new folder: `git init -b main`, `git add .`, `git commit -m "Start"`, and push.
+3. Give the factory's `APPS_TOKEN` access to that repository.
+4. Commit the changes in `.factory/` here, and merge them.
+
+From then on, ask for features on the new app like on any other.
+
 ## Lessons: the same mistake only once
 
 When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.

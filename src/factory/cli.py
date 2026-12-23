@@ -28,6 +28,7 @@ from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
 from factory.known_apps import Workshop, load_known_app
+from factory.new_app import new_app
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.packages import maven_projects
 from factory.pages import open_in_browser, was_changed
@@ -66,6 +67,23 @@ def scan_folder(options: argparse.Namespace) -> None:
     serious = sum(problem.serious for problem in scans.new)
     if serious:
         raise FactoryError(f"{serious} serious security findings")
+
+
+def start_app(options: argparse.Namespace) -> None:
+    """Start a new product from the starter kit."""
+    target = options.to.resolve()
+    new_app(options.home, options.name, options.repo, options.about, target)
+    log.info(
+        "%s is in %s. Now:\n"
+        "1. Make the empty private repository %s on GitHub.\n"
+        "2. In %s: git init -b main, git add ., git commit, git push to it.\n"
+        "3. Give the factory's APPS_TOKEN access to that repository.\n"
+        "4. Commit the changes in .factory/ of the factory, and merge them.",
+        options.name,
+        target,
+        options.repo,
+        target,
+    )
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -441,6 +459,12 @@ def parser() -> argparse.ArgumentParser:
 
     add(look, "look").add_argument("folder", type=Path)
     add(try_out_change, "try-out").add_argument("folder", type=Path)
+    entry = add(start_app, "new-app")
+    entry.add_argument("--name", required=True, help="such as 'Hiring Tracker'")
+    entry.add_argument("--repo", required=True, help="owner/name of its repository")
+    entry.add_argument("--about", required=True, help="one line: what it is for")
+    entry.add_argument("--to", type=Path, required=True, help="an empty folder")
+
     entry = add(scan_folder, "scan")
     entry.add_argument("folder", type=Path)
     entry.add_argument("--app", default="factory", help="whose accepted findings count")

@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: product
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/product}
+    # The app's own login. It can't see another company's rows, and can't change history.
+    username: ${DB_APP_USER:app}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    # Only the database changes use the owner's login.
+    url: ${spring.datasource.url}
+    user: ${DB_OWNER_USER}
+    password: ${DB_OWNER_PASSWORD}
+    placeholders:
+      appUser: ${spring.datasource.username}
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        # Only switch off to try the app on your own computer without HTTPS.
+        secure: ${COOKIE_SECURE:true}
+        same-site: strict
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+product:
+  # 32 random bytes in Base64. It locks the second-factor secrets in the database.
+  secret-key: ${APP_SECRET_KEY}
+  # Used once, while there is no user yet.
+  first-company: ${FIRST_COMPANY:}
+  first-admin-email: ${FIRST_ADMIN_EMAIL:}
+  first-admin-password: ${FIRST_ADMIN_PASSWORD:}

@@ -1,0 +1,43 @@
+# Product today
+
+Product is new. It was made from the factory's starter kit, and has sign-in and team management, but none of its own features yet.
+
+## People
+
+- **Admin:** adds people to their company, switches them off and reads the history of changes.
+- **Member:** signs in. Features come with their own roles.
+
+Each person belongs to one company. A company never sees another company's data.
+
+## What it does
+
+- **Sign-in:** email and password, a new password at the first sign-in, and a six-digit code from an authenticator app. Five wrong tries lock the account for 15 minutes. A session ends after 30 minutes without use.
+- **Team:** admins add people with a temporary password, and switch people off. A switched-off person is out at once.
+- **History:** who did what and when. Lines are only ever added.
+
+## How it is built
+
+- **Server:** Java 21 and Spring Boot, in `backend/`. Plain SQL with `JdbcClient`, no JPA. PostgreSQL, with the database changes in `backend/src/main/resources/db/migration/`.
+- **Screens:** React, TypeScript and Tailwind, in `frontend/`. One folder per feature in `src/features/`. Data from the server goes through TanStack Query, and every call through `src/api/client.ts`.
+- **Test results:** all go to `reports/`.
+
+## How a new feature is added
+
+Follow what the team feature does (`account/` and `features/team/`).
+
+1. **A new migration** (`V2__name.sql`). Every table of company data gets a `company_id`, row level security with the `own_company` policy, and only the grants that the app needs for `${appUser}`. Never change a migration that exists.
+2. **All database work runs inside `CompanyScope`.** The company comes from who is signed in, never from the request.
+3. **Every change of data adds a line to `History`,** in the same `CompanyScope`.
+4. **Who may call it** is set in `SecurityConfig`. What isn't named there is refused.
+5. **Errors** that a person may see are `AppException`. Input is checked with validation annotations on a record.
+6. **Screens** get a route in `App.tsx` and a link in `Layout.tsx`. Use `Field`, `Button` and `Problem`.
+7. **A test that another company can't see or change the new data,** like `CompanySeparationTest`.
+
+Don't add packages. If the feature can't be built without one, say so.
+
+## Where tests go
+
+- Acceptance tests: `backend/src/test/java/com/wissen/product/acceptance/` (extend `ApiTest`) and `frontend/src/acceptance/`.
+- Unit tests: next to the others in `backend/src/test/java/`, and `*.test.tsx` next to the screen.
+
+The tests start their own PostgreSQL. They need no Docker and no network.

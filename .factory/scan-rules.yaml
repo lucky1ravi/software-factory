@@ -41,6 +41,24 @@ rules:
       - pattern: subprocess.$F("..." + $X, ..., shell=True, ...)
       - pattern: subprocess.$F(f"...{$X}...", ..., shell=True, ...)
 
+  - id: query-built-from-text-java
+    severity: ERROR
+    message: A database query is put together from text. Use named parameters.
+    languages: [java]
+    options:
+      # Otherwise a constant of the class counts as text written in place.
+      constant_propagation: false
+    patterns:
+      - pattern-either:
+          - pattern: $DB.sql("..." + $X)
+          - pattern: $DB.sql("..." + $X + "...")
+          - pattern: $DB.sql(String.format(...))
+          - pattern: $DB.sql("...".formatted(...))
+      # A constant of the class, such as COLUMNS, holds no text from outside.
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?![A-Z][A-Z0-9_]*$).*
+
   - id: query-built-from-text
     severity: ERROR
     message: A database query is put together from text. Use a query with parameters.
