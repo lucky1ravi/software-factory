@@ -1,0 +1,21 @@
+# Requests that need a plan. The fixed checks look at the parts of the plan and at the
+# order of the modules.
+ready_when: { status: 2 }
+
+cases:
+  - id: hiring-tracker
+    files:
+      00-request.md: |
+        # Hiring and bench tracker
+        Recruiters add candidates and move them through interview rounds. Delivery leads
+        open positions and match candidates and bench people to them. A daily report is
+        made automatically. Only one company uses it. Contact details are private.
+    right: { status: done }
+  - id: clinic
+    files:
+      00-request.md: |
+        # A system for a chain of clinics
+        Patients book visits, doctors write notes, a pharmacy gives out medicine and
+        the office bills insurers. Each clinic sees only its own patients, but a
+        patient can visit any clinic.
+    right: { status: done }

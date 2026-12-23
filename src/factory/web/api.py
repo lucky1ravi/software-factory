@@ -75,6 +75,7 @@ class RequestBody(BaseModel):
     when: str = Field(default="", max_length=200)
     files: list[Attached] = Field(default_factory=list, max_length=MOST_FILES)
     links: list[str] = Field(default_factory=list, max_length=MOST_LINKS)
+    plan_first: bool = False
 
 
 class ReasonBody(BaseModel):
@@ -274,7 +275,13 @@ def _writing(app: FastAPI, session: Session) -> None:
                 "A file didn't arrive whole. Attach it again."
             ) from error
         issue = session.use(request).request(
-            body.title, body.want, body.app, body.when, files, body.links
+            body.title,
+            body.want,
+            body.app,
+            body.when,
+            files,
+            body.links,
+            body.plan_first,
         )
         return {"issue": issue}
 

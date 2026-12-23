@@ -261,6 +261,7 @@ class Service:
         when: str,
         files: Sequence[tuple[str, bytes]] = (),
         links: Sequence[str] = (),
+        plan_first: bool = False,
     ) -> int:
         """Open a new request, in the same shape as GitHub's form."""
         title, want = title.strip(), want.strip()
@@ -277,6 +278,8 @@ class Service:
             f"### {question}\n\n{answer or '_No response_'}"
             for question, answer in answers.items()
         )
+        if plan_first:
+            body += "\n\n### Plan first\n\nyes"
         if files or any(link.strip() for link in links):
             body += f"\n\n### Files and links\n\n{self._keep_upload(files, links)}"
         number = self.remote.open_issue(title[:200], body)

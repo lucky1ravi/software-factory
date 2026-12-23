@@ -30,6 +30,19 @@ class NewRequest:
         return f"{prefix(self.issue)}{words or 'request'}".strip("-")
 
     @property
+    def plan_first(self) -> bool:
+        """Whether the person asked for a plan of a large product first."""
+        return "### Plan first\n\nyes" in self.body.replace("\r\n", "\n")
+
+    @property
+    def app(self) -> str | None:
+        """The app that the form names, if it names one."""
+        body = self.body.replace("\r\n", "\n")
+        found = re.search(r"### Which app is it about\?\n\n(.+)", body)
+        name = found[1].strip() if found else ""
+        return None if name in ("", "_No response_") else name
+
+    @property
     def text(self) -> str:
         """The request exactly as it was written."""
         return f"# {self.title}\n\n{self.body}\n"

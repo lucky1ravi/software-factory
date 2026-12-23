@@ -97,25 +97,39 @@ class Engine:
         files |= {path.name: path.read_text("utf-8") for path in self.workflow.shared}
         intake = self.workflow.routes["small_fix"][0]
         state = self._open(run_id, [intake], files, by, source)
-        for name, data in (attached or {}).items():
-            path = self.records.folder(run_id) / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
+        self._attach(run_id, attached)
         return state
 
     def start_duty(
-        self, run_id: str, duty: str, files: Mapping[str, str], by: str, app: str | None
+        self,
+        run_id: str,
+        duty: str,
+        files: Mapping[str, str],
+        by: str,
+        app: str | None,
+        attached: Mapping[str, bytes] | None = None,
     ) -> RunState:
         """Open a run that no request started, such as a look at the signals."""
         known = next((one for one in self.apps if one.name == app), None)
         if app and known is None:
             raise NotAllowedError(f"The settings don't know the app {app}.")
-        guides = known.guides if known else {}
+        guides = dict(known.guides) if known else {}
+        if known and self.records.memory(known.name).is_file():
+            plan = self.records.memory(known.name).read_text(encoding="utf-8")
+            guides["product-plan.md"] = plan
         route = list(self.workflow.routes[duty])
         state = self._open(run_id, route, {**guides, **files}, by, "a duty")
         state.type, state.app = duty, app
+        self._attach(run_id, attached)
         self.records.save(state)
         return state
+
+    def _attach(self, run_id: str, attached: Mapping[str, bytes] | None) -> None:
+        """Put what a person attached into the run's folder."""
+        for name, data in (attached or {}).items():
+            path = self.records.folder(run_id) / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
 
     def _open(
         self,
@@ -651,6 +665,10 @@ class Engine:
         for name, text in (app.guides if app else {}).items():
             path = self.records.folder(state.run_id) / name
             path.write_text(text, encoding="utf-8")
+        if app and self.records.memory(app.name).is_file():
+            plan = self.records.memory(app.name).read_text(encoding="utf-8")
+            folder = self.records.folder(state.run_id)
+            (folder / "product-plan.md").write_text(plan, encoding="utf-8")
 
     def _send_to_maker(self, state: RunState, answer: Mapping[str, Any]) -> str:
         step = state.step

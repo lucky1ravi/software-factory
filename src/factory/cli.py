@@ -246,9 +246,19 @@ def receive(
             attached = sources(uploads, upload) if upload and uploads else {}
             if upload and not attached:
                 raise RecordError("What came with the request isn't there.")
-            desk.engine.start(
-                run_id, arrival.text, arrival.by, arrival.link, attached=attached
-            )
+            if arrival.plan_first:
+                desk.engine.start_duty(
+                    run_id,
+                    "plan",
+                    {"00-request.md": arrival.text},
+                    arrival.by,
+                    arrival.app,
+                    attached,
+                )
+            else:
+                desk.engine.start(
+                    run_id, arrival.text, arrival.by, arrival.link, attached=attached
+                )
         case PersonCommand():
             found = desk.records.starting_with(prefix(arrival.issue))
             if not found:

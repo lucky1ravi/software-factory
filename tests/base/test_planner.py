@@ -1,0 +1,100 @@
+"""The plan of a large product: what the program checks, and what later runs read."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+from conftest import RAVI, REPO, RUN, Bench
+
+from factory.checks import CheckInput, load_checks
+from factory.cli import receive
+from factory.commands import carry_out, read_command
+from factory.config import load_factory
+from factory.desk import Desk
+from factory.github import NewRequest
+
+PARTS = (
+    "Goal",
+    "Who uses it",
+    "Releases",
+    "Terms",
+    "Data",
+    "Roles and rights",
+    "Decisions",
+    "Left out",
+    "Open questions",
+)
+PLAN = "# Plan\n" + "".join(f"\n## {name}\ntext\n" for name in PARTS)
+
+
+def module(name: str, release: int = 1, needs: tuple[str, ...] = ()) -> dict[str, Any]:
+    return {
+        "id": name,
+        "name": name,
+        "release": release,
+        "size": "M",
+        "depends_on": list(needs),
+        "request": "Recruiters add candidates and see them in one list by status.",
+    }
+
+
+def problems(folder: Path, plan: str, *modules: dict[str, Any]) -> list[str]:
+    (folder / "15-product-plan.md").write_text(plan)
+    (folder / "15-modules.yaml").write_text(yaml.safe_dump({"modules": list(modules)}))
+    checks = load_checks(load_factory(REPO), "product-planner")
+    assert checks
+    given = CheckInput({"status": "done"}, folder, (), False)
+    return [finding.text for finding in checks.check(given)]
+
+
+def test_a_whole_plan_passes(tmp_path: Path) -> None:
+    assert problems(tmp_path, PLAN, module("M1"), module("M2", 2, ("M1",))) == []
+
+
+def test_missing_parts_and_a_wrong_order_are_found(tmp_path: Path) -> None:
+    said = problems(
+        tmp_path,
+        PLAN.replace("## Terms\ntext\n", ""),
+        module("M1", 1, ("M2",)),
+        module("M2", 2, ("M1",)),
+        {**module("M3"), "size": "L", "request": "Do it."},
+    )
+    text = "\n".join(said)
+    assert '"## Terms"' in text
+    assert "M1 depends on M2, which comes in a later release." in text
+    assert "M1 depends on itself" in text
+    assert "M3 must have size S or M" in text and "M3 needs a request" in text
+
+
+def test_a_request_that_says_plan_first_goes_to_the_planner(
+    bench: Bench, tmp_path: Path
+) -> None:
+    body = "### Which app is it about?\n\nPropertyOS\n\n### Plan first\n\nyes"
+    request = NewRequest(42, "Big product", body, RAVI, "a test")
+    desk = Desk(bench.engine.flow, bench.engine, bench.people, bench.records)
+    run, _ = receive(desk, request, tmp_path / "step")
+    state = bench.state(run)
+    assert (state.type, state.app) == ("plan", "PropertyOS")
+    assert [step.name for step in state.route] == ["product-planner", "gate-1"]
+
+
+def test_an_approved_plan_is_read_by_later_runs(bench: Bench) -> None:
+    bench.engine.start_duty(
+        RUN, "plan", {"00-request.md": "# Big\n"}, RAVI, "PropertyOS"
+    )
+    folder = bench.records.folder(RUN)
+    (folder / "15-product-plan.md").write_text(PLAN)
+    state = bench.records.load(RUN)
+    state.position = 1
+    bench.engine.flow.settle(state, folder)
+    bench.records.save(state)
+    found = read_command("/approve gate-1")
+    assert found
+    carry_out(bench.people, RUN, RAVI, found)
+    assert bench.records.memory("PropertyOS").read_text() == PLAN
+    bench.play({}, type="small_fix")
+    bench.start("0043-next")
+    bench.go("0043-next")
+    assert bench.records.folder("0043-next").joinpath("product-plan.md").is_file()

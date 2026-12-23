@@ -85,6 +85,10 @@ Open any document of a run in the app and choose **Download as Word**. The file 
 
 `approvers` in `.factory/workflow.yaml` may approve every gate. Under `gate_approvers` you can name people for one gate only, such as an architect for gate 2. Under `two_people` you can ask for two different people at a gate when a change touches sign-in, payments or personal data. It is off until you name the gates, because it needs two people who may approve.
 
+## Plan a large product first
+
+Tick **This is a large product: plan it first** on the New request page. Agent 15, the Product Planner, splits it into modules and releases and writes down the terms, data, roles and decisions that they share. When you approve the plan, every later run on that app reads it. Then send the modules one at a time, in order: each has its request ready in `15-modules.yaml`. For a new product, make the app first with `new-app`, and choose it on the form.
+
 ## Changed your mind?
 
 While a run waits for you, write `/change what you want different` on its issue, or use **Change what you want** on the run's page. The requirements change first, then everything after them is done again, with the earlier documents as a start. Every gate asks again. What is already merged into the app stays.

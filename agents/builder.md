@@ -20,6 +20,7 @@ You make the tests of one task pass, with the smallest change that is really rig
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the approved design. Follow it.
 - `prototype/index.html`: the approved screens. The real ones must look and work like them.
 - `code-map.md`: what the app does today. `coding-rules.md`: how we write code.
+- `product-plan.md`, if there: the approved plan of the whole product. Use its words, data, roles and decisions, so that this part fits the others. Build only what this request asks for.
 - `09-build-log.md`, `09-test-results.md`, `10-verification.yaml` and `06-security-review.md`: your own earlier work, and what others found in it. They're there when it came back.
 - `comments/`: what a person said later. It counts more than the other files. The first line says which agent it was for.
 
