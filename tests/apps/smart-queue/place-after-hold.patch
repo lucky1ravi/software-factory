@@ -12,3 +12,30 @@ index f4ce409..23818d1 100644
                      t.setStatus(TokenStatus.WAITING); t.setCounter(null); t.setApproachingNotified(false);
                      tokens.save(t);
                      notifications.notify(t.getCustomer(), "RECALLED", "↩️ Token " + t.getCode() + " is back in the queue.", t.getId());
+diff --git a/backend/src/test/java/com/smartqueue/QueueFlowTest.java b/backend/src/test/java/com/smartqueue/QueueFlowTest.java
+index 37e3c39..848d1d7 100644
+--- a/backend/src/test/java/com/smartqueue/QueueFlowTest.java
++++ b/backend/src/test/java/com/smartqueue/QueueFlowTest.java
+@@ -248,22 +248,6 @@ class QueueFlowTest {
+     }
+ 
+     // ------------------------------------------------------------ walk-ins without an account
+-    @Test void walkInGoesThroughTheWholeFlowWithoutAnAccount() {
+-        take(customer(1));
+-        QueueToken w = queue.addWalkIn(staff1.getId(), svc.getId(), "  Mrs. Rao ");
+-        QueueToken anonymous = queue.addWalkIn(staff1.getId(), svc.getId(), " ");
+-        assertEquals("D-2", w.getCode()); assertEquals(1, queue.view(w).peopleAhead());
+-        assertEquals("Mrs. Rao", queue.staffView(w).customerName()); assertEquals("Walk-in", queue.staffView(anonymous).customerName());
+-        QueueToken first = queue.callNext(staff1.getId()); queue.complete(first.getId(), staff1.getId());
+-        assertEquals(w.getId(), queue.callNext(staff1.getId()).getId());
+-        queue.hold(w.getId(), staff1.getId()); queue.recall(w.getId(), staff1.getId());
+-        queue.callNext(staff1.getId()); queue.skip(w.getId(), staff1.getId()); queue.recall(w.getId(), staff1.getId());
+-        queue.callNext(staff1.getId()); queue.transfer(anonymous.getId(), staff1.getId(), svc.getId());
+-        queue.callNext(staff1.getId()); queue.complete(w.getId(), staff1.getId());
+-        assertEquals(TokenStatus.COMPLETED, tokens.findById(w.getId()).orElseThrow().getStatus());
+-        assertEquals(3, ((Number) analytics.summary(org.getId(), null).get("customersToday")).intValue());
+-    }
+-
+     @Test void walkInOnlyAtTheStaffMembersOwnBranch() {
+         Branch b2 = otherBranch();
+         Department d2 = new Department(); d2.setOrganization(org); d2.setBranch(b2); d2.setName("X"); d2 = depts.save(d2);

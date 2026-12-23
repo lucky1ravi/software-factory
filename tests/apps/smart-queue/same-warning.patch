@@ -10,3 +10,23 @@ index f4ce409..119d999 100644
                      notifications.notify(t.getCustomer(), "DELAYED", "⏳ The queue is running slower than expected. Token " + t.getCode()
                              + " - about " + e.minutes() + " more minutes. Thanks for your patience.", t.getId());
                  }
+diff --git a/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java b/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java
+index 2732a90..2db9fc4 100644
+--- a/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java
++++ b/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java
+@@ -50,15 +50,6 @@ class ScheduledJobsTest {
+         appointments.reminders();
+         assertEquals(AppointmentStatus.MISSED, appts.findById(old.getId()).orElseThrow().getStatus());
+     }
+-    @Test void delayedAlertFiresOnceWhenWaitExceedsPromiseBy15Minutes() {
+-        QueueToken t = queue.issueToken(cust.getId(), svc.getId(), TokenType.WALK_IN, false, null);
+-        queue.checkDelays();
+-        assertEquals(0, count("DELAYED"), "not late yet");
+-        QueueToken x = tokens.findById(t.getId()).orElseThrow();
+-        x.setCreatedAt(Instant.now().minus(Duration.ofMinutes(x.getEstimatedWaitAtJoin() + 16))); tokens.save(x);
+-        queue.checkDelays(); queue.checkDelays();
+-        assertEquals(1, count("DELAYED"), "alerted exactly once");
+-    }
+     @Test void yesterdaysTokensExpireAndNoLongerBlockTheCustomer() {
+         QueueToken old = queue.issueToken(cust.getId(), svc.getId(), TokenType.WALK_IN, false, null);
+         queue.callNext(staff.getId());                                // left at the counter: must not block it either
