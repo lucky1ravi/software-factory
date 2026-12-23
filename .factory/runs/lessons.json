@@ -12,6 +12,19 @@
    "run_id": "0031-trial-lessons-remind-people-before-their-turn",
    "status": "waiting",
    "decided_by": null
+  },
+  {
+   "id": "L2",
+   "agent": "product-analyst",
+   "app": "smart-queue",
+   "kind": "avoid",
+   "text": "Asked: 5. How long is a note kept, given that it may hold personal details? (suggested: It is deleted when the token is completed or cancelled, at midnight at the latest. The note field says \"Don't enter health, ID or payment details\".) Answer: 5: never delete business records on your own suggestion; keep them as long as the token itself is kept.",
+   "said": "Asked: 5. How long is a note kept, given that it may hold personal details? (suggested: It is deleted when the token is completed or cancelled, at midnight at the latest. The note field says \"Don't enter health, ID or payment details\".) Answer: 5: never delete business records on your own suggestion; keep them as long as the token itself is kept.",
+   "by": "trial-approver",
+   "at": "2026-12-23T14:55:24+00:00",
+   "run_id": "0032-trial-lessons-staff-note-on-a-token",
+   "status": "waiting",
+   "decided_by": null
   }
  ]
 }
