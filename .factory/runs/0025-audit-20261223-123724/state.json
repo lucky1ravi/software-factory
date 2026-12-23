@@ -18,7 +18,7 @@
   }
  ],
  "position": 0,
- "status": "ready",
+ "status": "working",
  "type": "audit",
  "size": "S",
  "app": null,
@@ -26,7 +26,28 @@
  "fresh_from": 0,
  "waiting": null,
  "stop_reason": null,
- "attempts": [],
+ "attempts": [
+  {
+   "agent": "auditor",
+   "position": 0,
+   "token": "576e0d2837935ee1",
+   "started_at": "2026-12-23T12:37:38+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  }
+ ],
  "approvals": [],
  "rounds": {},
  "failures": {},
