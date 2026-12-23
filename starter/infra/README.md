@@ -1,0 +1,69 @@
+# Running the product on AWS
+
+These files describe everything the product needs on AWS. Nothing is created until a
+person runs `terraform apply`, and from that moment AWS charges money.
+
+## What it costs
+
+Estimates for Mumbai (ap-south-1), with little traffic, before tax, worked out from the
+prices in December 2026. Check them in the AWS Pricing Calculator before you say yes.
+
+| Setup | About, per month |
+| --- | --- |
+| Staging: 1 copy, small database, `web_firewall = false` | US$71 |
+| Staging or production: 1 copy, with the web firewall | US$80 |
+| Production: 2 copies, database with a standby, web firewall | US$122 |
+
+The biggest parts of the last one: app servers US$38, database US$36, load balancer
+US$19, public addresses US$15, web firewall US$9. Staging and production together are the
+two added. `terraform destroy` stops the charges of a staging setup.
+
+## What you get
+
+- HTTPS through CloudFront, with AWS's free address. A web firewall with AWS's rules
+  against common attacks, and a limit per address.
+- The app on ECS Fargate in two zones. A version that doesn't start is taken back.
+- PostgreSQL 16, encrypted, not reachable from the internet, backed up for 7 days.
+- Passwords made by Terraform and kept in AWS Secrets Manager.
+- Logs kept for 90 days, and a mail when the app fails.
+- Releases from GitHub without any stored AWS key.
+
+## Set it up (once for each of staging and production)
+
+You need Terraform 1.9 or newer and the AWS CLI, signed in to your AWS account.
+
+1. Make an S3 bucket for Terraform's notes, with versioning on and no public access. The
+   notes hold passwords, so only the people who run Terraform may read the bucket.
+2. `gh api repos/OWNER/NAME/actions/oidc/customization/sub` and copy `sub_claim_prefix`.
+3. Copy `example.tfvars` to `staging.tfvars` and fill it in. Set
+   `create_github_provider = false` if your AWS account already trusts GitHub, which it
+   does after the first environment.
+4. `terraform init -backend-config="bucket=YOUR-BUCKET" -backend-config="key=NAME/staging.tfstate"`
+5. `terraform apply -var-file=staging.tfvars`. Read the list, then answer yes.
+6. Confirm the mail from AWS, so that alarms reach you.
+7. In GitHub, under Settings, Environments, make `staging` (and `production`) with these
+   variables: `AWS_REGION`, `AWS_RELEASE_ROLE` (from the output `release_role`),
+   `AWS_NAME` (such as `product-staging`), `PRODUCT_URL` (the output `address`), and
+   `TASK_COUNT` (2 for production). Set who may approve, where your plan offers it.
+8. Actions, Release, Run workflow.
+
+The admin's first password is in Secrets Manager, under the name in the output
+`first_admin_password_secret`. You change it at the first sign-in.
+
+For production, use `production.tfvars` with `environment = "production"`,
+`task_count = 2`, and its own state key.
+
+## Going back to an earlier version
+
+Run the Release workflow and give the earlier commit in `version`. The database isn't
+taken back, so a database change must keep the version before it working.
+
+## What isn't covered yet
+
+- Your own web address. Until then, traffic between CloudFront and the load balancer is
+  plain HTTP inside AWS. With an address, add certificates to both and change `web.tf`.
+- The app's connection to the database is encrypted, but doesn't check the database's
+  certificate.
+- The web firewall refuses request bodies over 8 KB. Raise that for file uploads.
+- Sending mail, a second region, and recovery drills.
+- These files pass `terraform validate`. They haven't been applied to a real AWS account.

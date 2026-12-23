@@ -50,6 +50,24 @@ def test_the_copy_carries_the_products_name_and_no_leftovers(
     assert not any((new / name).exists() for name in (".env", "MAP.md", "BRAND.md"))
 
 
+def test_the_aws_setup_is_named_after_the_product_and_carries_no_secrets(
+    home: Path, tmp_path: Path
+) -> None:
+    infra = home / "starter" / "infra"
+    (infra / "staging.tfvars").write_text('alarm_email = "me@example.com"\n')
+    (infra / "terraform.tfstate").write_text("{}")
+    make(home, tmp_path / "new", "Hiring And Bench Tracker")
+    new = tmp_path / "new" / "infra"
+    # Cut to what AWS allows, without a hyphen at the end.
+    assert 'default     = "hiring-and-bench-trac"' in (new / "variables.tf").read_text()
+    assert (
+        'product           = "hiring-and-bench-trac"'
+        in (new / "example.tfvars").read_text()
+    )
+    assert not (new / "staging.tfvars").exists()
+    assert not (new / "terraform.tfstate").exists()
+
+
 def test_the_factory_can_work_on_the_new_app(home: Path, tmp_path: Path) -> None:
     make(home, tmp_path / "new")
     factory = load_factory(home)

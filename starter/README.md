@@ -30,14 +30,18 @@ The pipeline also starts the whole product and goes through it in a browser (`e2
 | Changing the record of who did what | The database refuses to change or delete history |
 | Secrets in the code | All come from settings. There is no default password |
 
+## Put it on AWS
+
+`infra/` describes what the product needs there, and `.github/workflows/release.yml` releases it when a person asks. Read [`infra/README.md`](infra/README.md) first: it says what it costs each month.
+
 ## Before real users
 
 - Serve it over HTTPS only, and leave `COOKIE_SECURE` at its default.
 - Keep `APP_SECRET_KEY` and the passwords in a secrets store.
-- Put a rate limit in front of it, for example on the load balancer.
-- Set up backups of the database, and try restoring one.
+- Put a rate limit in front of it. The AWS setup in `infra/` has one.
+- Try restoring a backup of the database.
 - Have people test its security.
 
 ## Not there yet
 
-Resetting a forgotten password, recovery codes for a lost phone, sign-in through a company's own login (SSO), and the server setup for a cloud.
+Resetting a forgotten password, recovery codes for a lost phone, and sign-in through a company's own login (SSO).

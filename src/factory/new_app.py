@@ -26,13 +26,29 @@ NOT_COPIED = (
     "dist",
     "reports",
     ".env",
+    ".terraform",
+    "*.tfstate*",
+    "staging.tfvars",
+    "production.tfvars",
 )
-# The files of the kit that carry the product's name, and how they write it.
+# The files of the kit that carry the product's name: how they write it, with {} for it.
 NAMED = {
-    "backend/src/main/resources/application.yml": "    name: product\n",
-    "frontend/index.html": "<title>Product</title>",
-    "README.md": "# Product\n",
+    "backend/src/main/resources/application.yml": "    name: {}\n",
+    "frontend/index.html": "<title>{}</title>",
+    "README.md": "# {}\n",
 }
+KIT_NAME = {
+    "backend/src/main/resources/application.yml": "product",
+    "frontend/index.html": "Product",
+    "README.md": "Product",
+}
+# The files of the AWS setup write it in small letters, as part of resource names.
+SHORT_NAMED = {
+    "infra/variables.tf": 'default     = "{}"',
+    "infra/example.tfvars": 'product           = "{}"',
+}
+# AWS allows 32 characters for a load balancer, and "-production" takes 11 of them.
+MOST_SHORT = 21
 
 
 def new_app(home: Path, name: str, repo: str, about: str, target: Path) -> None:
@@ -62,7 +78,10 @@ def new_app(home: Path, name: str, repo: str, about: str, target: Path) -> None:
         dirs_exist_ok=True,
     )
     for file, written in NAMED.items():
-        _rename(target / file, written, name)
+        _rename(target / file, written, KIT_NAME[file], name)
+    short = slug[:MOST_SHORT].rstrip("-")
+    for file, written in SHORT_NAMED.items():
+        _rename(target / file, written, "product", short)
     for folder, source in (("maps", "MAP.md"), ("brands", "BRAND.md")):
         text = (starter / source).read_text(encoding="utf-8").replace("Product", name)
         (settings / folder).mkdir(exist_ok=True)
@@ -77,9 +96,9 @@ def new_app(home: Path, name: str, repo: str, about: str, target: Path) -> None:
     listed.write_text(f"{before.rstrip()}\n{entry}", encoding="utf-8")
 
 
-def _rename(path: Path, written: str, name: str) -> None:
+def _rename(path: Path, written: str, old: str, new: str) -> None:
     text = path.read_text(encoding="utf-8")
-    if written not in text:
+    if written.format(old) not in text:
         raise ConfigError(f"The starter kit's {path.name} has changed its form.")
-    new = written.replace("product" if "name:" in written else "Product", name)
-    path.write_text(text.replace(written, new, 1), encoding="utf-8")
+    text = text.replace(written.format(old), written.format(new), 1)
+    path.write_text(text, encoding="utf-8")
