@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 FILES = {
-    "security-reviewer": ["06-threat-model.md"],
     "test-designer": ["07-test-plan.md"],
     "builder": ["09-build-log.md"],
     "verifier": ["10-verification.json"],
@@ -215,6 +214,30 @@ We keep it in a cache.
 - Good: it's fast.
 - Bad: one more thing to run.
 """
+THREATS = """# Threats: a list
+
+## In short
+It's safe enough.
+
+## Ways in
+| Way in | Who can use it | What it reaches | Threats |
+| --- | --- | --- | --- |
+| `GET /api/list` | Staff | The list | {numbers} |
+
+## Threats
+
+{threats}
+
+## Handled well
+- Only staff can read the list.
+"""
+THREAT = """### {number}. {severity}: A hole
+- Where: `GET /api/list`
+- Kind: See data
+- How: {what}
+- Fix: Close it.
+- Test: Given a stranger, when they ask for the list, then they get nothing.
+"""
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
 REVIEWERS = {"spec-critic", "security-reviewer", "verifier"}
@@ -270,6 +293,17 @@ def criticize(issues: list[dict[str, str]], order: str) -> None:
         write("04-prototype-review.md", PROTOTYPE_REVIEW.format(issues=text))
     else:
         write("03-spec-review.md", REVIEW.format(issues=text))
+
+
+def attack(issues: list[dict[str, str]], severity: str) -> None:
+    """Write what the Security Reviewer's checks expect."""
+    found = [
+        THREAT.format(number=n, severity=severity, what=issue["what"])
+        for n, issue in enumerate(issues, 1)
+    ]
+    numbers = ", ".join(str(n) for n in range(1, len(issues) + 1)) or "None: only staff"
+    text = THREATS.format(numbers=numbers, threats="\n".join(found) or "None")
+    write("06-threat-model.md", text)
 
 
 def draw(pages: dict[str, Any]) -> None:
@@ -361,6 +395,8 @@ def main() -> int:
         analyze(answer.get("questions", []), move.get("suggested", ""))
     if agent == "spec-critic" and move.get("writes", True):
         criticize(answer.get("issues", []), option("-p"))
+    if agent == "security-reviewer" and move.get("writes", True):
+        attack(answer.get("issues", []), move.get("severity", "High"))
     if agent == "prototype-builder" and move.get("writes", True):
         draw(move.get("pages", {}))
     if agent == "architect" and move.get("writes", True):

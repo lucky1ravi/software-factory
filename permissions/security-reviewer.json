@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Read(./**)", "Edit(./06-threat-model.md)", "Edit(./06-security-review.md)"],
+    "deny": ["Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "mcp__*"]
+  }
+}

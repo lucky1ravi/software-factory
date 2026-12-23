@@ -76,7 +76,7 @@ security-reviewer:
   minutes: 30
   tools: [Read, Write, Edit]
   needs: [02-prd.md]
-  also: [05-*.md, adr/**, 06-*.md, 09-build-log.md]
+  also: [contract.md, code-map.md, 05-*.md, adr/*.md, 06-*.md, 09-build-log.md, comments/*.md]
   hands_over: [06-threat-model.md, 06-security-review.md]
 
 test-designer:

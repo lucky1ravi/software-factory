@@ -34,6 +34,8 @@ ROUTES = [
 def test_a_run_visits_the_planned_agents_and_gates(
     bench: Bench, kind: str, form: dict[str, Any], expected: str
 ) -> None:
+    # Agent 6 can't review code yet and would ask a person. That isn't tested here.
+    (bench.home / "checks" / "security_reviewer.py").unlink()
     app = None if kind == "new_product" else "PropertyOS"
     bench.play({}, type=kind, app=app, **form)
     bench.start()

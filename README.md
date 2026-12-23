@@ -2,7 +2,7 @@
 
 Write down what you need, and a team of 13 AI agents takes it to a tested, released product. People decide at four gates. A control program watches the money, the time and the rules. It is ordinary code with no AI in it, so no agent can talk it round.
 
-**Status, 23 December 2026:** the control program and five agents are built: agent 1 (Intake & Router), agent 2 (Product Analyst), agent 3 (Spec Critic & Scope Guard), agent 4 (Prototype Builder) and agent 5 (Architect). A request for a demo goes all the way: it ends with an approved, clickable prototype. Every other run goes on until it needs one of the agents 6 to 13, which aren't built yet. It waits there.
+**Status, 23 December 2026:** the control program and six agents are built: agent 1 (Intake & Router), agent 2 (Product Analyst), agent 3 (Spec Critic & Scope Guard), agent 4 (Prototype Builder), agent 5 (Architect) and agent 6 (Security Reviewer). A request for a demo goes all the way: it ends with an approved, clickable prototype. Every other run goes on until it needs one of the agents 7 to 13, which aren't built yet. For most requests, that is after Gate 2, the approved design. Agent 6 reviews only designs so far, and its review of code comes together with agent 9.
 
 ## Set up once
 
@@ -19,7 +19,7 @@ Open **Issues → New issue → Request** and write what you want in plain words
 
 If the work has screens, agent 4 builds a clickable prototype with sample data. A program opens it in a real browser, clicks every button and takes pictures, and agent 3 compares it with the requirements. At Gate 1 you see the pictures of all screens, how to open the prototype on your own computer, and what is still open after the second look.
 
-After Gate 1, agent 5 designs how to build it: the tools, the parts, the calls, the data and the monthly cost. It writes a decision record for every big choice. It uses what the app already has, and anything new is shown to you at Gate 2 with the reason.
+After Gate 1, agent 5 designs how to build it: the tools, the parts, the calls, the data and the monthly cost. It writes a decision record for every big choice. It uses what the app already has, and anything new is shown to you at Gate 2 with the reason. Agent 6 then looks for ways to attack or misuse the design, and agent 5 closes the holes. What is still open after the second look comes to you at Gate 2.
 
 You reply on the issue:
 
