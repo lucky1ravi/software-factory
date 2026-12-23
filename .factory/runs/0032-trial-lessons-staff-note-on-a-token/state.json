@@ -209,7 +209,7 @@
   }
  ],
  "position": 2,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -332,6 +332,26 @@
    "problems": [
     "Issue 4: \"Don't enter health, ID or payment details\" is only a suggestion, and the person answered that question in their own words. It proves nothing. If the issue still stands, quote their answer. If not, take it out."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 2,
+   "token": "229fe197e5a91ae6",
+   "started_at": "2026-12-23T15:01:07+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
