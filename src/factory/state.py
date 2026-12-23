@@ -41,6 +41,8 @@ class Attempt:
     notes: list[str] = field(default_factory=list)
     files: dict[str, str] = field(default_factory=dict)
     removed: list[str] = field(default_factory=list)
+    # What the agent tried and wasn't allowed to do.
+    denied: list[str] = field(default_factory=list)
     # Time for the machines around the agent, which nobody has to pay for.
     spare_seconds: int = 0
 

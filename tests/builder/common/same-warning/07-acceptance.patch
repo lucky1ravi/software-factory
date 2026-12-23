@@ -1,0 +1,118 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/DelayMessageStillSentTest.java b/backend/src/test/java/com/smartqueue/acceptance/DelayMessageStillSentTest.java
+new file mode 100644
+index 0000000..00d5f71
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/DelayMessageStillSentTest.java
+@@ -0,0 +1,55 @@
++package com.smartqueue.acceptance;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.time.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-2: the "queue delayed" message is still sent to a late token, and only to a late one. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:delaystilltest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class DelayMessageStillSentTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired Jobs jobs;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired TokenRepository tokens; @Autowired NotificationRepository notifs; @Autowired BranchRepository branches;
++
++    ServiceType svc; AppUser cust;
++
++    @BeforeEach void setUp() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Still Sent Org " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        svc = new ServiceType(); svc.setDepartment(d); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(5); svc = services.save(svc);
++        cust = auth.newUser("Cu", "c" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++    }
++    QueueToken token() { return queue.issueToken(cust.getId(), svc.getId(), TokenType.WALK_IN, false, null); }
++    void makeLate(QueueToken t) {
++        QueueToken x = tokens.findById(t.getId()).orElseThrow();
++        x.setCreatedAt(Instant.now().minus(Duration.ofHours(2))); tokens.save(x);
++    }
++    long delayed(QueueToken t) {
++        return notifs.findAll().stream().filter(x -> "DELAYED".equals(x.getType()) && t.getId().equals(x.getTokenId())
++                && cust.getId().equals(x.getUser().getId())).count();
++    }
++
++    @Test void req_2_a_a_late_token_still_gets_the_message() {
++        QueueToken t = token();
++        makeLate(t);
++        jobs.delays();
++        assertTrue(delayed(t) >= 1, "the customer is told about the delay");
++    }
++
++    @Test void req_2_b_a_token_on_time_gets_none_until_it_is_late() {
++        QueueToken t = token();
++        jobs.delays(); jobs.delays();
++        assertEquals(0, delayed(t), "no message while on time");
++        makeLate(t);
++        jobs.delays();
++        assertTrue(delayed(t) >= 1, "told once it is late, although checked before");
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/OneDelayMessageTest.java b/backend/src/test/java/com/smartqueue/acceptance/OneDelayMessageTest.java
+new file mode 100644
+index 0000000..fb57bd4
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/OneDelayMessageTest.java
+@@ -0,0 +1,51 @@
++package com.smartqueue.acceptance;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.time.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-1: a late token gets the "queue delayed" message once, however often the job runs. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:onedelaytest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class OneDelayMessageTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired Jobs jobs;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired TokenRepository tokens; @Autowired NotificationRepository notifs; @Autowired BranchRepository branches;
++
++    Organization org; ServiceType svc;
++
++    @BeforeEach void setUp() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("One Delay Org " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        svc = new ServiceType(); svc.setDepartment(d); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(5); svc = services.save(svc);
++    }
++    AppUser customer() { return auth.newUser("Cu", "c" + System.nanoTime() + "@t.com", null, "secret1", Role.CUSTOMER, null); }
++    QueueToken lateToken(AppUser c) {
++        QueueToken t = queue.issueToken(c.getId(), svc.getId(), TokenType.WALK_IN, false, null);
++        QueueToken x = tokens.findById(t.getId()).orElseThrow();
++        x.setCreatedAt(Instant.now().minus(Duration.ofHours(2))); return tokens.save(x);
++    }
++    long delayed(QueueToken t) {
++        return notifs.findAll().stream().filter(x -> "DELAYED".equals(x.getType()) && t.getId().equals(x.getTokenId())).count();
++    }
++
++    @Test void req_1_a_a_late_token_gets_one_message_however_often_the_check_runs() {
++        QueueToken t = lateToken(customer());
++        for (int minute = 0; minute < 23; minute++) jobs.delays();
++        assertEquals(1, delayed(t), "one delay message for the token");
++    }
++
++    @Test void req_1_b_each_of_two_late_tokens_gets_exactly_one_message() {
++        QueueToken first = lateToken(customer()), second = lateToken(customer());
++        jobs.delays(); jobs.delays(); jobs.delays();
++        assertEquals(1, delayed(first), "one delay message for the first token");
++        assertEquals(1, delayed(second), "one delay message for the second token");
++    }
++}
