@@ -5,7 +5,7 @@
    "agent": "product-analyst",
    "app": "smart-queue",
    "kind": "avoid",
-   "text": "Asked: 1. The app already says when a turn is near. What should change? (suggested: Make the rule definite: remind the customer when 3 or fewer people are ahead in their queue, or at once if that is so when they take the token. This replaces today's \"near\" message.) 2. How should the reminder reach people? Answer: 7: don't ask about words that only describe the request itself, such as that it is a trial. 2: in the app only, we never pay for SMS.",
+   "text": "Copy a quoted source character for character from the original file, without adding escape characters or changing punctuation, and check it against that file before handing over.",
    "said": "Asked: 1. The app already says when a turn is near. What should change? (suggested: Make the rule definite: remind the customer when 3 or fewer people are ahead in their queue, or at once if that is so when they take the token. This replaces today's \"near\" message.) 2. How should the reminder reach people? Answer: 7: don't ask about words that only describe the request itself, such as that it is a trial. 2: in the app only, we never pay for SMS.",
    "by": "trial-approver",
    "at": "2026-12-23T14:38:18+00:00",

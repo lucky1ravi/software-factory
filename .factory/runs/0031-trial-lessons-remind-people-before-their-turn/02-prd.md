@@ -25,7 +25,7 @@ A customer with a waiting token is reminded when 3 or fewer people are ahead in 
 
 ### REQ-2: Replace today's "near" message
 The new reminder takes the place of the message that the app sends today when the turn is near.
-- Source: 00-answers.md, "This replaces today's \"near\" message."
+- Source: 00-answers.md, "This replaces today's "near" message."
 - Screen: yes
 - REQ-2.a: Given a customer whose turn comes near, when 3 or fewer people are ahead, then the customer gets the new reminder and no other "near" message.
 - REQ-2.b: Given a customer with more than 3 people ahead, when today's rule would have called the turn near, then the customer gets no "near" message.
@@ -107,3 +107,6 @@ If the customer doesn't see or react to the reminder, staff aren't told and the 
 
 ## Later
 - Show the reminder as a browser notification too, so that a customer can notice it without looking at the app.
+
+## Changes
+- REQ-2: the source now copies the words from 00-answers.md exactly, without the backslashes that had been added before the quotation marks.

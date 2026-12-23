@@ -188,8 +188,8 @@
    "steps": []
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -280,14 +280,22 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T14:41:21+00:00",
+   "usd": 0.049726599999999996,
+   "turns": 10,
+   "session": "9e4c76e8-7823-425a-88d7-83233c694645",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Remind when the turn is near: \"people ahead\" means waiting tokens in the same department that will be called first; held, called and served ones don't count",
+    "REQ-1, Remind when the turn is near: the reminder shows the token number and how many people are ahead",
+    "REQ-5, Remind again after a skip or transfer: this applies after every skip or transfer, and if 3 or fewer are already ahead at that moment, the reminder comes at once",
+    "REQ-6, No reminder while held: when the hold ends, a token not yet reminded gets the reminder at once if 3 or fewer are ahead"
+   ],
+   "files": {
+    "02-brief.md": "c8c8c90bd806919fa93b600d9da8f6367bd62e8654afe55ff0fcb1c0044af17c",
+    "02-prd.md": "11e6c6c8b37c5f3cf6ccfe1f3b9b64c88783baaacb8451c5c7af5595e23a99e3"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -298,13 +306,9 @@
  "failures": {
   "product-analyst: req-#: \"this replaces today's \\\"near\\\" message.\" isn't in #-answers.md. copy the words exactly.": 1
  },
- "to_fix": [
-  "REQ-2: \"This replaces today's \\\"near\\\" message.\" isn't in 00-answers.md. Copy the words exactly."
- ],
+ "to_fix": [],
  "open_points": [],
- "learning": [
-  "L1"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
