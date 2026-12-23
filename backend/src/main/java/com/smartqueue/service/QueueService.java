@@ -246,7 +246,8 @@ public class QueueService {
                     notifications.notify(t.getCustomer(), "CALLED", "🔔 Reminder: token " + t.getCode() + " - please proceed to Counter " + c.getNumber() + " now.", t.getId());
                 }
                 case HELD, SKIPPED -> {
-                    t.setQueuedAt(Instant.now());
+                    // a no-show goes to the back; someone on hold was asked to step aside and keeps the place
+                    if (t.getStatus() == TokenStatus.SKIPPED) t.setQueuedAt(Instant.now());
                     t.setStatus(TokenStatus.WAITING); t.setCounter(null); t.setApproachingNotified(false);
                     tokens.save(t);
                     notifications.notify(t.getCustomer(), "RECALLED", "↩️ Token " + t.getCode() + " is back in the queue.", t.getId());
@@ -359,7 +360,11 @@ public class QueueService {
             List<QueueToken> w = waitingSorted(t.getDepartment().getId());
             ahead = Math.max(0, indexOf(w, t.getId())); position = ahead + 1;
             e = prediction.estimate(t.getService(), ahead);
-        } else if (t.getStatus() == TokenStatus.HELD || t.getStatus() == TokenStatus.SKIPPED) {
+        } else if (t.getStatus() == TokenStatus.HELD) {
+            // a held token keeps its place, so only those sorted before it will be ahead on recall
+            long before = waitingSorted(t.getDepartment().getId()).stream().filter(w -> ORDER.compare(w, t) < 0).count();
+            e = prediction.estimate(t.getService(), (int) before);
+        } else if (t.getStatus() == TokenStatus.SKIPPED) {
             e = prediction.estimate(t.getService(), waitingSorted(t.getDepartment().getId()).size());
         }
         String serving = tokens.findByOrganizationIdAndStatusIn(t.getOrganization().getId(), AT_COUNTER).stream()

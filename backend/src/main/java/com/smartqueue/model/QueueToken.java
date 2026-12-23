@@ -21,7 +21,7 @@ public class QueueToken {
     private boolean priority;               // appointment check-ins are served first
 
     private Instant createdAt = Instant.now();
-    /** Ordering key: reset when a skipped/held token is put back. */
+    /** Ordering key: reset when a token is transferred, or a skipped one is put back. */
     private Instant queuedAt = Instant.now();
     private Instant calledAt;
     private Instant startedAt;
