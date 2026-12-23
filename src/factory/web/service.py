@@ -141,7 +141,7 @@ class Service:
             "current": self._is_current(snapshot, run),
         }
 
-    def file(self, run_id: str, name: str) -> dict[str, str]:
+    def file(self, run_id: str, name: str) -> dict[str, Any]:
         """The content of one file of a run."""
         run = self._run(self.reader.snapshot(), run_id)
         # Only names that are in the run's folder, so no other path can be asked for.
@@ -160,7 +160,12 @@ class Service:
             content = "This is a PDF. Open it in the run's folder on GitHub."
         else:
             content = data.decode("utf-8", "replace")
-        return {"name": name, "kind": kind, "content": content}
+        found = {"name": name, "kind": kind, "content": content}
+        if kind != "markdown":
+            return found
+        # What a printed copy says about itself, as the Word file does.
+        control = views.document_control(run.state, self.settings.factory, name)
+        return {**found, "control": control}
 
     def word(self, run_id: str, name: str) -> tuple[str, bytes]:
         """One document of a run as a Word file. Returns its file name too."""

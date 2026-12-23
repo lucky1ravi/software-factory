@@ -8,6 +8,7 @@ import Markdown from "../components/Markdown";
 import { phasesOf, stateOf } from "../components/phases";
 import Track from "../components/Track";
 import DecisionPanel from "../features/run/DecisionPanel";
+import DocumentView from "../features/run/DocumentView";
 import LessonCard from "../features/lessons/LessonCard";
 import NewRequestPage from "../features/request/NewRequestPage";
 import { inApp } from "../features/run/inApp";
@@ -193,4 +194,16 @@ test("a gate lists what to read before the decision", () => {
   show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents }} busy={false} />);
   expect(screen.getByRole("link", { name: "Requirements" })).toHaveAttribute("href", "#/run/0012-x/file/02-prd.md");
   expect(screen.queryByRole("link", { name: "Your request" })).not.toBeInTheDocument();
+});
+
+test("a document can be saved as a PDF, with its version and approvals on it", async () => {
+  const file = { name: "02-prd.md", kind: "markdown", content: "Words", control: [["Status", "Approved"]] };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(file))));
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  show(<DocumentView id="0012-x" name="02-prd.md" documents={[]} seen="1" />);
+  await userEvent.click(await screen.findByRole("button", { name: "Print or save as PDF" }));
+  expect(print).toHaveBeenCalled();
+  expect(screen.getByRole("rowheader", { name: "Status", hidden: true })).toBeInTheDocument();
+  vi.unstubAllGlobals();
 });

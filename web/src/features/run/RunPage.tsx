@@ -25,6 +25,7 @@ export default function RunPage({ id, file }: Props) {
   const open = file ?? startFile(detail.documents);
   return (
     <>
+      <div className="print:hidden">
       <Band title={summary.title} note={`${summary.headline}${summary.app ? `. App: ${summary.app}` : ""}`}>
         <p className="mt-2 text-onmute">
           <b className="text-on">{usd(summary.spent_usd)}</b> used of {usd(summary.limit_usd)}
@@ -34,18 +35,22 @@ export default function RunPage({ id, file }: Props) {
         </p>
         <StepRail steps={detail.steps} />
       </Band>
-      <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      </div>
+      {/* On paper there is only the open document. */}
+      <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] print:block print:p-0">
         <div className="min-w-0 space-y-5">
-          {run.error && <p role="status" className="text-warn">Not fresh: {run.error.message}</p>}
-          {current ? (
-            <DecisionPanel id={id} detail={detail} busy={busy} />
-          ) : (
-            <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>
-          )}
-          <Documents id={id} documents={detail.documents} open={open} />
+          <div className="space-y-5 print:hidden">
+            {run.error && <p role="status" className="text-warn">Not fresh: {run.error.message}</p>}
+            {current ? (
+              <DecisionPanel id={id} detail={detail} busy={busy} />
+            ) : (
+              <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>
+            )}
+            <Documents id={id} documents={detail.documents} open={open} />
+          </div>
           {open && <DocumentView id={id} name={open} documents={detail.documents} seen={detail.seen} />}
         </div>
-        <aside className="min-w-0 space-y-5">
+        <aside className="min-w-0 space-y-5 print:hidden">
           {Object.keys(detail.pulls).length > 0 && (
             <Card title="Code changes">
               <ul className="space-y-1">

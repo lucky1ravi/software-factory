@@ -195,7 +195,11 @@ def test_the_factory_accepts_an_approval(
 
 
 def test_only_files_of_the_run_can_be_read(service: Service) -> None:
-    assert service.file(SCOPE, "02-prd.md")["kind"] == "markdown"
+    document = service.file(SCOPE, "02-prd.md")
+    assert document["kind"] == "markdown"
+    # A printed copy says which version it is, and who approved it.
+    labels = [label for label, _ in document["control"]]
+    assert labels[:3] == ["Document", "Version", "Status"]
     assert service.file(SCOPE, "prototype/index.html")["kind"] == "page"
     for name in ("../state.json", "nothing.md", "/etc/passwd"):
         with pytest.raises(NotFound):

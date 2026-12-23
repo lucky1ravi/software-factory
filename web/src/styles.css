@@ -82,3 +82,11 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Paper is white, whatever the screen's colours are. */
+@media print {
+  :root { color-scheme: light; --ground: #ffffff; }
+  body { min-height: 0; }
+  .prose { max-width: none; }
+  .prose pre { white-space: pre-wrap; }
+}

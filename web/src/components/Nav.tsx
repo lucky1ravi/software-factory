@@ -20,7 +20,7 @@ const LINKS = [
 export default function Nav({ current, web }: Props) {
   const waiting = useLessons().data?.filter((one) => one.status === "waiting").length ?? 0;
   return (
-    <header className="bg-band text-on">
+    <header className="bg-band text-on print:hidden">
       <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 gap-y-2 px-4 py-3 font-head text-lg font-medium">
         <a href="#/" className="mr-auto flex items-center gap-2 text-xl font-semibold lg:mr-3">
           <Barrier size={30} />
