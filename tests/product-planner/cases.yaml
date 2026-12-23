@@ -1,6 +1,6 @@
 # Requests that need a plan. The fixed checks look at the parts of the plan and at the
 # order of the modules.
-ready_when: { status: 2 }
+ready_when: { known: 0, wrong: 0 }
 
 cases:
   - id: hiring-tracker
