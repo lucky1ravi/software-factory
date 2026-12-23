@@ -1,0 +1,70 @@
+{
+ "run_id": "0066-trial-of-all-agents-ask-why-a-customer-cancels",
+ "started_by": "trial-approver",
+ "started_at": "2026-12-23T23:58:23+00:00",
+ "source": "https://github.com/lucky1ravi/software-factory/issues/66",
+ "limit_usd": 5,
+ "limit_hours": 1,
+ "route": [
+  {
+   "kind": "agent",
+   "name": "intake-router",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  }
+ ],
+ "position": 0,
+ "status": "working",
+ "type": null,
+ "size": "S",
+ "app": null,
+ "client_work": false,
+ "fresh_from": 0,
+ "waiting": null,
+ "stop_reason": null,
+ "attempts": [
+  {
+   "agent": "intake-router",
+   "position": 0,
+   "token": "74b76b058b8200b7",
+   "started_at": "2026-12-23T23:58:23+00:00",
+   "limit_usd": 0.25,
+   "limit_seconds": 300,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  }
+ ],
+ "approvals": [],
+ "first_approvals": [],
+ "rounds": {},
+ "failures": {},
+ "to_fix": [],
+ "open_points": [],
+ "broke": [],
+ "learning": [],
+ "warned": [],
+ "log": [
+  {
+   "at": "2026-12-23T23:58:23+00:00",
+   "by": "trial-approver",
+   "what": "started from https://github.com/lucky1ravi/software-factory/issues/66"
+  }
+ ],
+ "pulls": {},
+ "tested": {},
+ "to_merge": null
+}
