@@ -208,14 +208,21 @@
    "steps": []
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 8,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 19,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-2",
+  "since": "2026-12-23T06:01:35+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -705,14 +712,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T06:01:35+00:00",
+   "usd": 0.1775515,
+   "turns": 13,
+   "session": "8912c49e-e015-43ca-be2f-2ef0db9d6b63",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "06-threat-model.md": "8db1a53052ab58afc6c81fd50fc7e3d6a7770117963aca364cbd77ff805b984c"
+   },
    "removed": []
   }
  ],
@@ -864,6 +873,11 @@
    "at": "2026-12-23T05:57:47+00:00",
    "by": "trial-approver",
    "what": "sent gate-2 back to architect"
+  },
+  {
+   "at": "2026-12-23T06:01:35+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-2"
   }
  ]
 }
