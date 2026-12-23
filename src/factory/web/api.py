@@ -58,6 +58,8 @@ class LessonBody(BaseModel):
     approve: bool
     text: str = Field(default="", max_length=600)
     everywhere: bool = False
+    never: str = Field(default="", max_length=120)
+    always: str = Field(default="", max_length=120)
 
 
 class Attached(BaseModel):
@@ -251,7 +253,14 @@ def _writing(app: FastAPI, session: Session) -> None:
         request: Request, lesson_id: str, body: LessonBody
     ) -> dict[str, bool]:
         service = session.use(request)
-        service.decide_lesson(lesson_id, body.approve, body.text, body.everywhere)
+        service.decide_lesson(
+            lesson_id,
+            body.approve,
+            body.text,
+            body.everywhere,
+            body.never,
+            body.always,
+        )
         return {"sent": True}
 
     @app.post("/api/requests")

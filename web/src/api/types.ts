@@ -104,6 +104,8 @@ export interface Lesson {
   everywhere: boolean;
   client: boolean;
   repeats: number;
+  never: string;
+  always: string;
 }
 
 export interface Message {

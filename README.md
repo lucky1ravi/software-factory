@@ -83,6 +83,8 @@ Open any document of a run in the app and choose **Download as Word**. The file 
 
 ## Lessons: the same mistake only once
 
+When you approve a lesson, you can also say what the agent's work must **never** contain or must **always** contain. A program then checks it at every step, so the same mistake can't get through again. On a run's issue: put `never: TODO` or `always: Out of scope` on the lines under `/lesson approve L1`.
+
 When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.
 
 **A lesson counts only after you approve it,** on the app's **Lessons** screen, where you can also change its words, stop using it or find it again. A number on the menu shows how many wait.

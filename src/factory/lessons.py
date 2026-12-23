@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Literal
@@ -12,6 +12,7 @@ from factory.errors import NotAllowedError, RecordError
 
 LESSONS_FILE = "lessons.json"
 LONGEST_RULE = 600
+LONGEST_CHECK = 120
 # More rules than this would bury each other. A person has to make room first.
 MOST_PER_AGENT = 30
 
@@ -39,6 +40,9 @@ class Lesson:
     client: bool = False  # Taught in work for a client, so it mustn't travel as is.
     repeats: int = 0  # How often it happened again after it was noted.
     key: str = ""  # What a program's check finds it by, when words differ.
+    # Words that a program looks for in the agent's work. Plain text, any case.
+    never: str = ""
+    always: str = ""
 
     def reaches(self, app: str | None, run_id: str) -> bool:
         """Whether it counts in this run."""
@@ -163,8 +167,13 @@ class LessonBook:
         at: str,
         text: str = "",
         everywhere: bool = False,
+        never: str = "",
+        always: str = "",
     ) -> Lesson:
-        """From now on the agent reads it, in the person's wording if there is one."""
+        """From now on the agent reads it, in the person's wording if there is one.
+
+        With `never` or `always`, a program also holds the agent's work to it.
+        """
         lesson = self.get(lesson_id)
         words = " ".join(text.split())
         if len(words) > LONGEST_RULE:
@@ -182,6 +191,8 @@ class LessonBook:
             status="approved",
             text=words or lesson.text,
             everywhere=travels,
+            never=never.strip()[:LONGEST_CHECK],
+            always=always.strip()[:LONGEST_CHECK],
             decided_by=by,
             decided_at=at,
         )
@@ -218,6 +229,33 @@ class LessonBook:
         draft = self.path.with_name(f"{self.path.name}.new")
         draft.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
         draft.replace(self.path)
+
+
+def broken_checks(
+    lessons: Sequence[Lesson], texts: Mapping[str, str], finished: bool
+) -> list[str]:
+    """What a program's check of these lessons finds wrong in an agent's work.
+
+    `texts` is what the agent wrote, by file. What must be there is asked only of
+    finished work.
+    """
+    found = []
+    for one in lessons:
+        if one.never:
+            wanted = one.never.casefold()
+            where = [name for name, text in texts.items() if wanted in text.casefold()]
+            if where:
+                found.append(
+                    f'Lesson {one.id}: never write "{one.never}". It is in {where[0]}.'
+                )
+        if (
+            one.always
+            and finished
+            and texts
+            and not any(one.always.casefold() in t.casefold() for t in texts.values())
+        ):
+            found.append(f'Lesson {one.id}: your work has to say "{one.always}".')
+    return found
 
 
 def read_lessons(data: bytes) -> list[Lesson]:

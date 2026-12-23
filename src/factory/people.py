@@ -197,12 +197,21 @@ class People:
         return noted
 
     def approve_lesson(
-        self, run_id: str, by: str, lesson_id: str, words: str, everywhere: bool
+        self,
+        run_id: str,
+        by: str,
+        lesson_id: str,
+        words: str,
+        everywhere: bool,
+        never: str = "",
+        always: str = "",
     ) -> str:
         """Let an agent read a lesson from now on."""
         state = self._for_approver(run_id, by, "approve a lesson")
         now = self.flow.now()
-        lesson = self.lessons.approve(lesson_id, by, now, words, everywhere)
+        lesson = self.lessons.approve(
+            lesson_id, by, now, words, everywhere, never, always
+        )
         self.flow.log(state, by, f"approved lesson {lesson.id}: {lesson.text}")
         self.records.save(state)
         name = self.messages.agent(lesson.agent)

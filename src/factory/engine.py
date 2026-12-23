@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import secrets
 import shutil
 import tempfile
@@ -21,7 +22,7 @@ from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
 from factory.flow import CONTROL, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
-from factory.lessons import LessonBook, for_agent, read_as
+from factory.lessons import LessonBook, broken_checks, for_agent, read_as
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.pending import Pending, PullRequest, code_order, uses_code
 from factory.records import Records
@@ -446,6 +447,7 @@ class Engine:
             )
         answer = result.answer or {}
         findings = self._findings(state, spec, step, folder, answer)
+        findings += self._lesson_findings(state, spec, folder, answer, changed)
         fixes = [finding.text for finding in findings if finding.kind == "fix"]
         asks = [finding.text for finding in findings if finding.kind == "ask"]
         if fixes:
@@ -463,6 +465,31 @@ class Engine:
             return "\n\n".join([read, *self.messages.files(state, attempt.files)])
         attempt.notes = [found.text for found in findings if found.kind == "note"]
         return self._passed(state, attempt, folder, answer)
+
+    def _lesson_findings(
+        self,
+        state: RunState,
+        spec: AgentSpec,
+        folder: StepFolder,
+        answer: Mapping[str, Any],
+        changed: Mapping[str, str],
+    ) -> list[Finding]:
+        """Hold the work to the lessons that have a check of their own."""
+        checked = [
+            lesson
+            for lesson in self.lessons.all()
+            if (lesson.never or lesson.always)
+            and lesson.applies(spec.name, state.app, state.run_id)
+        ]
+        if not checked:
+            return []
+        texts = {**_texts(folder), **added(changed)}
+        if spec.form:
+            texts["the form"] = json.dumps(dict(answer))
+        finished = answer.get("status", "done") == "done"
+        return [
+            Finding("fix", text) for text in broken_checks(checked, texts, finished)
+        ]
 
     def _break_off(self, state: RunState, attempt: Attempt, what: str) -> str:
         """Stop the run, because an agent did what it must never do."""
