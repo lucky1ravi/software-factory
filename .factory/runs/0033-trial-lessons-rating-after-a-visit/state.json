@@ -209,21 +209,14 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "stopped",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 0,
- "waiting": {
-  "kind": "answer",
-  "what": "product-analyst",
-  "since": "2026-12-23T15:04:50+00:00",
-  "note": "1. Customers can already add a comment when they rate a visit. What should be different? (suggested: Keep that one comment field and limit it to 500 characters; add no second comment.)\n2. Who may read comments? (suggested: Only the admins of the organization that was visited, on the existing feedback screen, and the customer who wrote it wherever they can see it today. Staff get no new access, and comments are never public.)\n3. Must the customer give stars to leave a comment, and is a comment required? (suggested: Stars work as today, and the comment is optional.)\n4. Should walk-in customers, who have no account, be able to comment? (suggested: No, only signed-in customers, for their own visits.)\n5. Until when can a comment be sent, and from where? (suggested: Same place and same time limit as rating today; no new link, QR code or message.)\n6. Can anyone change or delete a comment after it is sent? (suggested: This change adds no way to edit or delete one.)\n7. How long are comments kept? (suggested: As long as the visit record they belong to.)\n8. What happens to a comment over the limit, or one that can't be sent? (suggested: Nothing is saved, the customer sees why, and the typed text stays on the page so they can send it again.)\n9. What happens to existing comments longer than the limit? (suggested: They stay unchanged and are shown in full.)\n10. Is anyone told about a new comment? (suggested: No; admins see it on the feedback screen.)",
-  "back_to": 1,
-  "reminded": []
- },
- "stop_reason": null,
+ "waiting": null,
+ "stop_reason": "end of the trial",
  "attempts": [
   {
    "agent": "intake-router",
@@ -298,6 +291,11 @@
    "at": "2026-12-23T15:04:50+00:00",
    "by": "control program",
    "what": "waits: answer product-analyst"
+  },
+  {
+   "at": "2026-12-23T15:07:22+00:00",
+   "by": "trial-approver",
+   "what": "stopped: end of the trial"
   }
  ],
  "pulls": {},
