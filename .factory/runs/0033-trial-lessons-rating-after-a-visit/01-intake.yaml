@@ -1,0 +1,21 @@
+request: Let customers leave a short comment about their visit in smart-queue (a made-up
+  trial for lessons and rating after a visit).
+app: smart-queue
+type: change
+size: M
+reason: Adds new behaviour (post-visit rating and comment) to an existing app, which
+  is one feature, so type change and size M.
+touches:
+- personal_data
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- How do customers reach the comment form after a visit (link, notification, QR code,
+  or in-app)?
+- Does leaving a comment require signing in, and how are customers identified?
+- What rating scale, if any, is used alongside the comment?
+- Who can read the comments, and how long are they kept?
+- Are comments shown publicly or only to staff?
+confidence: 0.85
