@@ -209,7 +209,7 @@
   }
  ],
  "position": 2,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -302,12 +302,14 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-23T14:59:35+00:00",
+   "usd": 0.08922459999999999,
+   "turns": 8,
+   "session": "e41949fb-49b2-4f17-958f-11f21990549c",
+   "outcome": "failed",
+   "problems": [
+    "Issue 4: \"The note field says \\\"Don't enter health, ID or payment details\\\".\" isn't in 00-answers.md. Copy the words exactly."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -317,8 +319,12 @@
  ],
  "approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "spec-critic: issue #: \"the note field says \\\"don't enter health, id or payment details\\\".\" isn't in #-answers.md. copy the words exactly.": 1
+ },
+ "to_fix": [
+  "Issue 4: \"The note field says \\\"Don't enter health, ID or payment details\\\".\" isn't in 00-answers.md. Copy the words exactly."
+ ],
  "open_points": [],
  "learning": [],
  "warned": [],
