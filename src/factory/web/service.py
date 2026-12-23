@@ -14,7 +14,7 @@ from factory.config import App, Factory, Workflow
 from factory.errors import NotAllowedError
 from factory.scores import score_cards
 from factory.state import Clock, utc_now
-from factory.uploads import BRANCH, mark, pack
+from factory.uploads import BRANCH, Fetch, mark, pack
 from factory.web import views
 from factory.web.decide import (
     Decision,
@@ -24,6 +24,7 @@ from factory.web.decide import (
     lesson_line,
     stop_all_line,
 )
+from factory.web.pages_fetch import fetch_page
 from factory.web.reading import Reader, Run, Snapshot
 from factory.web.remote import Comment, Remote, RemoteError
 from factory.word import word_file
@@ -77,7 +78,10 @@ class Service:
         reader: Reader,
         settings: Settings,
         clock: Clock = utc_now,
+        fetch: Fetch | None = fetch_page,
     ) -> None:
+        # Reads the pages behind a request's links.
+        self.fetch = fetch
         self.remote = remote
         self.reader = reader
         self.settings = settings
@@ -285,7 +289,7 @@ class Service:
     ) -> str:
         """Put what a person attached on its branch. Returns how a request names it."""
         try:
-            upload, kept = pack(files, links)
+            upload, kept = pack(files, links, self.fetch)
             self.remote.put_files(
                 BRANCH,
                 {f"{upload}/{name}": data for name, data in kept.items()},

@@ -112,7 +112,7 @@ def demo_service(known: Settings, clock: Clock = utc_now) -> Service:
     """A service over made-up runs."""
     remote = FakeRemote(clock=clock, answers=True)
     _fill(remote, known)
-    return Service(remote, Reader(remote, BRANCH), known, clock)
+    return Service(remote, Reader(remote, BRANCH), known, clock, fetch=None)
 
 
 def _sha(data: bytes) -> str:

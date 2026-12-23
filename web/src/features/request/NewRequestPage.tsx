@@ -77,7 +77,7 @@ export default function NewRequestPage() {
               </p>
             )}
             <label className="block font-semibold">
-              Links <span className="font-normal text-mute">Figma or apps like the one you want, one on each line. Agents can't open them yet.</span>
+              Links <span className="font-normal text-mute">Apps like the one you want, one on each line. The text of the first 5 pages is read for the agents. Pages behind a sign-in, and Figma, can't be read.</span>
               <textarea rows={2} value={form.links} onChange={(e) => set({ links: e.target.value })} placeholder="https://" className="mt-1 font-normal" />
             </label>
             <label className="block font-semibold">
