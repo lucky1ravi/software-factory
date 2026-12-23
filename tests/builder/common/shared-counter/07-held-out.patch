@@ -1,0 +1,84 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/SharedCounterHeldOutTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/SharedCounterHeldOutTest.java
+new file mode 100644
+index 0000000..b254c5e
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/SharedCounterHeldOutTest.java
+@@ -0,0 +1,78 @@
++package com.smartqueue.acceptance.heldout;
++
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++
++import java.time.Instant;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-1, other cases: shared counters that are busy elsewhere, or are the only ones. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:acc_heldout;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class SharedCounterHeldOutTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired PredictionService prediction;
++    @Autowired UserRepository users; @Autowired BranchRepository branches; @Autowired DepartmentRepository depts;
++    @Autowired ServiceTypeRepository services; @Autowired CounterRepository counters; @Autowired TokenRepository tokens;
++
++    static int seq = 0;
++    int n; Organization org; Branch branch;
++
++    @BeforeEach void setUp() {
++        n = ++seq;
++        auth.registerOrganization("Held Org " + n, "Bank", "addr", "1", "Admin", "admin" + n + "@held.test", "secret1");
++        org = users.findByEmailIgnoreCase("admin" + n + "@held.test").orElseThrow().getOrganization();
++        branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++    }
++
++    ServiceType service(String department, String prefix, int minutes) {
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName(department); d = depts.save(d);
++        ServiceType s = new ServiceType(); s.setDepartment(d); s.setName(department + " service"); s.setPrefix(prefix);
++        s.setDefaultServiceMinutes(minutes); return services.save(s);
++    }
++
++    AppUser counter(int number, Department department) {
++        AppUser staff = auth.newUser("Staff " + number, "s" + number + "-" + n + "@held.test", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(number);
++        c.setDepartment(department); c.setStaff(staff); counters.save(c);
++        return staff;
++    }
++
++    /** The counter's staff member calls a new customer of this service, and has been serving them for a while. */
++    void serve(AppUser staff, ServiceType s, double minutesAgo) {
++        queue.issueToken(null, s.getId(), TokenType.WALK_IN, false, null);
++        QueueToken t = queue.callNext(staff.getId());
++        queue.start(t.getId(), staff.getId());
++        QueueToken x = tokens.findById(t.getId()).orElseThrow();
++        x.setStartedAt(Instant.now().minusSeconds(Math.round(minutesAgo * 60))); tokens.save(x);
++    }
++
++    @Test void req_1_b_a_shared_counter_busy_with_another_department_counts_from_when_it_is_free() {
++        ServiceType deposit = service("Cash", "D", 6);
++        AppUser cashStaff = counter(1, deposit.getDepartment());
++        serve(cashStaff, deposit, 0.5);                                   // 5.5 minutes left
++        ServiceType loan = service("Loans", "L", 10);
++        AppUser sharedStaff = counter(2, null);
++        serve(sharedStaff, loan, 6.5);                                    // 3.5 minutes left
++
++        assertEquals(4, prediction.estimate(deposit, 0).minutes(), "the shared counter is free first");
++    }
++
++    @Test void req_1_a_a_department_with_only_shared_counters_uses_all_of_them() {
++        ServiceType card = service("Cards", "C", 5);
++        counter(1, null);
++        counter(2, null);
++        Branch here = branch;
++        Branch other = new Branch(); other.setOrganization(org); other.setName("Second"); branch = branches.save(other);
++        counter(3, null);                                                 // a shared counter of another branch
++        branch = here;
++
++        var estimate = prediction.estimate(card, 8);
++        assertEquals(20, estimate.minutes());
++        assertEquals(2, estimate.activeCounters());
++    }
++}

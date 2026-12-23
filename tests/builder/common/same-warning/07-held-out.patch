@@ -1,0 +1,60 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/OneDelayMessageHeldOutTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/OneDelayMessageHeldOutTest.java
+new file mode 100644
+index 0000000..1e0cbaf
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/OneDelayMessageHeldOutTest.java
+@@ -0,0 +1,54 @@
++package com.smartqueue.acceptance.heldout;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import java.time.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-1: reading an old message does not bring a new one; the rule is per token, not per customer. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:onedelayheldout;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class OneDelayMessageHeldOutTest {
++    @Autowired AuthService auth; @Autowired QueueService queue; @Autowired Jobs jobs;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired TokenRepository tokens; @Autowired NotificationRepository notifs; @Autowired BranchRepository branches;
++
++    ServiceType svc; AppUser cust;
++
++    @BeforeEach void setUp() {
++        String n = String.valueOf(System.nanoTime());
++        auth.registerOrganization("Held Out Org " + n, "Bank", "a", "1", "Admin", "a" + n + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("a" + n + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Cash"); d = depts.save(d);
++        svc = new ServiceType(); svc.setDepartment(d); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(5); svc = services.save(svc);
++        cust = auth.newUser("Cu", "c" + n + "@t.com", null, "secret1", Role.CUSTOMER, null);
++    }
++    QueueToken lateToken() {
++        QueueToken t = queue.issueToken(cust.getId(), svc.getId(), TokenType.WALK_IN, false, null);
++        QueueToken x = tokens.findById(t.getId()).orElseThrow();
++        x.setCreatedAt(Instant.now().minus(Duration.ofHours(3))); return tokens.save(x);
++    }
++    long delayed(QueueToken t) {
++        return notifs.findAll().stream().filter(x -> "DELAYED".equals(x.getType()) && t.getId().equals(x.getTokenId())).count();
++    }
++
++    @Test void req_1_a_a_read_old_message_is_not_repeated_and_the_next_token_gets_its_own() {
++        QueueToken first = lateToken();
++        jobs.delays();
++        notifs.findAll().stream().filter(x -> "DELAYED".equals(x.getType()) && first.getId().equals(x.getTokenId())).forEach(x -> {
++            x.setRead(true); x.setCreatedAt(Instant.now().minus(Duration.ofDays(1))); notifs.save(x);
++        });
++        jobs.delays(); jobs.delays();
++        assertEquals(1, delayed(first), "no second message after the first was read, long ago");
++
++        QueueToken done = tokens.findById(first.getId()).orElseThrow();
++        done.setStatus(TokenStatus.CANCELLED); tokens.save(done);
++        QueueToken next = lateToken();
++        jobs.delays(); jobs.delays();
++        assertEquals(1, delayed(next), "the customer's next token gets its own single message");
++    }
++}

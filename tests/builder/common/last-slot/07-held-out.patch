@@ -1,0 +1,51 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/OtherClosingTimeTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/OtherClosingTimeTest.java
+new file mode 100644
+index 0000000..888bb44
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/OtherClosingTimeTest.java
+@@ -0,0 +1,45 @@
++package com.smartqueue.acceptance.heldout;
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.AuthService;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.test.web.servlet.MockMvc;
++import java.time.LocalTime;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:otherclosing;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class OtherClosingTimeTest {
++    @Autowired MockMvc mvc; @Autowired AuthService auth; @Autowired UserRepository users;
++    @Autowired BranchRepository branches; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++
++    /** The branch closes at 13:00 while the organization keeps 17:00; 50-minute slots, short typical service time. */
++    @Test void req_1_a_the_branch_closing_time_counts() throws Exception {
++        String email = "admin-" + UUID.randomUUID() + "@t.com";
++        auth.registerOrganization("Org " + UUID.randomUUID(), "Bank", "addr", "1", "Admin", email, "secret1");
++        Organization org = users.findByEmailIgnoreCase(email).orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        branch.setOpenTime(LocalTime.of(9, 0)); branch.setCloseTime(LocalTime.of(13, 0)); branch = branches.save(branch);
++        Department d = new Department(); d.setOrganization(org); d.setBranch(branch); d.setName("Loans"); d = depts.save(d);
++        ServiceType s = new ServiceType(); s.setDepartment(d); s.setName("Advice"); s.setPrefix("A");
++        s.setSlotMinutes(50); s = services.save(s);
++
++        String body = mvc.perform(get("/api/public/services/" + s.getId() + "/slots").param("date", "2090-03-15"))
++                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
++        List<String> times = new ArrayList<>();
++        for (JsonNode slot : new ObjectMapper().readTree(body))
++            if (slot.get("available").asBoolean()) times.add(slot.get("time").asText());
++
++        assertFalse(times.contains("12:20"), "12:20 ends at 13:10, after closing: " + times);
++        assertTrue(times.contains("11:30"), "11:30 ends at 12:20: " + times);
++    }
++}
