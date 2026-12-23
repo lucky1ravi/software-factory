@@ -9,7 +9,9 @@ from typing import Literal
 from factory.commands import read_command
 from factory.lessons import LONGEST_RULE
 
-Name = Literal["approve", "send-back", "answer", "again", "stop", "resume", "limit"]
+Name = Literal[
+    "approve", "send-back", "change", "answer", "again", "stop", "resume", "limit"
+]
 # A comment on GitHub can hold 65,536 characters.
 LONGEST = 20_000
 
@@ -41,6 +43,10 @@ def command_line(decision: Decision) -> str:
                 raise DecisionError("Say what should change.")
             to = f"{decision.agent}: " if decision.agent else ""
             line = f"/send-back {_gate(decision.gate)} {to}{text}"
+        case "change":
+            if not text:
+                raise DecisionError("Say what you want different.")
+            line = f"/change {text}"
         case "answer":
             if not text:
                 raise DecisionError("Write your answer first.")
