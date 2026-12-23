@@ -32,6 +32,13 @@ export default function DocumentView({ id, name, documents, seen }: Props) {
   return (
     <Card title={title}>
       <ErrorNote error={file.error} />
+      {file.data?.kind === "markdown" && (
+        <p className="mb-3">
+          <a href={`/api/runs/${encodeURIComponent(id)}/word?name=${encodeURIComponent(name)}`} download className="underline">
+            Download as Word
+          </a>
+        </p>
+      )}
       {file.data ? content(id, file.data, seen) : !file.error && <p role="status" className="text-mute">Opening…</p>}
     </Card>
   );

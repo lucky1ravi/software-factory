@@ -77,6 +77,10 @@ On the app's **New request** page you can add requirement documents (Word, PDF, 
 
 For Figma, export the screens as pictures. Links are passed on, but the agents can't open them yet.
 
+## Documents as Word files
+
+Open any document of a run in the app and choose **Download as Word**. The file starts with its number, version, status, who prepared it and who approved it. For a PDF, save it as PDF from Word.
+
 ## Lessons: the same mistake only once
 
 When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.

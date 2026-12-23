@@ -1,0 +1,91 @@
+"""A document as a Word file: what it holds, and that the app hands it out."""
+
+from __future__ import annotations
+
+import io
+import zipfile
+
+from defusedxml import ElementTree
+from fastapi.testclient import TestClient
+from test_web import SCOPE, client, remote, service
+
+from factory.word import MIME, NAMESPACE, word_file
+
+__all__ = ["client", "remote", "service"]
+W = f"{{{NAMESPACE}}}"
+TEXT = """## Rules
+
+Only **leads** approve, in `under` *two* days. See [the policy](https://example.com/p).
+
+- One
+  - Two
+1. First
+
+| Role | May |
+| --- | --- |
+| Lead | Approve <all> & more |
+
+```
+x = 1
+```
+"""
+
+
+def paragraphs(data: bytes) -> list[tuple[str, str]]:
+    """Every paragraph of a Word file with its style, table cells included."""
+    with zipfile.ZipFile(io.BytesIO(data)) as packed:
+        for name in packed.namelist():
+            ElementTree.fromstring(packed.read(name))
+        root = ElementTree.fromstring(packed.read("word/document.xml"))
+    found = []
+    for one in root.iter(f"{W}p"):
+        style = one.find(f"{W}pPr/{W}pStyle")
+        words = "".join(t.text or "" for t in one.iter(f"{W}t"))
+        named = "" if style is None else style.get(f"{W}val", "")
+        if words:
+            found.append((named, words))
+    return found
+
+
+def test_markdown_becomes_headings_lists_and_tables() -> None:
+    data = word_file("Requirements", [("Version", "2.0")], TEXT)
+    assert paragraphs(data) == [
+        ("Title", "Requirements"),
+        ("Cell", "Version"),
+        ("Cell", "2.0"),
+        ("Heading2", "Rules"),
+        (
+            "Normal",
+            "Only leads approve, in under two days. "
+            "See the policy (https://example.com/p).",
+        ),
+        ("ListBullet", "One"),
+        ("ListBullet", "Two"),
+        ("ListNumber", "First"),
+        ("Cell", "Role"),
+        ("Cell", "May"),
+        ("Cell", "Lead"),
+        ("Cell", "Approve <all> & more"),
+        ("Code", "x = 1"),
+    ]
+
+
+def test_signs_that_word_cannot_hold_are_left_out() -> None:
+    assert paragraphs(word_file("A\x00B", [], "C\x0bD"))[0] == ("Title", "AB")
+
+
+def test_the_app_hands_out_a_document_with_its_status(
+    client: TestClient,
+) -> None:
+    answer = client.get(f"/api/runs/{SCOPE}/word", params={"name": "02-prd.md"})
+    assert answer.status_code == 200
+    assert answer.headers["content-type"] == MIME
+    assert answer.headers["content-disposition"].startswith("attachment;")
+    cells = [words for style, words in paragraphs(answer.content) if style == "Cell"]
+    row = dict(zip(cells[::2], cells[1::2], strict=False))
+    assert row["Document"] == f"{SCOPE}/02-prd.md"
+    assert row["Status"] == "Draft, not approved"
+    assert row["Version"] == "1.0"
+    assert row["Prepared by"]
+    missing = client.get(f"/api/runs/{SCOPE}/word", params={"name": "state.json"})
+    assert missing.status_code == 404

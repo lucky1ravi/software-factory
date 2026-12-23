@@ -8,6 +8,7 @@ import secrets
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -19,6 +20,7 @@ from factory.uploads import MOST_FILES, MOST_LINKS
 from factory.web.decide import Decision, DecisionError, Name
 from factory.web.remote import RemoteError
 from factory.web.service import Conflict, NotFound, Service
+from factory.word import MIME
 
 STATIC = Path(__file__).parent / "static"
 # Every request that changes something must carry this header. A page of another
@@ -189,6 +191,13 @@ def _reading(app: FastAPI, session: Session) -> None:
     @app.get("/api/runs/{run_id}/file")
     def file(request: Request, run_id: str, name: str) -> dict[str, str]:
         return session.use(request).file(run_id, name)
+
+    @app.get("/api/runs/{run_id}/word")
+    def word(request: Request, run_id: str, name: str) -> Response:
+        file, data = session.use(request).word(run_id, name)
+        safe = quote(file)
+        headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{safe}"}
+        return Response(data, media_type=MIME, headers=headers)
 
     @app.get("/preview/{run_id}")
     def preview(request: Request, run_id: str, name: str) -> HTMLResponse:
