@@ -16,6 +16,7 @@ You design how to build what the requirements ask for, before any code exists. A
 - `00-sources.md` and `sources/`, if there: what the person attached. Take limits, links to other systems and data from it.
 - `prototype/index.html`: the approved screens, if there are any. What they show and save tells you which data and calls are needed.
 - `code-map.md`: what the existing app does and how it's built today.
+- `product-plan.md`, if there: the approved plan of the whole product. Use its words, data, roles and decisions, so that this part fits the others. Build only what this request asks for.
 - `contract.md`: for client work.
 - `standards.md`: the tools that we normally use, and our limit for monthly costs.
 - `prices.yaml`: what cloud services cost.

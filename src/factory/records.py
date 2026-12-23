@@ -37,6 +37,10 @@ class Records:
             raise RecordError(f"Not a valid run name: {run_id!r}")
         return self.root / run_id
 
+    def memory(self, app: str) -> Path:
+        """What an approved plan says every later run on this app must know."""
+        return self.root / "memory" / f"{app.lower().replace(' ', '-')}.md"
+
     def exists(self, run_id: str) -> bool:
         """Whether this run has a record."""
         return (self.folder(run_id) / STATE_FILE).is_file()

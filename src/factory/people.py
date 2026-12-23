@@ -78,6 +78,8 @@ class People:
         state.approvals.append(approval)
         state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
+        if state.type == "plan" and state.app:
+            self._remember_plan(state)
         said = f"@{by} approved {self.messages.gate(gate)}."
         if pull:
             # The next step needs the change in the app, so the merge comes first.
@@ -86,6 +88,15 @@ class People:
             return said
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, said)
+
+    def _remember_plan(self, state: RunState) -> None:
+        """An approved plan is read by every later run on this app."""
+        plan = self.records.folder(state.run_id) / "15-product-plan.md"
+        if not state.app or not plan.is_file():
+            return
+        kept = self.records.memory(state.app)
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(plan.read_text(encoding="utf-8"), encoding="utf-8")
 
     def _needs_two(self, state: RunState, gate: str) -> bool:
         if gate not in self.workflow.two_person_gates:
@@ -162,7 +173,7 @@ class People:
         state = self._for_gate(run_id, by, gate, f"send back {gate}")
         first, _, rest = comment.strip().partition(" ")
         named = first.rstrip(":") in self.flow.factory.agents
-        agent = first.rstrip(":") if named else self.workflow.gates[gate].sends_back_to
+        agent = first.rstrip(":") if named else self._usual(state, gate)
         advice = rest.strip() if named else comment.strip()
         back = self.flow.last_step_of(state, agent, state.step.task)
         if back is None:
@@ -224,6 +235,12 @@ class People:
         """What the intake found, which decides the steps of this run."""
         form = read_yaml(self.records.folder(state.run_id) / "01-intake.yaml")
         return conditions(form)
+
+    def _usual(self, state: RunState, gate: str) -> str:
+        """Who gets the work back: the gate's usual agent, if it worked in this run."""
+        usual = self.workflow.gates[gate].sends_back_to
+        worked = [one.agent for one in state.attempts]
+        return usual if usual in worked or not worked else worked[-1]
 
     def answer(self, run_id: str, by: str, text: str) -> str:
         """Answer an agent's questions. The person who asked may answer too."""

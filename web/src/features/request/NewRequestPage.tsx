@@ -9,7 +9,7 @@ import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import { KINDS, MOST_BYTES, readFiles } from "./readFiles";
 
-const EMPTY = { title: "", want: "", app: "", when: "", links: "" };
+const EMPTY = { title: "", want: "", app: "", when: "", links: "", plan_first: false };
 
 type Filled = typeof EMPTY & { files: File[] };
 
@@ -79,6 +79,13 @@ export default function NewRequestPage() {
             <label className="block font-semibold">
               Links <span className="font-normal text-mute">Apps like the one you want, one on each line. The text of the first 5 pages is read for the agents. Pages behind a sign-in, and Figma, can't be read.</span>
               <textarea rows={2} value={form.links} onChange={(e) => set({ links: e.target.value })} placeholder="https://" className="mt-1 font-normal" />
+            </label>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" checked={form.plan_first} onChange={(e) => set({ plan_first: e.target.checked })} className="mt-1 w-auto" />
+              <span>
+                <span className="font-semibold">This is a large product: plan it first</span>
+                <span className="block text-mute">You get modules and releases to approve. Then you build one module at a time.</span>
+              </span>
             </label>
             <label className="block font-semibold">
               When do you need it? <span className="font-normal text-mute">You can leave this empty.</span>
