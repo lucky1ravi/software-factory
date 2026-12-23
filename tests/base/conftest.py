@@ -33,6 +33,7 @@ RAVI = "lucky1ravi"
 RUN = "0042-test"
 TINY_REPO = "lucky1ravi/tiny"
 PULL = f"https://github.com/{TINY_REPO}/pull/"
+TESTED = "0123456789abcdef0123456789abcdef01234567"
 
 TINY = AppCode(
     branch="main",
@@ -138,7 +139,7 @@ class Bench:
         pull = self.engine.pull_request(run)
         if pull:
             self.pulls.append(pull)
-            said += self.people.proposed(run, f"{PULL}{len(self.pulls)}")
+            said += self.people.proposed(run, f"{PULL}{len(self.pulls)}", TESTED)
         return said
 
     def work(self, folder: StepFolder) -> None:

@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 import yaml
-from conftest import FORM, PULL, RAVI, REPO, STAND_IN, TINY, Bench
+from conftest import FORM, PULL, RAVI, REPO, STAND_IN, TESTED, TINY, Bench
 
 from factory import cli
 from factory.claude import ClaudeCode
@@ -85,6 +85,8 @@ class Machines:
         assert self.factory("event", name, *self._paths("event.json")) == 0
         told = self.outputs()
         if told.get("merge"):
+            # The commit that was tested travels with the address.
+            assert (told["merge"], told["commit"]) == (f"{PULL}1", TESTED)
             Code(self.bench.app, self.folder / "git").apply(self.patch)
             out = ("--out", str(self.folder / "step"), *self._paths("event.json")[3:])
             assert self.factory("merged", told["run"], "success", *out) == 0
@@ -111,7 +113,7 @@ class Machines:
         if told.get("repo"):
             shutil.copy(self.folder / "pull" / "change.patch", self.patch)
             address = self.folder / "address.txt"
-            address.write_text(f"{PULL}1\n")
+            address.write_text(f"{PULL}1 {TESTED}\n")
             message = str(self.folder / "message.md")
             words = ("proposed", run, str(address), "--message", message)
             assert self.factory(*words) == 0
