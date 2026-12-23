@@ -77,6 +77,11 @@ What is new for whoever runs the app: settings, jobs, data, and each command wit
 - Because: what happened in this run, and in which file you see it
 ```
 
+"Where" is one of our own files, which you don't have here:
+
+- `skills/<agent>/SKILL.md`, the instructions of an agent: intake-router, product-analyst, spec-critic, prototype-builder, architect, security-reviewer, test-designer, task-planner, builder, verifier, release-engineer or handover-learning
+- `.factory/standards.md`, our tools and limits, or `.factory/maps/<app>.md`, our description of an app
+
 Without a proposal, write "None" under "Proposed changes". A person decides about each one.
 
 ## Hand over
