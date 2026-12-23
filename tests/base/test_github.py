@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from conftest import FORM, PULL, RAVI, REPO, STAND_IN, Bench, write_apps
+from test_operate_maintain import ANSWER, SIGNALS
 
 from factory import cli
 from factory.claude import ClaudeCode
@@ -103,8 +105,8 @@ class Machines:
         assert self.factory("work", step) == 0
         assert self.factory("try-out", step) == 0
         (self.folder / "outputs").unlink()
-        pull = ("--pull", str(self.folder / "pull"))
-        assert self.factory("save", run, *self._paths("step"), *pull) == 0
+        places = [f"--{name}={self.folder / name}" for name in ("pull", "tickets")]
+        assert self.factory("save", run, *self._paths("step"), *places) == 0
         told = self.outputs()
         if told.get("repo"):
             shutil.copy(self.folder / "pull" / "change.patch", self.patch)
@@ -166,6 +168,25 @@ def test_a_run_from_issue_to_first_gate(machines: Machines) -> None:
     assert "approved Gate 3" in machines.message()
     assert "The change is in the app" in machines.message()
     assert (machines.bench.app / "src" / "all.txt").is_file()
+
+
+def test_signals_become_a_run_and_then_tickets(machines: Machines) -> None:
+    signals = machines.bench.home / "signals.yaml"
+    signals.write_text(yaml.safe_dump(SIGNALS))
+    severity = REPO / ".factory" / "severity.md"
+    shutil.copy(severity, machines.bench.home / ".factory")
+    machines.bench.play({"operate-maintain": [{"answer": ANSWER}]})
+    machines.folder.mkdir()
+    outputs = ("--outputs", str(machines.folder / "outputs"))
+    words = ("operate", "12", str(signals), "--app", "PropertyOS", "--by", RAVI)
+    assert machines.factory(*words, *outputs) == 0
+    run = machines.outputs()["run"]
+    assert run.startswith("0012-operate-")
+    machines.event("workflow_dispatch", {"inputs": {"run": run}})
+    told = machines.work_and_save(run)
+    assert (told["tickets"], told["more"]) == ("1", "false")
+    title = (machines.folder / "tickets" / "1.txt").read_text()
+    assert title == "PropertyOS, S1: Nobody can log in"
 
 
 def test_a_run_waits_when_the_code_cannot_be_read(machines: Machines) -> None:

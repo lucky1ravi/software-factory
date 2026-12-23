@@ -30,6 +30,7 @@ from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, rea
 from factory.known_apps import Workshop, load_known_app
 from factory.pages import open_in_browser, was_changed
 from factory.records import Records
+from factory.state import utc_now
 from factory.stepfolder import AgentResult, StepFolder
 from factory.workbench import lay_out, run_agent, try_out
 from factory.workers import out_of_date, worker_files
@@ -133,7 +134,8 @@ def receive(desk: Desk, arrival: Arrival, out: Path) -> tuple[str, str]:
             found = desk.records.starting_with(prefix(arrival.issue))
             if not found:
                 raise RecordError("This issue has no run yet.")
-            run_id = found[0]
+            # The issue for the daily duties has many runs, and the last one counts.
+            run_id = found[-1]
             said = carry_out(desk.people, run_id, arrival.by, arrival.command)
         case GoOn():
             run_id, said = arrival.run_id, ""
@@ -233,6 +235,13 @@ def save(options: argparse.Namespace) -> None:
         (options.pull / "body.md").write_text(pull.body, encoding="utf-8")
         (options.pull / "title.txt").write_text(pull.title, encoding="utf-8")
         values |= {"repo": pull.repo, "base": pull.base, "branch": pull.branch}
+    tickets = desk.engine.tickets(options.run_id)
+    if tickets:
+        options.tickets.mkdir(parents=True, exist_ok=True)
+        values["tickets"] = str(len(tickets))
+    for number, ticket in enumerate(tickets, 1):
+        (options.tickets / f"{number}.txt").write_text(ticket.title, encoding="utf-8")
+        (options.tickets / f"{number}.md").write_text(ticket.text, encoding="utf-8")
     write_outputs(options.outputs, values)
 
 
@@ -245,6 +254,19 @@ def proposed(options: argparse.Namespace) -> None:
         said = f"The pull request couldn't be opened. {NO_CODE}"
     with options.message.open("a", encoding="utf-8") as file:
         file.write(f"\n\n{said}")
+
+
+def operate(options: argparse.Namespace) -> None:
+    """Open a run in which agent 13 looks at the signals of an app."""
+    files = {
+        "13-signals.yaml": options.signals.read_text(encoding="utf-8"),
+        "severity.md": (options.settings / "severity.md").read_text(encoding="utf-8"),
+    }
+    run_id = f"{prefix(options.issue)}operate-{utc_now():%Y%m%d-%H%M%S}"
+    desk = open_desk(options)
+    desk.engine.start_duty(run_id, "operate", files, options.by, options.app)
+    log.info("Started %s", run_id)
+    write_outputs(options.outputs, {"run": run_id})
 
 
 def remind(options: argparse.Namespace) -> None:
@@ -387,7 +409,15 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("run_id")
     entry.add_argument("folder", type=Path)
     entry.add_argument("--pull", type=Path, default=here / "pull")
+    entry.add_argument("--tickets", type=Path, default=here / "tickets")
     entry.add_argument("--message", type=Path, default=here / "message.md")
+    entry.add_argument("--outputs", type=Path)
+
+    entry = add(operate, "operate")
+    entry.add_argument("issue", type=int, help="where the messages of the run go")
+    entry.add_argument("signals", type=Path)
+    entry.add_argument("--app")
+    entry.add_argument("--by", required=True)
     entry.add_argument("--outputs", type=Path)
 
     entry = add(remind, "remind")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
@@ -36,6 +37,18 @@ def numbered(items: Sequence[str]) -> str:
     """A numbered list, so that people can answer by number."""
     lines = enumerate(map(quiet, items), 1)
     return "\n".join(f"{number}. {item}" for number, item in lines)
+
+
+# For these, a person hears about it at once.
+SERIOUS = ("S1", "S2")
+
+
+@dataclass(frozen=True)
+class Ticket:
+    """A problem of a running app, ready to become an issue."""
+
+    title: str
+    text: str
 
 
 class Messages:
@@ -167,6 +180,28 @@ class Messages:
         if state.status == "done":
             return f"**The corrected documents** wait for your merge: {address}"
         return f"**The change:** {address}"
+
+    def ticket(self, state: RunState, found: Mapping[str, Any]) -> Ticket:
+        """A ticket of agent 13. For a serious one, the approvers get a message."""
+        severity, release = found["severity"], found["release"]
+        since = f"It may come from the release {release}." if release else ""
+        call = ""
+        if severity in SERIOUS:
+            call = " ".join(f"@{name}" for name in self.workflow.approvers)
+        steps = numbered(found["steps"])
+        text = "\n\n".join(
+            [
+                f"**{severity}**, since {found['began']}. {since} {call}".strip(),
+                f"## What people notice\n\n{quiet(found['what_people_notice'])}",
+                f"## How to repeat it\n\n{steps}",
+                f"## Likely cause\n\n{quiet(found['likely_cause'])}",
+                f"---\n{_first(self.agent('operate-maintain'))} wrote this in the run "
+                f"`{state.run_id}`, from the signals {', '.join(found['signals'])}. To "
+                "let the factory work on it, add the label `factory`.",
+            ]
+        )
+        title = f"{severity}: {quiet(found['title'])}"
+        return Ticket(f"{state.app}, {title}" if state.app else title, text)
 
     def notes(self, notes: Sequence[str]) -> str:
         """What an agent chose itself, because nobody had decided it."""

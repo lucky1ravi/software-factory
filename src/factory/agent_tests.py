@@ -145,7 +145,9 @@ def _case(
     with a whole set of them. Both start from common/. `planted` lists faults, each with
     the changes that put it there.
     """
-    paths = {name: common / place for name, place in entry.get("uses", {}).items()}
+    # A set may have no common folder of its own, and use only files from elsewhere.
+    uses = entry.get("uses", {}).items()
+    paths = {name: (common / place).resolve() for name, place in uses}
     if "base" in entry:
         base = common / entry["base"]
         paths |= {

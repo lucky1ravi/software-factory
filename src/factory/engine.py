@@ -21,7 +21,7 @@ from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
 from factory.flow import CONTROL, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
-from factory.messages import Messages, bullets, numbered, quiet
+from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.pending import Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, for_form
@@ -42,6 +42,7 @@ READS = ("nothing", "docs")
 # How the title of a pull request starts, by the part of the app that it changes.
 KINDS = {"source": "", "infra": "Servers for: ", "docs": "Documents for: "}
 INTAKE_FORM = "01-intake"
+TICKETS = "13-tickets.yaml"
 HAND_OVER_FORM = "hand-over"
 # Where a hand-over that failed a check waits for its correction.
 DRAFTS = "drafts"
@@ -77,10 +78,39 @@ class Engine:
 
     def start(self, run_id: str, request: str, by: str, source: str) -> RunState:
         """Open a run for one request. The first step is always the intake."""
-        if self.records.exists(run_id):
-            raise NotAllowedError(f"The run {run_id} already exists.")
         if not request.strip():
             raise NotAllowedError("The request is empty.")
+        listed = [{"name": app.name, "about": app.about} for app in self.apps]
+        files = {REQUEST_FILE: request, APPS_FILE: _yaml({"apps": listed})}
+        files |= {path.name: path.read_text("utf-8") for path in self.workflow.shared}
+        intake = self.workflow.routes["small_fix"][0]
+        return self._open(run_id, [intake], files, by, source)
+
+    def start_duty(
+        self, run_id: str, duty: str, files: Mapping[str, str], by: str, app: str | None
+    ) -> RunState:
+        """Open a run that no request started, such as a look at the signals."""
+        known = next((one for one in self.apps if one.name == app), None)
+        if app and known is None:
+            raise NotAllowedError(f"The settings don't know the app {app}.")
+        guides = known.guides if known else {}
+        texts = {name: path.read_text("utf-8") for name, path in guides.items()}
+        route = list(self.workflow.routes[duty])
+        state = self._open(run_id, route, {**texts, **files}, by, "a duty")
+        state.type, state.app = duty, app
+        self.records.save(state)
+        return state
+
+    def _open(
+        self,
+        run_id: str,
+        route: list[RouteStep],
+        files: Mapping[str, str],
+        by: str,
+        source: str,
+    ) -> RunState:
+        if self.records.exists(run_id):
+            raise NotAllowedError(f"The run {run_id} already exists.")
         small = self.workflow.limits.runs["S"]
         state = RunState(
             run_id=run_id,
@@ -89,15 +119,12 @@ class Engine:
             source=source,
             limit_usd=small.usd,
             limit_hours=small.hours,
-            route=[self.workflow.routes["small_fix"][0]],
+            route=route,
         )
         folder = self.records.folder(run_id)
         folder.mkdir(parents=True)
-        (folder / REQUEST_FILE).write_text(request, encoding="utf-8")
-        listed = [{"name": app.name, "about": app.about} for app in self.apps]
-        _write_yaml(folder / APPS_FILE, {"apps": listed})
-        for path in self.workflow.shared:
-            shutil.copyfile(path, folder / path.name)
+        for name, text in files.items():
+            (folder / name).write_text(text, encoding="utf-8")
         self.flow.log(state, by, f"started from {source}")
         self.flow.settle(state, folder)
         self.records.save(state)
@@ -209,6 +236,13 @@ class Engine:
             body=self._body(state, maker),
             patch=patch,
         )
+
+    def tickets(self, run_id: str) -> list[Ticket]:
+        """What agent 13 wants people to look at, once its run is over."""
+        state, path = self.records.load(run_id), self.records.folder(run_id) / TICKETS
+        if state.status != "done" or not path.is_file():
+            return []
+        return [self.messages.ticket(state, one) for one in read_yaml(path)["tickets"]]
 
     def _maker(self, state: RunState) -> AgentSpec | None:
         """Whose change waits: at a gate, or after the last step of the run."""
@@ -688,5 +722,8 @@ def _any(names: Mapping[str, Path], pattern: str) -> bool:
 
 
 def _write_yaml(path: Path, data: Mapping[str, Any]) -> None:
-    text = yaml.safe_dump(dict(data), sort_keys=False, allow_unicode=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(_yaml(data), encoding="utf-8")
+
+
+def _yaml(data: Mapping[str, Any]) -> str:
+    return yaml.safe_dump(dict(data), sort_keys=False, allow_unicode=True)

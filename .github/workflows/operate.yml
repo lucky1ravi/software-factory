@@ -1,0 +1,55 @@
+# Lets agent 13 look at the signals of a running app: alerts, errors, messages from users
+# and updates. It turns them into a few tickets, as issues of this repository.
+#
+# You start it by hand, and paste the signals. Examples are in
+# tests/operate-maintain/cases.yaml, under 13-signals.yaml. Once an app has a monitoring
+# server, a schedule and a first step that collects the signals belong here.
+name: Look after an app
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: The app's name in .factory/apps.yaml
+        required: true
+        default: smart-queue
+      signals:
+        description: The signals, as YAML with now, releases, open_tickets and signals
+        required: true
+
+permissions: {}
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, issues: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - id: issue
+        name: Find the issue for the daily work, or open one
+        run: echo "number=$(scripts/daily-issue.sh "Daily work of the factory")" >> "$GITHUB_OUTPUT"
+      - id: open
+        name: Open the run
+        run: |
+          printf '%s\n' "$SIGNALS" > signals.yaml
+          .venv/bin/python -m factory --records records/.factory/runs operate \
+            "$ISSUE" signals.yaml --app "$APP" --by "$WHO" --outputs "$GITHUB_OUTPUT"
+        env:
+          SIGNALS: ${{ inputs.signals }}
+          APP: ${{ inputs.app }}
+          WHO: ${{ github.actor }}
+          ISSUE: ${{ steps.issue.outputs.number }}
+      - run: scripts/records.sh keep "Signals of $APP"
+        env: { APP: "${{ inputs.app }}" }
+      - run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"
+        env:
+          RUN: ${{ steps.open.outputs.run }}
+          ISSUE: ${{ steps.issue.outputs.number }}

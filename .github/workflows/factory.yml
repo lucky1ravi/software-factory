@@ -218,6 +218,14 @@ jobs:
           BASE: ${{ steps.save.outputs.base }}
           BRANCH: ${{ steps.save.outputs.branch }}
           APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+      - name: Open the tickets
+        if: steps.save.outputs.tickets != ''
+        run: |
+          gh label create operations --force --description "Found in a running app"
+          for title in tickets/*.txt; do
+            gh issue create --title "$(cat "$title")" --body-file "${title%.txt}.md" \
+              --label operations
+          done
       - run: scripts/records.sh keep "$RUN"
       - run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
       - name: Go on with the next step

@@ -210,6 +210,7 @@ operate-maintain:
   usd: { S: 1, M: 1, L: 1 }
   minutes: 20
   tools: [Read]
-  needs: []
-  also: []
-  hands_over: []
+  needs: [13-signals.yaml, severity.md]
+  also: [code-map.md]
+  hands_over: [13-tickets.yaml]
+  form: 13-tickets
