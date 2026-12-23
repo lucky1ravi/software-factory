@@ -11,6 +11,7 @@ from factory.pages import PAGE, PICTURES, REPORT
 from factory.routes import RouteStep
 from factory.state import RunState
 
+RELEASE_PLAN = "11-release-plan.md"
 TYPES = {
     "new_product": "New product",
     "change": "Change to an existing app",
@@ -69,7 +70,10 @@ class Messages:
         """Where the run is, and what happens next."""
         match state.status:
             case "done":
-                return f"**The run is finished.** {self.used(state)}"
+                text = f"**The run is finished.** {self.used(state)}"
+                if RELEASE_PLAN in state.files:
+                    text += f"\n\n{self._release(state)}"
+                return text
             case "stopped":
                 return (
                     f"**The run is stopped.** {state.stop_reason}\n\n"
@@ -148,6 +152,8 @@ class Messages:
             parts.append(f"To read:\n{bullets(fresh)}")
         if known:
             parts.append(f"Approved before, and still the same: {', '.join(known)}")
+        if RELEASE_PLAN in new:
+            parts.append(self._release(state))
         if PAGE in state.files:
             parts.append(self._prototype(state))
         if state.change in state.pulls:
@@ -191,6 +197,11 @@ class Messages:
         """One line with links to these files, or nothing."""
         links = [self._file(state, name) for name in sorted(names) if not _shown(name)]
         return [f"Files: {', '.join(links)}"] if links else []
+
+    def _release(self, state: RunState) -> str:
+        """No agent has a login for a server, so the last part is a person's work."""
+        plan = self._file(state, RELEASE_PLAN)
+        return f"Nothing is released by itself. A person carries out the plan: {plan}"
 
     def _prototype(self, state: RunState) -> str:
         """Pictures of all screens, for everyone who can see the repository."""
