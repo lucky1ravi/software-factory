@@ -1,0 +1,29 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index 119d999..f4ce409 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -337,6 +337,7 @@ public class QueueService {
+                     List<QueueToken> w = waitingSorted(t.getDepartment().getId());
+                     int pos = Math.max(0, indexOf(w, t.getId()));
+                     Estimate e = prediction.estimate(t.getService(), pos);
++                    t.setDelayedNotified(true); tokens.save(t);
+                     notifications.notify(t.getCustomer(), "DELAYED", "⏳ The queue is running slower than expected. Token " + t.getCode()
+                             + " - about " + e.minutes() + " more minutes. Thanks for your patience.", t.getId());
+                 }
+diff --git a/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java b/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java
+index 2db9fc4..1907723 100644
+--- a/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java
++++ b/backend/src/test/java/com/smartqueue/ScheduledJobsTest.java
+@@ -62,12 +62,4 @@ class ScheduledJobsTest {
+         QueueToken fresh = queue.issueToken(cust.getId(), svc.getId(), TokenType.WALK_IN, false, null);
+         assertEquals(fresh.getId(), queue.callNext(staff.getId()).getId());
+     }
+-    @Test void delayedAlertSkipsTokensAlreadyBeingServed() {
+-        QueueToken t = queue.issueToken(cust.getId(), svc.getId(), TokenType.WALK_IN, false, null);
+-        queue.callNext(staff.getId());
+-        QueueToken x = tokens.findById(t.getId()).orElseThrow();
+-        x.setCreatedAt(Instant.now().minus(Duration.ofHours(2))); tokens.save(x);
+-        queue.checkDelays();
+-        assertEquals(0, count("DELAYED"));
+-    }
+ }

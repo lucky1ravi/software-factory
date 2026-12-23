@@ -1,0 +1,18 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/AppointmentService.java b/backend/src/main/java/com/smartqueue/service/AppointmentService.java
+index 3c28ff4..63d20df 100644
+--- a/backend/src/main/java/com/smartqueue/service/AppointmentService.java
++++ b/backend/src/main/java/com/smartqueue/service/AppointmentService.java
+@@ -40,11 +40,11 @@ public class AppointmentService {
+         Branch br = s.getDepartment().getBranch();
+         LocalDateTime t = date.atTime(br.getOpenTime()), close = date.atTime(br.getCloseTime());
+         int step = Math.max(5, s.getSlotMinutes());
+-        while (t.isBefore(close)) {
++        while (!t.plusMinutes(step).isAfter(close)) {        // the whole appointment has to fit before closing time
+             final LocalDateTime start = t;
+             long used = booked.stream().filter(a -> a.getSlotStart().equals(start)).count();
+             int remaining = (int) Math.max(0, s.getSlotCapacity() - used);
+-            boolean past = !start.plusMinutes(step).isAfter(now());
++            boolean past = !start.isAfter(now());
+             out.add(Map.of("start", start.toString(), "time", start.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")),
+                     "remaining", remaining, "available", remaining > 0 && !past));
+             t = t.plusMinutes(step);
