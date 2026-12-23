@@ -48,8 +48,7 @@ class People:
 
     def approve(self, run_id: str, gate: str, by: str) -> str:
         """Approve the gate that the run waits at."""
-        state = self._for_approver(run_id, by, f"approve {gate}")
-        self._at_gate(state, gate)
+        state = self._for_gate(run_id, by, gate, f"approve {gate}")
         if state.client_work and gate == MERGE_GATE and _same(by, state.started_by):
             self._refuse(
                 state,
@@ -61,9 +60,22 @@ class People:
         pull = state.pulls.get(state.change)
         if not pull and self._has_change(state, gate):
             raise NotAllowedError(self.messages.no_pull(state))
-        state.approvals.append(
-            Approval(gate, by, self.flow.now(), state.step.task, state.versions)
-        )
+        approval = Approval(gate, by, self.flow.now(), state.step.task, state.versions)
+        if self._needs_two(state, gate):
+            first = self._first_of_two(state, approval)
+            if first is None:
+                state.first_approvals.append(approval)
+                self.flow.log(state, by, f"approved {gate}, a second person must too")
+                return self._saved(
+                    state,
+                    f"@{by} approved {self.messages.gate(gate)}. This change touches "
+                    "something sensitive, so a second person has to approve it too.",
+                )
+            if _same(first.by, by):
+                raise NotAllowedError("You've approved this. A second person must too.")
+            state.approvals.append(first)
+        state.first_approvals = []
+        state.approvals.append(approval)
         state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
         said = f"@{by} approved {self.messages.gate(gate)}."
@@ -74,6 +86,39 @@ class People:
             return said
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, said)
+
+    def _needs_two(self, state: RunState, gate: str) -> bool:
+        if gate not in self.workflow.two_person_gates:
+            return False
+        form = self.records.folder(state.run_id) / "01-intake.yaml"
+        # Without the intake's answer nobody can say that it's harmless.
+        if not form.is_file():
+            return True
+        touched = set(read_yaml(form).get("touches") or [])
+        return bool(touched & set(self.workflow.two_person_touches))
+
+    @staticmethod
+    def _first_of_two(state: RunState, second: Approval) -> Approval | None:
+        """An earlier approval of exactly these files at this gate."""
+        return next(
+            (
+                one
+                for one in state.first_approvals
+                if (one.gate, one.task, one.files)
+                == (second.gate, second.task, second.files)
+            ),
+            None,
+        )
+
+    def _for_gate(self, run_id: str, by: str, gate: str, what: str) -> RunState:
+        """The run, if this person may decide at the gate where it waits."""
+        state = self.records.load(run_id)
+        allowed = self.workflow.may_approve(gate)
+        if not any(_same(by, name) for name in allowed):
+            names = ", ".join(allowed)
+            self._refuse(state, by, what, f"Only {names} can {what}.")
+        self._at_gate(state, gate)
+        return state
 
     def _has_change(self, state: RunState, gate: str) -> bool:
         """Whether something has to be merged at this gate."""
@@ -115,8 +160,7 @@ class People:
 
     def send_back(self, run_id: str, gate: str, by: str, comment: str) -> str:
         """Send work back from a gate, to the agent named first or the usual one."""
-        state = self._for_approver(run_id, by, f"send back {gate}")
-        self._at_gate(state, gate)
+        state = self._for_gate(run_id, by, gate, f"send back {gate}")
         first, _, rest = comment.strip().partition(" ")
         named = first.rstrip(":") in self.flow.factory.agents
         agent = first.rstrip(":") if named else self.workflow.gates[gate].sends_back_to

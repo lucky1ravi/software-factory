@@ -118,6 +118,8 @@ class RunState:
     stop_reason: str | None = None
     attempts: list[Attempt] = field(default_factory=list)
     approvals: list[Approval] = field(default_factory=list)
+    # The first of two approvals, while the second person hasn't decided.
+    first_approvals: list[Approval] = field(default_factory=list)
     rounds: dict[str, int] = field(default_factory=dict)
     failures: dict[str, int] = field(default_factory=dict)
     to_fix: list[str] = field(default_factory=list)
@@ -225,6 +227,9 @@ class RunState:
                     "waiting": Waiting(**waiting) if waiting else None,
                     "attempts": [Attempt(**item) for item in data["attempts"]],
                     "approvals": [Approval(**item) for item in data["approvals"]],
+                    "first_approvals": [
+                        Approval(**item) for item in data.get("first_approvals", [])
+                    ],
                     "log": [Event(**item) for item in data["log"]],
                 }
             )

@@ -8,6 +8,19 @@
     "shared": { "type": "array", "items": { "type": "string", "pattern": "^[a-z-]+[.][a-z]+$" } },
     "approvers": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
     "backup": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "gate_approvers": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+    },
+    "two_people": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gates", "touches"],
+      "properties": {
+        "gates": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "touches": { "type": "array", "uniqueItems": true, "items": { "enum": ["login", "payments", "personal_data"] } }
+      }
+    },
     "limits": {
       "type": "object",
       "additionalProperties": false,

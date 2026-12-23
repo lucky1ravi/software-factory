@@ -1,6 +1,7 @@
 export interface Me {
   login: string;
   approver: boolean;
+  gates: string[];
 }
 
 export interface Mark {
