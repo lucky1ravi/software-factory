@@ -209,20 +209,13 @@
   }
  ],
  "position": 3,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
- "fresh_from": 8,
- "waiting": {
-  "kind": "agent",
-  "what": "prototype-builder",
-  "since": "2026-12-22T20:23:26+00:00",
-  "note": "",
-  "back_to": 2,
-  "reminded": []
- },
+ "fresh_from": 11,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -242,7 +235,8 @@
     "You've hit your 5-hour limit \u00b7 resets 7:20pm (UTC)"
    ],
    "notes": [],
-   "files": {}
+   "files": {},
+   "removed": []
   },
   {
    "agent": "intake-router",
@@ -261,7 +255,8 @@
    "notes": [],
    "files": {
     "01-intake.yaml": "02403376b1482a4b20e652f54c9c2d851a3cc9dd0bcd1a1fe1c848fa8f892db4"
-   }
+   },
+   "removed": []
   },
   {
    "agent": "product-analyst",
@@ -280,7 +275,8 @@
     "02-brief.md is missing."
    ],
    "notes": [],
-   "files": {}
+   "files": {},
+   "removed": []
   },
   {
    "agent": "product-analyst",
@@ -299,7 +295,8 @@
     "02-brief.md is missing."
    ],
    "notes": [],
-   "files": {}
+   "files": {},
+   "removed": []
   },
   {
    "agent": "product-analyst",
@@ -318,7 +315,8 @@
     "02-brief.md is missing."
    ],
    "notes": [],
-   "files": {}
+   "files": {},
+   "removed": []
   },
   {
    "agent": "product-analyst",
@@ -337,7 +335,8 @@
     "02-brief.md is missing."
    ],
    "notes": [],
-   "files": {}
+   "files": {},
+   "removed": []
   },
   {
    "agent": "product-analyst",
@@ -367,7 +366,8 @@
    "notes": [],
    "files": {
     "02-brief.md": "c1962767e4a4c6889252dbc1b88043ff4be6a91983a8d71cb9c3314fb202d1cd"
-   }
+   },
+   "removed": []
   },
   {
    "agent": "product-analyst",
@@ -397,7 +397,8 @@
    "files": {
     "02-brief.md": "a5fe27e76c82802062702d3d8cc3630bc8ff5ec257a2bb84a0cf46e61e13cfcb",
     "02-prd.md": "6266ae0fd6a904eb1d64e18bac1c1fb8050ff0a21e50c7af21b062967fed9756"
-   }
+   },
+   "removed": []
   },
   {
    "agent": "spec-critic",
@@ -416,7 +417,8 @@
    "notes": [],
    "files": {
     "03-spec-review.md": "b0b90c33036c26be6ed234bcd1071833a6d3c1438857469fb2a69d421d29a920"
-   }
+   },
+   "removed": []
   },
   {
    "agent": "product-analyst",
@@ -445,7 +447,8 @@
    ],
    "files": {
     "02-prd.md": "77d46704be3ccaab68757c4b6571526125abab1d8b6bc49d5ef72a292baf6e38"
-   }
+   },
+   "removed": []
   },
   {
    "agent": "spec-critic",
@@ -464,13 +467,30 @@
    "notes": [],
    "files": {
     "03-spec-review.md": "9ac443652e30b85fafa8d17c305d6c3732bb77a8809f55a0a919be7ae7de1aaa"
-   }
+   },
+   "removed": []
+  },
+  {
+   "agent": "prototype-builder",
+   "position": 3,
+   "token": "19ea21f61fdf40f8",
+   "started_at": "2026-12-23T00:35:20+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": []
   }
  ],
  "approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1
- },
+ "rounds": {},
  "failures": {},
  "to_fix": [],
  "open_points": [],
@@ -535,6 +555,11 @@
    "at": "2026-12-22T20:23:26+00:00",
    "by": "control program",
    "what": "waits: agent prototype-builder"
+  },
+  {
+   "at": "2026-12-23T00:35:20+00:00",
+   "by": "lucky1ravi",
+   "what": "resumed"
   }
  ]
 }
