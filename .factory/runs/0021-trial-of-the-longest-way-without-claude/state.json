@@ -188,14 +188,21 @@
    "steps": []
   }
  ],
- "position": 5,
- "status": "working",
+ "position": 6,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-2",
+  "since": "2026-12-23T12:24:29+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -299,14 +306,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T12:24:29+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "security-reviewer-0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "06-threat-model.md": "0b75d60481f5627e786268f6f65892f3729d22d88981214dfc376fcb1c284546"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -346,6 +355,11 @@
    "at": "2026-12-23T12:22:55+00:00",
    "by": "trial-approver",
    "what": "approved gate-1"
+  },
+  {
+   "at": "2026-12-23T12:24:29+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-2"
   }
  ],
  "pulls": {},
