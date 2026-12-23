@@ -317,6 +317,7 @@ class Engine:
         attempt.usd = result.usd if result else attempt.limit_usd
         attempt.turns = result.turns if result else 0
         attempt.session = result.session if result else None
+        attempt.denied = list(result.denied) if result else []
 
     def _broken(
         self, state: RunState, attempt: Attempt, result: AgentResult | None

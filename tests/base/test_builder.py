@@ -10,6 +10,7 @@ import pytest
 import stand_in_claude as stand_in
 from conftest import RAVI, REPO, RUN, TINY, Bench
 
+from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import TestResult, TestRun
 from factory.config import load_factory
@@ -173,3 +174,11 @@ def test_the_rules_for_the_code_reach_the_builder(bench: Bench) -> None:
     bench.start()
     bench.go()
     assert "coding-rules.md" in bench.last_seen(AGENT_9)["files"]
+
+
+@pytest.mark.parametrize("name", ["cases"])
+def test_the_bugs_for_agent_9_come_with_their_tests(name: str) -> None:
+    for case in load_cases(FACTORY, AGENT_9, name).cases:
+        assert case.bug
+        assert {"07-test-plan.md", "07-acceptance.patch"} <= case.files.keys()
+        assert {"00-request.md", "coding-rules.md"} <= case.files.keys()
