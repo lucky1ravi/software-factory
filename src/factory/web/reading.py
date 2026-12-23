@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from factory.errors import RecordError
+from factory.lessons import LESSONS_FILE, Lesson, read_lessons
 from factory.records import RUN_ID, STATE_FILE, STOP_FILE
 from factory.state import RunState
 from factory.web.remote import Remote
@@ -42,6 +43,7 @@ class Snapshot:
     stopped_why: str | None = None
     # Runs whose record can't be read, with the reason.
     damaged: Mapping[str, str] = field(default_factory=dict)
+    lessons: tuple[Lesson, ...] = ()
 
     def run(self, run_id: str) -> Run | None:
         """The run with this name, if there is one."""
@@ -97,8 +99,18 @@ class Reader:
                 damaged[run_id] = str(error)
         runs.sort(key=lambda run: run.state.started_at, reverse=True)
         order = self._json(tree[ROOT + STOP_FILE]) if ROOT + STOP_FILE in tree else {}
+        lessons: tuple[Lesson, ...] = ()
+        if ROOT + LESSONS_FILE in tree:
+            try:
+                lessons = tuple(read_lessons(self.blob(tree[ROOT + LESSONS_FILE])))
+            except RecordError as error:
+                damaged[LESSONS_FILE] = str(error)
         return Snapshot(
-            tuple(runs), order.get("by"), order.get("reason"), damaged=damaged
+            tuple(runs),
+            order.get("by"),
+            order.get("reason"),
+            damaged=damaged,
+            lessons=lessons,
         )
 
     def _run(self, files: Mapping[str, str]) -> Run:

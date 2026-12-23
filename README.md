@@ -77,8 +77,18 @@ You reply on the issue:
 | `/stop all` | Stops every run | Approvers |
 | `/resume` or `/resume all` | Goes on after a stop | Approvers |
 | `/limit 60` | Changes this run's money limit to US$60 | Approvers |
+| `/good builder: what you liked` or `/wrong builder: what was wrong` | Teaches the agents. It changes nothing in the run | Approvers, or whoever started the run |
+| `/lesson approve L1` or `/lesson reject L1` | Decides about a lesson | Approvers |
 
 A reply counts only when it starts with the command.
+
+## Lessons: the same mistake only once
+
+When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.
+
+**A lesson counts only after you approve it,** on the app's **Lessons** screen, where you can also change its words or use it for every app. From then on the agent reads it before each task, for that app. What each agent was told stays in the run's `lessons/` folder. An agent can have 30 approved lessons at most, so that they don't bury each other.
+
+A lesson makes a repeat much less likely, but can't rule it out: an agent can still miss it. Only a check by a program can rule it out, and that isn't built yet.
 
 ## When an app is running
 

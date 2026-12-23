@@ -3,6 +3,7 @@ import ErrorNote from "./components/ErrorNote";
 import Nav from "./components/Nav";
 import AlertsPage from "./features/alerts/AlertsPage";
 import FactoryPage from "./features/factory/FactoryPage";
+import LessonsPage from "./features/lessons/LessonsPage";
 import MoneyPage from "./features/money/MoneyPage";
 import ReportPage from "./features/report/ReportPage";
 import NewRequestPage from "./features/request/NewRequestPage";
@@ -17,6 +18,8 @@ function page(route: Route) {
       return <RunPage key={route.id} id={route.id} file={route.file} />;
     case "new":
       return <NewRequestPage />;
+    case "lessons":
+      return <LessonsPage />;
     case "money":
       return <MoneyPage />;
     case "report":

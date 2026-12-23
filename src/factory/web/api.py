@@ -43,6 +43,18 @@ class DecisionBody(BaseModel):
     agent: str = ""
 
 
+class FeedbackBody(BaseModel):
+    good: bool
+    agent: str = Field(max_length=80)
+    text: str = Field(max_length=2_000)
+
+
+class LessonBody(BaseModel):
+    approve: bool
+    text: str = Field(default="", max_length=600)
+    everywhere: bool = False
+
+
 class RequestBody(BaseModel):
     title: str = Field(max_length=200)
     want: str = Field(max_length=20_000)
@@ -172,6 +184,10 @@ def _reading(app: FastAPI, session: Session) -> None:
         page = session.use(request).page(run_id, name)
         return HTMLResponse(page, headers={"Content-Security-Policy": PREVIEW_RULES})
 
+    @app.get("/api/lessons")
+    def lessons(request: Request) -> list[dict[str, str | None]]:
+        return session.use(request).lessons()
+
     @app.get("/api/settings")
     def factory_settings(request: Request) -> dict[str, Any]:
         return session.use(request).factory_settings()
@@ -204,6 +220,19 @@ def _writing(app: FastAPI, session: Session) -> None:
     def decide(request: Request, run_id: str, body: DecisionBody) -> dict[str, str]:
         decision = Decision(body.command, body.text, body.gate, body.agent)
         return {"sent": session.use(request).decide(run_id, decision, body.seen)}
+
+    @app.post("/api/runs/{run_id}/feedback")
+    def feedback(request: Request, run_id: str, body: FeedbackBody) -> dict[str, bool]:
+        session.use(request).feedback(run_id, body.good, body.agent, body.text)
+        return {"sent": True}
+
+    @app.post("/api/lessons/{lesson_id}")
+    def decide_lesson(
+        request: Request, lesson_id: str, body: LessonBody
+    ) -> dict[str, bool]:
+        service = session.use(request)
+        service.decide_lesson(lesson_id, body.approve, body.text, body.everywhere)
+        return {"sent": True}
 
     @app.post("/api/requests")
     def new_request(request: Request, body: RequestBody) -> dict[str, int]:

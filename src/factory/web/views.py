@@ -5,10 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 
 from factory.config import Factory, Workflow
+from factory.lessons import Lesson
 from factory.limits import spent_on
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -156,6 +157,9 @@ class Detail:
     log: tuple[Mapping[str, str], ...]
     # A decision counts only for what the person saw. This changes when the run does.
     seen: str
+    # The agents that somebody can praise or fault, and whether this person can.
+    agents: tuple[Choice, ...] = ()
+    feedback: bool = False
 
 
 def person(login: str, workflow: Workflow) -> Person:
@@ -225,7 +229,32 @@ def detail(run: Run, factory: Factory, workflow: Workflow, who: Person) -> Detai
         minutes_limit=state.limit_hours * 60,
         log=tuple({"at": e.at, "by": e.by, "what": e.what} for e in state.log),
         seen=seen(state),
+        agents=_agents_that_worked(state, factory),
+        feedback=who.approver or who.login.casefold() == state.started_by.casefold(),
     )
+
+
+def _agents_that_worked(state: RunState, factory: Factory) -> tuple[Choice, ...]:
+    worked = {a.agent for a in state.attempts if a.agent in factory.agents}
+    order = sorted(worked, key=lambda name: factory.agents[name].number)
+    return tuple(Choice(name, _agent(factory, name)) for name in order)
+
+
+def lesson_list(
+    lessons: Sequence[Lesson], factory: Factory
+) -> list[dict[str, str | None]]:
+    """Every lesson, the waiting ones first, then the newest."""
+    order = {"waiting": 0, "approved": 1, "rejected": 2}
+    newest = sorted(lessons, key=lambda one: one.at, reverse=True)
+    return [
+        {
+            **asdict(one),
+            "agent_title": (
+                _agent(factory, one.agent) if one.agent in factory.agents else one.agent
+            ),
+        }
+        for one in sorted(newest, key=lambda one: order[one.status])
+    ]
 
 
 def seen(state: RunState) -> str:
@@ -251,7 +280,7 @@ def documents(run: Run) -> list[Document]:
         if name == "state.json" or name.endswith("/pages.json"):
             continue
         stem = name.rsplit(".", 1)[0]
-        if name in RULE_FILES:
+        if name in RULE_FILES or name.startswith("lessons/"):
             group = "Rules that this run uses"
         elif name.startswith("prototype/"):
             group = "Prototype"

@@ -11,7 +11,14 @@ from typing import Any
 from factory.config import App, Factory, Workflow
 from factory.state import Clock, utc_now
 from factory.web import views
-from factory.web.decide import Decision, DecisionError, command_line, stop_all_line
+from factory.web.decide import (
+    Decision,
+    DecisionError,
+    command_line,
+    feedback_line,
+    lesson_line,
+    stop_all_line,
+)
 from factory.web.reading import Reader, Run, Snapshot
 from factory.web.remote import Comment, Remote
 
@@ -157,6 +164,45 @@ class Service:
         self._refuse_twice(run, line)
         self.remote.add_comment(run.issue, line)
         return line
+
+    def lessons(self) -> list[dict[str, str | None]]:
+        return views.lesson_list(self.reader.snapshot().lessons, self.settings.factory)
+
+    def decide_lesson(
+        self, lesson_id: str, approve: bool, text: str, everywhere: bool
+    ) -> None:
+        """Approve or reject one lesson, on the issue of the run that taught it."""
+        if not self.me().approver:
+            raise DecisionError("Only an approver can decide about a lesson.")
+        snapshot = self.reader.snapshot(fresh=True)
+        lesson = next((x for x in snapshot.lessons if x.id == lesson_id), None)
+        if lesson is None:
+            raise NotFound("There is no such lesson.")
+        run = self._run(snapshot, lesson.run_id)
+        if run.issue is None:
+            raise Conflict("This lesson's run has no issue to write on.")
+        line = lesson_line(lesson.id, approve, text, everywhere)
+        about = [
+            c.body.strip()
+            for c in self.remote.comments(run.issue)
+            if c.body.split()[:1] == ["/lesson"] and lesson.id in c.body.split()[2:3]
+        ]
+        if about[-1:] == [line]:
+            raise Conflict("You've sent this already. The factory is on it.")
+        self.remote.add_comment(run.issue, line)
+
+    def feedback(self, run_id: str, good: bool, agent: str, text: str) -> None:
+        """Praise or fault one agent's work in a run."""
+        snapshot = self.reader.snapshot(fresh=True)
+        run = self._run(snapshot, run_id)
+        if run.issue is None or not self._is_current(snapshot, run):
+            raise Conflict("This issue has a newer run, so this one takes no orders.")
+        if agent not in {a.agent for a in run.state.attempts}:
+            raise DecisionError("That agent hasn't worked on this run.")
+        line = feedback_line(good, agent, text)
+        if any(c.body.strip() == line for c in self.remote.comments(run.issue)):
+            raise Conflict("You've sent this already.")
+        self.remote.add_comment(run.issue, line)
 
     def stop_all(self, reason: str) -> None:
         self._order_all(stop_all_line(reason))

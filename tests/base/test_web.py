@@ -287,3 +287,38 @@ def test_the_built_screens_are_complete() -> None:
     wanted = re.findall(r'(?:src|href)="/(assets/[^"]+)"', page)
     assert wanted
     assert all((STATIC / name).is_file() for name in wanted)
+
+
+def test_waiting_lessons_come_first(client: TestClient) -> None:
+    lessons = client.get("/api/lessons").json()
+    assert [(x["id"], x["status"]) for x in lessons] == [
+        ("L1", "waiting"),
+        ("L2", "approved"),
+    ]
+    assert "Product Analyst" in lessons[0]["agent_title"]
+
+
+def test_approving_a_lesson_writes_on_its_runs_issue(
+    service: Service, remote: FakeRemote
+) -> None:
+    service.decide_lesson("L1", True, "One clear rule.", True)
+    assert sent(remote, 12) == ["/lesson approve L1 --all One clear rule."]
+    with pytest.raises(Conflict):
+        service.decide_lesson("L1", True, "One clear rule.", True)
+
+
+def test_only_an_approver_decides_about_lessons(
+    service: Service, remote: FakeRemote
+) -> None:
+    remote.login = "somebody-else"
+    with pytest.raises(DecisionError):
+        service.decide_lesson("L1", False, "", False)
+
+
+def test_feedback_names_an_agent_that_worked(
+    service: Service, remote: FakeRemote
+) -> None:
+    service.feedback(SCOPE, False, "product-analyst", "Too\nlong")
+    assert sent(remote, 12) == ["/wrong product-analyst: Too long"]
+    with pytest.raises(DecisionError):
+        service.feedback(SCOPE, True, "builder", "Nice")

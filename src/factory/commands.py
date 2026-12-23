@@ -6,14 +6,16 @@ import re
 from dataclasses import dataclass
 
 from factory.errors import NotAllowedError
+from factory.lessons import Kind
 from factory.people import People
 
-NAMES = "approve|send-back|answer|again|stop|resume|limit"
+NAMES = "approve|send-back|answer|again|stop|resume|limit|good|wrong|lesson"
 COMMAND = re.compile(rf"\s*/({NAMES})\b[ \t]*(.*)", re.DOTALL)
 HELP = (
     "Commands: `/approve gate-1`, `/send-back gate-1 what to change`, "
     "`/answer your answer`, `/again your advice`, `/stop`, `/stop all`, "
-    "`/resume`, `/resume all`, `/limit 60`."
+    "`/resume`, `/resume all`, `/limit 60`, `/good builder: what you liked`, "
+    "`/wrong builder: what was wrong`, `/lesson approve L1`, `/lesson reject L1`."
 )
 
 
@@ -53,7 +55,30 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
             return people.resume(run_id, by, command.rest)
         case "limit":
             return people.set_limit(run_id, by, _amount(first))
+        case "good" | "wrong":
+            agent, _, words = command.rest.partition(":")
+            kind: Kind = "keep" if command.name == "good" else "avoid"
+            return people.feedback(run_id, by, kind, agent.strip(), words.strip())
+        case "lesson":
+            return _lesson(people, by, first, rest.strip())
     raise NotAllowedError(HELP)
+
+
+def _lesson(people: People, by: str, what: str, rest: str) -> str:
+    """`approve L3 [--all] [new wording]` or `reject L3`. --all means every app."""
+    lesson_id, _, words = rest.partition(" ")
+    if not re.fullmatch(r"[Ll]\d+", lesson_id):
+        raise NotAllowedError(f"Which lesson? {HELP}")
+    if what == "reject":
+        return people.reject_lesson(by, lesson_id)
+    if what != "approve":
+        raise NotAllowedError(HELP)
+    words = words.strip()
+    first, _, others = words.partition(" ")
+    everywhere = first == "--all"
+    return people.approve_lesson(
+        by, lesson_id, others.strip() if everywhere else words, everywhere
+    )
 
 
 def _gate(word: str) -> str:
