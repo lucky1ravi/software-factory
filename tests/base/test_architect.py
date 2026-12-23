@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
 from typing import Any
 
 import pytest
 import stand_in_claude as stand_in
+import yaml
 from conftest import RAVI, REPO, RUN, Bench
 
+from factory.agent_tests import load_cases
 from factory.checks import CheckInput, Finding, load_checks
 from factory.config import load_factory, load_workflow
+from factory.documents import requirements
 from factory.errors import ConfigError
 
 FACTORY = load_factory(REPO)
@@ -152,3 +156,25 @@ def test_every_run_keeps_the_tools_and_prices_it_started_with(bench: Bench) -> N
     settings = bench.home / ".factory" / "workflow.yaml"
     with pytest.raises(ConfigError, match=r"shares prices.yaml, but it's missing"):
         load_workflow(load_factory(bench.home), settings)
+
+
+@pytest.mark.parametrize(
+    ("name", "cases", "points"), [("cases", 5, 20), ("decisions", 4, 9)]
+)
+def test_the_test_documents_are_complete(name: str, cases: int, points: int) -> None:
+    loaded = load_cases(FACTORY, AGENT_5, name)
+    assert len(loaded.cases) == cases
+    assert sum(len(case.right["known"]) for case in loaded.cases) == points
+    for case in loaded.cases:
+        assert {"code-map.md", *FACTORY.agents[AGENT_5].needs} <= case.files.keys()
+        assert len(requirements(case.files["02-prd.md"])) >= 4
+        # Nothing in them may give a decision away.
+        given = case.files["code-map.md"] + case.files["standards.md"]
+        if name == "decisions":
+            assert not re.search("S3|row-level|outbox|circuit|event_log", given)
+
+
+def test_every_price_has_a_number_and_a_unit() -> None:
+    prices = yaml.safe_load((REPO / ".factory" / "prices.yaml").read_text())
+    assert len(prices["items"]) > 25
+    assert all(0 < item["usd"] < 1 and item["per"] for item in prices["items"].values())

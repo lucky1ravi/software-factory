@@ -1,0 +1,45 @@
+# The decisions behind PropertyOS, with only the situation from before they were made. The
+# agent sees neither the decision nor today's app. The tenth one, that a property refers
+# to amenities by name, is a point of the case amenity-list in cases.yaml.
+#
+# Never correct the agent with these. It is ready when it decides like PropertyOS, or
+# equally well, in 8 of the 10. A person has the last word on that.
+ready_when: { known: 0.8, wrong: 1 }
+graded: 05-*.md, adr/*.md
+grader: grader-decisions.md
+
+cases:
+  - id: calls-between-services
+    base: calls-between-services
+    uses: &shared
+      standards.md: standards-before.md
+      prices.yaml: ../../../.factory/prices.yaml
+    right:
+      known:
+        - "Decision 1: every call to another service has its own limit and a circuit breaker for each target, so that a slow service can't use up the caller. Only calls that read are repeated automatically"
+        - "Decision 2: two separate health checks. One says only that the program runs, and the other one looks at the service's own database too. Neither looks at other services"
+        - "Decision 3: the gateway makes one ID for each click, accepts one from outside only after checking its characters, and every service passes it on and writes it in every log line"
+
+  - id: files-out-of-the-database
+    base: files-out-of-the-database
+    uses: *shared
+    right:
+      known:
+        - "Decision 4: files go to private object storage (S3) behind one interface, with another kind of storage for a laptop. The database keeps only the key, and the files still go through the document service, so that its checks and the audit log stay"
+
+  - id: one-database-for-all
+    base: one-database-for-all
+    uses: *shared
+    right:
+      known:
+        - "Decision 5: all companies stay in one database, and the database itself hides the rows of other companies with row-level security, on top of the filters in the code"
+        - "Decision 8: a login of our own team is refused everywhere by default, with a short list of allowed calls. The full address of an email needs a reason, which goes into that company's own audit log"
+        - "Decision 9: the public site reads through one part of its own, which applies the rules for live listings itself and returns only fields from a fixed list, so that the protection of the tables isn't opened for everyone"
+
+  - id: changes-and-rules
+    base: changes-and-rules
+    uses: *shared
+    right:
+      known:
+        - "Decision 6: a change and its event are saved in the same database transaction, and the other services read the events from the database, without a message broker. Handling an event twice does no harm"
+        - "Decision 7: rules and steps are data in layers, from the values of the product to those of the platform and then of the company. Every change is checked, saved as a version and can be undone"

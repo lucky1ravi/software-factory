@@ -11,10 +11,10 @@ on:
         default: intake-router
       set:
         description: >-
-          Which requests. Never correct an agent with the held-back ones. Agent 3 has
-          prototypes as well.
+          Which requests. Never correct an agent with the held-back ones, or agent 5
+          with the decisions. Agent 3 has prototypes as well.
         type: choice
-        options: [cases, held-back, prototypes]
+        options: [cases, held-back, prototypes, decisions]
         default: cases
       only:
         description: Only these requests, with commas. Empty means all of them.
