@@ -1,0 +1,22 @@
+request: On a customer's phone, ask why they cancel a token (Waited too long, Plans
+  changed, Booked by mistake, Other, with an optional short note), and show admins
+  how many tokens were cancelled per reason today.
+app: smart-queue
+type: change
+size: M
+reason: Existing app gets new customer-facing behaviour and a new admin report, which
+  is one feature; staff cancellation stays unchanged.
+touches:
+- personal_data
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- Is the optional note stored, who can read it, and how long is it kept?
+- Can a customer cancel without signing in, or is a login involved?
+- Is the reason stored per token so it can be reported later?
+- Should the admin daily figure also be shown per branch, and where do admins see
+  it today?
+- Should the reason prompt be skippable or mandatory?
+confidence: 0.85
