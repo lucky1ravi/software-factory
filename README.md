@@ -118,6 +118,12 @@ When you approve a lesson, you can also say what the agent's work must **never**
 
 When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.
 
+It also learns from three more places:
+
+- **Work you liked:** `/good` also keeps a copy of what that agent handed over. Once you approve the lesson, the agent sees the copy as an example, on the same app only.
+- **Agent 12:** what it proposes changing in an agent's instructions at the end of a project becomes a lesson that waits for you. Its other proposals stay in `12-lessons.md`.
+- **Faults in a running app:** an S1 or S2 ticket becomes a lesson for the agent that writes the tests, so that the next release is tested for that kind of fault.
+
 **A lesson counts only after you approve it,** on the app's **Lessons** screen, where you can also change its words, stop using it or find it again. A number on the menu shows how many wait.
 
 - **Where it counts:** for the app it was learned on. A lesson from a new product stays in that product's run until the product has a name in the settings. You can use a lesson in every run. A lesson from client work has to be written again in general words first.

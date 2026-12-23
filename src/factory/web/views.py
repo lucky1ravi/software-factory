@@ -272,6 +272,7 @@ def lesson_list(lessons: Sequence[Lesson], factory: Factory) -> list[dict[str, A
             "always": one.always,
             # The earlier lesson that a waiting one seems to repeat.
             "like": one.like if one.like in texts else "",
+            "examples": len(one.examples),
             "like_text": texts.get(one.like, ""),
             "doubts": doubts(one, lessons, now),
             "agent_title": (

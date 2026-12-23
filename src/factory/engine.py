@@ -18,11 +18,20 @@ from factory import limits
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import Code, CodeOrder, by_file, unpack
 from factory.config import AgentSpec, App, form_problems, read_yaml
+from factory.documents import part, proposals
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
 from factory.flow import CONTROL, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
-from factory.lessons import LessonBook, broken_checks, for_agent, named, read_as
+from factory.learning import TESTS_AGENT, fault_rules, proposed_rules, show_examples
+from factory.lessons import (
+    INTAKE,
+    LessonBook,
+    broken_checks,
+    for_agent,
+    named,
+    read_as,
+)
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.pending import Pending, PullRequest, code_order, uses_code
 from factory.records import Records
@@ -46,6 +55,7 @@ READS = ("nothing", "docs")
 KINDS = {"source": "", "infra": "Servers for: ", "docs": "Documents for: "}
 INTAKE_FORM = "01-intake"
 TICKETS = "13-tickets.yaml"
+LESSONS_DOC = "12-lessons.md"
 REPORT_FORM = "14-report"
 HAND_OVER_FORM = "hand-over"
 # Where a hand-over that failed a check waits for its correction.
@@ -332,12 +342,22 @@ class Engine:
             text = facts(state, self.factory)
             (run_folder / FACTS).write_text(text, encoding="utf-8")
         # Read fresh for every step, so that a new lesson counts at once.
+        lessons = self.lessons.all()
+        examples = show_examples(
+            self.records.root,
+            run_folder,
+            lessons,
+            spec.name,
+            state.app,
+            state.run_id,
+        )
         learned = for_agent(
-            self.lessons.all(),
+            lessons,
             spec.name,
             state.app,
             state.run_id,
             state.step.reviews,
+            examples,
         )
         told = run_folder / read_as(spec.name)
         if learned:
@@ -349,7 +369,8 @@ class Engine:
         missing = [need for need in spec.needs if not _any(seen, need)]
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
-        wanted = (*spec.needs, *spec.also, read_as(spec.name))
+        liked = f"lessons/{spec.name}-example-*"
+        wanted = (*spec.needs, *spec.also, read_as(spec.name), liked)
         return {name: path for name, path in seen.items() if matches(name, wanted)}
 
     def _app(self, state: RunState) -> App | None:
@@ -635,6 +656,7 @@ class Engine:
         self._collect(state, attempt, folder, answer)
         state.to_fix = []
         self._reword_lessons(state, attempt.agent, answer)
+        noted = self._learn_from(state, attempt.agent, answer)
         spec, step = self.factory.agents[attempt.agent], state.step
         run_folder = self.records.folder(state.run_id)
         done = f"**{self._name(attempt)} is done.**"
@@ -646,7 +668,7 @@ class Engine:
         written = self.messages.files(state, attempt.files)
         notes = [self.messages.notes(attempt.notes)] if attempt.notes else []
         report = [self.messages.report(answer)] if spec.form == REPORT_FORM else []
-        parts = [f"{done} {answer['summary']}", *report, *notes, *written]
+        parts = [f"{done} {answer['summary']}", *report, *notes, *written, noted]
         summary = "\n\n".join(filter(None, parts))
         if step.reviews and answer.get("verdict") == "fix":
             return f"{summary}\n\n{self._send_to_maker(state, answer)}"
@@ -673,6 +695,54 @@ class Engine:
             if same_as := str(answer.get("same_as") or ""):
                 self.lessons.looks_like(lesson_id, same_as)
         state.learning = []
+
+    def _learn_from(
+        self, state: RunState, agent: str, answer: Mapping[str, Any]
+    ) -> str:
+        """Note what agent 12 proposes, and what a serious fault says about tests.
+
+        Each one waits for a person, like any other lesson.
+        """
+        spec = self.factory.agents[agent]
+        found: list[tuple[str, str, str, bool]] = []  # agent, rule, key, client
+        written = self.records.folder(state.run_id) / LESSONS_DOC
+        if LESSONS_DOC in spec.hands_over and written.is_file():
+            text = part(written.read_text(encoding="utf-8"), "Proposed changes")
+            for theirs, rule in proposed_rules(proposals(text or "")):
+                if theirs in self.factory.agents:
+                    key = limits.failure_signature(rule)
+                    found.append((theirs, rule, key, state.client_work))
+        if TICKETS in spec.hands_over:
+            app = self._app(state)
+            client = state.client_work or bool(app and app.client)
+            for title, rule in fault_rules(answer.get("tickets", [])):
+                key = limits.failure_signature(title)
+                found.append((TESTS_AGENT, rule, key, client))
+        waiting = []
+        for theirs, rule, key, client in found:
+            if secrets_in({"rule": rule}):
+                continue
+            lesson = self.lessons.add(
+                agent=theirs,
+                app=None if theirs == INTAKE else state.app,
+                kind="avoid",
+                said=rule,
+                by=spec.name,
+                at=self.flow.now(),
+                run_id=state.run_id,
+                everywhere=theirs == INTAKE,
+                client=client,
+                key=key,
+            )
+            if lesson.status == "waiting":
+                waiting.append(lesson.id)
+        if not waiting:
+            return ""
+        listed = ", ".join(dict.fromkeys(waiting))
+        return (
+            f"Lessons to decide about: {listed}. Read them on the Lessons screen, and "
+            f"approve the ones you agree with (`/lesson approve {waiting[0]}`)."
+        )
 
     def _choose_route(self, state: RunState, form: Mapping[str, Any]) -> None:
         run_limit = self.workflow.limits.runs[form["size"]]

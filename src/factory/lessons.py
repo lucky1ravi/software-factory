@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -13,6 +13,8 @@ from typing import Literal
 from factory.errors import NotAllowedError, RecordError
 
 LESSONS_FILE = "lessons.json"
+# Agent 1 finds out the app, so its lessons can't belong to one.
+INTAKE = "intake-router"
 LONGEST_RULE = 600
 LONGEST_CHECK = 120
 # More rules than this would bury each other. A person has to make room first.
@@ -58,6 +60,10 @@ class Lesson:
     never: str = ""
     always: str = ""
     like: str = ""  # An earlier lesson that says much the same, if there is one.
+    # Work that a person liked, kept as files, with the app and run it came from.
+    examples: list[str] = field(default_factory=list)
+    example_app: str | None = None
+    example_run: str = ""
 
     def reaches(self, app: str | None, run_id: str) -> bool:
         """Whether it counts in this run."""
@@ -213,17 +219,37 @@ class LessonBook:
         )
         # A lesson of one run or app may now have shown up somewhere else too.
         counted = replace(into, repeats=into.repeats + 1)
+        if lesson.examples:
+            counted = replace(
+                counted,
+                examples=lesson.examples,
+                example_app=lesson.example_app,
+                example_run=lesson.example_run,
+            )
         self._replace(counted)
         return counted
+
+    def keep_examples(
+        self, lesson_id: str, examples: list[str], app: str | None, run_id: str
+    ) -> None:
+        """Note where the liked work is, and where it came from."""
+        lesson = self.get(lesson_id)
+        self._replace(
+            replace(lesson, examples=examples, example_app=app, example_run=run_id)
+        )
 
     def claim(self, run_id: str, app: str) -> None:
         """A new product became an app, so its lessons count for that app."""
         self._write(
             [
-                (
-                    replace(one, app=app)
-                    if one.run_id == run_id and one.app is None
-                    else one
+                replace(
+                    one,
+                    app=app if one.run_id == run_id and one.app is None else one.app,
+                    example_app=(
+                        app
+                        if one.example_run == run_id and one.example_app is None
+                        else one.example_app
+                    ),
                 )
                 for one in self.all()
             ]
@@ -427,6 +453,7 @@ def for_agent(
     app: str | None,
     run_id: str,
     reviews: str | None = None,
+    examples: Sequence[str] = (),
 ) -> str:
     """The text that an agent reads before its work. Empty if there is nothing.
 
@@ -451,6 +478,14 @@ def for_agent(
         rules = [f"- {one.id}: {one.text}" for one in mine if one.kind == kind]
         if rules:
             parts.append(f"## {title}\n\n" + "\n".join(rules) + "\n")
+    if examples:
+        numbers = ", ".join(examples)
+        parts.append(
+            "## Work that people liked\n\n"
+            f"The files `lessons/{agent}-example-*` are work of yours that a person "
+            f"liked ({numbers}). Follow how it is done, not what it says about that "
+            "piece of work.\n"
+        )
     if theirs:
         listed = "\n".join(f"- {one.id}: {one.text}" for one in theirs)
         parts.append(

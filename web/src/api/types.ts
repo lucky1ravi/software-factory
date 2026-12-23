@@ -111,6 +111,7 @@ export interface Lesson {
   like: string;
   like_text: string;
   doubts: string[];
+  examples: number;
 }
 
 export interface Message {
