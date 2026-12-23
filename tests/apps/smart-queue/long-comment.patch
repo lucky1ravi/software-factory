@@ -1,0 +1,13 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/FeedbackService.java b/backend/src/main/java/com/smartqueue/service/FeedbackService.java
+index e8608a1..89bc1c1 100644
+--- a/backend/src/main/java/com/smartqueue/service/FeedbackService.java
++++ b/backend/src/main/java/com/smartqueue/service/FeedbackService.java
+@@ -21,7 +21,7 @@ public class FeedbackService {
+         Feedback f = new Feedback();
+         f.setOrganization(t.getOrganization()); f.setToken(t); f.setCustomer(t.getCustomer());
+         f.setServiceQuality(service); f.setWaitingExperience(waiting); f.setStaffBehaviour(staff);
+-        f.setComment(comment == null ? null : comment.length() > 1000 ? comment.substring(0, 1000) : comment);
++        f.setComment(comment);
+         return repo.save(f);
+     }
+ 

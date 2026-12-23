@@ -19,7 +19,8 @@ from factory.documents import (
 
 PLAN, HELD_OUT = "07-test-plan.md", "07-held-out.md"
 PLAN_PARTS = ("What must be true", "Tests", "Not tested")
-TODAY = {"fails": "failed", "passes": "passed"}
+# A test that runs with several values has them behind its name in the report.
+ROUND = re.compile(r"[({]|\[\d")
 # One of this many tests is kept from the Builder.
 ONE_IN = 5
 LOG_SHOWN = 1500
@@ -71,26 +72,28 @@ def _steady(runs: Sequence[TestRun]) -> Iterator[str]:
 
 def _compare(rows: Sequence[Sequence[str]], run: TestRun) -> Iterator[str]:
     """The tables and the real results must say the same."""
-    listed = {row[1]: row for row in rows}
-    found = set()
-    for name, row in listed.items():
-        test = next((test for test in run.tests if _is(name, test)), None)
-        if test is None:
+    listed = set()
+    for check, name, today in rows:
+        tests = [test for test in run.tests if _is(name, test)]
+        if not tests:
             yield f"{name} is in a table, but no such test ran."
             continue
-        found.add(test.name)
-        said = row[2].split(":")[0].strip().lower()
-        if said not in TODAY:
+        listed |= {test.name for test in tests}
+        said = today.split(":")[0].strip().lower()
+        failed = [test for test in tests if test.outcome == "failed"]
+        if said not in ("fails", "passes"):
             yield f'{name}: "Today" must start with "fails:" or "passes:".'
-        elif TODAY[said] != test.outcome and test.outcome != "skipped":
-            why = f" It says: {test.message}" if test.message else ""
-            yield f'{name} should be "{said}" today, but it {test.outcome}.{why}'
-        if checks_named(row[0]) != checks_named(test.name):
-            yield f"{name} belongs to {row[0]}, so its name must start with that check."
+        elif said == "fails" and not failed:
+            yield f'{name} should be "fails" today, but it passed.'
+        elif said == "passes" and failed:
+            why = failed[0].message
+            yield f'{name} should be "passes" today, but it failed. It says: {why}'
+        if checks_named(check) != checks_named(name):
+            yield f"{name} belongs to {check}, so its name must start with that check."
     for test in run.tests:
-        if test.name not in found:
+        if test.name not in listed:
             yield f"{test.name} isn't in {PLAN} or {HELD_OUT}."
-    if run.tests and not run.failed:
+    if not run.failed:
         yield "All tests pass on today's code, so they don't show what is wrong."
 
 
@@ -126,12 +129,18 @@ def _held_back(
             f"Hold back {fewest} of the {total} tests: put them into heldout/, and "
             f"list them only in {HELD_OUT}."
         )
-    hidden = [name for name in code.changed if "heldout" in Path(name).parts]
+    hidden = [Path(name) for name in code.changed if "heldout" in Path(name).parts]
+    shown = {Path(name).name for name in code.changed if Path(name) not in hidden}
     if rows[HELD_OUT] and not hidden:
         yield f"{HELD_OUT} lists tests, but there is no file in heldout/."
-    for name in (*(row[1] for row in rows[HELD_OUT]), *hidden):
-        if Path(name).stem.split(".")[0] in plan:
-            yield f"{PLAN} mentions {name}. Take it out, because the Builder reads it."
+    for path in hidden:
+        if path.name in shown:
+            yield f"Two files are called {path.name}. Rename the one in heldout/."
+        elif path.stem.split(".")[0] in plan:
+            yield (
+                f"{PLAN} mentions {path.name}. Take it out, because the Builder reads "
+                "that file."
+            )
 
 
 def _rows(text: str) -> list[list[str]]:
@@ -141,13 +150,13 @@ def _rows(text: str) -> list[list[str]]:
 
 
 def _is(name: str, test: TestResult) -> bool:
-    """Whether a name in a table means this test. Reports add things in brackets."""
+    """Whether a name in a table means this test, or one round of it."""
     group, _, title = test.name.partition(": ")
-    title = re.split(r"\(|\[\d", title)[0].strip()
-    own_group, _, own_title = name.rpartition(".")
-    if name.endswith(title) and title == name:
+    title = ROUND.split(title)[0].strip()
+    if name == title:
         return True
-    return own_title == title and own_group in ("", group)
+    own_group, _, own_title = name.rpartition(".")
+    return own_title == title and own_group == group.replace("$", ".")
 
 
 def _read(path: Path) -> str:

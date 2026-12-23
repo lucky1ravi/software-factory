@@ -1,0 +1,144 @@
+"""Real apps with known bugs, for the tests of agents that work with code.
+
+tests/apps/<app>.yaml names a version of the app that works. A patch puts one bug back.
+A test that no agent ever sees decides whether the bug is gone.
+"""
+
+from __future__ import annotations
+
+import shutil
+import tempfile
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+from factory.code import Code, TestRun, by_file, git, run_tests
+from factory.config import AgentSpec, App, Factory, read_yaml
+from factory.errors import ConfigError
+from factory.pending import ACCEPTANCE, HELD_OUT, code_order
+from factory.workbench import HISTORY, TEST_SECONDS
+
+LOG_SHOWN = 600
+
+
+@dataclass(frozen=True)
+class KnownApp:
+    """An app for tests, with a report and a patch for each of its bugs."""
+
+    name: str
+    repo: str
+    version: str
+    proof: Path
+    proof_goes_to: str
+    reports: Mapping[str, str]
+    map: str
+
+    def files(self, bug: str) -> dict[str, str]:
+        """What a run knows when the first agent starts to work on this bug."""
+        report = self.reports[bug]
+        form = {
+            "request": report.splitlines()[0].removeprefix("# "),
+            "app": self.name,
+            "type": "small_fix",
+            "size": "S",
+            "reason": "Something that worked before is wrong now",
+            "touches": [],
+            "changes": [],
+            "client_data": False,
+            "missing": [],
+            "confidence": 0.9,
+        }
+        return {
+            "00-request.md": report,
+            "01-intake.yaml": yaml.safe_dump(form, sort_keys=False),
+            "code-map.md": self.map,
+        }
+
+    def patch(self, bug: str) -> Path:
+        """The change that puts this bug back."""
+        return self.proof.with_name(f"{bug}.patch")
+
+
+def load_known_app(factory: Factory, name: str) -> KnownApp:
+    """Read tests/apps/<name>.yaml."""
+    folder = factory.home / "tests" / "apps"
+    raw = read_yaml(folder / f"{name}.yaml")
+    guide = factory.home / ".factory" / "maps" / f"{name}.md"
+    try:
+        app = KnownApp(
+            name=name,
+            repo=raw["repo"],
+            version=raw["version"],
+            proof=folder / name / raw["proof"],
+            proof_goes_to=raw["proof_goes_to"],
+            reports=raw["reports"],
+            map=guide.read_text(encoding="utf-8"),
+        )
+    except (KeyError, OSError) as error:
+        raise ConfigError(f"tests/apps/{name}.yaml is wrong: {error}") from error
+    missing = [bug for bug in app.reports if not app.patch(bug).is_file()]
+    if missing:
+        raise ConfigError(f"These bugs of {name} have no patch: {missing}")
+    return app
+
+
+class Workshop:
+    """Makes copies of a known app, and judges what agents did to them."""
+
+    def __init__(self, known: KnownApp, app: App, place: Path) -> None:
+        self.known, self.app = known, app
+        self.source = place / f"{known.name}-source"
+        if not self.source.is_dir():
+            place.mkdir(parents=True, exist_ok=True)
+            git("clone", "--quiet", known.repo, str(self.source), folder=place)
+            git("checkout", "--quiet", known.version, folder=self.source)
+            shutil.rmtree(self.source / ".git")
+
+    def copy(self, bug: str | None, target: Path) -> None:
+        """The app with this bug, or the app that works."""
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.copytree(self.source, target)
+        if bug:
+            self._change(target, self.known.patch(bug))
+
+    def judge(self, spec: AgentSpec, bug: str, folder: Path) -> str:
+        """What is still wrong with an agent's work. Empty when nothing is.
+
+        New tests must pass in the app that works. A change must repair the app with the
+        bug, and then the app's own tests and the one for this bug decide.
+        """
+        makes_tests = spec.code is not None and spec.code.changes == "acceptance"
+        names = [ACCEPTANCE, HELD_OUT]
+        if not makes_tests:
+            names.append(f"{spec.number:02}-change.patch")
+        order = code_order(spec, self.app)
+        with tempfile.TemporaryDirectory() as place:
+            copy = Path(place) / "app"
+            self.copy(None if makes_tests else bug, copy)
+            for name in names:
+                if (folder / name).is_file():
+                    self._change(copy, folder / name)
+            if not makes_tests:
+                self._put_tests_back(bug, copy)
+            command = order.acceptance if makes_tests else order.test
+            return _what_failed(run_tests(copy, order, command, TEST_SECONDS))
+
+    def _put_tests_back(self, bug: str, copy: Path) -> None:
+        """Restore the tests that the bug's patch took out, and add the hidden one."""
+        for name in by_file(self.known.patch(bug)):
+            if "test" in Path(name).parts:
+                shutil.copyfile(self.source / name, copy / name)
+        shutil.copyfile(self.known.proof, copy / self.known.proof_goes_to)
+
+    def _change(self, target: Path, patch: Path) -> None:
+        with tempfile.TemporaryDirectory() as place:
+            Code(target, Path(place) / HISTORY).apply(patch)
+
+
+def _what_failed(run: TestRun) -> str:
+    if run.green:
+        return ""
+    failed = [f"{test.name}: {test.message}" for test in run.failed]
+    return "; ".join(failed) or f"No test ran. {run.log[-LOG_SHOWN:]}"

@@ -1,0 +1,13 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index f4ce409..454571a 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -295,7 +295,7 @@ public class QueueService {
+     public int expireOldTokens() {
+         return locked(() -> {
+             List<QueueToken> old = tokens.findByStatusInAndCreatedAtBefore(List.of(TokenStatus.WAITING, TokenStatus.CALLED,
+-                    TokenStatus.SERVING, TokenStatus.HELD, TokenStatus.SKIPPED), startOfToday());
++                    TokenStatus.SERVING, TokenStatus.SKIPPED), startOfToday());
+             for (QueueToken t : old) {
+                 t.setStatus(TokenStatus.CANCELLED); t.setCompletedAt(Instant.now()); t.setNote("Expired at end of day");
+                 tokens.save(t);

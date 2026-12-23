@@ -1,0 +1,14 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index f4ce409..23818d1 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -246,8 +246,7 @@ public class QueueService {
+                     notifications.notify(t.getCustomer(), "CALLED", "🔔 Reminder: token " + t.getCode() + " - please proceed to Counter " + c.getNumber() + " now.", t.getId());
+                 }
+                 case HELD, SKIPPED -> {
+-                    // a held customer keeps their place; a skipped (no-show) customer goes to the back
+-                    if (t.getStatus() == TokenStatus.SKIPPED) t.setQueuedAt(Instant.now());
++                    t.setQueuedAt(Instant.now());
+                     t.setStatus(TokenStatus.WAITING); t.setCounter(null); t.setApproachingNotified(false);
+                     tokens.save(t);
+                     notifications.notify(t.getCustomer(), "RECALLED", "↩️ Token " + t.getCode() + " is back in the queue.", t.getId());

@@ -1,0 +1,13 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/PredictionService.java b/backend/src/main/java/com/smartqueue/service/PredictionService.java
+index a71c34d..cd9760c 100644
+--- a/backend/src/main/java/com/smartqueue/service/PredictionService.java
++++ b/backend/src/main/java/com/smartqueue/service/PredictionService.java
+@@ -48,7 +48,7 @@ public class PredictionService {
+     private List<Counter> operationalCounters(Department dept) {
+         return counters.findByBranchIdOrderByNumber(dept.getBranch().getId()).stream()
+                 .filter(Counter::isOperational)
+-                .filter(c -> c.getDepartment() == null || c.getDepartment().getId().equals(dept.getId()))
++                .filter(c -> c.getDepartment() != null && c.getDepartment().getId().equals(dept.getId()))
+                 .toList();
+     }
+ 

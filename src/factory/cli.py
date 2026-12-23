@@ -11,14 +11,23 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from factory.agent_tests import Report, load_cases, run_cases, score
+from factory.agent_tests import CaseSet, Report, load_cases, run_cases, score
 from factory.claude import ClaudeCode, current_environment
 from factory.commands import HELP, carry_out, read_command
-from factory.config import MODELS, load_apps, load_factory, load_workflow, read_json
+from factory.config import (
+    MODELS,
+    App,
+    Factory,
+    load_apps,
+    load_factory,
+    load_workflow,
+    read_json,
+)
 from factory.desk import Desk, connect
 from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
+from factory.known_apps import Workshop, load_known_app
 from factory.pages import open_in_browser, was_changed
 from factory.records import Records
 from factory.stepfolder import AgentResult, StepFolder
@@ -249,6 +258,18 @@ def remind(options: argparse.Namespace) -> None:
     write_outputs(options.outputs, {"wake": " ".join(people.go_on())})
 
 
+def open_workshop(
+    factory: Factory, cases: CaseSet, apps: tuple[App, ...], out: Path
+) -> Workshop | None:
+    """Get the app that these cases are about, if they need one."""
+    if cases.app is None:
+        return None
+    app = next((app for app in apps if app.name == cases.app), None)
+    if app is None:
+        raise ConfigError(f"The settings don't know the app {cases.app}.")
+    return Workshop(load_known_app(factory, app.name), app, out)
+
+
 def test(options: argparse.Namespace) -> None:
     """Run an agent's test cases, or score answers that are already there."""
     factory = load_factory(options.home).at_most(options.model)
@@ -268,7 +289,8 @@ def test(options: argparse.Namespace) -> None:
             if answers is None:
                 settings = options.home / ".factory" / "workflow.yaml"
                 workflow = load_workflow(factory, settings)
-                bench = Bench(factory, workflow, apps, claude, out)
+                shop = open_workshop(factory, cases, apps, out)
+                bench = Bench(factory, workflow, apps, claude, out, shop)
                 answers = bench.play_all(cases, options.max_usd)
             report = score_written(cases, answers)
     if options.keep:

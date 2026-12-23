@@ -1,10 +1,11 @@
-"""Test agents that write documents or build prototypes, the way real work runs.
+"""Test agents that write documents, prototypes or code, the way real work runs.
 
 Each case gets a small factory of its own. A scripted client answers the agent's
 questions, and knows only the facts in the case. A grader then looks for every known
 point in the document, as a file in tests/<agent>/ says. Its evidence counts only when
 the program finds it there. Without a grader, the next agent judges the work, and what
-is still open after its last round counts as wrong.
+is still open after its last round counts as wrong. Work on code is judged by tests that
+no agent has seen.
 """
 
 from __future__ import annotations
@@ -22,13 +23,18 @@ from factory.config import App, Factory, Workflow
 from factory.desk import Desk, connect
 from factory.documents import SUGGESTED, said, under
 from factory.errors import ConfigError
+from factory.known_apps import Workshop
 from factory.pages import PAGE, look_at, open_in_browser
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
-from factory.stepfolder import AgentResult, matches
+from factory.stepfolder import AgentResult, StepFolder, matches
+from factory.workbench import lay_out, run_agent, try_out
 
 AT_ONCE = 3
+# Two sessions that run an app's tests keep a small machine busy.
+CODE_AT_ONCE = 2
+KEPT = ("*.md", "*.html", "*.patch", "10-*.yaml", "08-*.yaml")
 # An agent may ask again when answers conflict, but not for ever.
 MOST_REPLIES = 3
 CLIENT_MODEL, GRADER_MODEL = "claude-haiku-5-5", "claude-sonnet-5-6"
@@ -100,14 +106,16 @@ class Bench:
     apps: tuple[App, ...]
     claude: ClaudeCode
     out: Path
+    workshop: Workshop | None = None
 
     def play_all(self, cases: CaseSet, max_usd: float) -> dict[str, Any]:
         """Play every case, a few at once, and stop when the money is used."""
         played: dict[str, Any] = {}
         waiting = list(cases.cases)
+        at_once = CODE_AT_ONCE if self.workshop else AT_ONCE
         while waiting and sum(entry["usd"] for entry in played.values()) < max_usd:
-            now, waiting = waiting[:AT_ONCE], waiting[AT_ONCE:]
-            with ThreadPoolExecutor(AT_ONCE) as pool:
+            now, waiting = waiting[:at_once], waiting[at_once:]
+            with ThreadPoolExecutor(at_once) as pool:
                 results = pool.map(lambda case: self.play(cases, case), now)
             played |= {
                 case.name: entry for case, entry in zip(now, results, strict=True)
@@ -123,10 +131,13 @@ class Bench:
         run = _open(desk, cases, case)
         sessions = self._work(desk, run, case)
         state, files = records.load(run), _documents(records.folder(run))
-        grade = None
+        grade = proof = None
         if state.status == "done" and cases.grader:
             sessions.append(self._grade(cases.grader, case, files))
             grade = sessions[-1].answer
+        elif state.status == "done" and self.workshop and case.bug:
+            spec = self.factory.agents[cases.agent]
+            proof = self.workshop.judge(spec, case.bug, records.folder(run))
         return {
             "status": state.status,
             "note": _note(state, sessions),
@@ -135,6 +146,7 @@ class Bench:
             "attempts": [asdict(attempt) for attempt in state.attempts],
             "files": files,
             "grade": grade,
+            "proof": proof,
             "open": state.open_points,
             "models": sorted({name for one in sessions for name in one.models}),
         }
@@ -149,9 +161,7 @@ class Bench:
             if state.status == "ready":
                 planned = desk.engine.plan(run, self.out / case.name / "step")
                 if planned.folder:
-                    sessions.append(self.claude.run(planned.folder))
-                    planned.folder.write_result(sessions[-1])
-                    open_in_browser(planned.folder)
+                    sessions.append(self._session(case, planned.folder))
                     desk.engine.save(run, planned.folder)
             elif (
                 waiting
@@ -168,6 +178,17 @@ class Bench:
                 desk.people.answer(run, CLIENT, "\n".join(lines))
             else:
                 return sessions
+
+    def _session(self, case: Case, folder: StepFolder) -> AgentResult:
+        """What the machines do with a prepared step in a real run."""
+        if self.workshop and folder.order().code:
+            copy = self.out / case.name / "code"
+            self.workshop.copy(case.bug, copy)
+            lay_out(folder, copy)
+        result = run_agent(self.claude, folder)
+        open_in_browser(folder)
+        try_out(folder)
+        return result
 
     def _reply(self, case: Case, questions: str) -> AgentResult:
         text = CLIENT_TEXT.format(facts=case.client, questions=questions)
@@ -190,7 +211,8 @@ class Bench:
 
 def _open(desk: Desk, cases: CaseSet, case: Case) -> str:
     """Start a run that has only the steps to test, and gets the case's files."""
-    limit = desk.flow.workflow.limits.runs["M"]
+    size = "S" if cases.app else "M"
+    limit = desk.flow.workflow.limits.runs[size]
     state = RunState(
         run_id=f"test-{case.name}",
         started_by=CLIENT,
@@ -199,7 +221,8 @@ def _open(desk: Desk, cases: CaseSet, case: Case) -> str:
         limit_usd=limit.usd,
         limit_hours=limit.hours,
         route=_steps(desk, cases),
-        size="M",
+        size=size,
+        app=cases.app,
     )
     folder = desk.records.folder(state.run_id)
     for name, text in case.files.items():
@@ -231,8 +254,8 @@ def _steps(desk: Desk, cases: CaseSet) -> list[RouteStep]:
 
 
 def _documents(folder: Path) -> dict[str, str]:
-    """Every document of a run, by name, and the page of its prototype."""
-    paths = [*folder.rglob("*.md"), *folder.rglob("*.html")]
+    """Every document of a run by name, with its prototype and its changes to code."""
+    paths = [path for form in KEPT for path in folder.rglob(form)]
     return {
         path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8")
         for path in sorted(paths)
@@ -344,6 +367,10 @@ def _score(cases: CaseSet, case: Case, entry: Mapping[str, Any]) -> CaseScore:
         for point in grade["points"]
         if point["found"] and _proven(point, texts, cases.places)
     }
+    # Answers from before 23 December 2026 have no proof, and need none.
+    proof = entry.get("proof")
+    if proof is not None:
+        found = set() if proof else set(range(1, len(points) + 1))
     graded = entry["grade"] is not None or not cases.grader
     wrong: Sequence[Mapping[str, Any]] = grade["wrong"]
     finished = entry["status"] == "done" and graded
@@ -359,8 +386,12 @@ def _score(cases: CaseSet, case: Case, entry: Mapping[str, Any]) -> CaseScore:
         marked=tuple(_line(item) for item in wrong if _marked(item, document)),
         usd=entry["usd"],
         tries=len(entry["attempts"]),
-        note="" if finished else f", not finished: {entry['note']}",
+        note=f", {proof}" if proof else _unfinished(finished, entry),
     )
+
+
+def _unfinished(finished: bool, entry: Mapping[str, Any]) -> str:
+    return "" if finished else f", not finished: {entry['note']}"
 
 
 def _marked(item: Mapping[str, Any], document: str) -> bool:

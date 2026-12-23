@@ -1,0 +1,12 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index f4ce409..119d999 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -337,7 +337,6 @@ public class QueueService {
+                     List<QueueToken> w = waitingSorted(t.getDepartment().getId());
+                     int pos = Math.max(0, indexOf(w, t.getId()));
+                     Estimate e = prediction.estimate(t.getService(), pos);
+-                    t.setDelayedNotified(true); tokens.save(t);
+                     notifications.notify(t.getCustomer(), "DELAYED", "⏳ The queue is running slower than expected. Token " + t.getCode()
+                             + " - about " + e.minutes() + " more minutes. Thanks for your patience.", t.getId());
+                 }
