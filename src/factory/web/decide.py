@@ -90,8 +90,11 @@ def lesson_line(
     everywhere: bool,
     never: str = "",
     always: str = "",
+    same_as: str = "",
 ) -> str:
     """The decision about one lesson."""
+    if same_as:
+        return f"/lesson same {lesson_id} {same_as}"
     words = " ".join(text.split())
     if len(words) > LONGEST_RULE:
         raise DecisionError(f"A lesson can have {LONGEST_RULE} characters at most.")

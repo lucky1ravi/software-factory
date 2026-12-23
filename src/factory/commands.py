@@ -16,7 +16,8 @@ HELP = (
     "`/change what you want different now`, "
     "`/answer your answer`, `/again your advice`, `/stop`, `/stop all`, "
     "`/resume`, `/resume all`, `/limit 60`, `/good builder: what you liked`, "
-    "`/wrong builder: what was wrong`, `/lesson approve L1`, `/lesson reject L1`."
+    "`/wrong builder: what was wrong`, `/lesson approve L1`, "
+    "`/lesson reject L1`, `/lesson same L5 L1`."
 )
 
 
@@ -68,7 +69,9 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
 
 
 def _lesson(people: People, run_id: str, by: str, what: str, rest: str) -> str:
-    """`approve L3 [--all] [new wording]` or `reject L3`. --all means every app.
+    """`approve L3 [--all] [new wording]`, `reject L3` or `same L5 L3`.
+
+    --all means every app. `same` says that L5 is the same mistake as L3.
 
     Lines below, such as `never: TODO` and `always: Out of scope`, set what a program
     checks in the agent's work.
@@ -83,6 +86,8 @@ def _lesson(people: People, run_id: str, by: str, what: str, rest: str) -> str:
         raise NotAllowedError(f"Which lesson? {HELP}")
     if what == "reject":
         return people.reject_lesson(run_id, by, lesson_id)
+    if what == "same":
+        return people.same_lesson(run_id, by, lesson_id, words.strip())
     if what != "approve":
         raise NotAllowedError(HELP)
     words = words.strip()

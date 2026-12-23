@@ -6,11 +6,11 @@ import hashlib
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from factory.config import Factory, Workflow
-from factory.lessons import Lesson
+from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -261,6 +261,8 @@ def _agents_that_worked(state: RunState, factory: Factory) -> tuple[Choice, ...]
 def lesson_list(lessons: Sequence[Lesson], factory: Factory) -> list[dict[str, Any]]:
     """Every lesson, the waiting ones first, then the newest."""
     order = {"waiting": 0, "approved": 1, "rejected": 2}
+    now = datetime.now(UTC)
+    texts = {one.id: one.text for one in lessons if one.status != "rejected"}
     newest = sorted(lessons, key=lambda one: one.at, reverse=True)
     return [
         {
@@ -268,6 +270,10 @@ def lesson_list(lessons: Sequence[Lesson], factory: Factory) -> list[dict[str, A
             "where": one.where(),
             "never": one.never,
             "always": one.always,
+            # The earlier lesson that a waiting one seems to repeat.
+            "like": one.like if one.like in texts else "",
+            "like_text": texts.get(one.like, ""),
+            "doubts": doubts(one, lessons, now),
             "agent_title": (
                 _agent(factory, one.agent) if one.agent in factory.agents else one.agent
             ),

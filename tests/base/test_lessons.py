@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,13 @@ from conftest import RAVI, RUN, Bench
 
 from factory.commands import Command, carry_out, read_command
 from factory.errors import NotAllowedError, RecordError
-from factory.lessons import MOST_PER_AGENT, LessonBook, broken_checks, for_agent
+from factory.lessons import (
+    MOST_PER_AGENT,
+    LessonBook,
+    broken_checks,
+    doubts,
+    for_agent,
+)
 
 NOW = "2026-12-23T10:00:00+00:00"
 
@@ -302,3 +309,94 @@ def test_a_lesson_with_a_check_stops_the_same_mistake(bench: Bench) -> None:
     said = [p for a in state.attempts for p in a.problems if "Lesson L1" in p]
     assert said and state.step.name == "builder"
     assert state.waiting is not None and state.waiting.kind == "decision"
+
+
+def test_the_same_mistake_in_other_words_is_pointed_out(tmp_path: Path) -> None:
+    book = LessonBook(tmp_path)
+    first = note(book, "Write every date as day, month name and year.")
+    second = note(book, "Dates were not written with the month name and year.")
+    assert second != first and book.get(second).like == first
+    assert book.get(note(book, "Show a filter on long lists.")).like == ""
+    elsewhere = book.add(
+        agent="builder",
+        app="other",
+        kind="avoid",
+        said="Date month name year",
+        by="me",
+        at=NOW,
+        run_id="0002-y",
+    )
+    assert elsewhere.like == ""
+    book.approve(first, "me", NOW)
+    book.same(second, first, "me", NOW)
+    assert book.get(second).status == "rejected"
+    assert book.get(first).repeats == 1
+    for wrong in (first, second):
+        with pytest.raises(NotAllowedError):
+            book.same(first, wrong, "me", NOW)
+
+
+def test_lessons_that_cant_both_be_kept_are_refused(tmp_path: Path) -> None:
+    book = LessonBook(tmp_path)
+    first, second = note(book, "No beta label."), note(book, "Name the release.")
+    with pytest.raises(NotAllowedError, match="can't be kept together with L1"):
+        book.approve(first, "me", NOW, never="beta", always="Beta release")
+    book.approve(first, "me", NOW, never="beta")
+    with pytest.raises(NotAllowedError, match="together with L1"):
+        book.approve(second, "me", NOW, always="Beta release")
+    book.reject(first, "me", NOW)
+    book.approve(second, "me", NOW, always="Beta release")
+
+
+def test_what_needs_a_second_look_is_said(tmp_path: Path) -> None:
+    book = LessonBook(tmp_path)
+    fault = note(book, "Long tables need a search box.")
+    praise = book.add(
+        agent="builder",
+        app="queue",
+        kind="keep",
+        said="The long tables had a search box, good.",
+        by="me",
+        at=NOW,
+        run_id="0001-x",
+    ).id
+    book.approve(fault, "me", NOW)
+    book.approve(praise, "me", NOW)
+    lesson = book.get(fault)
+    soon = datetime.fromisoformat(NOW) + timedelta(days=1)
+    assert doubts(lesson, book.all(), soon) == [
+        f"It may disagree with {praise}: one is praise, the other a fault."
+    ]
+    later = soon + timedelta(days=200)
+    assert "6 months" in doubts(lesson, book.all(), later)[-1]
+
+
+def test_two_lessons_are_joined_on_the_issue(bench: Bench) -> None:
+    bench.start()
+    bench.go()
+    command(bench, "/wrong product-analyst: say who may see each list")
+    command(bench, "/lesson approve L1")
+    said = command(bench, "/wrong product-analyst: you must say who sees the list")
+    assert "looks like lesson L1" in said and "/lesson same L2 L1" in said
+    assert "stays" in command(bench, "/lesson same L2 L1")
+    assert bench.people.lessons.get("L1").repeats == 1
+    with pytest.raises(NotAllowedError):
+        command(bench, "/lesson same L2 L1", "stranger")
+
+
+def test_a_checker_that_names_a_lesson_counts_it_again(bench: Bench) -> None:
+    fault = {"where": "REQ-1", "what": "breaks L1 again"}
+    verdict = {
+        "status": "done",
+        "summary": "A fault.",
+        "verdict": "fix",
+        "issues": [fault],
+    }
+    bench.play({"spec-critic": [{}, {"answer": verdict}]})
+    bench.start()
+    bench.go()
+    command(bench, "/wrong product-analyst: say who may see it")
+    command(bench, "/lesson approve L1")
+    bench.start("0002-next")
+    bench.go("0002-next")
+    assert [(x.id, x.repeats) for x in bench.people.lessons.all()] == [("L1", 1)]

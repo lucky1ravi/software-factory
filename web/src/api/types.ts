@@ -108,6 +108,9 @@ export interface Lesson {
   repeats: number;
   never: string;
   always: string;
+  like: string;
+  like_text: string;
+  doubts: string[];
 }
 
 export interface Message {

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -15,6 +17,18 @@ LONGEST_RULE = 600
 LONGEST_CHECK = 120
 # More rules than this would bury each other. A person has to make room first.
 MOST_PER_AGENT = 30
+# After this long, a person is asked whether a lesson is still right.
+OLD_AFTER = timedelta(days=180)
+# Two lessons look alike when this share of the shorter one's words is in the other.
+ALIKE_SHARE, ALIKE_WORDS = 0.6, 3
+# Words that say nothing about what a lesson is about.
+SMALL_WORDS = (
+    "a all always an and any are as at be been but by can do does each every for from "
+    "has have if in is it its keep make must never no not of on one only or our please "
+    "so than that the their them then there they this to use was we when will with "
+    "write you your"
+)
+FILLER = frozenset(SMALL_WORDS.split())
 
 Kind = Literal["avoid", "keep"]
 Status = Literal["waiting", "approved", "rejected"]
@@ -43,6 +57,7 @@ class Lesson:
     # Words that a program looks for in the agent's work. Plain text, any case.
     never: str = ""
     always: str = ""
+    like: str = ""  # An earlier lesson that says much the same, if there is one.
 
     def reaches(self, app: str | None, run_id: str) -> bool:
         """Whether it counts in this run."""
@@ -58,6 +73,15 @@ class Lesson:
             self.status == "approved"
             and self.agent == agent
             and self.reaches(app, run_id)
+        )
+
+    def meets(self, other: Lesson) -> bool:
+        """Whether one agent can get both lessons in the same run."""
+        return self.agent == other.agent and (
+            self.everywhere
+            or other.everywhere
+            or self.run_id == other.run_id
+            or (self.app is not None and self.app == other.app)
         )
 
     def where(self) -> str:
@@ -104,6 +128,7 @@ class LessonBook:
 
         When it is noted already, the older lesson counts that it happened again.
         A program's finding that somebody rejected isn't proposed a second time.
+        When only much of the wording is the same, a person decides whether it is.
         """
         lessons = self.all()
         words = " ".join(said.split())
@@ -137,8 +162,59 @@ class LessonBook:
             client=client,
             key=key,
         )
+        earlier = next(
+            (
+                known.id
+                for known in lessons
+                if known.status != "rejected"
+                and known.kind == kind
+                and known.meets(lesson)
+                and alike(known, lesson)
+            ),
+            "",
+        )
+        lesson = replace(lesson, like=earlier)
         self._write([*lessons, lesson])
         return lesson
+
+    def repeated(self, lesson_id: str) -> None:
+        """Count that the mistake of an approved lesson happened again."""
+        lesson = self.get(lesson_id)
+        self._replace(replace(lesson, repeats=lesson.repeats + 1))
+
+    def looks_like(self, lesson_id: str, earlier_id: str) -> None:
+        """Note that a waiting lesson seems to say what an earlier one says."""
+        lesson = self.get(lesson_id)
+        earlier = next((x for x in self.all() if x.id == earlier_id), None)
+        if (
+            lesson.status == "waiting"
+            and earlier
+            and earlier.id != lesson.id
+            and earlier.status == "approved"
+            and earlier.meets(lesson)
+        ):
+            self._replace(replace(lesson, like=earlier.id))
+
+    def same(self, lesson_id: str, into_id: str, by: str, at: str) -> Lesson:
+        """A person says two lessons are one: the earlier one stays and counts it."""
+        lesson, into = self.get(lesson_id), self.get(into_id)
+        if lesson.id == into.id or lesson.agent != into.agent:
+            raise NotAllowedError("Name two different lessons of the same agent.")
+        if "rejected" in (lesson.status, into.status):
+            raise NotAllowedError("One of these two lessons isn't in use any more.")
+        self._replace(
+            replace(
+                lesson,
+                status="rejected",
+                like=into.id,
+                decided_by=by,
+                decided_at=at,
+            )
+        )
+        # A lesson of one run or app may now have shown up somewhere else too.
+        counted = replace(into, repeats=into.repeats + 1)
+        self._replace(counted)
+        return counted
 
     def claim(self, run_id: str, app: str) -> None:
         """A new product became an app, so its lessons count for that app."""
@@ -196,6 +272,13 @@ class LessonBook:
             decided_by=by,
             decided_at=at,
         )
+        against = impossible(approved, self.all())
+        if against:
+            raise NotAllowedError(
+                f"Lesson {approved.id} can't be kept together with {against}: one says "
+                "never write the words that the other says must be there. Change the "
+                "words, or stop using the other lesson first."
+            )
         others = [
             one
             for one in self.all()
@@ -229,6 +312,73 @@ class LessonBook:
         draft = self.path.with_name(f"{self.path.name}.new")
         draft.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
         draft.replace(self.path)
+
+
+def words_of(text: str) -> frozenset[str]:
+    """The words that say what a text is about, with simple word endings cut off."""
+    found = set()
+    for word in re.findall(r"[a-z0-9]+", text.casefold()):
+        if word not in FILLER:
+            found.add(re.sub(r"(?<=[a-z]{3})(ing|ed|es|s)$", "", word))
+    return frozenset(found)
+
+
+def alike(one: Lesson, other: Lesson) -> bool:
+    """Whether two lessons use much the same words. A person has the last word."""
+    for first in (words_of(one.text), words_of(one.said)):
+        for second in (words_of(other.text), words_of(other.said)):
+            shared = len(first & second)
+            enough = shared >= ALIKE_WORDS
+            if enough and shared >= ALIKE_SHARE * min(len(first), len(second)):
+                return True
+    return False
+
+
+def impossible(lesson: Lesson, lessons: Sequence[Lesson]) -> str:
+    """The number of a lesson whose program check can't pass together with this one.
+
+    That is when one forbids words that the other asks for. It can be the lesson itself.
+    """
+    others = [
+        one
+        for one in lessons
+        if one.status == "approved" and one.id != lesson.id and one.meets(lesson)
+    ]
+    for one in (lesson, *others):
+        for never, always in (
+            (lesson.never, one.always),
+            (one.never, lesson.always),
+        ):
+            if never and always and never.casefold() in always.casefold():
+                return one.id
+    return ""
+
+
+def doubts(lesson: Lesson, lessons: Sequence[Lesson], now: datetime) -> list[str]:
+    """What a person should look at again about a lesson in use."""
+    if lesson.status != "approved":
+        return []
+    found = []
+    for one in lessons:
+        if one.status != "approved" or one.id == lesson.id or not one.meets(lesson):
+            continue
+        if not alike(one, lesson):
+            continue
+        if one.kind == lesson.kind:
+            found.append(f"It may say the same as {one.id}. Keep one of the two.")
+        else:
+            found.append(
+                f"It may disagree with {one.id}: one is praise, the other a fault."
+            )
+    decided = lesson.decided_at
+    if decided and now - datetime.fromisoformat(decided) > OLD_AFTER:
+        found.append("It was approved more than 6 months ago. Is it still right?")
+    return found
+
+
+def named(text: str) -> list[str]:
+    """The lesson numbers that a text mentions, such as L3."""
+    return list(dict.fromkeys(re.findall(r"\bL\d+\b", text)))
 
 
 def broken_checks(
