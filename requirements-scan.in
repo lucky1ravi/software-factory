@@ -1,0 +1,4 @@
+# The code scanner. It has its own environment and list, because it needs older
+# versions of some packages than the factory does. After a change, run:
+#   uv pip compile --universal --generate-hashes --python-version 3.12 requirements-scan.in -o requirements-scan.txt
+semgrep==1.190.0

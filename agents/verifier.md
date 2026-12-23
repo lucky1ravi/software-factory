@@ -18,6 +18,7 @@ Your order says whose work you review. If it's the Release Engineer's, go to "Th
 - `app/`: the app's code with this change and with the acceptance tests in it.
 - `07-test-plan.md`: what must be true, and which test checks it.
 - `09-test-results.md`: what the tests said on a clean machine.
+- `09-security-scan.md`, if it is there: what the program's security checks found.
 - `08-tasks.yaml`: the tasks of this run. Judge only the one that your order names. If there is no such file, the whole test plan counts.
 - `00-request.md` and `02-prd.md`: what somebody asked for. They decide when the test plan and the request differ.
 - `05-*.md` and `prototype/index.html`: the approved design and screens, if there are any.

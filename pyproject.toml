@@ -4,7 +4,12 @@ version = "0.1.0"
 description = "Runs AI agents through fixed steps, with limits and approval gates"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["jsonschema>=4.21", "pyyaml>=6.0", "tzdata>=2024.1"]
+dependencies = [
+    "defusedxml>=0.7",
+    "jsonschema>=4.21",
+    "pyyaml>=6.0",
+    "tzdata>=2024.1",
+]
 
 [project.optional-dependencies]
 # Only the machine that opens a prototype needs it.
@@ -30,6 +35,7 @@ dev = [
     "playwright>=1.55",
     "pytest>=8",
     "ruff>=0.6",
+    "types-defusedxml",
     "types-jsonschema",
     "types-pyyaml",
     "uvicorn>=0.34",

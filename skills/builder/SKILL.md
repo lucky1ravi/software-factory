@@ -39,6 +39,7 @@ If your work came back, correct only the points in your order.
 
 - **Working around a test.** Don't change, delete or skip one, and don't write code that only fits the values in a test. Some tests are hidden from you. They check the same requirements with other values, so solve the requirement.
 - **Hiding a failure.** No empty `catch`, and no default value that covers up an error.
+- **Hiding from a security check.** After you hand over, the control program checks your change for unsafe code, passwords and keys, weak packages and licences. A serious finding comes back to you. Put the code right. A comment that switches a rule off has no effect.
 - **Doing more than the task.** If you notice another fault, write it down, and leave it as it is.
 - **Changing the files around the code**, such as packages, build, pipeline and settings. The control program throws such a change away and stops the run.
 

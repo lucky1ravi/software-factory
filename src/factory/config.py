@@ -137,18 +137,23 @@ class App:
     consent: str | None = None
     map: Path | None = None
     brand: Path | None = None
-    rules: Path | None = None
+    # One file per language or layer. Agents read them as one.
+    rules: tuple[Path, ...] = ()
     code: AppCode | None = None
 
     @property
-    def guides(self) -> dict[str, Path]:
+    def guides(self) -> dict[str, str]:
         """What agents read about this app, by the name that a run gives it."""
         files = {
-            "code-map.md": self.map,
-            "brand.md": self.brand,
+            "code-map.md": (self.map,) if self.map else (),
+            "brand.md": (self.brand,) if self.brand else (),
             "coding-rules.md": self.rules,
         }
-        return {name: path for name, path in files.items() if path}
+        return {
+            name: "\n".join(path.read_text(encoding="utf-8") for path in paths)
+            for name, paths in files.items()
+            if paths
+        }
 
 
 @dataclass(frozen=True)
@@ -287,16 +292,22 @@ def load_apps(factory: Factory, path: Path) -> tuple[App, ...]:
 
 def _app(entry: Mapping[str, Any], settings: Path) -> App:
     fields = dict(entry)
-    for name in ("map", "brand", "rules"):
+    for name in ("map", "brand"):
         if name in fields:
-            fields[name] = settings / fields[name]
-            if not fields[name].is_file():
-                raise ConfigError(
-                    f"The {name} of {entry['name']} is missing: {entry[name]}"
-                )
+            fields[name] = _guide(settings, entry, name, fields[name])
+    fields["rules"] = tuple(
+        _guide(settings, entry, "rules", path) for path in fields.get("rules", ())
+    )
     if "code" in fields:
         fields["code"] = _app_code(fields["code"])
     return App(**fields)
+
+
+def _guide(settings: Path, entry: Mapping[str, Any], name: str, path: str) -> Path:
+    found = settings / path
+    if not found.is_file():
+        raise ConfigError(f"The {name} of {entry['name']} is missing: {path}")
+    return found
 
 
 def _app_code(entry: Mapping[str, Any]) -> AppCode:

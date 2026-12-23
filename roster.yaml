@@ -78,7 +78,7 @@ security-reviewer:
   minutes: 30
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md]
-  also: [contract.md, code-map.md, 05-*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, comments/*.md]
+  also: [contract.md, code-map.md, 05-*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, 09-security-scan.md, comments/*.md]
   hands_over: [06-threat-model.md, 06-security-review.md]
   code: { reviews: builder }
 
@@ -154,6 +154,7 @@ verifier:
     - 08-tasks.yaml
     - 09-change.patch
     - 09-test-results.md
+    - 09-security-scan.md
     - 11-release-plan.md
     - merged/*.patch
     - comments/*.md

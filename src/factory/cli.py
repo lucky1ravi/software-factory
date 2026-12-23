@@ -29,8 +29,10 @@ from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordErr
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
 from factory.known_apps import Workshop, load_known_app
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
+from factory.packages import maven_projects
 from factory.pages import open_in_browser, was_changed
 from factory.records import Records
+from factory.scan import SETTINGS, Scan, Scans, load_settings, report, scan
 from factory.state import utc_now
 from factory.stepfolder import AgentResult, StepFolder
 from factory.workbench import lay_out, run_agent, try_out
@@ -46,6 +48,24 @@ NO_CODE = (
     "The app's repository can't be read. The factory needs a GitHub token for it, "
     "saved in this repository's Actions secrets as APPS_TOKEN."
 )
+
+
+def scan_folder(options: argparse.Namespace) -> None:
+    """Run the security checks on a folder. It fails on a serious finding."""
+    settings = load_settings(options.home, utc_now().date(), options.app)
+    if settings is None:
+        raise ConfigError(f"There is no {SETTINGS} in {options.home}")
+    folder = options.folder.resolve()
+    skipped = []
+    if maven_projects(folder):
+        skipped.append("Java packages are listed only when an app's change is tested.")
+    found = scan(folder, settings, skipped=skipped)
+    # Everything counts here, but the packages aren't news.
+    scans = Scans(Scan(packages=found.packages), found, settings.accepted)
+    log.info("%s", report(scans))
+    serious = sum(problem.serious for problem in scans.new)
+    if serious:
+        raise FactoryError(f"{serious} serious security findings")
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -421,6 +441,9 @@ def parser() -> argparse.ArgumentParser:
 
     add(look, "look").add_argument("folder", type=Path)
     add(try_out_change, "try-out").add_argument("folder", type=Path)
+    entry = add(scan_folder, "scan")
+    entry.add_argument("folder", type=Path)
+    entry.add_argument("--app", default="factory", help="whose accepted findings count")
 
     entry = add(lay_out_code, "lay-out")
     entry.add_argument("folder", type=Path)

@@ -14,6 +14,7 @@ from factory.config import App, Factory
 from factory.documents import said
 from factory.errors import ConfigError
 from factory.infrastructure import ServerPlan
+from factory.scan import Scans
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,8 @@ class CodeFacts:
     app: Path | None = None
     new_tests: tuple[str, ...] = ()
     servers: ServerPlan | None = None
+    # What the security checks found, before and after the change.
+    scans: Scans | None = None
 
     def added_lines(self, name: str) -> int:
         """How many lines of a file are new."""

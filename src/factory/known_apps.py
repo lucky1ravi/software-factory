@@ -79,10 +79,7 @@ def load_known_app(factory: Factory, name: str) -> KnownApp:
             proof=folder / name / raw["proof"],
             proof_goes_to=raw["proof_goes_to"],
             reports=raw["reports"],
-            guides={
-                guide: path.read_text(encoding="utf-8")
-                for guide, path in guides.items()
-            },
+            guides=guides,
             undecided=frozenset(raw.get("undecided", [])),
         )
     except (KeyError, OSError) as error:

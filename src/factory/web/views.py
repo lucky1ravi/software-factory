@@ -44,6 +44,8 @@ TITLES = {
     "08-tasks": "Tasks",
     "09-build-log": "Build log",
     "09-test-results": "Test results",
+    "09-security-scan": "Security checks",
+    "09-sbom": "Package list",
     "10-verification": "Independent check",
     "11-release-plan": "Release plan",
     "12-change": "The whole change",

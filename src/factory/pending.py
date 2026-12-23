@@ -22,10 +22,14 @@ from factory.documents import checks_named
 from factory.errors import ConfigError
 from factory.flow import TASKS_FILE
 from factory.routes import RouteStep, task_order
+from factory.scan import Scans, ScanSettings
+from factory.scan import report as scan_report
+from factory.scan import sbom
 from factory.stepfolder import StepFolder
 
 ACCEPTANCE, HELD_OUT = "07-acceptance.patch", "07-held-out.patch"
 RESULTS = "09-test-results.md"
+SCAN, SBOM = "09-security-scan.md", "09-sbom.json"
 MERGED = "merged"
 # Part of a folder's name that marks tests which the Builder must not see.
 HELD_OUT_FOLDER = "heldout"
@@ -50,7 +54,9 @@ def uses_code(spec: AgentSpec, step: RouteStep) -> bool:
     return use is not None and use.reviews in (None, step.reviews)
 
 
-def code_order(spec: AgentSpec, app: App) -> CodeOrder:
+def code_order(
+    spec: AgentSpec, app: App, scan: ScanSettings | None = None
+) -> CodeOrder:
     """What to get and what may change, from the app's and the agent's settings."""
     use, code = spec.code, app.code
     if use is None or code is None or app.repo is None:
@@ -73,6 +79,8 @@ def code_order(spec: AgentSpec, app: App) -> CodeOrder:
         java=code.java,
         environment=code.environment,
         cache=code.cache,
+        # Only new code is checked. Tests and documents never reach the users.
+        scan=scan if use.changes == "source" else None,
     )
 
 
@@ -138,6 +146,14 @@ class Pending:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(report(run, before, shown, self.hidden(run)), encoding="utf-8")
         return path
+
+    def keep_scan(self, scans: Scans) -> list[Path]:
+        """Write down what the security checks found, and which packages there are."""
+        texts = {SCAN: scan_report(scans), SBOM: sbom(scans.after.packages)}
+        self._own_folder.mkdir(parents=True, exist_ok=True)
+        for name, text in texts.items():
+            (self._own_folder / name).write_text(text, encoding="utf-8")
+        return [self._own_folder / name for name in texts]
 
     def pull(self, maker: AgentSpec) -> str:
         """The complete change for the app: the tests and the code that passes them."""

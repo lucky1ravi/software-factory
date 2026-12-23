@@ -71,6 +71,30 @@ A lesson makes a repeat much less likely, but can't rule it out: an agent can st
 - **Agent 13** turns the signals of a running app into a few tickets: alerts, errors, messages from users and updates. Open **Actions → Look after an app → Run workflow** and paste them. Each ticket becomes an issue. Add the label `factory` to it, and a run repairs it.
 - **Agent 14, the auditor,** reads what the other agents did: every morning about the last day, and on Mondays about the week. It reports on the issue "Daily work of the factory", with what a person should look at: a run that waits for days, an agent that uses too much money, the same failure in several runs, or an approval within seconds. After a day without any work it doesn't start, and costs nothing.
 
+## Security checks on every change
+
+Every change that the Builder makes is checked by the control program, without AI, before anyone is asked to approve it. A new serious finding goes back to the Builder. If it stays, the run waits for you and no pull request is opened.
+
+| What | How | Stops a change when |
+| --- | --- | --- |
+| Unsafe code and passwords in code | Semgrep, with public rule sets and our own rules in `.factory/scan-rules.yaml` | the change adds a serious one |
+| Weak packages | the app's Java, npm and Python packages against OSV, a free public list | the change adds a high or critical one, or one without a rating |
+| Licences | `blocked_licences` in `.factory/security.yaml` | a package only allows use in open code |
+| Real keys, such as AWS or GitHub | fixed patterns, as before | always. The run stops |
+
+What was wrong before the change stops nothing. It's listed in the run's `09-security-scan.md`, and `09-sbom.json` lists every package with its version.
+
+**A false alarm.** Add it to `accepted` in `.factory/security.yaml`, with the reason and an end date. Only a person changes that file.
+
+**Limits.** Rules can't see everything: a missing check of who may do something is still the Security Reviewer's and your job. For Java, a package that the change adds is checked itself, and what it brings with it shows in the next run. Licences of Python packages aren't known. The public rule sets are free for use inside a company. Selling a scanning service with them needs a licence from Semgrep.
+
+To check a folder yourself:
+
+```
+pip install -r requirements-scan.txt   # best in its own environment
+PYTHONPATH=src python -m factory scan <folder>
+```
+
 ## The rules it keeps
 
 - **Money and time:** a small run gets US$5 and 1 hour, a medium one US$40 and 6 hours, and a large one US$250 and 24 hours. All runs together get US$150 a day. You get a warning at 80%, and at the limit the run stops.

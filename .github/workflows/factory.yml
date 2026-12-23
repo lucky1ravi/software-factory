@@ -161,7 +161,12 @@ jobs:
         continue-on-error: true
         with: { name: hidden, path: step-hidden }
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - name: Get the code scanner
+        run: |
+          python3 -m venv "$RUNNER_TEMP/scan"
+          "$RUNNER_TEMP/scan/bin/pip" install --quiet --require-hashes -r requirements-scan.txt
       - name: Test the change
+        env: { FACTORY_SEMGREP: "${{ runner.temp }}/scan/bin/semgrep" }
         run: |
           if [ -f result/app.patch ]; then mv result/app.patch step/; fi
           .venv/bin/python -m factory try-out step

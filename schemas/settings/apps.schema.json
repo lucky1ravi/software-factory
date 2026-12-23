@@ -17,7 +17,7 @@
           "consent": { "type": "string" },
           "map": { "type": "string" },
           "brand": { "type": "string" },
-          "rules": { "type": "string" },
+          "rules": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
           "code": {
             "type": "object",
             "additionalProperties": false,
