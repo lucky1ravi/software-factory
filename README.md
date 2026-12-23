@@ -46,7 +46,7 @@ A reply counts only when it starts with the command.
 - **Files:** an agent sees only its own input files, and can hand over only the files on its list.
 - **Sources:** every requirement quotes what a person said or accepted, and the program looks the words up. If the team needs a rule that nobody gave, you get it to check. A reviewer has to quote the line that it finds wrong, too.
 - **Logins:** the machine that runs an agent can't write to GitHub. The machines that can write have no Claude access.
-- **Costs:** a design can use only prices from Amazon's official list, and the program calculates every amount again. When you have set a limit, a design that costs more is shown to you at Gate 2.
+- **Costs:** a design can use only prices from Amazon's official list, and the program calculates every amount again. Gate 2 shows the monthly cost, and says when it's above your limit.
 - **Prototypes:** a prototype is one file that needs no internet. The browser that opens it has no login, and can't reach any other page or file.
 - **Client work:** the person who started a run can't approve its merge. That needs a second approver, and there is none yet. Runs on client apps also wait until the client's permission is recorded in `.factory/apps.yaml`.
 - **Reminders:** you get one after 4 hours. After 24 hours it goes to the backup too.
