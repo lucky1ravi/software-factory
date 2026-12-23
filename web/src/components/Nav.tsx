@@ -1,3 +1,4 @@
+import { useLessons } from "../api/queries";
 import type { Route } from "../router";
 import Barrier from "./Barrier";
 import SignOut from "./SignOut";
@@ -17,6 +18,7 @@ const LINKS = [
 ] as const;
 
 export default function Nav({ current, web }: Props) {
+  const waiting = useLessons().data?.filter((one) => one.status === "waiting").length ?? 0;
   return (
     <header className="bg-band text-on">
       <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-3 font-head text-lg font-medium">
@@ -32,6 +34,12 @@ export default function Nav({ current, web }: Props) {
             className="rounded-lg px-3 py-1.5 hover:bg-band-soft aria-[current=page]:bg-band-soft"
           >
             {link.label}
+            {link.page === "lessons" && waiting > 0 && (
+              <span className="ml-1.5 rounded-full bg-pink px-2 py-0.5 text-sm text-pinkink">
+                {waiting}
+                <span className="sr-only"> waiting</span>
+              </span>
+            )}
           </a>
         ))}
         <a href="#/new" className="ml-auto rounded-lg bg-on px-4 py-2 font-semibold text-band hover:bg-white">

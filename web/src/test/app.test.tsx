@@ -111,7 +111,7 @@ test("a lesson is approved with the wording on screen", async () => {
       lesson={{
         id: "L1", agent: "builder", agent_title: "Agent 9, Builder", app: "smart-queue", kind: "avoid",
         text: "Old words", said: "Old words", by: "me", at: "2026-12-23T10:00:00+00:00", run_id: "0012-x",
-        status: "waiting",
+        status: "waiting", where: "runs on smart-queue", everywhere: false, client: false, repeats: 0,
       }}
     />,
   );
@@ -123,4 +123,24 @@ test("a lesson is approved with the wording on screen", async () => {
   const [path, init] = fetcher.mock.calls[0]!;
   expect(path).toBe("/api/lessons/L1");
   expect(JSON.parse(String(init?.body))).toEqual({ approve: true, text: "New words", everywhere: false });
+});
+
+const lesson = {
+  id: "L2", agent: "builder", agent_title: "Agent 9, Builder", app: "shop", kind: "avoid" as const,
+  text: "Old words", said: "Old words", by: "me", at: "2026-12-23T10:00:00+00:00", run_id: "0012-x",
+  status: "waiting" as const, where: "runs on shop", everywhere: false, client: false, repeats: 0,
+};
+
+test("a client's words can't be used in every run as they are", async () => {
+  show(<LessonCard lesson={{ ...lesson, client: true }} />);
+  await userEvent.click(screen.getByLabelText("Use it in every run"));
+  expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+  expect(screen.getByRole("note")).toHaveTextContent("write it again in general words");
+});
+
+test("an approved lesson that was broken again can be changed", async () => {
+  show(<LessonCard lesson={{ ...lesson, status: "approved", repeats: 2 }} />);
+  expect(screen.getByText(/It happened again 2 times/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Change" }));
+  expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
 });

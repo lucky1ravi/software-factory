@@ -165,7 +165,7 @@ class Service:
         self.remote.add_comment(run.issue, line)
         return line
 
-    def lessons(self) -> list[dict[str, str | None]]:
+    def lessons(self) -> list[dict[str, Any]]:
         return views.lesson_list(self.reader.snapshot().lessons, self.settings.factory)
 
     def decide_lesson(

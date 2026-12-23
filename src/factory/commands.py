@@ -60,24 +60,24 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
             kind: Kind = "keep" if command.name == "good" else "avoid"
             return people.feedback(run_id, by, kind, agent.strip(), words.strip())
         case "lesson":
-            return _lesson(people, by, first, rest.strip())
+            return _lesson(people, run_id, by, first, rest.strip())
     raise NotAllowedError(HELP)
 
 
-def _lesson(people: People, by: str, what: str, rest: str) -> str:
+def _lesson(people: People, run_id: str, by: str, what: str, rest: str) -> str:
     """`approve L3 [--all] [new wording]` or `reject L3`. --all means every app."""
     lesson_id, _, words = rest.partition(" ")
     if not re.fullmatch(r"[Ll]\d+", lesson_id):
         raise NotAllowedError(f"Which lesson? {HELP}")
     if what == "reject":
-        return people.reject_lesson(by, lesson_id)
+        return people.reject_lesson(run_id, by, lesson_id)
     if what != "approve":
         raise NotAllowedError(HELP)
     words = words.strip()
     first, _, others = words.partition(" ")
     everywhere = first == "--all"
     return people.approve_lesson(
-        by, lesson_id, others.strip() if everywhere else words, everywhere
+        run_id, by, lesson_id, others.strip() if everywhere else words, everywhere
     )
 
 
