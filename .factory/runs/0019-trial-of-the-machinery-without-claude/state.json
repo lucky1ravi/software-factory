@@ -214,9 +214,18 @@
    "at": "2026-12-23T12:07:25+00:00",
    "by": "control program",
    "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-23T12:08:40+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/software-factory/pull/20"
   }
  ],
- "pulls": {},
- "tested": {},
+ "pulls": {
+  "gate-3": "https://github.com/lucky1ravi/software-factory/pull/20"
+ },
+ "tested": {
+  "https://github.com/lucky1ravi/software-factory/pull/20": "fb2f8fa8c7ab624d3bc2033da978d45dc74b272a"
+ },
  "to_merge": null
 }
