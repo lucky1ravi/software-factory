@@ -188,21 +188,14 @@
    "steps": []
   }
  ],
- "position": 3,
- "status": "waiting",
+ "position": 4,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
  "client_work": false,
  "fresh_from": 0,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-1",
-  "since": "2026-12-23T12:21:33+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -271,9 +264,42 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "architect",
+   "position": 4,
+   "token": "a200fcf9761b3237",
+   "started_at": "2026-12-23T12:22:55+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
- "approvals": [],
+ "approvals": [
+  {
+   "gate": "gate-1",
+   "by": "trial-approver",
+   "at": "2026-12-23T12:22:55+00:00",
+   "task": null,
+   "files": {
+    "01-intake.yaml": "319fe3a646405c9abfdc6fa43ae8252da79138a08cc93873841cf07fda9df4eb",
+    "02-brief.md": "90b3b2dd024fbd791d0a21752cfee037b03fa2eb95c223442378fe70177d7f27",
+    "02-prd.md": "8b3de3075115cf9735bca5435efaf844499b7765e420bd6b4462d012ec2580c0",
+    "03-spec-review.md": "0801e0af1b525a16c6784ee8fb7334c2abdcf62b10c121c4287ced7e6a35709b"
+   }
+  }
+ ],
  "rounds": {},
  "failures": {},
  "to_fix": [],
@@ -289,6 +315,11 @@
    "at": "2026-12-23T12:21:33+00:00",
    "by": "control program",
    "what": "waits: gate gate-1"
+  },
+  {
+   "at": "2026-12-23T12:22:55+00:00",
+   "by": "trial-approver",
+   "what": "approved gate-1"
   }
  ],
  "pulls": {},
