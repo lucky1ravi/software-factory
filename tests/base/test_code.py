@@ -81,6 +81,22 @@ def test_a_cd_cannot_lock_an_agent_out_of_its_own_folder(bench: Bench) -> None:
     assert "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR" in seen["environment"]
 
 
+def test_the_box_around_commands_is_closed_on_every_side(bench: Bench) -> None:
+    play(bench, "test-designer")
+    bench.go()
+    seen = bench.last_seen("test-designer")
+    box = json.loads(seen["options"][seen["options"].index("--settings") + 1])
+    assert box["permissions"]["blockReadsOutsideWorkingDirectories"] is True
+    assert box["sandbox"] == {
+        "enabled": True,
+        "failIfUnavailable": True,
+        "autoAllowBashIfSandboxed": True,
+        "allowUnsandboxedCommands": False,
+        "network": {"allowedDomains": [], "strictAllowlist": True},
+        "filesystem": {"allowWrite": [], "allowRead": []},
+    }
+
+
 def test_an_agent_without_commands_may_change_its_part_of_the_app(
     bench: Bench, tmp_path: Path
 ) -> None:
