@@ -54,9 +54,8 @@ class People:
         pull = state.pulls.get(state.change)
         if not pull and self._has_change(state, gate):
             raise NotAllowedError(self.messages.no_pull(state))
-        files = {k: v for a in state.attempts for k, v in a.files.items()}
         state.approvals.append(
-            Approval(gate, by, self.flow.now(), state.step.task, files)
+            Approval(gate, by, self.flow.now(), state.step.task, state.versions)
         )
         state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
