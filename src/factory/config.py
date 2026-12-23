@@ -112,6 +112,7 @@ class AppCode:
 
     `parts` has the paths of each part, by name. Only the commands under `commands` run
     outside the agents' closed box: `set_up` gets the packages, and the others test.
+    `plan` is the file that the command of this name writes, for the servers.
     """
 
     branch: str
@@ -119,6 +120,7 @@ class AppCode:
     commands: Mapping[str, str]
     results: str
     coverage: str | None = None
+    plan: str | None = None
     java: int | None = None
     environment: Mapping[str, str] = field(default_factory=dict)
     cache: tuple[str, ...] = ()

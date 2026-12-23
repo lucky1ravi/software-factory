@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 FILES = {
-    "release-engineer": ["11-release-plan.md"],
     "handover-learning": ["12-handover.md"],
 }
 TASKS = """first: []
@@ -301,6 +300,37 @@ Nothing
 """
 # What the Builder adds to the tiny app for each task, or for all of them.
 WORDS = {"T-001": "list", "T-002": "empty", None: "list empty"}
+RELEASE = """# Release: a list
+
+## In short
+Staff get a list.
+
+## What people notice
+- Staff: the list.
+
+## Before
+- [ ] Nothing
+
+## Steps
+1. Run `git pull`.
+
+## Database
+No change
+
+## Servers
+{servers}
+
+## Watch
+| What | Normal | Go back when |
+| --- | --- | --- |
+| Errors | None | There is one |
+
+## Undo
+1. Run `git revert HEAD`.
+
+## Afterwards
+- Nothing
+"""
 CODE_REVIEW = """# Security review: a list
 
 ## In short
@@ -460,8 +490,11 @@ def build(order: str, words: str | None) -> None:
     write("09-build-log.md", BUILD_LOG)
 
 
-def verify() -> dict[str, Any]:
+def verify(order: str = "") -> dict[str, Any]:
     """Fill in the Verifier's form, with a test as the proof for each check."""
+    done = {"summary": "It does what was asked.", "verdict": "pass", "issues": []}
+    if "of the release-engineer" in order:
+        return {**done, "checks": []}
     path = Path("09-test-results.md")
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     tests = re.findall(r"^\| (\S+: req_1_(\w)_\S+) \|", text, re.MULTILINE)
@@ -470,8 +503,7 @@ def verify() -> dict[str, Any]:
         {"check": check, "holds": "yes", "proof": "test", "where": name, "words": ""}
         for check, name in proofs.items()
     ]
-    done = {"summary": "It does what was asked.", "verdict": "pass"}
-    return {**done, "checks": checks, "issues": []}
+    return {**done, "checks": checks}
 
 
 def answer_question(scenario: Path, text: str) -> dict[str, Any]:
@@ -537,7 +569,7 @@ def main() -> int:
         write(name, f"{agent}, session {session}\n")
     answer = {"status": "done", "summary": f"{agent} did its work."}
     if agent == "verifier":
-        answer = verify()
+        answer = verify(option("-p"))
     elif agent in REVIEWERS:
         answer["verdict"] = "pass"
     answer = move.get("answer", answer | move.get("note", {}))
@@ -556,6 +588,12 @@ def main() -> int:
         test_design(move.get("tests", ACCEPTANCE), move.get("held_out", HELD_OUT))
     if agent == "builder" and move.get("writes", True):
         build(option("-p"), move.get("words"))
+    if agent == "release-engineer":
+        servers = move.get("servers", {})
+        text = "The new ones" if servers else "No change"
+        write("11-release-plan.md", RELEASE.format(servers=text))
+        for name, content in servers.items():
+            write(f"app/infra/{name}", content)
     if agent == "task-planner":
         write("08-tasks.yaml", move.get("tasks", TASKS))
     for name in move.get("also_writes", []):

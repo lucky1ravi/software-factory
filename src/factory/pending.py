@@ -66,9 +66,10 @@ def code_order(spec: AgentSpec, app: App) -> CodeOrder:
         test=code.commands["test"],
         acceptance=code.commands["acceptance"],
         results=code.results,
-        command=code.commands[use.run] if use.run else None,
+        command=code.commands.get(use.run or ""),
         times=use.times,
         coverage=code.coverage if use.run == "test" else None,
+        plan=code.plan if use.run == "plan" else None,
         java=code.java,
         environment=code.environment,
         cache=code.cache,
@@ -142,11 +143,9 @@ class Pending:
         """The complete change for the app: the tests and the code that passes them."""
         return self._text(ACCEPTANCE) + self._text(HELD_OUT) + self._change(maker)
 
-    def merged(self, maker: AgentSpec) -> None:
+    def merged(self, maker: AgentSpec, name: str) -> None:
         """The app has this change now, so no later step may add it again."""
-        _replace(
-            self.folder / MERGED / f"{self.task or 'change'}.patch", self.pull(maker)
-        )
+        _replace(self.folder / MERGED / f"{name}.patch", self.pull(maker))
         for name in (ACCEPTANCE, HELD_OUT):
             path, own = self.folder / name, self._tests(name)
             left = [part for file, part in _parts(path).items() if file not in own]

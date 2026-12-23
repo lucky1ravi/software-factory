@@ -155,10 +155,11 @@ verifier:
     - 09-change.patch
     - 09-test-results.md
     - 11-release-plan.md
+    - merged/*.patch
     - comments/*.md
   hands_over: [10-verification.yaml]
   form: 10-verification
-  code: { reviews: builder }
+  code: { changes: nothing }
 
 release-engineer:
   number: 11
@@ -169,8 +170,24 @@ release-engineer:
   minutes: 30
   tools: [Read, Write, Edit]
   needs: [01-intake.yaml]
-  also: [05-*.md, 10-verification.yaml, 11-release-plan.md, comments/*.md]
+  also:
+    - 00-request.md
+    - 02-prd.md
+    - contract.md
+    - code-map.md
+    - standards.md
+    - 05-*.md
+    - adr/**
+    - 06-threat-model.md
+    - 08-tasks.yaml
+    - 09-build-log.md
+    - tasks/*/09-build-log.md
+    - 10-verification.yaml
+    - 11-release-plan.md
+    - merged/*.patch
+    - comments/*.md
   hands_over: [11-release-plan.md]
+  code: { changes: infra, run: plan }
 
 handover-learning:
   number: 12

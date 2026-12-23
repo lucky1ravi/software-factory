@@ -26,7 +26,7 @@
         "additionalProperties": false,
         "properties": {
           "changes": { "enum": ["nothing", "acceptance", "source", "infra", "docs"] },
-          "run": { "enum": ["test", "acceptance"] },
+          "run": { "enum": ["test", "acceptance", "plan"] },
           "times": { "type": "integer", "minimum": 1 },
           "reviews": { "type": "string" }
         }

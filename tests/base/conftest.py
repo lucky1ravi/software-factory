@@ -47,8 +47,10 @@ TINY = AppCode(
         "set_up": "true",
         "test": "python3 run_tests.py tests",
         "acceptance": "python3 run_tests.py tests/acceptance",
+        "plan": "cp infra/plan.json results.json",
     },
     results="results/*.xml",
+    plan="results.json",
 )
 
 FORM: dict[str, Any] = {

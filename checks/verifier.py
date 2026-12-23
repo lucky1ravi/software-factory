@@ -13,15 +13,14 @@ from factory.checks import CheckInput, Finding
 from factory.documents import PRD, part, readable, requirements, table_rows
 
 PLAN, TASKS, RESULTS = "07-test-plan.md", "08-tasks.yaml", "09-test-results.md"
-NO_RELEASES = "It can't check a release yet. Is this one ready? (suggested: No)"
 TOTAL = re.compile(r"^- All tests: (\d+) of (\d+) passed$", re.MULTILINE)
 
 
 def check(given: CheckInput) -> list[Finding]:
     """Find problems in the form that the Verifier fills in."""
-    if given.reviews == "release-engineer":
-        return [Finding("ask", NO_RELEASES)]
     answer = given.answer
+    if given.reviews == "release-engineer":
+        return [Finding("fix", text) for text in _of_a_release(answer)]
     return [
         *(Finding("fix", text) for text in _verdict(answer, given.files)),
         *(Finding("fix", text) for text in _complete(given)),
@@ -34,6 +33,15 @@ def check(given: CheckInput) -> list[Finding]:
             if entry["holds"] == "a person must look"
         ),
     ]
+
+
+def _of_a_release(answer: Mapping[str, Any]) -> Iterator[str]:
+    """A release has no checks of its own, so the issues alone decide."""
+    if answer["checks"]:
+        yield "A review of a release has no checks. Leave that list empty."
+    right = "fix" if answer["issues"] else "pass"
+    if answer["verdict"] != right:
+        yield f'With {len(answer["issues"])} issues, the verdict is "{right}".'
 
 
 def _verdict(answer: Mapping[str, Any], folder: Path) -> Iterator[str]:

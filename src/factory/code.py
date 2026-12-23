@@ -18,6 +18,7 @@ from typing import Any, Literal
 from xml.etree import ElementTree
 
 from factory.errors import RecordError
+from factory.infrastructure import ServerPlan, judge, read_plan
 
 Outcome = Literal["passed", "failed", "skipped"]
 # All that an app's commands see of the machine's own settings.
@@ -46,7 +47,8 @@ class CodeOrder:
     """The app's code in one step: where it is, what may change, how to test it.
 
     A change to a `locked` file always stops the run, whatever else is allowed.
-    `command` is the one that decides, and it runs on a clean machine.
+    `command` is the one that decides, and it runs on a clean machine. With `plan`, it
+    doesn't test the app, but writes there what would happen to the servers.
     """
 
     repo: str
@@ -60,6 +62,7 @@ class CodeOrder:
     command: str | None = None
     times: int = 1
     coverage: str | None = None
+    plan: str | None = None
     java: int | None = None
     environment: Mapping[str, str] = field(default_factory=dict)
     cache: tuple[str, ...] = ()
@@ -241,6 +244,14 @@ def set_up(folder: Path, order: CodeOrder, seconds: int) -> None:
     code, log = _run(order.set_up, folder, machine(order), seconds)
     if code:
         raise RecordError(f"The app can't be set up: {log[-800:]}")
+
+
+def plan_servers(folder: Path, order: CodeOrder, seconds: int) -> ServerPlan:
+    """Ask the app's own tool what a change would do to the servers."""
+    code, log = _run(order.command or "", folder, environment(order), seconds)
+    if code:
+        raise RecordError(f"There is no plan for the servers: {log[-800:]}")
+    return judge(read_plan(folder / (order.plan or "")))
 
 
 def run_tests(folder: Path, order: CodeOrder, command: str, seconds: int) -> TestRun:

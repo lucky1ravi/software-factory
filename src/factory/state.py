@@ -122,7 +122,7 @@ class RunState:
     open_points: list[str] = field(default_factory=list)
     warned: list[str] = field(default_factory=list)
     log: list[Event] = field(default_factory=list)
-    # The address of each task's pull request. A run without tasks uses "".
+    # The address of each pull request, by the name of its change.
     pulls: dict[str, str] = field(default_factory=dict)
     to_merge: str | None = None
 
@@ -148,6 +148,11 @@ class RunState:
     def step(self) -> RouteStep:
         """The step that the run has reached."""
         return self.route[self.position]
+
+    @property
+    def change(self) -> str:
+        """The name of the change that waits at a gate: its task, or else the gate."""
+        return self.step.task or self.step.name
 
     @property
     def open_attempt(self) -> Attempt | None:

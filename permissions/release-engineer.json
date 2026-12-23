@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": ["Read(./**)", "Grep", "Glob", "Edit(./11-release-plan.md)"],
+    "deny": ["Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "mcp__*"],
+    "blockReadsOutsideWorkingDirectories": true
+  }
+}

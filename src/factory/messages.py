@@ -7,7 +7,6 @@ from typing import Any
 from urllib.parse import quote
 
 from factory.config import Factory, Workflow
-from factory.flow import MERGE_GATE
 from factory.pages import PAGE, PICTURES, REPORT
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -147,7 +146,7 @@ class Messages:
             parts.append(f"Files to read:\n{bullets(links)}")
         if PAGE in state.files:
             parts.append(self._prototype(state))
-        if name == MERGE_GATE and (state.step.task or "") in state.pulls:
+        if state.change in state.pulls:
             parts.append(self.pull(state))
         if state.notes:
             parts.append(self.notes(state.notes))
@@ -161,7 +160,7 @@ class Messages:
 
     def pull(self, state: RunState) -> str:
         """Where people see the change that waits for their decision."""
-        return f"**The change:** {state.pulls.get(state.step.task or '', '')}"
+        return f"**The change:** {state.pulls[state.change]}"
 
     def notes(self, notes: Sequence[str]) -> str:
         """What an agent chose itself, because nobody had decided it."""

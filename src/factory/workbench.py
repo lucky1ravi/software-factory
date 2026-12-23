@@ -13,8 +13,18 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from factory.claude import ClaudeCode
-from factory.code import Code, CodeOrder, TestRun, pack, run_tests, set_up, unpack
+from factory.code import (
+    Code,
+    CodeOrder,
+    TestRun,
+    pack,
+    plan_servers,
+    run_tests,
+    set_up,
+    unpack,
+)
 from factory.errors import RecordError
+from factory.infrastructure import ServerPlan
 from factory.stepfolder import APP, AgentResult, StepFolder
 
 SET_UP_SECONDS = 900
@@ -71,6 +81,9 @@ def try_out(folder: StepFolder) -> None:
         unpack(folder.archive, copy)
         # If this fails, it isn't the agent's fault. The step gets another try.
         set_up(copy, order, SET_UP_SECONDS)
+        if order.plan:
+            _plan_out(folder, order, copy)
+            return
         before = None
         if order.coverage:
             before = run_tests(copy, order, order.command, TEST_SECONDS)
@@ -82,6 +95,16 @@ def try_out(folder: StepFolder) -> None:
             for _ in range(order.times)
         ]
     folder.write_runs(runs, before)
+
+
+def _plan_out(folder: StepFolder, order: CodeOrder, copy: Path) -> None:
+    """Find out what a change does to the servers. Without a change, nothing."""
+    plan = ServerPlan()
+    if folder.patch.read_text(encoding="utf-8").strip():
+        with tempfile.TemporaryDirectory() as place:
+            Code(copy, Path(place) / HISTORY).apply(folder.patch)
+        plan = plan_servers(copy, order, TEST_SECONDS)
+    folder.write_servers(plan)
 
 
 def _apply(code: Code, patches: Sequence[Path]) -> list[str]:

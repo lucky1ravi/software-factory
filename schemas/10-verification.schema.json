@@ -7,7 +7,6 @@
     "verdict": { "enum": ["pass", "fix"] },
     "checks": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,

@@ -18,7 +18,7 @@ from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import CodeOrder, by_file, unpack
 from factory.config import AgentSpec, App, form_problems, read_yaml
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
-from factory.flow import CONTROL, MERGE_GATE, TASKS_FILE, Flow
+from factory.flow import CONTROL, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
 from factory.messages import Messages, bullets, numbered, quiet
 from factory.pending import Pending, PullRequest, code_order, uses_code
@@ -36,7 +36,8 @@ from factory.stepfolder import (
 REQUEST_FILE = "00-request.md"
 ANSWERS_FILE = "00-answers.md"
 APPS_FILE = "apps.yaml"
-BUILD_LOG = "09-build-log.md"
+# How the title of a pull request starts, by the part of the app that it changes.
+KINDS = {"source": "", "infra": "Servers for: ", "docs": "Documents for: "}
 INTAKE_FORM = "01-intake"
 HAND_OVER_FORM = "hand-over"
 # Where a hand-over that failed a check waits for its correction.
@@ -191,43 +192,44 @@ class Engine:
         return "\n\n".join(parts) if happened else ""
 
     def pull_request(self, run_id: str) -> PullRequest | None:
-        """The change that a person decides about at Gate 3."""
+        """The change that a person decides about at this gate, if there is one."""
         state = self.records.load(run_id)
-        maker, app = self.flow.builder, self._app(state)
-        waits = state.waiting
-        if not (waits and waits.kind == "gate" and waits.what == MERGE_GATE):
+        waits, app = state.waiting, self._app(state)
+        if not (waits and waits.kind == "gate"):
             return None
-        patch = self._pending(state).pull(maker)
-        if not patch or app is None or app.code is None or app.repo is None:
+        maker = self.flow.maker(waits.what)
+        patch = self._pending(state).pull(maker) if maker else ""
+        if not maker or not patch or not app or not app.code or not app.repo:
             return None
-        task = f"-{state.step.task}" if state.step.task else ""
         return PullRequest(
             repo=app.repo,
             base=app.code.branch,
-            branch=f"factory/{run_id}{task}",
-            title=self._title(state),
-            body=self._body(state),
+            branch=f"factory/{run_id}-{state.change}",
+            title=self._title(state, maker),
+            body=self._body(state, maker),
             patch=patch,
         )
 
-    def _title(self, state: RunState) -> str:
+    def _title(self, state: RunState, maker: AgentSpec) -> str:
         folder = self.records.folder(state.run_id)
         if state.step.task:
             tasks = read_yaml(folder / TASKS_FILE)["tasks"]
             own = next(task for task in tasks if task["id"] == state.step.task)
             return f"{own['id']}: {own['title']}"[:120]
-        return str(read_yaml(folder / "01-intake.yaml")["request"])[:120]
+        request = read_yaml(folder / "01-intake.yaml")["request"]
+        what = KINDS[maker.code.changes] if maker.code else ""
+        return f"{what}{request}"[:120]
 
-    def _body(self, state: RunState) -> str:
-        """What the Builder wrote about the change, and where to decide."""
+    def _body(self, state: RunState, maker: AgentSpec) -> str:
+        """What the agent wrote about its change, and where to decide."""
         seen = _visible(self.records.folder(state.run_id), state.step.task)
-        log = seen.get(BUILD_LOG)
-        text = quiet(log.read_text(encoding="utf-8")) if log else ""
+        document = seen.get(maker.hands_over[0])
+        text = quiet(document.read_text(encoding="utf-8")) if document else ""
+        gate = state.step.name
         return (
             f"{text}\n\n---\nThe software factory made this change in the run "
-            f"`{state.run_id}`. Decide on the issue of the run: "
-            f"`/approve {MERGE_GATE}` merges it, and `/send-back {MERGE_GATE}` with a "
-            "comment sends it back.\n"
+            f"`{state.run_id}`. Decide on the issue of the run: `/approve {gate}` "
+            f"merges it, and `/send-back {gate}` with a comment sends it back.\n"
         )
 
     # Preparing a step
@@ -416,6 +418,7 @@ class Engine:
             hidden=hidden,
             parts=app.code.parts if app and app.code else {},
             new_tests=self._pending(state).new_tests,
+            servers=folder.servers(),
         )
 
     def _failed(self, state: RunState, attempt: Attempt, fixes: list[str]) -> str:
@@ -546,9 +549,9 @@ class Engine:
 def _is_untested(folder: StepFolder) -> bool:
     """Whether the tests that decide are missing, so that nobody can judge the work."""
     order = folder.order().code
-    return (
-        bool(order and order.command and folder.patch.is_file()) and not folder.runs()
-    )
+    if order is None or order.command is None or not folder.patch.is_file():
+        return False
+    return not folder.runs() and folder.servers() is None
 
 
 def _texts(folder: StepFolder) -> dict[str, str]:

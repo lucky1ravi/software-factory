@@ -43,7 +43,7 @@ class People:
         """Approve the gate that the run waits at."""
         state = self._for_approver(run_id, by, f"approve {gate}")
         self._at_gate(state, gate)
-        if state.client_work and gate == "gate-3" and _same(by, state.started_by):
+        if state.client_work and gate == MERGE_GATE and _same(by, state.started_by):
             self._refuse(
                 state,
                 by,
@@ -58,7 +58,7 @@ class People:
         state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
         said = f"@{by} approved {self.messages.gate(gate)}."
-        pull = state.pulls.get(state.step.task or "") if gate == MERGE_GATE else None
+        pull = state.pulls.get(state.change)
         if pull:
             # The next step needs the change in the app, so the merge comes first.
             state.to_merge = pull
@@ -70,7 +70,7 @@ class People:
     def proposed(self, run_id: str, address: str) -> str:
         """Remember the pull request that shows a finished change."""
         state = self.records.load(run_id)
-        state.pulls[state.step.task or ""] = address
+        state.pulls[state.change] = address
         self.flow.log(state, CONTROL, f"opened {address}")
         self.records.save(state)
         return self.messages.pull(state)
@@ -86,12 +86,14 @@ class People:
             state.approvals.pop()
             said = (
                 f"The merge didn't work: {problem} You can merge {pull} yourself, and "
-                f"then reply `/approve {MERGE_GATE}` again."
+                f"then reply `/approve {state.step.name}` again."
             )
             self.records.save(state)
             return said
-        folder = self.records.folder(run_id)
-        Pending(self.flow.factory, folder, state.step.task).merged(self.flow.builder)
+        folder, maker = self.records.folder(run_id), self.flow.maker(state.step.name)
+        if maker:
+            pending = Pending(self.flow.factory, folder, state.step.task)
+            pending.merged(maker, state.change)
         self.flow.log(state, CONTROL, f"merged {pull}")
         self.flow.go_to(state, state.position + 1, folder)
         return self._saved(state, f"The change is in the app: {pull}")

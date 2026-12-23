@@ -13,6 +13,7 @@ from typing import Any
 
 from factory.code import CodeOrder, TestRun
 from factory.errors import RecordError
+from factory.infrastructure import ServerPlan
 
 LINK = "link"
 # The folder with the app's code, inside the agent's own folder.
@@ -178,6 +179,17 @@ class StepFolder:
         """Keep what the tests said, and what they said without the agent's change."""
         data = {"runs": [asdict(run) for run in runs]}
         self._write(CHECKED, {**data, "before": asdict(before) if before else None})
+
+    def write_servers(self, plan: ServerPlan) -> None:
+        """Keep what the change would do to the servers."""
+        self._write(CHECKED, {"runs": [], "before": None, "servers": asdict(plan)})
+
+    def servers(self) -> ServerPlan | None:
+        """What the change would do to the servers, if that was found out."""
+        if not (self.path / CHECKED).is_file():
+            return None
+        found = self._read(CHECKED).get("servers")
+        return ServerPlan(*map(tuple, found.values())) if found else None
 
     def runs(self) -> tuple[TestRun, ...]:
         """What the tests said. Empty when they didn't run."""

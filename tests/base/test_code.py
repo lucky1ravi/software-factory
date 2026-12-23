@@ -298,16 +298,16 @@ def test_after_the_merge_nothing_is_pending(small: Bench) -> None:
     small.go()
     small.approve("gate-3")
     left = {name for name in small.files() if name.endswith(".patch")}
-    assert left == {"merged/change.patch"}
+    assert left == {"merged/gate-3.patch"}
 
 
 def test_the_pull_request_shows_the_whole_change(small: Bench) -> None:
     small.go()
     pull = small.pulls[-1]
     assert (pull.repo, pull.base) == ("lucky1ravi/tiny", "main")
-    assert pull.branch == f"factory/{RUN}"
+    assert pull.branch == f"factory/{RUN}-gate-3"
     assert "/approve gate-3" in pull.body
-    assert small.state().pulls == {"": f"{PULL}1"}
+    assert small.state().pulls == {"gate-3": f"{PULL}1"}
     assert f"{PULL}1" in small.engine.messages.now(small.state())
 
 
