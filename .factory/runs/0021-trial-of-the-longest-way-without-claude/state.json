@@ -217,8 +217,8 @@
    "steps": []
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 21,
+ "status": "done",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -577,14 +577,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-23T12:35:51+00:00",
+   "usd": 0.1,
+   "turns": 3,
+   "session": "handover-learning-0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "12-handover.md": "b5a9d70632d57d77ed43ba84ef1caef562015632fff7efba9a2a44d176cc5ce3",
+    "12-lessons.md": "f0887c4ae020ab4f21196d55d6d9cb7e5121d489014a2274ec7ceadab63411d5",
+    "12-change.patch": "3c5b4019044e2ba12b33f58be478137cf951c579dd29fac4533c2692283b2fa6"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -790,6 +794,11 @@
    "at": "2026-12-23T12:35:22+00:00",
    "by": "trial-approver",
    "what": "approved gate-4"
+  },
+  {
+   "at": "2026-12-23T12:35:51+00:00",
+   "by": "control program",
+   "what": "finished"
   }
  ],
  "pulls": {
