@@ -191,6 +191,7 @@ def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
         # A refused login or a used-up plan gets the same answer a moment later.
         worth_a_retry=not 400 <= status < 500,
         plan_used_up=status == USED_UP,
+        models=tuple(sorted(report.get("modelUsage") or ())),
     )
 
 

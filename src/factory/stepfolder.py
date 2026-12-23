@@ -46,6 +46,7 @@ class AgentResult:
     worth_a_retry: bool = True
     plan_used_up: bool = False
     links: tuple[str, ...] = ()
+    models: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -149,7 +150,8 @@ class StepFolder:
             return None
         data = self._read("result.json")
         try:
-            return AgentResult(**{**data, "links": tuple(data["links"])})
+            lists = {name: tuple(data[name]) for name in ("links", "models")}
+            return AgentResult(**{**data, **lists})
         except (KeyError, TypeError) as error:
             raise RecordError(f"result.json is damaged: {error}") from error
 

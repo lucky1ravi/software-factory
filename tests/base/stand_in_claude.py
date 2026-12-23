@@ -317,6 +317,7 @@ def report(answer: Any, move: dict[str, Any], session: str) -> str:
             "is_error": "ending" in move,
             "total_cost_usd": move.get("usd", 0.1),
             "num_turns": 3,
+            "modelUsage": {option("--model"): {}},
             "session_id": session,
             "structured_output": answer,
             **move.get("report", {}),
