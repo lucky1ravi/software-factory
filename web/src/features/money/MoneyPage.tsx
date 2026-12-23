@@ -22,7 +22,8 @@ export default function MoneyPage() {
       <Body>
         <p className="text-mute">These are estimates of what the work would cost if paid per use. Work on your Claude plan counts against the plan's limits instead.</p>
         <Card title="Each run">
-          <div className="overflow-x-auto">
+          {runs.length === 0 && <p className="text-mute">No runs yet. <a href="#/new" className="underline underline-offset-4">Start a request</a>.</p>}
+          <div className="overflow-x-auto" hidden={runs.length === 0}>
             <table className="w-full text-left">
               <thead className="text-mute">
                 <tr><th className="py-2 pr-4">Run</th><th className="pr-4 max-sm:hidden">State</th><th className="text-right sm:pr-4">Used</th><th className="text-right max-sm:hidden">Limit</th></tr>
