@@ -213,6 +213,15 @@ def at_gate_4(bench: Bench, **move: Any) -> None:
     bench.go()
 
 
+def test_people_learn_that_nothing_is_released_by_itself(bench: Bench) -> None:
+    told = "Nothing is released by itself. A person carries out the plan: `11-rel"
+    at_gate_4(bench)
+    assert told in bench.engine.messages.now(bench.state())
+    said = bench.approve("gate-4")
+    assert "The run is finished" in said
+    assert told in said
+
+
 def test_a_change_to_servers_is_merged_at_gate_4(bench: Bench) -> None:
     plan = {"resource_changes": [resource("aws_ecs_service", "create")]}
     at_gate_4(bench, servers={"plan.json": json.dumps(plan)})
