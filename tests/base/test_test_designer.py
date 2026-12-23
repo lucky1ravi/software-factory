@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 import stand_in_claude as stand_in
 import yaml
-from conftest import REPO, TINY_APP, Bench
+from conftest import REPO, TINY_APP, Bench, write_apps
 
 from factory import cli
 from factory.agent_tests import load_cases
@@ -205,7 +205,7 @@ def known(bench: Bench, tmp_path: Path) -> Bench:
         "reports": {"no-list": "# The list is gone\n\nIt was there yesterday.\n"},
     }
     (folder.parent / "PropertyOS.yaml").write_text(yaml.safe_dump(raw))
-    shutil.copytree(REPO / ".factory" / "maps", bench.home / ".factory" / "maps")
+    write_apps(bench.home)
     return bench
 
 
