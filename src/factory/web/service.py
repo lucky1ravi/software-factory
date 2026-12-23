@@ -5,13 +5,14 @@ from __future__ import annotations
 import base64
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from factory.config import App, Factory, Workflow
 from factory.errors import NotAllowedError
+from factory.scores import score_cards
 from factory.state import Clock, utc_now
 from factory.uploads import BRANCH, mark, pack
 from factory.web import views
@@ -305,9 +306,11 @@ class Service:
         """The agents, gates and limits, to read. Changing them is a code change."""
         factory, workflow = self.settings.factory, self.settings.workflow
         agents = sorted(factory.agents.values(), key=lambda a: a.number)
+        scores = score_cards(run.state for run in self.reader.snapshot().runs)
         return {
             "agents": [
                 {
+                    "score": asdict(scores[a.name]) if a.name in scores else None,
                     "number": a.number,
                     "title": a.title,
                     "model": a.model,

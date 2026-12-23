@@ -133,8 +133,25 @@ export interface AppInfo {
   has_code: boolean;
 }
 
+/** One agent's numbers over all runs. */
+export interface Score {
+  steps: number;
+  first_time: number;
+  sent_back: number;
+  crashed: number;
+  usd: number;
+  repeated: number;
+}
+
 export interface FactorySettings {
-  agents: { number: number; title: string; model: string; usd: number; minutes: number }[];
+  agents: {
+    number: number;
+    title: string;
+    model: string;
+    usd: number;
+    minutes: number;
+    score: Score | null;
+  }[];
   gates: { name: string; title: string }[];
   approvers: string[];
   backup: string[];
