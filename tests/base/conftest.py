@@ -199,7 +199,7 @@ class Bench:
 def write_apps(home: Path) -> None:
     """The real settings for apps, with the tiny app's code in place of PropertyOS's."""
     settings = REPO / ".factory"
-    for guides in ("maps", "brands", "rules"):
+    for guides in ("maps", "brands", "rules", "packs"):
         shutil.copytree(settings / guides, home / ".factory" / guides)
     apps = yaml.safe_load((settings / "apps.yaml").read_text(encoding="utf-8"))
     code = {name: value for name, value in asdict(TINY).items() if value}

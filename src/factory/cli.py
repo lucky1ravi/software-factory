@@ -79,7 +79,14 @@ def scan_folder(options: argparse.Namespace) -> None:
 def start_app(options: argparse.Namespace) -> None:
     """Start a new product from the starter kit."""
     target = options.to.resolve()
-    new_app(options.home, options.name, options.repo, options.about, target)
+    new_app(
+        options.home,
+        options.name,
+        options.repo,
+        options.about,
+        target,
+        options.pack,
+    )
     log.info(
         "%s is in %s. Now:\n"
         "1. Make the empty private repository %s on GitHub.\n"
@@ -553,6 +560,12 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--repo", required=True, help="owner/name of its repository")
     entry.add_argument("--about", required=True, help="one line: what it is for")
     entry.add_argument("--to", type=Path, required=True, help="an empty folder")
+    entry.add_argument(
+        "--pack",
+        action="append",
+        default=[],
+        help="duties of this kind of app, such as hiring; see .factory/packs",
+    )
 
     add(load_database, "db-load")
     add(watch_apps, "watch-list")

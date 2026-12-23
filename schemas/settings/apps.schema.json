@@ -18,6 +18,12 @@
           "map": { "type": "string" },
           "brand": { "type": "string" },
           "rules": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "packs": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+            "minItems": 1,
+            "uniqueItems": true
+          },
           "code": {
             "type": "object",
             "additionalProperties": false,

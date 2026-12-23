@@ -1,8 +1,8 @@
-# Connections that the network refused, kept for 180 days.
+# Connections that the network refused, kept for a year.
 
 resource "aws_cloudwatch_log_group" "network" {
   name              = "/${local.name}/network"
-  retention_in_days = 180 # CERT-In asks for 180 days, kept in India
+  retention_in_days = 365 # a year, for India's DPDP Rules; CERT-In asks 180 days
 }
 
 data "aws_iam_policy_document" "flow_logs_assume" {

@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import re
 import shutil
+from collections.abc import Sequence
 from pathlib import Path
 
 from factory.config import load_apps, load_factory
 from factory.errors import ConfigError
 
 STARTER = "starter"
+# A product from the starter kit has users, so their data has duties from the first day.
+ALWAYS_PACKS = ("personal-data",)
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9 -]{1,38}[A-Za-z0-9]")
 REPO = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
 # What the factory keeps for itself, and what never belongs in a new copy.
@@ -51,7 +54,14 @@ SHORT_NAMED = {
 MOST_SHORT = 21
 
 
-def new_app(home: Path, name: str, repo: str, about: str, target: Path) -> None:
+def new_app(
+    home: Path,
+    name: str,
+    repo: str,
+    about: str,
+    target: Path,
+    packs: Sequence[str] = (),
+) -> None:
     """Copy the starter kit into `target`, and add the app to the factory's settings."""
     name, about = name.strip(), " ".join(about.split())
     if not NAME.fullmatch(name):
@@ -63,6 +73,12 @@ def new_app(home: Path, name: str, repo: str, about: str, target: Path) -> None:
     if target.exists() and any(target.iterdir()):
         raise ConfigError(f"{target} isn't empty.")
     settings = home / ".factory"
+    packs = tuple(dict.fromkeys((*ALWAYS_PACKS, *packs)))
+    known = sorted(path.stem for path in (settings / "packs").glob("*.md"))
+    if unknown := [pack for pack in packs if pack not in known]:
+        raise ConfigError(
+            f"There is no pack named {unknown[0]}. There are: {', '.join(known)}"
+        )
     apps = load_apps(load_factory(home), settings / "apps.yaml")
     slug = name.lower().replace(" ", "-")
     taken = {app.name.lower().replace(" ", "-") for app in apps}
@@ -92,7 +108,8 @@ def new_app(home: Path, name: str, repo: str, about: str, target: Path) -> None:
     quoted = "'" + about.replace("'", "''") + "'"
     form = (starter / "FACTORY.yaml").read_text(encoding="utf-8")
     values = {"name": name, "repo": repo, "slug": slug, "about": quoted}
-    entry = re.sub(r"\{(name|repo|slug|about)\}", lambda m: values[m[1]], form)
+    values["packs"] = ", ".join(packs)
+    entry = re.sub(r"\{(name|repo|slug|about|packs)\}", lambda m: values[m[1]], form)
     listed.write_text(f"{before.rstrip()}\n{entry}", encoding="utf-8")
 
 
