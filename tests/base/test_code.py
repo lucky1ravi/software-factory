@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import tarfile
 from dataclasses import replace
@@ -60,6 +61,23 @@ def play(bench: Bench, agent: str, *moves: dict[str, Any]) -> None:
     """Let one agent of a small fix do something special."""
     bench.play({agent: list(moves)}, type="small_fix")
     bench.start()
+
+
+# What a session with commands may do
+
+
+def test_a_cd_cannot_lock_an_agent_out_of_its_own_folder(bench: Bench) -> None:
+    play(bench, "test-designer")
+    bench.go()
+    seen = bench.last_seen("test-designer")
+    options, own = seen["options"], seen["folder"]
+    box = json.loads(options[options.index("--settings") + 1])
+    allowed = box["permissions"]["allow"]
+    assert {"Bash", f"Read(/{own}/**)", f"Edit(/{own}/07-test-plan.md)"} <= {*allowed}
+    assert f"Edit(/{own}/app/tests/acceptance/**)" in allowed
+    # "./" would mean the folder where the last command ended.
+    assert not [rule for rule in allowed if "(./" in rule]
+    assert "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR" in seen["environment"]
 
 
 # What travels between the machines
