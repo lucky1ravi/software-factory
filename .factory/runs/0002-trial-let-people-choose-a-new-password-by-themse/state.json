@@ -209,20 +209,13 @@
   }
  ],
  "position": 7,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
- "fresh_from": 11,
- "waiting": {
-  "kind": "agent",
-  "what": "security-reviewer",
-  "since": "2026-12-23T01:22:26+00:00",
-  "note": "",
-  "back_to": 6,
-  "reminded": []
- },
+ "fresh_from": 16,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -615,6 +608,24 @@
     "adr/1-end-logins-with-a-number-on-the-account.md": "9d4a651a44bff8c66555b0d04800d473ee320e93d047936be97d9ddb12b4cbca"
    },
    "removed": []
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 7,
+   "token": "32e6501da0f3377d",
+   "started_at": "2026-12-23T05:39:01+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": []
   }
  ],
  "approvals": [
@@ -665,9 +676,7 @@
    }
   }
  ],
- "rounds": {
-  "prototype-builder and spec-critic": 1
- },
+ "rounds": {},
  "failures": {},
  "to_fix": [],
  "open_points": [],
@@ -752,6 +761,11 @@
    "at": "2026-12-23T01:22:26+00:00",
    "by": "control program",
    "what": "waits: agent security-reviewer"
+  },
+  {
+   "at": "2026-12-23T05:39:01+00:00",
+   "by": "trial-approver",
+   "what": "resumed"
   }
  ]
 }
