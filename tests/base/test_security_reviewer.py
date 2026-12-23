@@ -221,3 +221,16 @@ def test_the_test_designs_are_complete(name: str, designs: int, holes: int) -> N
         known = {item.name for item in requirements(case.files["02-prd.md"])}
         # The design belongs to these requirements.
         assert all(f"| {name} |" in case.files["05-architecture.md"] for name in known)
+
+
+@pytest.mark.parametrize(
+    ("name", "count", "holes"), [("changes", 3, 4), ("changes-held-back", 2, 2)]
+)
+def test_the_test_changes_are_complete(name: str, count: int, holes: int) -> None:
+    loaded = load_cases(FACTORY, AGENT_6, name)
+    assert (loaded.reviews, loaded.app) == (BUILDER, "smart-queue")
+    assert len(loaded.cases) == count
+    assert sum(len(case.right["known"]) for case in loaded.cases) == holes
+    for case in loaded.cases:
+        assert case.files["09-change.patch"].startswith("diff --git ")
+        assert {"01-intake.yaml", "02-prd.md", "code-map.md"} <= case.files.keys()
