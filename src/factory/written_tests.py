@@ -149,6 +149,7 @@ class Bench:
             "proof": proof,
             "open": state.open_points,
             "models": sorted({name for one in sessions for name in one.models}),
+            "denied": [wish for one in sessions for wish in one.denied],
         }
 
     def _work(self, desk: Desk, run: str, case: Case) -> list[AgentResult]:

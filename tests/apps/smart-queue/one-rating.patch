@@ -1,3 +1,16 @@
+diff --git a/backend/src/main/java/com/smartqueue/model/Feedback.java b/backend/src/main/java/com/smartqueue/model/Feedback.java
+index cee3b1a..90663d5 100644
+--- a/backend/src/main/java/com/smartqueue/model/Feedback.java
++++ b/backend/src/main/java/com/smartqueue/model/Feedback.java
+@@ -7,7 +7,7 @@ import java.time.Instant;
+ public class Feedback {
+     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
+     @ManyToOne(optional = false) private Organization organization;
+-    @OneToOne(optional = false) private QueueToken token;
++    @ManyToOne(optional = false) private QueueToken token;
+     @ManyToOne private AppUser customer;
+     private int serviceQuality;      // 1..5
+     private int waitingExperience;   // 1..5
 diff --git a/backend/src/main/java/com/smartqueue/service/FeedbackService.java b/backend/src/main/java/com/smartqueue/service/FeedbackService.java
 index e8608a1..88e28c4 100644
 --- a/backend/src/main/java/com/smartqueue/service/FeedbackService.java
