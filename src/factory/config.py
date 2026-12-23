@@ -149,6 +149,8 @@ class App:
     brand: Path | None = None
     # One file per language or layer. Agents read them as one.
     rules: tuple[Path, ...] = ()
+    # Duties of this kind of app, such as for personal data: .factory/packs/<name>.md.
+    packs: tuple[Path, ...] = ()
     code: AppCode | None = None
 
     @property
@@ -158,6 +160,7 @@ class App:
             "code-map.md": (self.map,) if self.map else (),
             "brand.md": (self.brand,) if self.brand else (),
             "coding-rules.md": self.rules,
+            "industry.md": self.packs,
         }
         return {
             name: "\n".join(path.read_text(encoding="utf-8") for path in paths)
@@ -321,6 +324,10 @@ def _app(entry: Mapping[str, Any], settings: Path) -> App:
             fields[name] = _guide(settings, entry, name, fields[name])
     fields["rules"] = tuple(
         _guide(settings, entry, "rules", path) for path in fields.get("rules", ())
+    )
+    fields["packs"] = tuple(
+        _guide(settings, entry, "pack", f"packs/{name}.md")
+        for name in fields.get("packs", ())
     )
     if "code" in fields:
         fields["code"] = _app_code(fields["code"])

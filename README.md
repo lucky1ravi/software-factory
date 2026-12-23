@@ -59,7 +59,7 @@ The folder `starter/` is a secure, empty web app: sign-in with a second factor, 
 
 ```
 set PYTHONPATH=src        (on Mac or Linux: export PYTHONPATH=src)
-python -m factory new-app --name "Hiring Tracker" --repo you/hiring-tracker --about "Positions, candidates and who waits on whom" --to ..\hiring-tracker
+python -m factory new-app --name "Hiring Tracker" --repo you/hiring-tracker --about "Positions, candidates and who waits on whom" --pack hiring --to ..\hiring-tracker
 ```
 
 The command makes the copy and adds the app to `.factory/`. Then:
@@ -70,6 +70,10 @@ The command makes the copy and adds the app to `.factory/`. Then:
 4. Commit the changes in `.factory/` here, and merge them.
 
 From then on, ask for features on the new app like on any other.
+
+### Duties of a field
+
+`--pack hiring` gives the agents the duties of that field, from `.factory/packs/hiring.md`. Every new app gets `personal-data`. A pack is a list of numbered duties, and the agents name the number where a requirement comes from one. Both packs are drafts that no person has checked yet: have someone who knows the law read them, then change their status line. To add a field, write a new file in `.factory/packs/` and name it under `packs:` in `.factory/apps.yaml`.
 
 ## Attach documents, pictures and links
 

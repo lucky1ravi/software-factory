@@ -77,6 +77,8 @@ def test_the_factory_can_work_on_the_new_app(home: Path, tmp_path: Path) -> None
     assert app.about == "Positions: who's waiting on whom"
     assert "Hiring Tracker is new" in app.guides["code-map.md"]
     assert "React" in app.guides["coding-rules.md"]
+    assert "**P1 " in app.guides["industry.md"]
+    assert "**H1 " not in app.guides["industry.md"]
     order = code_order(factory.agents["builder"], app)
     screen = "frontend/src/features/x/X.tsx"
     assert matches(screen, order.may_change)
@@ -119,3 +121,35 @@ def test_the_command_makes_the_copy(home: Path, tmp_path: Path) -> None:
     words = ["--home", str(home), "new-app", "--name", "Desk", "--repo", "a/desk"]
     assert main([*words, "--about", "Desks", "--to", str(tmp_path / "desk")]) == 0
     assert (tmp_path / "desk" / "compose.yaml").is_file()
+
+
+def test_a_product_can_take_the_duties_of_its_field(home: Path, tmp_path: Path) -> None:
+    new_app(
+        home,
+        "Hiring Tracker",
+        REPOSITORY,
+        "Positions",
+        tmp_path / "new",
+        ["hiring", "personal-data"],
+    )
+    apps = load_apps(load_factory(home), home / ".factory" / "apps.yaml")
+    app = next(app for app in apps if app.name == "Hiring Tracker")
+    assert [path.stem for path in app.packs] == ["personal-data", "hiring"]
+    assert "**H1 " in app.guides["industry.md"]
+
+
+def test_an_unknown_pack_is_refused_before_anything_is_written(
+    home: Path, tmp_path: Path
+) -> None:
+    with pytest.raises(ConfigError, match="There is no pack named banking"):
+        new_app(home, "Bank", REPOSITORY, "Money", tmp_path / "new", ["banking"])
+    assert not (tmp_path / "new").exists()
+
+
+def test_every_agent_that_gets_the_duties_is_told_what_they_are() -> None:
+    factory = load_factory(REPO)
+    for name, agent in factory.agents.items():
+        given = "industry.md" in (*agent.needs, *agent.also)
+        skill = REPO / "skills" / name / "SKILL.md"
+        told = skill.is_file() and "`industry.md`" in skill.read_text(encoding="utf-8")
+        assert given == told or name == "handover-learning", name

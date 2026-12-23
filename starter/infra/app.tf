@@ -8,7 +8,7 @@ resource "aws_ecr_repository" "app" {
 
 resource "aws_cloudwatch_log_group" "app" {
   name              = "/${local.name}"
-  retention_in_days = 180 # CERT-In asks for 180 days, kept in India
+  retention_in_days = 365 # a year, for India's DPDP Rules; CERT-In asks 180 days
 }
 
 resource "aws_ecs_cluster" "main" {
