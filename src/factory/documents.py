@@ -8,6 +8,8 @@ from dataclasses import dataclass
 
 HEADING = re.compile(r"^### (REQ-\d+): (\S.*)$", re.MULTILINE)
 CHECK = re.compile(r"^- (REQ-\d+)\.([a-z]): (.+)$", re.MULTILINE)
+# REQ-1.a in a title, or req_1_a in the name of a method.
+CHECK_NAME = re.compile(r"req[-_ ]?(\d+)[._]?([a-z])(?![a-z])", re.IGNORECASE)
 SUGGESTED = re.compile(r"^- Suggested: (.+)$", re.MULTILINE)
 REQUEST, ANSWERS, PRD = "00-request.md", "00-answers.md", "02-prd.md"
 # The intake form and the brief are written by agents, so they prove nothing.
@@ -55,6 +57,11 @@ def requirements(prd: str) -> list[Requirement]:
     pieces = HEADING.split(text)
     parts = zip(pieces[1::3], pieces[2::3], pieces[3::3], strict=True)
     return [Requirement(name, title.strip(), body) for name, title, body in parts]
+
+
+def checks_named(text: str) -> set[tuple[str, str]]:
+    """The checks that a text or the name of a test mentions, as (number, letter)."""
+    return {(number, letter.lower()) for number, letter in CHECK_NAME.findall(text)}
 
 
 def quotes(label: str, text: str) -> list[tuple[str, str]]:

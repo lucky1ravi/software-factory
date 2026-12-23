@@ -5,6 +5,8 @@
 #   needs     files the agent can't start without
 #   also      files it gets when they exist
 #   form      set when the agent's answer is itself the document
+#   code      for an agent that gets the app's code: which part it may change, and which
+#             of the app's commands decides afterwards, on a clean machine
 
 intake-router:
   number: 1
@@ -78,18 +80,20 @@ security-reviewer:
   needs: [02-prd.md]
   also: [contract.md, code-map.md, 05-*.md, adr/*.md, 06-*.md, 09-build-log.md, comments/*.md]
   hands_over: [06-threat-model.md, 06-security-review.md]
+  code: { reviews: builder }
 
 test-designer:
   number: 7
   title: Test Designer
-  model: claude-opus-5-6
-  turns: 60
-  usd: { S: 1, M: 4, L: 4 }
+  model: claude-sonnet-5-6
+  turns: 80
+  usd: { S: 2, M: 4, L: 4 }
   minutes: 45
   tools: [Read, Write, Edit, Bash]
   needs: [00-request.md, 01-intake.yaml]
-  also: [02-prd.md, prototype/**, 05-*.md, 06-threat-model.md, comments/*.md]
-  hands_over: [07-test-plan.md]
+  also: [02-prd.md, contract.md, code-map.md, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
+  hands_over: [07-test-plan.md, 07-held-out.md]
+  code: { changes: acceptance, run: acceptance, times: 3 }
 
 task-planner:
   number: 8
@@ -102,6 +106,7 @@ task-planner:
   needs: [02-prd.md, 07-test-plan.md]
   also: [05-*.md, adr/**]
   hands_over: [08-tasks.yaml]
+  code: { changes: nothing }
 
 builder:
   number: 9
@@ -121,6 +126,7 @@ builder:
     - 10-verification.json
     - comments/*.md
   hands_over: [09-build-log.md]
+  code: { changes: source, run: test }
 
 verifier:
   number: 10
@@ -133,6 +139,7 @@ verifier:
   needs: [07-test-plan.md]
   also: [02-prd.md, prototype/**, 11-release-plan.md]
   hands_over: [10-verification.json]
+  code: { reviews: builder }
 
 release-engineer:
   number: 11

@@ -12,8 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from factory.code import CodeOrder, environment
 from factory.config import read_json
-from factory.stepfolder import AgentResult, StepFolder, StepOrder
+from factory.stepfolder import APP, AgentResult, StepFolder, StepOrder
 
 PLUGIN = "software-factory"
 # The session sees these and nothing else, so it never holds a GitHub, Jira or
@@ -32,6 +33,11 @@ PASSED_ON = (
     "CLAUDE_CODE_OAUTH_TOKEN",
 )
 LOGINS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
+# An app's tests may take longer than the usual two minutes for a command.
+COMMAND_TIME = {
+    "BASH_DEFAULT_TIMEOUT_MS": "600000",
+    "BASH_MAX_TIMEOUT_MS": "1200000",
+}
 USED_UP = 429
 HOW_TO_LOG_IN = (
     "Run `claude setup-token` on your computer, and save the result in this "
@@ -73,6 +79,9 @@ class ClaudeCode:
         """The full command. Every limit is passed here, not left to the agent."""
         form = read_json(self.home / "schemas" / f"{order.form}.schema.json")
         permissions = self.home / "permissions" / f"{order.agent}.json"
+        settings = str(permissions)
+        if "Bash" in order.tools:
+            settings = json.dumps(closed_box(read_json(permissions), order.code))
         return [
             *self.program,
             "-p",
@@ -82,7 +91,7 @@ class ClaudeCode:
             "--agent",
             f"{PLUGIN}:{order.agent}",
             "--settings",
-            str(permissions),
+            settings,
             *_limits(order.model, order.tools, order.turns, order.usd, form),
         ]
 
@@ -94,10 +103,11 @@ class ClaudeCode:
         """
         order = folder.order()
         limits = (order.usd, order.seconds)
+        extra = {**environment(order.code), **COMMAND_TIME} if order.code else {}
         with tempfile.TemporaryDirectory() as place:
             work = Path(place) / "work"
             shutil.move(folder.work, work)
-            result = self._session(self.command(order), work, "", *limits)
+            result = self._session(self.command(order), work, "", *limits, extra)
             shutil.move(work, folder.work)
         return result
 
@@ -110,7 +120,13 @@ class ClaudeCode:
             return self._session(command, Path(empty), question.text, *limits)
 
     def _session(
-        self, command: Sequence[str], folder: Path, text: str, usd: float, seconds: int
+        self,
+        command: Sequence[str],
+        folder: Path,
+        text: str,
+        usd: float,
+        seconds: int,
+        extra: Mapping[str, str] | None = None,
     ) -> AgentResult:
         """Run a session, and turn every way it can end into a result."""
         if not any(self.environment.get(name) for name in LOGINS):
@@ -119,7 +135,7 @@ class ClaudeCode:
             done = subprocess.run(
                 command,
                 cwd=folder,
-                env=self._session_environment(),
+                env={**(extra or {}), **self._session_environment()},
                 input=text,
                 capture_output=True,
                 text=True,
@@ -141,6 +157,34 @@ class ClaudeCode:
         # GitHub passes a missing secret as empty text, which isn't a login.
         kept = {k: v for k, v in self.environment.items() if k in PASSED_ON and v}
         return {**kept, "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"}
+
+
+def closed_box(
+    permissions: Mapping[str, Any], code: CodeOrder | None
+) -> dict[str, Any]:
+    """An agent's permissions, with a box around every command that it runs.
+
+    In the box, a command has no internet and no login. It can write only in the agent's
+    folder, and in the folders where the app's tools keep their packages.
+    """
+    own = permissions["permissions"]
+    files = [f"Edit(./{APP}/{path})" for path in (code.may_change if code else ())]
+    cache = list(code.cache) if code else []
+    return {
+        "permissions": {
+            **own,
+            "allow": [*own["allow"], *files, "Bash"],
+            "blockReadsOutsideWorkingDirectories": True,
+        },
+        "sandbox": {
+            "enabled": True,
+            "failIfUnavailable": True,
+            "autoAllowBashIfSandboxed": True,
+            "allowUnsandboxedCommands": False,
+            "network": {"allowedDomains": [], "strictAllowlist": True},
+            "filesystem": {"allowWrite": cache, "allowRead": cache},
+        },
+    }
 
 
 def _limits(

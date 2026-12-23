@@ -15,17 +15,41 @@ import pytest
 import yaml
 
 from factory.claude import ClaudeCode
-from factory.config import App, load_factory, load_workflow
+from factory.code import Code
+from factory.config import App, AppCode, load_factory, load_workflow
 from factory.desk import connect
 from factory.engine import Engine, Planned
+from factory.pending import PullRequest
 from factory.people import People
 from factory.records import Records
 from factory.state import RunState
+from factory.stepfolder import StepFolder
+from factory.workbench import lay_out, run_agent, try_out
 
 REPO = Path(__file__).parents[2]
 STAND_IN = Path(__file__).with_name("stand_in_claude.py")
+TINY_APP = Path(__file__).with_name("tiny_app")
 RAVI = "lucky1ravi"
 RUN = "0042-test"
+TINY_REPO = "lucky1ravi/tiny"
+PULL = f"https://github.com/{TINY_REPO}/pull/"
+
+TINY = AppCode(
+    branch="main",
+    parts={
+        "source": ("src/**",),
+        "unit_tests": ("tests/*.test",),
+        "acceptance": ("tests/acceptance/**",),
+        "docs": ("README.md",),
+        "infra": ("infra/**",),
+    },
+    commands={
+        "set_up": "true",
+        "test": "python3 run_tests.py tests",
+        "acceptance": "python3 run_tests.py tests/acceptance",
+    },
+    results="results/*.xml",
+)
 
 FORM: dict[str, Any] = {
     "request": "Add a list of amenities",
@@ -65,6 +89,8 @@ class Bench:
     step: Path
     apps: tuple[App, ...]
     environment: dict[str, str]
+    app: Path
+    pulls: list[PullRequest] = field(default_factory=list)
     engine: Engine = field(init=False)
     people: People = field(init=False)
     records: Records = field(init=False)
@@ -106,9 +132,36 @@ class Bench:
         planned = self.engine.plan(run, self.step)
         if planned.folder is None:
             return planned.message
-        planned.folder.write_result(self.claude.run(planned.folder))
+        self.work(planned.folder)
         self.clock.forward(minutes=minutes)
-        return self.engine.save(run, planned.folder)
+        said = self.engine.save(run, planned.folder)
+        pull = self.engine.pull_request(run)
+        if pull:
+            self.pulls.append(pull)
+            said += self.people.proposed(run, f"{PULL}{len(self.pulls)}")
+        return said
+
+    def work(self, folder: StepFolder) -> None:
+        """What the three machines without records do with a prepared step."""
+        if folder.order().code:
+            copy = self.home.with_name("copy")
+            shutil.rmtree(copy, ignore_errors=True)
+            shutil.copytree(self.app, copy)
+            lay_out(folder, copy)
+        run_agent(self.claude, folder)
+        try_out(folder)
+
+    def approve(self, gate: str, run: str = RUN, by: str = RAVI) -> str:
+        """Approve a gate. At Gate 3, GitHub merges the change into the app."""
+        said = self.people.approve(run, gate, by)
+        address = self.state(run).to_merge
+        if address:
+            pull = self.pulls[int(address.removeprefix(PULL)) - 1]
+            patch = self.home.with_name("pull.patch")
+            patch.write_text(pull.patch, encoding="utf-8")
+            Code(self.app, self.home.with_name("git")).apply(patch)
+            said += self.people.merged(run)
+        return said
 
     def go(self, run: str = RUN) -> RunState:
         """Take steps until the run waits, stops or ends."""
@@ -152,10 +205,14 @@ def bench(tmp_path: Path) -> Bench:
         shutil.copy(REPO / ".factory" / name, home / ".factory")
     for agent in load_factory(home).agents:
         (home / "agents" / f"{agent}.md").touch()
-        (home / "permissions" / f"{agent}.json").touch()
+        rules = home / "permissions" / f"{agent}.json"
+        if not rules.exists():
+            rules.write_text('{"permissions": {"allow": [], "deny": []}}')
+    app = tmp_path / "app"
+    shutil.copytree(TINY_APP, app)
     apps = (
-        App("PropertyOS", "Property management"),
-        App("Harbour", "A client's app", client="Harbour Retail", consent="SOW 7"),
+        App("PropertyOS", "Property management", TINY_REPO, code=TINY),
+        App("Harbour", "For a client", TINY_REPO, "Harbour Retail", "SOW 7", code=TINY),
         App("Orchid", "A client's app", client="Orchid Clinics"),
     )
     environment = {
@@ -164,8 +221,7 @@ def bench(tmp_path: Path) -> Bench:
         "GITHUB_TOKEN": "must not be seen",
         "AWS_SECRET_ACCESS_KEY": "must not be seen",
     }
-    ready = Bench(
-        home, Clock(), tmp_path / "plan.json", tmp_path / "step", apps, environment
-    )
+    scenario, step = tmp_path / "plan.json", tmp_path / "step"
+    ready = Bench(home, Clock(), scenario, step, apps, environment, app)
     ready.play({})
     return ready

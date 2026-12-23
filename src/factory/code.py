@@ -1,0 +1,308 @@
+"""An app's code in a step: what an agent changed in it, and what the tests say.
+
+An agent's changes travel as a patch. Git makes it from outside the agent's folder, so
+that nothing in there can hide a change. The tests run on another machine.
+"""
+
+from __future__ import annotations
+
+import csv
+import os
+import re
+import subprocess
+import tarfile
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+from xml.etree import ElementTree
+
+from factory.errors import RecordError
+
+Outcome = Literal["passed", "failed", "skipped"]
+# All that an app's commands see of the machine's own settings.
+KEPT = (
+    "PATH",
+    "HOME",
+    "LANG",
+    "TMPDIR",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "NO_PROXY",
+    "NODE_EXTRA_CA_CERTS",
+    "SSL_CERT_FILE",
+    "JAVA_TOOL_OPTIONS",
+)
+LOG_CHARACTERS = 6000
+TIMED_OUT = 124
+# A link or a nested repository could lead out of the app's folder.
+SPECIAL = re.compile(
+    r"^(?:new file mode|new mode|old mode|deleted file mode) 1[26]0000$", re.MULTILINE
+)
+
+
+@dataclass(frozen=True)
+class CodeOrder:
+    """The app's code in one step: where it is, what may change, how to test it.
+
+    A change to a `locked` file always stops the run, whatever else is allowed.
+    `command` is the one that decides, and it runs on a clean machine.
+    """
+
+    repo: str
+    branch: str
+    may_change: tuple[str, ...]
+    locked: tuple[str, ...]
+    set_up: str
+    test: str
+    acceptance: str
+    results: str
+    command: str | None = None
+    times: int = 1
+    coverage: str | None = None
+    java: int | None = None
+    environment: Mapping[str, str] = field(default_factory=dict)
+    cache: tuple[str, ...] = ()
+
+    @staticmethod
+    def from_json(data: Mapping[str, Any]) -> CodeOrder:
+        """Rebuild an order from its file."""
+        names = ("may_change", "locked", "cache")
+        lists = {name: tuple(data[name]) for name in names}
+        return CodeOrder(**{**data, **lists})
+
+
+@dataclass(frozen=True)
+class TestResult:
+    """How one test ended."""
+
+    __test__ = False
+
+    name: str
+    outcome: Outcome
+    message: str = ""
+
+
+@dataclass(frozen=True)
+class TestRun:
+    """One run of an app's tests."""
+
+    __test__ = False
+
+    exit_code: int
+    tests: tuple[TestResult, ...]
+    log: str
+    coverage: float | None = None
+
+    @property
+    def failed(self) -> tuple[TestResult, ...]:
+        """The tests that failed."""
+        return tuple(test for test in self.tests if test.outcome == "failed")
+
+    @property
+    def green(self) -> bool:
+        """Whether tests ran, and all of them passed."""
+        return self.exit_code == 0 and bool(self.tests) and not self.failed
+
+    @staticmethod
+    def from_json(data: Mapping[str, Any]) -> TestRun:
+        """Rebuild a run from its file."""
+        tests = tuple(TestResult(**test) for test in data["tests"])
+        return TestRun(**{**data, "tests": tests})
+
+
+class Code:
+    """A copy of an app's code, and a Git history of it that lies somewhere else."""
+
+    def __init__(self, folder: Path, history: Path) -> None:
+        self.folder = folder.resolve()
+        self.history = history.resolve()
+
+    def remember(self) -> None:
+        """Take the code as it is now as the starting point."""
+        self._git("init", "--quiet")
+        self._git("add", "--all")
+        self._git("commit", "--quiet", "--allow-empty", "--message", "start")
+
+    def patch(self) -> str:
+        """Everything that changed since the start. Ignored files don't count."""
+        self._git("add", "--all")
+        return self._git("diff", "--cached", "--binary", "--no-renames", "HEAD")
+
+    def apply(self, patch: Path, only: Sequence[str] = ()) -> None:
+        """Put a patch on the code, or only its changes to some files."""
+        if not patch.read_text(encoding="utf-8").strip():
+            return
+        chosen = [f"--include={name}" for name in only]
+        self._git("apply", "--whitespace=nowarn", *chosen, str(patch.resolve()))
+
+    def _git(self, *words: str) -> str:
+        # Nothing from the machine or from the agent's folder may change what Git does.
+        settings = (
+            "core.quotePath=false",
+            "core.autocrlf=false",
+            "core.hooksPath=/dev/null",
+            "core.fsmonitor=false",
+            "commit.gpgSign=false",
+            "user.name=factory",
+            "user.email=factory@localhost",
+        )
+        return git(
+            *(word for setting in settings for word in ("-c", setting)),
+            *words,
+            folder=self.folder,
+            environment={
+                "GIT_DIR": str(self.history),
+                "GIT_WORK_TREE": str(self.folder),
+            },
+        )
+
+
+def git(*words: str, folder: Path, environment: Mapping[str, str] | None = None) -> str:
+    """Run Git without any settings of the machine. Returns what it prints."""
+    outside = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+    done = subprocess.run(
+        ["git", *words],
+        cwd=folder,
+        env={**_kept(), **outside, **(environment or {})},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if done.returncode:
+        raise RecordError(f"Git can't do this: {done.stderr.strip()[:500]}")
+    return done.stdout
+
+
+def by_file(patch: Path) -> dict[str, str]:
+    """The parts of a patch by file. Git itself reads the names."""
+    text = patch.read_text(encoding="utf-8")
+    if not text.strip():
+        return {}
+    # Inside a repository, Git would leave out files from other folders.
+    listed = git("apply", "--numstat", "-z", str(patch.resolve()), folder=Path("/"))
+    names = [line.split("\t", 2)[2] for line in listed.split("\0") if line]
+    parts = re.split(r"^(?=diff --git )", text, flags=re.MULTILINE)[1:]
+    if len(names) != len(parts):
+        raise RecordError("Git and the control program read this patch differently.")
+    return dict(zip(names, parts, strict=True))
+
+
+def has_links(patch: str) -> bool:
+    """Whether a patch adds or changes a link or a nested repository."""
+    return bool(SPECIAL.search(patch))
+
+
+def pack(folder: Path, archive: Path) -> None:
+    """Put an app's code into one file, without its Git history."""
+
+    def keep(entry: tarfile.TarInfo) -> tarfile.TarInfo | None:
+        return None if ".git" in Path(entry.name).parts else entry
+
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(folder, arcname=".", filter=keep)
+
+
+def unpack(archive: Path, folder: Path) -> None:
+    """Take an app's code out of its file. Nothing can land outside the folder."""
+    folder.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive) as tar:
+        tar.extractall(folder, filter="data")
+
+
+def machine(order: CodeOrder) -> dict[str, str]:
+    """What the machine offers an app's commands. It never holds a login."""
+    java = os.environ.get(f"JAVA_HOME_{order.java}_X64") or os.environ.get("JAVA_HOME")
+    return {**_kept(), **({"JAVA_HOME": java} if java else {})}
+
+
+def environment(order: CodeOrder) -> dict[str, str]:
+    """The machine's settings, and the app's own ones on top."""
+    offered = machine(order)
+    home = offered.get("HOME", "")
+    own = {
+        name: text.replace("{home}", home) for name, text in order.environment.items()
+    }
+    options = "JAVA_TOOL_OPTIONS"
+    if options in own and options in offered:
+        own[options] = f"{offered[options]} {own[options]}"
+    return {**offered, **own}
+
+
+def set_up(folder: Path, order: CodeOrder, seconds: int) -> None:
+    """Get the app's packages. This is the only command that reaches the internet."""
+    # The app's settings may name a file that comes with the packages, so they wait.
+    code, log = _run(order.set_up, folder, machine(order), seconds)
+    if code:
+        raise RecordError(f"The app can't be set up: {log[-800:]}")
+
+
+def run_tests(folder: Path, order: CodeOrder, command: str, seconds: int) -> TestRun:
+    """Run the app's tests, and read what they report."""
+    for old in folder.glob(order.results):
+        old.unlink()
+    code, log = _run(command, folder, environment(order), seconds)
+    tests = tuple(read_results(folder.glob(order.results)))
+    covered = _coverage(folder / order.coverage) if order.coverage else None
+    return TestRun(code, tests, log[-LOG_CHARACTERS:], covered)
+
+
+def read_results(files: Iterable[Path]) -> list[TestResult]:
+    """Read test reports in the JUnit format, which most tools can write."""
+    found = []
+    for path in sorted(files):
+        try:
+            root = ElementTree.parse(path).getroot()
+        except ElementTree.ParseError as error:
+            raise RecordError(f"The test report {path.name} is damaged") from error
+        for case in root.iter("testcase"):
+            # Java reports a class with its package, and other tools a file.
+            place = case.get("classname", "")
+            group = Path(place).name if "/" in place else place.rsplit(".", 1)[-1]
+            name = f"{group}: {case.get('name', '')}".removeprefix(": ")
+            found.append(TestResult(name, *_outcome(case)))
+    return found
+
+
+def _outcome(case: ElementTree.Element) -> tuple[Outcome, str]:
+    for kind in ("failure", "error"):
+        problem = case.find(kind)
+        if problem is not None:
+            text = problem.get("message") or (problem.text or "").strip()
+            return "failed", " ".join(text.split())[:400]
+    return ("skipped" if case.find("skipped") is not None else "passed"), ""
+
+
+def _coverage(report: Path) -> float | None:
+    """The share of the code that the tests reach, from a JaCoCo report."""
+    if not report.is_file():
+        return None
+    with report.open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    reached = sum(int(row["INSTRUCTION_COVERED"]) for row in rows)
+    missed = sum(int(row["INSTRUCTION_MISSED"]) for row in rows)
+    return reached / (reached + missed) if reached + missed else None
+
+
+def _run(
+    command: str, folder: Path, environment: Mapping[str, str], seconds: int
+) -> tuple[int, str]:
+    try:
+        done = subprocess.run(
+            ["bash", "-c", command],
+            cwd=folder,
+            env=dict(environment),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            timeout=seconds,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return TIMED_OUT, f"It was still running after {seconds} seconds."
+    return done.returncode, done.stdout
+
+
+def _kept() -> dict[str, str]:
+    return {name: os.environ[name] for name in KEPT if name in os.environ}

@@ -16,15 +16,47 @@ from pathlib import Path
 from typing import Any
 
 FILES = {
-    "test-designer": ["07-test-plan.md"],
     "builder": ["09-build-log.md"],
     "verifier": ["10-verification.json"],
     "release-engineer": ["11-release-plan.md"],
     "handover-learning": ["12-handover.md"],
 }
 TASKS = """tasks:
-  - {id: T-002, depends_on: [T-001]}
-  - {id: T-001, depends_on: []}
+  - id: T-002
+    title: Say when the list is empty
+    checks: [REQ-1.b]
+    depends_on: [T-001]
+    tests: [tests/acceptance/empty.test]
+  - id: T-001
+    title: Show the list
+    checks: [REQ-1.a]
+    depends_on: []
+    tests: [tests/acceptance/list.test]
+"""
+# The tiny app's tests: a name, and a word that must be in its source.
+ACCEPTANCE = {
+    "list.test": "req_1_a_shows_the_list: list\nreq_1_a_keeps_the_menu: menu\n",
+    "empty.test": "req_1_b_says_it_is_empty: empty\n",
+}
+HELD_OUT = {
+    "heldout/more.test": "req_1_a_shows_another_list: list\n",
+    "heldout/none.test": "req_1_b_says_so_again: empty\n",
+}
+TEST_PLAN = """# Test plan: a list
+
+## What must be true
+### REQ-1: Show the list
+- REQ-1.a: Given a list, when staff open it, then they see it.
+- REQ-1.b: Given no list, when staff open it, then the page says so.
+
+## Tests
+{rows}
+
+## Not tested
+None
+"""
+TABLE = """| Check | Test | Today |
+| --- | --- | --- |
 """
 PRD = """# Test
 
@@ -238,6 +270,8 @@ THREAT = """### {number}. {severity}: A hole
 - Fix: Close it.
 - Test: Given a stranger, when they ask for the list, then they get nothing.
 """
+# What the Builder adds to the tiny app for each task, or for all of them.
+WORDS = {"T-001": "list", "T-002": "empty", None: "list empty"}
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
 REVIEWERS = {"spec-critic", "security-reviewer", "verifier"}
@@ -327,6 +361,30 @@ def design(move: dict[str, Any]) -> None:
         write("adr/1-keep-the-list-in-a-cache.md", RECORD)
 
 
+def test_design(tests: dict[str, str], held_out: dict[str, str]) -> None:
+    """Write tests for the tiny app, and the tables that the checks compare."""
+    source = Path("app/src/words.txt").read_text(encoding="utf-8").split()
+    tables = []
+    for files in (tests, held_out):
+        rows = TABLE
+        for name, lines in files.items():
+            write(f"app/tests/acceptance/{name}", lines)
+            for test, _, word in (line.partition(": ") for line in lines.splitlines()):
+                check = f"REQ-{test[4]}.{test[6]}"
+                today = "passes: stays" if word in source else "fails: not there"
+                rows += f"| {check} | `{Path(name).stem}.{test}` | {today} |\n"
+        tables.append(rows)
+    write("07-test-plan.md", TEST_PLAN.format(rows=tables[0]))
+    write("07-held-out.md", tables[1] if held_out else "None\n")
+
+
+def build(order: str, words: str | None) -> None:
+    """Add what this task needs to the tiny app's source."""
+    task = re.search(r"Work on task (\S+) only", order)
+    words = words or WORDS[task[1] if task else None]
+    write(f"app/src/{task[1] if task else 'all'}.txt", f"{words}\n")
+
+
 def answer_question(scenario: Path, text: str) -> dict[str, Any]:
     """Play the client, who says yes to everything, or a grader who finds it all."""
     if "answers" in json.loads(option("--json-schema"))["properties"]:
@@ -402,10 +460,14 @@ def main() -> int:
         draw(move.get("pages", {}))
     if agent == "architect" and move.get("writes", True):
         design(move)
+    if agent == "test-designer" and move.get("writes", True):
+        test_design(move.get("tests", ACCEPTANCE), move.get("held_out", HELD_OUT))
+    if agent == "builder" and move.get("writes", True):
+        build(option("-p"), move.get("words"))
     if agent == "task-planner":
         write("08-tasks.yaml", move.get("tasks", TASKS))
     for name in move.get("also_writes", []):
-        write(name, "not on the list\n")
+        write(name, move.get("text", "not on the list\n"))
     if "empties" in move:
         write(move["empties"], "")
     if "link" in move:

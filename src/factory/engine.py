@@ -5,7 +5,7 @@ from __future__ import annotations
 import secrets
 import shutil
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -13,26 +13,40 @@ from typing import Any
 import yaml
 
 from factory import limits
-from factory.checks import CheckInput, Finding, load_checks
-from factory.config import AgentSpec, App, form_problems
+from factory.checks import CheckInput, CodeFacts, Finding, load_checks
+from factory.code import CodeOrder, by_file
+from factory.config import AgentSpec, App, form_problems, read_yaml
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
-from factory.flow import CONTROL, Flow
-from factory.messages import Messages, bullets, numbered
+from factory.flow import CONTROL, MERGE_GATE, TASKS_FILE, Flow
+from factory.guards import added, forbidden, secrets_in
+from factory.messages import Messages, bullets, numbered, quiet
+from factory.pending import Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, for_form
 from factory.state import Attempt, RunState
-from factory.stepfolder import AgentResult, StepFolder, StepOrder, matches
+from factory.stepfolder import (
+    AgentResult,
+    StepFolder,
+    StepOrder,
+    fingerprint,
+    matches,
+)
 
 REQUEST_FILE = "00-request.md"
 ANSWERS_FILE = "00-answers.md"
 APPS_FILE = "apps.yaml"
 MAP_FILE, BRAND_FILE = "code-map.md", "brand.md"
+BUILD_LOG = "09-build-log.md"
 INTAKE_FORM = "01-intake"
 HAND_OVER_FORM = "hand-over"
 # Where a hand-over that failed a check waits for its correction.
 DRAFTS = "drafts"
+DRAFT_CHANGE = "app.patch"
+UNTESTED = "The tests didn't run on the second machine."
 # A step that is this far over its time has crashed without telling anyone.
 GRACE = timedelta(minutes=10)
+# Getting an app's packages, and testing the change on a second machine.
+CODE_SECONDS = 45 * 60
 BROKEN_TRIES = 2
 
 
@@ -99,6 +113,12 @@ class Engine:
             self.records.save(state)
             return Planned(None, self.messages.now(state))
         spec = self.factory.agents[state.step.name]
+        app = self._app(state)
+        with_code = uses_code(spec, state.step)
+        if with_code and (app is None or app.code is None):
+            self.flow.wait(state, "code", spec.name, back_to=state.position)
+            self.records.save(state)
+            return Planned(None, self.messages.now(state))
         try:
             allowed = limits.allowance(
                 spec, state, self._spent_today(), self.workflow.limits
@@ -108,6 +128,7 @@ class Engine:
             self.records.save(state)
             return Planned(None, self.messages.now(state))
         folder = StepFolder(out)
+        code = code_order(spec, app) if with_code and app else None
         inputs, drafts = self._inputs(state, spec), self._drafts(state)
         token = secrets.token_hex(8)
         folder.prepare(
@@ -121,11 +142,17 @@ class Engine:
                 seconds=allowed.seconds,
                 tools=spec.tools,
                 form=spec.form or HAND_OVER_FORM,
-                prompt=_prompt(state, spec, sorted(inputs), sorted(drafts)),
+                prompt=_prompt(state, spec, sorted(inputs), sorted(drafts), code),
+                code=code,
             ),
             inputs,
             drafts,
         )
+        if with_code:
+            self._pending(state).give(spec, state.step, folder)
+            failed = self.records.folder(run_id) / DRAFTS / DRAFT_CHANGE
+            if self._corrects_itself(state) and failed.is_file():
+                shutil.copyfile(failed, folder.draft)
         state.attempts.append(
             Attempt(
                 agent=spec.name,
@@ -135,6 +162,7 @@ class Engine:
                 limit_usd=allowed.usd,
                 limit_seconds=allowed.seconds,
                 task=state.step.task,
+                spare_seconds=CODE_SECONDS if code else 0,
             )
         )
         state.status = "working"
@@ -154,11 +182,53 @@ class Engine:
             happened = "The step ended after the run was stopped. Its work isn't used."
         elif result is None or not result.ok:
             happened = self._broken(state, attempt, result)
+        elif _is_untested(folder):
+            happened = self._broken(state, attempt, replace(result, problem=UNTESTED))
         else:
             happened = self._judge(state, attempt, folder, result)
         parts = [happened, *self._warnings(state), self.messages.now(state)]
         self.records.save(state)
         return "\n\n".join(parts) if happened else ""
+
+    def pull_request(self, run_id: str) -> PullRequest | None:
+        """The change that a person decides about at Gate 3."""
+        state = self.records.load(run_id)
+        maker, app = self.flow.builder, self._app(state)
+        waits = state.waiting
+        if not (waits and waits.kind == "gate" and waits.what == MERGE_GATE):
+            return None
+        patch = self._pending(state).pull(maker)
+        if not patch or app is None or app.code is None or app.repo is None:
+            return None
+        task = f"-{state.step.task}" if state.step.task else ""
+        return PullRequest(
+            repo=app.repo,
+            base=app.code.branch,
+            branch=f"factory/{run_id}{task}",
+            title=self._title(state),
+            body=self._body(state),
+            patch=patch,
+        )
+
+    def _title(self, state: RunState) -> str:
+        folder = self.records.folder(state.run_id)
+        if state.step.task:
+            tasks = read_yaml(folder / TASKS_FILE)["tasks"]
+            own = next(task for task in tasks if task["id"] == state.step.task)
+            return f"{own['id']}: {own['title']}"[:120]
+        return str(read_yaml(folder / "01-intake.yaml")["request"])[:120]
+
+    def _body(self, state: RunState) -> str:
+        """What the Builder wrote about the change, and where to decide."""
+        seen = _visible(self.records.folder(state.run_id), state.step.task)
+        log = seen.get(BUILD_LOG)
+        text = quiet(log.read_text(encoding="utf-8")) if log else ""
+        return (
+            f"{text}\n\n---\nThe software factory made this change in the run "
+            f"`{state.run_id}`. Decide on the issue of the run: "
+            f"`/approve {MERGE_GATE}` merges it, and `/send-back {MERGE_GATE}` with a "
+            "comment sends it back.\n"
+        )
 
     # Preparing a step
 
@@ -170,18 +240,35 @@ class Engine:
         wanted = (*spec.needs, *spec.also)
         return {name: path for name, path in seen.items() if matches(name, wanted)}
 
-    def _drafts(self, state: RunState) -> dict[str, Path]:
-        """What this agent wrote, if its last hand-over here failed a check."""
+    def _app(self, state: RunState) -> App | None:
+        return next((app for app in self.apps if app.name == state.app), None)
+
+    def _pending(self, state: RunState) -> Pending:
+        folder = self.records.folder(state.run_id)
+        return Pending(self.factory, folder, state.step.task)
+
+    def _corrects_itself(self, state: RunState) -> bool:
+        """Whether this agent's last hand-over at this step failed a check."""
         judged = [attempt for attempt in state.attempts if attempt.outcome != "broken"]
-        if not judged or judged[-1].outcome != "failed":
+        return (
+            bool(judged)
+            and judged[-1].outcome == "failed"
+            and judged[-1].position == state.position
+        )
+
+    def _drafts(self, state: RunState) -> dict[str, Path]:
+        """The documents that this agent wrote, if it has to correct them."""
+        if not self._corrects_itself(state):
             return {}
-        if judged[-1].position != state.position:
-            return {}
-        return _files(self.records.folder(state.run_id) / DRAFTS)
+        drafts = _files(self.records.folder(state.run_id) / DRAFTS)
+        return {name: path for name, path in drafts.items() if name != DRAFT_CHANGE}
 
     def _keep_drafts(self, state: RunState, folder: StepFolder) -> None:
         drafts = self.records.folder(state.run_id) / DRAFTS
         shutil.rmtree(drafts, ignore_errors=True)
+        if folder.patch.is_file():
+            drafts.mkdir(parents=True)
+            shutil.copyfile(folder.patch, drafts / DRAFT_CHANGE)
         spec = self.factory.agents[state.step.name]
         for name in folder.changes().inside(() if spec.form else spec.hands_over):
             (drafts / name).parent.mkdir(parents=True, exist_ok=True)
@@ -238,17 +325,26 @@ class Engine:
         spec, step = self.factory.agents[attempt.agent], state.step
         # A form is saved by the control program, so its agent may write nothing.
         allowed = () if spec.form else spec.hands_over
+        order = folder.order().code
+        changed = by_file(folder.patch) if folder.patch.is_file() else {}
         strays = folder.changes().outside(allowed)
+        strays += forbidden(changed, order) if order else list(changed)
         if strays:
-            attempt.outcome = "failed"
-            attempt.problems = [f"changed {name}" for name in strays]
-            self.flow.stop(
+            return self._break_off(
                 state,
-                CONTROL,
-                f"{self._name(attempt)} changed files outside its list: "
-                f"{', '.join(strays[:5])}. The changes are thrown away.",
+                attempt,
+                f"changed files outside its list: {', '.join(strays[:5])}. The "
+                "changes are thrown away.",
             )
-            return f"{self._name(attempt)} broke a rule."
+        leaked = secrets_in({**_texts(folder), **added(changed)})
+        if leaked:
+            return self._break_off(
+                state,
+                attempt,
+                f"wrote {', '.join(leaked[:5])}. The changes are thrown away. If the "
+                "key is real, cancel it now where it was made, because GitHub keeps "
+                "the files of this step for a few days.",
+            )
         answer = result.answer or {}
         findings = self._findings(state, spec, step, folder, answer)
         fixes = [finding.text for finding in findings if finding.kind == "fix"]
@@ -268,6 +364,12 @@ class Engine:
             return "\n\n".join([read, *self.messages.files(state, attempt.files)])
         attempt.notes = [found.text for found in findings if found.kind == "note"]
         return self._passed(state, attempt, folder, answer)
+
+    def _break_off(self, state: RunState, attempt: Attempt, what: str) -> str:
+        """Stop the run, because an agent did what it must never do."""
+        attempt.outcome, attempt.problems = "failed", [what]
+        self.flow.stop(state, CONTROL, f"{self._name(attempt)} {what}")
+        return f"{self._name(attempt)} broke a rule."
 
     def _findings(
         self,
@@ -292,8 +394,17 @@ class Engine:
                 apps=self.apps,
                 person_answered=(run_folder / ANSWERS_FILE).is_file(),
                 reviews=step.reviews,
+                code=self._facts(state, folder),
             )
         )
+
+    def _facts(self, state: RunState, folder: StepFolder) -> CodeFacts | None:
+        if not folder.patch.is_file():
+            return None
+        runs = folder.runs()
+        hidden = self._pending(state).hidden(runs[-1]) if runs else frozenset()
+        changed = by_file(folder.patch)
+        return CodeFacts(changed, runs, folder.run_before(), hidden)
 
     def _failed(self, state: RunState, attempt: Attempt, fixes: list[str]) -> str:
         attempt.outcome, attempt.problems = "failed", fixes
@@ -346,7 +457,7 @@ class Engine:
         state.type, state.size, state.app = form["type"], form["size"], form["app"]
         state.limit_usd, state.limit_hours = run_limit.usd, run_limit.hours
         state.route = for_form(self.workflow.routes[form["type"]], conditions(form))
-        app = next((app for app in self.apps if app.name == state.app), None)
+        app = self._app(state)
         state.client_work = form["client_data"] or bool(app and app.client)
         guides = {MAP_FILE: app.map, BRAND_FILE: app.brand} if app else {}
         for name, guide in guides.items():
@@ -404,6 +515,13 @@ class Engine:
         marks = folder.fingerprints(written)
         attempt.files = {f"{prefix}{name}": mark for name, mark in marks.items()}
         attempt.removed = [f"{prefix}{name}" for name in changes.removed]
+        if folder.patch.is_file():
+            pending = self._pending(state)
+            kept = pending.keep(spec, by_file(folder.patch))
+            if folder.runs() and spec.code and spec.code.changes == "source":
+                results = pending.keep_results(folder.runs()[-1], folder.run_before())
+                kept[results.relative_to(run_folder).as_posix()] = results
+            attempt.files |= {name: fingerprint(path) for name, path in kept.items()}
 
     def _warnings(self, state: RunState) -> list[str]:
         found = limits.new_warnings(state, self._spent_today(), self.workflow.limits)
@@ -415,10 +533,27 @@ class Engine:
         return name[:1].upper() + name[1:]
 
 
+def _is_untested(folder: StepFolder) -> bool:
+    """Whether the tests that decide are missing, so that nobody can judge the work."""
+    order = folder.order().code
+    return (
+        bool(order and order.command and folder.patch.is_file()) and not folder.runs()
+    )
+
+
+def _texts(folder: StepFolder) -> dict[str, str]:
+    """What the agent wrote in its documents. Pictures have no text."""
+    return {
+        name: (folder.work / name).read_text(encoding="utf-8", errors="ignore")
+        for name in folder.changes().written
+    }
+
+
 def is_overdue(attempt: Attempt, now: datetime) -> bool:
     """Whether a step is so late that it must have crashed."""
     started = datetime.fromisoformat(attempt.started_at)
-    return now > started + timedelta(seconds=attempt.limit_seconds) + GRACE
+    allowed = attempt.limit_seconds + attempt.spare_seconds
+    return now > started + timedelta(seconds=allowed) + GRACE
 
 
 def _hand_over_findings(
@@ -446,7 +581,11 @@ def _hand_over_findings(
 
 
 def _prompt(
-    state: RunState, spec: AgentSpec, inputs: Sequence[str], drafts: Sequence[str]
+    state: RunState,
+    spec: AgentSpec,
+    inputs: Sequence[str],
+    drafts: Sequence[str],
+    code: CodeOrder | None,
 ) -> str:
     lines = [f"Do your step for run {state.run_id}."]
     if state.step.reviews:
@@ -457,6 +596,8 @@ def _prompt(
     ]
     if state.step.task:
         lines.append(f"Work on task {state.step.task} only.")
+    if code:
+        lines += _about_code(code)
     if state.to_fix:
         lines.append("Your last hand-over came back. Correct these points only:")
         lines += [f"- {point}" for point in state.to_fix]
@@ -472,6 +613,22 @@ def _prompt(
             "Write your files in the current folder, then fill in the hand-over form."
         )
     return "\n".join(lines)
+
+
+def _about_code(code: CodeOrder) -> list[str]:
+    """What an agent has to know about the app's code, from the app's settings."""
+    may = ", ".join(code.may_change)
+    lines = [
+        "The app's code is in the folder app/. "
+        + (f"There, you may change only: {may}" if may else "Don't change it.")
+    ]
+    if code.command:
+        lines.append(
+            "These commands work in the folder app/:\n"
+            f"- acceptance tests: {code.acceptance}\n"
+            f"- all tests: {code.test}"
+        )
+    return lines
 
 
 def _visible(run_folder: Path, task: str | None) -> dict[str, Path]:

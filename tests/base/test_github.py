@@ -1,18 +1,21 @@
-"""The same run, spread over the three machines that GitHub Actions uses."""
+"""The same run, spread over the four machines that GitHub Actions uses."""
 
 from __future__ import annotations
 
 import json
 import shutil
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import FORM, RAVI, REPO, STAND_IN, Bench
+import yaml
+from conftest import FORM, PULL, RAVI, REPO, STAND_IN, TINY, Bench
 
 from factory import cli
 from factory.claude import ClaudeCode
+from factory.code import Code
 from factory.github import GoOn, NewRequest, PersonCommand, read_event
 
 ISSUE = {
@@ -80,14 +83,44 @@ class Machines:
         self.folder.mkdir()
         (self.folder / "event.json").write_text(json.dumps(payload))
         assert self.factory("event", name, *self._paths("event.json")) == 0
-        return self.outputs()
+        told = self.outputs()
+        if told.get("merge"):
+            Code(self.bench.app, self.folder / "git").apply(self.patch)
+            out = ("--out", str(self.folder / "step"), *self._paths("event.json")[3:])
+            assert self.factory("merged", told["run"], "success", *out) == 0
+            told = self.outputs()
+        if told.get("repo"):
+            shutil.copytree(self.bench.app, self.folder / "code")
+            self.lay_out()
+        return told
+
+    def lay_out(self) -> None:
+        """Prepare the app's code, if this machine could get it."""
+        places = (self.folder / "step", self.folder / "code")
+        assert self.factory("lay-out", *map(str, places)) == 0
 
     def work_and_save(self, run: str) -> dict[str, str]:
-        """The second machine runs the agent, and the third saves the result."""
+        """The agent's machine, the one that tests, and the one that saves."""
         step = str(self.folder / "step")
         assert self.factory("work", step) == 0
-        assert self.factory("save", run, *self._paths("step")) == 0
-        return self.outputs()
+        assert self.factory("try-out", step) == 0
+        (self.folder / "outputs").unlink()
+        pull = ("--pull", str(self.folder / "pull"))
+        assert self.factory("save", run, *self._paths("step"), *pull) == 0
+        told = self.outputs()
+        if told.get("repo"):
+            shutil.copy(self.folder / "pull" / "change.patch", self.patch)
+            address = self.folder / "address.txt"
+            address.write_text(f"{PULL}1\n")
+            message = str(self.folder / "message.md")
+            words = ("proposed", run, str(address), "--message", message)
+            assert self.factory(*words) == 0
+        return told
+
+    @property
+    def patch(self) -> Path:
+        """The open pull request."""
+        return self.folder.with_name("open.patch")
 
     def outputs(self) -> dict[str, str]:
         """What the machine told the next one. Later lines win, as on GitHub."""
@@ -114,9 +147,14 @@ def machines(bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> M
         "factory.cli.ClaudeCode", lambda home, env: ClaudeCode(home, env, stand_in)
     )
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "stand-in")
-    shutil.copy(REPO / ".factory" / "apps.yaml", bench.home / ".factory")
+    settings = REPO / ".factory"
     for guides in ("maps", "brands"):
-        shutil.copytree(REPO / ".factory" / guides, bench.home / ".factory" / guides)
+        shutil.copytree(settings / guides, bench.home / ".factory" / guides)
+    apps = yaml.safe_load((settings / "apps.yaml").read_text(encoding="utf-8"))
+    code = {name: value for name, value in asdict(TINY).items() if value}
+    next(app for app in apps["apps"] if app["name"] == "PropertyOS")["code"] = code
+    # JSON is YAML too, and it has no special form for a tuple.
+    (bench.home / ".factory" / "apps.yaml").write_text(json.dumps(apps))
     return Machines(bench, tmp_path / "machine")
 
 
@@ -131,9 +169,26 @@ def test_a_run_from_issue_to_first_gate(machines: Machines) -> None:
         assert told["has_step"] == "true"
         assert machines.message() == ""
     assert "/approve gate-3" in machines.message()
+    assert f"{PULL}1" in machines.message()
     told = machines.event("issue_comment", comment("/approve gate-3"))
     assert told["has_step"] == "true"
     assert "approved Gate 3" in machines.message()
+    assert "The change is in the app" in machines.message()
+    assert (machines.bench.app / "src" / "all.txt").is_file()
+
+
+def test_a_run_waits_when_the_code_cannot_be_read(machines: Machines) -> None:
+    machines.bench.play({}, type="small_fix")
+    run = machines.event("issues", labeled())["run"]
+    machines.work_and_save(run)
+    machines.event("workflow_dispatch", {"inputs": {"run": run}})
+    # The first machine got no code, so it has no archive and no folder either.
+    (machines.folder / "step" / "code.tgz").unlink()
+    shutil.rmtree(machines.folder / "code")
+    machines.lay_out()
+    assert machines.work_and_save(run)["more"] == "false"
+    assert "APPS_TOKEN" in machines.message()
+    assert [seen["agent"] for seen in machines.bench.seen()] == ["intake-router"]
 
 
 def test_a_refusal_is_posted_and_does_not_fail_the_job(machines: Machines) -> None:

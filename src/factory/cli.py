@@ -21,13 +21,20 @@ from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordErr
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
 from factory.pages import open_in_browser, was_changed
 from factory.records import Records
-from factory.stepfolder import StepFolder
+from factory.stepfolder import AgentResult, StepFolder
+from factory.workbench import lay_out, run_agent, try_out
 from factory.workers import out_of_date, worker_files
 from factory.written_tests import Bench, WrittenReport, score_written
 
 log = logging.getLogger("factory")
 # Time for a machine to start, to open a prototype, and to hand the result back.
 SPARE_MINUTES = 8
+# Time to get the packages of an app before its agent starts.
+CODE_MINUTES = 15
+NO_CODE = (
+    "The app's repository can't be read. The factory needs a GitHub token for it, "
+    "saved in this repository's Actions secrets as APPS_TOKEN."
+)
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -53,6 +60,8 @@ def run(options: argparse.Namespace) -> None:
     with tempfile.TemporaryDirectory() as scratch:
         planned = engine.plan(options.run_id, Path(scratch) / "step")
         while planned.folder:
+            if planned.folder.order().code:
+                raise NotAllowedError("Steps with an app's code run only on GitHub.")
             planned.folder.write_result(claude.run(planned.folder))
             open_in_browser(planned.folder)
             log.info(engine.save(options.run_id, planned.folder))
@@ -93,6 +102,7 @@ def event(options: argparse.Namespace) -> None:
         desk = open_desk(options)
         run_id, message = receive(desk, arrival, options.out)
         values |= {"run": run_id, **step_values(options.out)}
+        values["merge"] = desk.records.load(run_id).to_merge or ""
         values |= other_runs(desk, arrival, run_id)
     except (ConfigError, NotAllowedError, RecordError) as error:
         # The person should read why, so this isn't a failed job.
@@ -118,7 +128,8 @@ def receive(desk: Desk, arrival: Arrival, out: Path) -> tuple[str, str]:
             said = carry_out(desk.people, run_id, arrival.by, arrival.command)
         case GoOn():
             run_id, said = arrival.run_id, ""
-    if desk.records.load(run_id).status != "ready":
+    state = desk.records.load(run_id)
+    if state.status != "ready" or state.to_merge:
         return run_id, said
     planned: Planned = desk.engine.plan(run_id, out)
     if planned.folder is None or isinstance(arrival, NewRequest):
@@ -144,15 +155,51 @@ def step_values(out: Path) -> dict[str, str]:
     """Tell the next job whether there is a step, and how long it may take."""
     if not (out / "order.json").is_file():
         return {}
-    minutes = math.ceil(StepFolder(out).order().seconds / 60) + SPARE_MINUTES
-    return {"has_step": "true", "minutes": str(minutes)}
+    order = StepFolder(out).order()
+    minutes = math.ceil(order.seconds / 60) + SPARE_MINUTES
+    if order.code is None:
+        return {"has_step": "true", "minutes": str(minutes)}
+    return {
+        "has_step": "true",
+        "minutes": str(minutes + CODE_MINUTES),
+        "repo": order.code.repo,
+        "branch": order.code.branch,
+        "check": str(order.code.command is not None).lower(),
+    }
+
+
+def merged(options: argparse.Namespace) -> None:
+    """Go on after a merge, or say why it didn't work."""
+    desk = open_desk(options)
+    problem = "" if options.outcome == "success" else "GitHub refused it."
+    message = desk.people.merged(options.run_id, problem)
+    if desk.records.load(options.run_id).status == "ready":
+        desk.engine.plan(options.run_id, options.out)
+    log.info(message)
+    with options.message.open("a", encoding="utf-8") as file:
+        file.write(f"\n\n{message}")
+    write_outputs(options.outputs, {"has_step": "false", **step_values(options.out)})
+
+
+def lay_out_code(options: argparse.Namespace) -> None:
+    """Put a run's earlier changes on the app's code, and pack it for the agent."""
+    folder = StepFolder(options.folder)
+    if options.code.is_dir():
+        lay_out(folder, options.code)
+    else:
+        problem = AgentResult(ok=False, problem=NO_CODE, worth_a_retry=False)
+        folder.write_result(problem)
+
+
+def try_out_change(options: argparse.Namespace) -> None:
+    """Test an agent's change on a clean machine. This part has no login."""
+    try_out(StepFolder(options.folder))
 
 
 def work(options: argparse.Namespace) -> None:
     """Run the agent of a prepared step. Only this part needs Claude access."""
     folder = StepFolder(options.folder)
-    result = ClaudeCode(options.home, current_environment()).run(folder)
-    folder.write_result(result)
+    result = run_agent(ClaudeCode(options.home, current_environment()), folder)
     log.info("%s", result.problem or f"Finished in {result.turns} turns.")
     write_outputs(options.outputs, {"pages": str(was_changed(folder)).lower()})
 
@@ -169,7 +216,26 @@ def save(options: argparse.Namespace) -> None:
     log.info(message)
     options.message.write_text(message, encoding="utf-8")
     ready = desk.records.load(options.run_id).status == "ready"
-    write_outputs(options.outputs, {"more": str(ready).lower()})
+    values = {"more": str(ready).lower()}
+    pull = desk.engine.pull_request(options.run_id)
+    if pull:
+        options.pull.mkdir(parents=True, exist_ok=True)
+        (options.pull / "change.patch").write_text(pull.patch, encoding="utf-8")
+        (options.pull / "body.md").write_text(pull.body, encoding="utf-8")
+        (options.pull / "title.txt").write_text(pull.title, encoding="utf-8")
+        values |= {"repo": pull.repo, "base": pull.base, "branch": pull.branch}
+    write_outputs(options.outputs, values)
+
+
+def proposed(options: argparse.Namespace) -> None:
+    """Remember the pull request of a finished change, and add it to the message."""
+    text = options.address.read_text(encoding="utf-8").strip()
+    if text.startswith("https://"):
+        said = open_desk(options).people.proposed(options.run_id, text)
+    else:
+        said = f"The pull request couldn't be opened. {NO_CODE}"
+    with options.message.open("a", encoding="utf-8") as file:
+        file.write(f"\n\n{said}")
 
 
 def remind(options: argparse.Namespace) -> None:
@@ -277,10 +343,28 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--outputs", type=Path)
 
     add(look, "look").add_argument("folder", type=Path)
+    add(try_out_change, "try-out").add_argument("folder", type=Path)
+
+    entry = add(lay_out_code, "lay-out")
+    entry.add_argument("folder", type=Path)
+    entry.add_argument("code", type=Path, help="the app's code, from its repository")
+
+    entry = add(proposed, "proposed")
+    entry.add_argument("run_id")
+    entry.add_argument("address", type=Path, help="a file with the address")
+    entry.add_argument("--message", type=Path, default=here / "message.md")
+
+    entry = add(merged, "merged")
+    entry.add_argument("run_id")
+    entry.add_argument("outcome", help="success, or anything else")
+    entry.add_argument("--out", type=Path, default=here / "step")
+    entry.add_argument("--message", type=Path, default=here / "message.md")
+    entry.add_argument("--outputs", type=Path)
 
     entry = add(save, "save")
     entry.add_argument("run_id")
     entry.add_argument("folder", type=Path)
+    entry.add_argument("--pull", type=Path, default=here / "pull")
     entry.add_argument("--message", type=Path, default=here / "message.md")
     entry.add_argument("--outputs", type=Path)
 

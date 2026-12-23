@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from factory.config import Factory, Workflow, read_yaml
+from factory.config import AgentSpec, Factory, Workflow, read_yaml
 from factory.errors import ConfigError
 from factory.routes import for_tasks, task_order
 from factory.state import Clock, Event, RunState, Waiting, WaitKind
 
 CONTROL = "control program"
 TASKS_FILE = "08-tasks.yaml"
+MERGE_GATE = "gate-3"
 
 
 class Flow:
@@ -20,6 +21,11 @@ class Flow:
         self.factory = factory
         self.workflow = workflow
         self.clock = clock
+
+    @property
+    def builder(self) -> AgentSpec:
+        """The agent whose change goes into the app at Gate 3."""
+        return self.factory.agents[self.workflow.gates[MERGE_GATE].sends_back_to]
 
     def now(self) -> str:
         """The current time as text."""

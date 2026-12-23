@@ -4,6 +4,12 @@
 #   brand    how the app looks: colours, type, page frames and words.
 #   consent  for client work: where the client's written permission is recorded.
 #            Without it, the run waits.
+#   code     needed as soon as agents write code. Until then, a run waits there.
+#     parts     which files an agent may change: the Builder `source` and `unit_tests`,
+#               the Test Designer only `acceptance`. Everything else is locked
+#     commands  `set_up` gets all packages, and is the only one with internet
+#     results   the test reports, in the JUnit format
+#     cache     folders of the app's tools that its tests need to write to
 apps:
   - name: smart-queue
     repo: lucky1ravi/smart-queue-pilot # a private copy, because the original is public
@@ -11,6 +17,23 @@ apps:
     brand: brands/smart-queue.md
     about: Digital tokens, appointments, live queue tracking and waiting-time
       estimates for hospitals, banks and service centres
+    code:
+      branch: master
+      parts:
+        source: [backend/src/main/**, ml-service/*.py]
+        unit_tests: [backend/src/test/java/com/smartqueue/*.java]
+        acceptance: [backend/src/test/java/com/smartqueue/acceptance/**]
+        docs: [README.md, docs/**]
+      commands:
+        set_up: mvn -q -B -f backend/pom.xml test -Dtest=SecurityTest
+        test: mvn -o -q -B -f backend/pom.xml test
+        acceptance: mvn -o -q -B -f backend/pom.xml test "-Dtest=com.smartqueue.acceptance.**"
+      results: backend/target/surefire-reports/TEST-*.xml
+      java: 21
+      environment:
+        # The test library Mockito can't start its helper by itself in the closed box.
+        JAVA_TOOL_OPTIONS: "-javaagent:{home}/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.19/byte-buddy-agent-1.14.19.jar"
+      cache: ["~/.m2"]
   - name: PropertyOS
     repo: lucky1ravi/property # public, so make a private copy before agents work on it
     map: maps/PropertyOS.md

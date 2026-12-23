@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
+from factory.config import App
 from factory.engine import ANSWERS_FILE, is_overdue
 from factory.errors import NotAllowedError
-from factory.flow import CONTROL, Flow
+from factory.flow import CONTROL, MERGE_GATE, Flow
 from factory.messages import Messages
+from factory.pending import Pending
 from factory.records import Records, StopOrder
 from factory.state import Approval, RunState, WaitKind
 
@@ -27,8 +30,11 @@ class Reminder:
 class People:
     """Checks who may do what, does it, and writes it in the audit log."""
 
-    def __init__(self, flow: Flow, records: Records, messages: Messages) -> None:
+    def __init__(
+        self, flow: Flow, records: Records, apps: Sequence[App], messages: Messages
+    ) -> None:
         self.flow = flow
+        self.apps = {app.name: app for app in apps}
         self.workflow = flow.workflow
         self.records = records
         self.messages = messages
@@ -51,8 +57,44 @@ class People:
         )
         state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
+        said = f"@{by} approved {self.messages.gate(gate)}."
+        pull = state.pulls.get(state.step.task or "") if gate == MERGE_GATE else None
+        if pull:
+            # The next step needs the change in the app, so the merge comes first.
+            state.to_merge = pull
+            self.records.save(state)
+            return said
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
-        return self._saved(state, f"@{by} approved {self.messages.gate(gate)}.")
+        return self._saved(state, said)
+
+    def proposed(self, run_id: str, address: str) -> str:
+        """Remember the pull request that shows a finished change."""
+        state = self.records.load(run_id)
+        state.pulls[state.step.task or ""] = address
+        self.flow.log(state, CONTROL, f"opened {address}")
+        self.records.save(state)
+        return self.messages.pull(state)
+
+    def merged(self, run_id: str, problem: str = "") -> str:
+        """Go on after a merge, or wait at the gate again when it didn't work."""
+        state = self.records.load(run_id)
+        pull, state.to_merge = state.to_merge, None
+        if pull is None:
+            raise NotAllowedError("Nothing waits for a merge.")
+        if problem:
+            self.flow.log(state, CONTROL, f"could not merge {pull}: {problem}")
+            state.approvals.pop()
+            said = (
+                f"The merge didn't work: {problem} You can merge {pull} yourself, and "
+                f"then reply `/approve {MERGE_GATE}` again."
+            )
+            self.records.save(state)
+            return said
+        folder = self.records.folder(run_id)
+        Pending(self.flow.factory, folder, state.step.task).merged(self.flow.builder)
+        self.flow.log(state, CONTROL, f"merged {pull}")
+        self.flow.go_to(state, state.position + 1, folder)
+        return self._saved(state, f"The change is in the app: {pull}")
 
     def send_back(self, run_id: str, gate: str, by: str, comment: str) -> str:
         """Send work back from a gate, to the agent named first or the usual one."""
@@ -124,8 +166,11 @@ class People:
         self.flow.stop(state, by, reason.strip() or f"{by} pressed stop.")
         return self._saved(state, "")
 
-    def resume(self, run_id: str, by: str) -> str:
-        """Go on after a stop, a crash, or once a missing agent is built."""
+    def resume(self, run_id: str, by: str, app: str = "") -> str:
+        """Go on after a stop, a crash, or once a missing part is there.
+
+        A new product's run also learns here which app it has become.
+        """
         state = self._for_approver(run_id, by, "resume")
         attempt = state.open_attempt
         if attempt:
@@ -134,11 +179,30 @@ class People:
             attempt.outcome = "broken"
             attempt.problems = ["It never reported back."]
         elif state.status != "stopped":
-            self._waits_for(state, ("agent",))
+            self._waits_for(state, ("agent", "code"))
+            if state.app is None and state.waiting and state.waiting.kind == "code":
+                self._becomes(state, app)
         self.flow.log(state, by, "resumed")
         self.flow.fresh_start(state)
         self.flow.settle(state, self.records.folder(run_id))
         return self._saved(state, "The run goes on.")
+
+    def _becomes(self, state: RunState, name: str) -> None:
+        """Connect a new product with its entry in the settings."""
+        app = self.apps.get(name)
+        if app is None:
+            known = ", ".join(self.apps)
+            raise NotAllowedError(
+                f"Which app is it? Reply `/resume` and its name. The settings know "
+                f"these: {known}."
+            )
+        if app.client and not app.consent:
+            raise NotAllowedError(
+                f"{app.name} belongs to {app.client}, and there is no record of their "
+                "permission to use AI. Add it to the settings first."
+            )
+        state.app = app.name
+        state.client_work = state.client_work or bool(app.client)
 
     def set_limit(self, run_id: str, by: str, usd: float) -> str:
         """Change how much money one run may use."""

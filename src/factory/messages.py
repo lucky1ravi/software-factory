@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import quote
 
 from factory.config import Factory, Workflow
+from factory.flow import MERGE_GATE
 from factory.pages import PAGE, PICTURES, REPORT
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -115,6 +116,20 @@ class Messages:
                     "the run looks whether it can go on. To go on sooner, reply "
                     "`/again`."
                 )
+            case "code":
+                if state.app:
+                    missing = (
+                        f"The settings say nothing about {quiet(state.app)}'s code"
+                    )
+                    then = "`/resume`"
+                else:
+                    missing = "A new app needs a repository with a first empty version"
+                    then = "`/resume` and the app's name"
+                return (
+                    f"**{_first(self.agent(waiting.what))} needs the app's code.** "
+                    f"{missing}. Add it to `.factory/apps.yaml` with its `code:` part, "
+                    f"then reply {then}."
+                )
             case "agent":
                 return (
                     f"Next is {self.agent(waiting.what)}, which isn't built yet, so "
@@ -132,6 +147,8 @@ class Messages:
             parts.append(f"Files to read:\n{bullets(links)}")
         if PAGE in state.files:
             parts.append(self._prototype(state))
+        if name == MERGE_GATE and (state.step.task or "") in state.pulls:
+            parts.append(self.pull(state))
         if state.notes:
             parts.append(self.notes(state.notes))
         if state.open_points:
@@ -141,6 +158,10 @@ class Messages:
             f"Reply `/approve {name}`, or `/send-back {name}` and what to change."
         )
         return "\n\n".join(parts)
+
+    def pull(self, state: RunState) -> str:
+        """Where people see the change that waits for their decision."""
+        return f"**The change:** {state.pulls.get(state.step.task or '', '')}"
 
     def notes(self, notes: Sequence[str]) -> str:
         """What an agent chose itself, because nobody had decided it."""
@@ -208,8 +229,8 @@ class Messages:
 
 
 def _shown(name: str) -> bool:
-    """Whether people see this file as a picture, or have no use for it."""
-    return name.startswith(f"{PICTURES}/") or name == REPORT
+    """Whether people see this file somewhere else, or have no use for it."""
+    return name.startswith(f"{PICTURES}/") or name == REPORT or name.endswith(".patch")
 
 
 def _cell(text: str) -> str:

@@ -12,7 +12,7 @@ from factory.routes import RouteStep
 
 Status = Literal["ready", "working", "waiting", "stopped", "done"]
 Outcome = Literal["passed", "failed", "asked", "broken"]
-WaitKind = Literal["gate", "answer", "decision", "agent", "plan"]
+WaitKind = Literal["gate", "answer", "decision", "agent", "plan", "code"]
 Clock = Callable[[], datetime]
 
 
@@ -41,6 +41,8 @@ class Attempt:
     notes: list[str] = field(default_factory=list)
     files: dict[str, str] = field(default_factory=dict)
     removed: list[str] = field(default_factory=list)
+    # Time for the machines around the agent, which nobody has to pay for.
+    spare_seconds: int = 0
 
     @property
     def counted_usd(self) -> float:
@@ -120,6 +122,9 @@ class RunState:
     open_points: list[str] = field(default_factory=list)
     warned: list[str] = field(default_factory=list)
     log: list[Event] = field(default_factory=list)
+    # The address of each task's pull request. A run without tasks uses "".
+    pulls: dict[str, str] = field(default_factory=dict)
+    to_merge: str | None = None
 
     @property
     def files(self) -> list[str]:

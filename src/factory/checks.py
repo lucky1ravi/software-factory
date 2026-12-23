@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast
 
+from factory.code import TestRun
 from factory.config import App, Factory
 from factory.errors import ConfigError
 
@@ -26,6 +27,20 @@ class Finding:
 
 
 @dataclass(frozen=True)
+class CodeFacts:
+    """What an agent changed in the app's code, and what the tests say about it.
+
+    `changed` has the part of the patch for each file, `before` the tests without the
+    change, and `hidden` the names of the tests that the Builder never sees.
+    """
+
+    changed: Mapping[str, str]
+    runs: tuple[TestRun, ...]
+    before: TestRun | None = None
+    hidden: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True)
 class CheckInput:
     """What an agent's own checks can look at."""
 
@@ -34,6 +49,7 @@ class CheckInput:
     apps: tuple[App, ...]
     person_answered: bool
     reviews: str | None = None
+    code: CodeFacts | None = None
 
 
 class AgentChecks(Protocol):
