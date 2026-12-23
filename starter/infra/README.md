@@ -53,6 +53,18 @@ The admin's first password is in Secrets Manager, under the name in the output
 For production, use `production.tfvars` with `environment = "production"`,
 `task_count = 2`, and its own state key.
 
+## Password by email and company sign-in
+
+Both are off. To switch one on, make the password or client secret yourself in AWS Secrets Manager, and add to your `.tfvars`:
+
+```
+extra_environment = { PUBLIC_ADDRESS = "https://app.example.com", MAIL_FROM = "no-reply@example.com", SPRING_MAIL_HOST = "email-smtp.ap-south-1.amazonaws.com", SPRING_MAIL_PORT = "587", SPRING_MAIL_USERNAME = "..." }
+extra_secrets     = { SPRING_MAIL_PASSWORD = "arn:aws:secretsmanager:..." }
+mail_port         = 587
+```
+
+The settings for company sign-in are listed in `.env.example` at the top of the repository. A mail service and the extra secrets have their own small cost.
+
 ## Going back to an earlier version
 
 Run the Release workflow and give the earlier commit in `version`. The database isn't
@@ -65,5 +77,5 @@ taken back, so a database change must keep the version before it working.
 - The app's connection to the database is encrypted, but doesn't check the database's
   certificate.
 - The web firewall refuses request bodies over 8 KB. Raise that for file uploads.
-- Sending mail, a second region, and recovery drills.
+- Setting up the mail service itself, a second region, and recovery drills.
 - These files pass `terraform validate`. They haven't been applied to a real AWS account.

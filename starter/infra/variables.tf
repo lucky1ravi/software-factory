@@ -38,6 +38,24 @@ variable "task_memory" {
   default = 1024
 }
 
+variable "extra_environment" {
+  description = "More settings for the app, such as PUBLIC_ADDRESS or SSO_ISSUER."
+  type        = map(string)
+  default     = {}
+}
+
+variable "extra_secrets" {
+  description = "More secret settings, as name = ARN of a secret that you made, such as SSO_CLIENT_SECRET."
+  type        = map(string)
+  default     = {}
+}
+
+variable "mail_port" {
+  description = "Port of the mail server, such as 587. 0 means the app sends no mail."
+  type        = number
+  default     = 0
+}
+
 variable "task_count" {
   description = "Copies of the app. 2 or more keeps it up while one zone fails."
   type        = number

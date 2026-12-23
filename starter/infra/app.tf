@@ -42,7 +42,7 @@ resource "aws_iam_role_policy_attachment" "execution" {
 data "aws_iam_policy_document" "read_secrets" {
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [for secret in aws_secretsmanager_secret.app : secret.arn]
+    resources = concat([for secret in aws_secretsmanager_secret.app : secret.arn], values(var.extra_secrets))
   }
 }
 
@@ -72,15 +72,18 @@ resource "aws_ecs_task_definition" "app" {
     essential    = true
     user         = "10001"
     portMappings = [{ containerPort = 8080 }]
-    environment = [
+    environment = concat([for name, value in var.extra_environment : { name = name, value = value }], [
       { name = "DB_URL", value = "jdbc:postgresql://${aws_db_instance.main.address}:5432/product?sslmode=require" },
       { name = "DB_OWNER_USER", value = "dbowner" },
       { name = "DB_APP_USER", value = "app" },
       { name = "FIRST_COMPANY", value = var.first_company },
       { name = "FIRST_ADMIN_EMAIL", value = var.first_admin_email },
       { name = "JAVA_TOOL_OPTIONS", value = "-XX:MaxRAMPercentage=70" },
-    ]
-    secrets = [for name, secret in aws_secretsmanager_secret.app : { name = name, valueFrom = secret.arn }]
+    ])
+    secrets = concat(
+      [for name, secret in aws_secretsmanager_secret.app : { name = name, valueFrom = secret.arn }],
+      [for name, arn in var.extra_secrets : { name = name, valueFrom = arn }],
+    )
     logConfiguration = {
       logDriver = "awslogs"
       options = {
