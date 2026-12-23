@@ -1,0 +1,11 @@
+now: 2026-12-23 08:00
+releases:
+  - { version: v1, time: 2026-12-20 21:00 }
+  - { version: v2, time: 2026-12-23 06:30 }
+open_tickets: []
+signals:
+  - { id: E1, source: error, time: 2026-12-23 06:31, text: "The queue page took 5 seconds" }
+  - { id: M1, source: message, time: 2026-12-23 07:00, text: "It is slow" }
+  - { id: A1, source: alert, time: 2026-12-23 02:00, text: "Test" }
+  - { id: D1, source: dependency, package: web, time: 2026-12-22 23:00, text: "Update" }
+

@@ -1,0 +1,46 @@
+{
+ "run_id": "0025-operate-20261223-123837",
+ "started_by": "lucky1ravi",
+ "started_at": "2026-12-23T12:38:37+00:00",
+ "source": "a duty",
+ "limit_usd": 5,
+ "limit_hours": 1,
+ "route": [
+  {
+   "kind": "agent",
+   "name": "operate-maintain",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": []
+  }
+ ],
+ "position": 0,
+ "status": "ready",
+ "type": "operate",
+ "size": "S",
+ "app": "smart-queue",
+ "client_work": false,
+ "fresh_from": 0,
+ "waiting": null,
+ "stop_reason": null,
+ "attempts": [],
+ "approvals": [],
+ "rounds": {},
+ "failures": {},
+ "to_fix": [],
+ "open_points": [],
+ "warned": [],
+ "log": [
+  {
+   "at": "2026-12-23T12:38:37+00:00",
+   "by": "lucky1ravi",
+   "what": "started from a duty"
+  }
+ ],
+ "pulls": {},
+ "tested": {},
+ "to_merge": null
+}
