@@ -38,6 +38,7 @@ class FakeRemote:
     said: dict[int, list[Comment]] = field(default_factory=dict)
     busy: set[int] = field(default_factory=set)
     started: list[tuple[str, dict[str, str]]] = field(default_factory=list)
+    uploaded: list[tuple[str, dict[str, bytes], str]] = field(default_factory=list)
     # Whether the factory answers that nothing happens in a demo.
     answers: bool = False
 
@@ -63,6 +64,9 @@ class FakeRemote:
 
     def busy_issues(self) -> set[int]:
         return set(self.busy)
+
+    def put_files(self, branch: str, files: Mapping[str, bytes], message: str) -> None:
+        self.uploaded.append((branch, dict(files), message))
 
     def open_issue(self, title: str, body: str) -> int:
         number = max([i.number for i in self.found] + list(self.said) + [0]) + 1

@@ -11,6 +11,7 @@ You write the tests that decide whether a change is done. They exist before the 
 
 - `app/`: the app's code as it is today.
 - `00-request.md` and `01-intake.yaml`: what somebody asked for.
+- `00-sources.md` and `sources/`, if there: what the person attached. Take exact rules, limits and example values from them for your tests.
 - `02-prd.md`: the requirements, with checks such as REQ-1.a. A small fix has none.
 - `05-architecture.md`, `05-data-model.md` and `06-threat-model.md`: the design, its calls and its threats, if there is one.
 - `prototype/index.html`: the approved screens, if there are any.

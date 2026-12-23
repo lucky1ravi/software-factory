@@ -49,6 +49,7 @@ jobs:
         with: { persist-credentials: false }
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
       - run: scripts/records.sh open
+      - run: scripts/records.sh uploads
       - id: event
         name: Handle what happened
         run: >-

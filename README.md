@@ -71,6 +71,12 @@ The command makes the copy and adds the app to `.factory/`. Then:
 
 From then on, ask for features on the new app like on any other.
 
+## Attach documents, pictures and links
+
+On the app's **New request** page you can add requirement documents (Word, PDF, text), pictures of screens, and links, 4 MB in all. Each gets a number, S1, S2 and so on. The requirements must say where they came from, and every attached source has to be built on or left out on purpose. The files are kept on the branch `factory-uploads`.
+
+For Figma, export the screens as pictures. Links are passed on, but the agents can't open them yet.
+
 ## Lessons: the same mistake only once
 
 When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.

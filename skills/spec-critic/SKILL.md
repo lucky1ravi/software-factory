@@ -13,6 +13,7 @@ Your order says whose work you review. For the `product-analyst`, review the req
 
 - `02-prd.md`: the requirements that you review.
 - `00-request.md`: the request, in the person's own words.
+- `00-sources.md` and `sources/`, if there: what the person attached. A part of a document that the PRD neither covers nor leaves out on purpose is an issue. So is a requirement that names a source which doesn't say that.
 - `00-answers.md`: the questions, each with a suggested answer, and then what the person replied. A suggestion counts only where the person skipped the question or accepted it. Their own answer replaces it, and "yes, but" changes a part of it.
 - `contract.md`: what the client signed. For client work, this is the limit of the scope.
 - `01-intake.yaml`: how the request was sorted.
