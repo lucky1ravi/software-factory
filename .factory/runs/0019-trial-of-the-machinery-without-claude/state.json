@@ -87,21 +87,14 @@
    "steps": []
   }
  ],
- "position": 7,
- "status": "waiting",
+ "position": 8,
+ "status": "done",
  "type": "small_fix",
  "size": "S",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 0,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-4",
-  "since": "2026-12-23T12:11:58+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -259,6 +252,24 @@
     "09-test-results.md": "b5c7632643c5d2a1ec26bd1ee664e84a7c396261b3c429bf6805f3fa971f9c19",
     "10-verification.yaml": "deeecc7fc0a934d5984b0c6be6aa488c5243ec5d40073d886fe750bd57d87c8f"
    }
+  },
+  {
+   "gate": "gate-4",
+   "by": "trial-approver",
+   "at": "2026-12-23T12:13:38+00:00",
+   "task": null,
+   "files": {
+    "01-intake.yaml": "69a09d5e00198cea5f2161f84113942cfbee76d16e6a96419909093ce4aa9bbd",
+    "07-held-out.md": "0d4bbd089c6f616d235eb0245f856d5ffc83988a2311280e351e6ae7153e0359",
+    "07-test-plan.md": "fa029e169cf06623d7f59e7bfa8aed256e8625278461cb9dc49e334dae5a91d0",
+    "07-acceptance.patch": "2501f0fff266b57525a635d073fd4c33b3419b0d0841717c807bb7b8a157980c",
+    "07-held-out.patch": "14c19f97e7f35ca8fcabcdf586f5f58d2c83dd3fbbdfcbf1c72acf323941a47c",
+    "09-build-log.md": "6a75643791ffcc287b2475b7e7134f3cd7385f2dc4136c202a3c8a6971a32144",
+    "09-change.patch": "dddf117d20f57addbef980577cfa7faee2b2caccda78629bc570e7a158c2a823",
+    "09-test-results.md": "b5c7632643c5d2a1ec26bd1ee664e84a7c396261b3c429bf6805f3fa971f9c19",
+    "10-verification.yaml": "60ef51bde4e2f33df6d075866f21a7ed975d20bd1ca75f6cab6d3a062b946ba0",
+    "11-release-plan.md": "e66586d5f9b5c29c7adacf84555a7f6ed6e1d29c33a1cf81a8246ec9e2ca4e52"
+   }
   }
  ],
  "rounds": {},
@@ -296,6 +307,16 @@
    "at": "2026-12-23T12:11:58+00:00",
    "by": "control program",
    "what": "waits: gate gate-4"
+  },
+  {
+   "at": "2026-12-23T12:13:38+00:00",
+   "by": "trial-approver",
+   "what": "approved gate-4"
+  },
+  {
+   "at": "2026-12-23T12:13:38+00:00",
+   "by": "control program",
+   "what": "finished"
   }
  ],
  "pulls": {
