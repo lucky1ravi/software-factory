@@ -208,21 +208,14 @@
    "steps": []
   }
  ],
- "position": 8,
- "status": "waiting",
+ "position": 6,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
- "fresh_from": 16,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-2",
-  "since": "2026-12-23T05:44:28+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "fresh_from": 19,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -678,6 +671,24 @@
     "06-threat-model.md": "e2e266f834c30f7a6d75ac79057778aa2ffe812fd505cc77e6b861018cfe9621"
    },
    "removed": []
+  },
+  {
+   "agent": "architect",
+   "position": 6,
+   "token": "939581c44c11ee58",
+   "started_at": "2026-12-23T05:57:47+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": []
   }
  ],
  "approvals": [
@@ -728,11 +739,11 @@
    }
   }
  ],
- "rounds": {
-  "architect and security-reviewer": 1
- },
+ "rounds": {},
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "Follow the comment in comments/gate-2-3.md."
+ ],
  "open_points": [],
  "warned": [],
  "log": [
@@ -825,6 +836,11 @@
    "at": "2026-12-23T05:44:28+00:00",
    "by": "control program",
    "what": "waits: gate gate-2"
+  },
+  {
+   "at": "2026-12-23T05:57:47+00:00",
+   "by": "trial-approver",
+   "what": "sent gate-2 back to architect"
   }
  ]
 }
