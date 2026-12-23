@@ -1,0 +1,12 @@
+request: Add a list of amenities
+app: PropertyOS
+type: change
+size: M
+reason: One new feature
+touches:
+- login
+changes:
+- data_model
+client_data: false
+missing: []
+confidence: 0.9
