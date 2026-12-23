@@ -136,6 +136,7 @@ class Bench:
             "files": files,
             "grade": grade,
             "open": state.open_points,
+            "models": sorted({name for one in sessions for name in one.models}),
         }
 
     def _work(self, desk: Desk, run: str, case: Case) -> list[AgentResult]:
@@ -267,6 +268,7 @@ class WrittenReport:
     cases: tuple[CaseScore, ...]
     left: tuple[str, ...]
     ready_when: Mapping[str, float]
+    models: tuple[str, ...] = ()
 
     @property
     def share(self) -> float:
@@ -299,6 +301,7 @@ class WrittenReport:
             "marked for a person to check, but not needed: "
             f"{sum(len(case.marked) for case in self.cases)}",
             f"used: US${sum(case.usd for case in self.cases):.2f}",
+            f"models that worked: {', '.join(self.models) or 'not known'}",
         ]
         for case in self.cases:
             lines.append(
@@ -323,7 +326,9 @@ def score_written(cases: CaseSet, played: Mapping[str, Any]) -> WrittenReport:
         if case.name in played
     ]
     left = tuple(case.name for case in cases.cases if case.name not in played)
-    return WrittenReport(tuple(scores), left, cases.ready_when)
+    # Answers from before 23 December 2026 don't say which models worked.
+    models = {name for entry in played.values() for name in entry.get("models", [])}
+    return WrittenReport(tuple(scores), left, cases.ready_when, tuple(sorted(models)))
 
 
 def _score(cases: CaseSet, case: Case, entry: Mapping[str, Any]) -> CaseScore:

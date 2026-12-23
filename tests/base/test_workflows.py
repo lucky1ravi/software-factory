@@ -10,6 +10,8 @@ from typing import Any
 import pytest
 import yaml
 
+from factory.config import MODELS
+
 FOLDER = Path(__file__).parents[2] / ".github" / "workflows"
 FILES = sorted(FOLDER.glob("*.yml"))
 CLAUDE = {"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"}
@@ -78,6 +80,14 @@ def test_a_page_from_an_agent_is_opened_without_any_login() -> None:
     assert len(opens) == 1
     assert "env" not in opens[0]
     assert "timeout-minutes" in opens[0]
+
+
+def test_an_agent_is_tested_on_sonnet_unless_someone_chooses_opus() -> None:
+    # YAML reads the word "on" as true.
+    start: Any = load("test-agent.yml")[True]  # type: ignore[index]
+    model = start["workflow_dispatch"]["inputs"]["model"]
+    assert model["default"] == "claude-sonnet-5-6"
+    assert set(model["options"]) <= set(MODELS)
 
 
 def test_only_the_agents_machine_has_the_browser_library() -> None:
