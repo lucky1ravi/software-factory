@@ -1,0 +1,285 @@
+"""The factory app: what it shows, what it sends, and who may reach it."""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from factory.commands import carry_out, read_command
+from factory.desk import connect
+from factory.records import Records
+from factory.web.__main__ import settings
+from factory.web.api import GUARD_HEADER, STATIC, Session, create_app
+from factory.web.decide import Decision, DecisionError, command_line, stop_all_line
+from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
+from factory.web.reading import ROOT
+from factory.web.service import Conflict, NotFound, Service
+
+HOME = Path(__file__).resolve().parents[2]
+HOST = "127.0.0.1:8765"
+NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
+SCOPE = "0012-let-customers-move-their-token-to-later"
+ASK = "0014-send-a-reminder-before-an-appointment"
+FIX = "0015-wrong-waiting-time-after-a-break"
+STOPPED = "0011-rating-stars-on-the-board"
+DONE = "0009-people-on-hold-keep-their-place"
+
+
+@pytest.fixture
+def service() -> Service:
+    return demo_service(settings(HOME), lambda: NOW)
+
+
+@pytest.fixture
+def remote(service: Service) -> FakeRemote:
+    assert isinstance(service.remote, FakeRemote)
+    service.remote.answers = False
+    return service.remote
+
+
+@pytest.fixture
+def client(service: Service) -> TestClient:
+    app = create_app(Session(service), frozenset({HOST}))
+    return TestClient(app, base_url=f"http://{HOST}")
+
+
+def seen(service: Service, run_id: str) -> str:
+    return str(service.run(run_id)["detail"].seen)
+
+
+def sent(remote: FakeRemote, issue: int) -> list[str]:
+    return [c.body for c in remote.comments(issue) if c.by == VIEWER]
+
+
+def post(client: TestClient, path: str, body: dict[str, Any]) -> Any:
+    return client.post(path, json=body, headers={GUARD_HEADER: "1"})
+
+
+def test_home_shows_first_what_waits_for_a_person(client: TestClient) -> None:
+    home = client.get("/api/home").json()
+    assert [r["id"] for r in home["runs"][:2]] == [ASK, SCOPE]
+    assert [r["id"] for r in home["runs"] if r["needs_you"]] == [ASK, SCOPE]
+    assert [s["issue"] for s in home["starting"]] == [16]
+    assert home["busy"] == [15]
+    assert home["me"] == {"login": VIEWER, "approver": True}
+    assert home["today_usd"] > 0 and home["day_usd"] == 150
+
+
+def test_a_gate_offers_to_approve_and_to_send_back(service: Service) -> None:
+    detail = service.run(SCOPE)["detail"]
+    assert detail.actions.approve == "gate-1"
+    assert detail.actions.send_back_to[0].agent == "product-analyst"
+    assert not detail.actions.answer and not detail.actions.resume
+    titles = {d.name: d.title for d in detail.documents}
+    assert titles["02-prd.md"] == "Requirements"
+    assert "state.json" not in titles
+    assert [s.state for s in detail.steps][:6] == ["done"] * 5 + ["waiting"]
+
+
+def test_someone_else_may_only_look(service: Service, remote: FakeRemote) -> None:
+    remote.login = "somebody-else"
+    actions = service.run(SCOPE)["detail"].actions
+    assert actions.approve is None and actions.send_back is None
+    assert not actions.stop and not actions.limit
+    with pytest.raises(DecisionError):
+        service.stop_all("no")
+
+
+@pytest.mark.parametrize(
+    ("run_id", "expected"),
+    [(ASK, "answer"), (STOPPED, "resume"), (FIX, "stop")],
+)
+def test_each_run_offers_what_fits(
+    service: Service, run_id: str, expected: str
+) -> None:
+    assert getattr(service.run(run_id)["detail"].actions, expected)
+
+
+def test_a_finished_run_offers_nothing(service: Service) -> None:
+    actions = service.run(DONE)["detail"].actions
+    assert actions.approve is None and not actions.stop and not actions.limit
+
+
+def test_approve_is_sent_once(service: Service, remote: FakeRemote) -> None:
+    decision = Decision("approve", gate="gate-1")
+    mark = seen(service, SCOPE)
+    service.decide(SCOPE, decision, mark)
+    with pytest.raises(Conflict, match="already"):
+        service.decide(SCOPE, decision, mark)
+    assert sent(remote, 12) == ["/approve gate-1"]
+
+
+def test_a_decision_on_an_old_picture_is_refused(
+    service: Service, remote: FakeRemote
+) -> None:
+    mark = seen(service, SCOPE)
+    path = f"{ROOT}{SCOPE}/state.json"
+    remote.files[path] = remote.files[path].replace(b"02-prd.md-1", b"02-prd.md-9")
+    with pytest.raises(Conflict, match="moved on"):
+        service.decide(SCOPE, Decision("approve", gate="gate-1"), mark)
+    assert sent(remote, 12) == []
+
+
+def test_stopping_needs_no_fresh_picture(service: Service, remote: FakeRemote) -> None:
+    service.decide(SCOPE, Decision("stop", "not needed"), "old")
+    assert sent(remote, 12) == ["/stop not needed"]
+
+
+def test_a_reason_never_stops_every_run() -> None:
+    line = command_line(Decision("stop", "all of it is wrong"))
+    assert line == "/stop Reason: all of it is wrong"
+
+
+@pytest.mark.parametrize(
+    "decision",
+    [
+        Decision("send-back", "", "gate-1"),
+        Decision("approve", gate="gate-1 and more"),
+        Decision("answer", "   "),
+        Decision("resume", "two words"),
+        Decision("limit", "lots"),
+    ],
+)
+def test_what_is_missing_or_odd_is_not_sent(decision: Decision) -> None:
+    with pytest.raises(DecisionError):
+        command_line(decision)
+
+
+def test_the_factory_accepts_every_command_of_the_app(
+    service: Service, remote: FakeRemote, tmp_path: Path
+) -> None:
+    known = service.settings
+    records = Records(tmp_path)
+    for path, data in remote.files.items():
+        target = tmp_path / path.removeprefix(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    people = connect(known.factory, known.workflow, known.apps, records).people
+
+    def run(run_id: str, line: str) -> str:
+        command = read_command(line)
+        assert command is not None
+        return carry_out(people, run_id, VIEWER, command)
+
+    to = "product-analyst"
+    back = Decision("send-back", "Say what a full queue does.\nTwice.", "gate-1", to)
+    assert "Sent back to agent 2" in run(SCOPE, command_line(back))
+    assert "Thanks" in run(ASK, command_line(Decision("answer", "1: 3 hours")))
+    assert "US$60" in run(STOPPED, command_line(Decision("limit", "60")))
+    assert "goes on" in run(STOPPED, command_line(Decision("resume")))
+    run(STOPPED, command_line(Decision("stop", "all done")))
+    assert records.stop_order() is None
+    assert "Everything is stopped" in run(STOPPED, stop_all_line("tea"))
+    assert "go on" in run(STOPPED, "/resume all")
+
+
+def test_the_factory_accepts_an_approval(
+    service: Service, remote: FakeRemote, tmp_path: Path
+) -> None:
+    known = service.settings
+    for path, data in remote.files.items():
+        target = tmp_path / path.removeprefix(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    records = Records(tmp_path)
+    people = connect(known.factory, known.workflow, known.apps, records).people
+    command = read_command(command_line(Decision("approve", gate="gate-1")))
+    assert command is not None
+    assert "approved Gate 1" in carry_out(people, SCOPE, VIEWER, command)
+
+
+def test_only_files_of_the_run_can_be_read(service: Service) -> None:
+    assert service.file(SCOPE, "02-prd.md")["kind"] == "markdown"
+    assert service.file(SCOPE, "prototype/index.html")["kind"] == "page"
+    for name in ("../state.json", "nothing.md", "/etc/passwd"):
+        with pytest.raises(NotFound):
+            service.file(SCOPE, name)
+
+
+def test_a_prototype_is_shut_off_from_the_app(client: TestClient) -> None:
+    page = client.get(f"/preview/{SCOPE}", params={"name": "prototype/index.html"})
+    rules = page.headers["content-security-policy"]
+    assert rules.startswith("sandbox allow-scripts; default-src 'none';")
+    assert "allow-same-origin" not in rules and "Token A-42" in page.text
+    other = client.get(f"/preview/{SCOPE}", params={"name": "02-prd.md"})
+    assert other.status_code == 404
+    home = client.get("/api/home").headers["content-security-policy"]
+    assert "script-src 'self';" in home
+
+
+def test_a_request_is_opened_and_then_labelled(
+    service: Service, remote: FakeRemote
+) -> None:
+    number = service.request("Export as CSV", "Managers want the list.", "", "May")
+    issue = remote.issues("factory")[0]
+    assert (issue.number, issue.labels) == (number, ("factory",))
+    assert issue.body == (
+        "### What do you want?\n\nManagers want the list.\n\n"
+        "### Which app is it about?\n\n_No response_\n\n"
+        "### When do you need it?\n\nMay"
+    )
+    with pytest.raises(DecisionError):
+        service.request("Export", "More.", "no-such-app", "")
+
+
+def test_alerts_and_tickets(service: Service, remote: FakeRemote) -> None:
+    service.alerts("smart-queue", "- the board is blank")
+    assert remote.started == [
+        ("operate.yml", {"app": "smart-queue", "signals": "- the board is blank"})
+    ]
+    assert [t["issue"] for t in service.tickets()] == [13]
+    service.work_on(13)
+    assert service.tickets()[0]["taken"]
+    with pytest.raises(NotFound):
+        service.work_on(12)
+
+
+def test_a_new_repository_has_no_runs(service: Service) -> None:
+    service.reader.branch = f"not-{BRANCH}"
+    assert service.home()["runs"] == []
+
+
+def test_other_sites_cannot_use_the_app(client: TestClient) -> None:
+    body = {"reason": ""}
+    assert client.post("/api/stop-all", json=body).status_code == 403
+    wrong_origin = {GUARD_HEADER: "1", "Origin": "https://evil.example"}
+    answer = client.post("/api/stop-all", json=body, headers=wrong_origin)
+    assert answer.status_code == 403
+    other_name = client.get("/api/home", headers={"Host": "evil.example"})
+    assert other_name.status_code == 403
+
+
+def test_mistakes_come_back_as_plain_words(client: TestClient) -> None:
+    missing = client.get("/api/runs/0099-none")
+    assert (missing.status_code, missing.json()) == (
+        404,
+        {"error": "There is no such run."},
+    )
+    empty = post(client, "/api/requests", {"title": "", "want": ""})
+    assert empty.status_code == 422
+    moved = post(
+        client,
+        f"/api/runs/{SCOPE}/decision",
+        {"command": "approve", "gate": "gate-1", "seen": "old"},
+    )
+    assert moved.status_code == 409
+
+
+def test_without_a_token_only_setup_answers() -> None:
+    app = create_app(Session(None), frozenset({HOST}))
+    client = TestClient(app, base_url=f"http://{HOST}")
+    assert client.get("/api/setup").json() == {"ready": False, "problem": ""}
+    assert client.get("/api/home").status_code == 401
+
+
+def test_the_built_screens_are_complete() -> None:
+    """The app must run without Node, so what the page asks for has to be there."""
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    wanted = re.findall(r'(?:src|href)="/(assets/[^"]+)"', page)
+    assert wanted
+    assert all((STATIC / name).is_file() for name in wanted)

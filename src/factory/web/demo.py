@@ -1,0 +1,320 @@
+"""Made-up runs, to try the app without GitHub. Nothing is sent anywhere."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
+from datetime import timedelta
+
+from factory.routes import RouteStep
+from factory.state import (
+    Approval,
+    Attempt,
+    Clock,
+    Event,
+    RunState,
+    Waiting,
+    utc_now,
+)
+from factory.web.reading import REQUEST_FILE, ROOT, Reader
+from factory.web.remote import Comment, Issue
+from factory.web.service import FACTORY_LOGIN, Service, Settings
+
+BRANCH = "factory-runs"
+VIEWER = "lucky1ravi"
+
+
+@dataclass
+class FakeRemote:
+    """A stand-in for GitHub that keeps everything in memory."""
+
+    clock: Clock = utc_now
+    login: str = VIEWER
+    files: dict[str, bytes] = field(default_factory=dict)
+    found: list[Issue] = field(default_factory=list)
+    said: dict[int, list[Comment]] = field(default_factory=dict)
+    busy: set[int] = field(default_factory=set)
+    started: list[tuple[str, dict[str, str]]] = field(default_factory=list)
+    # Whether the factory answers that nothing happens in a demo.
+    answers: bool = False
+
+    def viewer(self) -> str:
+        return self.login
+
+    def default_branch(self) -> str:
+        return "master"
+
+    def tree(self, branch: str) -> dict[str, str]:
+        if branch != BRANCH:
+            return {}
+        return {path: _sha(data) for path, data in self.files.items()}
+
+    def blob(self, sha: str) -> bytes:
+        return next(data for data in self.files.values() if _sha(data) == sha)
+
+    def issues(self, label: str, state: str = "open") -> list[Issue]:
+        return [i for i in self.found if label in i.labels and i.state == state]
+
+    def comments(self, issue: int) -> list[Comment]:
+        return list(self.said.get(issue, []))
+
+    def busy_issues(self) -> set[int]:
+        return set(self.busy)
+
+    def open_issue(self, title: str, body: str) -> int:
+        number = max([i.number for i in self.found] + list(self.said) + [0]) + 1
+        now = self.clock().isoformat()
+        self.found.insert(0, Issue(number, title, body, "open", (), now))
+        return number
+
+    def add_label(self, issue: int, label: str) -> None:
+        self.found = [
+            replace(i, labels=(*i.labels, label)) if i.number == issue else i
+            for i in self.found
+        ]
+
+    def add_comment(self, issue: int, body: str) -> None:
+        self.say(issue, self.login, body, self.clock().isoformat())
+        if self.answers:
+            text = "This is the demo, so nothing happens after your command."
+            self.say(issue, FACTORY_LOGIN, text, self.clock().isoformat())
+
+    def start_workflow(self, name: str, inputs: Mapping[str, str]) -> None:
+        self.started.append((name, dict(inputs)))
+
+    def say(self, issue: int, by: str, body: str, at: str) -> None:
+        """Put a message on an issue."""
+        messages = self.said.setdefault(issue, [])
+        number = sum(map(len, self.said.values())) + 1
+        messages.append(Comment(number, by, by == FACTORY_LOGIN, at, body))
+
+    def put(self, state: RunState, files: Mapping[str, str]) -> None:
+        """Keep one run with its files."""
+        folder = f"{ROOT}{state.run_id}/"
+        for name, text in files.items():
+            self.files[folder + name] = text.encode()
+        self.files[folder + "state.json"] = json.dumps(state.to_json()).encode()
+
+
+def demo_service(known: Settings, clock: Clock = utc_now) -> Service:
+    """A service over made-up runs."""
+    remote = FakeRemote(clock=clock, answers=True)
+    _fill(remote, known)
+    return Service(remote, Reader(remote, BRANCH), known, clock)
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha1(data, usedforsecurity=False).hexdigest()
+
+
+def _route(known: Settings, name: str, skip: tuple[str, ...] = ()) -> list[RouteStep]:
+    """A run's steps, with one task where the real run would have several."""
+    steps: list[RouteStep] = []
+    for step in known.workflow.routes[name]:
+        if step.kind == "each_task":
+            steps += [replace(inner, task="T-001") for inner in step.steps]
+        elif step.name not in skip:
+            steps.append(step)
+    return steps
+
+
+def _fill(remote: FakeRemote, known: Settings) -> None:
+    now = remote.clock()
+
+    def ago(minutes: float) -> str:
+        return (now - timedelta(minutes=minutes)).isoformat(timespec="seconds")
+
+    def tried(
+        agent: str,
+        position: int,
+        start: float,
+        usd: float,
+        files: tuple[str, ...] = (),
+        task: str | None = None,
+    ) -> Attempt:
+        return Attempt(
+            agent=agent,
+            position=position,
+            token=f"{agent}-{position}",
+            started_at=ago(start),
+            limit_usd=3,
+            limit_seconds=1800,
+            task=task,
+            ended_at=ago(start - 6),
+            usd=usd,
+            outcome="passed",
+            files={name: f"{name}-{position}" for name in files},
+        )
+
+    def run(number: int, title: str, kind: str, minutes: float) -> RunState:
+        run_id = f"{number:04d}-{title.lower().replace(' ', '-')[:40]}"
+        state = RunState(
+            run_id=run_id,
+            started_by=VIEWER,
+            started_at=ago(minutes),
+            source="",
+            limit_usd=40,
+            limit_hours=6,
+            route=_route(known, kind),
+            type=kind,
+            size="M",
+            app="smart-queue",
+        )
+        state.log.append(Event(ago(minutes), VIEWER, "started from an issue"))
+        return state
+
+    # A change that waits for the first approval.
+    scope = run(12, "Let customers move their token to later", "change", 95)
+    files = {
+        REQUEST_FILE: "# Let customers move their token to later\n\n"
+        "A customer who is running late should be able to move back in the queue.\n",
+        "02-brief.md": "# Brief\n\nCustomers lose their place when they are late. "
+        "They should be able to **move their token to later** once.\n",
+        "02-prd.md": "# Requirements\n\n## What it does\n\n"
+        "| No | Requirement |\n| --- | --- |\n"
+        "| R1 | A waiting customer can move back by 1 to 5 places |\n"
+        "| R2 | It works once for each token |\n"
+        "| R3 | Staff see that a token was moved |\n\n"
+        "## Not included\n\n- Moving forward in the queue\n",
+        "03-spec-review.md": "# Review of the requirements\n\nOne open point was "
+        "closed: a token that is already called can't be moved.\n",
+        "prototype/index.html": _SCREEN,
+        "standards.md": "# Our standard tools\n",
+    }
+    scope.attempts = [
+        tried("intake-router", 0, 94, 0.02, ("01-intake.yaml",)),
+        tried("product-analyst", 1, 86, 0.71, ("02-brief.md", "02-prd.md")),
+        tried("spec-critic", 2, 70, 0.44, ("03-spec-review.md",)),
+        tried("prototype-builder", 3, 58, 1.12, ("prototype/index.html",)),
+    ]
+    files["01-intake.yaml"] = "type: change\nsize: M\napp: smart-queue\n"
+    scope.position = next(i for i, s in enumerate(scope.route) if s.name == "gate-1")
+    scope.status = "waiting"
+    scope.waiting = Waiting("gate", "gate-1", ago(38))
+    remote.put(scope, files)
+    remote.say(
+        12,
+        FACTORY_LOGIN,
+        "**Gate 1: Scope and prototype. Your decision is needed.**\n\n"
+        "Nobody decided these points yet, so please check them:\n"
+        "- A token can move by at most 5 places.",
+        ago(38),
+    )
+
+    # A request with a question.
+    ask = run(14, "Send a reminder before an appointment", "change", 40)
+    ask.attempts = [
+        tried("intake-router", 0, 39, 0.02, ("01-intake.yaml",)),
+        tried("product-analyst", 1, 30, 0.35),
+    ]
+    ask.attempts[1].outcome = "asked"
+    ask.position = 1
+    ask.status = "waiting"
+    ask.waiting = Waiting(
+        "answer",
+        "product-analyst",
+        ago(24),
+        "1. How long before the appointment? Suggested: 2 hours.\n"
+        "2. By SMS or email? Suggested: email only, because SMS costs money.",
+        back_to=1,
+    )
+    remote.put(
+        ask,
+        {
+            REQUEST_FILE: "# Send a reminder before an appointment\n\nPeople forget.\n",
+            "01-intake.yaml": "type: change\nsize: M\napp: smart-queue\n",
+        },
+    )
+
+    # A small fix that an agent works on.
+    fix = run(15, "Wrong waiting time after a break", "small_fix", 12)
+    fix.attempts = [tried("intake-router", 0, 11, 0.02, ("01-intake.yaml",))]
+    builder = tried("test-designer", 1, 9, 0.0)
+    builder.ended_at, builder.outcome = None, None
+    fix.attempts.append(builder)
+    fix.position, fix.status, fix.limit_usd = 1, "working", 5
+    remote.put(
+        fix,
+        {
+            REQUEST_FILE: "# Wrong waiting time after a break\n\nIt counts the "
+            "break as service time.\n",
+            "01-intake.yaml": "type: small_fix\nsize: S\napp: smart-queue\n",
+        },
+    )
+    remote.busy.add(15)
+
+    # A finished one.
+    done = run(9, "People on hold keep their place", "small_fix", 60 * 26)
+    done.attempts = [
+        tried("intake-router", 0, 60 * 26, 0.02, ("01-intake.yaml",)),
+        tried("test-designer", 1, 60 * 25.8, 0.31, ("07-test-plan.md",)),
+        tried("builder", 2, 60 * 25.5, 0.22, ("09-test-results.md",)),
+        tried("verifier", 3, 60 * 25.2, 0.18, ("10-verification.yaml",)),
+    ]
+    done.approvals = [
+        Approval("gate-3", VIEWER, ago(60 * 25), None, done.versions),
+    ]
+    done.position, done.status = len(done.route), "done"
+    remote.put(
+        done,
+        {
+            REQUEST_FILE: "# People on hold keep their place\n\nThey lose it today.\n",
+            "01-intake.yaml": "type: small_fix\nsize: S\napp: smart-queue\n",
+            "07-test-plan.md": "# Test plan\n\n- A held customer is called next.\n",
+            "09-test-results.md": "# Test results\n\n41 of 41 tests passed.\n",
+            "10-verification.yaml": "verdict: pass\n",
+        },
+    )
+
+    # One that reached its money limit.
+    stopped = run(11, "Rating stars on the board", "small_fix", 60 * 3)
+    stopped.attempts = [tried("intake-router", 0, 60 * 3, 0.02, ("01-intake.yaml",))]
+    stopped.position, stopped.status, stopped.limit_usd = 1, "stopped", 5
+    stopped.stop_reason = "The run reached its money limit of US$5."
+    remote.put(
+        stopped,
+        {
+            REQUEST_FILE: "# Rating stars on the board\n\nShow the last rating.\n",
+            "01-intake.yaml": "type: small_fix\nsize: S\napp: smart-queue\n",
+        },
+    )
+
+    remote.found = [
+        Issue(16, "Dark mode for the display board", "", "open", ("factory",), ago(1)),
+        Issue(2, "Daily work of the factory", "", "open", ("factory-daily",), ago(900)),
+        Issue(
+            13,
+            "smart-queue, S2: The board stops updating",
+            "**S2**, since 09:10.\n\n## What people notice\n\nThe board shows old "
+            "numbers until it is reloaded.",
+            "open",
+            ("operations",),
+            ago(200),
+        ),
+    ]
+    remote.say(
+        2,
+        FACTORY_LOGIN,
+        "### What needs somebody\n\n- **Waiting**, `0012`: Gate 1 has waited since "
+        "this morning. Next: approve it or send it back.",
+        ago(600),
+    )
+
+
+_SCREEN = """<!doctype html>
+<meta charset="utf-8">
+<style>
+ body{font:16px system-ui;margin:0;padding:24px;background:#eef4f3;color:#0f2f2c}
+ .card{background:#fff;border-radius:12px;padding:20px;max-width:360px}
+ button{font:inherit;padding:10px 16px;border:0;border-radius:8px;
+        background:#0f766e;color:#fff;cursor:pointer}
+</style>
+<div class="card">
+  <h1>Token A-42</h1>
+  <p id="place">3 people are ahead of you.</p>
+  <button onclick="document.getElementById('place').textContent=
+    'Moved. 6 people are ahead of you.';this.disabled=true">Move me later</button>
+</div>
+"""

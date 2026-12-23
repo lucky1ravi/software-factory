@@ -1,0 +1,290 @@
+"""What the screens ask for and what they may do, apart from how it travels."""
+
+from __future__ import annotations
+
+import base64
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from factory.config import App, Factory, Workflow
+from factory.state import Clock, utc_now
+from factory.web import views
+from factory.web.decide import Decision, DecisionError, command_line, stop_all_line
+from factory.web.reading import Reader, Run, Snapshot
+from factory.web.remote import Comment, Remote
+
+LABEL = "factory"
+DAILY_LABEL = "factory-daily"
+TICKET_LABEL = "operations"
+OPERATE_WORKFLOW = "operate.yml"
+# The login that the factory's own messages come from.
+FACTORY_LOGIN = "github-actions[bot]"
+LARGEST_FILE = 2_000_000
+KINDS = {
+    "md": "markdown",
+    "yaml": "text",
+    "yml": "text",
+    "json": "text",
+    "txt": "text",
+    "patch": "patch",
+    "html": "page",
+    "png": "image",
+}
+
+
+class NotFound(Exception):
+    """There is no such run or file."""
+
+
+class Conflict(Exception):
+    """The run has moved on, or the same decision is already on its way."""
+
+
+@dataclass(frozen=True)
+class Settings:
+    """The factory's own settings, read from this copy of the repository."""
+
+    factory: Factory
+    workflow: Workflow
+    apps: tuple[App, ...]
+
+
+class Service:
+    """Reads the runs and sends decisions, for one person."""
+
+    def __init__(
+        self,
+        remote: Remote,
+        reader: Reader,
+        settings: Settings,
+        clock: Clock = utc_now,
+    ) -> None:
+        self.remote = remote
+        self.reader = reader
+        self.settings = settings
+        self.clock = clock
+
+    def me(self) -> views.Person:
+        return views.person(self.remote.viewer(), self.settings.workflow)
+
+    def home(self) -> dict[str, Any]:
+        """Everything for the first screen."""
+        snapshot = self.reader.snapshot()
+        factory, workflow = self.settings.factory, self.settings.workflow
+        with_run = {run.issue for run in snapshot.runs}
+        starting = [
+            {"issue": issue.number, "title": issue.title, "since": issue.created_at}
+            for issue in self.remote.issues(LABEL)
+            if issue.number not in with_run
+        ]
+        runs = [views.summary(run, factory) for run in snapshot.runs]
+        return {
+            "me": self.me(),
+            "runs": views.latest_first(runs),
+            "starting": starting,
+            "busy": sorted(self.remote.busy_issues()),
+            "stopped_by": snapshot.stopped_by,
+            "stopped_why": snapshot.stopped_why,
+            "today_usd": round(views.today_usd(snapshot, workflow, self.clock()), 2),
+            "day_usd": workflow.limits.day_usd,
+            "damaged": snapshot.damaged,
+        }
+
+    def run(self, run_id: str) -> dict[str, Any]:
+        """One run with its messages."""
+        snapshot = self.reader.snapshot()
+        run = self._run(snapshot, run_id)
+        detail = views.detail(
+            run, self.settings.factory, self.settings.workflow, self.me()
+        )
+        messages, busy = [], False
+        if run.issue is not None:
+            messages = [
+                {
+                    "id": c.id,
+                    "by": c.by,
+                    "factory": c.by == FACTORY_LOGIN,
+                    "at": c.at,
+                    "body": c.body,
+                }
+                for c in self.remote.comments(run.issue)
+            ]
+            busy = run.issue in self.remote.busy_issues()
+        return {
+            "detail": detail,
+            "messages": messages,
+            "busy": busy,
+            # A command on an issue always reaches the newest run of that issue.
+            "current": self._is_current(snapshot, run),
+        }
+
+    def file(self, run_id: str, name: str) -> dict[str, str]:
+        """The content of one file of a run."""
+        run = self._run(self.reader.snapshot(), run_id)
+        # Only names that are in the run's folder, so no other path can be asked for.
+        sha = run.files.get(name)
+        if sha is None:
+            raise NotFound("This run has no such file.")
+        data = self.reader.blob(sha)
+        if len(data) > LARGEST_FILE:
+            raise NotFound("This file is too large to show.")
+        kind = KINDS.get(name.rsplit(".", 1)[-1], "text")
+        if kind == "image":
+            content = f"data:image/png;base64,{base64.b64encode(data).decode()}"
+        else:
+            content = data.decode("utf-8", "replace")
+        return {"name": name, "kind": kind, "content": content}
+
+    def page(self, run_id: str, name: str) -> str:
+        """A page that an agent made, to click through."""
+        found = self.file(run_id, name)
+        if found["kind"] != "page":
+            raise NotFound("That file isn't a page.")
+        return found["content"]
+
+    def decide(self, run_id: str, decision: Decision, seen: str) -> str:
+        """Send one decision about one run."""
+        snapshot = self.reader.snapshot(fresh=True)
+        run = self._run(snapshot, run_id)
+        if run.issue is None or not self._is_current(snapshot, run):
+            raise Conflict("This issue has a newer run, so this one takes no orders.")
+        # Stopping is always right. Everything else counts for what you saw.
+        if decision.command != "stop" and seen != views.seen(run.state):
+            raise Conflict("The run has moved on. Look again before you decide.")
+        line = command_line(decision)
+        self._refuse_twice(run, line)
+        self.remote.add_comment(run.issue, line)
+        return line
+
+    def stop_all(self, reason: str) -> None:
+        self._order_all(stop_all_line(reason))
+
+    def resume_all(self) -> None:
+        self._order_all("/resume all")
+
+    def request(self, title: str, want: str, app: str, when: str) -> int:
+        """Open a new request, in the same shape as GitHub's form."""
+        title, want = title.strip(), want.strip()
+        if not title or not want:
+            raise DecisionError("Give it a short title, and say what you want.")
+        if app and app not in {a.name for a in self.settings.apps}:
+            raise DecisionError("The settings don't know that app.")
+        answers = {
+            "What do you want?": want,
+            "Which app is it about?": app,
+            "When do you need it?": when.strip(),
+        }
+        body = "\n\n".join(
+            f"### {question}\n\n{answer or '_No response_'}"
+            for question, answer in answers.items()
+        )
+        number = self.remote.open_issue(title[:200], body)
+        # The label comes second, because adding it is what starts the factory.
+        self.remote.add_label(number, LABEL)
+        return number
+
+    def apps(self) -> list[dict[str, Any]]:
+        return [
+            {"name": a.name, "about": a.about, "has_code": a.code is not None}
+            for a in self.settings.apps
+        ]
+
+    def factory_settings(self) -> dict[str, Any]:
+        """The agents, gates and limits, to read. Changing them is a code change."""
+        factory, workflow = self.settings.factory, self.settings.workflow
+        agents = sorted(factory.agents.values(), key=lambda a: a.number)
+        return {
+            "agents": [
+                {
+                    "number": a.number,
+                    "title": a.title,
+                    "model": a.model,
+                    "usd": max(a.usd.values()),
+                    "minutes": a.minutes,
+                }
+                for a in agents
+            ],
+            "gates": [
+                {"name": name, "title": gate.title}
+                for name, gate in workflow.gates.items()
+            ],
+            "approvers": list(workflow.approvers),
+            "backup": list(workflow.backup),
+            "day_usd": workflow.limits.day_usd,
+            "runs": {
+                size: {"usd": limit.usd, "hours": limit.hours}
+                for size, limit in workflow.limits.runs.items()
+            },
+        }
+
+    def reports(self) -> list[dict[str, Any]]:
+        """The messages of the factory's daily work, newest first."""
+        found: list[Comment] = []
+        for issue in self.remote.issues(DAILY_LABEL):
+            found += self.remote.comments(issue.number)
+        found.sort(key=lambda c: c.at, reverse=True)
+        return [{"id": c.id, "at": c.at, "body": c.body} for c in found[:20]]
+
+    def tickets(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "issue": i.number,
+                "title": i.title,
+                "body": i.body,
+                "at": i.created_at,
+                "taken": LABEL in i.labels,
+            }
+            for i in self.remote.issues(TICKET_LABEL)
+        ]
+
+    def work_on(self, issue: int) -> None:
+        """Let the factory fix a ticket."""
+        if issue not in {i.number for i in self.remote.issues(TICKET_LABEL)}:
+            raise NotFound("There is no open ticket with this number.")
+        self.remote.add_label(issue, LABEL)
+
+    def alerts(self, app: str, signals: str) -> None:
+        """Ask agent 13 to look at the signals of a running app."""
+        if app not in {a.name for a in self.settings.apps}:
+            raise DecisionError("The settings don't know that app.")
+        if not signals.strip():
+            raise DecisionError("Paste the alerts or messages first.")
+        self.remote.start_workflow(OPERATE_WORKFLOW, {"app": app, "signals": signals})
+
+    def _order_all(self, line: str) -> None:
+        if not self.me().approver:
+            raise DecisionError("Only an approver can stop or restart everything.")
+        snapshot = self.reader.snapshot(fresh=True)
+        issue = next((r.issue for r in snapshot.runs if r.issue is not None), None)
+        if issue is None:
+            raise Conflict("There is no run yet, so there is nothing to stop.")
+        self.remote.add_comment(issue, line)
+
+    def _refuse_twice(self, run: Run, line: str) -> None:
+        """A second press must not send the same order again."""
+        state = run.state
+        since = state.waiting.since if state.waiting else ""
+        since = since or (state.log[-1].at if state.log else state.started_at)
+        start = datetime.fromisoformat(since)
+        viewer = self.remote.viewer()
+        for comment in self.remote.comments(run.issue or 0):
+            same = comment.by == viewer and comment.body.strip() == line
+            if same and datetime.fromisoformat(comment.at) >= start:
+                raise Conflict("You've sent this already. The factory is on it.")
+
+    @staticmethod
+    def _run(snapshot: Snapshot, run_id: str) -> Run:
+        run = snapshot.run(run_id)
+        if run is None:
+            raise NotFound("There is no such run.")
+        return run
+
+    @staticmethod
+    def _is_current(snapshot: Snapshot, run: Run) -> bool:
+        newest = next((r for r in snapshot.runs if r.issue == run.issue), run)
+        return newest.state.run_id == run.state.run_id
+
+
+ServiceMaker = Callable[[str], Service]

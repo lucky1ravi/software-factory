@@ -1,0 +1,103 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+
+import type { Detail } from "../api/types";
+import Markdown from "../components/Markdown";
+import DecisionPanel from "../features/run/DecisionPanel";
+import { inApp } from "../features/run/inApp";
+import { startFile } from "../features/run/startFile";
+import { readRoute, runLink } from "../router";
+
+function show(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
+const DETAIL: Detail = {
+  summary: {
+    id: "0012-x", issue: 12, title: "Move later", app: "smart-queue", type: "change", status: "waiting",
+    waiting: "gate", since: null, needs_you: true, working_on: "", headline: "Waits for your approval",
+    spent_usd: 2, limit_usd: 40, steps_done: 1, steps: 2, started_at: "2026-12-23T10:00:00+00:00",
+    started_by: "me", track: [],
+  },
+  steps: [
+    { kind: "gate", label: "Scope and prototype", number: 1, task: null, state: "waiting", tries: 0, usd: 0 },
+  ],
+  documents: [],
+  actions: {
+    approve: "gate-1", send_back: "gate-1",
+    send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
+    answer: false, again: false, resume: false, needs_app_name: false, stop: true, limit: true,
+  },
+  question: "", notes: [], open_points: [], pulls: {}, minutes_used: 1, minutes_limit: 360, log: [],
+  seen: "abc",
+};
+
+function answerWith(status: number, body: object) {
+  const fetcher = vi.fn(async (_path: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
+  vi.stubGlobal("fetch", fetcher);
+  return fetcher;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("approving sends the gate with what was seen and the guard header", async () => {
+  const fetcher = answerWith(200, { sent: "/approve gate-1" });
+  show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} />);
+  await userEvent.click(screen.getByRole("button", { name: "Approve gate 1" }));
+  expect(await screen.findByText(/Sent. The factory picks it up/)).toBeInTheDocument();
+  const [path, init] = fetcher.mock.calls[0]!;
+  expect(path).toBe("/api/runs/0012-x/decision");
+  expect(JSON.parse(String(init?.body))).toEqual({ command: "approve", gate: "gate-1", seen: "abc" });
+  expect(init?.headers).toMatchObject({ "x-factory-app": "1" });
+});
+
+test("sending back needs a reason and names who changes it", async () => {
+  const fetcher = answerWith(200, { sent: "x" });
+  show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} />);
+  await userEvent.click(screen.getByRole("button", { name: "Send back" }));
+  expect(screen.getByRole("button", { name: "Send back" })).toBeDisabled();
+  await userEvent.type(screen.getByLabelText("What should change?"), "Make it 3 places");
+  await userEvent.click(screen.getByRole("button", { name: "Send back" }));
+  expect(JSON.parse(String(fetcher.mock.calls[0]![1]?.body))).toMatchObject({
+    command: "send-back", agent: "product-analyst", text: "Make it 3 places",
+  });
+});
+
+test("a refusal by the server is shown", async () => {
+  answerWith(409, { error: "The run has moved on. Look again before you decide." });
+  show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} />);
+  await userEvent.click(screen.getByRole("button", { name: "Approve gate 1" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("The run has moved on");
+});
+
+test("what agents write can't run code or fetch pictures", () => {
+  const { container } = show(
+    <Markdown text={'<script>alert(1)</script>\n\n![x](https://evil.example/p.png)\n\n[go](javascript:alert(1))'} />,
+  );
+  expect(container.querySelector("script, img, a")).toBeNull();
+});
+
+test("links to this run's files open in the app, and no others", () => {
+  const link = inApp("0012-x", [{ name: "02-prd.md", title: "Requirements", group: "Documents", new: true }]);
+  const base = "https://github.com/o/r/blob/factory-runs/.factory/runs/";
+  expect(link(`${base}0012-x/02-prd.md`)).toBe("#/run/0012-x/file/02-prd.md");
+  expect(link(`${base}0013-y/02-prd.md`)).toBeNull();
+  expect(link(`${base}0012-x/state.json`)).toBeNull();
+});
+
+test("addresses in the app", () => {
+  expect(readRoute(runLink("0012-x", "prototype/index.html"))).toEqual({
+    page: "run", id: "0012-x", file: "prototype/index.html",
+  });
+  expect(readRoute("#/money")).toEqual({ page: "money" });
+  expect(readRoute("#/nonsense")).toEqual({ page: "today" });
+});
+
+test("the newest document to check opens first", () => {
+  const doc = (name: string, isNew: boolean) => ({ name, title: name, group: "Documents", new: isNew });
+  expect(startFile([doc("00-request.md", false), doc("02-prd.md", true), doc("03-x.md", true)])).toBe("03-x.md");
+  expect(startFile([doc("00-request.md", false)])).toBe("00-request.md");
+});

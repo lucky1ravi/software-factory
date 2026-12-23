@@ -1,0 +1,29 @@
+# Checks the app's screens. It runs only when they change, to save GitHub minutes.
+name: Screens
+
+on:
+  pull_request:
+    paths: [web/**, src/factory/web/static/**, .github/workflows/web.yml]
+  push:
+    branches: [master]
+    paths: [web/**, src/factory/web/static/**, .github/workflows/web.yml]
+
+permissions: { contents: read }
+
+jobs:
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      # The built screens are kept in the repository, so they must match their source.
+      - run: test -z "$(git status --porcelain -- src/factory/web/static)" || (git status --short && exit 1)

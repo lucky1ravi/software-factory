@@ -1,0 +1,117 @@
+"""Read the runs from the branch that keeps them."""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+
+from factory.errors import RecordError
+from factory.records import RUN_ID, STATE_FILE, STOP_FILE
+from factory.state import RunState
+from factory.web.remote import Remote
+
+ROOT = ".factory/runs/"
+REQUEST_FILE = "00-request.md"
+# Screens ask often. Within this time they get the same answer.
+FRESH_SECONDS = 8.0
+
+
+@dataclass(frozen=True)
+class Run:
+    """One run: its state, and the checksum of every file in its folder."""
+
+    state: RunState
+    files: Mapping[str, str]
+    title: str
+
+    @property
+    def issue(self) -> int | None:
+        """The issue that started the run, from the start of its name."""
+        number = self.state.run_id.split("-", 1)[0]
+        return int(number) if number.isdigit() else None
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    """All runs at one moment."""
+
+    runs: tuple[Run, ...] = ()
+    stopped_by: str | None = None
+    stopped_why: str | None = None
+    # Runs whose record can't be read, with the reason.
+    damaged: Mapping[str, str] = field(default_factory=dict)
+
+    def run(self, run_id: str) -> Run | None:
+        """The run with this name, if there is one."""
+        return next((r for r in self.runs if r.state.run_id == run_id), None)
+
+
+class Reader:
+    """Reads the records, and keeps each file that it has read once."""
+
+    def __init__(
+        self,
+        remote: Remote,
+        branch: str,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.remote = remote
+        self.branch = branch
+        self._clock = clock
+        self._blobs: dict[str, bytes] = {}
+        self._last: tuple[float, Snapshot] | None = None
+
+    def blob(self, sha: str) -> bytes:
+        """A file's content. A checksum never changes its content."""
+        if sha not in self._blobs:
+            self._blobs[sha] = self.remote.blob(sha)
+        return self._blobs[sha]
+
+    def snapshot(self, fresh: bool = False) -> Snapshot:
+        """All runs. With `fresh`, nothing remembered is trusted."""
+        now = self._clock()
+        if not fresh and self._last and now - self._last[0] < FRESH_SECONDS:
+            return self._last[1]
+        found = self._read()
+        self._last = (now, found)
+        return found
+
+    def _read(self) -> Snapshot:
+        tree = self.remote.tree(self.branch)
+        folders: dict[str, dict[str, str]] = {}
+        for path, sha in tree.items():
+            if not path.startswith(ROOT):
+                continue
+            run_id, _, name = path.removeprefix(ROOT).partition("/")
+            if name and RUN_ID.fullmatch(run_id):
+                folders.setdefault(run_id, {})[name] = sha
+        runs, damaged = [], {}
+        for run_id, files in folders.items():
+            if STATE_FILE not in files:
+                continue
+            try:
+                runs.append(self._run(files))
+            except (RecordError, ValueError) as error:
+                damaged[run_id] = str(error)
+        runs.sort(key=lambda run: run.state.started_at, reverse=True)
+        order = self._json(tree[ROOT + STOP_FILE]) if ROOT + STOP_FILE in tree else {}
+        return Snapshot(
+            tuple(runs), order.get("by"), order.get("reason"), damaged=damaged
+        )
+
+    def _run(self, files: Mapping[str, str]) -> Run:
+        state = RunState.from_json(self._json(files[STATE_FILE]))
+        title = state.run_id
+        if REQUEST_FILE in files:
+            text = self.blob(files[REQUEST_FILE]).decode("utf-8", "replace")
+            first = text.split("\n", 1)[0].lstrip("# ").strip()
+            title = first or title
+        return Run(state, files, title)
+
+    def _json(self, sha: str) -> dict[str, str]:
+        data = json.loads(self.blob(sha))
+        if not isinstance(data, dict):
+            raise RecordError("A record must hold one object")
+        return data

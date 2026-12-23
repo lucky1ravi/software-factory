@@ -1,0 +1,152 @@
+export interface Me {
+  login: string;
+  approver: boolean;
+}
+
+export interface Mark {
+  kind: string;
+  state: string;
+  label: string;
+}
+
+export interface Summary {
+  id: string;
+  issue: number | null;
+  title: string;
+  app: string | null;
+  type: string | null;
+  status: string;
+  waiting: string | null;
+  since: string | null;
+  needs_you: boolean;
+  working_on: string;
+  headline: string;
+  spent_usd: number;
+  limit_usd: number;
+  steps_done: number;
+  steps: number;
+  started_at: string;
+  started_by: string;
+  track: Mark[];
+}
+
+export interface Home {
+  me: Me;
+  runs: Summary[];
+  starting: { issue: number; title: string; since: string }[];
+  busy: number[];
+  stopped_by: string | null;
+  stopped_why: string | null;
+  today_usd: number;
+  day_usd: number;
+  damaged: Record<string, string>;
+}
+
+export interface Step {
+  kind: string;
+  label: string;
+  number: number | null;
+  task: string | null;
+  state: string;
+  tries: number;
+  usd: number;
+}
+
+export interface RunDocument {
+  name: string;
+  title: string;
+  group: string;
+  new: boolean;
+}
+
+export interface Actions {
+  approve: string | null;
+  send_back: string | null;
+  send_back_to: { agent: string; label: string }[];
+  answer: boolean;
+  again: boolean;
+  resume: boolean;
+  needs_app_name: boolean;
+  stop: boolean;
+  limit: boolean;
+}
+
+export interface Detail {
+  summary: Summary;
+  steps: Step[];
+  documents: RunDocument[];
+  actions: Actions;
+  question: string;
+  notes: string[];
+  open_points: string[];
+  pulls: Record<string, string>;
+  minutes_used: number;
+  minutes_limit: number;
+  log: { at: string; by: string; what: string }[];
+  seen: string;
+}
+
+export interface Message {
+  id: number;
+  by: string;
+  factory: boolean;
+  at: string;
+  body: string;
+}
+
+export interface RunView {
+  detail: Detail;
+  messages: Message[];
+  busy: boolean;
+  current: boolean;
+}
+
+export interface RunFile {
+  name: string;
+  kind: "markdown" | "text" | "patch" | "page" | "image";
+  content: string;
+}
+
+export interface AppInfo {
+  name: string;
+  about: string;
+  has_code: boolean;
+}
+
+export interface FactorySettings {
+  agents: { number: number; title: string; model: string; usd: number; minutes: number }[];
+  gates: { name: string; title: string }[];
+  approvers: string[];
+  backup: string[];
+  day_usd: number;
+  runs: Record<string, { usd: number; hours: number }>;
+}
+
+export interface Report {
+  id: number;
+  at: string;
+  body: string;
+}
+
+export interface Ticket {
+  issue: number;
+  title: string;
+  body: string;
+  at: string;
+  taken: boolean;
+}
+
+export interface Setup {
+  ready: boolean;
+  problem: string;
+}
+
+export type CommandName = "approve" | "send-back" | "answer" | "again" | "stop" | "resume" | "limit";
+
+export interface Decision {
+  command: CommandName;
+  seen: string;
+  text?: string;
+  gate?: string;
+  agent?: string;
+}

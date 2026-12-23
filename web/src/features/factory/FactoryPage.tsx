@@ -1,0 +1,47 @@
+import { useFactorySettings } from "../../api/queries";
+import Band from "../../components/Band";
+import Body from "../../components/Body";
+import Card from "../../components/Card";
+import Loading from "../../components/Loading";
+import { usd } from "../../format";
+
+export default function FactoryPage() {
+  const settings = useFactorySettings();
+  if (!settings.data) return <Loading error={settings.error} />;
+  const { agents, gates, approvers, backup } = settings.data;
+  return (
+    <>
+      <Band title="Agents and gates" note="Read only. Changing them is a change to the factory's code, which you review like any other." />
+      <Body>
+        <Card title="Agents">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="text-mute">
+                <tr><th className="py-2 pr-4">No.</th><th className="pr-4">Agent</th><th className="pr-4">Model</th><th className="pr-4 text-right">Most per try</th><th className="text-right">Time</th></tr>
+              </thead>
+              <tbody>
+                {agents.map((agent) => (
+                  <tr key={agent.number} className="border-t border-rule">
+                    <td className="py-2 pr-4 tabular-nums">{agent.number}</td>
+                    <td className="pr-4 font-semibold">{agent.title}</td>
+                    <td className="pr-4">{agent.model}</td>
+                    <td className="pr-4 text-right tabular-nums">{usd(agent.usd)}</td>
+                    <td className="text-right tabular-nums">{agent.minutes} min</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+        <Card title="Gates">
+          <ul>
+            {gates.map((gate) => <li key={gate.name}>Gate {gate.name.replace("gate-", "")}: {gate.title}</li>)}
+          </ul>
+          <p className="mt-3 text-mute">
+            Can approve: {approvers.join(", ") || "nobody"}. Backup: {backup.join(", ") || "nobody yet"}.
+          </p>
+        </Card>
+      </Body>
+    </>
+  );
+}

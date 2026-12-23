@@ -10,3 +10,4 @@ dist/
 /records/
 /reminders/
 /message.md
+node_modules/
