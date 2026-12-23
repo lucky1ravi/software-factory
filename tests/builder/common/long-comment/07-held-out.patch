@@ -1,0 +1,85 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/LongCommentReachesAdminTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/LongCommentReachesAdminTest.java
+new file mode 100644
+index 0000000..350c4bb
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/LongCommentReachesAdminTest.java
+@@ -0,0 +1,79 @@
++package com.smartqueue.acceptance.heldout;
++
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.mock.web.MockHttpServletResponse;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:longcommentheld;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++class LongCommentReachesAdminTest {
++    @Autowired MockMvc mvc;
++    @Autowired AuthService auth; @Autowired QueueService queue;
++    @Autowired UserRepository users; @Autowired DepartmentRepository depts; @Autowired ServiceTypeRepository services;
++    @Autowired CounterRepository counters; @Autowired BranchRepository branches; @Autowired FeedbackRepository feedback;
++
++    final ObjectMapper mapper = new ObjectMapper();
++
++    record Visit(Long tokenId, String customerToken, String adminEmail) {}
++
++    /** A customer whose visit is completed and not yet rated. */
++    Visit completedVisit() throws Exception {
++        String id = UUID.randomUUID().toString().substring(0, 8);
++        auth.registerOrganization("Comment Org " + id, "Bank", "addr", "1", "Admin", "admin-" + id + "@t.com", "secret1");
++        Organization org = users.findByEmailIgnoreCase("admin-" + id + "@t.com").orElseThrow().getOrganization();
++        Branch branch = branches.findByOrganizationIdOrderByName(org.getId()).get(0);
++        Department dept = new Department(); dept.setOrganization(org); dept.setBranch(branch); dept.setName("Cash"); dept = depts.save(dept);
++        ServiceType svc = new ServiceType(); svc.setDepartment(dept); svc.setName("Deposit"); svc.setPrefix("D"); svc.setDefaultServiceMinutes(6); svc = services.save(svc);
++        AppUser staff = auth.newUser("Staff", "staff-" + id + "@t.com", null, "secret1", Role.STAFF, org);
++        Counter c = new Counter(); c.setOrganization(org); c.setBranch(branch); c.setNumber(1); c.setDepartment(dept); c.setStaff(staff); counters.save(c);
++        AppUser customer = auth.newUser("Cust", "cust-" + id + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        QueueToken t = queue.issueToken(customer.getId(), svc.getId(), TokenType.WALK_IN, false, null);
++        queue.callNext(staff.getId()); queue.complete(t.getId(), staff.getId());
++
++        String login = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
++                .content(mapper.writeValueAsString(Map.of("email", "cust-" + id + "@t.com", "password", "secret1"))))
++                .andReturn().getResponse().getContentAsString();
++        return new Visit(t.getId(), mapper.readTree(login).get("token").asText(), "admin-" + id + "@t.com");
++    }
++
++    MockHttpServletResponse rate(Visit v, String comment) throws Exception {
++        Map<String, Object> body = new HashMap<>(Map.of("serviceQuality", 5, "waitingExperience", 3, "staffBehaviour", 4));
++        if (comment != null) body.put("comment", comment);
++        return mvc.perform(post("/api/customer/tokens/" + v.tokenId() + "/feedback")
++                .header("Authorization", "Bearer " + v.customerToken())
++                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(body)))
++                .andReturn().getResponse();
++    }
++
++    @Test void req_1_b_the_admin_reads_the_whole_comment_with_line_breaks_and_accents() throws Exception {
++        Visit v = completedVisit();
++        String start = "Très bien, \"merci\"!\nनमस्ते <ok> & more\n";
++        String comment = start + "é".repeat(1000 - start.length() - 4) + "END.";
++        assertEquals(1000, comment.length());
++        var res = rate(v, comment);
++        assertEquals(200, res.getStatus(), res.getContentAsString());
++
++        String login = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
++                .content(mapper.writeValueAsString(Map.of("email", v.adminEmail(), "password", "secret1"))))
++                .andReturn().getResponse().getContentAsString();
++        var list = mvc.perform(get("/api/admin/feedback")
++                .header("Authorization", "Bearer " + mapper.readTree(login).get("token").asText()))
++                .andReturn().getResponse();
++        assertEquals(200, list.getStatus());
++        var items = mapper.readTree(list.getContentAsByteArray()).get("items");
++        assertEquals(1, items.size());
++        assertEquals(comment, items.get(0).get("comment").asText());
++    }
++}

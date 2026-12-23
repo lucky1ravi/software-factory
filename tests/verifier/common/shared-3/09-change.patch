@@ -1,0 +1,22 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/PredictionService.java b/backend/src/main/java/com/smartqueue/service/PredictionService.java
+index cd9760c..0d4be80 100644
+--- a/backend/src/main/java/com/smartqueue/service/PredictionService.java
++++ b/backend/src/main/java/com/smartqueue/service/PredictionService.java
+@@ -45,10 +45,16 @@ public class PredictionService {
+ 
+     public int activeCounters(Department dept) { return operationalCounters(dept).size(); }
+ 
++    /** A counter without a department works for every department of its branch. */
++    private static boolean serves(Counter counter, Department dept) {
++        Department own = counter.getDepartment();
++        return own == null || own.getId().equals(dept.getId());
++    }
++
+     private List<Counter> operationalCounters(Department dept) {
+         return counters.findByBranchIdOrderByNumber(dept.getBranch().getId()).stream()
+                 .filter(Counter::isOperational)
+-                .filter(c -> c.getDepartment() != null && c.getDepartment().getId().equals(dept.getId()))
++                .filter(c -> serves(c, dept))
+                 .toList();
+     }
+ 
