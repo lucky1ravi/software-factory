@@ -203,6 +203,34 @@ class Messages:
         title = f"{severity}: {quiet(found['title'])}"
         return Ticket(f"{state.app}, {title}" if state.app else title, text)
 
+    def report(self, answer: Mapping[str, Any]) -> str:
+        """What the auditor found, for the daily issue."""
+        points = [
+            f"**{point['kind'].capitalize()}**"
+            + (f", `{point['run']}`" if point["run"] else "")
+            + f": {quiet(point['what'])} Next: {quiet(point['next_step'])}"
+            for point in answer["points"]
+        ]
+        rules = [
+            f"`{rule['where']}`: {quiet(rule['change'])} "
+            f"Because: {quiet(rule['because'])}"
+            for rule in answer["rules"]
+        ]
+        goals = [
+            f"`{goal['run']}`: {goal['reached']}. {quiet(goal['why'])}"
+            for goal in answer["goals"]
+        ]
+        parts = {
+            "What needs somebody": "\n".join(f"- {text}" for text in points),
+            "Did the finished work reach its goal?": "\n".join(f"- {g}" for g in goals),
+            "Proposed changes to our rules, for you to decide": "\n".join(
+                f"{number}. {text}" for number, text in enumerate(rules, 1)
+            ),
+        }
+        return "\n\n".join(
+            f"### {name}\n\n{text}" for name, text in parts.items() if text
+        )
+
     def notes(self, notes: Sequence[str]) -> str:
         """What an agent chose itself, because nobody had decided it."""
         return (

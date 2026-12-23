@@ -43,6 +43,7 @@ READS = ("nothing", "docs")
 KINDS = {"source": "", "infra": "Servers for: ", "docs": "Documents for: "}
 INTAKE_FORM = "01-intake"
 TICKETS = "13-tickets.yaml"
+REPORT_FORM = "14-report"
 HAND_OVER_FORM = "hand-over"
 # Where a hand-over that failed a check waits for its correction.
 DRAFTS = "drafts"
@@ -124,6 +125,7 @@ class Engine:
         folder = self.records.folder(run_id)
         folder.mkdir(parents=True)
         for name, text in files.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text(text, encoding="utf-8")
         self.flow.log(state, by, f"started from {source}")
         self.flow.settle(state, folder)
@@ -518,7 +520,9 @@ class Engine:
             return f"{done}\n\n{summary}"
         written = self.messages.files(state, attempt.files)
         notes = [self.messages.notes(attempt.notes)] if attempt.notes else []
-        summary = "\n\n".join([f"{done} {answer['summary']}", *notes, *written])
+        report = [self.messages.report(answer)] if spec.form == REPORT_FORM else []
+        parts = [f"{done} {answer['summary']}", *report, *notes, *written]
+        summary = "\n\n".join(filter(None, parts))
         if step.reviews and answer.get("verdict") == "fix":
             return f"{summary}\n\n{self._send_to_maker(state, answer)}"
         self.flow.go_to(state, state.position + 1, run_folder)

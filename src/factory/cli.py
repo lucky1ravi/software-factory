@@ -28,6 +28,7 @@ from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
 from factory.known_apps import Workshop, load_known_app
+from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.pages import open_in_browser, was_changed
 from factory.records import Records
 from factory.state import utc_now
@@ -269,6 +270,28 @@ def operate(options: argparse.Namespace) -> None:
     write_outputs(options.outputs, {"run": run_id})
 
 
+def audit(options: argparse.Namespace) -> None:
+    """Open a run in which the auditor looks at all runs, if there is anything new."""
+    desk, now = open_desk(options), utc_now()
+    period = WEEK if options.weekly else DAY
+    # The auditor's own runs would only make noise.
+    states = [state for state in desk.records.all() if state.type != "audit"]
+    if not happened(states, now - period):
+        log.info("Nothing has happened, so there is no report.")
+        return
+    settings = options.settings / "workflow.yaml"
+    files = {
+        OVERVIEW: overview(states, now, period, desk.flow.workflow),
+        "workflow.yaml": settings.read_text(encoding="utf-8"),
+    }
+    if options.weekly:
+        files |= finished_work(desk.records, states, now - period)
+    run_id = f"{prefix(options.issue)}audit-{now:%Y%m%d-%H%M%S}"
+    desk.engine.start_duty(run_id, "audit", files, options.by, None)
+    log.info("Started %s", run_id)
+    write_outputs(options.outputs, {"run": run_id})
+
+
 def remind(options: argparse.Namespace) -> None:
     """Write a message for every decision that waits too long, and wake up runs."""
     options.out.mkdir(parents=True, exist_ok=True)
@@ -417,6 +440,12 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("issue", type=int, help="where the messages of the run go")
     entry.add_argument("signals", type=Path)
     entry.add_argument("--app")
+    entry.add_argument("--by", required=True)
+    entry.add_argument("--outputs", type=Path)
+
+    entry = add(audit, "audit")
+    entry.add_argument("issue", type=int, help="where the report goes")
+    entry.add_argument("--weekly", action="store_true")
     entry.add_argument("--by", required=True)
     entry.add_argument("--outputs", type=Path)
 

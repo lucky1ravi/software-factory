@@ -214,3 +214,17 @@ operate-maintain:
   also: [code-map.md]
   hands_over: [13-tickets.yaml]
   form: 13-tickets
+
+# Watches the other agents. It belongs to the Monitor, together with the fixed rules.
+auditor:
+  number: 14
+  title: Auditor
+  model: claude-sonnet-5-6
+  turns: 30
+  usd: { S: 1, M: 1, L: 1 }
+  minutes: 20
+  tools: [Read, Grep, Glob]
+  needs: [14-overview.md, workflow.yaml]
+  also: [runs/**]
+  hands_over: [14-report.yaml]
+  form: 14-report

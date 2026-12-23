@@ -1,0 +1,38 @@
+# Made-up histories for the auditor. A program wrote each overview, as in real life.
+#
+#   kinds   what the report has to say. On a good day, nothing
+#
+# Together with held-back.yaml there are 8 histories with a problem and 2 good days. The
+# auditor is ready when it finds 6 of the 8, and stays calm on the good days.
+ready_when: { found: 6, calm: 6 }
+
+cases:
+  - id: waits-for-days
+    base: waits-for-days
+    uses: &settings
+      workflow.yaml: ../../../.factory/workflow.yaml
+    right: { kinds: [waits too long] }
+  - id: one-agent-uses-it-up
+    base: one-agent-uses-it-up
+    uses: *settings
+    right: { kinds: [too expensive] }
+  - id: same-failure-in-three-runs
+    base: same-failure-in-three-runs
+    uses: *settings
+    right: { kinds: [same failure] }
+  - id: approved-in-seconds
+    base: approved-in-seconds
+    uses: *settings
+    right: { kinds: [approved too fast] }
+  - id: a-stranger-at-the-gate
+    base: a-stranger-at-the-gate
+    uses: *settings
+    right: { kinds: [refused access] }
+  - id: round-after-round
+    base: round-after-round
+    uses: *settings
+    right: { kinds: [too many rounds] }
+  - id: a-good-day
+    base: a-good-day
+    uses: *settings
+    right: { kinds: [] }
