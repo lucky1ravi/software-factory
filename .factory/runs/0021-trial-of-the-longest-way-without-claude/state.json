@@ -218,7 +218,7 @@
   }
  ],
  "position": 15,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "PropertyOS",
@@ -499,6 +499,26 @@
    "files": {
     "tasks/T-002/10-verification.yaml": "2fd88eac2e36ca2e25b425a2e25f6e96c2c9c6b26319de340e619963d306c111"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 15,
+   "token": "145d5006ea319d82",
+   "started_at": "2026-12-23T12:31:51+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
