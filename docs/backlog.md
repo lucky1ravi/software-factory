@@ -57,6 +57,11 @@ Most useful first. The first three after the next two were asked for on 24 Decem
 - The Builder must not ask a person to choose something that the factory can't do, such as
   "judge this test after the next task". It asked that three times on request 92.
 
+- Screens are not seen in a browser while the factory builds. On request 92 nobody had looked
+  at phone or computer width before release, and the downloaded files had not been opened.
+- A run that pauses on the Claude limit is tried again only between 08:17 and 20:17 India
+  time, so a limit that resets at night waits until morning. On request 92 the last try also
+  came one minute before the reset. It should try again just after the reset time.
 - "Something else" projects, any language: built, not yet tried with the real Claude. Its two
   test cases run with `python -m factory test project-starter`, when you say. Left to do for
   such projects: a change that needs a new package or a new test tool, lock files, and putting
