@@ -318,7 +318,7 @@
   }
  ],
  "position": 13,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -798,6 +798,26 @@
    "files": {
     "tasks/T-001/10-verification.yaml": "32b161f690f382fa5db513e1dbc3bd5309d19ddc72c10c77d2bee0104bcb37b6"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 13,
+   "token": "fd8e7c14377d6a87",
+   "started_at": "2026-12-24T00:51:23+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
