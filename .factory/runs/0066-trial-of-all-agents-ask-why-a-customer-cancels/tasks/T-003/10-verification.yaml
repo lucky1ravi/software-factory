@@ -1,10 +1,12 @@
-summary: 'I checked all 22 checks of T-003 against the code and tests: the note handling
-  holds, and REQ-4.d needs a person. The verdict is fix because the start-up lines
-  for the new HTTPS setting are missing, so a normal local start refuses every reason
-  and note. Also, `tests/ui_test.js` still lacks the replacement line listed under
-  `first`, so its "customer cancel via UI" check can''t pass with the question T-002
-  added.'
-verdict: fix
+summary: 'I checked all 22 checks of T-003 against the change, its callers, the data
+  model and the named tests, and found no fault that blocks it; REQ-4.d (encryption
+  at rest) needs a person at installation time. The HTTPS check, the 200 code-point
+  limit in page and app, and the note staying out of answers and outgoing calls hold
+  in the code, while the Compose check and the installation notes in docs/ are still
+  for a person and the documents agent. A person must still accept, before real customers
+  use this, the gaps the plan already names: P3 (withdrawing consent only through
+  the organization) and P5 (the record of who saved has no deletion date).'
+verdict: pass
 checks:
 - check: REQ-2.a
   holds: 'yes'
@@ -40,8 +42,9 @@ checks:
   holds: a person must look
   proof: none
   where: ''
-  words: Check that the live database and its backups are encrypted at rest, and that
-    the installation notes in docs/ make this a going-live condition.
+  words: No code can show this. Whoever sets up a live installation checks that the
+    database and its backups are encrypted at rest, and that the installation notes
+    in docs/ require it.
 - check: REQ-5.a
   holds: 'yes'
   proof: test
@@ -65,8 +68,9 @@ checks:
 - check: REQ-5.e
   holds: 'yes'
   proof: code
-  where: backend/src/main/java/com/smartqueue/service/CancellationService.java
-  words: log.save(entry);
+  where: backend/src/main/java/com/smartqueue/model/CancellationLog.java
+  words: /** Who saved a reason or note, never its text. Plain ids without foreign
+    keys, so a row outlives its token. */
 - check: REQ-5.f
   holds: 'yes'
   proof: code
@@ -75,8 +79,8 @@ checks:
 - check: REQ-5.g
   holds: 'yes'
   proof: code
-  where: backend/src/main/java/com/smartqueue/service/CancellationService.java
-  words: log.save(entry);
+  where: backend/src/main/java/com/smartqueue/model/CancellationLog.java
+  words: '@Column(nullable = false, unique = true) private Long tokenId;'
 - check: REQ-5.h
   holds: 'yes'
   proof: test
@@ -111,24 +115,11 @@ checks:
 - check: REQ-10.a
   holds: 'yes'
   proof: code
-  where: backend/src/main/java/com/smartqueue/service/CancellationService.java
-  words: cancellations.save(c);
+  where: backend/src/main/java/com/smartqueue/model/TokenCancellation.java
+  words: /** The database deletes this row together with its token. */
 - check: REQ-10.b
   holds: 'yes'
   proof: test
   where: 'DeletedWithTokenTest: req_10_b_deleting_the_token_record_deletes_reason_and_note'
   words: ''
-issues:
-- where: run-local.sh
-  what: 'Expected the local start to set APP_REQUIRE_HTTPS_FOR_REASONS=false (design;
-    08-tasks.yaml, `first`). The line is missing and the app''s default is true. Steps:
-    run ./run-local.sh, open http://localhost:8080, cancel a token and pick "Plans
-    changed" or type a note. The app answers 400 "A reason or note can only be sent
-    over a secure (HTTPS) connection", and the token stays. Add: export APP_REQUIRE_HTTPS_FOR_REASONS="${APP_REQUIRE_HTTPS_FOR_REASONS:-false}"
-    after the cd line.'
-- where: docker-compose.yml
-  what: 'Expected the backend environment to pass APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}
-    (design; `first`). The line is missing. Steps: APP_REQUIRE_HTTPS_FOR_REASONS=false
-    docker compose up --build, then cancel with a reason at http://localhost:8080.
-    The variable never reaches the container, so it is still refused with 400. There
-    is no way to try reasons with Compose over plain HTTP without editing the file.'
+issues: []

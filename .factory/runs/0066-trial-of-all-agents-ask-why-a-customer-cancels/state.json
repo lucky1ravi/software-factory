@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 21,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1045,14 +1045,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T03:17:43+00:00",
+   "usd": 0.4882058,
+   "turns": 36,
+   "session": "32e33955-8038-4efa-8ea8-739031e488b4",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-4.d yourself: No code can show this. Whoever sets up a live installation checks that the database and its backups are encrypted at rest, and that the installation notes in docs/ require it."
+   ],
+   "files": {
+    "tasks/T-003/10-verification.yaml": "3805fc6e5346fe9435e22f8fb29ba0c89db74c4ce7d07f72a12c06497d4e8607"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
