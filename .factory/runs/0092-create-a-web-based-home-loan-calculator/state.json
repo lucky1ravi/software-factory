@@ -438,7 +438,7 @@
   }
  ],
  "position": 35,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -2123,6 +2123,26 @@
    "problems": [
     "You've hit your 5-hour limit \u00b7 resets 5:30pm (UTC)"
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 35,
+   "token": "6e94d76723c1eadb",
+   "started_at": "2026-12-24T17:27:33+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-007",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
