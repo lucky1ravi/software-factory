@@ -23,3 +23,15 @@ You need Terraform 1.9 or newer and the AWS CLI, signed in to your AWS account.
 5. `terraform apply -var-file=staging.tfvars`. Read the list, then answer yes.
 6. In GitHub, under Settings, Environments, make `staging` (and `production`) with these variables from the outputs: `AWS_REGION`, `AWS_RELEASE_ROLE`, `AWS_BUCKET`, `AWS_DISTRIBUTION` and `PRODUCT_URL`.
 7. Actions, Release, Run workflow.
+
+## Sign-off before production
+
+Production takes only a version that ran on staging and passed UAT:
+
+1. Release the version to `staging`.
+2. A person tries it at the staging address.
+3. Actions, **UAT sign-off**, Run workflow: give the full commit, **passed** or **failed**, and
+   one line on what was tried. GitHub keeps who signed, on the commit itself.
+4. Release the same commit to `production`.
+
+To release without it, set the variable `SKIP_UAT` to `true` in the `production` environment.

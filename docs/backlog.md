@@ -69,7 +69,10 @@ Most useful first.
 1. Messages when something waits for you: the Teams message is built and stays off until you
    add the secret `TEAMS_WEBHOOK` (`running.md`, step 7). It was not tried with a real Teams
    channel. Email comes from GitHub's own notifications.
-2. A test server for each change, and a user acceptance sign-off there before release.
+2. A test server for each change. Built: releases go to staging first, a person signs off UAT
+   there, and production refuses a version without it. A separate server for every change
+   would cost money for each, so it was not built. The sign-off was not tried on AWS, and apps
+   made before 25 December don't have it.
 3. Today page by product: releases, health, cost, next decision.
 4. Run the agent tests by themselves when an agent's instructions change, several times each, and count how often all pass. This uses Claude on every change, so it needs your yes.
 5. Grow each agent's tests from real mistakes, to 20 or more cases, with cases where it must not act.
