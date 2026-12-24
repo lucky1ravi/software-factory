@@ -123,6 +123,7 @@ export interface KnownMistake {
   url: string;
   agents: { name: string; title: string }[];
   every_agent: boolean;
+  on: boolean;
 }
 
 export interface Message {

@@ -362,7 +362,9 @@ class Engine:
             state.step.reviews,
             examples,
         )
-        known = known_text(self.factory.known, spec.name)
+        off = self.records.known_off()
+        switched_on = [one for one in self.factory.known if one.id not in off]
+        known = known_text(switched_on, spec.name)
         learned = "\n".join(part for part in (learned, known) if part)
         told = run_folder / read_as(spec.name)
         if learned:

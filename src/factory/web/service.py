@@ -211,7 +211,31 @@ class Service:
         return views.lesson_list(self.reader.snapshot().lessons, self.settings.factory)
 
     def known_mistakes(self) -> list[dict[str, Any]]:
-        return views.known_list(self.settings.factory)
+        off = self.reader.snapshot().known_off
+        return views.known_list(self.settings.factory, off)
+
+    def switch_known(self, number: str, on: bool) -> None:
+        """Switch one known mistake, with a command on the newest run's issue."""
+        if not self.me().approver:
+            raise DecisionError("Only an approver can switch a known mistake.")
+        if number not in {one.id for one in self.settings.factory.known}:
+            raise NotFound("There is no such known mistake.")
+        snapshot = self.reader.snapshot(fresh=True)
+        word = "on" if on else "off"
+        if (number not in snapshot.known_off) == on:
+            raise Conflict(f"{number} is {word} already.")
+        issue = next((r.issue for r in snapshot.runs if r.issue is not None), None)
+        if issue is None:
+            raise Conflict("There is no run yet. Send a first request, then switch it.")
+        line = f"/known {word} {number}"
+        about = [
+            c.body.strip()
+            for c in self.remote.comments(issue)
+            if c.body.split()[:1] == ["/known"] and c.body.split()[2:3] == [number]
+        ]
+        if about[-1:] == [line]:
+            raise Conflict("You've sent this already. The factory is on it.")
+        self.remote.add_comment(issue, line)
 
     def decide_lesson(
         self,

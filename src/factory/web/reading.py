@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from factory.errors import RecordError
 from factory.lessons import LESSONS_FILE, Lesson, read_lessons
-from factory.records import RUN_ID, STATE_FILE, STOP_FILE
+from factory.records import KNOWN_OFF_FILE, RUN_ID, STATE_FILE, STOP_FILE
 from factory.state import RunState
 from factory.web.remote import Remote
 
@@ -47,6 +47,8 @@ class Snapshot:
     # Runs whose record can't be read, with the reason.
     damaged: Mapping[str, str] = field(default_factory=dict)
     lessons: tuple[Lesson, ...] = ()
+    # The numbers of the known mistakes that are switched off.
+    known_off: frozenset[str] = frozenset()
 
     def run(self, run_id: str) -> Run | None:
         """The run with this name, if there is one."""
@@ -123,12 +125,19 @@ class Reader:
                 lessons = tuple(read_lessons(self.blob(tree[ROOT + LESSONS_FILE])))
             except RecordError as error:
                 damaged[LESSONS_FILE] = str(error)
+        off: frozenset[str] = frozenset()
+        if ROOT + KNOWN_OFF_FILE in tree:
+            try:
+                off = frozenset(self._json(tree[ROOT + KNOWN_OFF_FILE]))
+            except (RecordError, ValueError) as error:
+                damaged[KNOWN_OFF_FILE] = str(error)
         return Snapshot(
             tuple(runs),
             order.get("by"),
             order.get("reason"),
             damaged=damaged,
             lessons=lessons,
+            known_off=off,
         )
 
     def _run(self, files: Mapping[str, str]) -> Run:

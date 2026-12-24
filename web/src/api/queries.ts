@@ -43,7 +43,7 @@ export const useLessons = () =>
   useQuery({ queryKey: ["lessons"], queryFn: () => get<Lesson[]>("/api/lessons"), refetchInterval: 15_000 });
 
 export const useKnownMistakes = () =>
-  useQuery({ queryKey: ["known-mistakes"], queryFn: () => get<KnownMistake[]>("/api/known-mistakes"), staleTime: Infinity });
+  useQuery({ queryKey: ["known-mistakes"], queryFn: () => get<KnownMistake[]>("/api/known-mistakes"), staleTime: 30_000 });
 
 export const useFactorySettings = () =>
   useQuery({
