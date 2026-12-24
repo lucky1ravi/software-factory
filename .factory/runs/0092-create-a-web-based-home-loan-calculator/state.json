@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -392,14 +392,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T12:37:33+00:00",
+   "usd": 0.1609849,
+   "turns": 10,
+   "session": "5bedf89a-6dfe-40e4-9fbb-e41cb055d69c",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "08d15258bf012b25d096a48a71e622f0e31de095ecca1e6ce6aa80f6f557d86a"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -407,15 +409,22 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {
   "product-analyst: req-#: \"amount \u20b9#,#,# to \u20b9#,#,#,#; yearly rate #% to #%, up to # decimals; length # to # whole years. each by slider or typing. it opens with \u20b9#,#,#, #.#% and # years.\" is from your own suggestion, bu": 1,
   "product-analyst: req-#: sources/s#.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-4: No check proves the yearly figures, so a table with a wrong principal and interest split would pass. Add a check that for \u20b925,00,000, 8.5% and 20 years, Year 1 shows principal \u20b949,756, interest \u20b92,10,591 and balance \u20b924,50,244.",
+  "REQ-1, REQ-5: It is not said whether an amount typed with commas, such as 30,00,000, is valid or \"not a number\". Say on a \"Suggested\" line that amount and instalment fields accept digits with or without commas, and add a check."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L3"
+ ],
  "warned": [],
  "log": [
   {

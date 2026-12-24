@@ -1,0 +1,34 @@
+## 2026-12-24T10:34:12+00:00, lucky1ravi
+
+1. Who uses it, and is anything kept? (suggested: Anyone on the public web, with no sign-in. Nothing they enter is saved, and there is no admin area.)
+2. Which country and currency? (suggested: India, as on the attached page: rupees (₹), Indian digit grouping such as 25,00,000, in English.)
+3. What can be entered? (suggested: Amount ₹1,00,000 to ₹2,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with ₹25,00,000, 8.5% and 20 years.)
+4. How is the loan calculated? (suggested: One fixed rate for the whole length, equal monthly instalments paid at the end of each month, amounts rounded to whole rupees. No fees, taxes, insurance, prepayments or changing rates.)
+5. What is shown as the result? (suggested: Monthly instalment, total interest, total payment, a pie chart of principal against interest, and a table by loan year (Year 1, Year 2 …) with principal paid, interest paid and balance left.)
+6. What if an entry is empty, not a number or out of range? (suggested: A message by that field gives the allowed range, and no results show until it is corrected. Valid changes update the results at once.)
+7. Which devices must it work on? (suggested: Computers and phones, down to 360 pixels wide.)
+8. Is the attached page only an example of features? (suggested: Yes. We use our own wording and look, call it "Home Loan Calculator", and state that results are estimates, not a loan offer.)
+9. Are the other things on that page left out for now: car and personal loans, downloads, sharing, affordability, articles, comments, phone app and widgets? (suggested: Yes, all left out.)
+
+Answer: only i will use it
+india only
+3. suggested answer is good
+One fixed rate for the whole length, equal monthly instalments paid at the end of each month, amounts rounded to whole rupees. No fees, taxes, insurance, prepayments or changing rates
+Monthly instalment, total interest, total payment, a pie chart of principal against interest, and a table by loan year (Year 1, Year 2 …) with principal paid, interest paid and balance left.
+ message by that field gives the allowed range, and no results show until it is corrected. Valid changes update the results at once.
+ Computers and phones
+car and personal loans, downloads, sharing, affordability, articles, comments, phone app and widgets? (suggested: Yes you cna implement all
+
+## 2026-12-24T10:39:48+00:00, lucky1ravi
+
+1. Add car and personal loan calculators, worked out like the home loan? (suggested: Yes. Car: ₹1,00,000 to ₹50,00,000, 5% to 20%, 1 to 7 years, opens with ₹8,00,000, 9.5%, 5 years. Personal: ₹50,000 to ₹40,00,000, 8% to 30%, 1 to 5 years, opens with ₹5,00,000, 14%, 3 years. The app is then called "Loan Calculator".)
+2. Add downloads? (suggested: Yes, PDF and Excel files with your entries, results and yearly table.)
+3. Add an affordability calculator? (suggested: Yes. You enter a monthly instalment from ₹1,000 to ₹5,00,000, a rate and years within the home loan limits, and see the loan amount it pays for. It opens with ₹25,000, 8.5%, 20 years.)
+4. Add a link that shares a calculation? (suggested: No, as only you use it.)
+5. Add articles and comments? (suggested: No. If yes, say who writes them.)
+6. Add a separate phone app? (suggested: No. The web page works on your phone.)
+7. Add a widget to put on other websites? (suggested: No.)
+8. Do you need a password, or anything saved? (suggested: No. Anyone who has the address could open it, but nothing you enter is kept.)
+
+Answer: /answer ok
+
