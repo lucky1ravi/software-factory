@@ -18,7 +18,7 @@ export default function GateForm({ gate, choices, disabled, onSend }: Props) {
   if (!back) {
     return (
       <div className="flex flex-wrap gap-3">
-        <Button look="yours" disabled={disabled} onClick={() => onSend({ command: "approve", gate })}>
+        <Button disabled={disabled} onClick={() => onSend({ command: "approve", gate })}>
           Approve gate {number}
         </Button>
         <Button look="plain" disabled={disabled} onClick={() => setBack(true)}>Send back</Button>
@@ -27,7 +27,7 @@ export default function GateForm({ gate, choices, disabled, onSend }: Props) {
   }
   return (
     <form
-      className="space-y-3"
+      className="w-full space-y-3 rounded-md bg-soft p-3"
       onSubmit={(event) => {
         event.preventDefault();
         onSend({ command: "send-back", gate, agent, text });

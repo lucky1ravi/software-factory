@@ -42,6 +42,7 @@ CODE_TITLES = {
 TITLES = {
     "00-request": "Your request",
     "00-answers": "Your answers",
+    "00-sources": "What you attached",
     "01-intake": "Intake form",
     "02-brief": "Brief",
     "02-prd": "Requirements",
@@ -462,6 +463,8 @@ def title_of(name: str) -> str:
         number, _, words = rest.rsplit(".", 1)[0].partition("-")
         if number.isdigit() and words:
             return f"Decision {number}: {_as_words(words)}"
+    if folder == "sources":
+        return f"Source {rest.rsplit('.', 1)[0]}"
     if folder == "lessons":
         return f"Lessons for the {_as_words(rest.rsplit('.', 1)[0])}"
     if name.startswith("prototype/pictures/"):

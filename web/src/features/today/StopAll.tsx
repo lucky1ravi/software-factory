@@ -18,16 +18,16 @@ export default function StopAll({ stoppedBy, why }: Props) {
   return (
     <div className="space-y-2">
       {stoppedBy ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-warnsoft p-4 text-warn">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-warnsoft p-4 text-warn">
           <p className="flex-1 font-semibold">
             {stoppedBy} stopped the whole factory. {why}
           </p>
           <Button disabled={resume.isPending} onClick={() => resume.mutate(null)}>Start everything again</Button>
         </div>
       ) : asking ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-sheet p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-sheet p-4">
           <p className="flex-1 font-semibold">Stop every agent on every run?</p>
-          <Button look="yours" disabled={stop.isPending} onClick={() => stop.mutate("Stopped from the app", { onSuccess: () => setAsking(false) })}>
+          <Button disabled={stop.isPending} onClick={() => stop.mutate("Stopped from the app", { onSuccess: () => setAsking(false) })}>
             Yes, stop everything
           </Button>
           <Button look="plain" onClick={() => setAsking(false)}>Keep running</Button>

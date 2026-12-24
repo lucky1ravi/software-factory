@@ -23,11 +23,11 @@ export default function TodayPage() {
   const action = (waiting: string | null) => (waiting === "answer" ? "Answer" : "Review");
   return (
     <>
-      <Band title={title(yours.length)} note="Pink is where you come in. Everything else runs by itself.">
-        <p className="mt-3 text-onmute">
-          <b className="text-on">{moving.length + starting.length}</b> under way
+      <Band title={title(yours.length)} note="What is marked in colour needs you. Everything else runs by itself.">
+        <p className="mt-2 text-mute">
+          <b className="text-ink">{moving.length + starting.length}</b> under way
           <span className="ml-6">
-            <b className="text-on">{usd(home.data.today_usd)}</b> of {usd(home.data.day_usd)} used today
+            <b className="text-ink">{usd(home.data.today_usd)}</b> of {usd(home.data.day_usd)} used today
           </span>
         </p>
       </Band>
@@ -51,7 +51,7 @@ export default function TodayPage() {
           <ul className="space-y-3">
             {moving.map((run) => <RunRow key={run.id} run={run} action="Open" />)}
             {starting.map((item) => (
-              <li key={item.issue} className="rounded-2xl bg-sheet p-4 sm:px-5">
+              <li key={item.issue} className="rounded-xl border border-rule bg-sheet p-4 sm:px-5">
                 <h3 className="text-lg leading-snug">{item.title}</h3>
                 <p className="text-mute">Sent {when(item.since)}. The factory is starting it.</p>
               </li>

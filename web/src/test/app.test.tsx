@@ -14,6 +14,7 @@ import { activity } from "../features/run/activity";
 import AnswerForm from "../features/run/AnswerForm";
 import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
+import PrototypeCard from "../features/run/PrototypeCard";
 import KnownMistakes from "../features/lessons/KnownMistakes";
 import LessonCard from "../features/lessons/LessonCard";
 import Estimate from "../features/request/Estimate";
@@ -286,7 +287,7 @@ test("the estimate says plainly when there is too little history", async () => {
   expect(screen.getByText(/Usually US\$4.00 \(US\$2.00 to US\$9.00\), 10 minutes of agent work, and 3 days/)).toBeInTheDocument();
 });
 
-test("at a gate, risks and changes come first and the buttons after the reading", () => {
+test("at a gate, the buttons are at the top, with risks and changes under them", () => {
   const doc = { title: "Requirements", group: "Documents", new: true };
   const detail: Detail = {
     ...DETAIL,
@@ -298,11 +299,11 @@ test("at a gate, risks and changes come first and the buttons after the reading"
       { ...doc, name: "02-brief.md", title: "Brief", since: "same" },
     ],
   };
-  const { container } = show(<DecisionPanel id="0012-x" detail={detail} busy={false}><p>the document</p></DecisionPanel>);
+  const { container } = show(<DecisionPanel id="0012-x" detail={detail} busy={false} />);
   expect(screen.getByRole("heading", { name: "Changed since the last decision" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Not changed, and not approved yet" })).toBeInTheDocument();
   const text = container.textContent ?? "";
-  const order = ["Who may see it?", "Two people could", "Changed since", "the document", "Approve gate 1"];
+  const order = ["Approve gate 1", "Who may see it?", "Two people could", "Changed since"];
   const places = order.map((words) => text.indexOf(words));
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(places[0]).toBeGreaterThanOrEqual(0);
@@ -399,4 +400,27 @@ test("an entry opens to its whole text, and the list can show one kind", async (
   await userEvent.click(screen.getByRole("button", { name: "People" }));
   expect(screen.queryByText("didn't finish", { exact: false })).not.toBeInTheDocument();
   expect(screen.getByText("answered", { exact: false })).toBeInTheDocument();
+});
+
+const PROTOTYPE = [
+  { name: "prototype/index.html", title: "Prototype you can click", group: "Prototype", new: true },
+  { name: "prototype/pictures/phone-1.png", title: "Phone 1", group: "Prototype", new: true },
+  { name: "prototype/pictures/laptop-home-wrong.png", title: "Laptop: home wrong", group: "Prototype", new: true },
+];
+
+test("a prototype opens in its own tab and can be downloaded", () => {
+  show(<PrototypeCard id="0012-x" documents={PROTOTYPE} seen="abc" />);
+  const open = screen.getByRole("link", { name: /Open prototype/ });
+  expect(open).toHaveAttribute("href", "/preview/0012-x?name=prototype%2Findex.html&v=abc");
+  expect(open).toHaveAttribute("target", "_blank");
+  expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute(
+    "href", "/api/runs/0012-x/prototype?name=prototype%2Findex.html",
+  );
+  expect(screen.getByText("Screen pictures (2)")).toBeInTheDocument();
+});
+
+test("a gate offers the prototype once, not each of its pictures", () => {
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents: PROTOTYPE }} busy={false} />);
+  expect(screen.getByRole("link", { name: /Prototype you can click/ })).toHaveAttribute("target", "_blank");
+  expect(screen.queryByRole("link", { name: "Phone 1" })).not.toBeInTheDocument();
 });

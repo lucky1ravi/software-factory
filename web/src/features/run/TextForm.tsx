@@ -6,7 +6,7 @@ interface Props {
   label: string;
   button: string;
   required?: boolean;
-  look?: "main" | "yours";
+  look?: "main" | "plain";
   disabled: boolean;
   onSend: (text: string) => void;
 }

@@ -84,7 +84,10 @@ function said(what: string): string {
     if (kind === "decision") return "waits for your decision";
     return `waits: ${on}`;
   }
-  return what.replace(/https?:\/\/\S+\/(issues|pull)\/(\d+)/, (_, kind: string, n: string) => `${kind === "pull" ? "pull request" : "request"} #${n}`);
+  const readable = what
+    .replace(/\bgate-(\d)\b/g, "gate $1")
+    .replace(/ back to ([a-z]+(?:-[a-z]+)*)$/, (_, agent: string) => ` back to the ${agent.replace(/-/g, " ")}`);
+  return readable.replace(/https?:\/\/\S+\/(issues|pull)\/(\d+)/, (_, kind: string, n: string) => `${kind === "pull" ? "pull request" : "request"} #${n}`);
 }
 
 /** Everything that happened in a run, newest first, each thing once. */

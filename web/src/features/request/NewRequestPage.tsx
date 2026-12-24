@@ -97,7 +97,7 @@ export default function NewRequestPage() {
               <input maxLength={200} value={form.when} onChange={(e) => set({ when: e.target.value })} className="mt-1 font-normal" />
             </label>
             <ErrorNote error={send.error} />
-            <Button type="submit" look="yours" disabled={send.isPending || tooLarge}>Send to the factory</Button>
+            <Button type="submit" disabled={send.isPending || tooLarge}>Send to the factory</Button>
           </form>
         </Card>
         <Estimate />

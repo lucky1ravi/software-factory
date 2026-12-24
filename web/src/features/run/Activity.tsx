@@ -42,7 +42,7 @@ export default function Activity({ id, messages, log, documents, needsYou }: Pro
             type="button"
             aria-pressed={only === filter.who}
             onClick={() => setOnly(filter.who)}
-            className="min-h-9 rounded-full border-[1.5px] border-rule px-3 font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground"
+            className="min-h-9 rounded-full border border-rule px-3 font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground"
           >
             {filter.label}
           </button>
@@ -82,7 +82,7 @@ interface RowProps {
 
 function Row({ entry, open, now, last, link }: RowProps) {
   const more = Boolean(entry.body) || entry.record.length > 0;
-  const mark = now ? "bg-pink text-pinkink" : entry.problem ? "bg-warnsoft text-warn" : entry.who === "person" ? "bg-ink text-ground" : "bg-soft";
+  const mark = now ? "bg-attn text-attnink" : entry.problem ? "bg-warnsoft text-warn" : entry.who === "person" ? "bg-ink text-ground" : "bg-soft";
   const head = (
     <>
       <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${mark}`}>

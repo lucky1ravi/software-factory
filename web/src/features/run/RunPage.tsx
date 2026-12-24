@@ -1,17 +1,15 @@
 import { useRun } from "../../api/queries";
-import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Card from "../../components/Card";
+import Band from "../../components/Band";
 import ErrorNote from "../../components/ErrorNote";
 import Loading from "../../components/Loading";
-import { usd } from "../../format";
 import Activity from "./Activity";
 import DecisionPanel from "./DecisionPanel";
 import Documents from "./Documents";
-import DocumentView from "./DocumentView";
 import FeedbackForm from "./FeedbackForm";
-import StepRail from "./StepRail";
-import { startFile } from "./startFile";
+import PrototypeCard from "./PrototypeCard";
+import RunHeader from "./RunHeader";
 
 interface Props {
   id: string;
@@ -38,44 +36,26 @@ export default function RunPage({ id, file }: Props) {
   if (!run.data) return <Loading error={null} />;
   const { detail, messages, busy, current } = run.data;
   const { summary } = detail;
-  const open = file ?? startFile(detail.documents);
-  const reading = (
-    <>
-      <div className="print:hidden">
-        <Documents id={id} documents={detail.documents} open={open} />
-      </div>
-      {open && <DocumentView id={id} name={open} documents={detail.documents} seen={detail.seen} />}
-    </>
-  );
   return (
     <>
       <div className="print:hidden">
-      <Band title={summary.title} note={`${summary.headline}${summary.app ? `. App: ${summary.app}` : ""}`}>
-        <p className="mt-2 text-onmute">
-          <b className="text-on">{usd(summary.spent_usd)}</b> used of {usd(summary.limit_usd)}
-          <span className="ml-6">
-            <b className="text-on">{Math.round(detail.minutes_used)} min</b> of agent time
-          </span>
-        </p>
-        <StepRail steps={detail.steps} />
-      </Band>
+        <RunHeader detail={detail} />
       </div>
       {/* On paper there is only the open document. */}
-      <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_23rem] print:block print:p-0">
-        <div className="min-w-0 space-y-5">
+      <div className="mx-auto grid max-w-7xl items-start gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_21rem] print:block print:p-0">
+        <div className="min-w-0 space-y-4">
           {run.error && <p role="status" className="text-warn print:hidden">Not fresh: {run.error.message}</p>}
           {current ? (
-            <DecisionPanel id={id} detail={detail} busy={busy}>{reading}</DecisionPanel>
+            <DecisionPanel id={id} detail={detail} busy={busy} />
           ) : (
-            <>
-              <div className="print:hidden">
-                <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>
-              </div>
-              {reading}
-            </>
+            <div className="print:hidden">
+              <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>
+            </div>
           )}
+          <PrototypeCard id={id} documents={detail.documents} seen={detail.seen} />
+          <Documents id={id} documents={detail.documents} file={file} seen={detail.seen} />
         </div>
-        <aside className="min-w-0 space-y-5 print:hidden">
+        <aside className="min-w-0 space-y-4 print:hidden">
           {Object.keys(detail.pulls).length > 0 && (
             <Card title="Code changes">
               <ul className="space-y-1">

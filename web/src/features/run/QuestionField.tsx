@@ -103,7 +103,7 @@ export default function QuestionField({ question, reply, onChange }: Props) {
 
 function Pill({ recommended, children }: { recommended: boolean; children: ReactNode }) {
   return (
-    <label className="flex min-h-11 max-w-full items-center gap-2 rounded-lg border-[1.5px] border-rule px-3 py-1.5 has-[:checked]:border-ink has-[:checked]:bg-soft">
+    <label className="flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-rule px-3 py-1.5 has-[:checked]:border-ink has-[:checked]:bg-soft">
       {children}
       {recommended && <span className="text-sm text-mute">Recommended</span>}
     </label>

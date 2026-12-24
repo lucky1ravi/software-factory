@@ -1,9 +1,8 @@
 import { useRunFile } from "../../api/queries";
 import type { RunDocument, RunFile } from "../../api/types";
-import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import Markdown from "../../components/Markdown";
-import PrototypeFrame from "./PrototypeFrame";
+import PrototypeLinks from "./PrototypeLinks";
 
 interface Props {
   id: string;
@@ -18,11 +17,16 @@ function content(id: string, file: RunFile, seen: string) {
       // The card has the title already.
       return <Markdown text={file.content.replace(/^\s*# .*\n/, "")} />;
     case "page":
-      return <PrototypeFrame id={id} name={file.name} seen={seen} />;
+      return (
+        <div className="space-y-3">
+          <p className="text-mute">The prototype opens in its own tab, at full size.</p>
+          <PrototypeLinks id={id} name={file.name} seen={seen} />
+        </div>
+      );
     case "image":
       return <img src={file.content} alt={file.name} className="max-w-full" />;
     default:
-      return <pre className="max-h-[70vh] overflow-auto rounded-lg bg-soft p-4 text-sm">{file.content}</pre>;
+      return <pre className="overflow-x-auto rounded-md bg-soft p-4 text-sm">{file.content}</pre>;
   }
 }
 
@@ -37,31 +41,37 @@ export default function DocumentView({ id, name, documents, seen }: Props) {
     document.title = before;
   };
   return (
-    <Card title={title}>
-      <ErrorNote error={file.error} />
-      {file.data?.kind === "markdown" && (
-        <p className="mb-3 flex flex-wrap gap-x-5 gap-y-1 print:hidden">
-          <a href={`/api/runs/${encodeURIComponent(id)}/word?name=${encodeURIComponent(name)}`} download className="underline">
-            Download as Word
-          </a>
-          <button type="button" onClick={print} className="underline">
-            Print or save as PDF
-          </button>
-        </p>
-      )}
-      {file.data?.control && (
-        <table className="mb-4 hidden text-sm print:table">
-          <tbody>
-            {file.data.control.map(([label, value], row) => (
-              <tr key={row}>
-                <th scope="row" className="pr-4 text-left align-top font-semibold">{label}</th>
-                <td>{value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {file.data ? content(id, file.data, seen) : !file.error && <p role="status" className="text-mute">Opening…</p>}
-    </Card>
+    <article aria-labelledby="open-file" className="flex min-w-0 flex-col">
+      <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 border-b border-rule px-4 py-3 sm:px-5">
+        <h2 id="open-file">{title}</h2>
+        {file.data?.kind === "markdown" && (
+          <p className="flex flex-wrap gap-x-4 text-sm print:hidden">
+            <a href={`/api/runs/${encodeURIComponent(id)}/word?name=${encodeURIComponent(name)}`} download className="underline underline-offset-4">
+              Download as Word
+            </a>
+            <button type="button" onClick={print} className="underline underline-offset-4">
+              Print or save as PDF
+            </button>
+          </p>
+        )}
+      </header>
+      {/* A long document scrolls here, so that the page stays short. */}
+      <div tabIndex={0} role="region" aria-label={`Text of ${title}`} className="max-h-[70vh] overflow-auto px-4 py-4 sm:px-5 print:max-h-none print:overflow-visible print:p-0">
+        <ErrorNote error={file.error} />
+        {file.data?.control && (
+          <table className="mb-4 hidden text-sm print:table">
+            <tbody>
+              {file.data.control.map(([label, value], row) => (
+                <tr key={row}>
+                  <th scope="row" className="pr-4 text-left align-top font-semibold">{label}</th>
+                  <td>{value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {file.data ? content(id, file.data, seen) : !file.error && <p role="status" className="text-mute">Opening…</p>}
+      </div>
+    </article>
   );
 }

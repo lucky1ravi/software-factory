@@ -15,7 +15,7 @@ interface Props {
 export default function AnswerForm({ questions, disabled, onSend }: Props) {
   // Text that isn't a list of questions gets one box.
   if (questions.length === 0) {
-    return <TextForm label="Your answer" button="Send answer" required look="yours" disabled={disabled} onSend={onSend} />;
+    return <TextForm label="Your answer" button="Send answer" required disabled={disabled} onSend={onSend} />;
   }
   return <OneByOne questions={questions} disabled={disabled} onSend={onSend} />;
 }
@@ -42,7 +42,7 @@ function OneByOne({ questions, disabled, onSend }: Props) {
         />
       ))}
       {missing.length > 0 && <p role="status">Still to answer: {missing.join(", ")}.</p>}
-      <Button type="submit" look="yours" disabled={disabled || missing.length > 0}>
+      <Button type="submit" disabled={disabled || missing.length > 0}>
         {changed === 0 && suggested ? "Accept all suggestions" : "Send answers"}
       </Button>
       {changed > 0 && suggested && <span className="ml-3 text-mute">{changed} changed</span>}
