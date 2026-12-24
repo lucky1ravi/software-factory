@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 16,
- "status": "working",
+ "position": 17,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -865,14 +865,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T01:05:17+00:00",
+   "usd": 0.6355597999999999,
+   "turns": 40,
+   "session": "2d281804-80bb-43b9-b19b-2e1d178cd18c",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-3.a yourself: Press Cancel token and check that the whole notice shows before Confirm cancellation, also on a short phone screen. The text in the code matches the PRD.",
+    "Please look at REQ-3.b yourself: At 360 pixels wide, open the cancel question and check that the notice and the four reason buttons need no sideways scrolling."
+   ],
+   "files": {
+    "tasks/T-002/10-verification.yaml": "3e3f0c5e1105ebc3952412841188f6295413e3d0ca57ed8384c428330abc8417"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
