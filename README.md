@@ -54,6 +54,8 @@ You reply on the issue:
 | `/lesson approve L1` or `/lesson reject L1` | Decides about a lesson | Approvers |
 | `/known off K5` or `/known on K5` | Stops agents reading one known mistake, or starts again. It counts in every run from the next step on | Approvers |
 
+In the app, each question has its own answer: the suggestion is already chosen, and you change only what you disagree with.
+
 A reply counts only when it starts with the command.
 
 ## Start a new product

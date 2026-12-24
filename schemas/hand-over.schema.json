@@ -24,7 +24,12 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["question", "suggested"],
-        "properties": { "question": { "type": "string" }, "suggested": { "type": "string" } }
+        "properties": {
+          "question": { "type": "string" },
+          "suggested": { "type": "string" },
+          "choices": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 120 } },
+          "many": { "type": "boolean" }
+        }
       }
     }
   }

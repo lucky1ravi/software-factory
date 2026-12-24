@@ -14,7 +14,7 @@ from typing import Any
 
 import yaml
 
-from factory import limits
+from factory import asking, limits
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import Code, CodeOrder, by_file, unpack
 from factory.config import AgentSpec, App, form_problems, read_yaml
@@ -897,10 +897,9 @@ def _hand_over_findings(
     match answer["status"]:
         case "needs_answer":
             questions = answer.get("questions") or []
-            return [
-                Finding("ask", f"{q['question']} (suggested: {q['suggested']})")
-                for q in questions
-            ] or [Finding("fix", "It asks for an answer, but gives no question.")]
+            return [Finding("ask", asking.line(q)) for q in questions] or [
+                Finding("fix", "It asks for an answer, but gives no question.")
+            ]
         case "blocked":
             return [Finding("ask", answer["summary"])]
     findings = []

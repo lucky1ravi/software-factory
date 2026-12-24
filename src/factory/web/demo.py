@@ -244,8 +244,15 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
         "answer",
         "product-analyst",
         ago(24),
-        "1. How long before the appointment? Suggested: 2 hours.\n"
-        "2. By SMS or email? Suggested: email only, because SMS costs money.",
+        "1. How long before the appointment does it go? (suggested: 2 hours)\n"
+        "   - Choose one: 1 hour | 2 hours | 1 day\n"
+        "2. How is the customer told? (suggested: Email)\n"
+        "   - Choose any: Email | SMS | WhatsApp\n"
+        "3. Which appointments get a reminder? (suggested: All booked ones)\n"
+        "   - Choose one: All booked ones | Only new customers | Only long visits | "
+        "Only paid visits | Only if the customer asks | Staff choose each time\n"
+        "4. What happens if the message can't be sent? (suggested: Try once more, "
+        "then tell the desk)",
         back_to=1,
     )
     remote.put(
