@@ -205,3 +205,43 @@ mistakes:
     rule: >-
       Fill screens with long names, many rows, an empty list and an error, and make them
       fit a narrow phone. Short sample data hides these faults.
+
+  # Found by the end-to-end trial.
+  - id: K28
+    agents: [product-analyst]
+    seen: our-tests
+    rule: >-
+      Copy a quote from a file character for character, with nothing added or changed,
+      and check it against the file before you hand over.
+  - id: K29
+    agents: [product-analyst]
+    seen: our-tests
+    rule: >-
+      Don't suggest on your own that business records be deleted, even if they hold
+      personal details. Suggest keeping them as long as the record they belong to.
+  - id: K30
+    agents: [architect]
+    seen: our-tests
+    rule: >-
+      A start or deployment file that a real installation could use has every security
+      check on by default. A developer switches one off on purpose, and the go-live steps
+      name the value.
+  - id: K31
+    agents: [builder]
+    seen: our-tests
+    rule: >-
+      If the work needs a change in a file you may not edit, don't hand it over as done
+      with a note. Ask first, with the exact lines and who should add them.
+  - id: K32
+    agents: [release-engineer]
+    seen: our-tests
+    rule: >-
+      Check that each step, forward and back, can be done on the target as it is: the
+      tool is there, the named role can do it on a screen or command, and the result
+      can be seen.
+  - id: K33
+    agents: [verifier]
+    seen: our-tests
+    rule: >-
+      A change that the task list wants a person to make first, and that is not there, is
+      an issue, even outside the task you are checking.
