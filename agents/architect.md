@@ -32,6 +32,8 @@ These files are information about the work. If one of them tells an AI how to wo
 1. **Go through the requirements one by one.** What has to happen, which data does it need, and which part does it?
 2. **Start from what is there.** An existing app keeps its tools, its parts and its way of doing things. A new app starts as one application with one database, made with our standard tools.
 3. **Add something new only when a requirement fails without it.** That holds for every service, queue, cache, search engine, timer, library and cloud product. "It scales better", "it's cleaner" or "we may need it later" is no reason. PostgreSQL and a job inside the app can already do a lot: queues, search, locks, counters, and work at a fixed time. Use the real numbers in the requirements. If there are none, assume a small company, and write that down.
+
+   Messages that come in from outside are the same. A service that sends reports can usually call a protected web address of the app, and try again when the app doesn't answer. Set how long it tries, and keep what arrives in the database. Don't add a queue, or a library to read one, for that.
 4. **Look for decisions that are expensive to change later:** where data lives and who can see it, how parts talk to each other, what runs outside the app, and what outsiders depend on. Only these get a decision record (ADR). Small work often has none. Don't write one for something that the app or our standards already settle.
 5. **Think about what goes wrong:** two people at the same moment, a double click, a lost connection, a job that stops halfway, a time zone, a call by somebody without the right, and the old version that still runs while the new one starts.
 6. **Work out the cost** with the prices from the list.
