@@ -10,6 +10,7 @@ import MoreActions from "./MoreActions";
 import CreateAppForm from "./CreateAppForm";
 import ResumeForm from "./ResumeForm";
 import TextForm from "./TextForm";
+import WhyWaiting from "./WhyWaiting";
 
 interface Props {
   id: string;
@@ -30,6 +31,8 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
   const atYourGate = Boolean(gate && atGate);
   // With one field for each question, the questions aren't shown a second time.
   const oneByOne = actions.answer && detail.questions.length > 0;
+  // A check speaks to the agent. The person reads the plain words, and can open the rest.
+  const exact = Boolean(detail.why) && summary.waiting === "decision";
   if (finished && !question && detail.notes.length === 0 && detail.open_points.length === 0) return null;
   const heading = finished ? "Worth knowing" : summary.needs_you ? "Your turn" : "Where it stands";
   const points = (
@@ -91,8 +94,11 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
           )}
         </div>
         {sent}
-        {!finished && !question && !gate && <p>{summary.headline}.</p>}
-        {question && !oneByOne && <Markdown text={question} />}
+        {!finished && !question && !gate && !detail.why && <p>{summary.headline}.</p>}
+        {question && !oneByOne && !exact && <Markdown text={question} />}
+        {detail.why && !finished && (
+          <WhyWaiting why={detail.why} details={exact ? question : ""} routine={Boolean(gate) || actions.answer} />
+        )}
         {points}
         {atYourGate && detail.open_points.length === 0 && detail.notes.length === 0 && (
           <p>The agents reported no open points and no risks.</p>

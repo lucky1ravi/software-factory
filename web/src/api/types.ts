@@ -86,7 +86,13 @@ export interface Actions {
   change: boolean;
 }
 
+export interface Why {
+  happened: string;
+  choices: { name: string; does: string }[];
+}
+
 export interface Detail {
+  why?: Why | null;
   summary: Summary;
   steps: Step[];
   tasks: { id: string; title: string; app?: string | null }[];
