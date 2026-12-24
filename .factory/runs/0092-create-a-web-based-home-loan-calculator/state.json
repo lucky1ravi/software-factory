@@ -208,14 +208,21 @@
    "steps": []
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 5,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
  "fresh_from": 13,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-1",
+  "since": "2026-12-24T13:01:18+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -647,11 +654,11 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T13:01:18+00:00",
+   "usd": 0.2629837,
+   "turns": 23,
+   "session": "efb88064-69b6-4c1a-93ae-c2b0ef74b7cf",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "files": {},
@@ -714,6 +721,11 @@
    "at": "2026-12-24T12:57:36+00:00",
    "by": "lucky1ravi",
    "what": "sent gate-1 back to prototype-builder"
+  },
+  {
+   "at": "2026-12-24T13:01:18+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-1"
   }
  ],
  "pulls": {},
