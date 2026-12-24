@@ -318,7 +318,7 @@
   }
  ],
  "position": 20,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1035,6 +1035,26 @@
    "denied": [
     "Bash: ROOT=$PWD; python3 -I - <<'E'\nimport os\np=os.environ['TMPDIR']+'/smoke.py'; s=open(p).read()\ns=s.replace(\"script=open\",\"jh=next(p.get('value') for p in x.iter('property') if p.get('name')=='java.home')\\nscript=open\").replace(\"exec java \",\"exec '+jh+'/bin/java \")\na=s.index(\"        sid=None\"); "
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 20,
+   "token": "53ac764adef332cd",
+   "started_at": "2026-12-24T03:15:20+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-003",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
