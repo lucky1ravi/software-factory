@@ -59,7 +59,7 @@
    "agent": "product-analyst",
    "app": "smart-queue",
    "kind": "avoid",
-   "text": "Asked: 3. Who reads the note? A count alone never shows it. (suggested: In addition to the counts, the organization's admins see a list of today's notes with reason, branch and token number, but no customer name. Staff don't see them.) Answer: Use your suggestions, but one change to 3: the admin sees only the counts, no list of notes. Keep the note with the token.",
+   "text": "When a request collects free text but asks only for totals, don't suggest a new screen or list for reading the individual entries. Suggest storing the text with its record and showing only the totals that were asked for.",
    "said": "Asked: 3. Who reads the note? A count alone never shows it. (suggested: In addition to the counts, the organization's admins see a list of today's notes with reason, branch and token number, but no customer name. Staff don't see them.) Answer: Use your suggestions, but one change to 3: the admin sees only the counts, no list of notes. Keep the note with the token.",
    "by": "trial-approver",
    "at": "2026-12-24T00:01:28+00:00",

@@ -48,24 +48,34 @@ The question shows this text: "Optional. Your reason and note are saved with thi
 The reason and the note are saved with the cancelled token. They are the only new personal fields: the reason to count cancellations, the note because the customer may add one (P1).
 - Source: 00-answers.md, "Keep the note with the token."
 - Source: 00-answers.md, "Your reason and note are saved with this token"
+- Suggested: the reason and note are encrypted while sent and while stored (P6)
 - Screen: no
 - REQ-4.a: Given a customer cancels with a reason and a note, when the stored token record is checked, then it holds exactly that reason and note.
 - REQ-4.b: Given the same cancellation is sent twice, when the second one arrives, then the token keeps the first reason and note and is counted once.
+- REQ-4.c: Given an installation that real customers use, when a reason and note are sent without encryption, then they are not accepted.
+- REQ-4.d: Given an installation that real customers use, when its stored data and backups are checked, then reason and note are encrypted at rest.
 
 ### REQ-5: No changes after cancelling
 Nobody can change a reason or a note after the token is cancelled.
 - Source: 00-answers.md, "Can a reason or note be changed after cancelling? (suggested: No, by nobody.)"
+- Suggested: the app records who saved a reason or note, and when, and keeps that record at least one year (P6)
 - Screen: no
 - REQ-5.a: Given a token cancelled with a reason, when its customer tries to send another reason or note, then it is refused and the first one stays.
 - REQ-5.b: Given a cancelled token, when an admin or staff member tries to change its reason or note, then it is refused.
+- REQ-5.c: Given a customer cancels with a reason or note, when the record of who saved it is checked, then it names that account, the token and the time, without repeating the note's text.
+- REQ-5.d: Given a refused attempt to change a reason or note, when that record is checked, then no change is recorded as made.
+- REQ-5.e: Given an entry in that record that is 364 days old, when it is looked for, then it is still there.
 
 ### REQ-6: Notes are not shown
 The app shows no note to admins or staff, and has no list of notes.
 - Source: 00-answers.md, "the admin sees only the counts, no list of notes"
+- Suggested: no outside service, including any AI service, receives the reason or the note (P9)
 - Screen: yes
 - REQ-6.a: Given a token cancelled with a note today, when an admin opens any admin screen, then the note appears nowhere.
 - REQ-6.b: Given the same token, when a staff member or an admin asks the app for that token's data directly, then the answer holds no note.
 - REQ-6.c: Given a token cancelled with a note, when a customer of another account asks for that token's data, then the request is refused.
+- REQ-6.d: Given a cancellation with a reason and note, when the app's outgoing calls are checked, then neither is in any call to an outside service.
+- REQ-6.e: Given the waiting-time service is in use or unreachable, when a customer cancels, then the service receives no reason or note.
 
 ### REQ-7: Today's counts for each branch
 The admin dashboard shows, for each branch of the admin's organization separately, today's number of cancellations for each of the four reasons and for "No reason given". Today is the day in the branch's local time.
@@ -103,28 +113,6 @@ The reason and note are kept as long as the token record they belong to, and are
 - REQ-10.a: Given a token record that still exists, when any time has passed since the cancellation, then its reason and note are still there.
 - REQ-10.b: Given a token record with a reason and note, when that record is deleted, then no copy of either stays with it in the app's data.
 
-### REQ-11: Record who saved a reason or note
-The app records who saved a reason or note, and when, and keeps that record at least one year (P6).
-- Source: industry.md, "a record of who saw or changed what, kept at least one year"
-- Screen: no
-- REQ-11.a: Given a customer cancels with a reason or note, when the record is checked, then it names that account, the token and the time, without repeating the note's text.
-- REQ-11.b: Given a refused attempt to change a reason or note, when the record is checked, then no change is recorded as made.
-- REQ-11.c: Given a record that is 364 days old, when it is looked for, then it is still there.
-
-### REQ-12: Protect reason and note
-The reason and note are encrypted while sent and while stored (P6).
-- Source: industry.md, "encryption in transit and at rest"
-- Screen: no
-- REQ-12.a: Given an installation that real customers use, when a reason and note are sent without encryption, then they are not accepted.
-- REQ-12.b: Given an installation that real customers use, when its stored data and backups are checked, then reason and note are encrypted at rest.
-
-### REQ-13: No outside service gets them
-No outside service receives the reason or the note, and neither is sent to an AI service (P9).
-- Source: industry.md, "Never send personal data to an AI service unless the request says so and P2 covers it."
-- Screen: no
-- REQ-13.a: Given a cancellation with a reason and note, when the app's outgoing calls are checked, then neither is in any call to an outside service.
-- REQ-13.b: Given the waiting-time service is in use or unreachable, when a customer cancels, then the service receives no reason or note.
-
 ## Must stay the same
 - Cancelling by staff: no question, and the same result as today.
 - Midnight cancellations and cancelling an appointment before check-in work as today.
@@ -146,3 +134,8 @@ No outside service receives the reason or the note, and neither is sent to an AI
 
 ## Later
 - Let customers see their own reason and note.
+
+## Changes
+- REQ-11: removed, because industry.md can't be a requirement's source. The duty (P6, record of changes) is now a suggested rule in REQ-5, checked by REQ-5.c to REQ-5.e. The number is not used again.
+- REQ-12: removed for the same reason. The duty (P6, encryption) is now a suggested rule in REQ-4, checked by REQ-4.c and REQ-4.d. The number is not used again.
+- REQ-13: removed for the same reason. The duty (P9, outside and AI services) is now a suggested rule in REQ-6, checked by REQ-6.d and REQ-6.e. The number is not used again.

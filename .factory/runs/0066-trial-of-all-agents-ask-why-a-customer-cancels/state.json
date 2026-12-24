@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -304,14 +304,26 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T00:05:08+00:00",
+   "usd": 0.1062245,
+   "turns": 15,
+   "session": "281ebb4f-1ad2-4204-b0b6-1cdbc29744f8",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Ask for a reason: if the token can no longer be cancelled when the customer confirms, nothing is saved and the page says why",
+    "REQ-2, Add a note: a note made only of spaces counts as no note",
+    "REQ-3, Tell the customer before they answer: the sentence about admins reads \"The organization's admins see only how many cancellations each reason had, not your note.\"",
+    "REQ-4, Keep reason and note with the token: the reason and note are encrypted while sent and while stored (P6)",
+    "REQ-5, No changes after cancelling: the app records who saved a reason or note, and when, and keeps that record at least one year (P6)",
+    "REQ-6, Notes are not shown: no outside service, including any AI service, receives the reason or the note (P9)",
+    "REQ-7, Today's counts for each branch: the figures are up to date each time the dashboard is opened or reloaded",
+    "REQ-9, Which cancellations are counted: cancellations made before this change goes live are not counted"
+   ],
+   "files": {
+    "02-brief.md": "e77432cedc0df97ddd18516b2fae146fd7fd73c77d7645d70bb831c08dbe4583",
+    "02-prd.md": "47e2a1c4ecc00784cae450cdf4390d4428efdf686e342399454807cd552534df"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -323,16 +335,10 @@
  "failures": {
   "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [
-  "REQ-11: industry.md isn't a file that a requirement can come from.",
-  "REQ-12: industry.md isn't a file that a requirement can come from.",
-  "REQ-13: industry.md isn't a file that a requirement can come from."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L3"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
