@@ -438,20 +438,13 @@
   }
  ],
  "position": 35,
- "status": "waiting",
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
- "fresh_from": 50,
- "waiting": {
-  "kind": "plan",
-  "what": "builder",
-  "since": "2026-12-24T16:27:42+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 5:30pm (UTC)",
-  "back_to": 35,
-  "reminded": []
- },
+ "fresh_from": 61,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -2993,6 +2986,11 @@
    "at": "2026-12-24T16:27:42+00:00",
    "by": "control program",
    "what": "waits: plan builder"
+  },
+  {
+   "at": "2026-12-24T17:27:19+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {
