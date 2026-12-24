@@ -1,0 +1,48 @@
+summary: 'All six checks of T-001 hold: I read the whole change, the code around it
+  and the two acceptance test files, and found no fault in the builder''s code. The
+  verdict is fix only because the favicon change that 08-tasks.yaml wants a person
+  to make first is missing (lesson K33); the other first step has no app/prototype/
+  copy, but the colours and wording in the change show the prototype was readable,
+  so I don''t count it. The results don''t show a run of npm run build or the browser
+  accessibility journey, and I ran neither, nor looked at the page in a browser.'
+verdict: fix
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'req-1-entries.test.ts: req_1_a_home_loan_opens_with_25_lakh_at_8_5_for_20_years'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'req-1-entries.test.ts: req_1_b_a_typed_amount_is_grouped_and_moves_the_slider'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'req-1-entries.test.ts: req_1_c_each_slider_stops_at_both_limits'
+  words: ''
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'req-2-results.test.ts: req_2_a_results_of_the_opening_loan'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'req-2-results.test.ts: req_2_b_results_change_while_typing_and_sliding_with_no_button'
+  words: ''
+- check: REQ-2.c
+  holds: 'yes'
+  proof: test
+  where: 'req-2-results.test.ts: req_2_c_results_of_1_lakh_at_5_for_1_year'
+  words: ''
+issues:
+- where: app/frontend/public/favicon.svg
+  what: 'Expected: the first step in 08-tasks.yaml, done by a person before the build,
+    replaces this blue icon with the plum one, as the gate 1 comment asked for no
+    blue theme. Instead the file still has fill="#1d4f91", so opening the app shows
+    a blue icon in the browser tab next to the plum page. The Builder may not change
+    this file, so a person has to put in: <svg xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>
+    (the prototype''s plum).'

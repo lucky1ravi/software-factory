@@ -437,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 12,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1200,14 +1200,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T14:23:51+00:00",
+   "usd": 0.2930811,
+   "turns": 26,
+   "session": "5f4e0812-d76a-4297-ac09-41644f5c9093",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/10-verification.yaml": "a1841a8b2a8c771a42cb1b8059ee79c62f896a6690f96c187617a459c55eba85"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1300,7 +1302,9 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "builder and verifier T-001": 1
+ },
  "failures": {
   "test-designer: req-#-name.test.ts: req_#_a_the_page_is_titled_loan_calculator isn't in #-test-plan.md or #-held-out.md.": 1,
   "test-designer: src/acceptance/req-#-table.test.ts.req_#_b_a_#_year_loan_gives_one_row is in a table, but no such test ran.": 1,
@@ -1406,12 +1410,17 @@
   "test-designer: req-#-car-loan-more.test.ts: req_#_c_each_calculator_keeps_its_own_entries isn't in #-test-plan.md or #-held-out.md.": 1,
   "test-designer: req-#-personal-limits.test.ts: req_#_a_the_personal_loan_has_its_own_upper_limits isn't in #-test-plan.md or #-held-out.md.": 1,
   "test-designer: req-#-name.test.ts: req_#_a_every_calculator_carries_the_name isn't in #-test-plan.md or #-held-out.md.": 1,
-  "task-planner: t-# has frontend/src/acceptance/req-#-estimates.test.ts, which tests req-#.a, but not this check.": 1
+  "task-planner: t-# has frontend/src/acceptance/req-#-estimates.test.ts, which tests req-#.a, but not this check.": 1,
+  "verifier: app/frontend/public/favicon.svg: expected: the first step in #-tasks.yaml, done by a person before the build, replaces this blue icon with the plum one, as the gate # comment asked for no blue theme. ": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "app/frontend/public/favicon.svg: Expected: the first step in 08-tasks.yaml, done by a person before the build, replaces this blue icon with the plum one, as the gate 1 comment asked for no blue theme. Instead the file still has fill=\"#1d4f91\", so opening the app shows a blue icon in the browser tab next to the plum page. The Builder may not change this file, so a person has to put in: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (the prototype's plum)."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L6"
+ ],
  "warned": [],
  "log": [
   {

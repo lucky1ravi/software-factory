@@ -134,6 +134,33 @@
    "case": "lesson-tests/L5",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L6",
+   "agent": "builder",
+   "app": "Loan Calculator",
+   "kind": "avoid",
+   "text": "app/frontend/public/favicon.svg: Expected: the first step in 08-tasks.yaml, done by a person before the build, replaces this blue icon with the plum one, as the gate 1 comment asked for no blue theme. Instead the file still has fill=\"#1d4f91\", so opening the app shows a blue icon in the browser tab next to the plum page. The Builder may not change this file, so a person has to put in: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (the prototype's plum).",
+   "said": "app/frontend/public/favicon.svg: Expected: the first step in 08-tasks.yaml, done by a person before the build, replaces this blue icon with the plum one, as the gate 1 comment asked for no blue theme. Instead the file still has fill=\"#1d4f91\", so opening the app shows a blue icon in the browser tab next to the plum page. The Builder may not change this file, so a person has to put in: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (the prototype's plum).",
+   "by": "verifier",
+   "at": "2026-12-24T14:23:52+00:00",
+   "run_id": "0092-create-a-web-based-home-loan-calculator",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "app/frontend/public/favicon.svg: expected: the first step in #-tasks.yaml, done by a person before the build, replaces this blue icon with the plum one, as the gate # comment asked for no blue theme. ",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
