@@ -121,6 +121,8 @@ class Summary:
     started_at: str
     started_by: str
     track: tuple[Mark, ...]
+    # When a finished run ended. None while it isn't finished.
+    finished_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -294,6 +296,7 @@ def summary(run: Run, factory: Factory) -> Summary:
         steps=len(state.route),
         started_at=state.started_at,
         started_by=state.started_by,
+        finished_at=state.log[-1].at if state.status == "done" and state.log else None,
         track=tuple(
             Mark(step.kind, _where(state, index), _step_label(step, factory), step.app)
             for index, step in enumerate(state.route)
