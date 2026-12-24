@@ -1,0 +1,24 @@
+summary: I checked T-003 against REQ-4, its three tests, the calculation, and the
+  table against the prototype, and found no issue. The favicon change the task list
+  asked a person for is there; the prototype is not in app/, but that path was only
+  an example and the table follows the prototype closely. I ran nothing and did not
+  see the table at 360 pixels (a person still has to look there), and the results
+  don't list the browser accessibility journey separately.
+verdict: pass
+checks:
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'req-4-table.test.ts: req_4_a_20_years_give_20_rows_and_end_at_0'
+  words: ''
+- check: REQ-4.b
+  holds: 'yes'
+  proof: test
+  where: 'req-4-table.test.ts: req_4_b_a_1_year_loan_gives_one_row'
+  words: ''
+- check: REQ-4.c
+  holds: 'yes'
+  proof: test
+  where: 'req-4-table.test.ts: req_4_c_year_1_of_the_opening_loan'
+  words: ''
+issues: []
