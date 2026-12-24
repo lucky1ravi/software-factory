@@ -229,13 +229,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": null,
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-24T20:40:45+00:00",
+  "note": "1. How will you open the page on your phone and computer? Each browser keeps its own separate list, as nothing is sent anywhere. (suggested: From a web address that only delivers the page; an internet connection is needed to open it)\n   - Choose one: From a web address that only delivers the page; an internet connection is needed to open it | From a web address, and it must also open without internet after the first visit | As a file that I copy to each device and open\n2. Which language and which name should the page show? (suggested: English, named \"To-do list\")\n   - Choose one: English, named \"To-do list\" | English, named \"Todo list\"\n3. Is it enough that tasks live only in this browser, so clearing the browser's data or losing the device loses them? (suggested: Yes, no backup or export in this version)\n   - Choose one: Yes, no backup or export in this version | No, I need to save a copy to a file and load it back\n4. What limits should a task have? (suggested: A title of 1 to 200 characters; any due date, including a past one; at least 1,000 tasks in the list)\n5. When does a task count as past its due date? (suggested: From the day after the due date, by the device's date; a task due today is not marked)\n   - Choose one: From the day after the due date, by the device's date; a task due today is not marked | Already on the due date itself\n6. In what order are tasks listed? (suggested: Earliest due date first, then tasks without a date; ties with the newest first)\n   - Choose one: Earliest due date first, then tasks without a date; ties with the newest first | Newest added first | Oldest added first\n7. What should happen if the browser can't save, for example because its storage is full or blocked? (suggested: A visible message says the change was not saved, and the list keeps showing what is really saved)",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -268,14 +275,24 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T20:40:45+00:00",
+   "usd": 0.052872600000000006,
+   "turns": 6,
+   "session": "4f5eeadc-ea93-4ec4-9ec1-e16bad27714e",
+   "outcome": "asked",
+   "problems": [
+    "How will you open the page on your phone and computer? Each browser keeps its own separate list, as nothing is sent anywhere. (suggested: From a web address that only delivers the page; an internet connection is needed to open it)\n   - Choose one: From a web address that only delivers the page; an internet connection is needed to open it | From a web address, and it must also open without internet after the first visit | As a file that I copy to each device and open",
+    "Which language and which name should the page show? (suggested: English, named \"To-do list\")\n   - Choose one: English, named \"To-do list\" | English, named \"Todo list\"",
+    "Is it enough that tasks live only in this browser, so clearing the browser's data or losing the device loses them? (suggested: Yes, no backup or export in this version)\n   - Choose one: Yes, no backup or export in this version | No, I need to save a copy to a file and load it back",
+    "What limits should a task have? (suggested: A title of 1 to 200 characters; any due date, including a past one; at least 1,000 tasks in the list)",
+    "When does a task count as past its due date? (suggested: From the day after the due date, by the device's date; a task due today is not marked)\n   - Choose one: From the day after the due date, by the device's date; a task due today is not marked | Already on the due date itself",
+    "In what order are tasks listed? (suggested: Earliest due date first, then tasks without a date; ties with the newest first)\n   - Choose one: Earliest due date first, then tasks without a date; ties with the newest first | Newest added first | Oldest added first",
+    "What should happen if the browser can't save, for example because its storage is full or blocked? (suggested: A visible message says the change was not saved, and the list keeps showing what is really saved)"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "2e2a26d9ec58e5a29821e4749b5a11196f6078c1a0f2e6102e0245981b4b4392"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -295,6 +312,11 @@
    "at": "2026-12-24T20:37:37+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/122"
+  },
+  {
+   "at": "2026-12-24T20:40:45+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
