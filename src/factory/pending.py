@@ -6,15 +6,18 @@
 
 A task has its own change, and gets only its own tests. The Task Planner says which
 tests belong to a task. For the held-out ones, the checks in them decide, because the
-Builder reads what the Task Planner writes.
+Builder reads what the Task Planner writes. A held-out test that turns out to need a
+later task is moved on to it.
 """
 
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from factory.code import CodeOrder, TestRun, by_file
 from factory.config import AgentSpec, App, Factory, read_yaml
@@ -28,6 +31,8 @@ from factory.scan import sbom
 from factory.stepfolder import StepFolder
 
 ACCEPTANCE, HELD_OUT = "07-acceptance.patch", "07-held-out.patch"
+# Held-out tests that were moved on: the file, and the task that runs it now.
+PUT_OFF = "07-put-off.yaml"
 RESULTS = "09-test-results.md"
 SCAN, SBOM = "09-security-scan.md", "09-sbom.json"
 MERGED = "merged"
@@ -141,6 +146,8 @@ class Pending:
         paths = [self.folder / ACCEPTANCE, self.folder / HELD_OUT]
         for path, parts in zip(paths, (shown, hidden), strict=True):
             _replace(path, "".join(parts))
+        # New tests start where their checks put them.
+        (self.folder / PUT_OFF).unlink(missing_ok=True)
         return self._named(paths)
 
     @property
@@ -150,14 +157,41 @@ class Pending:
 
     def hidden(self, run: TestRun) -> frozenset[str]:
         """The names of the tests in this run that the Builder never sees."""
-        return tests_from(run, self._tests(HELD_OUT))
+        return tests_from(run, _parts(self.folder / HELD_OUT))
+
+    def put_off(self, run: TestRun) -> str | None:
+        """Move the held-out tests that fail here to the next task, if there is one.
+
+        Returns that task. A test stays where it is after the last task.
+        """
+        if self.task is None:
+            return None
+        order = task_order(read_yaml(self.folder / TASKS_FILE)["tasks"])
+        if self.task == order[-1]:
+            return None
+        later = order[order.index(self.task) + 1]
+        failing = {test.name for test in run.failed}
+        moved = [
+            file for file in self._tests(HELD_OUT) if tests_from(run, [file]) & failing
+        ]
+        if not moved:
+            return None
+        text = yaml.safe_dump(self._moved() | dict.fromkeys(moved, later))
+        (self.folder / PUT_OFF).write_text(text, encoding="utf-8")
+        return later
 
     def keep_results(self, run: TestRun, before: TestRun | None) -> Path:
         """Write down what the tests said, for the reviewers and for people."""
         shown = tests_from(run, self._tests(ACCEPTANCE))
         path = self._own_folder / RESULTS
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(report(run, before, shown, self.hidden(run)), encoding="utf-8")
+        # A test that was moved on is judged later, so it isn't counted here.
+        own = self._tests(HELD_OUT)
+        later = [file for file in _parts(self.folder / HELD_OUT) if file not in own]
+        moved = tests_from(run, later)
+        counted = replace(run, tests=tuple(t for t in run.tests if t.name not in moved))
+        text = report(counted, before, shown, self.hidden(run), len(moved))
+        path.write_text(text, encoding="utf-8")
         return path
 
     def keep_scan(self, scans: Scans) -> list[Path]:
@@ -202,13 +236,20 @@ class Pending:
             return parts
         tasks = read_yaml(self.folder / TASKS_FILE)["tasks"]
         if name == HELD_OUT:
+            ids, moved = {task["id"] for task in tasks}, self._moved()
             return {
                 file: part
                 for file, part in parts.items()
-                if _task_for(part, tasks) == self.task
+                # A plan made again may not have the task that a test was moved to.
+                if (moved[file] if moved.get(file) in ids else _task_for(part, tasks))
+                == self.task
             }
         own = next(task for task in tasks if task["id"] == self.task)
         return {file: part for file, part in parts.items() if file in own["tests"]}
+
+    def _moved(self) -> dict[str, str]:
+        path = self.folder / PUT_OFF
+        return read_yaml(path) if path.is_file() else {}
 
     def _named(self, paths: Iterable[Path]) -> dict[str, Path]:
         return {
@@ -231,6 +272,7 @@ def report(
     before: TestRun | None,
     shown: Collection[str],
     hidden: Collection[str],
+    moved: int = 0,
 ) -> str:
     """The test results as a document. Held-out tests appear only as a number."""
     secret = [test for test in run.tests if test.name in hidden]
@@ -245,6 +287,8 @@ def report(
         f"- Tests that the Builder never saw: "
         f"{sum(test.outcome == 'passed' for test in secret)} of {len(secret)} passed",
     ]
+    if moved:
+        lines.append(f"- Hidden tests that run again with a later task: {moved}")
     if run.coverage is not None and before and before.coverage is not None:
         reach = f"{run.coverage:.1%}, before {before.coverage:.1%}"
         lines.append(f"- Code that the tests reach: {reach}")

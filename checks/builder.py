@@ -9,7 +9,7 @@ import yaml
 
 from factory.checks import CheckInput, CodeFacts, Finding
 from factory.documents import checks_named, part
-from factory.findings import security_notes, unsafe
+from factory.findings import HIDDEN_FAILS, security_notes, unsafe
 from factory.stepfolder import matches
 
 LOG, TASKS = "09-build-log.md", "08-tasks.yaml"
@@ -56,7 +56,7 @@ def _problems(folder: Path, code: CodeFacts) -> Iterator[str]:
         if test.name in code.hidden:
             # The Builder may learn what is wrong, but not how it's tested.
             about = ", ".join(f"REQ-{n}.{c}" for n, c in checks_named(test.name))
-            yield f"A hidden test for {about or 'this task'} fails."
+            yield f"{HIDDEN_FAILS}{about or 'this task'} fails."
         else:
             yield f"{test.name} fails: {test.message}"
     left = len(run.failed) - MOST_FAILURES
