@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 23,
- "status": "working",
+ "position": 24,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1091,14 +1091,24 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T03:29:57+00:00",
+   "usd": 0.3860847,
+   "turns": 13,
+   "session": "2f2abc1d-a1da-4e0d-a95d-1b4d3c7b5df1",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Security, please look: backend/src/main/resources/static/js/customer.js line 128: HTML is put into the page. Check that all text from people is cleaned first [html-put-into-page]",
+    "Security, please look: backend/src/main/resources/static/js/customer.js line 129: HTML is put into the page. Check that all text from people is cleaned first [html-put-into-page]",
+    "The app had 54 serious security findings before this change. They are listed in 09-security-scan.md."
+   ],
+   "files": {
+    "tasks/T-004/09-build-log.md": "daaabfe43e17bc7cb0588030abe8c17dd707b7a0210c583050370f9a684c1cbe",
+    "tasks/T-004/09-change.patch": "9082d50341adf52a918ad5bd485ec68cce0ffa6f516a9252004385007fb1cef3",
+    "tasks/T-004/09-test-results.md": "191cd26dd3aa62cf6227e5bf7087f8533ca64253e3a3530d1872b50ccc80c5fa",
+    "tasks/T-004/09-security-scan.md": "f65b17d68981467e5ed656c7e01fa8463779bca7e558af2c1e68c8f33eac0c6c",
+    "tasks/T-004/09-sbom.json": "93b0d6bec4050c85a6c9703d58926db0f1ebe86da43a07c3a2ca94c20fbba447"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
