@@ -279,6 +279,18 @@ jobs:
           done
       - run: scripts/records.sh keep "$RUN"
       - run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
+      # Off until the secret TEAMS_WEBHOOK holds the address of a Teams workflow.
+      - name: Tell Teams when the run waits for you
+        continue-on-error: true
+        run: |
+          [ -n "$TEAMS_WEBHOOK" ] || exit 0
+          .venv/bin/python -m factory --records "$RECORDS" notice "$RUN" --link "$LINK"
+          [ -f notice.json ] || exit 0
+          curl --fail --silent --show-error --max-time 20 \
+            -H 'Content-Type: application/json' --data-binary @notice.json "$TEAMS_WEBHOOK"
+        env:
+          TEAMS_WEBHOOK: ${{ secrets.TEAMS_WEBHOOK }}
+          LINK: ${{ github.server_url }}/${{ github.repository }}/issues/${{ needs.event.outputs.issue }}
       - name: Go on with the next step
         if: steps.save.outputs.more == 'true'
         run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"
