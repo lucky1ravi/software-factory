@@ -1,0 +1,1144 @@
+diff --git a/frontend/src/acceptance/files.ts b/frontend/src/acceptance/files.ts
+new file mode 100644
+index 0000000..a7a2907
+--- /dev/null
++++ b/frontend/src/acceptance/files.ts
+@@ -0,0 +1,189 @@
++/** Reads the text of a PDF file and the cells of an Excel file, as a viewer would. */
++
++export function bytesOf(blob: Blob): Promise<Uint8Array> {
++  return new Promise((done, fail) => {
++    const reader = new FileReader();
++    reader.onload = () => done(new Uint8Array(reader.result as ArrayBuffer));
++    reader.onerror = () => fail(reader.error);
++    reader.readAsArrayBuffer(blob);
++  });
++}
++
++async function inflate(data: Uint8Array, format: "deflate" | "deflate-raw") {
++  const stream = new DecompressionStream(format);
++  const writer = stream.writable.getWriter();
++  void writer.write(new Uint8Array(data)).catch(() => {});
++  void writer.close().catch(() => {});
++  const reader = stream.readable.getReader();
++  const out: number[] = [];
++  for (;;) {
++    const { value, done } = await reader.read();
++    if (done) return new Uint8Array(out);
++    for (const byte of value as Uint8Array) out.push(byte);
++  }
++}
++
++// One character for each byte.
++const latin = (data: Uint8Array) => Array.from(data, (byte) => String.fromCharCode(byte)).join("");
++const toBytes = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
++
++type PdfObject = { head: string; stream?: string };
++
++async function pdfObjects(raw: string) {
++  const objects = new Map<string, PdfObject>();
++  const pattern = /(\d+)\s+0\s+obj\b([\s\S]*?)\bendobj\b/g;
++  for (let found = pattern.exec(raw); found; found = pattern.exec(raw)) {
++    const body = found[2] ?? "";
++    const parts = /^([\s\S]*?)\bstream\r?\n([\s\S]*?)\r?\n?endstream/.exec(body);
++    if (!parts) {
++      objects.set(found[1] ?? "", { head: body });
++      continue;
++    }
++    const head = parts[1] ?? "";
++    const length = /\/Length\s+(\d+)\b(?!\s+\d+\s+R)/.exec(head);
++    const after = body.slice(body.indexOf("stream", head.length) + "stream".length).replace(/^\r?\n/, "");
++    let stream = head.includes("FlateDecode") && length ? after.slice(0, Number(length[1])) : (parts[2] ?? "");
++    if (head.includes("FlateDecode")) stream = latin(await inflate(toBytes(stream), "deflate"));
++    objects.set(found[1] ?? "", { head, stream });
++  }
++  return objects;
++}
++
++const fromUtf16 = (hex: string) =>
++  String.fromCharCode(...(hex.match(/.{4}/g) ?? []).map((part) => parseInt(part, 16)));
++
++/** The "ToUnicode" table of a font: which character each code stands for. */
++function unicodeMap(cmap: string) {
++  const map = new Map<number, string>();
++  let width = 1;
++  for (const block of cmap.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
++    for (const pair of (block[1] ?? "").matchAll(/<([0-9a-f]+)>\s*<([0-9a-f]+)>/gi)) {
++      width = (pair[1] ?? "").length / 2;
++      map.set(parseInt(pair[1] ?? "", 16), fromUtf16(pair[2] ?? ""));
++    }
++  }
++  for (const block of cmap.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
++    for (const range of (block[1] ?? "").matchAll(/<([0-9a-f]+)>\s*<([0-9a-f]+)>\s*<([0-9a-f]+)>/gi)) {
++      width = (range[1] ?? "").length / 2;
++      const from = parseInt(range[1] ?? "", 16);
++      const to = parseInt(range[2] ?? "", 16);
++      const first = parseInt(range[3] ?? "", 16);
++      for (let code = from; code <= to; code++) map.set(code, String.fromCharCode(first + code - from));
++    }
++  }
++  return { map, width };
++}
++
++/** All the text of a PDF file, in the order in which it is drawn. */
++export async function pdfText(blob: Blob) {
++  const raw = latin(await bytesOf(blob));
++  must(raw.startsWith("%PDF-"), "the file is a PDF");
++  const objects = await pdfObjects(raw);
++
++  const fonts = new Map<string, ReturnType<typeof unicodeMap>>();
++  const addFonts = (dictionary: string) => {
++    for (const ref of dictionary.matchAll(/\/([^\s/<>[\]]+)\s+(\d+)\s+0\s+R/g)) {
++      const font = objects.get(ref[2] ?? "");
++      if (!font || !/\/Type\s*\/Font\b/.test(font.head)) continue;
++      const table = /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(font.head);
++      const cmap = table ? (objects.get(table[1] ?? "")?.stream ?? "") : "";
++      fonts.set(ref[1] ?? "", unicodeMap(cmap));
++    }
++  };
++  for (const object of objects.values()) {
++    for (const inline of object.head.matchAll(/\/Font\s*<<([\s\S]*?)>>/g)) addFonts(inline[1] ?? "");
++    const shared = /\/Font\s+(\d+)\s+0\s+R/.exec(object.head);
++    if (shared) addFonts(objects.get(shared[1] ?? "")?.head ?? "");
++  }
++
++  const pieces: string[] = [];
++  for (const { stream } of objects.values()) {
++    if (!stream || stream.includes("beginbfchar") || stream.includes("beginbfrange") || !/\bBT\b/.test(stream)) continue;
++    let font: ReturnType<typeof unicodeMap> | undefined;
++    let current = "";
++    const token = /\/([^\s/<>[\]()]+)\s+[\d.]+\s+Tf\b|\(((?:\\[\s\S]|[^\\()]|\((?:\\[\s\S]|[^\\()])*\))*)\)|<([0-9a-fA-F\s]*)>|\b(Tj|TJ)\b|(['"])(?=\s)/g;
++    for (let found = token.exec(stream); found; found = token.exec(stream)) {
++      if (found[1] !== undefined) font = fonts.get(found[1]);
++      else if (found[2] !== undefined || found[3] !== undefined) {
++        const bytes =
++          found[2] !== undefined
++            ? unescapePdf(found[2])
++            : latin(Uint8Array.from((found[3] ?? "").replace(/\s/g, "").match(/.{1,2}/g) ?? [], (h) => parseInt(h, 16)));
++        const width = font?.width ?? 1;
++        for (let i = 0; i < bytes.length; i += width) {
++          let code = 0;
++          for (let j = 0; j < width; j++) code = code * 256 + bytes.charCodeAt(i + j);
++          current += font?.map.get(code) ?? String.fromCharCode(code);
++        }
++      } else {
++        pieces.push(current);
++        current = "";
++      }
++    }
++  }
++  return pieces.join(" ");
++}
++
++function unescapePdf(text: string) {
++  const simple: Record<string, string> = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f" };
++  return text.replace(/\\([0-7]{1,3}|\r?\n|[\s\S])/g, (_, c: string) => {
++    if (/^[0-7]/.test(c)) return String.fromCharCode(parseInt(c, 8));
++    if (/^\r?\n$/.test(c)) return "";
++    return simple[c] ?? c;
++  });
++}
++
++function must(ok: boolean, what: string) {
++  if (!ok) throw new Error(`Expected: ${what}`);
++}
++
++async function unzip(data: Uint8Array) {
++  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
++  let end = data.length - 22;
++  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
++  must(end >= 0, "the file is an Excel (zip) file");
++  const entries = new Map<string, string>();
++  let at = view.getUint32(end + 16, true);
++  for (let i = 0; i < view.getUint16(end + 10, true); i++) {
++    const method = view.getUint16(at + 10, true);
++    const size = view.getUint32(at + 20, true);
++    const nameLength = view.getUint16(at + 28, true);
++    const local = view.getUint32(at + 42, true);
++    const name = latin(data.subarray(at + 46, at + 46 + nameLength));
++    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
++    const packed = data.subarray(start, start + size);
++    const content = method === 8 ? await inflate(packed, "deflate-raw") : packed;
++    entries.set(name, new TextDecoder().decode(content));
++    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
++  }
++  return entries;
++}
++
++export type Cell = string | number;
++
++/** The filled cells of every sheet, row by row. A number cell gives a number. */
++export async function excelRows(blob: Blob): Promise<Cell[][]> {
++  const files = await unzip(await bytesOf(blob));
++  const xml = (text: string) => new DOMParser().parseFromString(text, "application/xml");
++  const all = (node: Document | Element, tag: string) => Array.from(node.getElementsByTagNameNS("*", tag));
++  const words = (node: Element) => all(node, "t").map((t) => t.textContent ?? "").join("");
++  const shared = all(xml(files.get("xl/sharedStrings.xml") ?? "<sst/>"), "si").map(words);
++  const rows: Cell[][] = [];
++  for (const [name, text] of files) {
++    if (!/^xl\/worksheets\/[^/]+\.xml$/.test(name)) continue;
++    for (const row of all(xml(text), "row")) {
++      const cells: Cell[] = [];
++      for (const cell of all(row, "c")) {
++        const type = cell.getAttribute("t");
++        const value = all(cell, "v")[0]?.textContent;
++        if (type === "inlineStr") cells.push(words(cell));
++        else if (value === undefined || value === null) continue;
++        else if (type === "s") cells.push(shared[Number(value)] ?? "");
++        else if (type === "str") cells.push(value);
++        else cells.push(Number(value));
++      }
++      rows.push(cells);
++    }
++  }
++  return rows;
++}
+diff --git a/frontend/src/acceptance/heldout/req-10-excel-personal.test.ts b/frontend/src/acceptance/heldout/req-10-excel-personal.test.ts
+new file mode 100644
+index 0000000..1d95edc
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-10-excel-personal.test.ts
+@@ -0,0 +1,35 @@
++import { expect, test } from "vitest";
++import { excelRows, type Cell } from "../files";
++import { catchDownloads, download, enter, openApp, show } from "../helpers";
++
++/** The row that has this name in one of its cells. */
++function named(rows: Cell[][], name: RegExp) {
++  const row = rows.find((cells) => cells.some((cell) => typeof cell === "string" && name.test(cell)));
++  return (row ?? []).filter((cell): cell is number => typeof cell === "number");
++}
++
++/** A yearly row, with its amounts in whole rupees. */
++function year(rows: Cell[][], n: number) {
++  const row = rows.find((cells) => cells[0] === `Year ${n}`) ?? [];
++  return row.slice(1).map((cell) => (typeof cell === "number" ? Math.round(cell) : cell));
++}
++
++test("req_10_a_the_excel_file_holds_the_changed_personal_loan", async () => {
++  const downloads = catchDownloads();
++  try {
++    const { user } = await openApp();
++    await show(user, "personal");
++    await enter(user, "amount", "4000000");
++    await enter(user, "rate", "30");
++    await enter(user, "years", "5");
++    const rows = await excelRows(await download(user, downloads, "Excel"));
++    expect(rows.flat().some((cell) => typeof cell === "string" && /personal loan/i.test(cell))).toBe(true);
++    expect(named(rows, /loan amount/i)).toEqual([4000000]);
++    expect(named(rows, /monthly instalment/i).map(Math.round)).toEqual([129414]);
++    expect(named(rows, /total payment/i).map(Math.round)).toEqual([7764815]);
++    expect(year(rows, 1)).toEqual([405777, 1147186, 3594223]);
++    expect(year(rows, 5)).toEqual([1327494, 225469, 0]);
++  } finally {
++    downloads.restore();
++  }
++});
+diff --git a/frontend/src/acceptance/heldout/req-15-reload-in-place.test.ts b/frontend/src/acceptance/heldout/req-15-reload-in-place.test.ts
+new file mode 100644
+index 0000000..c488bad
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-15-reload-in-place.test.ts
+@@ -0,0 +1,21 @@
++import { expect, test } from "vitest";
++import { box, enter, entry, openApp, show } from "../helpers";
++import { render } from "@testing-library/react";
++
++import { createElement } from "react";
++import { vi } from "vitest";
++
++test("req_15_a_a_reload_on_the_car_loan_keeps_no_entry", async () => {
++  const first = await openApp();
++  await show(first.user, "car");
++  await enter(first.user, "amount", "900000");
++  await enter(first.user, "years", "7");
++  first.view.unmount();
++  // A reload: the address stays as it is, and the code starts again.
++  vi.resetModules();
++  const { App } = await import("../../App");
++  render(createElement(App));
++  await show(first.user, "car");
++  expect(entry("amount")).toBe("800000");
++  expect(box("years").value).toBe("5");
++});
+diff --git a/frontend/src/acceptance/heldout/req-4-long-table.test.ts b/frontend/src/acceptance/heldout/req-4-long-table.test.ts
+new file mode 100644
+index 0000000..afc38d8
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-4-long-table.test.ts
+@@ -0,0 +1,13 @@
++import { expect, test } from "vitest";
++import { enter, openApp, tableRows } from "../helpers";
++
++test("req_4_a_the_largest_loan_has_30_rows_and_ends_at_0", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "20000000");
++  await enter(user, "rate", "20");
++  await enter(user, "years", "30");
++  const rows = tableRows();
++  expect(rows).toHaveLength(30);
++  expect(rows[0]).toEqual(["Year 1", "11,458", "39,98,987", "1,99,88,542"]);
++  expect(rows[29]).toEqual(["Year 30", "36,07,767", "4,02,678", "0"]);
++});
+diff --git a/frontend/src/acceptance/heldout/req-5-everywhere.test.ts b/frontend/src/acceptance/heldout/req-5-everywhere.test.ts
+new file mode 100644
+index 0000000..3a0681e
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-5-everywhere.test.ts
+@@ -0,0 +1,23 @@
++import { expect, test } from "vitest";
++import { CAR_LIMITS, HOME_LIMITS, PERSONAL_LIMITS, enter, expectNoResults, messageOf, openApp, show } from "../helpers";
++
++test("req_5_a_an_amount_just_outside_either_limit_is_refused", async () => {
++  const { user } = await openApp();
++  for (const value of ["99999", "20000001"]) {
++    await enter(user, "amount", value);
++    expect(messageOf("amount"), value).toMatch(/1,00,000[\s\S]*2,00,00,000/);
++    expectNoResults(HOME_LIMITS);
++  }
++});
++
++test("req_5_b_the_car_and_personal_loans_refuse_wrong_entries_too", async () => {
++  const { user } = await openApp();
++  await show(user, "car");
++  await enter(user, "amount", "5000001");
++  expect(messageOf("amount")).toMatch(/1,00,000[\s\S]*50,00,000/);
++  expectNoResults(CAR_LIMITS);
++  await show(user, "personal");
++  await enter(user, "years", "");
++  expect(messageOf("years")).toMatch(/\b1\b[\s\S]*\b5\b/);
++  expectNoResults(PERSONAL_LIMITS);
++});
+diff --git a/frontend/src/acceptance/heldout/req-6-car-loan-more.test.ts b/frontend/src/acceptance/heldout/req-6-car-loan-more.test.ts
+new file mode 100644
+index 0000000..5a0a77b
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-6-car-loan-more.test.ts
+@@ -0,0 +1,24 @@
++import { expect, test } from "vitest";
++import { box, chart, enter, entry, openApp, show, tableRows } from "../helpers";
++
++test("req_6_a_the_car_loan_has_the_chart_and_the_yearly_table", async () => {
++  const { user } = await openApp();
++  await show(user, "car");
++  expect(chart()).not.toBeNull();
++  expect(tableRows()).toHaveLength(5);
++  expect(tableRows()[0]).toEqual(["Year 1", "1,31,234", "70,383", "6,68,766"]);
++});
++
++test("req_6_c_each_calculator_keeps_its_own_entries", async () => {
++  const { user } = await openApp();
++  await show(user, "car");
++  await enter(user, "amount", "900000");
++  await enter(user, "rate", "11");
++  await show(user, "personal");
++  expect(entry("amount")).toBe("500000");
++  await show(user, "home");
++  expect(box("rate").value).toBe("8.5");
++  await show(user, "car");
++  expect(entry("amount")).toBe("900000");
++  expect(box("rate").value).toBe("11");
++});
+diff --git a/frontend/src/acceptance/heldout/req-7-personal-limits.test.ts b/frontend/src/acceptance/heldout/req-7-personal-limits.test.ts
+new file mode 100644
+index 0000000..7c965b3
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-7-personal-limits.test.ts
+@@ -0,0 +1,14 @@
++import { expect, test } from "vitest";
++import { enter, expectResults, messageOf, openApp, show, slide, entry } from "../helpers";
++
++test("req_7_a_the_personal_loan_has_its_own_upper_limits", async () => {
++  const { user } = await openApp();
++  await show(user, "personal");
++  await enter(user, "amount", "4000000");
++  await enter(user, "rate", "30");
++  await enter(user, "years", "5");
++  expect(messageOf("rate")).toBe("");
++  expectResults("₹1,29,414", "₹37,64,815", "₹77,64,815");
++  slide("amount", "0");
++  expect(entry("amount")).toBe("50000");
++});
+diff --git a/frontend/src/acceptance/heldout/req-8-other-instalments.test.ts b/frontend/src/acceptance/heldout/req-8-other-instalments.test.ts
+new file mode 100644
+index 0000000..661d695
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-8-other-instalments.test.ts
+@@ -0,0 +1,15 @@
++import { expect, test } from "vitest";
++import { enter, openApp, pageText, show } from "../helpers";
++
++test("req_8_a_the_loan_follows_the_entries_and_may_pass_the_home_loan_limit", async () => {
++  const { user } = await openApp();
++  await show(user, "afford");
++  await enter(user, "instalment", "30000");
++  await enter(user, "rate", "9");
++  await enter(user, "years", "15");
++  expect(pageText()).toMatch(/₹ ?29,57,802/);
++  await enter(user, "instalment", "500000");
++  await enter(user, "rate", "5");
++  await enter(user, "years", "30");
++  expect(pageText()).toMatch(/₹ ?9,31,40,809/);
++});
+diff --git a/frontend/src/acceptance/heldout/req-9-pdf-long.test.ts b/frontend/src/acceptance/heldout/req-9-pdf-long.test.ts
+new file mode 100644
+index 0000000..fb11051
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-9-pdf-long.test.ts
+@@ -0,0 +1,24 @@
++import { expect, test } from "vitest";
++import { pdfText } from "../files";
++import { catchDownloads, download, enter, openApp } from "../helpers";
++
++/** The text of the PDF without spaces and "₹", so that only the words and figures count. */
++const plain = async (blob: Blob) => (await pdfText(blob)).replace(/[\s₹]/g, "");
++
++test("req_9_a_the_pdf_of_a_changed_30_year_home_loan_has_all_its_rows", async () => {
++  const downloads = catchDownloads();
++  try {
++    const { user } = await openApp();
++    await enter(user, "amount", "20000000");
++    await enter(user, "rate", "20");
++    await enter(user, "years", "30");
++    const text = await plain(await download(user, downloads, "PDF"));
++    expect(text).toMatch(/homeloan/i);
++    for (const figure of ["2,00,00,000", "3,34,204", "10,03,13,345", "12,03,13,345"]) expect(text).toContain(figure);
++    expect(text).toContain("Year111,45839,98,9871,99,88,542");
++    for (let year = 2; year <= 29; year++) expect(text).toContain(`Year${year}`);
++    expect(text).toContain("Year3036,07,7674,02,6780");
++  } finally {
++    downloads.restore();
++  }
++});
+diff --git a/frontend/src/acceptance/helpers.ts b/frontend/src/acceptance/helpers.ts
+new file mode 100644
+index 0000000..3875db0
+--- /dev/null
++++ b/frontend/src/acceptance/helpers.ts
+@@ -0,0 +1,173 @@
++/**
++ * How a person uses the app. Fields, sliders, buttons and links are found by the names on the
++ * approved screens (prototype/index.html).
++ */
++import { act, createElement } from "react";
++import { fireEvent, render, screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, vi } from "vitest";
++
++export const FIELD = {
++  amount: /loan amount/i,
++  instalment: /monthly instalment/i,
++  rate: /yearly rate/i,
++  years: /length in years/i,
++} as const;
++export type Field = keyof typeof FIELD;
++
++const SLIDER: Record<Field, RegExp> = {
++  amount: /amount/i,
++  instalment: /instalment/i,
++  rate: /rate/i,
++  years: /length|years/i,
++};
++
++export const CALCULATOR = {
++  home: { link: /^home loan$/i, field: "amount", max: "20000000" },
++  car: { link: /^car loan$/i, field: "amount", max: "5000000" },
++  personal: { link: /^personal loan$/i, field: "amount", max: "4000000" },
++  afford: { link: /^affordability$/i, field: "instalment", max: "500000" },
++} as const;
++export type Calculator = keyof typeof CALCULATOR;
++
++/** Opens the app as a new visit does: the plain address and freshly loaded code. */
++export async function openApp() {
++  window.history.replaceState(null, "", "/");
++  vi.resetModules();
++  const { App } = await import("../App");
++  const view = render(createElement(App));
++  return { user: userEvent.setup(), view };
++}
++export type User = Awaited<ReturnType<typeof openApp>>["user"];
++
++export const box = (field: Field) => screen.getByRole<HTMLInputElement>("textbox", { name: FIELD[field] });
++export const slider = (field: Field) => screen.getByRole<HTMLInputElement>("slider", { name: SLIDER[field] });
++
++/** What a field holds, without the commas. */
++export const entry = (field: Field) => box(field).value.replace(/[,\s]/g, "");
++
++export async function show(user: User, calculator: Calculator) {
++  const { link, field, max } = CALCULATOR[calculator];
++  const control =
++    screen.queryByRole("link", { name: link }) ??
++    screen.queryByRole("tab", { name: link }) ??
++    screen.getByRole("button", { name: link });
++  await user.click(control);
++  await waitFor(() => expect(slider(field).getAttribute("max")).toBe(max));
++}
++
++/** Types a value into a field and leaves it. An empty value empties the field. */
++export async function enter(user: User, field: Field, value: string) {
++  await user.clear(box(field));
++  if (value !== "") await user.type(box(field), value);
++  await user.tab();
++}
++
++export function slide(field: Field, value: string) {
++  fireEvent.change(slider(field), { target: { value } });
++}
++
++/** The words on the page, without what is hidden. */
++export function pageText() {
++  const copy = document.body.cloneNode(true) as HTMLElement;
++  copy.querySelectorAll("[hidden], [aria-hidden='true']").forEach((node) => node.remove());
++  return (copy.textContent ?? "").replace(/\s+/g, " ");
++}
++
++/** Whether a result is on the page with its name, such as "Total interest" and "₹27,06,939". */
++export function result(name: string, figure: string) {
++  return new RegExp(`${name}[^₹\\d]{0,30}₹ ?${figure.replace("₹", "")}(?!,?\\d)`, "i").test(pageText());
++}
++
++export function expectResults(instalment: string, interest: string, total: string) {
++  expect(result("instalment", instalment), `instalment ${instalment} is shown`).toBe(true);
++  expect(result("total interest", interest), `total interest ${interest} is shown`).toBe(true);
++  expect(result("total payment", total), `total payment ${total} is shown`).toBe(true);
++}
++
++/** Every rupee figure on the page. */
++export const figures = () => (pageText().match(/₹ ?\d+(?:,\d+)*/g) ?? []).map((f) => f.replace(" ", ""));
++
++export const chart = () => screen.queryByRole("img", { name: /principal[\s\S]*interest|pie|chart/i });
++
++/**
++ * No results, chart or table: the only rupee figures left on the page are the limits of the
++ * calculator, which the slider ends and the messages may name.
++ */
++export function expectNoResults(limits: string[]) {
++  expect(figures().filter((figure) => !limits.includes(figure))).toEqual([]);
++  expect(screen.queryByRole("table"), "no table").toBeNull();
++  expect(chart(), "no chart").toBeNull();
++}
++
++export const HOME_LIMITS = ["₹1,00,000", "₹2,00,00,000"];
++export const CAR_LIMITS = ["₹1,00,000", "₹50,00,000"];
++export const PERSONAL_LIMITS = ["₹50,000", "₹40,00,000"];
++export const AFFORD_LIMITS = ["₹1,000", "₹5,00,000"];
++
++/** The message that belongs to a field: the text that the field names as its description. */
++export function messageOf(field: Field) {
++  const input = box(field);
++  const ids = `${input.getAttribute("aria-describedby") ?? ""} ${input.getAttribute("aria-errormessage") ?? ""}`;
++  return ids
++    .split(/\s+/)
++    .map((id) => (id ? document.getElementById(id) : null))
++    .filter((node): node is HTMLElement => node !== null && !node.closest("[hidden]"))
++    .map((node) => node.textContent ?? "")
++    .join(" ")
++    .trim();
++}
++
++/** The rows of the yearly table, each as its cells without "₹" and spaces around them. */
++export function tableRows() {
++  return Array.from(screen.getByRole("table").querySelectorAll("tr"))
++    .map((row) => Array.from(row.querySelectorAll("th, td")).map((cell) => (cell.textContent ?? "").replace(/₹/g, "").trim()))
++    .filter((cells) => /^year \d+$/i.test(cells[0] ?? ""));
++}
++
++/** Catches the files that the page hands to the browser to save. */
++export function catchDownloads() {
++  const files: Blob[] = [];
++  const create = URL.createObjectURL;
++  const revoke = URL.revokeObjectURL;
++  URL.createObjectURL = (blob: Blob | MediaSource) => {
++    files.push(blob as Blob);
++    return `blob:test-${files.length}`;
++  };
++  URL.revokeObjectURL = () => {};
++  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
++  return {
++    files,
++    restore() {
++      if (create) URL.createObjectURL = create;
++      if (revoke) URL.revokeObjectURL = revoke;
++      click.mockRestore();
++    },
++  };
++}
++export type Downloads = ReturnType<typeof catchDownloads>;
++
++export type FileKind = "PDF" | "Excel";
++
++export const downloadControl = (kind: FileKind) => {
++  const name = new RegExp(kind, "i");
++  return screen.queryByRole("button", { name }) ?? screen.queryByRole("link", { name });
++};
++
++export async function download(user: User, downloads: Downloads, kind: FileKind) {
++  const before = downloads.files.length;
++  const control = downloadControl(kind);
++  expect(control, `a ${kind} download button`).not.toBeNull();
++  await user.click(control as HTMLElement);
++  await waitFor(() => expect(downloads.files.length).toBeGreaterThan(before));
++  return downloads.files[before] as Blob;
++}
++
++/** Tries to download. The button may be missing or switched off, and no file may come out. */
++export async function tryDownload(user: User, kind: FileKind) {
++  const control = downloadControl(kind);
++  if (control) await user.click(control);
++  await act(async () => {
++    await new Promise((done) => setTimeout(done, 0));
++  });
++}
+diff --git a/frontend/src/acceptance/req-1-entries.test.ts b/frontend/src/acceptance/req-1-entries.test.ts
+new file mode 100644
+index 0000000..d4817ec
+--- /dev/null
++++ b/frontend/src/acceptance/req-1-entries.test.ts
+@@ -0,0 +1,53 @@
++import { expect, test } from "vitest";
++import { box, enter, entry, openApp, slide, slider, messageOf } from "./helpers";
++
++test("req_1_a_home_loan_opens_with_25_lakh_at_8_5_for_20_years", async () => {
++  await openApp();
++  expect(entry("amount")).toBe("2500000");
++  expect(box("rate").value).toBe("8.5");
++  expect(box("years").value).toBe("20");
++});
++
++test("req_1_b_a_typed_amount_is_grouped_and_moves_the_slider", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "3000000");
++  expect(box("amount").value).toBe("30,00,000");
++  expect(slider("amount").value).toBe("3000000");
++});
++
++test("req_1_c_each_slider_stops_at_both_limits", async () => {
++  await openApp();
++  for (const [field, low, high] of [
++    ["amount", "100000", "20000000"],
++    ["rate", "5", "20"],
++    ["years", "1", "30"],
++  ] as const) {
++    slide(field, "0");
++    expect(entry(field), `${field} at the low end`).toBe(low);
++    slide(field, "999999999");
++    expect(entry(field), `${field} at the high end`).toBe(high);
++  }
++});
++
++test("req_1_b_a_typed_rate_with_2_decimals_and_a_length_move_their_sliders", async () => {
++  const { user } = await openApp();
++  await enter(user, "rate", "10.25");
++  await enter(user, "years", "4");
++  expect(box("rate").value).toBe("10.25");
++  expect(Number(slider("rate").value)).toBeCloseTo(10.25, 0);
++  expect(slider("years").value).toBe("4");
++  expect(messageOf("rate")).toBe("");
++});
++
++test("req_1_c_the_limits_themselves_can_be_typed", async () => {
++  const { user } = await openApp();
++  for (const [field, value] of [
++    ["amount", "100000"], ["amount", "20000000"],
++    ["rate", "5"], ["rate", "20"],
++    ["years", "1"], ["years", "30"],
++  ] as const) {
++    await enter(user, field, value);
++    expect(messageOf(field), `${field} ${value}`).toBe("");
++    expect(slider(field).value).toBe(value);
++  }
++});
+diff --git a/frontend/src/acceptance/req-10-excel.test.ts b/frontend/src/acceptance/req-10-excel.test.ts
+new file mode 100644
+index 0000000..b55a520
+--- /dev/null
++++ b/frontend/src/acceptance/req-10-excel.test.ts
+@@ -0,0 +1,48 @@
++import { expect, test } from "vitest";
++import { excelRows, type Cell } from "./files";
++import { catchDownloads, download, enter, openApp, tryDownload } from "./helpers";
++
++/** The row that has this name in one of its cells. */
++function named(rows: Cell[][], name: RegExp) {
++  const row = rows.find((cells) => cells.some((cell) => typeof cell === "string" && name.test(cell)));
++  return (row ?? []).filter((cell): cell is number => typeof cell === "number");
++}
++
++/** A yearly row, with its amounts in whole rupees. */
++function year(rows: Cell[][], n: number) {
++  const row = rows.find((cells) => cells[0] === `Year ${n}`) ?? [];
++  return row.slice(1).map((cell) => (typeof cell === "number" ? Math.round(cell) : cell));
++}
++
++test("req_10_a_the_home_loan_excel_shows_what_the_screen_shows_as_numbers", async () => {
++  const downloads = catchDownloads();
++  try {
++    const { user } = await openApp();
++    const rows = await excelRows(await download(user, downloads, "Excel"));
++    expect(named(rows, /loan amount/i)).toEqual([2500000]);
++    // 8.5 as a number, or 0.085 shown as a percentage.
++    expect([8.5, 0.085]).toContain(named(rows, /yearly rate/i)[0]);
++    expect(named(rows, /length in years/i)).toEqual([20]);
++    expect(named(rows, /monthly instalment/i).map(Math.round)).toEqual([21696]);
++    expect(named(rows, /total interest/i).map(Math.round)).toEqual([2706939]);
++    expect(named(rows, /total payment/i).map(Math.round)).toEqual([5206939]);
++    expect(year(rows, 1)).toEqual([49756, 210591, 2450244]);
++    expect(year(rows, 20)).toEqual([248746, 11601, 0]);
++    expect(rows.filter((cells) => /^Year \d+$/.test(String(cells[0])))).toHaveLength(20);
++  } finally {
++    downloads.restore();
++  }
++});
++
++test("req_10_b_no_excel_file_while_an_entry_is_empty", async () => {
++  const downloads = catchDownloads();
++  try {
++    const { user } = await openApp();
++    await download(user, downloads, "Excel");
++    await enter(user, "amount", "");
++    await tryDownload(user, "Excel");
++    expect(downloads.files).toHaveLength(1);
++  } finally {
++    downloads.restore();
++  }
++});
+diff --git a/frontend/src/acceptance/req-11-name.test.ts b/frontend/src/acceptance/req-11-name.test.ts
+new file mode 100644
+index 0000000..2d4a099
+--- /dev/null
++++ b/frontend/src/acceptance/req-11-name.test.ts
+@@ -0,0 +1,17 @@
++import { expect, test } from "vitest";
++import { openApp, pageText, show } from "./helpers";
++
++import page from "../../index.html?raw";
++
++test("req_11_a_the_page_is_titled_loan_calculator", () => {
++  expect(new DOMParser().parseFromString(page, "text/html").title).toBe("Loan Calculator");
++});
++
++test("req_11_a_every_calculator_carries_the_name", async () => {
++  const { user } = await openApp();
++  for (const calculator of ["car", "personal", "afford", "home"] as const) {
++    await show(user, calculator);
++    expect(pageText(), calculator).toContain("Loan Calculator");
++    expect(document.title === "" || document.title === "Loan Calculator", "the title").toBe(true);
++  }
++});
+diff --git a/frontend/src/acceptance/req-12-estimates.test.ts b/frontend/src/acceptance/req-12-estimates.test.ts
+new file mode 100644
+index 0000000..336a0b7
+--- /dev/null
++++ b/frontend/src/acceptance/req-12-estimates.test.ts
+@@ -0,0 +1,27 @@
++import { expect, test } from "vitest";
++import { excelRows, pdfText } from "./files";
++import { catchDownloads, download, openApp, pageText, show } from "./helpers";
++
++const statement = /estimates?[^.]{0,40}not a loan offer/i;
++
++test("req_12_a_all_four_calculators_say_results_are_estimates", async () => {
++  const { user } = await openApp();
++  expect(pageText()).toMatch(statement);
++  for (const calculator of ["car", "personal", "afford"] as const) {
++    await show(user, calculator);
++    expect(pageText(), calculator).toMatch(statement);
++  }
++});
++
++test("req_12_b_the_pdf_and_the_excel_file_say_it_too", async () => {
++  const downloads = catchDownloads();
++  try {
++    const { user } = await openApp();
++    const pdf = await pdfText(await download(user, downloads, "PDF"));
++    expect(pdf.replace(/\s/g, "")).toMatch(/estimates?.{0,40}notaloanoffer/i);
++    const rows = await excelRows(await download(user, downloads, "Excel"));
++    expect(rows.flat().join(" ")).toMatch(statement);
++  } finally {
++    downloads.restore();
++  }
++});
+diff --git a/frontend/src/acceptance/req-14-no-sign-in.test.ts b/frontend/src/acceptance/req-14-no-sign-in.test.ts
+new file mode 100644
+index 0000000..e314e13
+--- /dev/null
++++ b/frontend/src/acceptance/req-14-no-sign-in.test.ts
+@@ -0,0 +1,23 @@
++import { expect, test } from "vitest";
++import { expectResults, openApp, show } from "./helpers";
++import { screen } from "@testing-library/react";
++
++const account = /sign.?(in|up)|log.?(in|out)|register|account|password|admin/i;
++const controls = () => [...screen.queryAllByRole("link"), ...screen.queryAllByRole("button")];
++
++test("req_14_a_the_home_loan_shows_at_once_with_no_sign_in", async () => {
++  await openApp();
++  expectResults("₹21,696", "₹27,06,939", "₹52,06,939");
++  expect(document.querySelector('input[type="password"]')).toBeNull();
++});
++
++test("req_14_b_no_calculator_has_an_account_password_or_admin_page", async () => {
++  const { user } = await openApp();
++  for (const calculator of ["car", "personal", "afford", "home"] as const) {
++    await show(user, calculator);
++    expect(document.querySelector('input[type="password"]')).toBeNull();
++    for (const control of controls()) {
++      expect(`${control.textContent} ${control.getAttribute("aria-label") ?? ""}`).not.toMatch(account);
++    }
++  }
++});
+diff --git a/frontend/src/acceptance/req-15-nothing-kept.test.ts b/frontend/src/acceptance/req-15-nothing-kept.test.ts
+new file mode 100644
+index 0000000..45fc8cc
+--- /dev/null
++++ b/frontend/src/acceptance/req-15-nothing-kept.test.ts
+@@ -0,0 +1,25 @@
++import { expect, test } from "vitest";
++import { box, enter, entry, openApp, show } from "./helpers";
++
++test("req_15_a_a_reload_brings_back_the_opening_values", async () => {
++  const first = await openApp();
++  await enter(first.user, "amount", "3000000");
++  await enter(first.user, "rate", "11");
++  first.view.unmount();
++  const { user } = await openApp();
++  expect(entry("amount")).toBe("2500000");
++  expect(box("rate").value).toBe("8.5");
++  await show(user, "car");
++  expect(entry("amount")).toBe("800000");
++});
++
++test("req_15_b_nothing_entered_is_stored_or_put_in_the_address", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "3456789");
++  await show(user, "afford");
++  await enter(user, "instalment", "34567");
++  const stored = JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]);
++  expect(stored).not.toMatch(/34,?56,?789|34,?567/);
++  expect(window.location.href).not.toMatch(/3456789|34567/);
++  expect(document.cookie).toBe("");
++});
+diff --git a/frontend/src/acceptance/req-2-results.test.ts b/frontend/src/acceptance/req-2-results.test.ts
+new file mode 100644
+index 0000000..69e7d52
+--- /dev/null
++++ b/frontend/src/acceptance/req-2-results.test.ts
+@@ -0,0 +1,41 @@
++import { expect, test } from "vitest";
++import { box, enter, expectResults, openApp, result, slide } from "./helpers";
++import { waitFor } from "@testing-library/react";
++
++test("req_2_a_results_of_the_opening_loan", async () => {
++  await openApp();
++  expectResults("₹21,696", "₹27,06,939", "₹52,06,939");
++});
++
++test("req_2_b_results_change_while_typing_and_sliding_with_no_button", async () => {
++  const { user } = await openApp();
++  await user.clear(box("amount"));
++  await user.type(box("amount"), "3000000");
++  await waitFor(() => expectResults("₹26,035", "₹32,48,327", "₹62,48,327"), { timeout: 1000 });
++  slide("amount", "2500000");
++  await waitFor(() => expect(result("instalment", "₹21,696")).toBe(true), { timeout: 1000 });
++});
++
++test("req_2_c_results_of_1_lakh_at_5_for_1_year", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "100000");
++  await enter(user, "rate", "5");
++  await enter(user, "years", "1");
++  expectResults("₹8,561", "₹2,729", "₹1,02,729");
++});
++
++test("req_2_b_all_results_follow_three_changed_entries", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "3000000");
++  await enter(user, "rate", "9");
++  await enter(user, "years", "15");
++  expectResults("₹30,428", "₹24,77,040", "₹54,77,040");
++});
++
++test("req_2_a_total_payment_uses_the_unrounded_instalment_on_the_largest_loan", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "20000000");
++  await enter(user, "rate", "20");
++  await enter(user, "years", "30");
++  expectResults("₹3,34,204", "₹10,03,13,345", "₹12,03,13,345");
++});
+diff --git a/frontend/src/acceptance/req-3-chart.test.ts b/frontend/src/acceptance/req-3-chart.test.ts
+new file mode 100644
+index 0000000..7d950fe
+--- /dev/null
++++ b/frontend/src/acceptance/req-3-chart.test.ts
+@@ -0,0 +1,25 @@
++import { expect, test } from "vitest";
++import { chart, enter, openApp, pageText } from "./helpers";
++
++test("req_3_a_pie_chart_has_labelled_principal_and_interest", async () => {
++  await openApp();
++  expect(chart()).not.toBeNull();
++  expect(pageText()).toMatch(/principal[^₹\d]{0,30}₹ ?25,00,000/i);
++  // Once in the totals ("Total interest") and once as the label of the chart's part.
++  expect(pageText().match(/interest[^₹\d]{0,30}₹ ?27,06,939/gi)?.length).toBeGreaterThanOrEqual(2);
++});
++
++test("req_3_b_no_chart_while_an_entry_is_out_of_range", async () => {
++  const { user } = await openApp();
++  expect(chart()).not.toBeNull();
++  await enter(user, "amount", "50000");
++  expect(chart()).toBeNull();
++});
++
++test("req_3_a_chart_labels_follow_the_entries", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "3000000");
++  expect(pageText()).toMatch(/principal[^₹\d]{0,30}₹ ?30,00,000/i);
++  expect(pageText().match(/interest[^₹\d]{0,30}₹ ?32,48,327/gi)?.length).toBeGreaterThanOrEqual(2);
++  expect(pageText()).not.toContain("27,06,939");
++});
+diff --git a/frontend/src/acceptance/req-4-table.test.ts b/frontend/src/acceptance/req-4-table.test.ts
+new file mode 100644
+index 0000000..b36bb07
+--- /dev/null
++++ b/frontend/src/acceptance/req-4-table.test.ts
+@@ -0,0 +1,26 @@
++import { expect, test } from "vitest";
++import { enter, openApp, tableRows } from "./helpers";
++
++const years = (count: number) => Array.from({ length: count }, (_, i) => `Year ${i + 1}`);
++
++test("req_4_a_20_years_give_20_rows_and_end_at_0", async () => {
++  await openApp();
++  const rows = tableRows();
++  expect(rows.map((row) => row[0])).toEqual(years(20));
++  expect(rows[19]?.[3]).toBe("0");
++});
++
++test("req_4_b_a_1_year_loan_gives_one_row", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "100000");
++  await enter(user, "years", "1");
++  const rows = tableRows();
++  expect(rows).toHaveLength(1);
++  expect(rows[0]?.[1]).toBe("1,00,000");
++  expect(rows[0]?.[3]).toBe("0");
++});
++
++test("req_4_c_year_1_of_the_opening_loan", async () => {
++  await openApp();
++  expect(tableRows()[0]).toEqual(["Year 1", "49,756", "2,10,591", "24,50,244"]);
++});
+diff --git a/frontend/src/acceptance/req-5-wrong-entry.test.ts b/frontend/src/acceptance/req-5-wrong-entry.test.ts
+new file mode 100644
+index 0000000..a9dad8a
+--- /dev/null
++++ b/frontend/src/acceptance/req-5-wrong-entry.test.ts
+@@ -0,0 +1,55 @@
++import { expect, test } from "vitest";
++import { HOME_LIMITS, box, enter, expectNoResults, expectResults, messageOf, openApp, pageText, show } from "./helpers";
++
++const amountRange = /1,00,000[\s\S]*2,00,00,000/;
++const rateRange = /\b5\b[\s\S]*\b20\b/;
++const yearsRange = /\b1\b[\s\S]*\b30\b/;
++
++test("req_5_a_a_rate_of_25_is_refused_and_nothing_is_shown", async () => {
++  const { user } = await openApp();
++  await enter(user, "rate", "25");
++  expect(messageOf("rate")).toMatch(rateRange);
++  expectNoResults(HOME_LIMITS);
++});
++
++test("req_5_b_an_empty_amount_and_letters_are_refused", async () => {
++  const { user } = await openApp();
++  for (const value of ["", "abc"]) {
++    await enter(user, "amount", value);
++    expect(messageOf("amount"), `amount "${value}"`).toMatch(amountRange);
++    expectNoResults(HOME_LIMITS);
++  }
++});
++
++test("req_5_c_a_rate_of_8_555_and_a_length_of_2_5_years_are_refused", async () => {
++  const { user } = await openApp();
++  await enter(user, "rate", "8.555");
++  expect(messageOf("rate")).toMatch(rateRange);
++  expectNoResults(HOME_LIMITS);
++  await enter(user, "rate", "8.5");
++  await enter(user, "years", "2.5");
++  expect(messageOf("years")).toMatch(yearsRange);
++  expectNoResults(HOME_LIMITS);
++});
++
++test("req_5_d_correcting_the_entry_brings_the_results_back", async () => {
++  const { user } = await openApp();
++  await enter(user, "rate", "25");
++  expect(messageOf("rate")).not.toBe("");
++  await enter(user, "rate", "8.5");
++  expect(messageOf("rate")).toBe("");
++  expectResults("₹21,696", "₹27,06,939", "₹52,06,939");
++});
++
++test("req_5_e_commas_in_the_amount_and_the_instalment_are_accepted", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "30,00,000");
++  expect(messageOf("amount")).toBe("");
++  expectResults("₹26,035", "₹32,48,327", "₹62,48,327");
++  await show(user, "afford");
++  await enter(user, "instalment", "30,000");
++  await enter(user, "instalment", "25,000");
++  expect(messageOf("instalment")).toBe("");
++  expect(box("instalment").value).toBe("25,000");
++  expect(pageText()).toContain("28,80,771");
++});
+diff --git a/frontend/src/acceptance/req-6-car-loan.test.ts b/frontend/src/acceptance/req-6-car-loan.test.ts
+new file mode 100644
+index 0000000..9b3b9e5
+--- /dev/null
++++ b/frontend/src/acceptance/req-6-car-loan.test.ts
+@@ -0,0 +1,28 @@
++import { expect, test } from "vitest";
++import { CAR_LIMITS, box, enter, entry, expectNoResults, expectResults, messageOf, openApp, show } from "./helpers";
++
++test("req_6_a_car_loan_opens_with_its_values_and_results", async () => {
++  const { user } = await openApp();
++  await show(user, "car");
++  expect(entry("amount")).toBe("800000");
++  expect(box("rate").value).toBe("9.5");
++  expect(box("years").value).toBe("5");
++  expectResults("₹16,801", "₹2,08,089", "₹10,08,089");
++});
++
++test("req_6_b_8_years_are_refused_for_a_car_loan", async () => {
++  const { user } = await openApp();
++  await show(user, "car");
++  await enter(user, "years", "8");
++  expect(messageOf("years")).toMatch(/\b1\b[\s\S]*\b7\b/);
++  expectNoResults(CAR_LIMITS);
++});
++
++test("req_6_c_the_home_amount_is_still_there_after_a_visit_to_the_car_loan", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "3000000");
++  await show(user, "car");
++  expect(entry("amount")).toBe("800000");
++  await show(user, "home");
++  expect(entry("amount")).toBe("3000000");
++});
+diff --git a/frontend/src/acceptance/req-7-personal-loan.test.ts b/frontend/src/acceptance/req-7-personal-loan.test.ts
+new file mode 100644
+index 0000000..916c58b
+--- /dev/null
++++ b/frontend/src/acceptance/req-7-personal-loan.test.ts
+@@ -0,0 +1,19 @@
++import { expect, test } from "vitest";
++import { PERSONAL_LIMITS, box, enter, entry, expectNoResults, expectResults, messageOf, openApp, show } from "./helpers";
++
++test("req_7_a_personal_loan_opens_with_its_values_and_results", async () => {
++  const { user } = await openApp();
++  await show(user, "personal");
++  expect(entry("amount")).toBe("500000");
++  expect(box("rate").value).toBe("14");
++  expect(box("years").value).toBe("3");
++  expectResults("₹17,089", "₹1,15,197", "₹6,15,197");
++});
++
++test("req_7_b_a_rate_of_7_is_refused_for_a_personal_loan", async () => {
++  const { user } = await openApp();
++  await show(user, "personal");
++  await enter(user, "rate", "7");
++  expect(messageOf("rate")).toMatch(/\b8\b[\s\S]*\b30\b/);
++  expectNoResults(PERSONAL_LIMITS);
++});
+diff --git a/frontend/src/acceptance/req-8-affordability.test.ts b/frontend/src/acceptance/req-8-affordability.test.ts
+new file mode 100644
+index 0000000..9190f44
+--- /dev/null
++++ b/frontend/src/acceptance/req-8-affordability.test.ts
+@@ -0,0 +1,29 @@
++import { expect, test } from "vitest";
++import { AFFORD_LIMITS, box, downloadControl, enter, entry, expectNoResults, messageOf, openApp, pageText, show } from "./helpers";
++
++test("req_8_a_25000_a_month_pays_for_28_80_771", async () => {
++  const { user } = await openApp();
++  await show(user, "afford");
++  expect(entry("instalment")).toBe("25000");
++  expect(box("rate").value).toBe("8.5");
++  expect(box("years").value).toBe("20");
++  expect(pageText()).toMatch(/₹ ?28,80,771/);
++  expect(downloadControl("PDF")).toBeNull();
++  expect(downloadControl("Excel")).toBeNull();
++});
++
++test("req_8_b_an_instalment_of_500_is_refused", async () => {
++  const { user } = await openApp();
++  await show(user, "afford");
++  await enter(user, "instalment", "500");
++  expect(messageOf("instalment")).toMatch(/1,000[\s\S]*5,00,000/);
++  expectNoResults(AFFORD_LIMITS);
++});
++
++test("req_8_c_31_years_are_refused", async () => {
++  const { user } = await openApp();
++  await show(user, "afford");
++  await enter(user, "years", "31");
++  expect(messageOf("years")).toMatch(/\b1\b[\s\S]*\b30\b/);
++  expectNoResults(AFFORD_LIMITS);
++});
+diff --git a/frontend/src/acceptance/req-9-pdf.test.ts b/frontend/src/acceptance/req-9-pdf.test.ts
+new file mode 100644
+index 0000000..3fe2f18
+--- /dev/null
++++ b/frontend/src/acceptance/req-9-pdf.test.ts
+@@ -0,0 +1,53 @@
++import { expect, test } from "vitest";
++import { pdfText } from "./files";
++import { catchDownloads, download, enter, openApp, show, tryDownload } from "./helpers";
++
++/** The text of the PDF without spaces and "₹", so that only the words and figures count. */
++const plain = async (blob: Blob) => (await pdfText(blob)).replace(/[\s₹]/g, "");
++
++test("req_9_a_the_car_loan_pdf_shows_what_the_screen_shows", async () => {
++  const downloads = catchDownloads();
++  try {
++    const { user } = await openApp();
++    await show(user, "car");
++    const text = await plain(await download(user, downloads, "PDF"));
++    expect(text).toMatch(/carloan/i);
++    expect(text).toContain("8,00,000");
++    expect(text).toMatch(/9\.50?%/);
++    expect(text).toMatch(/lengthinyears:?5|5years/i);
++    for (const figure of ["16,801", "2,08,089", "10,08,089"]) expect(text).toContain(figure);
++    for (const row of [
++      "Year11,31,23470,3836,68,766",
++      "Year21,44,25957,3595,24,506",
++      "Year51,91,61510,0030",
++    ]) expect(text).toContain(row);
++  } finally {
++    downloads.restore();
++  }
++});
++
++test("req_9_b_no_pdf_while_an_entry_is_out_of_range", async () => {
++  const downloads = catchDownloads();
++  try {
++    const { user } = await openApp();
++    await download(user, downloads, "PDF");
++    await enter(user, "rate", "25");
++    await tryDownload(user, "PDF");
++    expect(downloads.files).toHaveLength(1);
++  } finally {
++    downloads.restore();
++  }
++});
++
++test("req_9_c_two_downloads_show_the_same_figures", async () => {
++  const downloads = catchDownloads();
++  try {
++    const { user } = await openApp();
++    const first = await plain(await download(user, downloads, "PDF"));
++    const second = await plain(await download(user, downloads, "PDF"));
++    expect(first).toContain("52,06,939");
++    expect(second).toBe(first);
++  } finally {
++    downloads.restore();
++  }
++});
