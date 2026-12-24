@@ -12,7 +12,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from factory.config import load_apps, load_factory
+import yaml
+
+from factory.config import App, app_from, load_apps, load_factory
 from factory.errors import ConfigError
 
 
@@ -64,6 +66,14 @@ KITS = {
             "infra/variables.tf": 'default     = "{}"',
             "infra/example.tfvars": 'product        = "{}"',
         },
+        (("maps", "MAP.md"), ("brands", "BRAND.md")),
+    ),
+    # Only the frame's place. An agent writes the project in the first run.
+    "any": Kit(
+        "starter-any",
+        ("personal-data",),
+        {"README.md": ("# {}\n", "Product")},
+        {},
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
     ),
     "agent": Kit(
@@ -156,12 +166,30 @@ def new_app(
     listed = settings / "apps.yaml"
     before = listed.read_text(encoding="utf-8")
     # A quoted line can hold any words without breaking the file.
+    entry = _entry(starter, name, repo, about, packs)
+    listed.write_text(f"{before.rstrip()}\n{entry}", encoding="utf-8")
+
+
+def trial_app(home: Path) -> App:
+    """An app that has only the frame of the `any` kit, for trying the first project."""
+    kit = KITS["any"]
+    text = _entry(home / kit.folder, "Trial project", "example/trial", "A trial", ())
+    entry = yaml.safe_load(text)[0]
+    # A trial has no map and no look of its own: nobody added it to the settings.
+    del entry["map"], entry["brand"]
+    return app_from(entry, home / ".factory")
+
+
+def _entry(
+    starter: Path, name: str, repo: str, about: str, packs: Sequence[str]
+) -> str:
+    """The app's lines for apps.yaml, from the kit's form."""
+    # A quoted line can hold any words without breaking the file.
     quoted = "'" + about.replace("'", "''") + "'"
     form = (starter / "FACTORY.yaml").read_text(encoding="utf-8")
-    values = {"name": name, "repo": repo, "slug": slug, "about": quoted}
+    values = {"name": name, "repo": repo, "slug": slug_of(name), "about": quoted}
     values["packs"] = ", ".join(packs)
-    entry = re.sub(r"\{(name|repo|slug|about|packs)\}", lambda m: values[m[1]], form)
-    listed.write_text(f"{before.rstrip()}\n{entry}", encoding="utf-8")
+    return re.sub(r"\{(name|repo|slug|about|packs)\}", lambda m: values[m[1]], form)
 
 
 def slug_of(name: str) -> str:

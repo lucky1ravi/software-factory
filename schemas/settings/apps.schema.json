@@ -37,7 +37,7 @@
                 "additionalProperties": false,
                 "required": ["source", "unit_tests", "acceptance"],
                 "patternProperties": {
-                  "^(source|unit_tests|acceptance|docs|infra)$": {
+                  "^(source|unit_tests|acceptance|docs|infra|project)$": {
                     "type": "array",
                     "minItems": 1,
                     "items": { "type": "string", "pattern": "^[^/.][^ ]*$" }

@@ -1,0 +1,46 @@
+# First projects for agent 16. Each starts from the empty kit, starter-any/.
+#
+# There is no grader: a case passes when the factory's own checks accept the project, on
+# a clean machine. That means it installs, its tests run and pass, and the scan is quiet.
+ready_when: { known: 1, wrong: 0 }
+
+cases:
+  - id: service-without-screens
+    files:
+      00-request.md: |
+        # A service that gives the next free appointment
+
+        Other systems call it over HTTP. It gets a list of booked times for one day and
+        returns the first free half hour between 09:00 and 17:00. No screens, and it
+        keeps nothing. Write it in Python.
+      01-intake.yaml:
+        request: A service that gives the next free appointment
+        app: Trial project
+        type: new_product
+        size: S
+        reason: A new backend service
+        touches: []
+        changes: []
+        client_data: false
+        missing: []
+        confidence: 0.9
+
+  - id: file-converter
+    files:
+      00-request.md: |
+        # Turn the daily sales file into JSON
+
+        Every night another system drops a CSV file with the columns shop, day and
+        amount. A command must read it and write one JSON file with the total for each
+        shop. A line with a wrong amount must be reported, not dropped. Write it in Java.
+      01-intake.yaml:
+        request: Turn the daily sales file into JSON
+        app: Trial project
+        type: new_product
+        size: S
+        reason: A new integration job
+        touches: []
+        changes: []
+        client_data: false
+        missing: []
+        confidence: 0.9

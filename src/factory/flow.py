@@ -12,7 +12,11 @@ from factory.state import Clock, Event, RunState, Waiting, WaitKind
 CONTROL = "control program"
 TASKS_FILE = "08-tasks.yaml"
 MERGE_GATE = "gate-3"
-CHANGES_CODE = ("source", "infra", "docs")
+# A new app of any kind gets its first project from an agent, and a person merges it
+# before anything else is built on it.
+FIRST_AGENT, FIRST_GATE = "project-starter", "gate-0"
+MERGE_GATES = (MERGE_GATE, FIRST_GATE)
+CHANGES_CODE = ("source", "infra", "docs", "project")
 
 
 class Flow:

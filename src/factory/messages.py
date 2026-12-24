@@ -145,10 +145,10 @@ class Messages:
                 return (
                     f"{needs} This is a new product, so it needs an app of its own. "
                     "Press **Create the app** on the run's screen, or reply `/new-app"
-                    " page` and its name for one web page with no server, or `/new-"
-                    "app web` and its name for an app with sign-in and a database. If"
-                    " the app is in the settings already, reply `/resume` and the "
-                    "app's name."
+                    " page` and its name for one web page with no server, `/new-"
+                    "app web` for an app with sign-in and a database, or `/new-app "
+                    "any` for every other kind. If the app is in the settings "
+                    "already, reply `/resume` and the app's name."
                 )
             case "agent":
                 return (

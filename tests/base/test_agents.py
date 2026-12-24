@@ -39,7 +39,7 @@ def test_the_settings_in_this_repository_are_valid() -> None:
     settings = REPO / ".factory"
     assert load_workflow(FACTORY, settings / "workflow.yaml").approvers
     assert load_apps(FACTORY, settings / "apps.yaml")
-    assert sorted(agent.number for agent in FACTORY.agents.values()) == [*range(1, 16)]
+    assert sorted(agent.number for agent in FACTORY.agents.values()) == [*range(1, 17)]
 
 
 @pytest.mark.parametrize(

@@ -12,7 +12,7 @@ from factory import creating
 from factory.config import App, read_yaml
 from factory.engine import ANSWERS_FILE, is_overdue
 from factory.errors import NotAllowedError
-from factory.flow import CONTROL, MERGE_GATE, Flow
+from factory.flow import CONTROL, MERGE_GATES, Flow
 from factory.guards import secrets_in
 from factory.learning import liked_work
 from factory.lesson_tests import save_case
@@ -51,7 +51,7 @@ class People:
     def approve(self, run_id: str, gate: str, by: str) -> str:
         """Approve the gate that the run waits at."""
         state = self._for_gate(run_id, by, gate, f"approve {gate}")
-        if state.client_work and gate == MERGE_GATE and _same(by, state.started_by):
+        if state.client_work and gate in MERGE_GATES and _same(by, state.started_by):
             self._refuse(
                 state,
                 by,

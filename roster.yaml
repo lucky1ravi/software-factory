@@ -251,3 +251,17 @@ product-planner:
   needs: [00-request.md]
   also: [industry.md, 00-sources.md, sources/*, code-map.md, product-plan.md, standards.md, comments/*.md]
   hands_over: [15-product-plan.md, 15-modules.yaml]
+
+# Runs only for an app that no starter kit fits, once, before the first tests.
+project-starter:
+  number: 16
+  title: Project Starter
+  model: claude-sonnet-5-6
+  turns: 60
+  usd: { S: 2, M: 4, L: 4 }
+  minutes: 45
+  tools: [Read, Write, Edit, Bash]
+  needs: [00-request.md, 01-intake.yaml]
+  also: [industry.md, product-plan.md, 00-sources.md, sources/*, 00-answers.md, 02-prd.md, contract.md, code-map.md, coding-rules.md, prototype/index.html, 05-*.md, adr/**, 06-threat-model.md, 07-first-project.md, comments/*.md]
+  hands_over: [07-first-project.md]
+  code: { changes: project, run: test }

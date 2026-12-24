@@ -323,10 +323,11 @@ def _check_names(factory: Factory, workflow: Workflow) -> None:
 def load_apps(factory: Factory, path: Path) -> tuple[App, ...]:
     """Load the list of apps that requests can be about."""
     raw = _checked(factory.home, "apps", path)
-    return tuple(_app(entry, path.parent) for entry in raw["apps"])
+    return tuple(app_from(entry, path.parent) for entry in raw["apps"])
 
 
-def _app(entry: Mapping[str, Any], settings: Path) -> App:
+def app_from(entry: Mapping[str, Any], settings: Path) -> App:
+    """One app from its entry, with its guides found under `settings`."""
     fields = dict(entry)
     for name in ("map", "brand"):
         if name in fields:

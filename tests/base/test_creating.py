@@ -32,6 +32,10 @@ def test_the_form_can_name_the_new_app() -> None:
     assert named == creating.Wanted("Trial Sums", "page")
 
 
+def test_a_new_app_can_be_of_any_kind() -> None:
+    assert creating.wanted("any", "Night Loader").kind == "any"
+
+
 @pytest.mark.parametrize(
     ("kind", "name", "problem"),
     [("phone", "Loans", "kind"), ("page", "../up", "3 to 40"), ("", "", "kind")],

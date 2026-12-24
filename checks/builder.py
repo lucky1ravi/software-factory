@@ -9,6 +9,7 @@ import yaml
 
 from factory.checks import CheckInput, CodeFacts, Finding
 from factory.documents import checks_named, part
+from factory.findings import security_notes, unsafe
 from factory.stepfolder import matches
 
 LOG, TASKS = "09-build-log.md", "08-tasks.yaml"
@@ -67,40 +68,7 @@ def _problems(folder: Path, code: CodeFacts) -> Iterator[str]:
             f"The tests reach only {run.coverage:.1%} of the code now, and "
             f"{before:.1%} before. Add tests for your change."
         )
-    yield from _unsafe(code)
-
-
-def _unsafe(code: CodeFacts) -> Iterator[str]:
-    """What the change made less safe. It has to be put right before anyone approves."""
-    if code.scans is None:
-        return
-    serious = [found for found in code.scans.new if found.serious]
-    for found in serious[:MOST_FAILURES]:
-        yield (
-            f"A security check fails. {found.said}. Change the code or the package. "
-            "A comment that hides it has no effect."
-        )
-    left = len(serious) - MOST_FAILURES
-    if left > 0:
-        yield f"{left} more security checks fail."
-
-
-def _security_notes(code: CodeFacts) -> Iterator[str]:
-    if code.scans is None:
-        return
-    minor = [found for found in code.scans.new if not found.serious]
-    for found in minor[:MOST_NOTES]:
-        yield f"Security, please look: {found.said}"
-    for package in code.scans.added_packages[:MOST_NOTES]:
-        licence = package.licence or "licence unknown"
-        named = f"{package.name} {package.version} ({licence})"
-        yield f"This change adds a package: {named}."
-    old = sum(found.serious for found in code.scans.old)
-    if old:
-        yield (
-            f"The app had {old} serious security findings before this change. "
-            "They are listed in 09-security-scan.md."
-        )
+    yield from unsafe(code)
 
 
 def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
@@ -123,7 +91,7 @@ def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     )
     if lines > MOST_LINES:
         yield f"This is a big change, with {lines} lines."
-    yield from _security_notes(code)
+    yield from security_notes(code)
 
 
 def _planned(folder: Path, task: str | None) -> list[str]:

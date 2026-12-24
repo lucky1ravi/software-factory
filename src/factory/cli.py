@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import yaml
@@ -31,7 +32,7 @@ from factory.desk import Desk, connect
 from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
-from factory.known_apps import Workshop, load_known_app
+from factory.known_apps import EmptyApp, Workshop, load_known_app
 from factory.lesson_tests import (
     keep_outcomes,
     read_outcomes,
@@ -39,7 +40,7 @@ from factory.lesson_tests import (
     write_outcomes,
 )
 from factory.lessons import LessonBook
-from factory.new_app import KITS, new_app
+from factory.new_app import KITS, new_app, trial_app
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.packages import listed, maven_projects
 from factory.pages import open_in_browser, was_changed
@@ -545,6 +546,21 @@ def open_workshop(
     return Workshop(load_known_app(factory, app.name), app, out)
 
 
+def writes_first_project(factory: Factory, cases: CaseSet) -> bool:
+    """Whether the cases start from an app that has no project yet."""
+    code = factory.agents[cases.agent].code
+    return code is not None and code.changes == "project"
+
+
+def open_empty_app(
+    home: Path, cases: CaseSet, apps: tuple[App, ...]
+) -> tuple[CaseSet, tuple[App, ...], Workshop]:
+    """Add the app that such cases are about. Nobody keeps it."""
+    trial = trial_app(home)
+    shop = EmptyApp(trial, home / KITS["any"].folder)
+    return replace(cases, app=trial.name), (*apps, trial), shop
+
+
 def is_only_a_form(factory: Factory, cases: CaseSet) -> bool:
     """Whether the answers can be compared field by field, without a run around them."""
     return bool(factory.agents[cases.agent].form) and not cases.grader
@@ -569,7 +585,11 @@ def test(options: argparse.Namespace) -> None:
             if answers is None:
                 settings = options.home / ".factory" / "workflow.yaml"
                 workflow = load_workflow(factory, settings)
-                shop = open_workshop(factory, cases, apps, out)
+                shop: Workshop | None
+                if writes_first_project(factory, cases):
+                    cases, apps, shop = open_empty_app(options.home, cases, apps)
+                else:
+                    shop = open_workshop(factory, cases, apps, out)
                 bench = Bench(factory, workflow, apps, claude, out, shop)
                 answers = bench.play_all(cases, options.max_usd)
             report = score_written(cases, answers)

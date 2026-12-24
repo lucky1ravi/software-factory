@@ -229,3 +229,37 @@ def test_a_product_can_be_one_page(home: Path, tmp_path: Path) -> None:
     assert matches("frontend/src/features/x/X.tsx", order.may_change)
     assert matches("frontend/src/acceptance/a.test.tsx", order.locked)
     assert not matches("frontend/package.json", order.may_change)
+
+
+def test_a_product_can_be_of_any_kind(home: Path, tmp_path: Path) -> None:
+    shutil.copytree(REPO / "starter-any", home / "starter-any")
+    new = tmp_path / "new"
+    new_app(home, "Night Loader", "a/loader", "Loads files", new, kind="any")
+    assert (new / "README.md").read_text(encoding="utf-8").startswith("# Night Loader")
+    assert (new / "scripts" / "test.sh").is_file()
+    assert (new / ".github/workflows/ci.yml").is_file()
+    assert not (new / "FACTORY.yaml").exists()
+    factory = load_factory(home)
+    apps = load_apps(factory, home / ".factory" / "apps.yaml")
+    app = next(app for app in apps if app.name == "Night Loader")
+    # The agent of the first project may write almost anything, but not what would
+    # steer GitHub or an AI.
+    order = code_order(factory.agents["project-starter"], app)
+    assert order.fresh and order.merged_set_up
+    assert matches("scripts/set-up.sh", order.may_change)
+    assert matches(".github/workflows/x.yml", order.locked)
+    assert matches("sub/CLAUDE.md", order.locked)
+    # The Builder of the same app writes source and unit tests, never the scripts.
+    later = code_order(factory.agents["builder"], app)
+    assert not later.fresh and later.merged_set_up
+    assert matches("src/a/B.java", later.may_change)
+    assert not matches("scripts/set-up.sh", later.may_change)
+    assert not matches("pom.xml", later.may_change)
+
+
+def test_the_scripts_of_the_empty_kit_do_nothing_until_an_agent_writes_them() -> None:
+    for name in ("set-up", "test", "acceptance"):
+        script = REPO / "starter-any" / "scripts" / f"{name}.sh"
+        lines = script.read_text(encoding="utf-8").splitlines()
+        runs = [line for line in lines if line and not line.startswith("#")]
+        assert runs == ["set -euo pipefail"], name

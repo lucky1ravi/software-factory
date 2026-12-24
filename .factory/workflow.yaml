@@ -31,6 +31,8 @@ reminders:
   backup_after_hours: 24
 
 gates:
+  # Only for an app that no starter kit fits, before anything is built on it.
+  gate-0: { title: First project, sends_back_to: project-starter }
   gate-1: { title: Scope and prototype, sends_back_to: product-analyst }
   gate-2: { title: "Design, cost and security", sends_back_to: architect }
   gate-3: { title: Merge, sends_back_to: builder }

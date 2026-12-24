@@ -16,12 +16,12 @@ import yaml
 
 from factory import asking, limits
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
-from factory.code import Code, CodeOrder, by_file, unpack
+from factory.code import Code, CodeOrder, by_file
 from factory.config import AgentSpec, App, form_problems, read_yaml
 from factory.documents import part, proposals
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
-from factory.flow import CONTROL, TASKS_FILE, Flow
+from factory.flow import CONTROL, FIRST_AGENT, FIRST_GATE, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
 from factory.known import known_text
 from factory.learning import TESTS_AGENT, fault_rules, proposed_rules, show_examples
@@ -36,7 +36,7 @@ from factory.lessons import (
     read_as,
 )
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
-from factory.pending import Pending, PullRequest, code_order, uses_code
+from factory.pending import MERGED, Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, for_form
 from factory.scan import load_settings
@@ -48,6 +48,7 @@ from factory.stepfolder import (
     fingerprint,
     matches,
 )
+from factory.workbench import unpack_laid
 
 REQUEST_FILE = "00-request.md"
 ANSWERS_FILE = "00-answers.md"
@@ -55,7 +56,12 @@ APPS_FILE = "apps.yaml"
 # The checks on these agents look into the app's code.
 READS = ("nothing", "docs")
 # How the title of a pull request starts, by the part of the app that it changes.
-KINDS = {"source": "", "infra": "Servers for: ", "docs": "Documents for: "}
+KINDS = {
+    "source": "",
+    "infra": "Servers for: ",
+    "docs": "Documents for: ",
+    "project": "First project: ",
+}
 INTAKE_FORM = "01-intake"
 TICKETS = "13-tickets.yaml"
 LESSONS_DOC = "12-lessons.md"
@@ -187,8 +193,9 @@ class Engine:
         if state.status != "ready":
             self.records.save(state)
             return Planned(None, self.messages.now(state))
-        spec = self.factory.agents[state.step.name]
         app = self._app(state)
+        self._put_the_project_first(state, app)
+        spec = self.factory.agents[state.step.name]
         with_code = uses_code(spec, state.step)
         if with_code and (app is None or app.code is None):
             self.flow.wait(state, "code", spec.name, back_to=state.position)
@@ -254,6 +261,29 @@ class Engine:
         state.status = "working"
         self.records.save(state)
         return Planned(folder, self.messages.now(state))
+
+    def _put_the_project_first(self, state: RunState, app: App | None) -> None:
+        """Add two steps when code is next, and the app has no project yet.
+
+        An agent writes the first project, and a person merges it. This is for apps
+        that no starter kit fits.
+        """
+        use = self.factory.agents[state.step.name].code
+        if not use or use.changes not in ("acceptance", "source"):
+            return
+        if not app or not app.code or "project" not in app.code.parts:
+            return
+        if any(
+            run.app == app.name
+            and any((self.records.folder(run.run_id) / MERGED).glob("*.patch"))
+            for run in self.records.all()
+        ):
+            return
+        state.route[state.position : state.position] = [
+            RouteStep("agent", FIRST_AGENT),
+            RouteStep("gate", FIRST_GATE),
+        ]
+        self.flow.log(state, CONTROL, f"{app.name} gets its first project first")
 
     def save(self, run_id: str, folder: StepFolder) -> str:
         """Judge a finished step, and move the run on. Returns what to tell people."""
@@ -584,7 +614,7 @@ class Engine:
             return found + checks.check(given)
         with tempfile.TemporaryDirectory() as place:
             app = Path(place) / "app"
-            unpack(folder.archive, app)
+            unpack_laid(folder, app)
             Code(app, Path(place) / "history").apply(folder.patch)
             code = replace(given.code, app=app)
             return found + checks.check(replace(given, code=code))
