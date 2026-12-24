@@ -29,7 +29,8 @@ All paths are under `app/frontend/src/`.
 
 ## Latest round: skipped for now, nothing tested
 - Comment (`comments/again-2.md`): "skip it for now and continue building it without testing". We read "it" as the open hidden test.
-- No code was changed, and no test or build was run in this round. The results above and below are from earlier rounds.
+- No code was changed, and no test or build was run since that comment. The results above and below are from earlier rounds.
+- The hand-over came back again for the same hidden test. We only read the entry check, the fields and the REQ-5.b acceptance test against REQ-5.b, and saw no fault for Home loan or Affordability. That is a reading, not a test.
 - The last clean-machine run (`09-test-results.md`): 35 of 36 tests passed, 2 of 3 hidden ones. All 8 acceptance tests of T-004 passed. The control program may still run the hidden test and report it again.
 
 ## Hidden REQ-5.b test: accepted for T-004, must pass after T-005
