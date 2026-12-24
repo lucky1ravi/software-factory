@@ -23,7 +23,8 @@ Last updated: 24 December 2026.
 ## Not yet tried for real
 
 - The whole route was run once, on one small change to a trial app.
-- No agent has built a product on either starter kit.
+- Request 92 is the first product being built on a starter kit (the one-page one). It found
+  two faults in the factory, both fixed.
 - Making a new app from the run screen was tested with a stand-in for GitHub, not for real. The first real one is run 92's loan calculator.
 - The page starter's AWS files were not checked with Terraform.
 - The AWS setup of a product was never applied. No app is running, so alerts and the hourly health check are untried.
@@ -45,7 +46,12 @@ Code tests use no Claude and run with every change.
 
 ## To build next
 
-Most useful first.
+Most useful first. The first three were asked for on 24 December.
+
+- Any type of project, not only the starter kits: an agent writes the first empty project from the
+  approved design, and the factory checks that it installs, tests and scans.
+- One request that changes two or more apps (integration), with tests between them.
+- Mobile apps: Android first. iPhone apps need Mac machines, which cost more.
 
 1. Messages in Teams or email when something waits for you. Today GitHub's notices and the daily report are all there is.
 2. A test server for each change, and a user acceptance sign-off there before release.
