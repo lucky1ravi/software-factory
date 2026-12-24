@@ -61,6 +61,14 @@ export interface RunDocument {
   since?: "" | "new" | "changed" | "same";
 }
 
+export interface Question {
+  number: number;
+  question: string;
+  suggested: string;
+  choices: string[];
+  many: boolean;
+}
+
 export interface Actions {
   approve: string | null;
   send_back: string | null;
@@ -80,6 +88,7 @@ export interface Detail {
   documents: RunDocument[];
   actions: Actions;
   question: string;
+  questions: Question[];
   notes: string[];
   open_points: string[];
   pulls: Record<string, string>;

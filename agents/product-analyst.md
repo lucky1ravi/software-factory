@@ -60,6 +60,8 @@ Put points that belong together in one question. Give every question a suggested
 
 Don't ask about technology, databases or layout. Other agents decide those later.
 
+The person answers on a screen. Where the likely answers are few, offer them in the form as `choices`: 2 to 6 short answers, one of them your suggestion word for word. If more than one can be true at once, set `many` to true, and write `suggested` as your picks joined with "; ". Leave `choices` out where only their own words will do.
+
 Hand over with the status `needs_answer`, and put the same questions with their suggestions in the form. If nothing needs an answer, go straight on to the requirements.
 
 ## Second session: the requirements

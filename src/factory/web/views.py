@@ -10,12 +10,14 @@ from datetime import UTC, datetime
 from statistics import median
 from typing import Any
 
+from factory import asking
+from factory.asking import Asked
 from factory.config import Factory, Workflow
 from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
 from factory.routes import RouteStep
-from factory.state import RunState
+from factory.state import RunState, Waiting
 from factory.web.reading import Run, Snapshot
 
 # Waiting of these kinds ends only when a person does something.
@@ -173,6 +175,8 @@ class Detail:
     documents: tuple[Document, ...]
     actions: Actions
     question: str
+    # The same questions one by one, so that each gets its own answer.
+    questions: tuple[Asked, ...]
     notes: tuple[str, ...]
     open_points: tuple[str, ...]
     pulls: Mapping[str, str]
@@ -274,6 +278,10 @@ def summary(run: Run, factory: Factory) -> Summary:
     )
 
 
+def _asks(waiting: Waiting | None) -> bool:
+    return waiting is not None and waiting.kind == "answer"
+
+
 def detail(run: Run, factory: Factory, workflow: Workflow, who: Person) -> Detail:
     """Everything about one run, for one person."""
     state = run.state
@@ -290,6 +298,7 @@ def detail(run: Run, factory: Factory, workflow: Workflow, who: Person) -> Detai
         documents=tuple(documents(run)),
         actions=actions(state, factory, workflow, who),
         question=question,
+        questions=asking.read(question) if _asks(waiting) else (),
         notes=tuple(state.notes),
         open_points=tuple(state.open_points),
         pulls=state.pulls,

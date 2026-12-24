@@ -32,6 +32,8 @@ export default function DecisionPanel({ id, detail, busy, children }: Props) {
   const atGate = detail.steps.find((step) => step.kind === "gate" && step.state === "waiting");
   const fresh = detail.documents.filter((doc) => doc.new);
   const atYourGate = Boolean(gate && atGate);
+  // With one field for each question, the questions aren't shown a second time.
+  const oneByOne = actions.answer && detail.questions.length > 0;
   if (finished && !question && detail.notes.length === 0 && detail.open_points.length === 0) return <>{children}</>;
   const points = (
     <>
@@ -74,7 +76,7 @@ export default function DecisionPanel({ id, detail, busy, children }: Props) {
               </p>
             )}
             {!finished && !question && !gate && <p>{summary.headline}.</p>}
-            {question && <Markdown text={question} />}
+            {question && !oneByOne && <Markdown text={question} />}
             {points}
             {atYourGate && detail.open_points.length === 0 && detail.notes.length === 0 && (
               <p>The agents reported no open points and no risks.</p>
@@ -86,7 +88,9 @@ export default function DecisionPanel({ id, detail, busy, children }: Props) {
               </Button>
             )}
             {!atYourGate && sent}
-            {actions.answer && <AnswerForm disabled={waits} onSend={(text) => send({ command: "answer", text })} />}
+            {actions.answer && (
+              <AnswerForm key={question} questions={detail.questions} disabled={waits} onSend={(text) => send({ command: "answer", text })} />
+            )}
             {actions.again && summary.waiting === "plan" && (
               <div className="space-y-3">
                 <p>You don't have to do anything. The run tries again by itself.</p>

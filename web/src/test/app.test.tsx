@@ -9,6 +9,7 @@ import Markdown from "../components/Markdown";
 import ConnectPage from "../features/connect/ConnectPage";
 import { phasesOf, stateOf, together } from "../components/phases";
 import Track from "../components/Track";
+import AnswerForm from "../features/run/AnswerForm";
 import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
 import KnownMistakes from "../features/lessons/KnownMistakes";
@@ -41,7 +42,7 @@ const DETAIL: Detail = {
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
     answer: false, again: false, resume: false, needs_app_name: false, stop: true, limit: true, change: false,
   },
-  question: "", notes: [], open_points: [], pulls: {}, minutes_used: 1, minutes_limit: 360, log: [],
+  question: "", questions: [], notes: [], open_points: [], pulls: {}, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
   agents: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }], feedback: true,
 };
@@ -322,4 +323,39 @@ test("connecting an app sends the form and links to the change", async () => {
   const sent = fetcher.mock.calls.find(([, init]) => init?.method === "POST")!;
   expect(sent[0]).toBe("/api/apps");
   expect(JSON.parse(String(sent[1]?.body))).toMatchObject({ name: "Clinic Desk", rules: ["python"] });
+});
+
+const QUESTIONS = [
+  { number: 1, question: "Who sees it?", suggested: "Staff", choices: ["Staff", "Everyone"], many: false },
+  { number: 2, question: "How are they told?", suggested: "Email", choices: ["Email", "SMS"], many: true },
+  { number: 3, question: "How long?", suggested: "2 hours", choices: ["1 hour", "2 hours", "3 hours", "4 hours", "1 day", "2 days"], many: false },
+  { number: 4, question: "What if it fails?", suggested: "Try once more", choices: [], many: false },
+];
+
+test("accepting every suggestion takes one click", async () => {
+  const onSend = vi.fn();
+  render(<AnswerForm questions={QUESTIONS} disabled={false} onSend={onSend} />);
+  await userEvent.click(screen.getByRole("button", { name: "Accept all suggestions" }));
+  expect(onSend).toHaveBeenCalledWith("ok");
+});
+
+test("only the changed answers are sent, each by its number", async () => {
+  const onSend = vi.fn();
+  render(<AnswerForm questions={QUESTIONS} disabled={false} onSend={onSend} />);
+  await userEvent.click(screen.getByRole("radio", { name: "Everyone" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "SMS" }));
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "3. How long?" }), "1 day");
+  await userEvent.click(screen.getAllByRole("radio", { name: "Something else" })[1]!);
+  expect(screen.getByRole("button", { name: "Send answers" })).toBeDisabled();
+  expect(screen.getByText("Still to answer: 4.")).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText("Your own answer for question 4"), "Tell the desk.");
+  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
+  expect(onSend).toHaveBeenCalledWith(
+    "1: My choice: Everyone\n2: My choice: Email; SMS\n3: My choice: 1 day\n4: Tell the desk",
+  );
+});
+
+test("text that isn't a list of questions gets one box", () => {
+  render(<AnswerForm questions={[]} disabled={false} onSend={vi.fn()} />);
+  expect(screen.getByLabelText("Your answer")).toBeInTheDocument();
 });
