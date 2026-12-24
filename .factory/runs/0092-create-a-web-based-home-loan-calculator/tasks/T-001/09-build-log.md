@@ -27,14 +27,16 @@ The app only showed a placeholder. It now opens with a home loan of ₹25,00,000
 ## Risk
 Low for the figures, which the tests check to the rupee. Layout, slider colour and focus ring need a look in a browser. A wrong entry hides the results without saying why; the message comes with T-004.
 
-## Open: the blue tab icon
-`app/frontend/public/favicon.svg` still has the blue `#1d4f91`, against the gate 1 comment "do not use blue theme". The check counts this against T-001 and says a person has to change it. An earlier round of this log records the person's answer: "No, keep the blue icon for this task and change it later". I found no newer answer, so the file is unchanged and the question is asked again.
+## Accepted: the blue tab icon stays for T-001
+`app/frontend/public/favicon.svg` still has the blue `#1d4f91`, against the gate 1 comment "do not use blue theme", so the browser tab shows a blue square. The check reported this against T-001. Asked how to settle it, the person answered: **"Keep it blue for T-001 and accept the finding"**. The file is unchanged and the question is closed for this task.
 
-The line that should replace the file's content (the prototype's plum):
+For the later change, the whole new content (the prototype's plum) is:
 
 `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>`
 
-No code changed since the first hand-over. All tests were run again in this round: 13 of 13 pass. `npm run build` was not run in this round.
+The task list and the check say the Builder may not change this file. This round's order does allow `frontend/public/**`, so a later order can hand the change to the Builder.
+
+In this round no code changed. All tests (13 of 13) and `npm run build` pass.
 
 ## What I noticed
 - The test run prints "Invalid package config" for an empty `package.json` above `app/`, which looks like a placeholder of the command box. The tests run and pass anyway.

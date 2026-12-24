@@ -437,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1412,14 +1412,20 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T14:49:10+00:00",
+   "usd": 0.1011049,
+   "turns": 7,
+   "session": "60e37069-a752-4771-a8b8-433b0aecccaa",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/09-build-log.md": "738e409125c8421326fa2015f9587534f76df5f7fa58d44ec67e414285f1e215",
+    "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
+    "tasks/T-001/09-test-results.md": "9f5ee22bd63456c9c99440a30dd5f425f3e58820b581512b160e5f7e8662d5d9",
+    "tasks/T-001/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-001/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1514,14 +1520,10 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "app/frontend/public/favicon.svg: 08-tasks.yaml asks a person to make this change first: replace the blue icon with a plum one, as the person asked for no blue theme. It isn't done: the file still has fill=\"#1d4f91\", so the browser tab shows a blue square when the app is opened. Expected: fill=\"#6b2d5c\" as the task list gives it, or the prototype's #6a2c5c. The Builder may not change this file, so a person has to."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L9"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

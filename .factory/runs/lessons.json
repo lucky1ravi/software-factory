@@ -221,7 +221,7 @@
    "agent": "builder",
    "app": "Loan Calculator",
    "kind": "avoid",
-   "text": "Asked: 1. The check fails T-001 because app/frontend/public/favicon.svg is still blue (#1d4f91). You answered earlier to keep it and change it later. How should this be settled? The new content would be: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Replace it now: a person changes the file) Answer: 1: My choice: Keep it blue for T-001 and accept the finding",
+   "text": "Once a person has accepted a finding or put off a change for a task, record that where the checker reads it and don't fail or return the task for it again. Before saying a person must make a change, check which files the builder may actually edit.",
    "said": "Asked: 1. The check fails T-001 because app/frontend/public/favicon.svg is still blue (#1d4f91). You answered earlier to keep it and change it later. How should this be settled? The new content would be: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Replace it now: a person changes the file) Answer: 1: My choice: Keep it blue for T-001 and accept the finding",
    "by": "lucky1ravi",
    "at": "2026-12-24T14:46:42+00:00",
