@@ -20,6 +20,7 @@ import LessonCard from "../features/lessons/LessonCard";
 import Estimate from "../features/request/Estimate";
 import NewRequestPage from "../features/request/NewRequestPage";
 import PastRuns from "../features/today/PastRuns";
+import { byProduct } from "../features/today/products";
 import { inApp } from "../features/run/inApp";
 import { startFile } from "../features/run/startFile";
 import { readRoute, runLink } from "../router";
@@ -509,4 +510,23 @@ test("while an agent works there is no second card saying so", () => {
   show(<DecisionPanel id="0012-x" detail={working} busy />);
   expect(screen.queryByRole("heading", { name: "Where it stands" })).not.toBeInTheDocument();
   expect(screen.getByRole("region", { name: "Actions" })).toBeInTheDocument();
+});
+
+test("each app shows its cost, its faults and the run that has waited longest", () => {
+  const run = (over: object) =>
+    ({ id: "1", title: "A", app: "Shop", status: "done", spent_usd: 2, needs_you: false, since: null, finished_at: null, ...over }) as never;
+  const products = byProduct(
+    [
+      run({ finished_at: "2026-12-20T10:00:00+00:00" }),
+      run({ id: "2", status: "waiting", needs_you: true, since: "2026-12-22T10:00:00+00:00" }),
+      run({ id: "3", status: "waiting", needs_you: true, since: "2026-12-21T10:00:00+00:00" }),
+      run({ id: "4", app: "Shop + Stock", spent_usd: 4, status: "working" }),
+      run({ id: "5", app: null }),
+    ],
+    [{ issue: 9, title: "Shop, S2: nobody can pay", body: "", at: "", taken: false }],
+  );
+  expect(products.map((p) => p.name)).toEqual(["Shop", "Stock"]);
+  expect(products[0]).toMatchObject({ open: 3, finished: 1, spentUsd: 8, faults: 1 });
+  expect(products[0]?.next).toMatchObject({ id: "3" });
+  expect(products[1]).toMatchObject({ open: 1, spentUsd: 2, next: null });
 });

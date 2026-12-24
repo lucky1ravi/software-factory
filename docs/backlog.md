@@ -73,7 +73,9 @@ Most useful first.
    there, and production refuses a version without it. A separate server for every change
    would cost money for each, so it was not built. The sign-off was not tried on AWS, and apps
    made before 25 December don't have it.
-3. Today page by product: releases, health, cost, next decision.
+3. Releases on the Today page. Built: "By product" shows each app's open faults, what needs
+   you, finished changes and cost. Releases to staging and production are not shown, because
+   they happen in the app's own repository and the factory keeps no record of them.
 4. Run the agent tests by themselves when an agent's instructions change, several times each, and count how often all pass. This uses Claude on every change, so it needs your yes.
 5. Grow each agent's tests from real mistakes, to 20 or more cases, with cases where it must not act.
 6. A list of all parts in a product (SBOM), and an attack scan on the test server.

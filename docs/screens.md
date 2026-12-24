@@ -13,6 +13,8 @@ approved this design yet: change anything that doesn't suit you.
   and one button.
 - **Read, then decide.** At a gate, what is new since the last gate is listed right by the
   buttons, and the document opens under it.
+- **By product,** under the open runs, is the one other view: one line for each app with what
+  needs you, its open faults, its finished changes and what it cost.
 - **It works on a phone.** Nothing scrolls sideways except wide tables.
 - **Plain words,** and no colour that carries a meaning by itself: each phase also says in words
   whether it is done, under way or waiting.

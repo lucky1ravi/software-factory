@@ -30,6 +30,7 @@ export interface Summary {
   started_at: string;
   started_by: string;
   track: Mark[];
+  finished_at?: string | null;
 }
 
 export interface Home {
