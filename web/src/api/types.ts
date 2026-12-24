@@ -191,6 +191,12 @@ export interface Estimate {
   past: { usd: number; usd_low: number; usd_high: number; agent_minutes: number; hours: number } | null;
 }
 
+export interface ConnectOptions {
+  rules: string[];
+  private: boolean;
+  may: boolean;
+}
+
 export interface Report {
   id: number;
   at: string;

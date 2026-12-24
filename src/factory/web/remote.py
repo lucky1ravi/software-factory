@@ -71,8 +71,17 @@ class Remote(Protocol):
     def busy_issues(self) -> set[int]:
         """The issues whose factory workflow is under way right now."""
 
-    def put_files(self, branch: str, files: Mapping[str, bytes], message: str) -> None:
-        """Add files to a branch in one change. The branch is made if it isn't there."""
+    def put_files(
+        self, branch: str, files: Mapping[str, bytes], message: str, start: str = ""
+    ) -> None:
+        """Add files to a branch in one change. The branch is made if it isn't there,
+        from the branch `start` if one is named."""
+
+    def private(self) -> bool:
+        """Whether only invited people can read the repository."""
+
+    def compare_url(self, branch: str) -> str:
+        """The page where a person reads a branch's change and merges it."""
 
     def open_issue(self, title: str, body: str) -> int:
         """Open an issue and return its number."""
@@ -173,7 +182,17 @@ class GitHub:
                 busy.add(int(words[1]))
         return busy
 
-    def put_files(self, branch: str, files: Mapping[str, bytes], message: str) -> None:
+    def private(self) -> bool:
+        return bool(self._get("")["private"])
+
+    def compare_url(self, branch: str) -> str:
+        base = quote(self.default_branch(), safe="")
+        head = quote(branch, safe="/")
+        return f"https://github.com/{self.repo}/compare/{base}...{head}?expand=1"
+
+    def put_files(
+        self, branch: str, files: Mapping[str, bytes], message: str, start: str = ""
+    ) -> None:
         ref = f"/git/ref/heads/{quote(branch, safe='')}"
         try:
             parent: str | None = self._get(ref)["object"]["sha"]
@@ -181,6 +200,11 @@ class GitHub:
             if error.status != 404:
                 raise
             parent = None
+        exists = parent is not None
+        if not exists and start:
+            parent = self._get(f"/git/ref/heads/{quote(start, safe='')}")["object"][
+                "sha"
+            ]
         entries = []
         for path, data in files.items():
             content = base64.b64encode(data).decode()
@@ -197,7 +221,7 @@ class GitHub:
             "/git/commits",
             {"message": message, "tree": made["sha"], "parents": parents},
         )
-        if parent:
+        if exists:
             path = f"/git/refs/heads/{quote(branch, safe='')}"
             self._call(
                 "PATCH",

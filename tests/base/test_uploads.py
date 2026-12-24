@@ -171,6 +171,22 @@ def test_files_are_added_to_the_branch_in_one_change(exists: bool) -> None:
     assert ("base_tree" in tree) == exists
 
 
+def test_a_new_branch_for_a_change_starts_from_the_named_one() -> None:
+    class OnlyMaster(Recording):
+        def _call(self, method: str, url: str, data: Any = None, *_: Any) -> Any:
+            if method == "GET" and url.endswith("/git/ref/heads/master"):
+                self.calls.append((method, "/git/ref/heads/master", data))
+                return {"object": {"sha": "master-head"}}
+            return super()._call(method, url, data)
+
+    github = OnlyMaster(branch_exists=False)
+    github.put_files("connect/x", {"a.txt": b"One"}, "Add", start="master")
+
+    commit = next(d for _, p, d in github.calls if p == "/git/commits")
+    assert commit["parents"] == ["master-head"]
+    assert [(m, p) for m, p, _ in github.calls][-1] == ("POST", "/git/refs")
+
+
 def test_requirements_must_mention_every_source(tmp_path: Path) -> None:
     checks = load_checks(load_factory(REPO), "product-analyst")
     assert checks is not None

@@ -32,6 +32,8 @@ After Gate 2, or right after agent 1 for a small fix, the work on the code start
 6. **Agent 11** writes the release plan, and agent 10 checks it. **Gate 4** is your decision to release. A person carries out the plan, because no agent has a login for a server.
 7. **Agent 12** writes the handover, corrects the app's own documents, and proposes at most three changes to our rules.
 
+To add an app that exists already, use **New request → Connect an existing app**. The app writes the change on a branch named `connect/<app>`, and you merge it on GitHub. It needs a key with Contents "Read and write". The `code:` part, which agents need before they write code, is still added by hand.
+
 A new product has no repository yet. Before agent 7, the run asks for one. Make the repository, describe it in `.factory/apps.yaml`, and reply `/resume <app name>`.
 
 You reply on the issue:
