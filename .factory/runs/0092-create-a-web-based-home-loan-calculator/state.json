@@ -209,7 +209,7 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -333,12 +333,15 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T12:34:16+00:00",
+   "usd": 0.2180629,
+   "turns": 11,
+   "session": "9d9a18da-bdd6-4a7e-b600-e58592a132f9",
+   "outcome": "failed",
+   "problems": [
+    "REQ-1: \"Amount \u20b91,00,000 to \u20b92,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with \u20b925,00,000, 8.5% and 20 years.\" is from your own suggestion, but the person answered that question in their own words. Take it out. Only if the team can't build without this rule, write it as: - Suggested: ...",
+    "REQ-1: sources/S1.md isn't a file that a requirement can come from."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -349,8 +352,14 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "product-analyst: req-#: \"amount \u20b9#,#,# to \u20b9#,#,#,#; yearly rate #% to #%, up to # decimals; length # to # whole years. each by slider or typing. it opens with \u20b9#,#,#, #.#% and # years.\" is from your own suggestion, bu": 1,
+  "product-analyst: req-#: sources/s#.md isn't a file that a requirement can come from.": 1
+ },
+ "to_fix": [
+  "REQ-1: \"Amount \u20b91,00,000 to \u20b92,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with \u20b925,00,000, 8.5% and 20 years.\" is from your own suggestion, but the person answered that question in their own words. Take it out. Only if the team can't build without this rule, write it as: - Suggested: ...",
+  "REQ-1: sources/S1.md isn't a file that a requirement can come from."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [
