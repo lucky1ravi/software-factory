@@ -26,10 +26,14 @@ env:
 
 jobs:
   event:
+    # Only the owner and invited people. Anyone can open an issue on a public repository,
+    # and the request form adds the label by itself.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'issues' && github.event.label.name == 'factory') ||
+      (github.event_name == 'issues' && github.event.label.name == 'factory' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)) ||
       (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
       startsWith(github.event.comment.body, '/'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
