@@ -1,14 +1,19 @@
 @import "tailwindcss";
 
-/* Pink means one thing in this app: it needs you. Everything else stays calm. */
+/* Blue is for actions. Raspberry means one thing: it needs you. The rest stays quiet. */
 :root {
   color-scheme: light dark;
-  --ground: light-dark(#dff1f7, #06222e);
-  --ink: light-dark(#06222e, #e6f4f9);
-  --sheet: light-dark(#ffffff, #0d3343);
-  --soft: light-dark(#edf7fb, #13404f);
-  --rule: light-dark(#c4e1ea, #28566a);
-  --mute: light-dark(#43606c, #a6c6d1);
+  --ground: light-dark(#f4f6f9, #0b1220);
+  --ink: light-dark(#101828, #e6ebf5);
+  --sheet: light-dark(#ffffff, #121a2b);
+  --soft: light-dark(#eef1f6, #1c2740);
+  --rule: light-dark(#dbe1ea, #2a3855);
+  --mute: light-dark(#4f5f76, #a3b2cb);
+  --primary: light-dark(#1f46c2, #9db8ff);
+  --primaryink: light-dark(#ffffff, #0b1220);
+  --attn: light-dark(#b8145a, #ff82af);
+  --attnink: light-dark(#ffffff, #2a0413);
+  --ok: light-dark(#0a6b49, #67d6a8);
   --warn: light-dark(#8f4500, #ffbd80);
   --warnsoft: light-dark(#ffe8d0, #4a3216);
 }
@@ -20,16 +25,13 @@
   --color-soft: var(--soft);
   --color-rule: var(--rule);
   --color-mute: var(--mute);
+  --color-primary: var(--primary);
+  --color-primaryink: var(--primaryink);
+  --color-attn: var(--attn);
+  --color-attnink: var(--attnink);
+  --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-warnsoft: var(--warnsoft);
-  --color-pink: #ff2e7e;
-  --color-pinkink: #06222e;
-  --color-band: #06222e;
-  --color-band-soft: #123f50;
-  --color-on: #e6f4f9;
-  --color-onmute: #9cc4d2;
-  --color-track: #2b5566;
-  --color-lit: #8fd8ec;
   --font-sans: "Barlow", system-ui, sans-serif;
   --font-head: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
 }
@@ -40,35 +42,34 @@
     overflow-wrap: break-word;
     background: var(--ground);
     color: var(--ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
     min-height: 100vh;
     overflow-x: clip;
   }
-  h1, h2 {
-    font-family: var(--font-head);
-    font-weight: 600;
-    text-wrap: balance;
-  }
-  h1 { font-size: clamp(2rem, 4.6vw, 2.8rem); line-height: 1.08; }
-  h2 { font-size: 1.6rem; line-height: 1.2; }
+  h1, h2 { font-weight: 600; text-wrap: balance; }
+  h1 { font-size: clamp(1.35rem, 2.4vw, 1.65rem); line-height: 1.25; }
+  h2 { font-size: 1.1rem; line-height: 1.3; }
   h3 { font-weight: 600; }
   button, select, summary { cursor: pointer; }
   button:disabled { cursor: default; }
-  :focus-visible { outline: 3px solid #ff2e7e; outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
   input, textarea, select {
     background: var(--sheet);
-    border: 1.5px solid var(--rule);
-    border-radius: 10px;
-    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
     width: 100%;
   }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 }
 
 @layer components {
   /* What the agents wrote. */
   .prose { max-width: 78ch; overflow-wrap: anywhere; }
   .prose > * + * { margin-top: 0.75rem; }
-  .prose h1 { font-size: 1.7rem; }
-  .prose h2 { font-size: 1.35rem; margin-top: 1.5rem; }
+  .prose h1 { font-size: 1.4rem; }
+  .prose h2 { font-size: 1.15rem; margin-top: 1.5rem; }
   .prose h3 { margin-top: 1.25rem; }
   .prose ul { list-style: disc; padding-left: 1.4rem; }
   .prose ol { list-style: decimal; padding-left: 1.4rem; }

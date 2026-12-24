@@ -4,7 +4,7 @@ import { useSend } from "../api/queries";
 export default function SignOut() {
   const signOut = useSend((_: null) => post("/api/sign-out"));
   return (
-    <button type="button" className="rounded-lg px-3 py-1.5 hover:bg-band-soft" onClick={() => signOut.mutate(null)}>
+    <button type="button" className="min-h-10 rounded-md px-3 font-medium text-mute hover:bg-soft" onClick={() => signOut.mutate(null)}>
       Sign out
     </button>
   );

@@ -15,8 +15,8 @@ export default function MoneyPage() {
   return (
     <>
       <Band title={`${usd(today_usd)} used today`} note={`The limit is ${usd(day_usd)} a day. All runs together: ${usd(total)}.`}>
-        <div role="meter" aria-label="Used of today's limit" aria-valuenow={today_usd} aria-valuemin={0} aria-valuemax={day_usd} className="mt-4 h-2 max-w-xl overflow-hidden rounded-full bg-track">
-          <div className="h-full bg-lit" style={{ width: `${Math.min(100, (today_usd / day_usd) * 100)}%` }} />
+        <div role="meter" aria-label="Used of today's limit" aria-valuenow={today_usd} aria-valuemin={0} aria-valuemax={day_usd} className="mt-4 h-2 max-w-xl overflow-hidden rounded-full bg-rule">
+          <div className="h-full bg-primary" style={{ width: `${Math.min(100, (today_usd / day_usd) * 100)}%` }} />
         </div>
       </Band>
       <Body>

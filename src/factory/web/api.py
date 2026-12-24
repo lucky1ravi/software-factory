@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import re
 import secrets
 from collections.abc import Callable
 from pathlib import Path
@@ -39,6 +40,26 @@ PREVIEW_RULES = (
     "style-src 'unsafe-inline'; img-src data:; font-src data:; "
     "frame-ancestors 'self'"
 )
+
+
+# A downloaded prototype is opened from disk, where no server sends these rules.
+# So the copy carries them itself.
+COPY_RULES = (
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+    "script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
+    "font-src data:; form-action 'none'; base-uri 'none'\">"
+)
+_DOCTYPE = re.compile(
+    r"\A(?:\ufeff|\s|<!--.*?-->)*<!doctype[^>]*>", re.IGNORECASE | re.DOTALL
+)
+
+
+def copy_to_keep(page: str) -> str:
+    """The prototype with its rules written in, before anything of its own."""
+    found = _DOCTYPE.match(page)
+    start = found.end() if found else 0
+    head = page[:start] or "<!doctype html>"
+    return f"{head}\n{COPY_RULES}\n{page[start:]}"
 
 
 class DecisionBody(BaseModel):
@@ -230,6 +251,16 @@ def _reading(app: FastAPI, session: Session) -> None:
         safe = quote(file)
         headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{safe}"}
         return Response(data, media_type=MIME, headers=headers)
+
+    @app.get("/api/runs/{run_id}/prototype")
+    def prototype(request: Request, run_id: str, name: str) -> Response:
+        page = session.use(request).page(run_id, name)
+        safe = quote(f"{run_id} prototype.html")
+        headers = {
+            "Content-Disposition": f"attachment; filename*=UTF-8''{safe}",
+            "Content-Security-Policy": PREVIEW_RULES,
+        }
+        return HTMLResponse(copy_to_keep(page), headers=headers)
 
     @app.get("/preview/{run_id}")
     def preview(request: Request, run_id: str, name: str) -> HTMLResponse:

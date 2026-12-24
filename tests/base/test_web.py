@@ -21,7 +21,13 @@ from factory.config import load_apps, load_factory
 from factory.desk import connect
 from factory.records import Records
 from factory.state import Attempt, Event, RunState
-from factory.web.api import GUARD_HEADER, STATIC, Session, create_app
+from factory.web.api import (
+    GUARD_HEADER,
+    STATIC,
+    Session,
+    copy_to_keep,
+    create_app,
+)
 from factory.web.decide import Decision, DecisionError, command_line, stop_all_line
 from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
 from factory.web.known import settings
@@ -612,3 +618,34 @@ def test_a_command_typed_into_the_box_is_not_written_twice() -> None:
     assert command_line(Decision("change", "/changes to the list")) == (
         "/change /changes to the list"
     )
+
+
+def test_a_downloaded_prototype_keeps_its_own_rules(client: TestClient) -> None:
+    found = client.get(
+        f"/api/runs/{SCOPE}/prototype", params={"name": "prototype/index.html"}
+    )
+    assert found.headers["content-disposition"].startswith("attachment;")
+    assert found.headers["content-security-policy"].startswith("sandbox")
+    assert "default-src 'none'" in found.text
+    other = client.get(f"/api/runs/{SCOPE}/prototype", params={"name": "02-prd.md"})
+    assert other.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        "<!DOCTYPE html>\n<html><script>x()</script></html>",
+        "\ufeff<!-- made by an agent -->\n<!doctype html><script>x()</script>",
+        "<script>x()</script>",
+        "<html><script>x()</script><head></head></html>",
+    ],
+)
+def test_the_rules_come_before_anything_the_page_runs(page: str) -> None:
+    copy = copy_to_keep(page)
+    assert copy.index("Content-Security-Policy") < copy.index("<script>")
+    assert copy.lstrip("\ufeff").lower().startswith(("<!doctype", "<!-- made"))
+
+
+def test_sources_have_names_a_person_can_read() -> None:
+    assert title_of("00-sources.md") == "What you attached"
+    assert title_of("sources/S1.md") == "Source S1"

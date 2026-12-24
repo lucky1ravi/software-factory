@@ -19,7 +19,7 @@ export default function TicketCard({ ticket }: Props) {
         {ticket.taken || start.isSuccess ? (
           <p role="status" className="font-semibold">The factory has this ticket.</p>
         ) : (
-          <Button look="yours" disabled={start.isPending} onClick={() => start.mutate(ticket.issue)}>Let the factory fix it</Button>
+          <Button disabled={start.isPending} onClick={() => start.mutate(ticket.issue)}>Let the factory fix it</Button>
         )}
         <ErrorNote error={start.error} />
       </div>

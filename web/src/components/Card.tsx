@@ -7,7 +7,7 @@ interface Props {
 
 export default function Card({ title, children }: Props) {
   return (
-    <section className="rounded-2xl bg-sheet p-5 sm:p-6">
+    <section className="rounded-xl border border-rule bg-sheet p-4 sm:p-5">
       {title && <h2 className="mb-3">{title}</h2>}
       {children}
     </section>

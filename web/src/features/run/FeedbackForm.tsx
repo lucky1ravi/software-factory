@@ -19,8 +19,8 @@ export default function FeedbackForm({ id, agents }: Props) {
   const give = (good: boolean) => send.mutate(good, { onSuccess: () => setText("") });
   const blocked = send.isPending || !text.trim();
   return (
-    <details className="rounded-2xl bg-sheet p-5 sm:p-6">
-      <summary className="text-lg font-semibold">Teach the agents</summary>
+    <details className="rounded-xl border border-rule bg-sheet p-4 sm:p-5">
+      <summary className="font-semibold">Teach the agents</summary>
       <p className="my-3 text-mute">This changes nothing in this run. It becomes a lesson that you can approve.</p>
       <div className="space-y-3">
         <label className="block font-semibold">

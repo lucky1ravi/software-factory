@@ -54,7 +54,7 @@ export default function LessonForm({ lesson, busy, onSave, onReject }: Props) {
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <Button look="yours" disabled={busy || !text.trim() || rewrite} onClick={() => onSave(text, everywhere, { never, always })}>
+        <Button disabled={busy || !text.trim() || rewrite} onClick={() => onSave(text, everywhere, { never, always })}>
           {lesson.status === "waiting" ? "Approve" : "Save"}
         </Button>
         {onReject && (
