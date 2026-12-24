@@ -464,7 +464,7 @@
    "agent": "prototype-builder",
    "app": null,
    "kind": "avoid",
-   "text": "REQ-10, not-saved: The message stands only at the top of the page and the page does not scroll to it, so a failed mark or delete far down the list shows no visible message. Keep it in view wherever the person has scrolled, for example by making it stick to the top of the window.",
+   "text": "A message about the result of an action must be visible where the person is when they act: on a page that can scroll, keep it in view (for example sticky) or show it beside the control used, and check it with an action on the last row of a long list on a phone.",
    "said": "REQ-10, not-saved: The message stands only at the top of the page and the page does not scroll to it, so a failed mark or delete far down the list shows no visible message. Keep it in view wherever the person has scrolled, for example by making it stick to the top of the window.",
    "by": "spec-critic",
    "at": "2026-12-24T20:54:24+00:00",

@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -483,14 +483,24 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T20:57:20+00:00",
+   "usd": 0.12267080000000001,
+   "turns": 12,
+   "session": "15bbb332-c525-44b5-9055-a81038ffc373",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-notes.md": "4e0d119ef8bc03ddb50333a069e75c0e2a025f3f300de984b79f902f2192f680",
+    "prototype/index.html": "bdaa90870663236f73ee7900fae22c21a55f9901949406e27b64e6aa6229db2a",
+    "prototype/pictures/laptop-add-empty-title.png": "2e8b43308a78aef30378a15d9fdfe1b32e3592b13153c4a2439741b606c1d8a7",
+    "prototype/pictures/laptop-add-long-title.png": "a197a34cbfcc4084e321b6a28c451021b47af81cf81c533a0de943d65c56b02a",
+    "prototype/pictures/laptop-not-saved.png": "7b030f76fb7f6e27ed2353d65d83123ab79d071ebfe07d872ba483ac13ab4c79",
+    "prototype/pictures/laptop-unreadable.png": "0ec05e664a3919f26360859ef35dc5b44393ef28bbc3e54a0aa325ba2cea615d",
+    "prototype/pictures/overview-2.png": "5938b238ddbb1a1e8cde6bbeab053fbf16d7a25511f1098ca9ee2e60eee11546",
+    "prototype/pictures/overview-3.png": "580abe10fe0c788102e0818b74461261667347be9736f5b217d7f0353d054ed1",
+    "prototype/pictures/phone-3.png": "3d5aa9a77587f42cffca786a38b04126a0605f4752f131811aedf5af51b6e8b1"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -503,14 +513,10 @@
   "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-10, not-saved: The message stands only at the top of the page and the page does not scroll to it, so a failed mark or delete far down the list shows no visible message. Keep it in view wherever the person has scrolled, for example by making it stick to the top of the window."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L18"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

@@ -64,6 +64,8 @@
   .wide { width: 100%; }
   .error { color: var(--bad); font-weight: 600; margin: -6px 0 12px; font-size: 15px; }
   .alert { background: var(--bad-soft); border: 2px solid var(--bad); color: var(--bad); border-radius: 8px; padding: 12px 14px; margin: 0 0 20px; font-weight: 600; overflow-wrap: anywhere; }
+  /* The message stays at the top of the window, however far down the list the person is. */
+  .alert { position: sticky; top: 8px; z-index: 5; max-height: 40vh; overflow: auto; box-shadow: 0 4px 14px rgba(15, 23, 32, .2); }
   .error, .alert { animation: flash .6s; }
   @keyframes flash { from { opacity: .2; } to { opacity: 1; } }
   .filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; max-width: 360px; }
@@ -234,8 +236,15 @@
   const focusOn = (keys) => {
     for (const key of keys) {
       const el = document.querySelector(`[data-focus="${key}"]`);
-      if (el) { el.focus(); return; }
+      if (el) { el.focus(); uncover(el); return; }
     }
+  };
+  // Scrolls on when the message at the top of the window would hide the focused control.
+  const uncover = (el) => {
+    const alert = document.querySelector('.alert');
+    if (!alert || el.closest('.dialog')) return;
+    const hidden = alert.getBoundingClientRect().bottom + 8 - el.getBoundingClientRect().top;
+    if (hidden > 0) scrollBy(0, -hidden);
   };
   // The neighbour of a task in the current view, for when the task leaves it.
   const near = (id) => {
@@ -316,6 +325,10 @@
   document.addEventListener('input', (event) => {
     const bind = event.target.dataset.bind;
     if (bind) { const [group, key] = bind.split('.'); data[group][key] = event.target.value; }
+  });
+  // The same when the keyboard moves up the list with Shift and Tab.
+  document.addEventListener('focusin', (event) => {
+    if (event.target.matches('#app :focus-visible')) uncover(event.target);
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && data.asking !== null) act('keep');

@@ -20,3 +20,4 @@
 
 ## Changes
 - First version.
+- REQ-10: the "not saved" message now stays at the top of the window while scrolling, and the chosen control is not left hidden behind it.
