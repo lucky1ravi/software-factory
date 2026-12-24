@@ -3,7 +3,7 @@
   {
    "id": "L1",
    "agent": "product-analyst",
-   "app": null,
+   "app": "Loan Calculator",
    "kind": "avoid",
    "text": "Asked: 1. Who uses it, and is anything kept? (suggested: Anyone on the public web, with no sign-in. Nothing they enter is saved, and there is no admin area.) 2. Which country and currency? (suggested: India, as on the attached page: rupees (\u20b9), Indian digit grouping such as 25,00,000, in English.) 3. What can be entered? (suggested: Amount \u20b91,00,000 to \u20b92,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with \u20b925,00,000, 8.5% and 20 years Answer: only i will use it india only 3. suggested answer is good One fixed rate for the who",
    "said": "Asked: 1. Who uses it, and is anything kept? (suggested: Anyone on the public web, with no sign-in. Nothing they enter is saved, and there is no admin area.) 2. Which country and currency? (suggested: India, as on the attached page: rupees (\u20b9), Indian digit grouping such as 25,00,000, in English.) 3. What can be entered? (suggested: Amount \u20b91,00,000 to \u20b92,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with \u20b925,00,000, 8.5% and 20 years Answer: only i will use it\nindia only\n3. suggested answer is good\nOne fixed rate for the whole length, equal monthly instalments paid at the end of each month, amounts rounded to whole rupees. No fees, taxes, insurance, prepayments or changing rates\nMonthly instalment, total interest, total payment, a pie chart of principal against interest, and a table by loan year (Year 1, Year 2 \u2026) with principal paid, interest paid and balance left.\n message by that field gives the allowed range, and no results show until it is corrected. Valid changes update the results at once.\n Computers and phones\ncar and personal loans, downloads, sharing, affordability, articles, comments, phone app and widgets? (suggested: Yes you cna implement all",
@@ -30,7 +30,7 @@
   {
    "id": "L2",
    "agent": "product-analyst",
-   "app": null,
+   "app": "Loan Calculator",
    "kind": "avoid",
    "text": "When a person replies to a question in their own words, even to approve the suggestion, don't quote the suggestion's text as their words. Quote their reply, and put any rule still needed from the suggestion on a line marked as suggested.",
    "said": "Asked: 1. Add car and personal loan calculators, worked out like the home loan? (suggested: Yes. Car: \u20b91,00,000 to \u20b950,00,000, 5% to 20%, 1 to 7 years, opens with \u20b98,00,000, 9.5%, 5 years. Personal: \u20b950,000 to \u20b940,00,000, 8% to 30%, 1 to 5 years, opens with \u20b95,00,000, 14%, 3 years. The app is then called \"Loan Calculator\".) 2. Add downloads? (suggested: Yes, PDF and Excel files with your entries, results and yearly table.) 3. Add an affordability calculator? (suggested: Yes. You enter a monthly instalm Answer: /answer ok",
@@ -57,7 +57,7 @@
   {
    "id": "L3",
    "agent": "product-analyst",
-   "app": null,
+   "app": "Loan Calculator",
    "kind": "avoid",
    "text": "Give every calculated table or breakdown at least one check with exact expected values for a middle or first row, not only row counts and end states. For every typed field, say which input formats are accepted, including the format the app itself displays, and check it.",
    "said": "REQ-4: No check proves the yearly figures, so a table with a wrong principal and interest split would pass. Add a check that for \u20b925,00,000, 8.5% and 20 years, Year 1 shows principal \u20b949,756, interest \u20b92,10,591 and balance \u20b924,50,244.; REQ-1, REQ-5: It is not said whether an amount typed with commas, such as 30,00,000, is valid or \"not a number\". Say on a \"Suggested\" line that amount and instalment fields accept digits with or without commas, and add a check.",
@@ -84,7 +84,7 @@
   {
    "id": "L4",
    "agent": "prototype-builder",
-   "app": null,
+   "app": "Loan Calculator",
    "kind": "avoid",
    "text": "A control linked to a typed field must keep showing the last valid value while the entry is wrong or empty, also after a redraw, never a default position. Size tables inside dialogs or previews for the narrowest phone with the longest values, so no column is cut off.",
    "said": "REQ-1, REQ-5, REQ-6, REQ-7, REQ-8; home-wrong, home-empty, home-decimals, home-nofile, car-wrong, personal-wrong, afford-wrong: The slider of a wrong or empty field stands in the middle and shows a value nobody entered, also after \"Download PDF\" is refused. Keep each slider at its last valid value while its field is wrong, also after the page redraws.; REQ-9, REQ-13; home-pdf: On a phone, the \"Balance left\" column of the PDF contents is cut off, so it looks as if the file loses figures. Make the table in the PDF panel fit the phone's width so that all four columns show in full.",
@@ -111,7 +111,7 @@
   {
    "id": "L5",
    "agent": "prototype-builder",
-   "app": null,
+   "app": "Loan Calculator",
    "kind": "avoid",
    "text": "Don't build a prototype's theme on blue, a common default: choose another main colour unless the request or an existing brand calls for blue, and keep tinted greys and focus highlights free of blue too.",
    "said": "do not use blue theme in prototype",
