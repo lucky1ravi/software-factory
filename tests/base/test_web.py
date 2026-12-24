@@ -85,6 +85,9 @@ def test_home_shows_first_what_waits_for_a_person(client: TestClient) -> None:
     assert home["me"]["login"] == VIEWER and home["me"]["approver"]
     assert list(home["me"]["gates"]) == [f"gate-{n}" for n in range(5)]
     assert home["today_usd"] > 0 and home["day_usd"] == 150
+    assert home["warn_at"] == 0.8
+    by_month = sum(month["usd"] for month in home["months"])
+    assert by_month == pytest.approx(sum(run["spent_usd"] for run in home["runs"]))
 
 
 def test_a_gate_offers_to_approve_and_to_send_back(service: Service) -> None:

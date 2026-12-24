@@ -271,6 +271,19 @@ def today_usd(snapshot: Snapshot, workflow: Workflow, now: datetime) -> float:
     return spent_on(now.astimezone(workflow.timezone).date(), states, workflow.timezone)
 
 
+def usd_by_month(snapshot: Snapshot, workflow: Workflow) -> list[dict[str, Any]]:
+    """What the agents cost in each month of the factory's time zone, newest first."""
+    found: dict[str, float] = {}
+    for run in snapshot.runs:
+        for attempt in run.state.attempts:
+            at = datetime.fromisoformat(attempt.started_at)
+            month = f"{at.astimezone(workflow.timezone):%Y-%m}"
+            found[month] = found.get(month, 0.0) + attempt.counted_usd
+    return [
+        {"month": m, "usd": round(found[m], 2)} for m in sorted(found, reverse=True)
+    ]
+
+
 def summary(run: Run, factory: Factory) -> Summary:
     """One run in one line."""
     state = run.state

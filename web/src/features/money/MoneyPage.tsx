@@ -5,6 +5,13 @@ import Card from "../../components/Card";
 import Loading from "../../components/Loading";
 import { usd } from "../../format";
 import { runLink } from "../../router";
+import { byProduct } from "../today/products";
+
+/** "2026-12" as "December 2026". */
+function monthName(month: string): string {
+  const [year = 0, number = 1] = month.split("-").map(Number);
+  return new Date(year, number - 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+}
 
 export default function MoneyPage() {
   const home = useHome();
@@ -12,6 +19,13 @@ export default function MoneyPage() {
   if (!home.data) return <Loading error={home.error} />;
   const { today_usd, day_usd, runs } = home.data;
   const total = runs.reduce((sum, run) => sum + run.spent_usd, 0);
+  const { warn_at, months } = home.data;
+  const nearDay = today_usd >= warn_at * day_usd;
+  const nearOwn = runs.filter(
+    (run) => run.status !== "done" && run.status !== "stopped" && run.spent_usd >= warn_at * run.limit_usd,
+  );
+  const products = byProduct(runs, []).sort((a, b) => b.spentUsd - a.spentUsd);
+  const unnamed = total - products.reduce((sum, product) => sum + product.spentUsd, 0);
   return (
     <>
       <Band title={`${usd(today_usd)} used today`} note={`The limit is ${usd(day_usd)} a day. All runs together: ${usd(total)}.`}>
@@ -20,7 +34,47 @@ export default function MoneyPage() {
         </div>
       </Band>
       <Body>
+        {(nearDay || nearOwn.length > 0) && (
+          <div role="alert" className="rounded-xl border border-l-4 border-rule border-l-attn bg-sheet p-4 sm:px-5">
+            {nearDay && <p className="font-semibold">Today's work is close to the daily limit of {usd(day_usd)}. New steps wait once it is used.</p>}
+            {nearOwn.map((run) => (
+              <p key={run.id}>
+                <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a> has used {usd(run.spent_usd)} of its {usd(run.limit_usd)}.
+              </p>
+            ))}
+          </div>
+        )}
         <p className="text-mute">These are estimates of what the work would cost if paid per use. Work on your Claude plan counts against the plan's limits instead.</p>
+        {products.length > 0 && (
+          <Card title="By product">
+            <ul>
+              {products.map((product) => (
+                <li key={product.name} className="flex justify-between gap-4 border-t border-rule py-2 first:border-t-0">
+                  <span className="min-w-0 break-words">{product.name}</span>
+                  <span className="shrink-0 tabular-nums">{usd(product.spentUsd)}</span>
+                </li>
+              ))}
+              {unnamed > 0.005 && (
+                <li className="flex justify-between gap-4 border-t border-rule py-2 text-mute">
+                  <span>Work with no app yet</span>
+                  <span className="shrink-0 tabular-nums">{usd(unnamed)}</span>
+                </li>
+              )}
+            </ul>
+          </Card>
+        )}
+        {months.length > 0 && (
+          <Card title="By month">
+            <ul>
+              {months.map(({ month, usd: used }) => (
+                <li key={month} className="flex justify-between gap-4 border-t border-rule py-2 first:border-t-0">
+                  <span>{monthName(month)}</span>
+                  <span className="tabular-nums">{usd(used)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
         <Card title="Each run">
           {runs.length === 0 && <p className="text-mute">No runs yet. <a href="#/new" className="underline underline-offset-4">Start a request</a>.</p>}
           <div className="overflow-x-auto" hidden={runs.length === 0}>

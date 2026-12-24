@@ -90,7 +90,8 @@ Most useful first.
    app). Not tried on AWS. Apps made before 25 December don't have it. The scan does not log
    in, so pages behind the sign-in are not scanned.
 7. Independent tasks built at the same time.
-8. Money by product and over time, with a warning before a limit.
+8. Money by product and over time: built, on the Money page, with a warning when the day or a
+   run has used 80% of its limit.
 9. Starter kits for mobile apps, other languages and other clouds.
 10. The requirements agent should ask about size, speed and personal data for a new product. Tried once: its test score fell from 95% to 90% in two runs, so it was left out. It needs a better way, such as its own field on the New request page.
 11. Penetration test by people before any client launch. No program replaces it.
