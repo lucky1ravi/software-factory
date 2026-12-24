@@ -1,0 +1,69 @@
+# Release: customers are asked why they cancel, and admins see today's counts
+
+## In short
+Customers who cancel their own token can give a reason and a note, and admins see today's counts by reason for each branch. The risk is low for the data (two new tables, no existing row changes), but the pages were not tried in a browser and the new tables were not tried on PostgreSQL. You can go back to the old version without losing data; the documentation describes no live installation, so these steps update or start a Docker Compose or local one.
+
+## What people notice
+- Customers: "Cancel token" opens a question with a notice, four optional reasons and a note. Without HTTPS (the default with Docker Compose), a reason or note is refused; cancelling without them still works.
+- Organization admins: a new section on the dashboard, "Today's cancellations by reason", for every branch. It counts only customers' own cancellations made after the update.
+- Staff, walk-in customers and the display board: nothing, apart from a short stop while the app restarts.
+
+## Before
+- [ ] A person replaces the "customer cancel via UI" line in `tests/ui_test.js` with the line under `first` in `08-tasks.yaml`. It still expects the old box, so that check fails.
+- [ ] A tester, on a throwaway copy started with `./run-local.sh`, runs `python3 tests/api_test.py` and `node tests/ui_test.js`. Neither was run on this version. All checks pass.
+- [ ] A tester checks in a browser: "Keep my token" keeps the place; the whole notice is readable at 360 pixels; a token that staff start serving while the question is open gives the reason why it can't be cancelled; a lost connection and "Reconnect"; the dashboard section.
+- [ ] A tester does steps 3 to 7 on a copy of the data first, because the new tables were never created on a real PostgreSQL and the Docker images were never built during development.
+- [ ] Before real customers use it, the owner accepts or changes these: consent is withdrawn only by contacting the organization (P3); the record of who saved a reason is never deleted (P5); where a branch has one cancellation, the admin can tell whose reason it is.
+- [ ] Before real customers use it, whoever runs the installation has: HTTPS in front of the app, with a proxy on a private address that sends `X-Forwarded-Proto`; an encrypted database disk and encrypted backups; TLS from the app to the database; their own `JWT_SECRET`; `SEED_DEMO=false` on an empty database; database and port 5000 closed to others. `docker-compose.yml` as it is does not give this: it serves plain HTTP, has a public `JWT_SECRET`, sets up no database TLS and does not pass `SEED_DEMO` on.
+- [ ] The installation notes in `docs/` get these conditions and the steps to correct or erase a reason or note. They are not there yet.
+- [ ] Tell the admins: they answer requests to see, correct or erase within 30 days, outside the app, and one customer can push a count up by cancelling repeatedly.
+
+## Steps
+These are for Docker Compose. Do them outside opening hours if you can. For a new installation, leave out steps 1, 4 and 5.
+
+1. `git rev-parse HEAD` in the folder of the running version. Write the result down: it is the way back.
+2. `git pull`. It ends without conflicts. If you changed `docker-compose.yml` yourself, keep your settings and the new `APP_REQUIRE_HTTPS_FOR_REASONS` line.
+3. `cd backend && mvn test && cd ..`. All tests pass.
+4. `docker compose build`. It ends without errors; the old version keeps running.
+5. `docker compose stop backend`, then `docker compose exec -T db pg_dump -U smartqueue smartqueue > ../smartqueue-before.sql`. The file is not empty. It holds personal data, so keep it protected.
+6. `docker compose up -d`. In `docker compose logs backend` the app has started, and there is no `Error executing DDL`. The app can start even when creating a table failed, so also do step 7.
+7. `docker compose exec db psql -U smartqueue -d smartqueue -c "\d token_cancellation" -c "\d cancellation_log"`. Both tables are shown, and `token_cancellation` has a foreign key to `queue_token` with `ON DELETE CASCADE`.
+8. With a test organization and test customer (branch hours must include now), take a token and cancel it without a reason. It is cancelled, and the admin's dashboard shows 1 more under "No reason given".
+9. Take another token and cancel it with a reason over the address customers use. With HTTPS it is cancelled and counted. Over plain HTTP it is refused and the token keeps its place.
+
+Local installation with `./run-local.sh` instead: do step 1, stop with `Ctrl+C`, copy the folder `backend/data` somewhere safe, do steps 2 and 3, start with `./run-local.sh`, then do steps 8 and 9. This script accepts reasons over plain HTTP, so never use it for real customers.
+
+To try reasons with Compose over plain HTTP, with test people only: `APP_REQUIRE_HTTPS_FOR_REASONS=false docker compose up -d`.
+
+## Database
+The app creates two new tables at start: `token_cancellation` (reason and note) and `cancellation_log` (who saved them, and when). No existing row or column changes and nothing is filled in for older cancellations, so it should take seconds whatever the amount of data (not measured). The old version works with both tables in place.
+
+## Servers
+No change
+
+## Watch
+| What | Normal | Go back when |
+| --- | --- | --- |
+| Start-up log | No `Error executing DDL` | It appears, or a table is missing in step 7 |
+| Cancelling a token | Works; refused only when the token is being served or is already finished or cancelled, or for a reason or note without HTTPS | 1 cancellation that should work fails with a server error |
+| Reasons over HTTPS | 0 refusals for "secure (HTTPS) connection" | First fix the proxy's `X-Forwarded-Proto`; go back only if refusals continue |
+| Time to cancel, and to call the next customer | Under 1 second | Repeatedly over 2 seconds, and it was not so before |
+| Dashboard counts | Each branch's five numbers add up to its customers' own cancellations since the update, today | 1 staff or midnight cancellation is counted, or 1 other organization's branch is shown |
+| Notes | Seen nowhere in the app or its log | 1 note appears on a screen or in the log |
+
+Not a reason to go back: fewer counted than cancelled tokens (staff, midnight and earlier cancellations are left out), many under "No reason given" (the reason is optional, and pages opened before the update send none), or a count of 1.
+
+## Undo
+About the time of one image build and a restart, likely a few minutes (not measured).
+
+1. `git checkout <commit from step 1>`
+2. `docker compose up -d --build` (local installation: stop with `Ctrl+C`, then `./run-local.sh`).
+3. Ask people to reload open pages. A customer page still open from the new version can cancel, but its reason and note are not saved, although its notice says they are.
+
+Nothing is deleted: keep both new tables, with the reasons and notes already saved. Cancellations made while the old version runs are never counted. Do not restore the backup unless data is damaged, because that loses everything since step 5. Never use `docker compose down -v`: it deletes the database.
+
+## Afterwards
+- After the first day, compare the dashboard with what the branches saw.
+- Once you are sure you won't need it, delete `../smartqueue-before.sql` or the copy of `backend/data`.
+- Set a date for deleting old rows of `cancellation_log`, for a later release.
+- Before adding a branch outside India, give each branch its own time zone, in a later release.
