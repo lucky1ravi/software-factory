@@ -458,6 +458,33 @@
    "case": "lesson-tests/L17",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L18",
+   "agent": "prototype-builder",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-10, not-saved: The message stands only at the top of the page and the page does not scroll to it, so a failed mark or delete far down the list shows no visible message. Keep it in view wherever the person has scrolled, for example by making it stick to the top of the window.",
+   "said": "REQ-10, not-saved: The message stands only at the top of the page and the page does not scroll to it, so a failed mark or delete far down the list shows no visible message. Keep it in view wherever the person has scrolled, for example by making it stick to the top of the window.",
+   "by": "spec-critic",
+   "at": "2026-12-24T20:54:24+00:00",
+   "run_id": "0122-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, not-saved: the message stands only at the top of the page and the page does not scroll to it, so a failed mark or delete far down the list shows no visible message. keep it in view wherever the",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L18",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -461,14 +461,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T20:54:24+00:00",
+   "usd": 0.2385026,
+   "turns": 19,
+   "session": "8d09eb16-6690-4b82-b908-8938467cc52a",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "48469724b1b3599a7b3802f2068481b597bf88ef33af29f0e5bd7726aa41361d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -477,13 +479,18 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 1
+  "product-analyst and spec-critic": 1,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-10, not-saved: The message stands only at the top of the page and the page does not scroll to it, so a failed mark or delete far down the list shows no visible message. Keep it in view wherever the person has scrolled, for example by making it stick to the top of the window."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L18"
+ ],
  "warned": [],
  "log": [
   {
