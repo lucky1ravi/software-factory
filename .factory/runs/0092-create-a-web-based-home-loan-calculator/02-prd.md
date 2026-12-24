@@ -11,10 +11,9 @@ The person who asked can work out on a web page what a loan in India would cost,
 ### REQ-1: Enter a home loan
 The user can enter a home loan's amount (₹1,00,000 to ₹2,00,00,000), yearly rate (5% to 20%, up to 2 decimals) and length (1 to 30 whole years), each by slider or typing. It opens with ₹25,00,000, 8.5% and 20 years.
 - Source: 00-request.md, "create a home loan calculator web application"
-- Source: 00-answers.md, "Amount ₹1,00,000 to ₹2,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with ₹25,00,000, 8.5% and 20 years."
+- Source: 00-answers.md, "3. suggested answer is good"
 - Source: 00-answers.md, "india only"
-- Source: sources/S1.md, "Home Loan Amount"
-- Suggested: the app is in English, shows rupees (₹) with Indian digit grouping such as 25,00,000, and takes amounts in whole rupees
+- Suggested: amount ₹1,00,000 to ₹2,00,00,000, rate 5% to 20% with up to 2 decimals, length 1 to 30 whole years, each by slider or typing, opening with ₹25,00,000, 8.5% and 20 years; English, rupees (₹) with Indian digit grouping, amounts in whole rupees
 - Screen: yes
 - REQ-1.a: Given the app is newly opened, when the user looks at the home loan calculator, then the entries are ₹25,00,000, 8.5% and 20 years.
 - REQ-1.b: Given the home loan calculator, when the user types 3000000 as the amount, then it shows as 30,00,000 and the amount slider moves to that value.
@@ -152,3 +151,7 @@ Nothing the user enters is kept.
 
 ## Later
 None
+
+## Changes
+- REQ-1: removed the source that quoted the suggested limits. The limits and opening values are now on the "Suggested" line, as the team can't build without them, and the person's words "3. suggested answer is good" are the source. The values are unchanged.
+- REQ-1: removed the source from sources/S1.md.
