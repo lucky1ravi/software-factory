@@ -19,6 +19,7 @@ from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
 from factory.web.known import settings
 from factory.web.reading import ROOT
 from factory.web.service import Conflict, NotFound, Service
+from factory.web.views import title_of
 
 HOME = Path(__file__).resolve().parents[2]
 HOST = "127.0.0.1:8765"
@@ -80,6 +81,27 @@ def test_a_gate_offers_to_approve_and_to_send_back(service: Service) -> None:
     assert titles["02-prd.md"] == "Requirements"
     assert "state.json" not in titles
     assert [s.state for s in detail.steps][:6] == ["done"] * 5 + ["waiting"]
+
+
+@pytest.mark.parametrize(
+    ("name", "title"),
+    [
+        ("02-prd.md", "Requirements"),
+        ("07-held-out.md", "Held-back tests"),
+        ("07-held-out.patch", "Held-back tests (code)"),
+        ("tasks/T-002/10-verification.yaml", "T-002: Independent check"),
+        ("tasks/T-002/09-change.patch", "T-002: Code change"),
+        ("merged/T-001.patch", "T-001: Merged code"),
+        ("adr/1-keep-reasons-apart.md", "Decision 1: Keep reasons apart"),
+        ("lessons/product-analyst.md", "Lessons for the Product analyst"),
+        ("prototype/pictures/phone-ask-late.png", "Phone: ask late"),
+        ("prototype/pictures/overview-2.png", "Overview 2"),
+        ("industry.md", "Industry duties"),
+        ("something-new.txt", "something-new.txt"),
+    ],
+)
+def test_a_file_has_a_name_that_a_person_can_read(name: str, title: str) -> None:
+    assert title_of(name) == title
 
 
 def test_someone_else_may_only_look(service: Service, remote: FakeRemote) -> None:

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import type { Detail } from "../api/types";
 import Markdown from "../components/Markdown";
-import { phasesOf, stateOf } from "../components/phases";
+import { phasesOf, stateOf, together } from "../components/phases";
 import Track from "../components/Track";
 import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
@@ -170,6 +170,22 @@ test("a request carries the attached files and links", async () => {
 
 const step = (state: string) => ({ kind: "agent", state, label: "An agent", number: 2 });
 const gate = (number: number, state: string) => ({ kind: "gate", state, label: `Gate ${number}`, number });
+
+test("the build phases of a big change are numbered", () => {
+  const gate = (number: number) => ({ kind: "gate", state: "later", label: `Gate ${number}`, number });
+  const step = { kind: "agent", state: "later", label: "Builder" };
+  const phases = phasesOf([step, gate(3), step, gate(3), step, gate(4)]);
+  expect(phases.map((phase) => phase.name)).toEqual(["Build 1", "Build 2", "Release"]);
+});
+
+test("the small track puts the tasks of a big change into one build phase", () => {
+  const gate = (number: number, state: string) => ({ kind: "gate", state, label: `Gate ${number}`, number });
+  const step = (state: string) => ({ kind: "agent", state, label: "Builder" });
+  const phases = together([step("done"), gate(3, "done"), step("waiting"), gate(3, "later"), step("later"), gate(4, "later")]);
+  expect(phases.map((phase) => [phase.name, stateOf(phase)])).toEqual([["Build 2/2", "waiting"], ["Release", "later"]]);
+  const before = together([step("later"), gate(3, "later"), step("later"), gate(3, "later")]);
+  expect(before.map((phase) => phase.name)).toEqual(["Build"]);
+});
 
 test("a run is cut into phases at its gates", () => {
   const marks = [step("done"), gate(1, "done"), step("working"), gate(2, "later"), step("later")];
