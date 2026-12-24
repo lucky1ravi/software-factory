@@ -12,11 +12,11 @@ One person gets a simple to-do list on one web page, to keep track of their own 
 - It works on a phone, on a computer and with the keyboard only.
 - Only the person's own task titles and dates are kept.
 
-## Questions
-1. How will you open the page on your phone and computer? Each browser keeps its own separate list, as nothing is sent anywhere. (suggested: From a web address that only delivers the page; an internet connection is needed to open it)
-2. Which language and which name should the page show? (suggested: English, named "To-do list")
-3. Is it enough that tasks live only in this browser, so clearing the browser's data or losing the device loses them? (suggested: Yes, no backup or export in this version)
-4. What limits should a task have? (suggested: A title of 1 to 200 characters; any due date, including a past one; at least 1,000 tasks in the list)
-5. When does a task count as past its due date? (suggested: From the day after the due date, by the device's date; a task due today is not marked)
-6. In what order are tasks listed? (suggested: Earliest due date first, then tasks without a date; ties with the newest first)
-7. What should happen if the browser can't save, for example because its storage is full or blocked? (suggested: A visible message says the change was not saved, and the list keeps showing what is really saved)
+## Decisions
+1. The page is opened from a web address that only delivers the page. An internet connection is needed to open it. Each browser keeps its own list.
+2. The page is in English and is named "To-do list".
+3. Tasks live only in this browser. There is no backup or export in this version.
+4. A title has 1 to 200 characters. Any due date is allowed, including a past one. The list holds at least 1,000 tasks.
+5. A task is past due from the day after its due date, by the device's date. A task due today is not marked.
+6. Tasks are listed by earliest due date first, then tasks without a date. Ties show the newest first.
+7. If the browser can't save, a visible message says the change was not saved, and the list shows what is really saved.
