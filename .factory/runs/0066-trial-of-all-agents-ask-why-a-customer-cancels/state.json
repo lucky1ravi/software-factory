@@ -209,7 +209,7 @@
   }
  ],
  "position": 4,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -439,6 +439,26 @@
     "prototype/pictures/phone-2.png": "295212e563919bb22aa83b0ebff63d85219dd7aa59e6cc14b698afec3cac4ad9",
     "prototype/pictures/phone-3.png": "f2df5d77990c431e6fb185035214e6292f8ed05e17416fa6d028990021850872"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 4,
+   "token": "44b84ba58ec12aa8",
+   "started_at": "2026-12-24T00:13:05+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
