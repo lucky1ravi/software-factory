@@ -17,5 +17,6 @@ services:
       ML_URL: http://ml:5000
       JWT_SECRET: change-this-to-a-long-random-string-before-deploying
       APP_TIMEZONE: Asia/Kolkata
+      APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}
     ports: ["8080:8080"]
 volumes: { pgdata: {}, mldata: {} }

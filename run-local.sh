@@ -3,6 +3,7 @@
 # Needs: Java 21, Maven, Python 3.10+.    Stop with Ctrl+C.
 set -e
 cd "$(dirname "$0")"
+export APP_REQUIRE_HTTPS_FOR_REASONS="${APP_REQUIRE_HTTPS_FOR_REASONS:-false}"
 
 if [ ! -d ml-service/.venv ]; then
   echo ">> creating Python virtualenv for the ML service"
