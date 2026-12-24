@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -398,14 +398,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T20:48:31+00:00",
+   "usd": 0.0672487,
+   "turns": 9,
+   "session": "6325131e-90b4-4f69-bb60-82c26894a927",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "bc48bac613abcdb6bd45dd037a3fffdb5a5a1f1e1fe01a047571c6e885b6d7f9"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
