@@ -437,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 39,
- "status": "working",
+ "position": 40,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -2279,14 +2279,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T17:46:21+00:00",
+   "usd": 0.0302368,
+   "turns": 5,
+   "session": "e12d69fa-0484-43d1-919a-964f97f10f4c",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "11-release-plan.md": "903121f9aa125251d76fd994f1f4ac8a9895a3398b26c98dd332fe4cb0fe599f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2931,14 +2933,10 @@
  "failures": {
   "verifier: before: the first item says that if aws and github are already set up, \"skip steps # and # and check the settings only\". the setup steps are # (staging) and # (production). step # is \"check staging by": 1
  },
- "to_fix": [
-  "Before: The first item says that if AWS and GitHub are already set up, \"skip steps 2 and 4 and check the settings only\". The setup steps are 2 (staging) and 5 (production). Step 4 is \"Check staging by hand\". A releaser who follows this skips the check of the figures, layout and 15 file openings, which \"In short\" says is needed because nobody has seen the page in a real browser. They would also run the production setup in step 5 again. It should say steps 2 and 5."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L14"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

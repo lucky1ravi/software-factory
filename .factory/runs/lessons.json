@@ -356,7 +356,7 @@
    "agent": "release-engineer",
    "app": "Loan Calculator",
    "kind": "avoid",
-   "text": "Before: The first item says that if AWS and GitHub are already set up, \"skip steps 2 and 4 and check the settings only\". The setup steps are 2 (staging) and 5 (production). Step 4 is \"Check staging by hand\". A releaser who follows this skips the check of the figures, layout and 15 file openings, which \"In short\" says is needed because nobody has seen the page in a real browser. They would also run the production setup in step 5 again. It should say steps 2 and 5.",
+   "text": "When a text points to steps by number, look up every number in the final numbered list and confirm that it is the step meant, especially before telling someone to skip or repeat it.",
    "said": "Before: The first item says that if AWS and GitHub are already set up, \"skip steps 2 and 4 and check the settings only\". The setup steps are 2 (staging) and 5 (production). Step 4 is \"Check staging by hand\". A releaser who follows this skips the check of the figures, layout and 15 file openings, which \"In short\" says is needed because nobody has seen the page in a real browser. They would also run the production setup in step 5 again. It should say steps 2 and 5.",
    "by": "verifier",
    "at": "2026-12-24T17:44:55+00:00",

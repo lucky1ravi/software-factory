@@ -8,7 +8,7 @@ This is the first release: a web page that works entirely in the browser, with n
 - Anyone else who has the address: can open it too (REQ-14).
 
 ## Before
-- [ ] Nothing in the run's files shows that the app is already running. If AWS and GitHub are already set up for it, skip steps 2 and 4 and check the settings only. (Releaser)
+- [ ] Nothing in the run's files shows that the app is already running. If AWS and GitHub are already set up for it, skip the setup in steps 2 and 5 and check the settings only. (Releaser)
 - [ ] An AWS account, Terraform 1.9 or newer, the AWS CLI signed in, the `gh` tool, and admin rights on the GitHub repository. (Releaser)
 - [ ] The merged code is on `main` in GitHub. (Releaser)
 - [ ] Devices and programs for the file check: Chrome, Adobe Reader, an iPhone, Microsoft Excel and Google Sheets. (Owner)
