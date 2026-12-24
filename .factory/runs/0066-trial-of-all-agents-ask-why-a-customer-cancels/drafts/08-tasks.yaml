@@ -1,0 +1,113 @@
+first: []
+tasks:
+  - id: T-001
+    title: Add the two tables for cancellations
+    goal: >-
+      The database can hold a customer's cancellation and the record of who saved it.
+      Nothing that anybody sees changes yet.
+    checks: []
+    tests: []
+    depends_on: []
+    files:
+      - backend/src/main/java/com/smartqueue/model/TokenCancellation.java
+      - backend/src/main/java/com/smartqueue/model/CancellationLog.java
+      - backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java
+      - backend/src/main/java/com/smartqueue/repo/CancellationLogRepository.java
+    lines: 80
+    done_when:
+      - "Hibernate (ddl-auto update) creates token_cancellation and cancellation_log with the columns of 05-data-model.md, on H2 and on PostgreSQL."
+      - "token_cancellation.token_id is the primary key and points to queue_token with ON DELETE CASCADE; cancelled_at has an index."
+      - "The note column has length 400, not 200, because H2 counts an emoji as two (07-test-plan.md). The limit of 200 is checked in the app (T-003)."
+      - "cancellation_log has no foreign key, and token_id is unique."
+      - "QueueToken has no link to either table (Threats, handled well)."
+      - "The tests that passed before still pass."
+
+  - id: T-002
+    title: Cancel with a reason and see today's counts
+    goal: >-
+      A customer who cancels a token sees the notice, can pick a reason, confirm
+      without one, or keep the token. The organization's admin sees today's counts
+      by reason for each branch on the dashboard.
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-3.a, REQ-3.b, REQ-7.a, REQ-7.b, REQ-7.c, REQ-7.d, REQ-8.a, REQ-8.b, REQ-9.a, REQ-9.b, REQ-9.c]
+    tests:
+      - backend/src/test/java/com/smartqueue/acceptance/AskReasonTest.java
+      - backend/src/test/java/com/smartqueue/acceptance/TodaysCountsTest.java
+      - backend/src/test/java/com/smartqueue/acceptance/CountsAccessTest.java
+      - backend/src/test/java/com/smartqueue/acceptance/WhichAreCountedTest.java
+    depends_on: [T-001]
+    files:
+      - backend/src/main/java/com/smartqueue/service/QueueService.java
+      - backend/src/main/java/com/smartqueue/service/CancellationService.java
+      - backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java
+      - backend/src/main/java/com/smartqueue/web/CustomerController.java
+      - backend/src/main/java/com/smartqueue/web/AdminController.java
+      - backend/src/main/java/com/smartqueue/web/Requests.java
+      - backend/src/main/resources/application.yml
+      - backend/src/main/resources/static/customer.html
+      - backend/src/main/resources/static/js/customer.js
+      - backend/src/main/resources/static/admin.html
+      - backend/src/main/resources/static/js/admin.js
+      - backend/src/main/resources/static/css/app.css
+      - tests/ui_test.js
+    lines: 300
+    done_when:
+      - "The four listed test files pass. A customer's own token cancellation writes the token state, the row and (with a reason) the log entry in one transaction inside the queue lock. Staff, midnight and appointment cancelling write nothing. A call without a body works as before."
+      - "The admin cancel call no longer runs inside AdminController's outer transaction, so for every token cancellation the change is committed before the queue lock is released."
+      - "The question shows the exact notice of REQ-3 before confirming, wraps at 360 pixels, and 'Keep my token' sends nothing. It stays open during live updates, and the confirm button is disabled while waiting."
+      - "GET /api/admin/cancellation-counts takes no organization or branch number, counts from midnight to midnight in app.branch-time-zone (default Asia/Kolkata), and lists every branch with five counts, also zeros (threats 1 and 2 are accepted as they are)."
+      - "The dashboard shows 'Today's cancellations by reason' for each branch. If loading fails it says 'Couldn't load the counts', never zeros, and the other charts still load."
+      - "An unknown reason gets 400 with a fixed message, and tests/ui_test.js confirms the new question instead of the old browser dialog."
+
+  - id: T-003
+    title: Add a note, accepted only safely
+    goal: >-
+      A customer can add a note of up to 200 characters when cancelling. Nobody sees
+      it in the app, it can't be changed, and where HTTPS is required a reason or
+      note sent without it is refused.
+    checks: [REQ-2.a, REQ-2.b, REQ-2.c, REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d, REQ-5.a, REQ-5.b, REQ-5.c, REQ-5.d, REQ-5.e, REQ-5.f, REQ-5.g, REQ-5.h, REQ-6.a, REQ-6.b, REQ-6.c, REQ-6.d, REQ-6.e, REQ-10.a, REQ-10.b]
+    tests:
+      - backend/src/test/java/com/smartqueue/acceptance/NoteTest.java
+      - backend/src/test/java/com/smartqueue/acceptance/StoredWithTokenTest.java
+      - backend/src/test/java/com/smartqueue/acceptance/NoChangesTest.java
+      - backend/src/test/java/com/smartqueue/acceptance/NotesNotShownTest.java
+      - backend/src/test/java/com/smartqueue/acceptance/OutsideServiceTest.java
+      - backend/src/test/java/com/smartqueue/acceptance/HttpsOnlyTest.java
+      - backend/src/test/java/com/smartqueue/acceptance/DeletedWithTokenTest.java
+    depends_on: [T-002]
+    files:
+      - backend/src/main/java/com/smartqueue/service/QueueService.java
+      - backend/src/main/java/com/smartqueue/service/CancellationService.java
+      - backend/src/main/java/com/smartqueue/web/CustomerController.java
+      - backend/src/main/java/com/smartqueue/web/Requests.java
+      - backend/src/main/resources/application.yml
+      - backend/src/main/resources/static/customer.html
+      - backend/src/main/resources/static/js/customer.js
+      - docker-compose.yml
+      - run-local.sh
+    lines: 100
+    done_when:
+      - "The seven listed test files pass. The page and the app count the 200 characters as code points, a note of only spaces is saved as empty, and the page shows the limit."
+      - "The length is checked in the service with a fixed message, not by Spring validation. No request body, note or database parameter is logged, and no call, token view, live update or outside call holds the note."
+      - "application.yml sets app.require-https-for-reasons from ${APP_REQUIRE_HTTPS_FOR_REASONS:true} (the variable name alone doesn't bind to it), and reads the proxy's forwarded protocol (server.forward-headers-strategy)."
+      - "docker-compose.yml passes APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}, and run-local.sh defaults it to false. A person checks with Compose and nothing set that a reason over plain HTTP gets 400 and the token keeps its place."
+      - "Nothing in the app updates or deletes rows of either table (REQ-5.e, 5.g, 10.a, and threat 3, whose deletion waits for an agreed date)."
+      - "REQ-4.d and the fix for threat 4 need no code. They are going-live conditions for the installation notes in docs/, which the documents agent writes and a person checks."
+
+  - id: T-004
+    title: Say what happened when a cancellation fails
+    goal: >-
+      If the token can no longer be cancelled, or the connection is lost, the page
+      tells the customer clearly and then shows the token's real state.
+    checks: [REQ-1.d, REQ-1.e]
+    tests: []
+    depends_on: [T-003]
+    files:
+      - backend/src/main/resources/static/js/common.js
+      - backend/src/main/resources/static/js/customer.js
+      - backend/src/main/resources/static/customer.html
+    lines: 50
+    done_when:
+      - "On 409 the question closes and the page says why, and that no reason or note was saved. SQ.api errors carry the HTTP status for this, and other pages behave as before."
+      - "When the connection is lost, the page says the cancellation did not go through. After reconnecting it reads the token again, and shows 'cancelled' if only the answer was lost."
+      - "On a refused note or a missing HTTPS connection (400), the question stays open with the typed text and shows the message."
+      - "A person checks both cases in the browser, and the existing tests still pass."

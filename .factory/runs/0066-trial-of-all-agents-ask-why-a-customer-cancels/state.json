@@ -209,7 +209,7 @@
   }
  ],
  "position": 10,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -599,12 +599,18 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T00:37:32+00:00",
+   "usd": 0.5219945,
+   "turns": 38,
+   "session": "7bb57620-051a-45ba-a5de-715a316f4902",
+   "outcome": "failed",
+   "problems": [
+    "backend/src/test/java/com/smartqueue/acceptance/CancellationBase.java belongs to no task.",
+    "T-002 has backend/src/test/java/com/smartqueue/acceptance/AskReasonTest.java, which tests REQ-1.e, but not this check.",
+    "T-002: the Builder can't change tests/ui_test.js, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. If somebody has to, a person does it. Then it belongs under \"first\".",
+    "T-003: the Builder can't change docker-compose.yml, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. If somebody has to, a person does it. Then it belongs under \"first\".",
+    "T-003: the Builder can't change run-local.sh, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. If somebody has to, a person does it. Then it belongs under \"first\"."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -688,9 +694,20 @@
   "architect and security-reviewer": 1
  },
  "failures": {
-  "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
+  "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1,
+  "task-planner: t-# has backend/src/test/java/com/smartqueue/acceptance/askreasontest.java, which tests req-#.e, but not this check.": 1,
+  "task-planner: t-#: the builder can't change tests/ui_test.js, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. if somebody has to, a person does it. then it belongs under \"fir": 1,
+  "task-planner: t-#: the builder can't change docker-compose.yml, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. if somebody has to, a person does it. then it belongs under \"f": 1,
+  "task-planner: backend/src/test/java/com/smartqueue/acceptance/cancellationbase.java belongs to no task.": 1,
+  "task-planner: t-#: the builder can't change run-local.sh, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. if somebody has to, a person does it. then it belongs under \"first\".": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "backend/src/test/java/com/smartqueue/acceptance/CancellationBase.java belongs to no task.",
+  "T-002 has backend/src/test/java/com/smartqueue/acceptance/AskReasonTest.java, which tests REQ-1.e, but not this check.",
+  "T-002: the Builder can't change tests/ui_test.js, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. If somebody has to, a person does it. Then it belongs under \"first\".",
+  "T-003: the Builder can't change docker-compose.yml, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. If somebody has to, a person does it. Then it belongs under \"first\".",
+  "T-003: the Builder can't change run-local.sh, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. If somebody has to, a person does it. Then it belongs under \"first\"."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
