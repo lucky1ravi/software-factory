@@ -81,7 +81,11 @@ Most useful first.
    `master` then runs its tests 3 times (`TEST_TIMES`), with at most 2 US dollars for each run
    (`TEST_MAX_USD`), and the run's summary says how often all passed. It uses your Claude plan.
    It was not run for real.
-5. Grow each agent's tests from real mistakes, to 20 or more cases, with cases where it must not act.
+5. Grow each agent's tests from real mistakes, to 20 or more cases, with cases where it must
+   not act. Done for two agents: intake (30 cases) and the watcher of running apps (22, of which
+   8 new ones are quiet mornings or one clear fault; none run with Claude yet). The others
+   have 1 to 10 cases: each needs documents written and tried with Claude, so grow them from
+   real mistakes as these come.
 6. A list of all parts in a product (SBOM), and an attack scan on the test server.
 7. Independent tasks built at the same time.
 8. Money by product and over time, with a warning before a limit.

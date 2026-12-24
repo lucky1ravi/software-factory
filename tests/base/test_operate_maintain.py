@@ -147,8 +147,9 @@ def test_the_score_compares_groups_and_severities() -> None:
 def test_the_mornings_are_complete() -> None:
     sets = [load_cases(FACTORY, AGENT_13, name) for name in ("cases", "held-back")]
     cases = [case for loaded in sets for case in loaded.cases]
-    assert len(cases) == 20
-    assert sum(not case.right["tickets"] for case in cases) == 5
+    assert len(sets[0].cases) == 22
+    assert len(cases) == 28
+    assert sum(not case.right["tickets"] for case in cases) == 12
     for case in cases:
         signals = yaml.safe_load(case.files["13-signals.yaml"])["signals"]
         known = {signal["id"] for signal in signals}
