@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 27,
- "status": "working",
+ "position": 28,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1253,14 +1253,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T03:48:56+00:00",
+   "usd": 0.13114979999999998,
+   "turns": 14,
+   "session": "528479b8-bf61-443c-bfc3-b42d718d8a19",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "11-release-plan.md": "40825bc867e530eb221d22b8f382c37f7123f7639b6c99d43ed476c631a1325d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1577,14 +1579,10 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "Follow the comment in comments/again-1.md."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L10"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

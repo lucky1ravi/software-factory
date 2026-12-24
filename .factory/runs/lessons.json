@@ -248,7 +248,7 @@
    "agent": "release-engineer",
    "app": "smart-queue",
    "kind": "avoid",
-   "text": "Fix the two points. Give the commands that make the copy of the data apart from the running system (its own project name and port, then load the dump). Give the commands for the way back: stop the backend, make an empty database, load the backup, start the old version, and put the data folder back for a local installation.",
+   "text": "When a release plan asks for a rehearsal on a copy or relies on a backup, write out the exact commands: how the copy is kept apart from the running system (own name, port and storage) and loaded, and how the backup is restored into an empty store before the old version starts.",
    "said": "Fix the two points. Give the commands that make the copy of the data apart from the running system (its own project name and port, then load the dump). Give the commands for the way back: stop the backend, make an empty database, load the backup, start the old version, and put the data folder back for a local installation.",
    "by": "trial-approver",
    "at": "2026-12-24T03:46:35+00:00",
