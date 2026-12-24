@@ -664,6 +664,43 @@ def test_a_request_can_name_the_new_app_it_wants(
             service.request("Loans", "A calculator.", "", "", new_app=wrong)
 
 
+def test_a_request_can_name_two_apps_in_the_order_of_work(
+    service: Service, remote: FakeRemote
+) -> None:
+    apps = ["smart-queue", "Loan Calculator"]
+    service.request("Rates", "Show the rate.", "", "", apps=apps)
+    body = remote.issues("factory")[0].body
+    assert "### Which app is it about?\n\nsmart-queue\n" in body
+    assert body.endswith(
+        "### Which apps does it change?\n\nsmart-queue, Loan Calculator"
+    )
+    for wrong, problem in (
+        (["smart-queue"], "at least two"),
+        (["smart-queue", "smart-queue"], "at least two"),
+        (["smart-queue", "PropertyOS"], "no code settings for: PropertyOS"),
+    ):
+        with pytest.raises(DecisionError, match=problem):
+            service.request("Rates", "Show the rate.", "", "", apps=wrong)
+
+
+def test_a_run_for_two_apps_says_whose_each_thing_is() -> None:
+    state = RunState(
+        "0030-rates", "lucky1ravi", NOW.isoformat(), "a test", 40.0, 6.0, []
+    )
+    state.apps = ["smart-queue", "Loan Calculator"]
+    names = (
+        "02-prd.md",
+        "05-contract.md",
+        "apps/loan-calculator/07-test-plan.md",
+    )
+    run = Run(state, {name: name for name in names}, "Rates")
+    titles = {one.name: one.title for one in documents(run)}
+    assert titles["05-contract.md"] == "Contract between the apps"
+    assert titles["apps/loan-calculator/07-test-plan.md"].startswith(
+        "Loan Calculator: "
+    )
+
+
 def test_an_app_that_the_factory_added_shows_before_an_update(
     service: Service, remote: FakeRemote
 ) -> None:

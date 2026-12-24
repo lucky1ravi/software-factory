@@ -18,7 +18,7 @@ from factory.config import Factory, Workflow
 from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
-from factory.routes import RouteStep
+from factory.routes import RouteStep, folder_of
 from factory.state import RunState, Waiting
 from factory.web.reading import Run, Snapshot
 
@@ -54,6 +54,7 @@ TITLES = {
     "05-architecture": "Architecture",
     "05-data-model": "Data model",
     "05-cost-estimate": "Cost estimate",
+    "05-contract": "Contract between the apps",
     "06-threat-model": "Security review",
     "06-security-review": "Security review of the code",
     "07-test-plan": "Test plan",
@@ -93,6 +94,8 @@ class Mark:
     kind: str
     state: str
     label: str
+    # In a run that changes several apps: whose step this is.
+    app: str | None = None
 
 
 @dataclass(frozen=True)
@@ -132,6 +135,7 @@ class Step:
     usd: float
     # When the work in hand began. Empty for every other step.
     since: str = ""
+    app: str | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +144,7 @@ class TaskName:
 
     id: str
     title: str
+    app: str | None = None
 
 
 @dataclass(frozen=True)
@@ -272,7 +277,7 @@ def summary(run: Run, factory: Factory) -> Summary:
         id=state.run_id,
         issue=run.issue,
         title=run.title,
-        app=state.app,
+        app=" + ".join(state.apps) if state.apps else state.app,
         type=state.type,
         status=state.status,
         waiting=waiting.kind if waiting else None,
@@ -287,7 +292,7 @@ def summary(run: Run, factory: Factory) -> Summary:
         started_at=state.started_at,
         started_by=state.started_by,
         track=tuple(
-            Mark(step.kind, _where(state, index), _step_label(step, factory))
+            Mark(step.kind, _where(state, index), _step_label(step, factory), step.app)
             for index, step in enumerate(state.route)
         ),
     )
@@ -297,11 +302,20 @@ def _asks(waiting: Waiting | None) -> bool:
     return waiting is not None and waiting.kind == "answer"
 
 
-def task_names(text: str) -> tuple[TaskName, ...]:
+def task_files(state: RunState, name: str) -> list[tuple[str | None, str]]:
+    """Where a run keeps its lists of tasks: one, or one for each of its apps."""
+    if not state.apps:
+        return [(None, name)]
+    return [(app, f"{folder_of(app)}/{name}") for app in state.apps]
+
+
+def task_names(text: str, app: str | None = None) -> tuple[TaskName, ...]:
     """The tasks in 08-tasks.yaml. A file that can't be read names none."""
     try:
         listed = yaml.safe_load(text)["tasks"]
-        return tuple(TaskName(str(task["id"]), str(task["title"])) for task in listed)
+        return tuple(
+            TaskName(str(task["id"]), str(task["title"]), app) for task in listed
+        )
     except (yaml.YAMLError, KeyError, TypeError):
         return ()
 
@@ -440,10 +454,12 @@ def documents(run: Run) -> list[Document]:
     state = run.state
     new = state.new_files if state.status == "waiting" else set()
     before, now = _decided_on(state), state.versions
+    apps = {folder_of(app): app for app in state.apps}
     found = []
-    for name in sorted(run.files):
-        if name == "state.json" or name.endswith("/pages.json"):
+    for path in sorted(run.files):
+        if path == "state.json" or path.endswith("/pages.json"):
             continue
+        app, name = _of_app(path, apps)
         if name in RULE_FILES or name.startswith("lessons/"):
             group = "Rules that this run uses"
         elif name.startswith("prototype/"):
@@ -453,11 +469,20 @@ def documents(run: Run) -> list[Document]:
         else:
             group = "Documents"
         since = ""
-        if name in new and before is not None:
-            was = before.get(name)
-            since = "new" if was is None else "same" if was == now[name] else "changed"
-        found.append(Document(name, title_of(name), group, name in new, since))
+        if path in new and before is not None:
+            was = before.get(path)
+            since = "new" if was is None else "same" if was == now[path] else "changed"
+        title = f"{app}: {title_of(name)}" if app else title_of(name)
+        found.append(Document(path, title, group, path in new, since))
     return found
+
+
+def _of_app(path: str, apps: Mapping[str, str]) -> tuple[str, str]:
+    """Which app a file is about, and its name in that app's folder."""
+    for folder, app in apps.items():
+        if path.startswith(f"{folder}/"):
+            return app, path.removeprefix(f"{folder}/")
+    return "", path
 
 
 def _decided_on(state: RunState) -> dict[str, str] | None:
@@ -583,6 +608,7 @@ def _step(
         len(tries),
         round(sum(a.counted_usd for a in tries), 2),
         tries[-1].started_at if tries and _where(state, index) == "working" else "",
+        step.app,
     )
 
 

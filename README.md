@@ -131,6 +131,16 @@ A monitor can ask `/api/health`. It answers without a sign-in and asks GitHub no
 
 Tick **This is a large product: plan it first** on the New request page. Agent 15, the Product Planner, splits it into modules and releases and writes down the terms, data, roles and decisions that they share. When you approve the plan, every later run on that app reads it. Then send the modules one at a time, in order: each has its request ready in `15-modules.yaml`. For a new product, the form can create the app for you.
 
+## One change to several apps
+
+Some work touches two apps at once, such as a new call on the server and the screen that uses it. On the New request page, pick **Two or more apps together** and tick them in the order to build them, at most four. On GitHub, fill in **Which apps does it change?** on the request form.
+
+- The requirements and the design are one piece of work for all the apps. The Architect also writes `05-contract.md`: every call between the apps, with an example, why the old callers keep working, and the order of release. You approve it at Gate 2, before any code exists.
+- Then each app is built by itself, to that contract: its own tests (with at least one for its side of the contract), tasks, pull requests, release plan and Gate 4. The next app starts when the one before is through.
+- Its files are under `apps/<app>/` in the run.
+
+What it doesn't do yet: the apps are not run together against each other. Each side is tested with the contract's examples.
+
 ## Changed your mind?
 
 While a run waits for you, write `/change what you want different` on its issue, or use **Change what you want** on the run's page. The requirements change first, then everything after them is done again, with the earlier documents as a start. Every gate asks again. What is already merged into the app stays.

@@ -14,6 +14,11 @@ body:
       label: Which app is it about?
       description: Leave this empty for something new.
   - type: input
+    id: apps
+    attributes:
+      label: Which apps does it change?
+      description: Only when it changes two or more. Their names with commas, in the order to build them.
+  - type: input
     id: when
     attributes:
       label: When do you need it?

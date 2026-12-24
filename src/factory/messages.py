@@ -81,11 +81,21 @@ class Messages:
 
     def now(self, state: RunState) -> str:
         """Where the run is, and what happens next."""
+        text = self._now(state)
+        if state.apps and state.status != "done" and state.route:
+            app = state.route[min(state.position, len(state.route) - 1)].app
+            if app:
+                number = state.apps.index(app) + 1
+                return f"**{quiet(app)}**, app {number} of {len(state.apps)}.\n\n{text}"
+        return text
+
+    def _now(self, state: RunState) -> str:
         match state.status:
             case "done":
                 text = f"**The run is finished.** {self.used(state)}"
-                if RELEASE_PLAN in state.files:
-                    text += f"\n\n{self._release(state)}"
+                for name in state.files:
+                    if name == RELEASE_PLAN or name.endswith(f"/{RELEASE_PLAN}"):
+                        text += f"\n\n{self._release(state, name)}"
                 if state.change in state.pulls:
                     text += f"\n\n{self.pull(state)}"
                 return text
@@ -169,8 +179,9 @@ class Messages:
             parts.append(f"To read:\n{bullets(fresh)}")
         if known:
             parts.append(f"Approved before, and still the same: {', '.join(known)}")
-        if RELEASE_PLAN in new:
-            parts.append(self._release(state))
+        plan = f"{state.part}/{RELEASE_PLAN}" if state.part else RELEASE_PLAN
+        if plan in new:
+            parts.append(self._release(state, plan))
         if PAGE in state.files:
             parts.append(self._prototype(state))
         if state.change in state.pulls:
@@ -268,9 +279,9 @@ class Messages:
         links = [self._file(state, name) for name in sorted(names) if not _shown(name)]
         return [f"Files: {', '.join(links)}"] if links else []
 
-    def _release(self, state: RunState) -> str:
+    def _release(self, state: RunState, name: str) -> str:
         """No agent has a login for a server, so the last part is a person's work."""
-        plan = self._file(state, RELEASE_PLAN)
+        plan = self._file(state, name)
         return f"Nothing is released by itself. A person carries out the plan: {plan}"
 
     def _prototype(self, state: RunState) -> str:
@@ -302,21 +313,38 @@ class Messages:
             return f"`{safe}`"
         return f"[{safe}]({self.files_at}/{state.run_id}/{safe})"
 
-    def intake(self, form: Mapping[str, Any], route: Sequence[RouteStep]) -> str:
+    def intake(
+        self,
+        form: Mapping[str, Any],
+        route: Sequence[RouteStep],
+        apps: Sequence[str] = (),
+    ) -> str:
         """The filled-in intake form, as a small table."""
         touches = ", ".join(TOUCHES[item] for item in form["touches"])
         rows = {
             "Request": form["request"],
-            "App": form["app"] or "a new app",
+            "App": ", then ".join(apps) or form["app"] or "a new app",
             "Type": TYPES[form["type"]],
-            "Size": form["size"],
+            "Size": "M" if apps and form["size"] == "S" else form["size"],
             "Why": form["reason"],
             "Touches": touches or "no login, payments or personal data",
             "Confidence": f"{form['confidence']:.0%}",
-            "Route": " → ".join(self._short(step) for step in route),
+            "Route": self._path(route),
         }
         lines = [f"| {name} | {_cell(str(text))} |" for name, text in rows.items()]
         return "\n".join(["| Intake form | |", "| --- | --- |", *lines])
+
+    def _path(self, route: Sequence[RouteStep]) -> str:
+        """The steps by number, and for several apps, whose steps they are."""
+        parts: list[str] = []
+        app = None
+        for step in route:
+            if step.app and step.app != app:
+                parts.append(f"{step.app}: {self._short(step)}")
+            else:
+                parts.append(self._short(step))
+            app = step.app
+        return " → ".join(parts)
 
     def _short(self, step: RouteStep) -> str:
         if step.kind == "gate":

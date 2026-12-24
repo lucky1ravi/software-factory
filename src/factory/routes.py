@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Literal
@@ -24,6 +25,8 @@ class RouteStep:
     when: str | None = None
     task: str | None = None
     steps: tuple[RouteStep, ...] = ()
+    # In a run that changes several apps: whose turn this step is. None for shared work.
+    app: str | None = None
 
 
 def parse_step(raw: str | Mapping[str, Any]) -> RouteStep:
@@ -79,7 +82,17 @@ def for_form(steps: Iterable[RouteStep], holds: set[str]) -> list[RouteStep]:
 
 def for_tasks(group: RouteStep, task_ids: Sequence[str]) -> list[RouteStep]:
     """Repeat a group's steps for every task, in the given order."""
-    return [replace(step, task=task) for task in task_ids for step in group.steps]
+    return [
+        replace(step, task=task, app=group.app)
+        for task in task_ids
+        for step in group.steps
+    ]
+
+
+def folder_of(app: str) -> str:
+    """Where a run with several apps keeps one app's files, inside its folder."""
+    slug = re.sub(r"[^a-z0-9]+", "-", app.lower()).strip("-")
+    return f"apps/{slug}"
 
 
 def task_order(tasks: Sequence[Mapping[str, Any]]) -> list[str]:

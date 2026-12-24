@@ -81,6 +81,8 @@ class CheckInput:
     reviews: str | None = None
     task: str | None = None
     code: CodeFacts | None = None
+    # The apps of a run that changes several. Empty for one app.
+    run_apps: tuple[str, ...] = ()
 
 
 class AgentChecks(Protocol):

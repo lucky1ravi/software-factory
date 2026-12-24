@@ -28,6 +28,7 @@ from factory.routes import RouteStep, task_order
 from factory.scan import Scans, ScanSettings
 from factory.scan import report as scan_report
 from factory.scan import sbom
+from factory.several import HANDOVER
 from factory.stepfolder import StepFolder
 
 ACCEPTANCE, HELD_OUT = "07-acceptance.patch", "07-held-out.patch"
@@ -203,8 +204,19 @@ class Pending:
         return [self._own_folder / name for name in texts]
 
     def pull(self, maker: AgentSpec) -> str:
-        """The complete change for the app: the tests and the code that passes them."""
-        return self._text(ACCEPTANCE) + self._text(HELD_OUT) + self._change(maker)
+        """The complete change for the app: the tests and the code that passes them.
+
+        With several apps, the documents are written before the last merge of each, so
+        they are part of it.
+        """
+        parts = [self._text(ACCEPTANCE), self._text(HELD_OUT), self._change(maker)]
+        return "".join(parts + [self._documents(maker)])
+
+    def _documents(self, maker: AgentSpec) -> str:
+        writer = self.factory.agents.get(HANDOVER)
+        if writer is None or writer.number == maker.number:
+            return ""
+        return self._change(writer)
 
     def merged(self, maker: AgentSpec, name: str) -> None:
         """The app has this change now, so no later step may add it again."""
@@ -214,6 +226,8 @@ class Pending:
             left = [part for file, part in _parts(path).items() if file not in own]
             _replace(path, "".join(left))
         self._change_file(maker).unlink(missing_ok=True)
+        if writer := self.factory.agents.get(HANDOVER):
+            self._change_file(writer).unlink(missing_ok=True)
 
     @property
     def _own_folder(self) -> Path:

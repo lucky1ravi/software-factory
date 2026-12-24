@@ -23,6 +23,7 @@ Last updated: 24 December 2026.
 ## Not yet tried for real
 
 - The whole route was run once, on one small change to a trial app.
+- One request for two or more apps was tested only with a stand-in for Claude.
 - Request 92 is the first product being built on a starter kit (the one-page one). It found
   three faults in the factory, all fixed. The third: a hidden test that needed a later task
   stopped the run for good.
@@ -66,7 +67,8 @@ Most useful first. The first three after the next two were asked for on 24 Decem
   test cases run with `python -m factory test project-starter`, when you say. Left to do for
   such projects: a change that needs a new package or a new test tool, lock files, and putting
   them online.
-- One request that changes two or more apps (integration), with tests between them.
+- Several apps in one request: run the built apps together and test them against each other.
+  Today each side is tested alone, with the contract's examples.
 - Mobile apps: Android first. iPhone apps need Mac machines, which cost more.
 
 1. Messages in Teams or email when something waits for you. Today GitHub's notices and the daily report are all there is.

@@ -17,6 +17,7 @@ from factory.documents import (
     table_rows,
 )
 from factory.pending import tests_from
+from factory.several import CONTRACT, calls
 
 PLAN, HELD_OUT = "07-test-plan.md", "07-held-out.md"
 PLAN_PARTS = ("What must be true", "Tests", "Not tested")
@@ -56,6 +57,9 @@ def _problems(given: CheckInput) -> Iterator[str]:
     rows = {name: _rows(texts[name]) for name in (PLAN, HELD_OUT)}
     yield from _compare(rows[PLAN] + rows[HELD_OUT], code.runs[0], new)
     yield from _complete(texts, rows[PLAN] + rows[HELD_OUT])
+    if given.run_apps:
+        contract = _read(given.files / CONTRACT)
+        yield from _sides(texts[PLAN], contract, code.runs[0])
     yield from _held_back(rows, texts[PLAN], code)
 
 
@@ -123,6 +127,24 @@ def _complete(texts: Mapping[str, str], rows: Sequence[Sequence[str]]) -> Iterat
         )
     for number, letter in sorted(tested - checks):
         yield f"REQ-{number}.{letter} has a test, but there is no such check."
+
+
+def _sides(plan: str, contract: str, run: TestRun) -> Iterator[str]:
+    """Each call of the contract is tested for this side, or isn't its business."""
+    rows = table_rows(readable(part(plan, "Contract") or ""))
+    said = {row[0].strip("`"): row[1].strip("`") for row in rows if len(row) == 2}
+    tested = False
+    for call in calls(contract):
+        name = said.get(call)
+        if name is None:
+            yield f'{PLAN}: "## Contract" needs a row for {call}.'
+        elif name.lower() != "not this app":
+            if any(_is(name, test) for test in run.tests):
+                tested = True
+            else:
+                yield f"{PLAN} names {name} for {call}, but no such test ran."
+    if calls(contract) and not tested:
+        yield f"No call of {CONTRACT} has a test of this app's side."
 
 
 def _held_back(

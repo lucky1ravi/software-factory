@@ -8,6 +8,7 @@ export interface Mark {
   kind: string;
   state: string;
   label: string;
+  app?: string | null;
 }
 
 export interface Summary {
@@ -52,6 +53,7 @@ export interface Step {
   tries: number;
   usd: number;
   since?: string;
+  app?: string | null;
 }
 
 export interface RunDocument {
@@ -87,7 +89,7 @@ export interface Actions {
 export interface Detail {
   summary: Summary;
   steps: Step[];
-  tasks: { id: string; title: string }[];
+  tasks: { id: string; title: string; app?: string | null }[];
   documents: RunDocument[];
   actions: Actions;
   question: string;

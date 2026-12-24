@@ -13,6 +13,11 @@ export function phasesOf<T extends Mark & { number?: number | null }>(marks: T[]
   const phases: Phase<T>[] = [];
   let steps: T[] = [];
   for (const mark of marks) {
+    // With several apps, what follows one app's last gate doesn't belong to the next one.
+    if (steps.length && steps[0]!.app && steps[0]!.app !== mark.app) {
+      phases.push({ name: "Docs", steps, gate: null });
+      steps = [];
+    }
     // Until the tasks are planned, the building is one step with its gates inside.
     if (mark.kind === "each_task") {
       phases.push({ name: "Build", steps: [...steps, mark], gate: null });
@@ -30,7 +35,13 @@ export function phasesOf<T extends Mark & { number?: number | null }>(marks: T[]
   if (steps.length) {
     phases.push({ name: phases.length ? "Docs" : "Work", steps, gate: null });
   }
-  return numbered(phases);
+  return numbered(phases.map(forApp));
+}
+
+/** A phase of one app, in a run that changes several, says which app. */
+function forApp<T extends Mark>(phase: Phase<T>): Phase<T> {
+  const app = phase.gate?.app ?? phase.steps[0]?.app;
+  return app ? { ...phase, name: `${phase.name}: ${app}` } : phase;
 }
 
 /** A big change is built in several tasks. Their phases are told apart by number. */
