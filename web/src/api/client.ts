@@ -41,3 +41,9 @@ export async function post<T>(path: string, body: object = {}): Promise<T> {
     }),
   );
 }
+
+/** Asking again helps after a network fault, not after a "no" from the server. */
+export function tryAgain(failed: number, error: Error): boolean {
+  const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
+  return !refused && failed < 1;
+}

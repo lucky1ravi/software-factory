@@ -9,7 +9,7 @@ import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-qu
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { ApiError } from "./api/client";
+import { ApiError, tryAgain } from "./api/client";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
 
@@ -22,7 +22,7 @@ const client: QueryClient = new QueryClient({
       }
     },
   }),
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
+  defaultOptions: { queries: { retry: tryAgain, refetchOnWindowFocus: true } },
 });
 
 const root = document.getElementById("root");

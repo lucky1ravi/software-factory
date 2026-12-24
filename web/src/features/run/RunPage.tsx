@@ -1,6 +1,8 @@
 import { useRun } from "../../api/queries";
 import Band from "../../components/Band";
+import Body from "../../components/Body";
 import Card from "../../components/Card";
+import ErrorNote from "../../components/ErrorNote";
 import Loading from "../../components/Loading";
 import { usd } from "../../format";
 import DecisionPanel from "./DecisionPanel";
@@ -17,9 +19,24 @@ interface Props {
   file: string | null;
 }
 
+function NoRun({ error }: { error: Error }) {
+  return (
+    <>
+      <Band title="This run can't be shown" />
+      <Body>
+        <ErrorNote error={error} />
+        <p>
+          <a href="#/" className="font-semibold underline underline-offset-4">Go to Today</a>
+        </p>
+      </Body>
+    </>
+  );
+}
+
 export default function RunPage({ id, file }: Props) {
   const run = useRun(id);
-  if (!run.data) return <Loading error={run.error} />;
+  if (!run.data && run.error) return <NoRun error={run.error} />;
+  if (!run.data) return <Loading error={null} />;
   const { detail, messages, busy, current } = run.data;
   const { summary } = detail;
   const open = file ?? startFile(detail.documents);

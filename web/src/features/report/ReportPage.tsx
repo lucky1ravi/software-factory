@@ -17,8 +17,7 @@ export default function ReportPage() {
         <Body>
           {reports.data.length === 0 && <Card><p className="text-mute">No report yet. It comes when there is something to say.</p></Card>}
           {reports.data.map((report) => (
-            <Card key={report.id}>
-              <p className="mb-2 text-sm text-mute">{when(report.at)}</p>
+            <Card key={report.id} title={when(report.at)}>
               <Markdown text={report.body} />
             </Card>
           ))}

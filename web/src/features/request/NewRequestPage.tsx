@@ -8,6 +8,7 @@ import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import { KINDS, MOST_BYTES, readFiles } from "./readFiles";
+import { useDraft } from "./useDraft";
 
 const EMPTY = { title: "", want: "", app: "", when: "", links: "", plan_first: false };
 
@@ -15,7 +16,7 @@ type Filled = typeof EMPTY & { files: File[] };
 
 export default function NewRequestPage() {
   const apps = useApps();
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useDraft("new-request", EMPTY);
   const [files, setFiles] = useState<File[]>([]);
   // A new key empties the file box, which React can't set by itself.
   const [sent, setSent] = useState(0);

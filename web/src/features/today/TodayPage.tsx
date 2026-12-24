@@ -1,32 +1,15 @@
 import { useHome } from "../../api/queries";
-import type { Summary } from "../../api/types";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
-import Card from "../../components/Card";
 import Loading from "../../components/Loading";
 import { usd, when } from "../../format";
-import { runLink } from "../../router";
+import PastRuns from "./PastRuns";
 import RunRow from "./RunRow";
 import StopAll from "./StopAll";
 
 function title(count: number): string {
   if (count === 0) return "Nothing needs you";
   return count === 1 ? "One thing needs you" : `${count} things need you`;
-}
-
-function PastRuns({ title: name, runs }: { title: string; runs: Summary[] }) {
-  return (
-    <Card title={name}>
-      <ul>
-        {runs.map((run) => (
-          <li key={run.id} className="flex justify-between gap-4 border-t border-rule py-2 first:border-t-0">
-            <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a>
-            <span className="shrink-0 text-mute">{usd(run.spent_usd)}</span>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
 }
 
 export default function TodayPage() {
