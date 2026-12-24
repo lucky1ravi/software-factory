@@ -438,13 +438,20 @@
   }
  ],
  "position": 35,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
  "fresh_from": 61,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "builder",
+  "since": "2026-12-24T17:29:14+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 5:30pm (UTC)",
+  "back_to": 35,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2137,12 +2144,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-007",
-   "ended_at": null,
+   "ended_at": "2026-12-24T17:29:14+00:00",
    "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "turns": 1,
+   "session": "ae5789ad-3212-4a09-bfcd-7bc196050806",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 5:30pm (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -3011,6 +3020,11 @@
    "at": "2026-12-24T17:27:19+00:00",
    "by": "control program",
    "what": "looks whether the plan works again"
+  },
+  {
+   "at": "2026-12-24T17:29:14+00:00",
+   "by": "control program",
+   "what": "waits: plan builder"
   }
  ],
  "pulls": {
