@@ -67,3 +67,10 @@ Answer: Use your suggested answers.
 
 Answer: 1: My choice: Keep it blue for T-001 and accept the finding
 
+## 2026-12-24T15:24:14+00:00, lucky1ravi
+
+1. Which calculator, field and value does the failing hidden REQ-5.b test use, and what does it report? If it uses the Car or Personal loan, it cannot pass within T-004, because T-005 builds those. (suggested: It uses the Car or Personal loan: accept T-004 as it is and run that test after T-005. If it uses Home loan or Affordability, send me the failure message and I will correct it.)
+   - Choose one: It uses Car or Personal loan: run it after T-005 | It uses Car or Personal loan: build them now, within this task | It uses Home loan or Affordability: here is the failure message
+
+Answer: Use your suggested answers.
+
