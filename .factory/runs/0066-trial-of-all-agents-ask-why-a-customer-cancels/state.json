@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -473,14 +473,22 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T00:17:35+00:00",
+   "usd": 0.28037839999999997,
+   "turns": 13,
+   "session": "712ae204-02b6-432a-8872-4ffc72ee38e9",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.00 more a month, or between US$0.00 and US$0.00."
+   ],
+   "files": {
+    "05-architecture.md": "6d11cbf8c382fe06645ab9ab8e04edfaa6920c7306bce368f1f03ca512bce532",
+    "05-cost-estimate.md": "221f771030bb9eb39df32dd87ddc258dd2a2389912d96a24b682058718433359",
+    "05-data-model.md": "411854c9ae28ade3da78c66db267cc075dc97d36e72cbd1a602a503c1dd98c0f",
+    "adr/1-keep-reasons-in-their-own-tables.md": "97acb030a5406a0a280c9bb3d6ada6f4bb232d8d3a1081c3a2792e23afb0b970",
+    "adr/2-encrypt-the-whole-database-at-rest.md": "25c4737ff91bf970142ffe84572b32742e264ee3fd3c9d6c0cdd2dcc2edcd6cf"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
