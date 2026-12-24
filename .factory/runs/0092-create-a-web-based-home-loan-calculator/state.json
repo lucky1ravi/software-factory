@@ -438,7 +438,7 @@
   }
  ],
  "position": 12,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1190,6 +1190,26 @@
     "Bash: find app -type f -not -path '*/node_modules/*' | xargs wc -c; ls prototype; wc -c prototype/*",
     "Bash: cd app/frontend/src; cat App.tsx ErrorBoundary.tsx index.css main.tsx test/setup.ts features/welcome/*"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 12,
+   "token": "c17084b874202170",
+   "started_at": "2026-12-24T14:22:26+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
