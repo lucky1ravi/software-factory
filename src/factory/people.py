@@ -502,12 +502,14 @@ class People:
         self.flow.settle(state, self.records.folder(run_id))
         return self._saved(state, f"**{name}** is ready, and the run goes on.")
 
-    def app_not_made(self, run_id: str) -> None:
+    def app_not_made(self, run_id: str, why: str) -> None:
         """Note the failed try, so that the same press counts again."""
         state = self.records.load(run_id)
         if state.waiting:
             self.flow.log(state, CONTROL, "could not make the app")
             state.waiting.since = self.flow.now()
+            # The screen shows why, next to the button that tries again.
+            state.waiting.note = why
             self.records.save(state)
 
     def set_limit(self, run_id: str, by: str, usd: float) -> str:

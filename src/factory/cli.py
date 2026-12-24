@@ -326,13 +326,13 @@ def created(options: argparse.Namespace) -> None:
     desk = open_desk(options)
     if options.made != "success":
         message = creating.not_made(options.repo)
-        desk.people.app_not_made(options.run_id)
+        desk.people.app_not_made(options.run_id, message)
     elif options.saved != "success":
         message = (
             f"The repository `{options.repo}` is ready, but GitHub refused the change "
             "to the factory's settings. Press **Create the app** again."
         )
-        desk.people.app_not_made(options.run_id)
+        desk.people.app_not_made(options.run_id, message)
     else:
         message = desk.people.app_made(options.run_id, options.app_name)
         if desk.records.load(options.run_id).status == "ready":

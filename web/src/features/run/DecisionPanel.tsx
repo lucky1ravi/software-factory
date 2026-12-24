@@ -128,7 +128,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         )}
         {actions.create_app && (
           <>
-            <CreateAppForm disabled={waits} onCreate={(text) => send({ command: "new-app", text })} />
+            <CreateAppForm disabled={waits} asked={detail.new_app} onCreate={(text) => send({ command: "new-app", text })} />
             <details>
               <summary className="cursor-pointer font-semibold">Use an app that is in the settings already</summary>
               <div className="mt-3">

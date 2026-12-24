@@ -97,7 +97,9 @@ export function activity(messages: Message[], log: Detail["log"]): Entry[] {
   for (const message of [...messages].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
     const entry = fromMessage(message);
     const last = entries[entries.length - 1];
-    const reply = entry.who === "factory" && last?.who === "person" && between(entry.at, last.at) <= REPLY_WITHIN;
+    // Something that went wrong gets its own line, or it is hidden inside what you did.
+    const short = entry.who === "factory" && !entry.problem;
+    const reply = short && last?.who === "person" && between(entry.at, last.at) <= REPLY_WITHIN;
     if (reply) {
       last.body = [last.body, `**Factory:** ${message.body.trim()}`].filter(Boolean).join("\n\n---\n\n");
     } else {

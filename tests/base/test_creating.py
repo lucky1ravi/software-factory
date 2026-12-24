@@ -193,6 +193,8 @@ def test_when_it_fails_the_run_keeps_waiting_and_can_try_again(
     assert state.app is None and state.waiting and before
     # A later moment, so the app on screen lets the same press through again.
     assert state.waiting.since > before.since
+    # The screen can say why, beside the button that tries again.
+    assert says in state.waiting.note
 
 
 def test_a_taken_name_is_explained(bench: Bench) -> None:

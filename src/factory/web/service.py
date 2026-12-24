@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -136,6 +136,9 @@ class Service:
         detail = views.detail(
             run, self.settings.factory, self.settings.workflow, self.me(), tasks
         )
+        if detail.actions.create_app and (sha := run.files.get("00-request.md")):
+            asked = creating.in_request(self.reader.blob(sha).decode())
+            detail = replace(detail, new_app=asked)
         messages, busy = [], False
         if run.issue is not None:
             messages = [

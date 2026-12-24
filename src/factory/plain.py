@@ -114,6 +114,10 @@ def happened(state: RunState, agent: str) -> str:
             return decision(agent, waiting.note)
         case "plan":
             return "Your Claude plan is used up for now, so no agent can work."
+        case "code" if state.app is None and waiting.note:
+            return (
+                "The last try to make this product's app failed. The reason is above."
+            )
         case "code" if state.app is None:
             return "This is a new product, and it has no app for its code yet."
         case "code":

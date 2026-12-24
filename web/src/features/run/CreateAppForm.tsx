@@ -5,13 +5,15 @@ import Button from "../../components/Button";
 
 interface Props {
   disabled: boolean;
+  /** What the request form asked for, so it isn't typed twice. */
+  asked?: { name: string; kind: string } | null;
   /** The kind and the name, as the factory's command reads them. */
   onCreate: (words: string) => void;
 }
 
-export default function CreateAppForm({ disabled, onCreate }: Props) {
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState("");
+export default function CreateAppForm({ disabled, asked, onCreate }: Props) {
+  const [name, setName] = useState(asked?.name ?? "");
+  const [kind, setKind] = useState(asked?.kind ?? "");
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onCreate(`${kind} ${name.trim()}`);

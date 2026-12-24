@@ -15,6 +15,7 @@ import yaml
 from factory import asking
 from factory.asking import Asked
 from factory.config import Factory, Workflow
+from factory.creating import Wanted
 from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
@@ -213,6 +214,8 @@ class Detail:
     tasks: tuple[TaskName, ...] = ()
     # Why it waits and what each button does. None while it runs or once it's over.
     why: Why | None = None
+    # The app that the request form asked for, while there is none yet.
+    new_app: Wanted | None = None
 
 
 def person(login: str, workflow: Workflow) -> Person:

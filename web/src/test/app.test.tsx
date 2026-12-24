@@ -12,6 +12,7 @@ import Track from "../components/Track";
 import Activity from "../features/run/Activity";
 import { activity } from "../features/run/activity";
 import AnswerForm from "../features/run/AnswerForm";
+import CreateAppForm from "../features/run/CreateAppForm";
 import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
 import PrototypeCard from "../features/run/PrototypeCard";
@@ -573,4 +574,19 @@ test("a public factory warns before anything is sent", async () => {
 test("a table is not shown as the short words of a log entry", () => {
   const [entry] = activity([said(9, "10:40:00", "bot", true, "**Agent 1 (Intake & Router) is done.**\n\n| Intake form | |\n| --- | --- |\n| Size | M |\n\nNext: agent 2 (Product Analyst).")], []);
   expect(entry!.preview).toBe("Next: agent 2 (Product Analyst).");
+});
+
+test("the new app's name and kind come filled in from the request", async () => {
+  const onCreate = vi.fn();
+  render(<CreateAppForm disabled={false} asked={{ name: "Todo list", kind: "page" }} onCreate={onCreate} />);
+  await userEvent.click(screen.getByRole("button", { name: "Create the app" }));
+  expect(onCreate).toHaveBeenCalledWith("page Todo list");
+});
+
+test("something that went wrong isn't hidden inside what you did", () => {
+  const entries = activity([
+    said(1, "10:00:00", "me", false, "/approve gate-2"),
+    said(2, "10:00:30", "bot", true, "**I couldn't set up the repository `me/todo`.** The key isn't allowed to."),
+  ], []);
+  expect(entries.map((entry) => [entry.who, entry.problem])).toEqual([["factory", true], ["person", false]]);
 });
