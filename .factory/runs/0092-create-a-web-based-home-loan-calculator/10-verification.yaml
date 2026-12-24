@@ -1,16 +1,11 @@
-summary: 'I compared the plan with release.yml, ci.yml, infra/, the settings and the
-  requirements; I ran nothing. One wrong step number decides it: following "Before"
-  would skip the hand check of staging. Smaller points for the same revision: the
-  state bucket has to be in ap-south-1 (fixed in infra/versions.tf, not said in step
-  2), and the Servers table leaves out the account-wide GitHub trust (OIDC provider)
-  that the first terraform apply creates by default.'
-verdict: fix
+summary: 'Pass: the plan''s commands, variables, outputs and opening figures match
+  the app''s files and requirements by reading them (nothing was run), and switching
+  CloudFront off is a workable way back for a first release with no data. Not blocking,
+  but worth adding: limit both GitHub environments to `main` (the AWS role trusts
+  the environment name from any branch, while the design says only main may upload),
+  and make the Terraform state bucket in ap-south-1, which versions.tf fixes. Undo
+  step 2 also relies on each release having gone to staging while its commit was the
+  newest on main, because GitHub records the run''s commit, not the typed version.'
+verdict: pass
 checks: []
-issues:
-- where: Before
-  what: The first item says that if AWS and GitHub are already set up, "skip steps
-    2 and 4 and check the settings only". The setup steps are 2 (staging) and 5 (production).
-    Step 4 is "Check staging by hand". A releaser who follows this skips the check
-    of the figures, layout and 15 file openings, which "In short" says is needed because
-    nobody has seen the page in a real browser. They would also run the production
-    setup in step 5 again. It should say steps 2 and 5.
+issues: []

@@ -437,14 +437,21 @@
    "steps": []
   }
  ],
- "position": 40,
- "status": "working",
+ "position": 41,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
  "fresh_from": 62,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-24T17:48:45+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2301,14 +2308,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T17:48:45+00:00",
+   "usd": 0.2649157,
+   "turns": 35,
+   "session": "693896af-7155-4762-9687-a9c7ea8ae51e",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "e155a108750599f277ce3b1a84c9f90b907aa6e3cf6b28ed964b75da588bcf1d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -3308,6 +3317,11 @@
    "at": "2026-12-24T17:40:59+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/loan-calculator/pull/7"
+  },
+  {
+   "at": "2026-12-24T17:48:45+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
   }
  ],
  "pulls": {
