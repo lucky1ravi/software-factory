@@ -9,7 +9,9 @@ from factory.errors import NotAllowedError
 from factory.lessons import Kind
 from factory.people import People
 
-NAMES = "approve|send-back|change|answer|again|stop|resume|limit|good|wrong|lesson"
+NAMES = (
+    "approve|send-back|change|answer|again|stop|resume|limit|good|wrong|lesson|known"
+)
 COMMAND = re.compile(rf"\s*/({NAMES})\b[ \t]*(.*)", re.DOTALL)
 HELP = (
     "Commands: `/approve gate-1`, `/send-back gate-1 what to change`, "
@@ -17,7 +19,7 @@ HELP = (
     "`/answer your answer`, `/again your advice`, `/stop`, `/stop all`, "
     "`/resume`, `/resume all`, `/limit 60`, `/good builder: what you liked`, "
     "`/wrong builder: what was wrong`, `/lesson approve L1`, "
-    "`/lesson reject L1`, `/lesson same L5 L1`."
+    "`/lesson reject L1`, `/lesson same L5 L1`, `/known off K5`, `/known on K5`."
 )
 
 
@@ -65,6 +67,11 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
             return people.feedback(run_id, by, kind, agent.strip(), words.strip())
         case "lesson":
             return _lesson(people, run_id, by, first, rest.strip())
+        case "known":
+            number = rest.strip()
+            if first not in ("on", "off") or not re.fullmatch(r"[Kk]\d+", number):
+                raise NotAllowedError(f"Which known mistake? {HELP}")
+            return people.switch_known(run_id, by, number.upper(), first == "on")
     raise NotAllowedError(HELP)
 
 

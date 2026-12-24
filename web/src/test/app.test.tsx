@@ -10,6 +10,7 @@ import { phasesOf, stateOf, together } from "../components/phases";
 import Track from "../components/Track";
 import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
+import KnownMistakes from "../features/lessons/KnownMistakes";
 import LessonCard from "../features/lessons/LessonCard";
 import NewRequestPage from "../features/request/NewRequestPage";
 import PastRuns from "../features/today/PastRuns";
@@ -254,4 +255,17 @@ test("a refusal isn't asked again, a network fault once", () => {
   expect(tryAgain(0, new ApiError(404, "no"))).toBe(false);
   expect(tryAgain(0, new ApiError(0, "off"))).toBe(true);
   expect(tryAgain(1, new ApiError(502, "off"))).toBe(false);
+});
+
+test("a known mistake that is on can be turned off", async () => {
+  const fetcher = answerWith(200, { sent: true });
+  const one = { id: "K1", rule: "Check it.", source: "testing", url: "", agents: [], every_agent: true, on: true };
+  show(<KnownMistakes mistakes={[one, { ...one, id: "K2", on: false }]} />);
+  await userEvent.click(screen.getByText("Known from the start (2, 1 off)"));
+  expect(screen.getByRole("button", { name: "Turn on K2" })).toBeEnabled();
+  await userEvent.click(screen.getByRole("button", { name: "Turn off K1" }));
+  expect(await screen.findByText(/Sent. It takes effect/)).toBeInTheDocument();
+  const [path, init] = fetcher.mock.calls[0]!;
+  expect(path).toBe("/api/known-mistakes/K1");
+  expect(JSON.parse(String(init?.body))).toEqual({ on: false });
 });

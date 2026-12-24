@@ -505,6 +505,18 @@ class People:
         self.records.lift_stop()
         return "Runs can go on again."
 
+    def switch_known(self, run_id: str, by: str, number: str, on: bool) -> str:
+        """Stop telling agents about one known mistake, or start again."""
+        self._check_approver(by, "switch known mistakes")
+        if number not in {one.id for one in self.flow.factory.known}:
+            raise NotAllowedError(f"There is no known mistake {number}.")
+        self.records.switch_known(number, on, by, self.flow.now())
+        state = self.records.load(run_id)
+        word = "on" if on else "off"
+        self.flow.log(state, by, f"switched {word} known mistake {number}")
+        self.records.save(state)
+        return f"Known mistake {number} is {word} from the next step on, in every run."
+
     def go_on(self) -> list[str]:
         """Give each run that waits for the Claude plan another try."""
         woken: list[str] = []

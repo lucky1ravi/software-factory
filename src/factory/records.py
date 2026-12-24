@@ -14,6 +14,8 @@ from factory.state import RunState
 RUN_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 STATE_FILE = "state.json"
 STOP_FILE = "STOP.json"
+# The known mistakes that an approver has switched off, with who and when.
+KNOWN_OFF_FILE = "known-off.json"
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,20 @@ class Records:
     def lift_stop(self) -> None:
         """Let runs go on again."""
         (self.root / STOP_FILE).unlink(missing_ok=True)
+
+    def known_off(self) -> dict[str, Any]:
+        """The known mistakes that are switched off, by number."""
+        path = self.root / KNOWN_OFF_FILE
+        return _read(path) if path.is_file() else {}
+
+    def switch_known(self, number: str, on: bool, by: str, at: str) -> None:
+        """Switch one known mistake off, or on again."""
+        off = self.known_off()
+        if on:
+            off.pop(number, None)
+        else:
+            off[number] = {"by": by, "at": at}
+        _write(self.root / KNOWN_OFF_FILE, off)
 
 
 def _read(path: Path) -> dict[str, Any]:

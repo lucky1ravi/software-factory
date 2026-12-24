@@ -63,6 +63,10 @@ class LessonBody(BaseModel):
     same_as: str = Field(default="", pattern=r"^(L[0-9]{1,6})?$")
 
 
+class SwitchBody(BaseModel):
+    on: bool
+
+
 class Attached(BaseModel):
     name: str = Field(max_length=200)
     # Base64. Its size is checked again after decoding.
@@ -273,6 +277,13 @@ def _writing(app: FastAPI, session: Session) -> None:
             body.always,
             body.same_as,
         )
+        return {"sent": True}
+
+    @app.post("/api/known-mistakes/{number}")
+    def switch_known(
+        request: Request, number: str, body: SwitchBody
+    ) -> dict[str, bool]:
+        session.use(request).switch_known(number, body.on)
         return {"sent": True}
 
     @app.post("/api/requests")

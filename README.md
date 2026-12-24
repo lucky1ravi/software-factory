@@ -50,6 +50,7 @@ You reply on the issue:
 | `/limit 60` | Changes this run's money limit to US$60 | Approvers |
 | `/good builder: what you liked` or `/wrong builder: what was wrong` | Teaches the agents. It changes nothing in the run | Approvers, or whoever started the run |
 | `/lesson approve L1` or `/lesson reject L1` | Decides about a lesson | Approvers |
+| `/known off K5` or `/known on K5` | Stops agents reading one known mistake, or starts again. It counts in every run from the next step on | Approvers |
 
 A reply counts only when it starts with the command.
 

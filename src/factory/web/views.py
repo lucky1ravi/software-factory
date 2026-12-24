@@ -294,7 +294,9 @@ def lesson_list(lessons: Sequence[Lesson], factory: Factory) -> list[dict[str, A
     ]
 
 
-def known_list(factory: Factory) -> list[dict[str, Any]]:
+def known_list(
+    factory: Factory, off: frozenset[str] = frozenset()
+) -> list[dict[str, Any]]:
     """The mistakes that agents are told about from the first day."""
     return [
         {
@@ -308,6 +310,7 @@ def known_list(factory: Factory) -> list[dict[str, Any]]:
                 if one.reaches(name)
             ],
             "every_agent": EVERY_AGENT in one.agents,
+            "on": one.id not in off,
         }
         for one in factory.known
     ]

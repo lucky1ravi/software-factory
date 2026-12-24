@@ -388,3 +388,28 @@ def test_a_monitor_can_ask_whether_the_app_is_up() -> None:
     client = TestClient(create_app(Session(None), hosts), base_url=f"http://{HOST}")
 
     assert client.get("/api/health").json() == {"ok": True}
+
+
+def test_an_approver_switches_a_known_mistake(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    listed = client.get("/api/known-mistakes").json()
+    assert all(one["on"] for one in listed)
+
+    assert post(client, "/api/known-mistakes/K1", {"on": False}).status_code == 200
+
+    lines = [c.body for said in remote.said.values() for c in said]
+    assert lines.count("/known off K1") == 1
+    assert post(client, "/api/known-mistakes/K1", {"on": False}).status_code == 409
+    assert post(client, "/api/known-mistakes/K1", {"on": True}).status_code == 409
+    assert post(client, "/api/known-mistakes/K999", {"on": False}).status_code == 404
+
+
+def test_the_screen_shows_what_is_switched_off(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    remote.files[ROOT + "known-off.json"] = b'{"K1": {"by": "a", "at": "b"}}'
+
+    listed = {one["id"]: one for one in client.get("/api/known-mistakes").json()}
+
+    assert not listed["K1"]["on"] and listed["K2"]["on"]
