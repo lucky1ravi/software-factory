@@ -1,7 +1,7 @@
 import type { Detail, Summary } from "../../api/types";
 import Band from "../../components/Band";
+import Track from "../../components/Track";
 import { usd } from "../../format";
-import StepRail from "./StepRail";
 
 function state(summary: Summary): [string, string] {
   if (summary.needs_you) return ["Needs you", "bg-attn text-attnink"];
@@ -32,7 +32,7 @@ export default function RunHeader({ detail }: { detail: Detail }) {
         <span><b className="text-ink">{usd(summary.spent_usd)}</b> used of {usd(summary.limit_usd)}</span>
         <span><b className="text-ink">{Math.round(detail.minutes_used)} min</b> of agent time</span>
       </p>
-      <StepRail steps={detail.steps} />
+      <div className="mt-3"><Track marks={detail.steps} /></div>
     </Band>
   );
 }

@@ -10,6 +10,8 @@ from datetime import UTC, datetime
 from statistics import median
 from typing import Any
 
+import yaml
+
 from factory import asking
 from factory.asking import Asked
 from factory.config import Factory, Workflow
@@ -128,6 +130,16 @@ class Step:
     state: str
     tries: int
     usd: float
+    # When the work in hand began. Empty for every other step.
+    since: str = ""
+
+
+@dataclass(frozen=True)
+class TaskName:
+    """A task of a big change, as people know it."""
+
+    id: str
+    title: str
 
 
 @dataclass(frozen=True)
@@ -190,6 +202,7 @@ class Detail:
     # The agents that somebody can praise or fault, and whether this person can.
     agents: tuple[Choice, ...] = ()
     feedback: bool = False
+    tasks: tuple[TaskName, ...] = ()
 
 
 def person(login: str, workflow: Workflow) -> Person:
@@ -284,7 +297,22 @@ def _asks(waiting: Waiting | None) -> bool:
     return waiting is not None and waiting.kind == "answer"
 
 
-def detail(run: Run, factory: Factory, workflow: Workflow, who: Person) -> Detail:
+def task_names(text: str) -> tuple[TaskName, ...]:
+    """The tasks in 08-tasks.yaml. A file that can't be read names none."""
+    try:
+        listed = yaml.safe_load(text)["tasks"]
+        return tuple(TaskName(str(task["id"]), str(task["title"])) for task in listed)
+    except (yaml.YAMLError, KeyError, TypeError):
+        return ()
+
+
+def detail(
+    run: Run,
+    factory: Factory,
+    workflow: Workflow,
+    who: Person,
+    tasks: tuple[TaskName, ...] = (),
+) -> Detail:
     """Everything about one run, for one person."""
     state = run.state
     waiting = state.waiting if state.status == "waiting" else None
@@ -310,6 +338,7 @@ def detail(run: Run, factory: Factory, workflow: Workflow, who: Person) -> Detai
         seen=seen(state),
         agents=_agents_that_worked(state, factory),
         feedback=who.approver or who.login.casefold() == state.started_by.casefold(),
+        tasks=tasks,
     )
 
 
@@ -553,6 +582,7 @@ def _step(
         _where(state, index),
         len(tries),
         round(sum(a.counted_usd for a in tries), 2),
+        tries[-1].started_at if tries and _where(state, index) == "working" else "",
     )
 
 

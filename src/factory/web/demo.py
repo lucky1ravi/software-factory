@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
 from datetime import timedelta
 
@@ -136,15 +136,72 @@ def _sha(data: bytes) -> str:
     return hashlib.sha1(data, usedforsecurity=False).hexdigest()
 
 
-def _route(known: Settings, name: str, skip: tuple[str, ...] = ()) -> list[RouteStep]:
-    """A run's steps, with one task where the real run would have several."""
+def _route(known: Settings, name: str, tasks: int = 1) -> list[RouteStep]:
+    """A run's steps, with the building steps once for each task."""
     steps: list[RouteStep] = []
     for step in known.workflow.routes[name]:
         if step.kind == "each_task":
-            steps += [replace(inner, task="T-001") for inner in step.steps]
-        elif step.name not in skip:
+            for number in range(1, tasks + 1):
+                task = f"T-{number:03}"
+                steps += [replace(inner, task=task) for inner in step.steps]
+        else:
             steps.append(step)
     return steps
+
+
+# A big change in the middle of its building.
+TASK_TITLES = (
+    "Set up the calculator page",
+    "Work out the monthly payment",
+    "Show the yearly table",
+    "Compare two loans",
+    "Show prepayment savings",
+    "Keep the last figures",
+    "Make it work on a phone",
+)
+
+
+def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -> None:
+    """Task 1 is merged, and the Builder writes task 2."""
+    state.position = next(
+        i
+        for i, step in enumerate(state.route)
+        if step.name == "builder" and step.task == "T-002"
+    )
+    state.attempts = [
+        Attempt(
+            agent=step.name,
+            position=position,
+            token=f"{step.name}-{position}",
+            started_at=ago(90 - position),
+            limit_usd=3,
+            limit_seconds=1800,
+            task=step.task,
+            ended_at=ago(89 - position),
+            usd=0.2,
+            outcome="passed",
+        )
+        for position, step in enumerate(state.route[: state.position])
+        if step.kind == "agent"
+    ]
+    working = replace(state.attempts[-1], agent="builder", position=state.position)
+    working.task, working.started_at = "T-002", ago(4)
+    working.ended_at, working.outcome = None, None
+    state.attempts.append(working)
+    state.status = "working"
+    listed = "".join(
+        f"  - id: T-{number:03}\n    title: {title}\n"
+        for number, title in enumerate(TASK_TITLES, 1)
+    )
+    remote.put(
+        state,
+        {
+            REQUEST_FILE: "# Home loan calculator\n\nWork out what a loan costs.\n",
+            "01-intake.yaml": "type: change\nsize: L\napp: smart-queue\n",
+            "08-tasks.yaml": f"tasks:\n{listed}",
+        },
+    )
+    remote.busy.add(17)
 
 
 def _fill(remote: FakeRemote, known: Settings) -> None:
@@ -175,7 +232,9 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
             files={name: f"{name}-{position}" for name in files},
         )
 
-    def run(number: int, title: str, kind: str, minutes: float) -> RunState:
+    def run(
+        number: int, title: str, kind: str, minutes: float, tasks: int = 1
+    ) -> RunState:
         run_id = f"{number:04d}-{title.lower().replace(' ', '-')[:40]}"
         state = RunState(
             run_id=run_id,
@@ -184,7 +243,7 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
             source="",
             limit_usd=40,
             limit_hours=6,
-            route=_route(known, kind),
+            route=_route(known, kind, tasks),
             type=kind,
             size="M",
             app="smart-queue",
@@ -329,6 +388,8 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
             "01-intake.yaml": "type: small_fix\nsize: S\napp: smart-queue\n",
         },
     )
+
+    _building(remote, run(17, "Home loan calculator", "change", 95, 7), ago)
 
     remote.lessons(
         [

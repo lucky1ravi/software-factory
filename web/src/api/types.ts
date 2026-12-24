@@ -51,6 +51,7 @@ export interface Step {
   state: string;
   tries: number;
   usd: number;
+  since?: string;
 }
 
 export interface RunDocument {
@@ -86,6 +87,7 @@ export interface Actions {
 export interface Detail {
   summary: Summary;
   steps: Step[];
+  tasks: { id: string; title: string }[];
   documents: RunDocument[];
   actions: Actions;
   question: string;

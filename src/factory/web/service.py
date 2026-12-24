@@ -15,6 +15,7 @@ import yaml
 from factory import creating
 from factory.config import App, Factory, Workflow
 from factory.errors import NotAllowedError
+from factory.flow import TASKS_FILE
 from factory.new_app import slug_of
 from factory.scores import score_cards
 from factory.state import Clock, utc_now
@@ -123,8 +124,10 @@ class Service:
         """One run with its messages."""
         snapshot = self.reader.snapshot()
         run = self._run(snapshot, run_id)
+        sha = run.files.get(TASKS_FILE)
+        tasks = views.task_names(self.reader.blob(sha).decode()) if sha else ()
         detail = views.detail(
-            run, self.settings.factory, self.settings.workflow, self.me()
+            run, self.settings.factory, self.settings.workflow, self.me(), tasks
         )
         messages, busy = [], False
         if run.issue is not None:

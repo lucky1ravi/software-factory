@@ -34,7 +34,7 @@ from factory.web.known import settings
 from factory.web.reading import ROOT, Reader, Run
 from factory.web.remote import Remote, _why
 from factory.web.service import Conflict, NotFound, Service
-from factory.web.views import documents, title_of
+from factory.web.views import documents, task_names, title_of
 
 HOME = Path(__file__).resolve().parents[2]
 HOST = "127.0.0.1:8765"
@@ -81,7 +81,7 @@ def test_home_shows_first_what_waits_for_a_person(client: TestClient) -> None:
     assert [r["id"] for r in home["runs"][:2]] == [ASK, SCOPE]
     assert [r["id"] for r in home["runs"] if r["needs_you"]] == [ASK, SCOPE]
     assert [s["issue"] for s in home["starting"]] == [16]
-    assert home["busy"] == [15]
+    assert home["busy"] == [15, 17]
     assert home["me"]["login"] == VIEWER and home["me"]["approver"]
     assert list(home["me"]["gates"]) == [f"gate-{n}" for n in range(5)]
     assert home["today_usd"] > 0 and home["day_usd"] == 150
@@ -679,3 +679,16 @@ def test_the_create_button_sends_the_kind_and_the_name() -> None:
     assert line == "/new-app page Loan Calculator"
     with pytest.raises(DecisionError, match="3 to 40"):
         command_line(Decision("new-app", "page ../up"))
+
+
+def test_a_building_run_names_its_tasks_and_since_when(service: Service) -> None:
+    detail = service.run("0017-home-loan-calculator")["detail"]
+    assert [task.id for task in detail.tasks][:2] == ["T-001", "T-002"]
+    assert detail.tasks[1].title == "Work out the monthly payment"
+    working = [step for step in detail.steps if step.since]
+    assert [(step.label, step.task) for step in working] == [("Builder", "T-002")]
+
+
+@pytest.mark.parametrize("text", ["", "tasks: [{id: T-001}]", ": :", "- a list"])
+def test_a_task_file_that_cannot_be_read_names_no_task(text: str) -> None:
+    assert task_names(text) == ()

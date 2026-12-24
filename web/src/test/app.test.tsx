@@ -23,6 +23,7 @@ import PastRuns from "../features/today/PastRuns";
 import { inApp } from "../features/run/inApp";
 import { startFile } from "../features/run/startFile";
 import { readRoute, runLink } from "../router";
+import Progress from "../features/run/Progress";
 
 function show(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -39,6 +40,7 @@ const DETAIL: Detail = {
   steps: [
     { kind: "gate", label: "Scope and prototype", number: 1, task: null, state: "waiting", tries: 0, usd: 0 },
   ],
+  tasks: [],
   documents: [],
   actions: {
     approve: "gate-1", send_back: "gate-1",
@@ -451,4 +453,45 @@ test("a request can ask for its new app by name", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Send to the factory" }));
   const sent = fetcher.mock.calls.find(([path]) => path === "/api/requests")!;
   expect(JSON.parse(String(sent[1]?.body))).toMatchObject({ app: "", new_app_kind: "page", new_app_name: "Loan Calculator" });
+});
+
+const task = (id: string, label: string, state: string, tries = 1, since = "") => ({
+  kind: "agent", label, number: 9, task: id, state, tries, usd: 0, since,
+});
+
+const merge = (id: string, state: string) => ({
+  kind: "gate", label: "Merge", number: 3, task: id, state, tries: 0, usd: 0,
+});
+
+test("a building run says what is in hand and shows each task in one line", () => {
+  const detail: Detail = {
+    ...DETAIL,
+    summary: { ...DETAIL.summary, status: "working", needs_you: false },
+    tasks: [{ id: "T-001", title: "Set up the page" }, { id: "T-002", title: "Work out the payment" }],
+    steps: [
+      task("T-001", "Builder", "done"), task("T-001", "Verifier", "done"), task("T-001", "Security Reviewer", "done", 0), merge("T-001", "done"),
+      task("T-002", "Builder", "working", 2, "2026-12-23T10:00:00+00:00"), task("T-002", "Verifier", "later", 0), task("T-002", "Security Reviewer", "later", 0), merge("T-002", "later"),
+    ],
+  };
+  show(<Progress detail={detail} />);
+  expect(screen.getByText("Builder is working")).toBeInTheDocument();
+  expect(screen.getByText(/Task 2 of 2/)).toHaveTextContent("Work out the payment");
+  expect(screen.getByText(/Try 2\./)).toHaveTextContent("After this: Verifier, then Security Reviewer, then you decide at Gate 3.");
+  expect(screen.getByText("1 of 2 tasks done")).toBeInTheDocument();
+  expect(screen.getAllByRole("row")).toHaveLength(3);
+  const first = screen.getByRole("row", { name: /Set up the page/ });
+  expect(first).toHaveTextContent("not needed");
+  expect(screen.getByRole("row", { name: /Work out the payment/ })).toHaveAttribute("aria-current", "step");
+});
+
+test("while an agent works there is no second card saying so", () => {
+  const working: Detail = {
+    ...DETAIL,
+    summary: { ...DETAIL.summary, status: "working", needs_you: false, headline: "Agent 9, Builder is working" },
+    actions: { ...DETAIL.actions, approve: null, send_back: null },
+    steps: [],
+  };
+  show(<DecisionPanel id="0012-x" detail={working} busy />);
+  expect(screen.queryByRole("heading", { name: "Where it stands" })).not.toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Actions" })).toBeInTheDocument();
 });
