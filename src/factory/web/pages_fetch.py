@@ -6,6 +6,7 @@ kept. Addresses inside a private network are refused.
 
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import socket
 import urllib.error
@@ -36,6 +37,42 @@ def check_address(url: str) -> None:
         raise NotAllowedError("the address can't be found") from error
     if not all(ipaddress.ip_address(entry[4][0]).is_global for entry in found):
         raise NotAllowedError("the address is inside a private network")
+
+
+def _check_peer(connection: http.client.HTTPConnection) -> None:
+    """A name can point somewhere else a moment after it was checked, so the address
+    that was really reached is checked too, before anything is asked of it."""
+    address = connection.sock.getpeername()[0]
+    if not ipaddress.ip_address(address).is_global:
+        connection.close()
+        raise NotAllowedError("the address is inside a private network")
+
+
+class _PublicHttp(http.client.HTTPConnection):
+    def connect(self) -> None:
+        super().connect()
+        _check_peer(self)
+
+
+class _PublicHttps(http.client.HTTPSConnection):
+    def connect(self) -> None:
+        super().connect()
+        _check_peer(self)
+
+
+# Through a proxy the connection ends at the proxy, which may well be a private one.
+class _Http(urllib.request.HTTPHandler):
+    def http_open(self, req: urllib.request.Request) -> Any:
+        if req.has_proxy():
+            return super().http_open(req)
+        return self.do_open(_PublicHttp, req)
+
+
+class _Https(urllib.request.HTTPSHandler):
+    def https_open(self, req: urllib.request.Request) -> Any:
+        if getattr(req, "_tunnel_host", None):
+            return super().https_open(req)
+        return self.do_open(_PublicHttps, req)
 
 
 class _Checked(urllib.request.HTTPRedirectHandler):
@@ -93,7 +130,7 @@ def as_text(page: str) -> str:
 def fetch_page(url: str) -> str:
     """The text of one public page. Raises NotAllowedError with the reason."""
     check_address(url)
-    opener = urllib.request.build_opener(_Checked)
+    opener = urllib.request.build_opener(_Checked, _Http, _Https)
     request = urllib.request.Request(url, headers={"User-Agent": AGENT})
     try:
         with opener.open(request, timeout=SECONDS) as answer:

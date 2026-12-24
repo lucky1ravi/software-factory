@@ -180,6 +180,11 @@ def create_app(
 
 
 def _reading(app: FastAPI, session: Session) -> None:
+    @app.get("/api/health")
+    def health() -> dict[str, bool]:
+        """For a monitor: the app is up. It asks GitHub nothing."""
+        return {"ok": True}
+
     @app.get("/api/setup")
     def setup(request: Request) -> dict[str, Any]:
         return session.state(request)

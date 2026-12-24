@@ -276,6 +276,9 @@ def _why(error: urllib.error.HTTPError) -> str:
         said = str(error.reason)
     if error.code == 401:
         return f"GitHub doesn't accept the token. It may have expired. ({said})"
+    # GitHub says "too often" with the same code as "not allowed".
+    if error.code in (403, 429) and "rate limit" in said.lower():
+        return f"GitHub's limit for this hour is used up. Wait a while. ({said})"
     if error.code in (403, 404):
         return (
             "The token may not be used for this. It needs, for the factory's "

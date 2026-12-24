@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import io
+import json
 import re
+import threading
 from datetime import UTC, datetime
+from email.message import Message
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
+from urllib.error import HTTPError
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,7 +22,8 @@ from factory.web.api import GUARD_HEADER, STATIC, Session, create_app
 from factory.web.decide import Decision, DecisionError, command_line, stop_all_line
 from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
 from factory.web.known import settings
-from factory.web.reading import ROOT
+from factory.web.reading import ROOT, Reader
+from factory.web.remote import Remote, _why
 from factory.web.service import Conflict, NotFound, Service
 from factory.web.views import title_of
 
@@ -351,3 +357,34 @@ def test_feedback_names_an_agent_that_worked(
     assert sent(remote, 12) == ["/wrong product-analyst: Too long"]
     with pytest.raises(DecisionError):
         service.feedback(SCOPE, True, "builder", "Nice")
+
+
+def test_files_are_fetched_together_and_each_once() -> None:
+    both = threading.Barrier(2, timeout=5)
+    asked: list[str] = []
+
+    class Slow:
+        def blob(self, sha: str) -> bytes:
+            asked.append(sha)
+            both.wait()  # Ends only if the two are under way at once.
+            return sha.encode()
+
+    reader = Reader(cast(Remote, Slow()), "factory-runs")
+    reader.fetch(["a", "b", "a"])
+
+    assert sorted(asked) == ["a", "b"]
+    assert reader.blob("a") == b"a"
+
+
+def test_github_saying_too_often_is_not_called_a_missing_right() -> None:
+    said = json.dumps({"message": "API rate limit exceeded for user ID 1."})
+    error = HTTPError("u", 403, "Forbidden", Message(), io.BytesIO(said.encode()))
+
+    assert _why(error).startswith("GitHub's limit for this hour is used up.")
+
+
+def test_a_monitor_can_ask_whether_the_app_is_up() -> None:
+    hosts = frozenset({HOST})
+    client = TestClient(create_app(Session(None), hosts), base_url=f"http://{HOST}")
+
+    assert client.get("/api/health").json() == {"ok": True}

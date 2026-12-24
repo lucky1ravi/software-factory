@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import io
 import json
+import threading
 import zipfile
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -206,6 +208,29 @@ def test_the_text_behind_a_link_comes_along() -> None:
 def test_a_link_cannot_reach_into_a_private_network(url: str) -> None:
     with pytest.raises(NotAllowedError):
         pages_fetch.check_address(url)
+
+
+def test_a_name_that_changes_after_the_check_reaches_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[str] = []
+
+    class Inside(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            asked.append(self.path)
+
+    server = HTTPServer(("127.0.0.1", 0), Inside)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    # As if the name passed the check, and then pointed at this computer.
+    monkeypatch.setattr(pages_fetch, "check_address", lambda _: None)
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    try:
+        with pytest.raises(NotAllowedError, match="private network"):
+            pages_fetch.fetch_page(f"http://127.0.0.1:{server.server_port}/secret")
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert asked == []
 
 
 def test_a_page_becomes_text_without_its_scripts() -> None:
