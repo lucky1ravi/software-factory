@@ -66,9 +66,9 @@ mistakes:
     agents: [product-analyst, spec-critic]
     seen: our-tests
     rule: >-
-      Say what happens when it goes wrong: nothing found, bad input, no right to do it,
-      two people at once, a very long list, a phone screen. Requirements that only
-      describe the good case come back later as defects.
+      In each requirement's checks, say what happens when it goes wrong: nothing found,
+      bad input, no right to do it, two people at once. A check adds no ability, screen
+      rule or limit that nobody gave.
   - id: K7
     agents: [product-analyst, product-planner, architect]
     seen: incidents
