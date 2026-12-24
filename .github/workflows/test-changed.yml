@@ -1,0 +1,59 @@
+# When an agent's instructions change on master, runs that agent's test requests several
+# times and says how often all pass marks were reached. It uses your Claude plan, so it
+# runs only if the repository variable TEST_CHANGED_AGENTS is "true".
+# Also: TEST_TIMES (3 runs unless set) and TEST_MAX_USD (2 US dollars for each run).
+name: Test changed agents
+
+on:
+  push:
+    branches: [master]
+    paths: ["skills/**"]
+
+permissions: {}
+
+concurrency: { group: test-changed-agents, queue: max }
+
+jobs:
+  test:
+    if: vars.TEST_CHANGED_AGENTS == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions: { contents: read }
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements-browser.txt
+      - run: scripts/install-claude.sh
+      # Agents that change code are judged with the same security checks as in a run.
+      - name: Get the code scanner
+        run: |
+          python3 -m venv "$RUNNER_TEMP/scan"
+          "$RUNNER_TEMP/scan/bin/pip" install --quiet --require-hashes -r requirements-scan.txt
+      - name: Run the tests of the changed agents
+        run: |
+          git diff --name-only "$BEFORE" "$GITHUB_SHA" -- skills/ > changed.txt
+          agents=$(.venv/bin/python -m factory changed-agents < changed.txt)
+          failed=0
+          for agent in $agents; do
+            code=0
+            .venv/bin/python -m factory test "$agent" \
+              --times "$TIMES" --max-usd "$MAX_USD" 2>&1 | tee report.txt || code=$?
+            {
+              echo "## $agent"
+              grep -E "All pass marks in|is ready on|isn't ready on|can't go on|test stopped" report.txt || true
+            } >> "$GITHUB_STEP_SUMMARY"
+            # Claude refused, such as at a usage limit: the other agents would fail too.
+            if grep -q "can't go on" report.txt; then exit 1; fi
+            if [ "$code" != 0 ]; then failed=1; fi
+          done
+          exit "$failed"
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          TIMES: ${{ vars.TEST_TIMES || '3' }}
+          MAX_USD: ${{ vars.TEST_MAX_USD || '2' }}
+          FACTORY_SEMGREP: ${{ runner.temp }}/scan/bin/semgrep
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

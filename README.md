@@ -172,6 +172,10 @@ It also learns from three more places:
 
 An agent doesn't have to make a mistake to know about it. `.factory/known-mistakes.yaml` holds rules from our own testing and from public reports, each with its source. Every step reads the rules of its agent, also in the agent tests. They are listed at the bottom of the Lessons screen. Your own lessons count before them. Change the file by pull request.
 
+### Tests after a change to instructions
+
+**Test changed agents** under **Actions** runs an agent's tests several times after its instructions change on `master`, and says how often all pass marks were reached. It is off until you set the repository variable `TEST_CHANGED_AGENTS` to `true`, because it uses your Claude plan. On your computer: `python -m factory test <agent> --times 3`.
+
 ### Tests from real mistakes
 
 When you or a checking agent finds a fault, the factory keeps the files that the agent had. After you approve the lesson, the **Test lessons** run under **Actions** on GitHub lets the agent do the same step again with the rule. A program checks the `never:` and `always:` words, and a model judges whether the mistake came back. The Lessons screen shows **passed** or **failed**; a failed rule needs clearer words, and new words are tested again.

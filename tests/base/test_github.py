@@ -14,7 +14,7 @@ from conftest import FORM, PULL, RAVI, REPO, STAND_IN, TESTED, Bench, write_apps
 from test_operate_maintain import ANSWER, SIGNALS
 
 from factory import cli
-from factory.agent_tests import load_cases
+from factory.agent_tests import instructions_changed, load_cases
 from factory.claude import ClaudeCode
 from factory.code import Code
 from factory.config import load_factory
@@ -324,3 +324,33 @@ def test_an_agent_test_says_which_models_worked(
     # The grader uses Sonnet, whatever the agent uses.
     used = sorted({"claude-sonnet-5-6", model})
     assert f"models that worked: {', '.join(used)}\n" in caplog.text
+
+
+def test_a_test_run_several_times_counts_how_often_all_pass(
+    machines: Machines, caplog: pytest.LogCaptureFixture
+) -> None:
+    home = machines.bench.home
+    shutil.copytree(REPO / "tests" / "intake-router", home / "tests" / "intake-router")
+    machines.bench.play({}, **FORM)
+    words = ("test", "intake-router", "--times", "2", "--max-usd", "5")
+    with caplog.at_level("INFO"):
+        assert machines.factory(*words) == 1
+    assert "All pass marks in 0 of 2 runs." in caplog.text
+
+
+def test_only_agents_with_changed_instructions_and_tests_are_listed() -> None:
+    changed = [
+        "skills/builder/SKILL.md",
+        "skills/builder/more.md",
+        "skills/nobody/SKILL.md",
+        "agents/verifier.md",
+        "skills/verifier",
+    ]
+    assert instructions_changed(load_factory(REPO), changed) == ["builder"]
+
+
+def test_changed_agents_are_tested_only_when_switched_on() -> None:
+    text = (REPO / ".github/workflows/test-changed.yml").read_text(encoding="utf-8")
+    jobs = yaml.safe_load(text)["jobs"]
+    assert jobs["test"]["if"] == "vars.TEST_CHANGED_AGENTS == 'true'"
+    assert jobs["test"]["permissions"] == {"contents": "read"}
