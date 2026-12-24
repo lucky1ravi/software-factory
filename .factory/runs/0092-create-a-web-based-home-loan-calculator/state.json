@@ -209,7 +209,7 @@
   }
  ],
  "position": 2,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -438,6 +438,26 @@
    "files": {
     "02-prd.md": "43310f6b9089dbde8b063baaca0559384e12c5bcf027c215189871b1cb55c20a"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 2,
+   "token": "4f39a20da6395f7c",
+   "started_at": "2026-12-24T12:39:22+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
