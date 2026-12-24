@@ -1,8 +1,9 @@
-summary: 'All six checks of T-001 hold, shown by tests that I read, and I found no
-  fault in the Builder''s code. The verdict is fix only because a change that 08-tasks.yaml
-  asks a person to make first is missing: the favicon is still blue. The test results
-  show no run of npm run build or of the browser journey with its accessibility check,
-  so I have not verified those.'
+summary: 'All six T-001 checks hold, shown by tests I opened, and I found no fault
+  in the T-001 code. The verdict is fix only because the favicon change that the task
+  list wants a person to make first is missing (lesson K33). Not checked here: the
+  browser journey with its accessibility check and npm run build (neither is in the
+  test results) and the look at 360 px; the other "first" item, a readable prototype,
+  is not in app/, but the code''s colours and wording match it.'
 verdict: fix
 checks:
 - check: REQ-1.a
@@ -37,8 +38,9 @@ checks:
   words: ''
 issues:
 - where: app/frontend/public/favicon.svg
-  what: '08-tasks.yaml asks a person to make this change first: replace the blue icon
-    with a plum one, as the person asked for no blue theme. It isn''t done: the file
-    still has fill="#1d4f91", so the browser tab shows a blue square when the app
-    is opened. Expected: fill="#6b2d5c" as the task list gives it, or the prototype''s
-    #6a2c5c. The Builder may not change this file, so a person has to.'
+  what: 'The task list asks a person to make this change first, because the Builder
+    may not edit the file, and it has not been made. Expected a plum icon (fill="#6b2d5c",
+    or the prototype''s #6a2c5c). The file still has fill="#1d4f91", which is blue,
+    although the person wrote at gate 1 not to use a blue theme. To see it: open the
+    app and look at the icon in the browser tab. A person has to replace that line;
+    it is not a fault in the Builder''s T-001 code.'

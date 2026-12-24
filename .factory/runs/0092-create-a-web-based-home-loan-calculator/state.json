@@ -437,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 12,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1438,14 +1438,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T14:50:59+00:00",
+   "usd": 0.29679069999999996,
+   "turns": 29,
+   "session": "70708037-a4cc-4d89-8d27-3766e92da2b6",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/10-verification.yaml": "2b8f31c7bf8d81984bce7228b632aca2db097fda96a90a2b1e99f132747171b7"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1538,12 +1540,20 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "builder and verifier T-001": 1
+ },
+ "failures": {
+  "verifier: app/frontend/public/favicon.svg: the task list asks a person to make this change first, because the builder may not edit the file, and it has not been made. expected a plum icon (fill=\"##b#d#c\", or th": 1
+ },
+ "to_fix": [
+  "app/frontend/public/favicon.svg: The task list asks a person to make this change first, because the Builder may not edit the file, and it has not been made. Expected a plum icon (fill=\"#6b2d5c\", or the prototype's #6a2c5c). The file still has fill=\"#1d4f91\", which is blue, although the person wrote at gate 1 not to use a blue theme. To see it: open the app and look at the icon in the browser tab. A person has to replace that line; it is not a fault in the Builder's T-001 code."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L10"
+ ],
  "warned": [],
  "log": [
   {

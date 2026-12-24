@@ -242,6 +242,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L10",
+   "agent": "builder",
+   "app": "Loan Calculator",
+   "kind": "avoid",
+   "text": "app/frontend/public/favicon.svg: The task list asks a person to make this change first, because the Builder may not edit the file, and it has not been made. Expected a plum icon (fill=\"#6b2d5c\", or the prototype's #6a2c5c). The file still has fill=\"#1d4f91\", which is blue, although the person wrote at gate 1 not to use a blue theme. To see it: open the app and look at the icon in the browser tab. A person has to replace that line; it is not a fault in the Builder's T-001 code.",
+   "said": "app/frontend/public/favicon.svg: The task list asks a person to make this change first, because the Builder may not edit the file, and it has not been made. Expected a plum icon (fill=\"#6b2d5c\", or the prototype's #6a2c5c). The file still has fill=\"#1d4f91\", which is blue, although the person wrote at gate 1 not to use a blue theme. To see it: open the app and look at the icon in the browser tab. A person has to replace that line; it is not a fault in the Builder's T-001 code.",
+   "by": "verifier",
+   "at": "2026-12-24T14:50:59+00:00",
+   "run_id": "0092-create-a-web-based-home-loan-calculator",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "app/frontend/public/favicon.svg: the task list asks a person to make this change first, because the builder may not edit the file, and it has not been made. expected a plum icon (fill=\"##b#d#c\", or th",
+   "never": "",
+   "always": "",
+   "like": "L6",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
