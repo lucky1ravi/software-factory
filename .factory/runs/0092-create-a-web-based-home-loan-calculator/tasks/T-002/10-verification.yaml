@@ -1,0 +1,20 @@
+summary: 'I checked REQ-3.a and REQ-3.b against the change, the chart tests and the
+  prototype: the pie and its labels use the same results as the totals, match the
+  prototype, and disappear when an entry is wrong; I found no issue. I ran nothing
+  myself, and the results don''t list the browser journey with its accessibility check,
+  so that part and the look at 360 pixels are not confirmed by a run. The favicon
+  already has the plum colour; the prototype is not in app/, but it is among the run''s
+  input files.'
+verdict: pass
+checks:
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'req-3-chart.test.ts: req_3_a_pie_chart_has_labelled_principal_and_interest'
+  words: ''
+- check: REQ-3.b
+  holds: 'yes'
+  proof: test
+  where: 'req-3-chart.test.ts: req_3_b_no_chart_while_an_entry_is_out_of_range'
+  words: ''
+issues: []
