@@ -1,3 +1,120 @@
+diff --git a/frontend/src/acceptance/req-5-wrong-entry.test.ts b/frontend/src/acceptance/req-5-wrong-entry.test.ts
+new file mode 100644
+index 0000000..a9dad8a
+--- /dev/null
++++ b/frontend/src/acceptance/req-5-wrong-entry.test.ts
+@@ -0,0 +1,55 @@
++import { expect, test } from "vitest";
++import { HOME_LIMITS, box, enter, expectNoResults, expectResults, messageOf, openApp, pageText, show } from "./helpers";
++
++const amountRange = /1,00,000[\s\S]*2,00,00,000/;
++const rateRange = /\b5\b[\s\S]*\b20\b/;
++const yearsRange = /\b1\b[\s\S]*\b30\b/;
++
++test("req_5_a_a_rate_of_25_is_refused_and_nothing_is_shown", async () => {
++  const { user } = await openApp();
++  await enter(user, "rate", "25");
++  expect(messageOf("rate")).toMatch(rateRange);
++  expectNoResults(HOME_LIMITS);
++});
++
++test("req_5_b_an_empty_amount_and_letters_are_refused", async () => {
++  const { user } = await openApp();
++  for (const value of ["", "abc"]) {
++    await enter(user, "amount", value);
++    expect(messageOf("amount"), `amount "${value}"`).toMatch(amountRange);
++    expectNoResults(HOME_LIMITS);
++  }
++});
++
++test("req_5_c_a_rate_of_8_555_and_a_length_of_2_5_years_are_refused", async () => {
++  const { user } = await openApp();
++  await enter(user, "rate", "8.555");
++  expect(messageOf("rate")).toMatch(rateRange);
++  expectNoResults(HOME_LIMITS);
++  await enter(user, "rate", "8.5");
++  await enter(user, "years", "2.5");
++  expect(messageOf("years")).toMatch(yearsRange);
++  expectNoResults(HOME_LIMITS);
++});
++
++test("req_5_d_correcting_the_entry_brings_the_results_back", async () => {
++  const { user } = await openApp();
++  await enter(user, "rate", "25");
++  expect(messageOf("rate")).not.toBe("");
++  await enter(user, "rate", "8.5");
++  expect(messageOf("rate")).toBe("");
++  expectResults("₹21,696", "₹27,06,939", "₹52,06,939");
++});
++
++test("req_5_e_commas_in_the_amount_and_the_instalment_are_accepted", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "30,00,000");
++  expect(messageOf("amount")).toBe("");
++  expectResults("₹26,035", "₹32,48,327", "₹62,48,327");
++  await show(user, "afford");
++  await enter(user, "instalment", "30,000");
++  await enter(user, "instalment", "25,000");
++  expect(messageOf("instalment")).toBe("");
++  expect(box("instalment").value).toBe("25,000");
++  expect(pageText()).toContain("28,80,771");
++});
+diff --git a/frontend/src/acceptance/req-8-affordability.test.ts b/frontend/src/acceptance/req-8-affordability.test.ts
+new file mode 100644
+index 0000000..9190f44
+--- /dev/null
++++ b/frontend/src/acceptance/req-8-affordability.test.ts
+@@ -0,0 +1,29 @@
++import { expect, test } from "vitest";
++import { AFFORD_LIMITS, box, downloadControl, enter, entry, expectNoResults, messageOf, openApp, pageText, show } from "./helpers";
++
++test("req_8_a_25000_a_month_pays_for_28_80_771", async () => {
++  const { user } = await openApp();
++  await show(user, "afford");
++  expect(entry("instalment")).toBe("25000");
++  expect(box("rate").value).toBe("8.5");
++  expect(box("years").value).toBe("20");
++  expect(pageText()).toMatch(/₹ ?28,80,771/);
++  expect(downloadControl("PDF")).toBeNull();
++  expect(downloadControl("Excel")).toBeNull();
++});
++
++test("req_8_b_an_instalment_of_500_is_refused", async () => {
++  const { user } = await openApp();
++  await show(user, "afford");
++  await enter(user, "instalment", "500");
++  expect(messageOf("instalment")).toMatch(/1,000[\s\S]*5,00,000/);
++  expectNoResults(AFFORD_LIMITS);
++});
++
++test("req_8_c_31_years_are_refused", async () => {
++  const { user } = await openApp();
++  await show(user, "afford");
++  await enter(user, "years", "31");
++  expect(messageOf("years")).toMatch(/\b1\b[\s\S]*\b30\b/);
++  expectNoResults(AFFORD_LIMITS);
++});
+diff --git a/frontend/src/acceptance/heldout/req-8-other-instalments.test.ts b/frontend/src/acceptance/heldout/req-8-other-instalments.test.ts
+new file mode 100644
+index 0000000..661d695
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-8-other-instalments.test.ts
+@@ -0,0 +1,15 @@
++import { expect, test } from "vitest";
++import { enter, openApp, pageText, show } from "../helpers";
++
++test("req_8_a_the_loan_follows_the_entries_and_may_pass_the_home_loan_limit", async () => {
++  const { user } = await openApp();
++  await show(user, "afford");
++  await enter(user, "instalment", "30000");
++  await enter(user, "rate", "9");
++  await enter(user, "years", "15");
++  expect(pageText()).toMatch(/₹ ?29,57,802/);
++  await enter(user, "instalment", "500000");
++  await enter(user, "rate", "5");
++  await enter(user, "years", "30");
++  expect(pageText()).toMatch(/₹ ?9,31,40,809/);
++});
 diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
 index 7b508df..46d06a5 100644
 --- a/frontend/src/App.tsx

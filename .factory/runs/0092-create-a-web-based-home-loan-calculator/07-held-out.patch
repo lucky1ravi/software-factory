@@ -145,27 +145,6 @@ index 0000000..7c965b3
 +  slide("amount", "0");
 +  expect(entry("amount")).toBe("50000");
 +});
-diff --git a/frontend/src/acceptance/heldout/req-8-other-instalments.test.ts b/frontend/src/acceptance/heldout/req-8-other-instalments.test.ts
-new file mode 100644
-index 0000000..661d695
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/req-8-other-instalments.test.ts
-@@ -0,0 +1,15 @@
-+import { expect, test } from "vitest";
-+import { enter, openApp, pageText, show } from "../helpers";
-+
-+test("req_8_a_the_loan_follows_the_entries_and_may_pass_the_home_loan_limit", async () => {
-+  const { user } = await openApp();
-+  await show(user, "afford");
-+  await enter(user, "instalment", "30000");
-+  await enter(user, "rate", "9");
-+  await enter(user, "years", "15");
-+  expect(pageText()).toMatch(/₹ ?29,57,802/);
-+  await enter(user, "instalment", "500000");
-+  await enter(user, "rate", "5");
-+  await enter(user, "years", "30");
-+  expect(pageText()).toMatch(/₹ ?9,31,40,809/);
-+});
 diff --git a/frontend/src/acceptance/heldout/req-9-pdf-long.test.ts b/frontend/src/acceptance/heldout/req-9-pdf-long.test.ts
 new file mode 100644
 index 0000000..fb11051
