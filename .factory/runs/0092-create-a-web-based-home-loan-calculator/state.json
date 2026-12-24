@@ -437,21 +437,14 @@
    "steps": []
   }
  ],
- "position": 14,
- "status": "waiting",
+ "position": 15,
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
  "fresh_from": 31,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-3",
-  "since": "2026-12-24T14:56:58+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1532,6 +1525,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 15,
+   "token": "990c5020ff039f1b",
+   "started_at": "2026-12-24T14:59:50+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1617,6 +1630,63 @@
     "adr/1-do-all-the-work-in-the-browser.md": "258916b55fa466909f6c50b3b91ac4b84ce2eb86ffe531e102fdcce4011a78ce",
     "adr/2-write-the-files-with-our-own-code.md": "c950e2b943a459ca28995eed60314d49d3166b264b8d3a637aaf381da5e46c12",
     "06-threat-model.md": "b9766bca43f5e7bb812f4e10855526e02d02f2955b76bd82412320e94359ae9f"
+   }
+  },
+  {
+   "gate": "gate-3",
+   "by": "lucky1ravi",
+   "at": "2026-12-24T14:59:46+00:00",
+   "task": "T-001",
+   "files": {
+    "01-intake.yaml": "d464465a26c59a9790fe4949dc114be0bcc939645e52851f2151026bbd07c643",
+    "02-brief.md": "887a945f12b1fea75d9186ba330851b9bda8582955ab89cce19079feaf376046",
+    "02-prd.md": "43310f6b9089dbde8b063baaca0559384e12c5bcf027c215189871b1cb55c20a",
+    "03-spec-review.md": "afbf9f684c704f721670b7c1be95a73546b83b7257bfe4f683698cad1aa06dc1",
+    "04-prototype-notes.md": "d7bde4586352637a4c24d00fbdf7073645dd9b28e7ba57935f1ee251491891fe",
+    "prototype/index.html": "3d6f7048e95840406920053db0f633df6c3db6dea668ae1df4e81d550913410f",
+    "prototype/pages.json": "214f501c9cc0f4d94a998cea25395e32065c936d1eaf79abdb97a3fec6af42b0",
+    "prototype/pictures/laptop-afford-large.png": "60cc1e4f74f658a4619bb1a8354b680f7c68fe609e448969001a3d057de659ad",
+    "prototype/pictures/laptop-afford-wrong.png": "e631f5ed6676215fcf8edc21fa5bebbcbefd19c36908c6d8c8b722d4033993dd",
+    "prototype/pictures/laptop-afford.png": "92f6ecec9e47cf296222d2c80baba197c8dc5d7a67c2414fd0bcd88b2b3e7b10",
+    "prototype/pictures/laptop-car-wrong.png": "3704832f55898ec96f796481d42883b91d57dba28b4eee5c45c1459df1577780",
+    "prototype/pictures/laptop-car.png": "863b207a66e369bbf9c2fb6ab5e8542d0e0565f2aa8cb50323da84fc3d93c0c6",
+    "prototype/pictures/laptop-home-decimals.png": "4f104b35db49f5453d284baecb4f60a106b6bec15b8d18ebcb3d039a531196dd",
+    "prototype/pictures/laptop-home-empty.png": "526265135ca3372da0153127f3b2169a6d3264090413f270afbd203498f9eb23",
+    "prototype/pictures/laptop-home-excel.png": "a14494268b21db1005e301d8e7b49723f4fa273d56c31669e4c8bb5a3a028ee5",
+    "prototype/pictures/laptop-home-large.png": "f27d1989a5419c922e56aa4841ebc36aa6981ae53c8d22e71f2ef0836a308645",
+    "prototype/pictures/laptop-home-nofile.png": "4f7d763201037d8251097a645349649c47b9409a9a04df02444cac5db49c0d9e",
+    "prototype/pictures/laptop-home-pdf.png": "ab5a687679380918c898f92326faeecdb4541a5698b1355a61e44087fbdbb509",
+    "prototype/pictures/laptop-home-wrong.png": "a80d7f4d4c7d8113d32ec9d5dede6819dd067a71afe82e4e5b114ccf3a0bdb16",
+    "prototype/pictures/laptop-home.png": "0a9178502a854743327d399d9424f86b6e8a0fb44b58738044183e9e02fd7f26",
+    "prototype/pictures/laptop-personal-wrong.png": "dbb2f48a6abd8299dda85878587d8d610d91e6723e51a62268fa63fd6bbae639",
+    "prototype/pictures/laptop-personal.png": "542aba502b9bed45e4c4218e21b35348f57d7040eea56d78c011cae8eab5a8eb",
+    "prototype/pictures/overview-1.png": "1165a318c3b39b652aeb946fd9ba25006202078195b2ca83d3486c802f63f69c",
+    "prototype/pictures/overview-2.png": "c6d08fe128626e781758bf00c4d5306d452013d7d11c5ddfcbc1f1eec0338197",
+    "prototype/pictures/overview-3.png": "6e4dfeaeac738f80827ac81d0d493f6797d0e219f2b1a07eff52c00ca2615d53",
+    "prototype/pictures/overview-4.png": "86e0bfacd91eb32b1513f9ebfefaf2ff14e39dc43e2d09218543d51fcf296243",
+    "prototype/pictures/phone-1.png": "7a2dc2829102ec9025a01b17e8c58f1f3103ddd3e188520ab203b0afebc31474",
+    "prototype/pictures/phone-2.png": "6671c25f98a895ac31ed26b807361dfeb9f9156e906a3e0e02c11c9a3c70e035",
+    "prototype/pictures/phone-3.png": "8a2a4456911daaa1d4371aa558fdde99a58acb2f725bc7d8a5a0036c6ee30c48",
+    "prototype/pictures/phone-4.png": "647495c4ea39c939633978d38590fdc636d567081264ddf141603c54778a288e",
+    "04-prototype-review.md": "0dc41991343b6f9c3531ef8002bf97b58b60bab744f99949fe5e4418908ea3c1",
+    "05-architecture.md": "47db95313f2f3fc996bc29116ed59e82f6e083f8e468fb0c93de115b2a616aed",
+    "05-cost-estimate.md": "8c3395e82dbe67a3c584bd1cde07edd62a01bfed0927281c6e5cb8d0bfe82e59",
+    "05-data-model.md": "f03bb210c2baff055e75f021b10145ab25de4fb4786ff741f466613953669abe",
+    "adr/1-do-all-the-work-in-the-browser.md": "258916b55fa466909f6c50b3b91ac4b84ce2eb86ffe531e102fdcce4011a78ce",
+    "adr/2-write-the-files-with-our-own-code.md": "c950e2b943a459ca28995eed60314d49d3166b264b8d3a637aaf381da5e46c12",
+    "06-threat-model.md": "b9766bca43f5e7bb812f4e10855526e02d02f2955b76bd82412320e94359ae9f",
+    "07-held-out.md": "88732514ab01ef60f514936cc9875b516319aa8fd0382d18237b2d0e25c095ac",
+    "07-test-plan.md": "05a35cf994ef8a1613e34aa7638d8b7dfb157d734ce6fd7f01ec4cbea95f95a1",
+    "07-acceptance.patch": "0ad03413294abaf88e8e7971e83ec59832a23ae271d2a7a18f5774f5bb9c5d90",
+    "07-held-out.patch": "bac0ad559036280bc974bef790f533e367c8b683e1c8fe22fcf41c9897a12edf",
+    "08-tasks.yaml": "8ead0b5b82b8ed2d3bee8b55a9be972c335a255056cb1b8214b283d0d36c6c69",
+    "tasks/T-001/09-build-log.md": "d743f3d4e151a380cb4bdd23c1098345f67726758fbbc588adc0c0cb16695ff4",
+    "tasks/T-001/09-change.patch": "27dbc64552d0aa9be296936f1afa089fa46b444e2c7f17db8adf43aaea76cad1",
+    "tasks/T-001/09-test-results.md": "9f5ee22bd63456c9c99440a30dd5f425f3e58820b581512b160e5f7e8662d5d9",
+    "tasks/T-001/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-001/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db",
+    "tasks/T-001/10-verification.yaml": "5bb368aead64c2292db04dd2ff17d5b5811965e5b1865dca6e209b15adea8834",
+    "tasks/T-001/06-security-review.md": "b7193611ea2cd58fc101b5bb620e691aba402ca13f581cacf97357efa291f5ea"
    }
   }
  ],
@@ -1782,6 +1852,16 @@
    "at": "2026-12-24T14:57:01+00:00",
    "by": "control program",
    "what": "opened https://github.com/lucky1ravi/loan-calculator/pull/1"
+  },
+  {
+   "at": "2026-12-24T14:59:46+00:00",
+   "by": "lucky1ravi",
+   "what": "approved gate-3"
+  },
+  {
+   "at": "2026-12-24T14:59:50+00:00",
+   "by": "control program",
+   "what": "merged https://github.com/lucky1ravi/loan-calculator/pull/1"
   }
  ],
  "pulls": {
