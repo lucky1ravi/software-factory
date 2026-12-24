@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from conftest import RUN, Bench
 
 from factory.findings import HIDDEN_FAILS
@@ -55,3 +56,41 @@ def test_the_comment_on_the_issue_says_it_too(bench: Bench) -> None:
     assert state.waiting is not None and state.waiting.kind == "decision"
     said = bench.engine.messages.now(state)
     assert "stopped before it handed over its work" in said
+
+
+@pytest.mark.parametrize(
+    "offered",
+    [
+        "Judge this test after the next task",
+        "Skip the hidden test",
+        "Change the test to expect 0",
+    ],
+)
+def test_the_builder_may_not_offer_what_no_answer_can_do(
+    bench: Bench, offered: str
+) -> None:
+    question = {"question": "A test fails. What now?", "suggested": offered}
+    asks = {"status": "needs_answer", "summary": "A test.", "questions": [question]}
+    bench.play({"builder": [{"answer": asks, "writes": False}]})
+    bench.start()
+    bench.go()
+    bench.approve("gate-1")
+    bench.go()
+    assert bench.state().status == "waiting"
+    # The first try was turned down, and the second one did the work.
+    tried = [a.outcome for a in bench.state().attempts if a.agent == "builder"]
+    assert tried == ["failed", "passed"]
+
+
+def test_the_builder_may_still_ask_a_real_question(bench: Bench) -> None:
+    question = {"question": "Which colour?", "suggested": "Use the test's colour."}
+    asks = {"status": "needs_answer", "summary": "A colour.", "questions": [question]}
+    bench.play({"builder": [{"answer": asks, "writes": False}]})
+    bench.start()
+    bench.go()
+    bench.approve("gate-1")
+    waiting = bench.go().waiting
+    assert waiting is not None and waiting.kind == "answer"
+    found = why(bench.state(), "Builder", frozenset({"answer"}))
+    assert found is not None and not found.routine
+    assert "change the request" in found.happened

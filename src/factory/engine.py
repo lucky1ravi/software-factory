@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import shutil
 import tempfile
@@ -84,6 +85,19 @@ GRACE = timedelta(minutes=10)
 # Getting an app's packages, and testing the change on a second machine.
 CODE_SECONDS = 45 * 60
 BROKEN_TRIES = 2
+
+BUILDER = "builder"
+# What the Builder has offered to a person who had no way to do it.
+CANT_HAPPEN = re.compile(
+    r"\b(after|with|at) (the next|a later) task\b"
+    r"|\b(skip|change|edit|delete|remove|disable|fix) (the|this|that) "
+    r"(hidden |acceptance )?test\b",
+    re.IGNORECASE,
+)
+OFFER_WHAT_CAN_HAPPEN = (
+    "Offer only choices that you can carry out yourself once one is picked. Nobody "
+    "can change or skip a test from your question, or judge it after a later task."
+)
 
 
 @dataclass(frozen=True)
@@ -1017,12 +1031,20 @@ def is_overdue(attempt: Attempt, now: datetime) -> bool:
     return now > started + timedelta(seconds=allowed) + GRACE
 
 
+def _cant_happen(question: Mapping[str, Any]) -> bool:
+    """Whether an answer on offer asks for something that no answer can bring about."""
+    offered = [question.get("suggested", ""), *question.get("choices", [])]
+    return any(CANT_HAPPEN.search(text) for text in offered)
+
+
 def _hand_over_findings(
     spec: AgentSpec, step: RouteStep, folder: StepFolder, answer: Mapping[str, Any]
 ) -> list[Finding]:
     match answer["status"]:
         case "needs_answer":
             questions = answer.get("questions") or []
+            if spec.name == BUILDER and any(map(_cant_happen, questions)):
+                return [Finding("fix", OFFER_WHAT_CAN_HAPPEN)]
             return [Finding("ask", asking.line(q)) for q in questions] or [
                 Finding("fix", "It asks for an answer, but gives no question.")
             ]

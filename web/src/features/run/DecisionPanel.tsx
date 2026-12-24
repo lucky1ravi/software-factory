@@ -97,7 +97,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         {!finished && !question && !gate && !detail.why && <p>{summary.headline}.</p>}
         {question && !oneByOne && !exact && <Markdown text={question} />}
         {detail.why && !finished && (
-          <WhyWaiting why={detail.why} details={exact ? question : ""} routine={Boolean(gate) || actions.answer} />
+          <WhyWaiting why={detail.why} details={exact ? question : ""} />
         )}
         {points}
         {atYourGate && detail.open_points.length === 0 && detail.notes.length === 0 && (
