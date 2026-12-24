@@ -209,13 +209,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-24T10:20:28+00:00",
+  "note": "1. Who uses it, and is anything kept? (suggested: Anyone on the public web, with no sign-in. Nothing they enter is saved, and there is no admin area.)\n2. Which country and currency? (suggested: India, as on the attached page: rupees (\u20b9), Indian digit grouping such as 25,00,000, in English.)\n3. What can be entered? (suggested: Amount \u20b91,00,000 to \u20b92,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with \u20b925,00,000, 8.5% and 20 years.)\n4. How is the loan calculated? (suggested: One fixed rate for the whole length, equal monthly instalments paid at the end of each month, amounts rounded to whole rupees. No fees, taxes, insurance, prepayments or changing rates.)\n5. What is shown as the result? (suggested: Monthly instalment, total interest, total payment, a pie chart of principal against interest, and a table by loan year (Year 1, Year 2 \u2026) with principal paid, interest paid and balance left.)\n6. What if an entry is empty, not a number or out of range? (suggested: A message by that field gives the allowed range, and no results show until it is corrected. Valid changes update the results at once.)\n7. Which devices must it work on? (suggested: Computers and phones, down to 360 pixels wide.)\n8. Is the attached page only an example of features? (suggested: Yes. We use our own wording and look, call it \"Home Loan Calculator\", and state that results are estimates, not a loan offer.)\n9. Are the other things on that page left out for now: car and personal loans, downloads, sharing, affordability, articles, comments, phone app and widgets? (suggested: Yes, all left out.)",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -248,14 +255,26 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T10:20:28+00:00",
+   "usd": 0.0873307,
+   "turns": 8,
+   "session": "6c48d6c1-0ec8-4793-8a23-d78a715d9953",
+   "outcome": "asked",
+   "problems": [
+    "Who uses it, and is anything kept? (suggested: Anyone on the public web, with no sign-in. Nothing they enter is saved, and there is no admin area.)",
+    "Which country and currency? (suggested: India, as on the attached page: rupees (\u20b9), Indian digit grouping such as 25,00,000, in English.)",
+    "What can be entered? (suggested: Amount \u20b91,00,000 to \u20b92,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with \u20b925,00,000, 8.5% and 20 years.)",
+    "How is the loan calculated? (suggested: One fixed rate for the whole length, equal monthly instalments paid at the end of each month, amounts rounded to whole rupees. No fees, taxes, insurance, prepayments or changing rates.)",
+    "What is shown as the result? (suggested: Monthly instalment, total interest, total payment, a pie chart of principal against interest, and a table by loan year (Year 1, Year 2 \u2026) with principal paid, interest paid and balance left.)",
+    "What if an entry is empty, not a number or out of range? (suggested: A message by that field gives the allowed range, and no results show until it is corrected. Valid changes update the results at once.)",
+    "Which devices must it work on? (suggested: Computers and phones, down to 360 pixels wide.)",
+    "Is the attached page only an example of features? (suggested: Yes. We use our own wording and look, call it \"Home Loan Calculator\", and state that results are estimates, not a loan offer.)",
+    "Are the other things on that page left out for now: car and personal loans, downloads, sharing, affordability, articles, comments, phone app and widgets? (suggested: Yes, all left out.)"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "9517bd9ded299e28445dae4322ed468aee3553bca39ca9b8391791093eee1274"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -275,6 +294,11 @@
    "at": "2026-12-24T10:18:04+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/92"
+  },
+  {
+   "at": "2026-12-24T10:20:28+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
