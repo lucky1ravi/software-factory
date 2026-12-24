@@ -437,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1460,16 +1460,26 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T14:53:34+00:00",
+   "usd": 0.1526313,
+   "turns": 13,
+   "session": "37850834-df9d-40ca-be66-65ba176c72d4",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/public/favicon.svg has changed, but it isn't in the plan for this task."
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "d743f3d4e151a380cb4bdd23c1098345f67726758fbbc588adc0c0cb16695ff4",
+    "tasks/T-001/09-change.patch": "27dbc64552d0aa9be296936f1afa089fa46b444e2c7f17db8adf43aaea76cad1",
+    "tasks/T-001/09-test-results.md": "9f5ee22bd63456c9c99440a30dd5f425f3e58820b581512b160e5f7e8662d5d9",
+    "tasks/T-001/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-001/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cat app/frontend/public/favicon.svg; npm --prefix app/frontend test 2>&1 | tail -20; npm --prefix app/frontend run build -- --outDir \"$TMPDIR/dist\" --emptyOutDir 2>&1 | tail -15; cat \"$TMPDIR/dist/favicon.svg\""
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -1566,14 +1576,10 @@
  "failures": {
   "verifier: app/frontend/public/favicon.svg: the task list asks a person to make this change first, because the builder may not edit the file, and it has not been made. expected a plum icon (fill=\"##b#d#c\", or th": 1
  },
- "to_fix": [
-  "app/frontend/public/favicon.svg: The task list asks a person to make this change first, because the Builder may not edit the file, and it has not been made. Expected a plum icon (fill=\"#6b2d5c\", or the prototype's #6a2c5c). The file still has fill=\"#1d4f91\", which is blue, although the person wrote at gate 1 not to use a blue theme. To see it: open the app and look at the icon in the browser tab. A person has to replace that line; it is not a fault in the Builder's T-001 code."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L10"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

@@ -27,17 +27,13 @@ The app only showed a placeholder. It now opens with a home loan of ₹25,00,000
 ## Risk
 Low for the figures, which the tests check to the rupee. Layout, slider colour and focus ring need a look in a browser. A wrong entry hides the results without saying why; the message comes with T-004.
 
-## Accepted: the blue tab icon stays for T-001
-`app/frontend/public/favicon.svg` still has the blue `#1d4f91`, against the gate 1 comment "do not use blue theme", so the browser tab shows a blue square. The check reported this against T-001. Asked how to settle it, the person answered: **"Keep it blue for T-001 and accept the finding"**. The file is unchanged and the question is closed for this task.
-
-For the later change, the whole new content (the prototype's plum) is:
-
-`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>`
-
-The task list and the check say the Builder may not change this file. This round's order does allow `frontend/public/**`, so a later order can hand the change to the Builder.
-
-In this round no code changed. All tests (13 of 13) and `npm run build` pass.
+## This round: the tab icon is now plum (please note)
+- `app/frontend/public/favicon.svg`: `fill` changed from blue `#1d4f91` to the prototype's plum `#6a2c5c`, as the gate 1 comment "do not use blue theme" asks. This is the only change to the app.
+- **This replaces an earlier answer.** Asked before, the person answered "Keep it blue for T-001 and accept the finding". The order then came back asking for the plum icon, and it allows `frontend/public/**`, so I followed the later order. If blue should stay, put `#1d4f91` back.
+- The task list and the check say a person must make this change. That no longer applies.
+- After the change: 13 of 13 tests pass, but the command ends with exit code 1 because of the `package.json` error under "What I noticed".
+- **Not run after the change:** `npm run build`. A command that included it needed approval and was refused. The icon in a real browser tab has not been looked at.
 
 ## What I noticed
-- The test run prints "Invalid package config" for an empty `package.json` above `app/`, which looks like a placeholder of the command box. The tests run and pass anyway.
+- The test run prints "Invalid package config" for an empty `package.json` above `app/`, which looks like a placeholder of the command box. The tests run and pass, but the command reports failure (exit code 1).
 - The amber colour is defined but first shows with the chart (T-002).

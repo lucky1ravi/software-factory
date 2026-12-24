@@ -1,3 +1,10 @@
+diff --git a/frontend/public/favicon.svg b/frontend/public/favicon.svg
+index df0d7a9..8c38911 100644
+--- a/frontend/public/favicon.svg
++++ b/frontend/public/favicon.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1d4f91"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>
 diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
 index f30ad97..7b508df 100644
 --- a/frontend/src/App.tsx
