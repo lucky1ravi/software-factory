@@ -21,12 +21,14 @@ Last updated: 24 December 2026.
 
 ## Not yet tried for real
 
+- The whole route was run once, on one small change to a trial app.
 - No agent has built a product on the starter kit.
 - The AWS setup of a product was never applied. No app is running, so alerts and the hourly health check are untried.
 - Uploading files was not tried against GitHub.
 - No real mail server or company sign-in was tried.
 - A Word file from the factory was not opened in Microsoft Word.
-- The product planner was tried once, on a small request.
+- The product planner was tried once, on a small request. Its tests only check that it
+  finishes, not that the plan is good.
 - Rolling back a bad release was never tried.
 - The pilot app was not run with Docker or a real database. Its last 4 serious weak packages need a framework upgrade.
 
@@ -50,3 +52,5 @@ Most useful first.
 14. Starter kits for mobile apps, other languages and other clouds.
 15. The requirements agent should ask about size, speed and personal data for a new product. Tried once: its test score fell from 95% to 90% in two runs, so it was left out. It needs a better way, such as its own field on the New request page.
 16. Penetration test by people before any client launch. No program replaces it.
+17. Check the factory against the OWASP Top 10 for agent applications (2026), one risk at a
+    time, and write down what covers each one and what is missing.
