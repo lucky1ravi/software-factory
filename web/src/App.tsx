@@ -2,6 +2,7 @@ import { useSetup } from "./api/queries";
 import ErrorNote from "./components/ErrorNote";
 import Nav from "./components/Nav";
 import AlertsPage from "./features/alerts/AlertsPage";
+import ConnectPage from "./features/connect/ConnectPage";
 import FactoryPage from "./features/factory/FactoryPage";
 import LessonsPage from "./features/lessons/LessonsPage";
 import MoneyPage from "./features/money/MoneyPage";
@@ -18,6 +19,8 @@ function page(route: Route) {
       return <RunPage key={route.id} id={route.id} file={route.file} />;
     case "new":
       return <NewRequestPage />;
+    case "connect":
+      return <ConnectPage />;
     case "lessons":
       return <LessonsPage />;
     case "money":

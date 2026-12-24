@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { Detail } from "../api/types";
 import { ApiError, tryAgain } from "../api/client";
 import Markdown from "../components/Markdown";
+import ConnectPage from "../features/connect/ConnectPage";
 import { phasesOf, stateOf, together } from "../components/phases";
 import Track from "../components/Track";
 import DecisionPanel from "../features/run/DecisionPanel";
@@ -302,4 +303,23 @@ test("at a gate, risks and changes come first and the buttons after the reading"
   const places = order.map((words) => text.indexOf(words));
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(places[0]).toBeGreaterThanOrEqual(0);
+});
+
+test("connecting an app sends the form and links to the change", async () => {
+  const fetcher = vi.fn(async (_path: string, init?: RequestInit) =>
+    new Response(JSON.stringify(init?.method === "POST" ? { url: "https://github.com/x" } : { rules: ["python"], private: false, may: true }), { status: 200 }));
+  vi.stubGlobal("fetch", fetcher);
+  show(<ConnectPage />);
+  await userEvent.type(await screen.findByLabelText("Name of the app"), "Clinic Desk");
+  await userEvent.type(screen.getByLabelText(/Its repository/), "me/clinic");
+  await userEvent.type(screen.getByLabelText(/What is it for/), "Bookings");
+  await userEvent.type(screen.getByLabelText(/What does it do today/), "Books times");
+  await userEvent.click(screen.getByLabelText("Python"));
+  expect(screen.getByText(/repository is public/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/^Client/)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Write the change" }));
+  expect(await screen.findByRole("link", { name: /merge it on GitHub/ })).toHaveAttribute("href", "https://github.com/x");
+  const sent = fetcher.mock.calls.find(([, init]) => init?.method === "POST")!;
+  expect(sent[0]).toBe("/api/apps");
+  expect(JSON.parse(String(sent[1]?.body))).toMatchObject({ name: "Clinic Desk", rules: ["python"] });
 });

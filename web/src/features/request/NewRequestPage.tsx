@@ -69,6 +69,9 @@ export default function NewRequestPage() {
                 {apps.data?.map((a) => <option key={a.name}>{a.name}</option>)}
               </select>
             </label>
+            <p className="text-mute">
+              Your app isn't in the list? <a href="#/connect" className="font-semibold underline">Connect an existing app</a>.
+            </p>
             <label className="block font-semibold">
               Files <span className="font-normal text-mute">Requirement documents, screen pictures, brand. 4 MB in all.</span>
               <input key={sent} type="file" multiple accept={KINDS} onChange={(e) => setFiles([...(e.target.files ?? [])])} className="mt-1 font-normal" />

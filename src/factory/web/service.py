@@ -15,7 +15,7 @@ from factory.errors import NotAllowedError
 from factory.scores import score_cards
 from factory.state import Clock, utc_now
 from factory.uploads import BRANCH, Fetch, mark, pack
-from factory.web import views
+from factory.web import connect, views
 from factory.web.decide import (
     Decision,
     DecisionError,
@@ -343,6 +343,48 @@ class Service:
                 "one, or send the request without files."
             ) from error
         return mark(upload)
+
+    def connect_options(self) -> dict[str, Any]:
+        """What the form for connecting an app needs."""
+        return {
+            "rules": connect.rule_choices(self.settings.factory.home),
+            "private": self.remote.private(),
+            "may": self.me().approver,
+        }
+
+    def connect_app(self, app: connect.Connection) -> str:
+        """Put an app on a branch of its own. Returns where to read and merge it."""
+        if not self.me().approver:
+            raise DecisionError("Only an approver can connect an app.")
+        if app.client.strip() and not self.remote.private():
+            raise DecisionError(
+                "The factory's repository is public, so a client's app can't be "
+                "written into it. Make the repository private first."
+            )
+        base = self.remote.default_branch()
+        listed = self.remote.tree(base).get(connect.APPS_PATH)
+        if listed is None:
+            raise Conflict("The list of apps can't be read from GitHub.")
+        files = connect.changes(
+            self.settings.factory.home, self.remote.blob(listed).decode(), app
+        )
+        branch = f"connect/{app.slug}"
+        if self.remote.tree(branch):
+            raise Conflict(
+                "A change for this app waits already: "
+                f"{self.remote.compare_url(branch)}"
+            )
+        try:
+            self.remote.put_files(
+                branch, files, f"Connect the app {app.name.strip()}", start=base
+            )
+        except RemoteError as error:
+            if error.status not in (403, 404):
+                raise
+            raise DecisionError(
+                "Connecting an app needs a key with Contents 'Read and write'."
+            ) from error
+        return self.remote.compare_url(branch)
 
     def apps(self) -> list[dict[str, Any]]:
         return [

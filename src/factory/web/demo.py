@@ -19,6 +19,7 @@ from factory.state import (
     Waiting,
     utc_now,
 )
+from factory.web.connect import APPS_PATH
 from factory.web.reading import REQUEST_FILE, ROOT, Reader
 from factory.web.remote import Comment, Issue
 from factory.web.service import FACTORY_LOGIN, Service, Settings
@@ -41,6 +42,9 @@ class FakeRemote:
     uploaded: list[tuple[str, dict[str, bytes], str]] = field(default_factory=list)
     # Whether the factory answers that nothing happens in a demo.
     answers: bool = False
+    # The files of the other branches, such as the factory's own code.
+    branches: dict[str, dict[str, bytes]] = field(default_factory=dict)
+    is_private: bool = True
 
     def viewer(self) -> str:
         return self.login
@@ -49,12 +53,18 @@ class FakeRemote:
         return "master"
 
     def tree(self, branch: str) -> dict[str, str]:
-        if branch != BRANCH:
-            return {}
-        return {path: _sha(data) for path, data in self.files.items()}
+        files = self.files if branch == BRANCH else self.branches.get(branch, {})
+        return {path: _sha(data) for path, data in files.items()}
 
     def blob(self, sha: str) -> bytes:
-        return next(data for data in self.files.values() if _sha(data) == sha)
+        kept = [self.files, *self.branches.values()]
+        return next(d for files in kept for d in files.values() if _sha(d) == sha)
+
+    def private(self) -> bool:
+        return self.is_private
+
+    def compare_url(self, branch: str) -> str:
+        return f"https://github.com/demo/factory/compare/master...{branch}"
 
     def issues(self, label: str, state: str = "open") -> list[Issue]:
         return [i for i in self.found if label in i.labels and i.state == state]
@@ -65,8 +75,13 @@ class FakeRemote:
     def busy_issues(self) -> set[int]:
         return set(self.busy)
 
-    def put_files(self, branch: str, files: Mapping[str, bytes], message: str) -> None:
+    def put_files(
+        self, branch: str, files: Mapping[str, bytes], message: str, start: str = ""
+    ) -> None:
         self.uploaded.append((branch, dict(files), message))
+        if start:
+            base = self.branches.get(branch) or self.branches.get(start, {})
+            self.branches[branch] = {**base, **files}
 
     def open_issue(self, title: str, body: str) -> int:
         number = max([i.number for i in self.found] + list(self.said) + [0]) + 1
@@ -111,6 +126,8 @@ class FakeRemote:
 def demo_service(known: Settings, clock: Clock = utc_now) -> Service:
     """A service over made-up runs."""
     remote = FakeRemote(clock=clock, answers=True)
+    listed = known.factory.home / APPS_PATH
+    remote.branches["master"] = {APPS_PATH: listed.read_bytes()}
     _fill(remote, known)
     return Service(remote, Reader(remote, BRANCH), known, clock, fetch=None)
 

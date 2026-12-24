@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from factory.errors import FactoryError
 from factory.uploads import MOST_FILES, MOST_LINKS
+from factory.web.connect import Connection
 from factory.web.decide import Decision, DecisionError, Name
 from factory.web.remote import RemoteError
 from factory.web.service import Conflict, NotFound, Service
@@ -65,6 +66,18 @@ class LessonBody(BaseModel):
 
 class SwitchBody(BaseModel):
     on: bool
+
+
+class ConnectBody(BaseModel):
+    name: str = Field(max_length=40)
+    repo: str = Field(max_length=200)
+    about: str = Field(max_length=300)
+    today: str = Field(max_length=20_000)
+    personal_data: bool = False
+    rules: list[str] = Field(default_factory=list, max_length=10)
+    health: str = Field(default="", max_length=300)
+    client: str = Field(default="", max_length=100)
+    consent: str = Field(default="", max_length=300)
 
 
 class Attached(BaseModel):
@@ -243,6 +256,10 @@ def _reading(app: FastAPI, session: Session) -> None:
     def estimate(request: Request) -> list[dict[str, Any]]:
         return session.use(request).estimate()
 
+    @app.get("/api/connect")
+    def connect_options(request: Request) -> dict[str, Any]:
+        return session.use(request).connect_options()
+
     @app.get("/api/reports")
     def reports(request: Request) -> list[dict[str, Any]]:
         return session.use(request).reports()
@@ -299,6 +316,11 @@ def _writing(app: FastAPI, session: Session) -> None:
     ) -> dict[str, bool]:
         session.use(request).switch_known(number, body.on)
         return {"sent": True}
+
+    @app.post("/api/apps")
+    def connect_app(request: Request, body: ConnectBody) -> dict[str, str]:
+        app_to_add = Connection(**body.model_dump())
+        return {"url": session.use(request).connect_app(app_to_add)}
 
     @app.post("/api/requests")
     def new_request(request: Request, body: RequestBody) -> dict[str, int]:

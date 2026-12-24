@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import shutil
 import threading
 from datetime import UTC, datetime, timedelta
 from email.message import Message
@@ -16,6 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from factory.commands import carry_out, read_command
+from factory.config import load_apps, load_factory
 from factory.desk import connect
 from factory.records import Records
 from factory.state import Attempt, Event, RunState
@@ -516,3 +518,86 @@ def test_the_screen_says_what_changed_since_the_last_decision() -> None:
         "02-prd.md": "same",
         "03-spec-review.md": "new",
     }
+
+
+QUEUE = {
+    "name": "Clinic Desk",
+    "repo": "someone/clinic-desk",
+    "about": "Bookings for a small clinic: 'today' and later",
+    "today": "Patients book a time.\r\nStaff see the list.",
+    "rules": ["python"],
+    "personal_data": True,
+}
+
+
+def test_connecting_an_app_writes_it_on_a_branch_of_its_own(
+    client: TestClient, remote: FakeRemote, tmp_path: Path
+) -> None:
+    answer = post(client, "/api/apps", QUEUE)
+
+    assert answer.json()["url"].endswith("master...connect/clinic-desk")
+    written = remote.branches["connect/clinic-desk"]
+    shutil.copytree(HOME / ".factory", tmp_path / ".factory")
+    for name, data in written.items():
+        (tmp_path / name).write_bytes(data)
+    apps = load_apps(load_factory(HOME), tmp_path / ".factory" / "apps.yaml")
+    added = apps[-1]
+    assert (added.name, added.repo, added.about) == (
+        "Clinic Desk",
+        "someone/clinic-desk",
+        QUEUE["about"],
+    )
+    assert [rule.stem for rule in added.rules] == ["every-language", "python"]
+    assert added.map is not None and "Staff see the list." in added.map.read_text()
+    assert remote.branches["master"].keys() == {".factory/apps.yaml"}
+
+
+def test_the_same_app_is_not_written_twice(client: TestClient) -> None:
+    assert post(client, "/api/apps", QUEUE).status_code == 200
+
+    again = post(client, "/api/apps", QUEUE)
+
+    assert again.status_code == 409 and "connect/clinic-desk" in again.json()["error"]
+
+
+@pytest.mark.parametrize(
+    ("change", "why"),
+    [
+        ({"name": "Smart Queue"}, "already"),
+        ({"repo": "lucky1ravi/property"}, "uses that repository"),
+        ({"repo": "not a repository"}, "owner/name"),
+        ({"name": "x/../y"}, "letters, numbers"),
+        ({"today": "  "}, "does today"),
+        ({"rules": ["cobol"]}, "no coding rules"),
+        ({"health": "http://a.example"}, "https://"),
+        ({"consent": "a mail"}, "Name the client"),
+    ],
+)
+def test_a_wrong_app_is_not_written(
+    client: TestClient, remote: FakeRemote, change: dict[str, Any], why: str
+) -> None:
+    answer = post(client, "/api/apps", {**QUEUE, **change})
+
+    assert answer.status_code == 422 and why in answer.json()["error"]
+    assert remote.uploaded == []
+
+
+def test_a_clients_app_is_not_written_into_a_public_repository(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    remote.is_private = False
+
+    answer = post(client, "/api/apps", {**QUEUE, "client": "Acme"})
+
+    assert answer.status_code == 422 and "public" in answer.json()["error"]
+    assert remote.uploaded == []
+    assert client.get("/api/connect").json()["private"] is False
+
+
+def test_only_an_approver_connects_an_app(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    remote.login = "somebody"
+
+    assert post(client, "/api/apps", QUEUE).status_code == 422
+    assert remote.uploaded == []

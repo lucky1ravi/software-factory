@@ -13,6 +13,7 @@ import type {
   RunView,
   Setup,
   Ticket,
+  ConnectOptions,
   Estimate,
 } from "./types";
 
@@ -55,6 +56,9 @@ export const useFactorySettings = () =>
 
 export const useEstimate = () =>
   useQuery({ queryKey: ["estimate"], queryFn: () => get<Estimate[]>("/api/estimate") });
+
+export const useConnectOptions = () =>
+  useQuery({ queryKey: ["connect"], queryFn: () => get<ConnectOptions>("/api/connect") });
 
 export const useReports = () =>
   useQuery({ queryKey: ["reports"], queryFn: () => get<Report[]>("/api/reports") });
