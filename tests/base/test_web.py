@@ -601,3 +601,14 @@ def test_only_an_approver_connects_an_app(
 
     assert post(client, "/api/apps", QUEUE).status_code == 422
     assert remote.uploaded == []
+
+
+def test_a_command_typed_into_the_box_is_not_written_twice() -> None:
+    assert command_line(Decision("answer", "/answer ok")) == "/answer ok"
+    assert (
+        command_line(Decision("answer", "/answer /answer 1: yes")) == "/answer 1: yes"
+    )
+    assert command_line(Decision("again", "/again")) == "/again"
+    assert command_line(Decision("change", "/changes to the list")) == (
+        "/change /changes to the list"
+    )

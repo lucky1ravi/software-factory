@@ -32,7 +32,9 @@ class Decision:
 
 def command_line(decision: Decision) -> str:
     """The comment to write on the run's issue."""
-    text = decision.text.strip()
+    # Some people type the command into the box. Written twice, it isn't understood.
+    typed = rf"\A(?:/{re.escape(decision.command)}(?=\s|\Z)\s*)+"
+    text = re.sub(typed, "", decision.text.strip())
     if len(text) > LONGEST:
         raise DecisionError("That text is too long.")
     match decision.command:
