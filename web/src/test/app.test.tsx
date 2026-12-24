@@ -281,3 +281,25 @@ test("the estimate says plainly when there is too little history", async () => {
   expect(await screen.findByText(/Not enough finished runs to say yet \(1 so far\)/)).toBeInTheDocument();
   expect(screen.getByText(/Usually US\$4.00 \(US\$2.00 to US\$9.00\), 10 minutes of agent work, and 3 days/)).toBeInTheDocument();
 });
+
+test("at a gate, risks and changes come first and the buttons after the reading", () => {
+  const doc = { title: "Requirements", group: "Documents", new: true };
+  const detail: Detail = {
+    ...DETAIL,
+    steps: DETAIL.steps,
+    open_points: ["Who may see it?"],
+    notes: ["Two people could book the same place."],
+    documents: [
+      { ...doc, name: "02-prd.md", since: "changed" },
+      { ...doc, name: "02-brief.md", title: "Brief", since: "same" },
+    ],
+  };
+  const { container } = show(<DecisionPanel id="0012-x" detail={detail} busy={false}><p>the document</p></DecisionPanel>);
+  expect(screen.getByRole("heading", { name: "Changed since the last decision" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Not changed, and not approved yet" })).toBeInTheDocument();
+  const text = container.textContent ?? "";
+  const order = ["Who may see it?", "Two people could", "Changed since", "the document", "Approve gate 1"];
+  const places = order.map((words) => text.indexOf(words));
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+  expect(places[0]).toBeGreaterThanOrEqual(0);
+});

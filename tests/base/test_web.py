@@ -23,10 +23,10 @@ from factory.web.api import GUARD_HEADER, STATIC, Session, create_app
 from factory.web.decide import Decision, DecisionError, command_line, stop_all_line
 from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
 from factory.web.known import settings
-from factory.web.reading import ROOT, Reader
+from factory.web.reading import ROOT, Reader, Run
 from factory.web.remote import Remote, _why
 from factory.web.service import Conflict, NotFound, Service
-from factory.web.views import title_of
+from factory.web.views import documents, title_of
 
 HOME = Path(__file__).resolve().parents[2]
 HOST = "127.0.0.1:8765"
@@ -479,4 +479,40 @@ def test_the_estimate_shows_the_middle_and_the_range(
         "limit_usd": 5,
         "limit_hours": 1,
         "past": None,
+    }
+
+
+def test_the_screen_says_what_changed_since_the_last_decision() -> None:
+    def tried(number: int, hour: int, files: dict[str, str]) -> Attempt:
+        at = (NOW + timedelta(hours=hour)).isoformat()
+        return Attempt(
+            "product-analyst", number, "t", at, 3, 60, ended_at=at, files=files
+        )
+
+    state = RunState(
+        run_id="0001-x",
+        started_by=VIEWER,
+        started_at=NOW.isoformat(),
+        source="",
+        limit_usd=5,
+        limit_hours=1,
+        route=[],
+        status="waiting",
+        attempts=[
+            tried(0, 1, {"02-brief.md": "a", "02-prd.md": "b"}),
+            tried(1, 3, {"02-brief.md": "c", "03-spec-review.md": "d"}),
+        ],
+    )
+    run = Run(state, dict.fromkeys(state.files, "sha"), "x")
+
+    first = {doc.name: doc.since for doc in documents(run)}
+    decided = (NOW + timedelta(hours=2)).isoformat()
+    state.log.append(Event(decided, VIEWER, "sent gate-1 back to product-analyst"))
+    again = {doc.name: doc.since for doc in documents(run)}
+
+    assert set(first.values()) == {""}
+    assert again == {
+        "02-brief.md": "changed",
+        "02-prd.md": "same",
+        "03-spec-review.md": "new",
     }

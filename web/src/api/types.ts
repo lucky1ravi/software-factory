@@ -58,6 +58,7 @@ export interface RunDocument {
   title: string;
   group: string;
   new: boolean;
+  since?: "" | "new" | "changed" | "same";
 }
 
 export interface Actions {

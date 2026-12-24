@@ -203,6 +203,7 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
     scope.position = next(i for i, s in enumerate(scope.route) if s.name == "gate-1")
     scope.status = "waiting"
     scope.waiting = Waiting("gate", "gate-1", ago(38))
+    scope.open_points = ["A token can move by at most 5 places."]
     remote.put(scope, files)
     remote.say(
         12,

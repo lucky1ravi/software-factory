@@ -135,6 +135,9 @@ class Document:
     title: str
     group: str
     new: bool
+    # Against what the files were when a person last decided: "new", "changed" or
+    # "same". Empty when nobody has decided on this run yet.
+    since: str = ""
 
 
 @dataclass(frozen=True)
@@ -396,6 +399,7 @@ def documents(run: Run) -> list[Document]:
     """The files that a person can read, oldest step first."""
     state = run.state
     new = state.new_files if state.status == "waiting" else set()
+    before, now = _decided_on(state), state.versions
     found = []
     for name in sorted(run.files):
         if name == "state.json" or name.endswith("/pages.json"):
@@ -408,8 +412,30 @@ def documents(run: Run) -> list[Document]:
             group = "What you sent back"
         else:
             group = "Documents"
-        found.append(Document(name, title_of(name), group, name in new))
+        since = ""
+        if name in new and before is not None:
+            was = before.get(name)
+            since = "new" if was is None else "same" if was == now[name] else "changed"
+        found.append(Document(name, title_of(name), group, name in new, since))
     return found
+
+
+def _decided_on(state: RunState) -> dict[str, str] | None:
+    """The versions of the files when a person last approved or sent back."""
+    decided = [
+        datetime.fromisoformat(event.at)
+        for event in state.log
+        if event.what.startswith("approved gate-")
+        or (event.what.startswith("sent gate-") and " back to " in event.what)
+    ]
+    if not decided:
+        return None
+    return {
+        name: version
+        for attempt in state.attempts
+        if attempt.ended_at and datetime.fromisoformat(attempt.ended_at) <= decided[-1]
+        for name, version in attempt.files.items()
+    }
 
 
 def title_of(name: str) -> str:
