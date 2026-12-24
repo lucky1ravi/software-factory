@@ -7,9 +7,11 @@ import os
 import subprocess
 import tarfile
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import pytest
 from conftest import PULL, RAVI, RUN, TINY, TINY_APP, Bench
@@ -20,6 +22,7 @@ from factory.code import (
     by_file,
     environment,
     has_links,
+    midday_zone,
     pack,
     read_results,
     run_tests,
@@ -451,6 +454,18 @@ def test_a_new_product_has_to_become_a_known_app(bench: Bench) -> None:
     assert bench.state().client_work
     bench.go()
     assert bench.last_seen("builder")["files"]
+
+
+@pytest.mark.parametrize("hour", range(24))
+def test_tests_never_run_close_to_midnight(hour: int) -> None:
+    now = datetime(2026, 12, 24, hour, 59, tzinfo=UTC)
+    there = now.astimezone(ZoneInfo(midday_zone(now)))
+    assert (there.hour, there.minute) == (12, 59)
+
+
+def test_a_setting_can_ask_for_a_midday_time_zone() -> None:
+    seen = environment(replace(ORDER, environment={"TZ": "{midday}"}))
+    assert seen["TZ"].startswith("Etc/GMT")
 
 
 def test_a_setting_finds_the_jar_that_the_app_fetched(tmp_path: Path) -> None:
