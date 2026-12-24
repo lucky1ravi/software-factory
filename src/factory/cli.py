@@ -41,6 +41,7 @@ from factory.lesson_tests import (
 )
 from factory.lessons import LessonBook
 from factory.new_app import KITS, new_app, trial_app
+from factory.notice import teams_message
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.packages import listed, maven_projects
 from factory.pages import open_in_browser, was_changed
@@ -481,6 +482,16 @@ def save(options: argparse.Namespace) -> None:
     write_outputs(options.outputs, values)
 
 
+def notice(options: argparse.Namespace) -> None:
+    """Write the message for Teams, if the run now waits for a person."""
+    factory = load_factory(options.home)
+    workflow = load_workflow(factory, options.settings / "workflow.yaml")
+    state = Records(options.records).load(options.run_id)
+    message = teams_message(state, workflow, options.link)
+    if message:
+        options.out.write_text(json.dumps(message), encoding="utf-8")
+
+
 def proposed(options: argparse.Namespace) -> None:
     """Remember the pull request of a finished change, and add it to the message."""
     text = options.address.read_text(encoding="utf-8").strip()
@@ -790,6 +801,11 @@ def parser() -> argparse.ArgumentParser:
     entry = add(remind, "remind")
     entry.add_argument("--out", type=Path, default=here / "reminders")
     entry.add_argument("--outputs", type=Path)
+
+    entry = add(notice, "notice")
+    entry.add_argument("run_id")
+    entry.add_argument("--link", required=True, help="where the person can act")
+    entry.add_argument("--out", type=Path, default=here / "notice.json")
 
     entry = add(wake, "wake")
     entry.add_argument("--outputs", type=Path)

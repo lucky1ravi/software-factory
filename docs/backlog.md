@@ -66,7 +66,9 @@ Most useful first.
   Today each side is tested alone, with the contract's examples.
 - Mobile apps: Android first. iPhone apps need Mac machines, which cost more.
 
-1. Messages in Teams or email when something waits for you. Today GitHub's notices and the daily report are all there is.
+1. Messages when something waits for you: the Teams message is built and stays off until you
+   add the secret `TEAMS_WEBHOOK` (`running.md`, step 7). It was not tried with a real Teams
+   channel. Email comes from GitHub's own notifications.
 2. A test server for each change, and a user acceptance sign-off there before release.
 3. Today page by product: releases, health, cost, next decision.
 4. Run the agent tests by themselves when an agent's instructions change, several times each, and count how often all pass. This uses Claude on every change, so it needs your yes.
