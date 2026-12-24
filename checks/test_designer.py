@@ -156,7 +156,8 @@ def _is(name: str, test: TestResult) -> bool:
     if name == title:
         return True
     own_group, _, own_title = name.rpartition(".")
-    return own_title == title and own_group == group.replace("$", ".")
+    # A table may name the test's file with its folders. A report names only the file.
+    return own_title == title and Path(own_group).name == group.replace("$", ".")
 
 
 def _read(path: Path) -> str:

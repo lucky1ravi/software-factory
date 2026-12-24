@@ -313,3 +313,12 @@ def test_a_design_for_agent_7_is_complete_and_gives_it_more_money(known: Bench) 
     player = Player(factory, workflow, known.apps, known.claude, out, shop)
     entry = player.play_all(loaded, 9)["big"]
     assert entry["attempts"][0]["limit_usd"] == factory.agents[AGENT_7].usd["M"]
+
+
+def test_a_table_may_name_the_test_file_with_its_folders(folder: Path) -> None:
+    plan = folder / PLAN
+    text = plan.read_text(encoding="utf-8")
+    assert "`list.req_1_a" in text
+    with_folders = text.replace("`list.req_1_a", "`src/acceptance/list.req_1_a")
+    plan.write_text(with_folders, encoding="utf-8")
+    assert problems(folder) == ""
