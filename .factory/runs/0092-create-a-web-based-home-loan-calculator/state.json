@@ -437,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 36,
- "status": "working",
+ "position": 37,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -2187,14 +2187,20 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-007",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T17:38:14+00:00",
+   "usd": 0.3998159,
+   "turns": 43,
+   "session": "3337be5b-2daa-4381-b1fd-0582d14a0ae5",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-11.b yourself: Compare all four calculators, the refusal and error messages, and a downloaded PDF and Excel file with https://emicalculator.net/: none of its name, text, logo or styling, and nothing blue (also the sliders, focus ring, text selection and tab icon).",
+    "Please look at REQ-13.a yourself: At 360 pixels wide, open each of the four calculators with the largest entries (home: \u20b92,00,00,000, 20%, 30 years). Check the page doesn't scroll sideways and that all fields, results, chart, table columns and both download buttons can be reached.",
+    "Please look at REQ-13.b yourself: At 1366 pixels wide, check each of the four calculators, with the largest entries and with wrong entries, for cut-off or overlapping text and controls."
+   ],
+   "files": {
+    "tasks/T-007/10-verification.yaml": "0ea1a3f686e4228174bd0a1dbd86d4062e3c5c410b13952b3c7d58ecc4cccb21"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

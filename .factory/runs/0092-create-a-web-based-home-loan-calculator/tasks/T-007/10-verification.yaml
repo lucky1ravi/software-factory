@@ -1,0 +1,51 @@
+summary: I read the T-007 change, the code around it and its four acceptance tests,
+  and checked the Excel writer's zip records, XML parts and number format by reading
+  them; I found no issue, but I didn't run anything or open a file in Excel or a browser.
+  REQ-11.b, REQ-13.a and REQ-13.b still need a person to look. The task list's favicon
+  change is there; no copy of the prototype is in app/, but the screens' and file's
+  wording and colours match prototype/index.html, so I don't count that as missing.
+verdict: pass
+checks:
+- check: REQ-10.a
+  holds: 'yes'
+  proof: test
+  where: 'req-10-excel.test.ts: req_10_a_the_home_loan_excel_shows_what_the_screen_shows_as_numbers'
+  words: ''
+- check: REQ-10.b
+  holds: 'yes'
+  proof: test
+  where: 'req-10-excel.test.ts: req_10_b_no_excel_file_while_an_entry_is_empty'
+  words: ''
+- check: REQ-11.b
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'Compare all four calculators, the refusal and error messages, and a downloaded
+    PDF and Excel file with https://emicalculator.net/: none of its name, text, logo
+    or styling, and nothing blue (also the sliders, focus ring, text selection and
+    tab icon).'
+- check: REQ-12.a
+  holds: 'yes'
+  proof: test
+  where: 'req-12-estimates.test.ts: req_12_a_all_four_calculators_say_results_are_estimates'
+  words: ''
+- check: REQ-12.b
+  holds: 'yes'
+  proof: test
+  where: 'req-12-estimates.test.ts: req_12_b_the_pdf_and_the_excel_file_say_it_too'
+  words: ''
+- check: REQ-13.a
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'At 360 pixels wide, open each of the four calculators with the largest entries
+    (home: ₹2,00,00,000, 20%, 30 years). Check the page doesn''t scroll sideways and
+    that all fields, results, chart, table columns and both download buttons can be
+    reached.'
+- check: REQ-13.b
+  holds: a person must look
+  proof: none
+  where: ''
+  words: At 1366 pixels wide, check each of the four calculators, with the largest
+    entries and with wrong entries, for cut-off or overlapping text and controls.
+issues: []
