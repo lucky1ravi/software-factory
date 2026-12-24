@@ -209,20 +209,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
- "fresh_from": 0,
- "waiting": {
-  "kind": "answer",
-  "what": "product-analyst",
-  "since": "2026-12-24T00:00:53+00:00",
-  "note": "1. Must the customer choose a reason to cancel? (suggested: No. They can cancel without one, counted as \"No reason given\". They can also close the question and keep the token. A note, at most 200 characters, is allowed with any reason or none.)\n2. Which cancellations are counted? (suggested: Only tokens the customer cancels themselves, on a phone or computer, including tokens from an appointment check-in. Not staff cancellations, midnight cancellations or appointments cancelled before check-in. Customers can cancel at the same moments as today.)\n3. Who reads the note? A count alone never shows it. (suggested: In addition to the counts, the organization's admins see a list of today's notes with reason, branch and token number, but no customer name. Staff don't see them.)\n4. Is \"branch manager\" the organization admin, and how are branches shown? (suggested: Yes, no new role. The admin dashboard shows the counts for each branch separately, for all branches of their organization.)\n5. What exactly do the daily figures show? (suggested: A number for each of the four reasons and for \"No reason given\", for cancellations made today in the branch's local time, with 0 where there are none. No past days, percentages, waiting times or export.)\n6. Can a reason or note be changed after cancelling? (suggested: No, by nobody.)\n7. How long are the reason and note kept? (suggested: As long as the token record they belong to.)\n8. Which countries are the customers in, and who answers their requests to see, correct or erase this data? (suggested: India. The organization's admin answers, outside the app, within 30 days.)\n9. What is the customer told when asked? (suggested: \"Optional. Your reason and note are saved with this token to help improve waiting times, and kept as long as the token record. The organization's admins can see them. To withdraw consent, see, correct or erase them, or complain, contact the organization. Don't write health or other private details.\")",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 2,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -278,6 +271,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "9a1e6b4639cce60c",
+   "started_at": "2026-12-24T00:01:28+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -287,7 +300,9 @@
  "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L3"
+ ],
  "warned": [],
  "log": [
   {
@@ -299,6 +314,11 @@
    "at": "2026-12-24T00:00:53+00:00",
    "by": "control program",
    "what": "waits: answer product-analyst"
+  },
+  {
+   "at": "2026-12-24T00:01:28+00:00",
+   "by": "trial-approver",
+   "what": "answered"
   }
  ],
  "pulls": {},
