@@ -275,7 +275,7 @@
    "agent": "release-engineer",
    "app": "smart-queue",
    "kind": "avoid",
-   "text": "Watch: The \"Dashboard counts\" row says to \"cancel a test token as staff\". Staff can't cancel: staff.html and staff.js have no cancel button, and StaffController has no cancel call. Someone signed in as staff can't do this check, which is one of the reasons to go back. The cancellation that isn't counted is the admin's: sign in as the organization admin, open Live queues and cancel the test token there (POST /api/admin/tokens/{id}/cancel). The plan should say so, in this row and in its \"Go back when\" wording.",
+   "text": "When a plan or test step asks someone to do something in a given role, first confirm in the screens and endpoints that this role can do it, and name the role, screen and control to use.",
    "said": "Watch: The \"Dashboard counts\" row says to \"cancel a test token as staff\". Staff can't cancel: staff.html and staff.js have no cancel button, and StaffController has no cancel call. Someone signed in as staff can't do this check, which is one of the reasons to go back. The cancellation that isn't counted is the admin's: sign in as the organization admin, open Live queues and cancel the test token there (POST /api/admin/tokens/{id}/cancel). The plan should say so, in this row and in its \"Go back when\" wording.",
    "by": "verifier",
    "at": "2026-12-24T03:51:48+00:00",

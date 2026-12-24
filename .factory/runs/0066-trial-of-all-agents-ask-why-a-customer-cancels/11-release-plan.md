@@ -58,10 +58,10 @@ No change
 | Cancelling a token | Works; refused only when the token is being served or is already finished or cancelled, or for a reason or note without HTTPS | 1 cancellation that should work fails with a server error |
 | Reasons over HTTPS (refusals are not logged): where HTTPS is set up, repeat step 9 at opening and midday on the first day, and after any proxy change | The test cancel with a reason succeeds | It is refused for "secure (HTTPS) connection": first fix the proxy's `X-Forwarded-Proto`; go back only if it is still refused |
 | Time to cancel, and to call the next customer | Under 1 second | Repeatedly over 2 seconds, and it was not so before |
-| Dashboard counts: at midday and closing on the first day, run step 10 and have an admin reload the dashboard; once, cancel a test token as staff | Each number matches the query; the staff cancellation changes none | A number still differs after both are run again, the staff cancellation is counted, or another organization's branch is shown |
+| Dashboard counts: at midday and closing on the first day, run step 10 and have an admin reload the dashboard; once, have the test customer of step 8 take a token and, while it is still waiting, sign in as the test organization's admin, open Live queues and press "Cancel" on it, then run step 10 and reload the dashboard again | Each number matches the query; the admin's cancellation changes none | A number still differs after both are run again, the admin's cancellation from Live queues is counted, or another organization's branch is shown |
 | Notes | Seen nowhere in the app or its log | 1 note appears on a screen or in the log |
 
-Not a reason to go back: fewer counted than cancelled tokens (staff, midnight and earlier cancellations are left out), many under "No reason given" (the reason is optional, and pages opened before the update send none), or a count of 1.
+Not a reason to go back: fewer counted than cancelled tokens (admins', midnight and earlier cancellations are left out), many under "No reason given" (the reason is optional, and pages opened before the update send none), or a count of 1.
 
 ## Undo
 About the time of one image build and a restart, likely a few minutes (not measured).

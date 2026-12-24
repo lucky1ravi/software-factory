@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 27,
- "status": "working",
+ "position": 28,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1297,14 +1297,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T03:54:07+00:00",
+   "usd": 0.1974614,
+   "turns": 10,
+   "session": "0d3cce95-3c21-42d4-bb7a-8d4412866fff",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "11-release-plan.md": "7dc1d6d527c71ee19238861f155bb58b5d752fd3d3f47acd18aa1113816328ae"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1625,14 +1627,10 @@
  "failures": {
   "verifier: watch: the \"dashboard counts\" row says to \"cancel a test token as staff\". staff can't cancel: staff.html and staff.js have no cancel button, and staffcontroller has no cancel call. someone signed in a": 1
  },
- "to_fix": [
-  "Watch: The \"Dashboard counts\" row says to \"cancel a test token as staff\". Staff can't cancel: staff.html and staff.js have no cancel button, and StaffController has no cancel call. Someone signed in as staff can't do this check, which is one of the reasons to go back. The cancellation that isn't counted is the admin's: sign in as the organization admin, open Live queues and cancel the test token there (POST /api/admin/tokens/{id}/cancel). The plan should say so, in this row and in its \"Go back when\" wording."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L11"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
