@@ -1,0 +1,15 @@
+summary: 'I checked T-004 (REQ-1.d and the 400 case) by reading the code against the
+  design and prototype, and found no issue; no browser was run, so the task''s browser
+  check by a person is still open. Outside this change: app/tests/ui_test.js line
+  71 was never updated as the "first" list in 08-tasks.yaml asks, so the "customer
+  cancel via UI" browser check would likely now fail at the new question, and the
+  75 reported tests don''t show this.'
+verdict: pass
+checks:
+- check: REQ-1.d
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/resources/static/js/customer.js
+  words: '$(''cancelError'').textContent = e.offline ? ''The cancellation did not
+    go through. The connection is lost.'' : e.message;'
+issues: []
