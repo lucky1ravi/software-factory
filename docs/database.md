@@ -19,9 +19,10 @@ erDiagram
     APPOINTMENT |o--o| QUEUE_TOKEN : "becomes at check-in"
     QUEUE_TOKEN ||--o| FEEDBACK : receives
     APP_USER ||--o{ NOTIFICATION : gets
+    QUEUE_TOKEN ||--o| TOKEN_CANCELLATION : "cancelled by its customer"
 ```
 
-Every table has a numeric `id`. Links to other tables are named `<table>_id`.
+Every table has a numeric `id`, except `token_cancellation`, whose key is `token_id`. Links to other tables are named `<table>_id`. `cancellation_log` has no links (no foreign keys).
 
 ## organization
 
@@ -96,9 +97,24 @@ The central table. It has indexes on organization + status, department + status,
 
 `user_id`, `type`, `message`, `token_id`, `read`, `created_at`.
 
+## token_cancellation
+
+One row for each token that its own customer cancelled, with or without a reason. The database deletes it together with its token.
+
+| Column | Meaning |
+|---|---|
+| `token_id` | The cancelled token; primary key |
+| `cancelled_at` | When; indexed |
+| `reason` | `WAITED_TOO_LONG`, `PLANS_CHANGED`, `BOOKED_BY_MISTAKE` or `OTHER`; empty = no reason given |
+| `note` | The customer's note, or empty. The application allows 200 characters; the column is 400 long |
+
+## cancellation_log
+
+Who saved a reason or note: `account_id`, `token_id` (unique), `saved_at`. It never holds their text. The application never deletes these rows, so they stay when the token is deleted.
+
 ## Time zones
 
-Token times are stored as exact moments in UTC. "Today", opening hours and charts use `APP_TIMEZONE`, or the server's zone if it is empty.
+Token times are stored as exact moments in UTC. "Today", opening hours and charts use `APP_TIMEZONE`, or the server's zone if it is empty. "Today" in the cancellation counts uses `APP_BRANCH_TIME_ZONE` (default `Asia/Kolkata`), one zone for all branches.
 
 ## Upgrading an existing database
 
@@ -106,7 +122,7 @@ Token times are stored as exact moments in UTC. "Today", opening hours and chart
 - `BranchMigration` gives data from before multi-branch support a "Main Branch".
 - Tokens from before `first_called_at` existed use `called_at` instead.
 
-The upgrade from the previous version was tested with H2 and PostgreSQL. For a real system, use a migration tool such as Flyway and make a backup first.
+The upgrade from multi-branch data was tested with H2 and PostgreSQL. The two cancellation tables have not been tried on PostgreSQL yet. For a real system, use a migration tool such as Flyway and make a backup first.
 
 ## Useful queries
 

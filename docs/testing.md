@@ -4,7 +4,7 @@ There are three sets of tests. The last full run was on 22 December 2026, and al
 
 | Set | Count | Checks | Needs a running app |
 |---|---|---|---|
-| Java tests | 32 | Queue rules, prediction, timed jobs, security, upgrade | No |
+| Java tests | 75 | Queue rules, prediction, timed jobs, security, upgrade, cancellation reasons | No |
 | API test | 191 checks | Every role's functions over HTTP, live events, refused actions | Yes |
 | Browser test | 79 checks | Real clicks in Chromium on all pages | Yes |
 
@@ -22,6 +22,11 @@ They use a temporary in-memory database.
 | `ScheduledJobsTest` | 5 | Reminder sent once, missed appointments, delay alerts, expiry of yesterday's tokens |
 | `SecurityTest` | 3 | Roles, wrong login, organization registration |
 | `BranchMigrationTest` | 1 | Upgrade of data from before multi-branch support |
+| `acceptance/*Test` (11 classes) | 32 | Asking for a reason, notes, who sees what, today's counts, HTTPS only |
+| `acceptance/heldout/*Test` (3 classes) | 9 | Branch time zone, HTTPS behind a proxy, further cancellation cases |
+| `CancellationReasonTest`, `ForwardedHttpsTest` | 2 | Unknown reason; the proxy's forwarded protocol |
+
+The API test and the browser test were not run after cancellation reasons were added. The browser test's check "customer cancel via UI" still expects the old confirmation box, so it is expected to fail until `tests/ui_test.js` is changed to press **Confirm cancellation**.
 
 ## API test
 

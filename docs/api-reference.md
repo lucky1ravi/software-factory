@@ -72,7 +72,7 @@ One slot: `{ "start": "2026-12-23T09:00", "time": "09:00", "remaining": 2, "avai
 | `GET /tokens/active` | | Open tokens |
 | `GET /tokens/history` | | Last 50 finished, skipped or cancelled |
 | `GET /tokens/{id}` | | One own token |
-| `POST /tokens/{id}/cancel` | | Not while being served |
+| `POST /tokens/{id}/cancel` | `reason`?, `note`? (the whole body is optional) | Not while being served. `reason` is `WAITED_TOO_LONG`, `PLANS_CHANGED`, `BOOKED_BY_MISTAKE` or `OTHER`; `note` has at most 200 characters. 400 for another reason, a longer note, or a reason or note without HTTPS (see `APP_REQUIRE_HTTPS_FOR_REASONS`) |
 | `POST /tokens/{id}/feedback` | `serviceQuality`, `waitingExperience`, `staffBehaviour` (1-5), `comment`? | Once, after completion |
 | `POST /appointments` | `serviceId`, `slotStart` | `slotStart` is the `start` of a slot |
 | `GET /appointments` | | Last 50 |
@@ -132,6 +132,7 @@ An admin only reaches data of their own organization. `[b]` means `?branchId=` i
 | `GET /analytics/peak-hours` [b] | Average per hour over 28 days, level `LOW` to `VERY_HIGH` |
 | `GET /analytics/recommendations` [b] | Counters to open. `counterId` is `null` if staff must be assigned first |
 | `GET /analytics/branches` | Comparison of branches |
+| `GET /cancellation-counts` | Today's cancellations by customers, for every branch: `{"date":"2026-12-23","branches":[{"branchName":"Main Campus","waitedTooLong":2,"plansChanged":0,"bookedByMistake":0,"other":0,"noReasonGiven":1}]}`. No notes |
 | `POST /ml/retrain` | Trains now and returns the errors |
 | `POST /demo/traffic` | `?count=10` (up to 60), adds demo customers |
 

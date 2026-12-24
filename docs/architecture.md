@@ -62,6 +62,7 @@ docs/           this documentation
 | `QueueService` | Issues tokens and performs every queue action. The only place that changes a token's status |
 | `PredictionService` | Calculates the wait, calls the ML service, sends training data |
 | `AppointmentService` | Slots, booking, check-in, reminders |
+| `CancellationService` | Saves a customer's cancellation reason and note, gives today's counts for each branch |
 | `AnalyticsService` | Dashboard numbers, peak hours, counter recommendations |
 | `CatalogService` | Public lists: organizations, branches by distance, services, display board |
 | `NotificationService` | Stores a notification, pushes it live, optionally sends e-mail |

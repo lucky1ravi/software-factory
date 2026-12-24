@@ -64,7 +64,7 @@ Connection settings are environment variables (`DB_HOST`, `DB_PORT`, `DB_NAME`, 
 `backend/src/main/resources/application-postgres.yml`. Tables are created automatically by Hibernate.
 
 ### Docker
-`docker compose up --build` starts PostgreSQL + ML service + app on port 8080. *(The compose file is syntax-checked but I did not build the images in the development sandbox.)*
+`docker compose up --build` starts PostgreSQL + ML service + app on port 8080. Over plain HTTP a cancellation with a reason or note is refused (see [Installation](docs/installation.md#using-docker)). *(The compose file is syntax-checked but I did not build the images in the development sandbox.)*
 
 ### Run the parts separately
 ```bash
@@ -148,9 +148,9 @@ longer than any it has seen (a tree can't extrapolate raw minutes, but it can ex
 |---|---|
 | Auth | `POST /api/auth/register` · `/register-organization` · `/login` · `GET /api/auth/me` |
 | Public | `GET /api/public/organizations[?q=]` · `/organizations/{id}[?lat=&lng=]` (branches, nearest first when a location is given) · `/branches/{id}` (services + live queue) · `/branches/{id}/board` · `/services/{id}/slots?date=` |
-| Customer | `POST /api/customer/tokens` · `GET /tokens/active` · `/tokens/history` · `/tokens/{id}` · `POST /tokens/{id}/cancel` · `/tokens/{id}/feedback` · `POST/GET /appointments` · `/appointments/{id}/checkin` · `/appointments/{id}/cancel` · `GET /notifications` · `POST /notifications/read` |
+| Customer | `POST /api/customer/tokens` · `GET /tokens/active` · `/tokens/history` · `/tokens/{id}` · `POST /tokens/{id}/cancel` (optional `reason` and `note`) · `/tokens/{id}/feedback` · `POST/GET /appointments` · `/appointments/{id}/checkin` · `/appointments/{id}/cancel` · `GET /notifications` · `POST /notifications/read` |
 | Staff | `GET /api/staff/counter` · `POST /walk-ins` · `POST /counter/call-next` · `/tokens/{id}/start|complete|skip|hold|recall|transfer` |
-| Admin | `/api/admin/organization` · `branches` · `departments` · `services` · `counters` (+`/toggle`) · `staff` · `queues` · `appointments` · `customers` · `feedback` · `analytics/summary|charts|peak-hours|recommendations|branches` (all except `branches` accept `?branchId=`; `queues`, `counters`, `departments`, `services` too) · `POST ml/retrain` · `POST demo/traffic` |
+| Admin | `/api/admin/organization` · `branches` · `departments` · `services` · `counters` (+`/toggle`) · `staff` · `queues` · `appointments` · `customers` · `feedback` · `analytics/summary|charts|peak-hours|recommendations|branches` (all except `branches` accept `?branchId=`; `queues`, `counters`, `departments`, `services` too) · `GET cancellation-counts` · `POST ml/retrain` · `POST demo/traffic` |
 | WebSocket | `ws://host/ws` (STOMP). Subscribe `/topic/org/{orgId}/queue` (queue changed) and `/user/queue/notifications` (private; send the JWT in the CONNECT `Authorization` header) |
 | ML service | `POST :5000/predict` · `POST :5000/train` · `GET :5000/health` |
 
@@ -158,7 +158,8 @@ longer than any it has seen (a tree can't extrapolate raw minutes, but it can ex
 
 `Organization` 1─* `Branch` 1─* `Department` 1─* `ServiceType` · `Branch` 1─* `Counter` (─ `AppUser` staff) ·
 `QueueToken` (org, department, service, customer, counter, timestamps + join-time snapshot) ·
-`Appointment` (→ `QueueToken` after check-in) · `Feedback` 1─1 `QueueToken` · `Notification` ─ `AppUser`.
+`Appointment` (→ `QueueToken` after check-in) · `Feedback` 1─1 `QueueToken` · `Notification` ─ `AppUser` ·
+`TokenCancellation` 1─1 `QueueToken` (reason and note) · `CancellationLog` (who saved them, and when).
 Roles live on `AppUser.role` (`CUSTOMER`, `STAFF`, `ADMIN`); staff/admin belong to one organization and every admin
 query is scoped to it (cross-organization access returns 403 — checked manually against the running app).
 
@@ -167,7 +168,7 @@ query is scoped to it (cross-organization access returns 403 — checked manuall
 ```
 backend/    Spring Boot app  (src/main/java/com/smartqueue/{model,repo,service,web,security,config})
             static frontend in src/main/resources/static  (vendor/ = Bootstrap, Chart.js, STOMP — works offline)
-            tests in src/test  (32 tests: queue rules, estimates, walk-ins, opening hours, priority, concurrency, notifications, multi-branch, migration, security, scheduled jobs)
+            tests in src/test  (75 tests: queue rules, estimates, walk-ins, opening hours, priority, concurrency, notifications, multi-branch, migration, security, scheduled jobs, cancellation reasons)
             tests/api_test.py      end-to-end REST test (191 checks; `BASE_URL` for another address) - run against a running app:  python3 tests/api_test.py
             tests/ui_test.js       browser test (79 checks, Playwright) - run against a running app:  node tests/ui_test.js
 ml-service/ Flask API + scikit-learn model
@@ -176,7 +177,7 @@ docker-compose.yml · run-local.sh
 
 ## Configuration (`backend/src/main/resources/application.yml`)
 
-`JWT_SECRET` (**change in production**), `ML_URL`, `APP_TIMEZONE` (e.g. `Asia/Kolkata`; defaults to the server's zone — it decides what "today" and the opening hours mean), `SEED_DEMO=false` to start empty, `ENFORCE_OPENING_HOURS=false` to allow tokens at any time,
+`JWT_SECRET` (**change in production**), `ML_URL`, `APP_TIMEZONE` (e.g. `Asia/Kolkata`; defaults to the server's zone — it decides what "today" and the opening hours mean, except for the cancellation counts), `APP_BRANCH_TIME_ZONE` (default `Asia/Kolkata`; "today" in the cancellation counts), `APP_REQUIRE_HTTPS_FOR_REASONS` (default `true`: a cancellation reason or note is accepted only over HTTPS; `run-local.sh` sets `false`), `SEED_DEMO=false` to start empty, `ENFORCE_OPENING_HOURS=false` to allow tokens at any time,
 `app.mail.enabled=true` + `spring.mail.*` to send e-mails, `app.recommend.*` thresholds.
 
 ## Known limitations (be upfront about these in your report)

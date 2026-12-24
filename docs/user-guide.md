@@ -37,7 +37,9 @@ If the branch is closed, **Get token** is switched off and the opening hours are
 | COMPLETED | Finished. You can rate the visit |
 | CANCELLED | Cancelled by you or the organization, or it expired at the end of the day |
 
-Press **Cancel token** if you cannot come. The bell lists your notifications. If you allow browser notifications, you are also alerted while the tab is in the background.
+Press **Cancel token** if you cannot come. The app asks why. You can pick *Waited too long*, *Plans changed*, *Booked by mistake* or *Other*, and add a note of up to 200 characters. Both are optional. Then press **Confirm cancellation**, or **Keep my token** to stay in the queue.
+Your reason and note are saved with the token. The organization's admins see only how many cancellations each reason had, not your note. They cannot be changed in the app; to have them corrected or erased, contact the organization. Don't write health or other private details.
+If the connection is lost while you confirm, press **Reconnect** to see whether the token was cancelled. The bell lists your notifications. If you allow browser notifications, you are also alerted while the tab is in the background.
 
 ### Appointments
 
@@ -93,6 +95,7 @@ Choose **Register organization** on the login page. You become its admin and get
 ![Dashboard](images/admin-dashboard.png)
 
 It shows today's numbers, a comparison of branches, six charts, peak hours and recommendations. Use the branch menu at the top to see one branch.
+**Today's cancellations by reason** shows, for every branch (whatever the branch menu says), how many tokens customers cancelled today for each reason, and how many with *No reason given*. Tokens cancelled by staff or at midnight, and appointments cancelled before check-in, are not counted. Reload the dashboard for new figures.
 A recommendation appears when 8 or more people wait per open counter, and turns critical at 15 or when no counter is open. **Open counter** switches on the suggested one. If a counter has no active staff member, you see **Go to counters** instead, to assign one first.
 
 ### Daily work

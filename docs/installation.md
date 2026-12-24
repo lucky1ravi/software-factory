@@ -93,6 +93,49 @@ docker compose up --build
 This is meant to start PostgreSQL, the prediction service and the app on port 8080. **The images were never built during
 development**, so treat this as a starting point and use one of the ways above for a demo.
 
+Over plain HTTP, a cancellation with a reason or note is refused; cancelling without them works. This is also so when you start the application with `mvn spring-boot:run`; `./run-local.sh` allows it. To try reasons with Docker Compose, with test people only:
+
+```bash
+APP_REQUIRE_HTTPS_FOR_REASONS=false docker compose up -d
+```
+
+## Before real customers use it
+
+Cancellation reasons and notes are personal data. `docker-compose.yml` as it is does not meet these conditions. Check each one:
+
+- HTTPS in front of the application, with a proxy on a private address that sends `X-Forwarded-Proto`. `APP_REQUIRE_HTTPS_FOR_REASONS` stays `true`.
+- The database disk and all backups are encrypted (on Amazon RDS, `storage_encrypted`).
+- The application connects to the database with TLS.
+- Your own `JWT_SECRET`, and `SEED_DEMO=false` on an empty database.
+- The database and port 5000 cannot be reached by others.
+- Each person who can open the database has their own database account. The database records their sign-ins for at least one year, without logging query values.
+- The organizations' admins know that they answer requests to see, correct or erase this data within 30 days.
+- The owner has accepted or changed these: consent is withdrawn only by contacting the organization; the record of who saved a reason has no deletion date; where a branch has one cancellation, the admin can tell whose reason it is.
+
+## See, correct or erase a reason or note
+
+The application has no screen for this. When a customer asks the organization, someone with database access does it (PostgreSQL). These queries have not been run on a real installation.
+
+1. Find the customer's cancellations. Use the customer's e-mail and the organization's number (`organization.id`):
+
+```sql
+SELECT c.token_id, t.code, c.cancelled_at, c.reason, c.note
+FROM token_cancellation c JOIN queue_token t ON t.id = c.token_id JOIN app_user u ON u.id = t.customer_id
+WHERE u.email = 'customer@example.com' AND t.organization_id = 1;
+```
+
+2. To erase, for one `token_id` from step 1 (here 123):
+
+```sql
+UPDATE token_cancellation SET reason = NULL, note = NULL WHERE token_id = 123;
+```
+
+To correct, set the new value instead, for example `SET reason = 'PLANS_CHANGED'`.
+
+3. Write down who did it, when and for which token, without the text of the note.
+
+Erasing keeps the row, so the cancellation then counts as "No reason given". Backups keep the old value until they expire.
+
 ## Opening the app from a phone (for the QR code)
 
 A phone cannot open `localhost`, because that means the phone itself.
@@ -119,6 +162,7 @@ Stop the app and delete the folder `backend/data`. The next start creates the de
 | "… is closed now. Opening hours: 09:00-17:00" | Correct behaviour outside opening hours. Change the hours in **Admin → Branches**, or start with `ENFORCE_OPENING_HOURS=false` |
 | Dashboard for today is almost empty | Demo data for today only exists from 09:00 until now. Use **Admin → Live queues → Simulate 10 walk-ins** |
 | Estimates say "Estimate" or "est." instead of "AI" | The prediction service is not running. The app checks again after 30 seconds |
-| Times or "today" are off by some hours | Set `APP_TIMEZONE`, for example `APP_TIMEZONE=Asia/Kolkata` |
+| Times or "today" are off by some hours | Set `APP_TIMEZONE`, for example `APP_TIMEZONE=Asia/Kolkata`. For the cancellation counts set `APP_BRANCH_TIME_ZONE` |
+| "A reason or note can only be sent over a secure (HTTPS) connection" | Use HTTPS. For a local test only, set `APP_REQUIRE_HTTPS_FOR_REASONS=false` |
 | `Session expired - please log in again` | Logins last 12 hours, or an admin deactivated the account |
 | `Database may be already in use` | A second copy of the app is running on the same H2 file. Stop one |

@@ -7,7 +7,9 @@ Set these as environment variables before starting. Defaults are in `backend/src
 | Variable | Default | Purpose |
 |---|---|---|
 | `JWT_SECRET` | a development value | Signs logins. **Must be changed for real use**, at least 32 characters |
-| `APP_TIMEZONE` | server's zone | For example `Asia/Kolkata`. Decides "today" and opening hours |
+| `APP_TIMEZONE` | server's zone | For example `Asia/Kolkata`. Decides "today" and opening hours (not the cancellation counts) |
+| `APP_BRANCH_TIME_ZONE` | `Asia/Kolkata` | Decides "today" in the cancellation counts, for all branches. `docker-compose.yml` does not pass it on |
+| `APP_REQUIRE_HTTPS_FOR_REASONS` | `true` | A cancellation reason or note is accepted only over HTTPS. `run-local.sh` sets `false`. Never `false` with real customers |
 | `ENFORCE_OPENING_HOURS` | `true` | `false` lets customers take tokens at any time |
 | `SEED_DEMO` | `true` | `false` starts without demo organizations and accounts |
 | `SERVER_PORT` | `8080` | Port of the application |
@@ -63,7 +65,7 @@ These settings were tested with a local test receiver, not with a real provider,
 These are known gaps, acceptable for a college project:
 
 1. Set `JWT_SECRET` and `SEED_DEMO=false`. Otherwise the signing key and the demo passwords are public. `SEED_DEMO=false` does not remove demo accounts that already exist, so start with an empty database.
-2. Use HTTPS, for example behind Nginx. Location and notifications in the browser need it as well.
+2. Use HTTPS, for example behind Nginx. Location and notifications in the browser need it as well, and so do cancellation reasons and notes. The proxy must be on a private address and send `X-Forwarded-Proto`. See also [Before real customers use it](installation.md#before-real-customers-use-it).
 3. Limit failed logins. At the moment passwords can be guessed without a limit.
 4. Add password reset and e-mail confirmation.
 5. Logins are kept in the browser's `localStorage`. An `HttpOnly` cookie is safer.
