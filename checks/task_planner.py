@@ -9,6 +9,7 @@ from typing import Any
 
 import yaml
 
+from factory import asking
 from factory.checks import CheckInput, CodeFacts, Finding
 from factory.config import form_problems
 from factory.documents import (
@@ -49,7 +50,24 @@ def check(given: CheckInput) -> list[Finding]:
         ]
     if problems:
         return [Finding("fix", text) for text in problems]
-    return [Finding("note", f"Before the first task: {text}") for text in plan["first"]]
+    if given.asked_before:
+        return [
+            Finding("note", f"Before the first task: {text}") for text in plan["first"]
+        ]
+    # Stop here, so that no money goes into a task that can't work yet.
+    return [Finding("ask", _is_it_done(text)) for text in plan["first"]]
+
+
+def _is_it_done(text: str) -> str:
+    """A question about one thing that only a person can do."""
+    done = "Yes, it is done"
+    return asking.line(
+        {
+            "question": f"Do this before the first task, then say so: {text}",
+            "suggested": done,
+            "choices": [done, "It isn't needed, so go on"],
+        }
+    )
 
 
 def _starts_wrong(tasks: Sequence[Task]) -> bool:

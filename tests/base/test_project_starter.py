@@ -6,6 +6,7 @@ machine that holds the Claude login.
 
 from __future__ import annotations
 
+import json
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -17,8 +18,9 @@ from conftest import REPO, RUN, Bench
 from factory import cli
 from factory.agent_tests import load_cases
 from factory.checks import AgentChecks, CheckInput, CodeFacts, load_checks
-from factory.code import TestResult, TestRun
+from factory.code import Code, TestResult, TestRun, new_file
 from factory.config import load_factory, load_workflow
+from factory.stepfolder import CHECKED, StepFolder
 from factory.written_tests import Bench as Trials
 
 PLACEHOLDER = "#!/usr/bin/env bash\n# Nothing yet.\n"
@@ -232,3 +234,58 @@ def test_scripts_that_were_not_written_are_named(tmp_path: Path) -> None:
     given = CheckInput({"status": "done"}, tmp_path, (), False, code=code)
     said = [finding.text for finding in CHECKS.check(given)]
     assert "app/scripts/set-up.sh is still the empty one." in said[0]
+
+
+LOCK = json.dumps(
+    {
+        "lockfileVersion": 3,
+        "packages": {
+            "": {},
+            "node_modules/a": {
+                "resolved": "https://registry.npmjs.org/a/-/a-1.0.0.tgz"
+            },
+        },
+    },
+    indent=2,
+)
+
+
+def test_the_first_project_keeps_the_lock_files(
+    empty: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    found = {
+        "package-lock.json": LOCK,
+        "../outside/package-lock.json": LOCK,
+        "web/package-lock.json": LOCK.replace("registry.npmjs.org", "evil.example"),
+    }
+    kept = StepFolder.locks
+
+    def locks(folder: StepFolder) -> dict[str, str]:
+        order = folder.order().code
+        if order and order.fresh:
+            data = folder.path / CHECKED
+            text = json.loads(data.read_text(encoding="utf-8"))
+            data.write_text(json.dumps({**text, "locks": found}), encoding="utf-8")
+        return kept(folder)
+
+    monkeypatch.setattr(StepFolder, "locks", locks)
+    play(empty)
+    empty.go()
+
+    patch = empty.pulls[-1].patch
+    assert "+++ b/package-lock.json" in patch
+    assert "outside" not in patch and "evil.example" not in patch
+    empty.approve("gate-0")
+    assert (empty.app / "package-lock.json").read_text() == LOCK
+
+
+def test_a_lock_file_is_added_the_way_it_was_made(tmp_path: Path) -> None:
+    for number, text in enumerate(("{}\n", "{\n}", "a\n\nb\n")):
+        app = tmp_path / str(number) / "app"
+        app.mkdir(parents=True)
+        patch = tmp_path / f"{number}.patch"
+        patch.write_text(new_file("package-lock.json", text), encoding="utf-8")
+
+        Code(app, tmp_path / str(number) / "history").apply(patch)
+
+        assert (app / "package-lock.json").read_text(encoding="utf-8") == text

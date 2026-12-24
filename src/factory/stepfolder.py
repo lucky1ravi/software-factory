@@ -14,6 +14,7 @@ from typing import Any
 from factory.code import CodeOrder, TestRun
 from factory.errors import RecordError
 from factory.infrastructure import ServerPlan
+from factory.packages import safe_lock
 from factory.scan import Scan, Scans, to_json
 from factory.screens import ScreenLook
 
@@ -185,6 +186,7 @@ class StepFolder:
         before: TestRun | None,
         scans: Scans | None = None,
         looked: ScreenLook | None = None,
+        locks: Mapping[str, str] | None = None,
     ) -> None:
         """Keep what the tests and security checks said, before and after the change."""
         data = {"runs": [asdict(run) for run in runs]}
@@ -192,7 +194,19 @@ class StepFolder:
         checks = to_json(scans) if scans else None
         screens = looked.as_data() if looked else None
         checked = {**data, "before": data_before, "scans": checks, "screens": screens}
+        checked["locks"] = dict(locks or {})
         self._write(CHECKED, checked)
+
+    def locks(self) -> dict[str, str]:
+        """The lock files to keep with a first project. Only safe ones count."""
+        if not (self.path / CHECKED).is_file():
+            return {}
+        found = self._read(CHECKED).get("locks") or {}
+        return {
+            name: text
+            for name, text in found.items()
+            if isinstance(text, str) and safe_lock(name, text)
+        }
 
     def screens(self) -> ScreenLook | None:
         """What a browser saw of the changed app, if it looked."""

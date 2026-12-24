@@ -17,7 +17,7 @@ import yaml
 
 from factory import asking, limits, several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
-from factory.code import Code, CodeOrder, by_file
+from factory.code import Code, CodeOrder, by_file, new_file
 from factory.config import AgentSpec, App, form_problems, read_yaml
 from factory.documents import part, proposals
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
@@ -670,6 +670,11 @@ class Engine:
             files=folder.work,
             apps=self.apps,
             person_answered=(run_folder / ANSWERS_FILE).is_file(),
+            asked_before=any(
+                (old.agent, old.position, old.outcome)
+                == (spec.name, state.position, "asked")
+                for old in state.attempts
+            ),
             reviews=step.reviews,
             task=step.task,
             code=self._facts(state, folder),
@@ -992,7 +997,11 @@ class Engine:
         attempt.removed = [f"{prefix}{name}" for name in changes.removed]
         if folder.patch.is_file():
             pending = self._pending(state)
-            kept = pending.keep(spec, by_file(folder.patch))
+            changed = by_file(folder.patch)
+            if spec.code and spec.code.changes == "project":
+                for name, text in folder.locks().items():
+                    changed.setdefault(name, new_file(name, text))
+            kept = pending.keep(spec, changed)
             if folder.runs() and spec.code and spec.code.changes == "source":
                 results = pending.keep_results(folder.runs()[-1], folder.run_before())
                 kept[results.relative_to(run_folder).as_posix()] = results

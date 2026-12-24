@@ -213,6 +213,20 @@ def by_file(patch: Path) -> dict[str, str]:
     return dict(zip(names, parts, strict=True))
 
 
+def new_file(name: str, text: str) -> str:
+    """The part of a patch that adds one text file."""
+    lines = text.split("\n")
+    ends = lines[-1] == ""
+    lines = lines[:-1] if ends else lines
+    body = "".join(f"+{line}\n" for line in lines)
+    if not ends:
+        body += "\\ No newline at end of file\n"
+    return (
+        f"diff --git a/{name} b/{name}\nnew file mode 100644\n--- /dev/null\n"
+        f"+++ b/{name}\n@@ -0,0 +1,{len(lines)} @@\n{body}"
+    )
+
+
 def lines_with(sign: str, part: str) -> list[str]:
     """The new (+) or the old (-) lines in one file's part of a patch."""
     _, _, changes = part.partition("\n@@")
