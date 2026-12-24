@@ -28,6 +28,9 @@
           "changes": { "enum": ["nothing", "acceptance", "source", "infra", "docs"] },
           "run": { "enum": ["test", "acceptance", "plan"] },
           "times": { "type": "integer", "minimum": 1 },
+          "plans": {
+            "enum": ["source"]
+          },
           "reviews": { "type": "string" }
         }
       }

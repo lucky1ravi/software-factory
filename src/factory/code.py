@@ -73,12 +73,15 @@ class CodeOrder:
     cache: tuple[str, ...] = ()
     # With settings, the change also gets the security checks.
     scan: ScanSettings | None = None
+    # The files that the agent plans for. Another agent changes them later.
+    planned: tuple[str, ...] = ()
 
     @staticmethod
     def from_json(data: Mapping[str, Any]) -> CodeOrder:
         """Rebuild an order from its file."""
-        names = ("may_change", "locked", "cache")
-        lists = {name: tuple(data[name]) for name in names}
+        names = ("may_change", "locked", "cache", "planned")
+        # An order that was written before has no planned files.
+        lists = {name: tuple(data.get(name, ())) for name in names}
         scan = data.get("scan")
         checks = ScanSettings.from_json(scan) if scan else None
         return CodeOrder(**{**data, **lists, "scan": checks})

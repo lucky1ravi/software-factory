@@ -967,6 +967,8 @@ def _about_code(code: CodeOrder) -> list[str]:
         "The app's code is in the folder app/. "
         + (f"There, you may change only: {may}" if may else "Don't change it.")
     ]
+    if code.planned:
+        lines.append(f"The Builder may change only: {', '.join(code.planned)}")
     if code.command:
         lines.append(
             "These commands work in the folder app/:\n"
