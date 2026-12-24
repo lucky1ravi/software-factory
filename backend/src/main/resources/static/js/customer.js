@@ -73,16 +73,23 @@ function showNoteLength() {
   $('cancelNoteCount').textContent = `${length} / ${NOTE_LIMIT} characters`;
   $('cancelNoteCount').classList.toggle('text-danger', over);
   $('cancelNoteCount').classList.toggle('text-muted-sq', !over);
-  if (!over) { $('cancelNote').classList.remove('is-invalid'); $('cancelError').textContent = ''; }
+  if (!over) {
+    $('cancelNote').classList.remove('is-invalid');
+    if ($('cancelReconnect').classList.contains('d-none')) $('cancelError').textContent = '';   // a lost connection stays said
+  }
 }
 $('cancelNote').oninput = showNoteLength;
+function offerReconnect(offline) {
+  $('cancelConfirm').classList.toggle('d-none', offline);
+  $('cancelReconnect').classList.toggle('d-none', !offline);
+}
 function openCancel(id, code) {
   cancelToken = { id, code }; $('cancelCode').textContent = code; $('cancelMsg').innerHTML = '';
-  $('cancelNote').value = ''; showNoteLength();
+  offerReconnect(false); $('cancelNote').value = ''; showNoteLength();
   pickReason(null); $('cancelConfirm').disabled = false; cancelModal.show();
 }
-async function explainRefusal({ id, code }) {
-  const { status } = await SQ.api.get(`/api/customer/tokens/${id}`);
+const tokenStatus = async ({ id }) => (await SQ.api.get(`/api/customer/tokens/${id}`)).status;
+function explainRefusal(code, status) {
   const why = NOT_CANCELLABLE[status] || 'its state has changed';
   $('cancelMsg').innerHTML = `<div class="alert alert-danger">Token ${SQ.esc(code)} can't be cancelled any more, because ${why}. No ${status === 'CANCELLED' ? 'new ' : ''}reason or note was saved.</div>`;
 }
@@ -100,10 +107,27 @@ $('cancelConfirm').onclick = async () => {
     await SQ.api.post(`/api/customer/tokens/${token.id}/cancel`, body);
     cancelModal.hide(); SQ.toast(`Token ${token.code} is cancelled`, 'secondary'); refreshAll();
   } catch (e) {
-    if (e.status !== 409) { $('cancelConfirm').disabled = false; return SQ.fail(e); }
-    cancelModal.hide(); refreshAll();
-    explainRefusal(token).catch(SQ.fail);
+    if (e.status === 409) {
+      cancelModal.hide(); refreshAll();
+      return tokenStatus(token).then(status => explainRefusal(token.code, status)).catch(SQ.fail);
+    }
+    if (token !== cancelToken) return SQ.fail(e);   // the question is now about another token
+    $('cancelConfirm').disabled = false; offerReconnect(!!e.offline);
+    $('cancelError').textContent = e.offline ? 'The cancellation did not go through. The connection is lost.' : e.message;
+    cancelModal.show();   // it may have been closed while waiting
   }
+};
+// The request may have arrived and only the answer got lost, so the token is read again.
+const STILL = { WAITING: 'waiting', HELD: 'on hold', CALLED: 'called' };
+$('cancelReconnect').onclick = async () => {
+  const token = cancelToken;
+  let status;
+  try { status = await tokenStatus(token); }
+  catch (e) { return SQ.fail(e); }
+  cancelModal.hide(); refreshAll();
+  if (status === 'CANCELLED') $('cancelMsg').innerHTML = `<div class="alert alert-secondary">You're back online. Token ${SQ.esc(token.code)} is cancelled.</div>`;
+  else if (STILL[status]) $('cancelMsg').innerHTML = `<div class="alert alert-info">You're back online. Token ${SQ.esc(token.code)} is still ${STILL[status]}. It was not cancelled.</div>`;
+  else explainRefusal(token.code, status);
 };
 
 // ------------------------------------------------------------------ websocket
