@@ -437,14 +437,21 @@
    "steps": []
   }
  ],
- "position": 13,
- "status": "working",
+ "position": 14,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
  "fresh_from": 31,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-24T14:56:58+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1512,14 +1519,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T14:56:58+00:00",
+   "usd": 0.19684000000000001,
+   "turns": 20,
+   "session": "eab4289c-4597-40ed-8780-6e262081b1fc",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/06-security-review.md": "b7193611ea2cd58fc101b5bb620e691aba402ca13f581cacf97357efa291f5ea"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1763,9 +1772,23 @@
    "at": "2026-12-24T14:46:42+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-24T14:56:58+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-24T14:57:01+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/loan-calculator/pull/1"
   }
  ],
- "pulls": {},
- "tested": {},
+ "pulls": {
+  "T-001": "https://github.com/lucky1ravi/loan-calculator/pull/1"
+ },
+ "tested": {
+  "https://github.com/lucky1ravi/loan-calculator/pull/1": "e45439035b0494a47828ccd70dc10a4a080b0d29"
+ },
  "to_merge": null
 }
