@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -689,14 +689,23 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T13:07:33+00:00",
+   "usd": 0.1384406,
+   "turns": 9,
+   "session": "c4529e4c-770b-4c5f-a699-d5935a2ffddc",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.00 more a month, or between US$0.00 and US$0.42.",
+    "Without a price: GitHub Actions minutes for tests and releases. The owner of our GitHub account can see whether they fit in the current plan."
+   ],
+   "files": {
+    "05-architecture.md": "47db95313f2f3fc996bc29116ed59e82f6e083f8e468fb0c93de115b2a616aed",
+    "05-cost-estimate.md": "8c3395e82dbe67a3c584bd1cde07edd62a01bfed0927281c6e5cb8d0bfe82e59",
+    "05-data-model.md": "f03bb210c2baff055e75f021b10145ab25de4fb4786ff741f466613953669abe",
+    "adr/1-do-all-the-work-in-the-browser.md": "258916b55fa466909f6c50b3b91ac4b84ce2eb86ffe531e102fdcce4011a78ce",
+    "adr/2-write-the-files-with-our-own-code.md": "c950e2b943a459ca28995eed60314d49d3166b264b8d3a637aaf381da5e46c12"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -748,9 +757,7 @@
  "failures": {
   "architect: #-architecture.md: the target \"files that open\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1
  },
- "to_fix": [
-  "05-architecture.md: the target \"Files that open\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],

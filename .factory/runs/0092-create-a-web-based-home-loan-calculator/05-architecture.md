@@ -96,7 +96,7 @@ None
 | Size of the page | At most 300 KB sent for a first visit | Measured in GitHub Actions on every build |
 | Making a file | Under 1 second for 30 years | Playwright, on Chromium, Firefox and WebKit |
 | Right figures | Every figure in the requirements, to the rupee, on the screen and in both files | Playwright. It reads the text in the PDF and the cells in the Excel file |
-| Files that open | Both files open without a warning or repair message | A person opens them before go-live: PDF in Chrome, Adobe Reader and on an iPhone, and Excel in Microsoft Excel and Google Sheets |
+| Files that open | Every one of 6 test files (PDF and Excel for the home, car and personal loan, each at its longest length) opens in every named viewer, with 0 warnings or repair messages | Before go-live, and again when the file writer changes, a person opens the 3 PDF files in Chrome, Adobe Reader and on an iPhone, and the 3 Excel files in Microsoft Excel and Google Sheets. That is 15 openings, and all 15 must pass |
 | Screen sizes | No sideways scrolling at 360 pixels, nothing cut off at 1366 pixels | Playwright on all four calculators, also with the largest amounts |
 | Time it may be down | At most 1 hour a month | After a bad release, put the last good build back with GitHub Actions. Try this once before go-live |
 | Data that may be lost | None, because the app keeps none | Look for cookies and stored data in the browser after use |
