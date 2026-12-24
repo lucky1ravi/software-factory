@@ -317,21 +317,14 @@
    "steps": []
   }
  ],
- "position": 18,
- "status": "waiting",
+ "position": 19,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 22,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-3",
-  "since": "2026-12-24T02:37:22+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -932,6 +925,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 19,
+   "token": "9a01e3a0405ed0af",
+   "started_at": "2026-12-24T02:38:00+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-003",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1051,6 +1064,62 @@
     "tasks/T-001/10-verification.yaml": "32b161f690f382fa5db513e1dbc3bd5309d19ddc72c10c77d2bee0104bcb37b6",
     "tasks/T-001/06-security-review.md": "bc38a6466b6090cc854c6edabb4c2b15df7fbec39072e893ca2e67cf92804432"
    }
+  },
+  {
+   "gate": "gate-3",
+   "by": "trial-approver",
+   "at": "2026-12-24T02:37:56+00:00",
+   "task": "T-002",
+   "files": {
+    "01-intake.yaml": "277b9423903bec6ddf6953da24d90c3c2463d4f7ccfa8639ffa611cf7d482121",
+    "02-brief.md": "c16ce5c3c6dab0cbf9e2179f8514827baebc25781e02588ff45a2be7235c21ff",
+    "02-prd.md": "2b9aacd257e744879c8d78bf6d33f59e525b33baab596d5613018fd09f777942",
+    "03-spec-review.md": "8d3f8ab136ac7996439637285c4d8e653320ea1c6d5d9441ba066f02f8a89410",
+    "04-prototype-notes.md": "4b13ed947c33c5858c7cddd05ddb4c643d93f9c05f6958a1dbb6a902b159d515",
+    "prototype/index.html": "fd983dd4726529f2fea5c47c45d892b63b0b1355ad41707b36d27c826c275944",
+    "prototype/pages.json": "0ab001b302141b15b75c07db79279e95e69aeab9f6676dadf4c6c4dd7f3e6674",
+    "prototype/pictures/laptop-ask-late.png": "7ef18f0aaeb27f9d624635167eea760df048ccd8f962ea70cf1289a1e840adb4",
+    "prototype/pictures/laptop-ask-long.png": "e5b1fca99db522a763ce46c69247695eddf80ad8846ccf11ae0861ce09ff74d6",
+    "prototype/pictures/laptop-ask-offline.png": "73480a09a48ddcd00dbe83ca27de2ca80437c153d0b89afbd0a980269df5d4fb",
+    "prototype/pictures/laptop-ask.png": "82e4452b67e9e3eecd17e8c3a251101669c2c383b2715aa80436f52adb9b3167",
+    "prototype/pictures/laptop-cancelled.png": "f67d673234edd7e5fbd1944d30456a61ac2c34ca763fd96052633f449455184d",
+    "prototype/pictures/laptop-counter.png": "d9069ac18b218c618f4a640d520c0bfa18113cc1f8ddd1720683e099e24be2b9",
+    "prototype/pictures/laptop-dashboard-empty.png": "9c8ccc81205ee2be896fa6f01f59ddea78fe6001dbb4aaf346b3e05e0b056d0d",
+    "prototype/pictures/laptop-dashboard.png": "e0aaa466196249d1e861a43d8afb4734c3ce5de69dd46c59e6af3074d770c742",
+    "prototype/pictures/laptop-token.png": "4bae50f498b0921fd6ccfd357c9751c9cac567c30503ef8387ff21d7a6afe1e1",
+    "prototype/pictures/overview-1.png": "9bb43400f719ac57e311b4aee4917b05ba55cfc45d4c3302a2526e2098a713a8",
+    "prototype/pictures/overview-2.png": "3ec48578019d542b984eba3113daeff6f4e6f07f38f871fe1bd3df994a288ffa",
+    "prototype/pictures/overview-3.png": "cb60a2a36cb35b7f6b99a1df5ef9e2a09063778d6ede6abf32e96d4ebdaa7b89",
+    "prototype/pictures/phone-1.png": "16d7c9d3fcbb4578137ac43668e48a409d6ab71abe752c10ac951910cc506dbc",
+    "prototype/pictures/phone-2.png": "295212e563919bb22aa83b0ebff63d85219dd7aa59e6cc14b698afec3cac4ad9",
+    "prototype/pictures/phone-3.png": "f2df5d77990c431e6fb185035214e6292f8ed05e17416fa6d028990021850872",
+    "04-prototype-review.md": "16ecc8374af0c5c8644dfd1161f3df822e42a8a61085b9e1c79a7ff8d2c92002",
+    "05-architecture.md": "198c4b234b6392162df60edca48c644b6684e6214223daa438954cb245d65e02",
+    "05-cost-estimate.md": "221f771030bb9eb39df32dd87ddc258dd2a2389912d96a24b682058718433359",
+    "05-data-model.md": "411854c9ae28ade3da78c66db267cc075dc97d36e72cbd1a602a503c1dd98c0f",
+    "adr/1-keep-reasons-in-their-own-tables.md": "97acb030a5406a0a280c9bb3d6ada6f4bb232d8d3a1081c3a2792e23afb0b970",
+    "adr/2-encrypt-the-whole-database-at-rest.md": "ad975c8fea5bda276bf28306b8f0fc99d5d057594943b4f5157ffc644221da5b",
+    "06-threat-model.md": "7a6c4f16298199807d0b67060065cab825fe8026629295bd30a88104b81c8100",
+    "07-held-out.md": "627f5973b99862fbb836648b8f9848cfb7841dcd69ef6c6f0d843105df0a376c",
+    "07-test-plan.md": "676a13cd4db29b9186cb567eb2fc3f97d5fedc98d427219fb67fa1bf2f5b4cbd",
+    "07-acceptance.patch": "09959aea6f5d50d361b504924607b81eae862522d532a27d6d1e2d1bae421028",
+    "07-held-out.patch": "b153aad1c16339e0ae32255f58bee7025fd55e094cc58be1512a2ad9bc5265ab",
+    "08-tasks.yaml": "a155f6a7b9e71534bf20bbaf5e5caddd13ccf0895e80782fca90448591515e3d",
+    "tasks/T-001/09-build-log.md": "b18b00f4f26812384285ebd8ce7f47e13d240e1c8dde472f21a561fd2f73aa1d",
+    "tasks/T-001/09-change.patch": "14054b5d9fcc556965a952bb6ae675daa8e852009ffad00eca8fb9f125dcf439",
+    "tasks/T-001/09-test-results.md": "f759a523c036b2ac489d8bcc2d713b6629e07b0e1e6991d02cb280cf3d4b707b",
+    "tasks/T-001/09-security-scan.md": "3b254b2f9d2c08570c2c7eb0e2becfa96dea62a85826a80f77cd5e3ecfc9a5e7",
+    "tasks/T-001/09-sbom.json": "93b0d6bec4050c85a6c9703d58926db0f1ebe86da43a07c3a2ca94c20fbba447",
+    "tasks/T-001/10-verification.yaml": "32b161f690f382fa5db513e1dbc3bd5309d19ddc72c10c77d2bee0104bcb37b6",
+    "tasks/T-001/06-security-review.md": "bc38a6466b6090cc854c6edabb4c2b15df7fbec39072e893ca2e67cf92804432",
+    "tasks/T-002/09-build-log.md": "22080e0dc259ca9175551661ff03f071120323cb45e9273890038cda0aa82b2f",
+    "tasks/T-002/09-change.patch": "7f5bd885013e33ada973958903097cae60b76af5f7f0efb4f0fb0dd83ee2bbba",
+    "tasks/T-002/09-test-results.md": "693cbb0f698b218a15da7229aa86d2faf402f6892f17cc9596ef21a9c82602be",
+    "tasks/T-002/09-security-scan.md": "5e7ce3dd562ea309c231e02a0e988c1412a3e8f557c872e3537a71f520196fa2",
+    "tasks/T-002/09-sbom.json": "93b0d6bec4050c85a6c9703d58926db0f1ebe86da43a07c3a2ca94c20fbba447",
+    "tasks/T-002/10-verification.yaml": "3e3f0c5e1105ebc3952412841188f6295413e3d0ca57ed8384c428330abc8417",
+    "tasks/T-002/06-security-review.md": "76303e406a545ec0878b0f040fa77818d43b0e3d08d4aeca3801ae6d0442e464"
+   }
   }
  ],
  "first_approvals": [],
@@ -1136,6 +1205,16 @@
    "at": "2026-12-24T02:37:42+00:00",
    "by": "control program",
    "what": "opened https://github.com/lucky1ravi/software-factory/pull/71"
+  },
+  {
+   "at": "2026-12-24T02:37:56+00:00",
+   "by": "trial-approver",
+   "what": "approved gate-3"
+  },
+  {
+   "at": "2026-12-24T02:38:00+00:00",
+   "by": "control program",
+   "what": "merged https://github.com/lucky1ravi/software-factory/pull/71"
   }
  ],
  "pulls": {

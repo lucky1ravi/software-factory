@@ -1,3 +1,519 @@
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/AskReasonTest.java b/backend/src/test/java/com/smartqueue/acceptance/AskReasonTest.java
+new file mode 100644
+index 0000000..036bc79
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/AskReasonTest.java
+@@ -0,0 +1,48 @@
++package com.smartqueue.acceptance;
++
++import com.smartqueue.model.*;
++import org.junit.jupiter.api.Test;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++/** REQ-1: a customer's cancellation carries an optional reason. */
++class AskReasonTest extends CancellationBase {
++
++    @Test void req_1_a_cancelling_with_plans_changed_saves_that_reason() throws Exception {
++        Person p = newCustomer();
++        QueueToken t = token(p);
++        Answer a = cancel(p, t, PLANS, null);
++        assertEquals(200, a.status(), a.body());
++        assertEquals(TokenStatus.CANCELLED, status(t));
++        assertSaved(t, PLANS, null);
++    }
++
++    @Test void req_1_b_cancelling_without_a_reason_counts_as_no_reason_given() throws Exception {
++        Person p = newCustomer();
++        QueueToken t = token(p);
++        Answer a = cancel(p, t, null, null);
++        assertEquals(200, a.status(), a.body());
++        assertEquals(TokenStatus.CANCELLED, status(t));
++        assertEquals(five(0, 0, 0, 0, 1), counts(own, own.branch));
++    }
++
++    @Test void req_1_b_the_others_move_up_after_a_cancellation() throws Exception {
++        Person first = newCustomer(), second = newCustomer();
++        QueueToken a = token(first), b = token(second);
++        assertEquals(1, queue.positions(own.service.getDepartment().getId()).get(b.getId()));
++        assertEquals(200, cancel(first, a, null, null).status());
++        assertEquals(0, queue.positions(own.service.getDepartment().getId()).get(b.getId()));
++    }
++
++    @Test void req_1_e_a_token_already_being_served_saves_nothing() throws Exception {
++        Person p = newCustomer();
++        QueueToken t = token(p);
++        queue.callNext(own.staff.getId());
++        queue.start(t.getId(), own.staff.getId());
++        Answer a = cancel(p, t, WAITED, "Too slow");
++        assertEquals(409, a.status(), a.body());
++        assertEquals(TokenStatus.SERVING, status(t));
++        assertTrue(rows("token_cancellation", t.getId()).isEmpty(), "nothing may be saved");
++        assertTrue(rows("cancellation_log", t.getId()).isEmpty(), "nothing may be recorded");
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/CancellationBase.java b/backend/src/test/java/com/smartqueue/acceptance/CancellationBase.java
+new file mode 100644
+index 0000000..c203246
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/CancellationBase.java
+@@ -0,0 +1,265 @@
++package com.smartqueue.acceptance;
++
++import com.fasterxml.jackson.databind.JsonNode;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.smartqueue.model.*;
++import com.smartqueue.repo.*;
++import com.smartqueue.service.*;
++import org.junit.jupiter.api.BeforeEach;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
++
++import java.nio.charset.StandardCharsets;
++import java.util.*;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++
++/**
++ * Shared setup for "ask why a customer cancels". Every test makes its own organization, branch and people.
++ * The tables token_cancellation and cancellation_log and their columns are the ones in 05-data-model.md.
++ */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false", "app.require-https-for-reasons=false",
++        "app.timezone=Asia/Kolkata", "app.branch-time-zone=Asia/Kolkata",
++        "spring.datasource.url=jdbc:h2:mem:acc-cancel;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++@AutoConfigureMockMvc
++public abstract class CancellationBase {
++    protected static final String WAITED = "WAITED_TOO_LONG", PLANS = "PLANS_CHANGED", MISTAKE = "BOOKED_BY_MISTAKE",
++            OTHER = "OTHER", NO_REASON = "NO_REASON";
++
++    @Autowired protected MockMvc mvc;
++    @Autowired protected AuthService auth;
++    @Autowired protected QueueService queue;
++    @Autowired protected AppointmentService appointments;
++    @Autowired protected UserRepository users;
++    @Autowired protected DepartmentRepository depts;
++    @Autowired protected ServiceTypeRepository services;
++    @Autowired protected CounterRepository counters;
++    @Autowired protected TokenRepository tokens;
++    @Autowired protected BranchRepository branches;
++    @Autowired protected AppointmentRepository appts;
++    @Autowired protected JdbcTemplate jdbc;
++    protected final ObjectMapper mapper = new ObjectMapper();
++
++    /** One organization with its admin, one branch, one queue and one staffed counter. */
++    protected class Org {
++        public Organization org;
++        public AppUser admin, staff;
++        public Branch branch;
++        public ServiceType service;
++        public String adminJwt, staffJwt;
++        public final List<String> branchNames = new ArrayList<>();
++    }
++
++    /** A customer and their login. */
++    protected record Person(AppUser user, String jwt) {}
++
++    protected record Answer(int status, String body) {}
++
++    protected Org own;
++
++    @BeforeEach void makeOwnOrganization() { own = newOrg(); }
++
++    protected static String unique() { return UUID.randomUUID().toString().substring(0, 12); }
++
++    protected String login(AppUser u) { return (String) auth.login(u.getEmail(), "secret1").get("token"); }
++
++    protected Org newOrg() {
++        String n = unique();
++        Org o = new Org();
++        auth.registerOrganization("Org " + n, "Bank", "a", "1", "Asha Admin", "admin" + n + "@t.com", "secret1");
++        o.admin = users.findByEmailIgnoreCase("admin" + n + "@t.com").orElseThrow();
++        o.org = o.admin.getOrganization();
++        o.branch = branches.findByOrganizationIdOrderByName(o.org.getId()).get(0);
++        o.branch.setName("Lakeside " + n);
++        o.branch = branches.save(o.branch);
++        o.branchNames.add(o.branch.getName());
++        o.service = newService(o, o.branch);
++        o.staff = auth.newUser("Vik Staff", "staff" + n + "@t.com", null, "secret1", Role.STAFF, o.org);
++        Counter c = new Counter();
++        c.setOrganization(o.org); c.setBranch(o.branch); c.setNumber(1);
++        c.setDepartment(o.service.getDepartment()); c.setStaff(o.staff);
++        counters.save(c);
++        o.adminJwt = login(o.admin);
++        o.staffJwt = login(o.staff);
++        return o;
++    }
++
++    protected ServiceType newService(Org o, Branch b) {
++        Department d = new Department(); d.setOrganization(o.org); d.setBranch(b); d.setName("Accounts " + unique()); d = depts.save(d);
++        ServiceType s = new ServiceType(); s.setDepartment(d); s.setName("Deposit " + unique()); s.setPrefix("A"); s.setDefaultServiceMinutes(5);
++        return services.save(s);
++    }
++
++    protected Branch secondBranch(Org o) {
++        Branch b = new Branch(); b.setOrganization(o.org); b.setName("Market Road " + unique());
++        b = branches.save(b);
++        o.branchNames.add(b.getName());
++        return b;
++    }
++
++    protected Person newCustomer() {
++        AppUser u = auth.newUser("Meera Customer", "c" + unique() + "@t.com", null, "secret1", Role.CUSTOMER, null);
++        return new Person(u, login(u));
++    }
++
++    protected QueueToken token(Person p, ServiceType s) {
++        return queue.issueToken(p.user().getId(), s.getId(), TokenType.WALK_IN, false, null);
++    }
++
++    protected QueueToken token(Person p) { return token(p, own.service); }
++
++    // ------------------------------------------------------------ calls
++
++    protected Answer send(MockHttpServletRequestBuilder req, String jwt) throws Exception {
++        if (jwt != null) req.header("Authorization", "Bearer " + jwt);
++        var r = mvc.perform(req).andReturn().getResponse();
++        return new Answer(r.getStatus(), r.getContentAsString(StandardCharsets.UTF_8));
++    }
++
++    protected String body(String reason, String note) throws Exception {
++        Map<String, String> m = new LinkedHashMap<>();
++        if (reason != null) m.put("reason", reason);
++        if (note != null) m.put("note", note);
++        return mapper.writeValueAsString(m);
++    }
++
++    protected MockHttpServletRequestBuilder cancelRequest(Long tokenId, String reason, String note) throws Exception {
++        return post("/api/customer/tokens/" + tokenId + "/cancel").contentType(MediaType.APPLICATION_JSON)
++                .characterEncoding("UTF-8").content(body(reason, note));
++    }
++
++    protected Answer cancel(Person p, QueueToken t, String reason, String note) throws Exception {
++        return send(cancelRequest(t.getId(), reason, note), p.jwt());
++    }
++
++    /** A new customer of this service takes a token and cancels it. */
++    protected QueueToken cancelled(ServiceType s, String reason) throws Exception {
++        Person p = newCustomer();
++        QueueToken t = token(p, s);
++        Answer a = cancel(p, t, reason, null);
++        assertEquals(200, a.status(), "cancel should succeed: " + a.body());
++        return t;
++    }
++
++    protected TokenStatus status(QueueToken t) { return tokens.findById(t.getId()).orElseThrow().getStatus(); }
++
++    // ------------------------------------------------------------ saved data
++
++    private boolean tableExists(String table) {
++        Integer n = jdbc.queryForObject("select count(*) from information_schema.tables where lower(table_name) = ?", Integer.class, table);
++        return n != null && n > 0;
++    }
++
++    /** Rows for one token; none if the table does not exist. */
++    protected List<Map<String, Object>> rows(String table, Long tokenId) {
++        if (!tableExists(table)) return List.of();
++        return jdbc.queryForList("select * from " + table + " where token_id = ?", tokenId);
++    }
++
++    protected int allRows(String table) {
++        return tableExists(table) ? jdbc.queryForObject("select count(*) from " + table, Integer.class) : 0;
++    }
++
++    protected Map<String, Object> savedRow(QueueToken t) {
++        List<Map<String, Object>> r = rows("token_cancellation", t.getId());
++        assertEquals(1, r.size(), "one saved cancellation expected in token_cancellation for this token");
++        return r.get(0);
++    }
++
++    /** Stored reason or note; "" when empty. */
++    protected static String text(Map<String, Object> row, String column) {
++        Object v = row.get(column);
++        return v == null ? "" : v.toString();
++    }
++
++    protected static String letters(String s) { return s == null ? "" : s.toLowerCase().replaceAll("[^a-z]", ""); }
++
++    protected void assertSaved(QueueToken t, String reason, String note) {
++        Map<String, Object> row = savedRow(t);
++        assertEquals(letters(reason), letters(text(row, "reason")), "saved reason");
++        assertEquals(note == null ? "" : note, text(row, "note"), "saved note");
++    }
++
++    // ------------------------------------------------------------ today's counts
++
++    protected JsonNode countsJson(Org o) throws Exception {
++        Answer a = send(get("/api/admin/cancellation-counts"), o.adminJwt);
++        assertEquals(200, a.status(), "GET /api/admin/cancellation-counts: " + a.body());
++        return mapper.readTree(a.body());
++    }
++
++    /**
++     * The five counts of one branch. The design names no field names, so this accepts a branch identified by its name,
++     * with counts either as fields (WAITED_TOO_LONG / waitedTooLong / "Waited too long" ..., and noReason... or none
++     * for "No reason given") or as entries {reason, count}, where a missing or null reason means "No reason given".
++     */
++    protected Map<String, Integer> counts(Org o, Branch branch) throws Exception {
++        JsonNode root = countsJson(o);
++        JsonNode part = branchPart(root, branch.getName(), o.branchNames);
++        assertNotNull(part, "no counts for branch " + branch.getName() + " in " + root);
++        Map<String, Integer> out = new HashMap<>();
++        collect(part, out);
++        assertEquals(Set.of(WAITED, PLANS, MISTAKE, OTHER, NO_REASON), out.keySet(), "all five counts expected in " + part);
++        return out;
++    }
++
++    protected static Map<String, Integer> five(int waited, int plans, int mistake, int other, int none) {
++        return Map.of(WAITED, waited, PLANS, plans, MISTAKE, mistake, OTHER, other, NO_REASON, none);
++    }
++
++    private static boolean mentions(JsonNode n, String name) {
++        if (n.isTextual()) return n.asText().equals(name);
++        if (n.isObject() && n.has(name)) return true;
++        for (JsonNode c : n) if (mentions(c, name)) return true;
++        return false;
++    }
++
++    /** The highest part of the answer that speaks of this branch and of no other one. */
++    private static JsonNode branchPart(JsonNode n, String name, List<String> all) {
++        if (n.isObject() && n.has(name)) return n.get(name);
++        if (!mentions(n, name)) return null;
++        if (all.stream().noneMatch(other -> !other.equals(name) && mentions(n, other)) && n.isObject()) return n;
++        for (JsonNode c : n) {
++            JsonNode found = branchPart(c, name, all);
++            if (found != null) return found;
++        }
++        return null;
++    }
++
++    private static String reasonOf(String s) {
++        String k = letters(s);
++        if (k.equals("waitedtoolong")) return WAITED;
++        if (k.equals("planschanged")) return PLANS;
++        if (k.equals("bookedbymistake")) return MISTAKE;
++        if (k.equals("other")) return OTHER;
++        if (k.contains("noreason") || k.equals("none") || k.equals("notgiven")) return NO_REASON;
++        return null;
++    }
++
++    private static void collect(JsonNode n, Map<String, Integer> out) {
++        if (n.isObject()) {
++            Integer count = null;
++            for (String f : List.of("count", "total", "number", "value", "cancellations", "tokens"))
++                if (count == null && n.has(f) && n.get(f).isInt()) count = n.get(f).asInt();
++            if (count != null) {
++                String reason = null;
++                boolean isEntry = n.has("reason") && n.get("reason").isNull();
++                if (isEntry) reason = NO_REASON;
++                for (JsonNode v : n) if (v.isTextual() && reasonOf(v.asText()) != null) reason = reasonOf(v.asText());
++                if (reason != null) out.put(reason, count);
++            }
++        }
++        n.fields().forEachRemaining(e -> {
++            String reason = reasonOf(e.getKey());
++            if (reason != null && e.getValue().isInt()) out.put(reason, e.getValue().asInt());
++        });
++        for (JsonNode c : n) collect(c, out);
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/CountsAccessTest.java b/backend/src/test/java/com/smartqueue/acceptance/CountsAccessTest.java
+new file mode 100644
+index 0000000..895a220
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/CountsAccessTest.java
+@@ -0,0 +1,22 @@
++package com.smartqueue.acceptance;
++
++import org.junit.jupiter.api.Test;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++/** REQ-8: only admins see the counts. */
++class CountsAccessTest extends CancellationBase {
++
++    @Test void req_8_a_an_admin_gets_the_counts() throws Exception {
++        cancelled(own.service, OTHER);
++        assertEquals(five(0, 0, 0, 1, 0), counts(own, own.branch));
++    }
++
++    @Test void req_8_b_staff_customers_and_visitors_are_refused() throws Exception {
++        String path = "/api/admin/cancellation-counts";
++        assertEquals(403, send(get(path), own.staffJwt).status(), "staff");
++        assertEquals(403, send(get(path), newCustomer().jwt()).status(), "customer");
++        assertEquals(401, send(get(path), null).status(), "not signed in");
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/TodaysCountsTest.java b/backend/src/test/java/com/smartqueue/acceptance/TodaysCountsTest.java
+new file mode 100644
+index 0000000..e5a5c43
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/TodaysCountsTest.java
+@@ -0,0 +1,57 @@
++package com.smartqueue.acceptance;
++
++import com.smartqueue.model.*;
++import org.junit.jupiter.api.Test;
++
++import java.time.*;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++/** REQ-7: today's counts for each branch of the admin's organization. */
++class TodaysCountsTest extends CancellationBase {
++
++    @Test void req_7_a_each_branch_shows_its_own_counts_with_zeros() throws Exception {
++        Branch market = secondBranch(own);
++        ServiceType there = newService(own, market);
++        cancelled(own.service, WAITED);
++        cancelled(own.service, WAITED);
++        cancelled(own.service, null);
++        cancelled(there, PLANS);
++        cancelled(there, MISTAKE);
++        cancelled(there, MISTAKE);
++        cancelled(there, OTHER);
++        assertEquals(five(2, 0, 0, 0, 1), counts(own, own.branch));
++        assertEquals(five(0, 1, 2, 1, 0), counts(own, market));
++    }
++
++    @Test void req_7_b_a_branch_without_cancellations_shows_five_zeros() throws Exception {
++        Branch market = secondBranch(own);
++        cancelled(own.service, PLANS);
++        assertEquals(five(0, 0, 0, 0, 0), counts(own, market));
++    }
++
++    @Test void req_7_c_a_cancellation_at_23_59_yesterday_is_not_counted() throws Exception {
++        QueueToken old = cancelled(own.service, WAITED);
++        cancelled(own.service, PLANS);
++        ZoneId zone = ZoneId.of("Asia/Kolkata");
++        OffsetDateTime yesterday = LocalDate.now(zone).minusDays(1).atTime(23, 59).atZone(zone).toOffsetDateTime();
++        savedRow(old);
++        jdbc.update("update token_cancellation set cancelled_at = ? where token_id = ?", yesterday, old.getId());
++        assertEquals(five(0, 1, 0, 0, 0), counts(own, own.branch));
++    }
++
++    @Test void req_7_d_another_organization_figures_are_never_returned() throws Exception {
++        Org foreign = newOrg();
++        cancelled(foreign.service, OTHER);
++        cancelled(own.service, PLANS);
++        assertEquals(five(0, 1, 0, 0, 0), counts(own, own.branch));
++        String all = countsJson(own).toString();
++        assertFalse(all.contains(foreign.branch.getName()), all);
++        Answer asked = send(get("/api/admin/cancellation-counts")
++                .param("organizationId", foreign.org.getId().toString())
++                .param("branchId", foreign.branch.getId().toString()), own.adminJwt);
++        assertTrue(asked.status() < 500, asked.body());
++        assertFalse(asked.body().contains(foreign.branch.getName()), asked.body());
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/WhichAreCountedTest.java b/backend/src/test/java/com/smartqueue/acceptance/WhichAreCountedTest.java
+new file mode 100644
+index 0000000..15b589e
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/WhichAreCountedTest.java
+@@ -0,0 +1,60 @@
++package com.smartqueue.acceptance;
++
++import com.smartqueue.model.*;
++import org.junit.jupiter.api.Test;
++
++import java.time.*;
++
++import static org.junit.jupiter.api.Assertions.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++
++/** REQ-9: only tokens that customers cancel themselves are counted. */
++class WhichAreCountedTest extends CancellationBase {
++
++    private Appointment appointment(Person p) {
++        Appointment a = new Appointment();
++        a.setOrganization(own.org); a.setBranch(own.branch); a.setService(own.service); a.setCustomer(p.user());
++        a.setSlotStart(LocalDateTime.now(ZoneId.of("Asia/Kolkata")).plusMinutes(10));
++        a.setStatus(AppointmentStatus.BOOKED);
++        return appts.save(a);
++    }
++
++    @Test void req_9_a_a_token_from_a_check_in_is_counted() throws Exception {
++        Person p = newCustomer();
++        QueueToken t = appointments.checkIn(appointment(p).getId(), p.user().getId());
++        Answer a = cancel(p, t, WAITED, null);
++        assertEquals(200, a.status(), a.body());
++        assertEquals(five(1, 0, 0, 0, 0), counts(own, own.branch));
++    }
++
++    @Test void req_9_b_midnight_and_staff_cancellations_are_not_counted() throws Exception {
++        QueueToken yesterdays = token(newCustomer());
++        QueueToken x = tokens.findById(yesterdays.getId()).orElseThrow();
++        x.setCreatedAt(Instant.now().minus(Duration.ofDays(1))); tokens.save(x);
++        queue.expireOldTokens();
++        QueueToken byStaff = token(newCustomer());
++        assertEquals(200, send(post("/api/admin/tokens/" + byStaff.getId() + "/cancel"), own.adminJwt).status());
++        assertEquals(TokenStatus.CANCELLED, status(yesterdays));
++        assertEquals(five(0, 0, 0, 0, 0), counts(own, own.branch));
++    }
++
++    @Test void req_9_b_cancelling_by_staff_works_as_before_and_saves_nothing() throws Exception {
++        QueueToken t = token(newCustomer());
++        Answer a = send(post("/api/admin/tokens/" + t.getId() + "/cancel"), own.adminJwt);
++        assertEquals(200, a.status(), a.body());
++        assertEquals("CANCELLED", mapper.readTree(a.body()).get("status").asText());
++        assertTrue(rows("token_cancellation", t.getId()).isEmpty());
++        assertTrue(rows("cancellation_log", t.getId()).isEmpty());
++    }
++
++    @Test void req_9_c_cancelling_an_appointment_before_check_in_saves_nothing() throws Exception {
++        Person p = newCustomer();
++        Appointment appt = appointment(p);
++        int saved = allRows("token_cancellation"), logged = allRows("cancellation_log");
++        Answer a = send(post("/api/customer/appointments/" + appt.getId() + "/cancel"), p.jwt());
++        assertEquals(200, a.status(), a.body());
++        assertEquals(AppointmentStatus.CANCELLED, appts.findById(appt.getId()).orElseThrow().getStatus());
++        assertEquals(saved, allRows("token_cancellation"));
++        assertEquals(logged, allRows("cancellation_log"));
++    }
++}
+diff --git a/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldOutBranchZoneTest.java b/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldOutBranchZoneTest.java
+new file mode 100644
+index 0000000..e165438
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/acceptance/heldout/HeldOutBranchZoneTest.java
+@@ -0,0 +1,28 @@
++package com.smartqueue.acceptance.heldout;
++
++import com.smartqueue.acceptance.CancellationBase;
++import com.smartqueue.model.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.boot.test.context.SpringBootTest;
++
++import java.time.*;
++
++/** The server runs on another zone than the branches. */
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false", "app.require-https-for-reasons=false",
++        "app.timezone=UTC", "app.branch-time-zone=Asia/Kolkata",
++        "spring.datasource.url=jdbc:h2:mem:acc-zone;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class HeldOutBranchZoneTest extends CancellationBase {
++
++    @Test void req_7_c_today_is_the_branchs_day_not_the_servers() throws Exception {
++        QueueToken first = cancelled(own.service, OTHER);
++        QueueToken last = cancelled(own.service, MISTAKE);
++        ZoneId zone = ZoneId.of("Asia/Kolkata");
++        OffsetDateTime midnight = LocalDate.now(zone).atStartOfDay(zone).toOffsetDateTime().withOffsetSameInstant(ZoneOffset.UTC);
++        savedRow(first);
++        savedRow(last);
++        String move = "update token_cancellation set cancelled_at = ? where token_id = ?";
++        jdbc.update(move, midnight, first.getId());
++        jdbc.update(move, midnight.minusMinutes(1), last.getId());
++        org.junit.jupiter.api.Assertions.assertEquals(five(0, 0, 0, 1, 0), counts(own, own.branch));
++    }
++}
 diff --git a/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java b/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java
 index 32ed4ad..eaa6709 100644
 --- a/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java
