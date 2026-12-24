@@ -209,7 +209,7 @@
   }
  ],
  "position": 6,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -511,6 +511,26 @@
    "files": {
     "06-threat-model.md": "21fdca2914a27bb15690392131fdede5fc3379a8c377e3e8440d8a5940c615ee"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "architect",
+   "position": 6,
+   "token": "d56fbd7797dc0646",
+   "started_at": "2026-12-24T00:19:58+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
