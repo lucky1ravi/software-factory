@@ -236,7 +236,7 @@ Every morning the workflow **Watch the apps** checks each app's packages against
 - **Servers:** a release that deletes or replaces data, networks or names, opens a port or gives all rights goes to a person first.
 - **Client work:** the person who started a run can't approve its merge. That needs a second approver, and there is none yet. Runs on client apps also wait until the client's permission is recorded in `.factory/apps.yaml`.
 - **Reminders:** you get one after 4 hours. After 24 hours it goes to the backup too.
-- **Records:** every run and its audit log stay on the branch `factory-runs`. Nothing deletes them. Keep them for 7 years, or for as long as the client's contract says.
+- **Records:** every run and its audit log stay on the branch `factory-runs`. In a public repository anyone can read them. Nothing deletes them. Keep them for 7 years, or for as long as the client's contract says.
 
 Approvers, limits and routes are in `.factory/workflow.yaml`.
 

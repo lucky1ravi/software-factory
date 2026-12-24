@@ -42,6 +42,7 @@ export interface Home {
   stopped_why: string | null;
   today_usd: number;
   day_usd: number;
+  public?: boolean;
   warn_at: number;
   months: { month: string; usd: number }[];
   damaged: Record<string, string>;

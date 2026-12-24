@@ -96,5 +96,6 @@ Most useful first.
 10. Size, speed and personal data for a new product: built, as three optional fields on New
     request, added to the request's text. Not yet tried with the real Claude.
 11. Penetration test by people before any client launch. No program replaces it.
-12. Check the factory against the OWASP Top 10 for agent applications (2026), one risk at a
-    time, and write down what covers each one and what is missing.
+12. Checked against the OWASP Top 10 for agent applications (2026): `agent-security.md`.
+    Still to do from it: a token for each app, attack tests for orders hidden in files and
+    pages, and two-person approval once two people may approve.

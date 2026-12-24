@@ -732,3 +732,11 @@ def test_a_building_run_names_its_tasks_and_since_when(service: Service) -> None
 @pytest.mark.parametrize("text", ["", "tasks: [{id: T-001}]", ": :", "- a list"])
 def test_a_task_file_that_cannot_be_read_names_no_task(text: str) -> None:
     assert task_names(text) == ()
+
+
+def test_a_public_factory_is_said_so_on_the_first_screens(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    assert client.get("/api/home").json()["public"] is False
+    remote.is_private = False
+    assert client.get("/api/home").json()["public"] is True
