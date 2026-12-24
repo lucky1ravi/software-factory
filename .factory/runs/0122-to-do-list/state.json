@@ -229,7 +229,7 @@
   }
  ],
  "position": 7,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -553,6 +553,26 @@
     "adr/1-keep-tasks-in-indexeddb.md": "b156c66f64506cdf77609ffde7d0a7abc0a04ba03f765349762a6d4f4ab919b5",
     "adr/2-use-the-cloudfront-address.md": "51c570c15bd08bdcbf7c8745ef5057bef55854d1405c956f5ce7f4e9ed42d555"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 7,
+   "token": "8518ddbab09d32e1",
+   "started_at": "2026-12-24T21:04:53+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
