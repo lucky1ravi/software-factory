@@ -208,21 +208,14 @@
    "steps": []
   }
  ],
- "position": 5,
- "status": "waiting",
+ "position": 3,
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
- "fresh_from": 4,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-1",
-  "since": "2026-12-24T12:49:31+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "fresh_from": 13,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -599,22 +592,40 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "prototype-builder",
+   "position": 3,
+   "token": "61de290bf655edd3",
+   "started_at": "2026-12-24T12:57:36+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1,
-  "prototype-builder and spec-critic": 1
- },
- "failures": {
-  "product-analyst: req-#: \"amount \u20b9#,#,# to \u20b9#,#,#,#; yearly rate #% to #%, up to # decimals; length # to # whole years. each by slider or typing. it opens with \u20b9#,#,#, #.#% and # years.\" is from your own suggestion, bu": 1,
-  "product-analyst: req-#: sources/s#.md isn't a file that a requirement can come from.": 1
- },
- "to_fix": [],
+ "rounds": {},
+ "failures": {},
+ "to_fix": [
+  "Follow the comment in comments/gate-1-1.md."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L5"
+ ],
  "warned": [],
  "log": [
   {
@@ -656,6 +667,11 @@
    "at": "2026-12-24T12:49:31+00:00",
    "by": "control program",
    "what": "waits: gate gate-1"
+  },
+  {
+   "at": "2026-12-24T12:57:36+00:00",
+   "by": "lucky1ravi",
+   "what": "sent gate-1 back to prototype-builder"
   }
  ],
  "pulls": {},

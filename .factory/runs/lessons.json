@@ -107,6 +107,33 @@
    "case": "lesson-tests/L4",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L5",
+   "agent": "prototype-builder",
+   "app": null,
+   "kind": "avoid",
+   "text": "do not use blue theme in prototype",
+   "said": "do not use blue theme in prototype",
+   "by": "lucky1ravi",
+   "at": "2026-12-24T12:57:36+00:00",
+   "run_id": "0092-create-a-web-based-home-loan-calculator",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L5",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
