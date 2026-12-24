@@ -475,7 +475,9 @@ def documents(run: Run) -> list[Document]:
         if path == "state.json" or path.endswith("/pages.json"):
             continue
         app, name = _of_app(path, apps)
-        if name in RULE_FILES or name.startswith("lessons/"):
+        if "screens/" in name:
+            group = "How it looks"
+        elif name in RULE_FILES or name.startswith("lessons/"):
             group = "Rules that this run uses"
         elif name.startswith("prototype/"):
             group = "Prototype"
@@ -518,6 +520,10 @@ def _decided_on(state: RunState) -> dict[str, str] | None:
     }
 
 
+# The pictures of the changed app, by their file names.
+SCREEN_TITLES = {"desktop": "On a computer", "phone": "On a phone"}
+
+
 def title_of(name: str) -> str:
     """What a person reads in place of a file's name."""
     if name in RULE_FILES:
@@ -535,6 +541,8 @@ def title_of(name: str) -> str:
             return f"Decision {number}: {_as_words(words)}"
     if folder == "sources":
         return f"Source {rest.rsplit('.', 1)[0]}"
+    if "screens/" in name:
+        return SCREEN_TITLES.get(stem.rsplit("/", 1)[1], name)
     if folder == "lessons":
         return f"Lessons for the {_as_words(rest.rsplit('.', 1)[0])}"
     if name.startswith("prototype/pictures/"):

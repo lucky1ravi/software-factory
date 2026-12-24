@@ -131,10 +131,10 @@ def test_an_agent_is_tested_on_sonnet_unless_someone_chooses_opus() -> None:
     assert set(model["options"]) <= set(MODELS)
 
 
-def test_only_the_agents_machine_has_the_browser_library() -> None:
+def test_only_machines_without_logins_have_the_browser_library() -> None:
     for name, spec in load("factory.yml")["jobs"].items():
         text = " ".join(step.get("run", "") for step in spec["steps"])
-        assert ("requirements-browser.txt" in text) == (name == "agent")
+        assert ("requirements-browser.txt" in text) == (name in ("agent", "check"))
 
 
 @pytest.mark.parametrize("state", ["OPEN", "MERGED"])

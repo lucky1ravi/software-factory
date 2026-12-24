@@ -445,6 +445,12 @@ def work(options: argparse.Namespace) -> None:
     write_outputs(options.outputs, {"pages": str(was_changed(folder)).lower()})
 
 
+def needs_browser(options: argparse.Namespace) -> None:
+    """Say yes, by ending well, if the second machine will take pictures of the app."""
+    order = StepFolder(options.folder).order().code
+    raise SystemExit(0 if order and order.screens else 1)
+
+
 def look(options: argparse.Namespace) -> None:
     """Open the prototype of a step in a browser. This part needs no login."""
     open_in_browser(StepFolder(options.folder))
@@ -690,6 +696,7 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--outputs", type=Path)
 
     add(look, "look").add_argument("folder", type=Path)
+    add(needs_browser, "needs-browser").add_argument("folder", type=Path)
     add(try_out_change, "try-out").add_argument("folder", type=Path)
     entry = add(start_app, "new-app")
     entry.add_argument("--name", required=True, help="such as 'Hiring Tracker'")

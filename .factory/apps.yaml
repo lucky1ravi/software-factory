@@ -81,5 +81,7 @@ apps:
         set_up: npm --prefix frontend ci --no-audit --no-fund
         test: npm --prefix frontend test
         acceptance: npm --prefix frontend test -- src/acceptance --passWithNoTests
+        build: npm --prefix frontend run build
+      screens: frontend/dist
       results: reports/**/TEST-*.xml
       cache: ["~/.npm"]

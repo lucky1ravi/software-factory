@@ -152,8 +152,11 @@ def look(folder: Path) -> PageReport | None:
 @contextmanager
 def _browser() -> Iterator[Browser]:
     with tempfile.TemporaryDirectory() as home, sync_playwright() as player:
+        # A browser that is on the machine already, where Chrome isn't.
+        own = os.environ.get("FACTORY_CHROMIUM")
         browser = player.chromium.launch(
-            channel="chrome",
+            channel=None if own else "chrome",
+            executable_path=own,
             env={"PATH": os.environ.get("PATH", ""), "HOME": home},
             args=["--host-resolver-rules=MAP * ~NOTFOUND"],
             # Chrome can't have its sandbox when it runs as root.
