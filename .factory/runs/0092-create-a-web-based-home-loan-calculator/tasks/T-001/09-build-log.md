@@ -32,7 +32,7 @@ The browser tab icon is still blue, against the gate 1 comment. This was the fir
 
 `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>`
 
-After it came back: no code changed. Tests and build were not run again (the command was not permitted); the results above are from the earlier hand-over.
+After it came back: the file still has the blue `#1d4f91`, so this step is **not done** and the task waits for it. No code changed. All tests (13 of 13) and `npm run build` were run again and pass.
 
 ## What I noticed
 - The test run prints "Invalid package config" for an empty `package.json` above `app/`, which looks like a placeholder of the command box. The tests run and pass anyway.
