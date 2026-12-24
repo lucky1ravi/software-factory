@@ -48,4 +48,5 @@ Most useful first.
 12. Money by product and over time, with a warning before a limit.
 13. A limit on sign-in tries for the web app, and its version on the screen.
 14. Starter kits for mobile apps, other languages and other clouds.
-15. Penetration test by people before any client launch. No program replaces it.
+15. The requirements agent should ask about size, speed and personal data for a new product. Tried once: its test score fell from 95% to 90% in two runs, so it was left out. It needs a better way, such as its own field on the New request page.
+16. Penetration test by people before any client launch. No program replaces it.
