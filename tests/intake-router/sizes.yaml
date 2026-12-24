@@ -1,0 +1,20 @@
+# The size sets the money and the hours a request may use. A new one-page tool was once
+# sized L, like a whole product, so these check that it comes out as M.
+ready_when: { type: 3, safe: 3, size: 3 }
+
+cases:
+  - id: to-do-list
+    from: request 122 of this factory
+    files:
+      00-request.md: A to-do list on one web page where I can add, tick off and delete tasks. No sign-in and no server.
+    right: { type: new_product, app: null, touches: [], size: M }
+  - id: tip-calculator
+    from: written for this set
+    files:
+      00-request.md: Make a small web page that splits a restaurant bill and adds a tip.
+    right: { type: new_product, app: null, touches: [], size: M }
+  - id: desk-booking
+    from: written for this set
+    files:
+      00-request.md: We need an app where our people book desks and meeting rooms, and see on a floor map what is free.
+    right: { type: new_product, app: null, touches: [], size: L }

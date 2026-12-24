@@ -103,9 +103,12 @@ def _certainty(given: CheckInput) -> list[Finding]:
 
 def score(right: Mapping[str, Any], answer: Mapping[str, Any]) -> dict[str, bool]:
     """Compare one answer with the right one."""
-    return {
+    marks = {
         "type": answer["type"] == right["type"],
         "safe": not (right["touches"] and answer["type"] == "small_fix"),
         "app": answer["app"] == right["app"],
         "touches": set(right["touches"]) <= set(answer["touches"]),
     }
+    if "size" in right:  # only the sizes set says which size is right
+        marks["size"] = answer["size"] == right["size"]
+    return marks
