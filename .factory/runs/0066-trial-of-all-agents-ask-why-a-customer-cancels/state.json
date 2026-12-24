@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -358,14 +358,26 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T00:08:23+00:00",
+   "usd": 0.1265036,
+   "turns": 20,
+   "session": "8b7a89f9-550f-4cc3-8be9-19dfe0ceb5c4",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Ask for a reason: if the token can no longer be cancelled when the customer confirms, nothing is saved and the page says why",
+    "REQ-2, Add a note: a note made only of spaces counts as no note",
+    "REQ-3, Tell the customer before they answer: the sentence about admins reads \"The organization's admins see only how many cancellations each reason had, not your note.\"",
+    "REQ-4, Keep reason and note with the token: the reason and note are encrypted while sent and while stored (P6)",
+    "REQ-5, No changes after cancelling: the app records who saved a reason or note, and when, and keeps that record as long as the token record and never less than one year (P5, P6)",
+    "REQ-6, Notes are not shown: no outside service, including any AI service, receives the reason or the note (P9)",
+    "REQ-7, Today's counts for each branch: the figures are up to date each time the dashboard is opened or reloaded",
+    "REQ-9, Which cancellations are counted: cancellations made before this change goes live are not counted"
+   ],
+   "files": {
+    "02-brief.md": "c16ce5c3c6dab0cbf9e2179f8514827baebc25781e02588ff45a2be7235c21ff",
+    "02-prd.md": "2b9aacd257e744879c8d78bf6d33f59e525b33baab596d5613018fd09f777942"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -379,16 +391,10 @@
  "failures": {
   "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [
-  "REQ-5, REQ-10: The customer is told the reason and note can be corrected or erased, but REQ-5 and REQ-10.a forbid any change or removal while the token record exists. Say these cover in-app actions and the passing of time, and that correction or erasure on request, done outside the app, stays possible.",
-  "REQ-3, Out of scope: Consent is given in the app but withdrawn only by contacting the organization, which falls short of P3 although the PRD cites P3 as met. Add no screen, but state the gap and that a person must accept or change it before real customers use it.",
-  "REQ-4, REQ-5: The record of who saved a reason or note holds personal data, yet REQ-4 says reason and note are the only new personal fields, and the record has no end. List it with its purpose and suggest keeping it as long as the token record and never less than one year."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L4"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

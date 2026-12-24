@@ -18,7 +18,7 @@ Customers say why they cancel a token. Admins see today's cancellations for each
 3. Admins see only the counts, with no list of notes. The note is kept with the token.
 4. The branch manager is the organization admin. The dashboard shows each branch of their organization separately.
 5. Five counts for today in the branch's local time, with 0 where there are none. No past days, percentages, waiting times or export.
-6. Nobody can change a reason or note after cancelling.
+6. Nobody can change a reason or note in the app after cancelling. Correction or erasure on request, outside the app, stays possible.
 7. Reason and note are kept as long as their token record.
 8. Customers are in India. The organization's admin answers data requests outside the app within 30 days.
 9. The customer sees the suggested notice. Its sentence about who sees the data is adjusted to decision 3.

@@ -35,7 +35,7 @@ The customer can add a note of at most 200 characters when cancelling, with any 
 - REQ-2.c: Given a note made only of spaces, when the customer confirms, then the token is cancelled with no note.
 
 ### REQ-3: Tell the customer before they answer
-The question shows this text: "Optional. Your reason and note are saved with this token to help improve waiting times, and kept as long as the token record. The organization's admins see only how many cancellations each reason had, not your note. To withdraw consent, see, correct or erase them, or complain, contact the organization. Don't write health or other private details." The reason and note rest on the customer's consent (P2, P3).
+The question shows this text: "Optional. Your reason and note are saved with this token to help improve waiting times, and kept as long as the token record. The organization's admins see only how many cancellations each reason had, not your note. To withdraw consent, see, correct or erase them, or complain, contact the organization. Don't write health or other private details." The reason and note rest on the customer's consent (P2, P3). P3 is not fully met: consent is given in the app but withdrawn only by contacting the organization, which is not as easy. A person must accept this gap or change it before real customers use the feature.
 - Source: 00-answers.md, "Optional. Your reason and note are saved with this token to help improve waiting times, and kept as long as the token record."
 - Source: 00-answers.md, "To withdraw consent, see, correct or erase them, or complain, contact the organization. Don't write health or other private details."
 - Source: 00-answers.md, "the admin sees only the counts, no list of notes"
@@ -45,7 +45,7 @@ The question shows this text: "Optional. Your reason and note are saved with thi
 - REQ-3.b: Given a phone screen 360 pixels wide, when the question opens, then the whole text can be read without scrolling sideways.
 
 ### REQ-4: Keep reason and note with the token
-The reason and the note are saved with the cancelled token. They are the only new personal fields: the reason to count cancellations, the note because the customer may add one (P1).
+The reason and the note are saved with the cancelled token. The new personal data is (P1): the reason, to count cancellations; the note, because the customer may add one; and the record of who saved a reason or note (account, token and time, see REQ-5), to show who saved it (P6).
 - Source: 00-answers.md, "Keep the note with the token."
 - Source: 00-answers.md, "Your reason and note are saved with this token"
 - Suggested: the reason and note are encrypted while sent and while stored (P6)
@@ -56,15 +56,20 @@ The reason and the note are saved with the cancelled token. They are the only ne
 - REQ-4.d: Given an installation that real customers use, when its stored data and backups are checked, then reason and note are encrypted at rest.
 
 ### REQ-5: No changes after cancelling
-Nobody can change a reason or a note after the token is cancelled.
+Nobody can change or remove a reason or a note in the app after the token is cancelled. This covers in-app actions only: correcting or erasing them on a person's request, done outside the app, stays possible (P4).
 - Source: 00-answers.md, "Can a reason or note be changed after cancelling? (suggested: No, by nobody.)"
-- Suggested: the app records who saved a reason or note, and when, and keeps that record at least one year (P6)
+- Source: 00-answers.md, "The organization's admin answers, outside the app, within 30 days."
+- Source: 00-answers.md, "To withdraw consent, see, correct or erase them, or complain, contact the organization."
+- Suggested: the app records who saved a reason or note, and when, and keeps that record as long as the token record and never less than one year (P5, P6)
 - Screen: no
 - REQ-5.a: Given a token cancelled with a reason, when its customer tries to send another reason or note, then it is refused and the first one stays.
-- REQ-5.b: Given a cancelled token, when an admin or staff member tries to change its reason or note, then it is refused.
+- REQ-5.b: Given a cancelled token, when an admin or staff member tries in the app to change or remove its reason or note, then it is refused.
 - REQ-5.c: Given a customer cancels with a reason or note, when the record of who saved it is checked, then it names that account, the token and the time, without repeating the note's text.
 - REQ-5.d: Given a refused attempt to change a reason or note, when that record is checked, then no change is recorded as made.
 - REQ-5.e: Given an entry in that record that is 364 days old, when it is looked for, then it is still there.
+- REQ-5.f: Given a customer's request to correct or erase a reason or note, when it is carried out outside the app, then the stored data allows the change.
+- REQ-5.g: Given a token record that still exists 2 years after the cancellation, when the entry for it is looked for, then it is still there.
+- REQ-5.h: Given a token record deleted 100 days after the cancellation, when the entry for it is looked for, then it is still there.
 
 ### REQ-6: Notes are not shown
 The app shows no note to admins or staff, and has no list of notes.
@@ -107,10 +112,11 @@ Only tokens that customers cancel themselves are counted, including tokens from 
 - REQ-9.c: Given an appointment that is not checked in, when the customer cancels it, then no reason is asked and no count changes.
 
 ### REQ-10: Keep as long as the token record
-The reason and note are kept as long as the token record they belong to, and are deleted when it is deleted (P5).
+The reason and note are kept as long as the token record they belong to, and are deleted when it is deleted (P5). This covers the passing of time: correcting or erasing them on a person's request, done outside the app, stays possible (P4).
 - Source: 00-answers.md, "As long as the token record they belong to."
+- Source: 00-answers.md, "To withdraw consent, see, correct or erase them, or complain, contact the organization."
 - Screen: no
-- REQ-10.a: Given a token record that still exists, when any time has passed since the cancellation, then its reason and note are still there.
+- REQ-10.a: Given a token record that still exists and no request to correct or erase, when any time has passed since the cancellation, then its reason and note are still there.
 - REQ-10.b: Given a token record with a reason and note, when that record is deleted, then no copy of either stays with it in the app's data.
 
 ## Must stay the same
@@ -126,8 +132,8 @@ The reason and note are kept as long as the token record they belong to, and are
 - A list of notes, or any other way to read notes in the app.
 - A new branch manager role.
 - Past days, percentages, waiting times and export of the counts.
-- Changing a reason or note after cancelling.
-- Screens to see, correct or erase this data or withdraw consent. The organization's admin answers such requests outside the app within 30 days (P4).
+- Changing or removing a reason or note in the app after cancelling. Correction or erasure on request, outside the app, stays possible.
+- Screens to see, correct or erase this data or withdraw consent. The organization's admin answers such requests outside the app within 30 days (P4). This falls short of P3: consent is given in the app, but withdrawing it takes contacting the organization. A person must accept this gap or change it before real customers use the feature.
 - A new deletion date or deletion job for token records: reason and note follow the token record (P5).
 - A procedure for data leaks (P7): this request does not change it.
 - Age checks (P8): no age is collected.
@@ -137,5 +143,9 @@ The reason and note are kept as long as the token record they belong to, and are
 
 ## Changes
 - REQ-11: removed, because industry.md can't be a requirement's source. The duty (P6, record of changes) is now a suggested rule in REQ-5, checked by REQ-5.c to REQ-5.e. The number is not used again.
+- Review 1 (REQ-5, REQ-10): both now say they cover in-app actions and the passing of time, and that correction or erasure on request, outside the app, stays possible. REQ-5.b and REQ-10.a are narrowed, REQ-5.f is new, and "Out of scope" says the same.
+- Review 2 (REQ-3, "Out of scope"): both now state that P3 is not fully met and that a person must accept or change this before real customers use it. No screen is added.
+- Review 3 (REQ-4, REQ-5): the record of who saved is listed as personal data with its purpose. It is suggested to keep it as long as the token record and never less than one year, checked by REQ-5.g and REQ-5.h.
+- Review 4 (REQ-1): left as it is, because this hand-back asked for points 1 to 3 only.
 - REQ-12: removed for the same reason. The duty (P6, encryption) is now a suggested rule in REQ-4, checked by REQ-4.c and REQ-4.d. The number is not used again.
 - REQ-13: removed for the same reason. The duty (P9, outside and AI services) is now a suggested rule in REQ-6, checked by REQ-6.d and REQ-6.e. The number is not used again.
