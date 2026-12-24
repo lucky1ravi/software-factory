@@ -75,6 +75,10 @@
       <button type="button" class="btn btn-outline-secondary" data-reason="BOOKED_BY_MISTAKE">Booked by mistake</button>
       <button type="button" class="btn btn-outline-secondary" data-reason="OTHER">Other</button>
     </div></fieldset>
+    <label for="cancelNote" class="fw-semibold mt-3 mb-1">Note (optional)</label>
+    <textarea id="cancelNote" class="form-control" rows="3" aria-describedby="cancelNoteCount"></textarea>
+    <div id="cancelNoteCount" class="small text-end text-muted-sq"></div>
+    <p id="cancelError" class="text-danger fw-semibold mb-0" role="alert"></p>
   </div>
   <div class="modal-footer"><button class="btn btn-outline-primary" data-bs-dismiss="modal">Keep my token</button><button class="btn btn-primary" id="cancelConfirm">Confirm cancellation</button></div>
 </div></div></div>

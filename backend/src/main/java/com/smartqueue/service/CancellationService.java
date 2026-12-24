@@ -13,6 +13,8 @@ public class CancellationService {
     public record BranchCounts(String branchName, long waitedTooLong, long plansChanged, long bookedByMistake, long other, long noReasonGiven) {}
     public record TodaysCounts(LocalDate date, List<BranchCounts> branches) {}
 
+    private static final int MAX_NOTE_LENGTH = 200;
+
     private final TokenCancellationRepository cancellations;
     private final CancellationLogRepository log;
     private final BranchRepository branches;
@@ -31,12 +33,20 @@ public class CancellationService {
                 .orElseThrow(() -> ApiException.bad("Unknown cancellation reason"));
     }
 
+    /** Null means no note; only spaces count as none. An emoji is one character. The refusal never repeats the note. */
+    static String parseNote(String note) {
+        if (note == null || note.isBlank()) return null;
+        if (note.codePointCount(0, note.length()) > MAX_NOTE_LENGTH)
+            throw ApiException.bad("The note is too long. The limit is " + MAX_NOTE_LENGTH + " characters.");
+        return note;
+    }
+
     /** Only for a token that its own customer cancels, inside the transaction that cancels it. */
-    void save(QueueToken token, Long accountId, Reason reason) {
+    void save(QueueToken token, Long accountId, Reason reason, String note) {
         TokenCancellation c = new TokenCancellation();
-        c.setToken(token); c.setReason(reason);
+        c.setToken(token); c.setReason(reason); c.setNote(note);
         cancellations.save(c);
-        if (reason == null) return;
+        if (reason == null && note == null) return;
         CancellationLog entry = new CancellationLog();
         entry.setAccountId(accountId); entry.setTokenId(token.getId());
         log.save(entry);

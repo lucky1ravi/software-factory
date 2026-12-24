@@ -140,9 +140,14 @@ public class QueueService {
         return cancel(tokenId, actor, null);
     }
 
-    /** The reason counts only when customers cancel their own token; it may be null. */
     public QueueToken cancel(Long tokenId, AuthUser actor, String reasonCode) {
+        return cancel(tokenId, actor, reasonCode, null);
+    }
+
+    /** Reason and note count only when customers cancel their own token; both may be null. */
+    public QueueToken cancel(Long tokenId, AuthUser actor, String reasonCode, String noteText) {
         Reason reason = CancellationService.parseReason(reasonCode);
+        String note = CancellationService.parseNote(noteText);
         return locked(() -> {
             QueueToken t = tokens.findById(tokenId).orElseThrow(() -> ApiException.notFound("Token"));
             if (actor.role() == Role.CUSTOMER) {
@@ -152,7 +157,7 @@ public class QueueService {
             if (t.getStatus() == TokenStatus.SERVING) throw ApiException.conflict("Service already started - it cannot be cancelled");
             t.setStatus(TokenStatus.CANCELLED); t.setCompletedAt(Instant.now());
             tokens.save(t);
-            if (actor.role() == Role.CUSTOMER) cancellations.save(t, actor.id(), reason);
+            if (actor.role() == Role.CUSTOMER) cancellations.save(t, actor.id(), reason, note);
             if (actor.role() != Role.CUSTOMER) notifications.notify(t.getCustomer(), "CANCELLED", "Your token " + t.getCode() + " was cancelled by the organization.", t.getId());
             afterChange(t, "CANCELLED");
             return t;
