@@ -209,13 +209,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
  "fresh_from": 3,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "product-analyst",
+  "since": "2026-12-24T10:42:08+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 12:30pm (UTC)",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -311,12 +318,14 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T10:42:08+00:00",
+   "usd": 0.17447780000000002,
+   "turns": 10,
+   "session": "c83482d1-c20e-4a48-ac88-3a79fc9125af",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 12:30pm (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -360,6 +369,11 @@
    "at": "2026-12-24T10:39:48+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-24T10:42:08+00:00",
+   "by": "control program",
+   "what": "waits: plan product-analyst"
   }
  ],
  "pulls": {},
