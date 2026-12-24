@@ -1,0 +1,536 @@
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 7b508df..46d06a5 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,19 +1,61 @@
++import { useSyncExternalStore } from "react";
+ import { ErrorBoundary } from "./ErrorBoundary";
++import { AffordCalculator } from "./features/calculator/AffordCalculator";
+ import { LoanCalculator } from "./features/calculator/LoanCalculator";
+ import { CALCULATORS } from "./loan/settings";
+ 
+ const WRAP = "mx-auto max-w-[1040px] px-4 max-[480px]:px-2.5";
++const LINK = [
++  "flex min-h-11 items-center rounded-t-lg px-4 focus-visible:-outline-offset-4 focus-visible:outline-white",
++  "max-[480px]:flex-[1_1_40%] max-[480px]:justify-center max-[480px]:rounded-lg max-[480px]:px-1.5",
++].join(" ");
++
++const NAMES = Object.keys(CALCULATORS) as (keyof typeof CALCULATORS)[];
++
++function onAddressChange(changed: () => void) {
++  window.addEventListener("hashchange", changed);
++  return () => window.removeEventListener("hashchange", changed);
++}
++
++/** The calculator that the address names, such as #afford. Any other address is the home loan. */
++function useCurrentCalculator() {
++  const hash = useSyncExternalStore(onAddressChange, () => window.location.hash);
++  return NAMES.find((name) => hash === `#${name}`) ?? "home";
++}
+ 
+ export function App() {
++  const current = useCurrentCalculator();
++
+   return (
+     <ErrorBoundary>
+       <header className="bg-brand text-white">
+         <div className={WRAP}>
+-          <h1 className="py-3.5 text-xl font-bold">Loan Calculator</h1>
++          <h1 className="pt-3.5 pb-2 text-xl font-bold">Loan Calculator</h1>
++          <nav aria-label="Calculators" className="flex flex-wrap gap-1 max-[480px]:pb-2">
++            {NAMES.map((name) => (
++              <a
++                key={name}
++                href={`#${name}`}
++                aria-current={name === current ? "page" : undefined}
++                className={`${LINK} ${name === current ? "bg-page font-bold text-brand" : "hover:bg-brand-hover"}`}
++              >
++                {CALCULATORS[name].name}
++              </a>
++            ))}
++          </nav>
+         </div>
+       </header>
+       <main className={WRAP}>
+-        <LoanCalculator calculator={CALCULATORS.home} />
++        {/* All calculators stay on the page, so that each keeps its entries while another shows. */}
++        {NAMES.map((name) => (
++          <div key={name} hidden={name !== current}>
++            {name === "afford" ? (
++              <AffordCalculator calculator={CALCULATORS[name]} />
++            ) : (
++              <LoanCalculator calculator={CALCULATORS[name]} />
++            )}
++          </div>
++        ))}
+         <p className="pt-5 pb-8 text-sm text-soft">
+           Nothing you enter is kept. When you reload the page, the opening values come back.
+         </p>
+diff --git a/frontend/src/features/calculator/AffordCalculator.tsx b/frontend/src/features/calculator/AffordCalculator.tsx
+new file mode 100644
+index 0000000..97f0e10
+--- /dev/null
++++ b/frontend/src/features/calculator/AffordCalculator.tsx
+@@ -0,0 +1,25 @@
++import { affordableAmount } from "../../loan/calculate";
++import { rupees } from "../../loan/format";
++import type { Calculator } from "../../loan/settings";
++import { CalculatorFrame, Estimate, MainResult } from "./CalculatorFrame";
++import { useEntries } from "./useEntries";
++
++/** The loan that a monthly instalment pays for. It may be more than a home loan's limit. */
++export function AffordCalculator({ calculator }: { calculator: Calculator<"instalment" | "rate" | "years"> }) {
++  const { values, inputs } = useEntries(calculator);
++
++  return (
++    <CalculatorFrame
++      heading="The loan an instalment pays for"
++      inputs={inputs}
++      results={
++        values && (
++          <>
++            <MainResult name="Loan amount this pays for" figure={rupees(affordableAmount(values))} />
++            <Estimate />
++          </>
++        )
++      }
++    />
++  );
++}
+diff --git a/frontend/src/features/calculator/CalculatorFrame.tsx b/frontend/src/features/calculator/CalculatorFrame.tsx
+new file mode 100644
+index 0000000..b40fe5e
+--- /dev/null
++++ b/frontend/src/features/calculator/CalculatorFrame.tsx
+@@ -0,0 +1,46 @@
++import type { ReactNode } from "react";
++
++const CARD = "min-w-0 rounded-lg border border-line bg-white p-[18px] max-[480px]:p-3";
++
++type Props = {
++  heading: string;
++  inputs: ReactNode;
++  /** The results, or null while an entry is wrong. */
++  results: ReactNode;
++  /** What stands under the entries and results, across the page. */
++  children?: ReactNode;
++};
++
++/** The layout that all calculators share. */
++export function CalculatorFrame({ heading, inputs, results, children }: Props) {
++  return (
++    <>
++      <h2 className="mt-5 mb-3 text-[22px] font-bold">{heading}</h2>
++      <div className="grid items-start gap-4 min-[761px]:grid-cols-2">
++        <section className={`${CARD} space-y-[18px]`}>{inputs}</section>
++        <section className={CARD} aria-live="polite">
++          {results ?? <p>No results show while an entry is wrong. Correct the field marked in red.</p>}
++        </section>
++      </div>
++      {children}
++    </>
++  );
++}
++
++/** The one big figure of a calculator. */
++export function MainResult({ name, figure }: { name: string; figure: string }) {
++  return (
++    <div className="mb-3 rounded-lg bg-tint px-4 py-3.5">
++      <span className="block text-soft">{name}</span>
++      <strong className="text-[32px] leading-tight wrap-anywhere text-brand">{figure}</strong>
++    </div>
++  );
++}
++
++export function Estimate() {
++  return (
++    <p className="mt-4 border-l-4 border-brand py-1 pl-2.5 font-semibold">
++      These results are estimates, not a loan offer.
++    </p>
++  );
++}
+diff --git a/frontend/src/features/calculator/EntryField.tsx b/frontend/src/features/calculator/EntryField.tsx
+index c0fa417..3078cec 100644
+--- a/frontend/src/features/calculator/EntryField.tsx
++++ b/frontend/src/features/calculator/EntryField.tsx
+@@ -1,12 +1,19 @@
+-import { readEntry } from "../../loan/check";
++import { useId } from "react";
++import { entryMessage, isMoney, readEntry } from "../../loan/check";
+ import { grouped, rupees } from "../../loan/format";
+ import type { Field, Limit } from "../../loan/settings";
+ 
+-const LABELS: Record<Field, string> = { amount: "Loan amount", rate: "Yearly rate", years: "Length in years" };
++const LABELS: Record<Field, string> = {
++  amount: "Loan amount",
++  instalment: "Monthly instalment",
++  rate: "Yearly rate",
++  years: "Length in years",
++};
+ 
+ /** How the limits are written under the slider. */
+ const END: Record<Field, (value: number) => string> = {
+   amount: rupees,
++  instalment: rupees,
+   rate: (value) => `${value}%`,
+   years: (value) => `${value} ${value === 1 ? "year" : "years"}`,
+ };
+@@ -24,11 +31,15 @@ type Props = {
+ };
+ 
+ export function EntryField({ field, limit, text, last, onChange }: Props) {
+-  const id = `in-${field}`;
++  // Every calculator has a rate and a length, so an id can't come from the field's name alone.
++  const id = useId();
++  const errorId = `${id}-error`;
++  const money = isMoney(field);
++  const value = readEntry(field, text, limit);
++  const wrong = value === null;
+ 
+   function groupAmount() {
+-    const value = readEntry(field, text, limit);
+-    if (field === "amount" && value !== null) {
++    if (money && value !== null) {
+       onChange(grouped(value));
+     }
+   }
+@@ -38,13 +49,17 @@ export function EntryField({ field, limit, text, last, onChange }: Props) {
+       <label htmlFor={id} className="mb-1 block font-semibold">
+         {LABELS[field]}
+       </label>
+-      <div className="flex items-center overflow-hidden rounded-lg border border-field bg-white focus-within:outline-3 focus-within:outline-focus">
+-        {field === "amount" && <span className={UNIT}>₹</span>}
++      <div
++        className={`flex items-center overflow-hidden rounded-lg border bg-white focus-within:outline-3 focus-within:outline-focus ${wrong ? "border-2 border-danger" : "border-field"}`}
++      >
++        {money && <span className={UNIT}>₹</span>}
+         <input
+           id={id}
+           type="text"
+           inputMode={field === "rate" ? "decimal" : "numeric"}
+           autoComplete="off"
++          aria-invalid={wrong}
++          aria-describedby={wrong ? errorId : undefined}
+           value={text}
+           onChange={(event) => onChange(event.target.value)}
+           onBlur={groupAmount}
+@@ -53,6 +68,11 @@ export function EntryField({ field, limit, text, last, onChange }: Props) {
+         {field === "rate" && <span className={UNIT}>%</span>}
+         {field === "years" && <span className={UNIT}>years</span>}
+       </div>
++      {wrong && (
++        <p id={errorId} role="alert" className="mt-1.5 font-semibold text-danger">
++          {entryMessage(field, limit)}
++        </p>
++      )}
+       <input
+         type="range"
+         aria-label={`${LABELS[field]} slider`}
+@@ -60,8 +80,8 @@ export function EntryField({ field, limit, text, last, onChange }: Props) {
+         {...limit}
+         value={last}
+         onChange={(event) => {
+-          const { value } = event.target;
+-          onChange(field === "amount" ? grouped(Number(value)) : value);
++          const slid = event.target.value;
++          onChange(money ? grouped(Number(slid)) : slid);
+         }}
+         className="mt-0.5 h-10 w-full accent-brand"
+       />
+diff --git a/frontend/src/features/calculator/LoanCalculator.tsx b/frontend/src/features/calculator/LoanCalculator.tsx
+index cae9639..70a81a4 100644
+--- a/frontend/src/features/calculator/LoanCalculator.tsx
++++ b/frontend/src/features/calculator/LoanCalculator.tsx
+@@ -1,85 +1,42 @@
+-import { useState } from "react";
+ import { calculateLoan } from "../../loan/calculate";
+-import { readEntry } from "../../loan/check";
+-import { grouped, rupees } from "../../loan/format";
+-import type { Calculator, Field } from "../../loan/settings";
+-import { EntryField } from "./EntryField";
++import { rupees } from "../../loan/format";
++import type { Calculator } from "../../loan/settings";
++import { CalculatorFrame, Estimate, MainResult } from "./CalculatorFrame";
+ import { PieChart } from "./PieChart";
++import { useEntries } from "./useEntries";
+ import { YearTable } from "./YearTable";
+ 
+-const CARD = "min-w-0 rounded-lg border border-line bg-white p-[18px] max-[480px]:p-3";
+ const ROW = "flex flex-wrap justify-between gap-x-3 border-b border-line py-[7px]";
+ 
+-export function LoanCalculator({ calculator }: { calculator: Calculator }) {
+-  const { name, opening, limits } = calculator;
+-  // Entries live only here, in memory. A reload starts again from the opening values.
+-  const [texts, setTexts] = useState<Record<Field, string>>(() => ({
+-    amount: grouped(opening.amount),
+-    rate: String(opening.rate),
+-    years: String(opening.years),
+-  }));
+-  const [last, setLast] = useState(opening);
+-
+-  function change(field: Field, text: string) {
+-    setTexts((before) => ({ ...before, [field]: text }));
+-    const value = readEntry(field, text, limits[field]);
+-    if (value !== null) {
+-      setLast((before) => ({ ...before, [field]: value }));
+-    }
+-  }
+-
+-  const amount = readEntry("amount", texts.amount, limits.amount);
+-  const rate = readEntry("rate", texts.rate, limits.rate);
+-  const years = readEntry("years", texts.years, limits.years);
+-  const results =
+-    amount !== null && rate !== null && years !== null
+-      ? { amount, ...calculateLoan({ amount, rate, years }) }
+-      : null;
++export function LoanCalculator({ calculator }: { calculator: Calculator<"amount" | "rate" | "years"> }) {
++  const { values, inputs } = useEntries(calculator);
++  const results = values && { amount: values.amount, ...calculateLoan(values) };
+ 
+   return (
+-    <>
+-      <h2 className="mt-5 mb-3 text-[22px] font-bold">{name}</h2>
+-      <div className="grid items-start gap-4 min-[761px]:grid-cols-2">
+-        <section className={`${CARD} space-y-[18px]`}>
+-          {(["amount", "rate", "years"] as const).map((field) => (
+-            <EntryField
+-              key={field}
+-              field={field}
+-              limit={limits[field]}
+-              text={texts[field]}
+-              last={last[field]}
+-              onChange={(text) => change(field, text)}
+-            />
+-          ))}
+-        </section>
+-        <section className={CARD} aria-live="polite">
+-          {results && (
+-            <>
+-              <div className="mb-3 rounded-lg bg-tint px-4 py-3.5">
+-                <span className="block text-soft">Monthly instalment</span>
+-                <strong className="text-[32px] leading-tight wrap-anywhere text-brand">
+-                  {rupees(results.instalment)}
+-                </strong>
++    <CalculatorFrame
++      heading={calculator.name}
++      inputs={inputs}
++      results={
++        results && (
++          <>
++            <MainResult name="Monthly instalment" figure={rupees(results.instalment)} />
++            <dl>
++              <div className={ROW}>
++                <dt className="text-soft">Total interest</dt>
++                <dd className="font-bold">{rupees(results.totalInterest)}</dd>
++              </div>
++              <div className={ROW}>
++                <dt className="text-soft">Total payment</dt>
++                <dd className="font-bold">{rupees(results.totalPayment)}</dd>
+               </div>
+-              <dl>
+-                <div className={ROW}>
+-                  <dt className="text-soft">Total interest</dt>
+-                  <dd className="font-bold">{rupees(results.totalInterest)}</dd>
+-                </div>
+-                <div className={ROW}>
+-                  <dt className="text-soft">Total payment</dt>
+-                  <dd className="font-bold">{rupees(results.totalPayment)}</dd>
+-                </div>
+-              </dl>
+-              <PieChart principal={results.amount} interest={results.totalInterest} />
+-              <p className="mt-4 border-l-4 border-brand py-1 pl-2.5 font-semibold">
+-                These results are estimates, not a loan offer.
+-              </p>
+-            </>
+-          )}
+-        </section>
+-      </div>
++            </dl>
++            <PieChart principal={results.amount} interest={results.totalInterest} />
++            <Estimate />
++          </>
++        )
++      }
++    >
+       {results && <YearTable rows={results.rows} />}
+-    </>
++    </CalculatorFrame>
+   );
+ }
+diff --git a/frontend/src/features/calculator/address.test.tsx b/frontend/src/features/calculator/address.test.tsx
+new file mode 100644
+index 0000000..7c985c5
+--- /dev/null
++++ b/frontend/src/features/calculator/address.test.tsx
+@@ -0,0 +1,16 @@
++import { render, screen } from "@testing-library/react";
++import { afterEach, expect, test } from "vitest";
++import { App } from "../../App";
++
++afterEach(() => window.history.replaceState(null, "", "/"));
++
++test.each([
++  ["#afford", "The loan an instalment pays for"],
++  ["#home", "Home loan"],
++  ["#nothing", "Home loan"],
++  ["", "Home loan"],
++])("the address %j opens %s", (hash, heading) => {
++  window.history.replaceState(null, "", `/${hash}`);
++  render(<App />);
++  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(heading);
++});
+diff --git a/frontend/src/features/calculator/useEntries.tsx b/frontend/src/features/calculator/useEntries.tsx
+new file mode 100644
+index 0000000..fb64788
+--- /dev/null
++++ b/frontend/src/features/calculator/useEntries.tsx
+@@ -0,0 +1,47 @@
++import { useState } from "react";
++import { isMoney, readEntry } from "../../loan/check";
++import { grouped } from "../../loan/format";
++import type { Calculator, Field } from "../../loan/settings";
++import { EntryField } from "./EntryField";
++
++/**
++ * The entries of one calculator. `values` holds their numbers, or null while any of them is
++ * wrong, and `inputs` their fields.
++ */
++export function useEntries<F extends Field>({ opening, limits }: Calculator<F>) {
++  const fields = Object.keys(opening) as F[];
++  // Entries live only here, in memory. A reload starts again from the opening values.
++  const [texts, setTexts] = useState(
++    () =>
++      Object.fromEntries(
++        fields.map((field) => [field, isMoney(field) ? grouped(opening[field]) : String(opening[field])]),
++      ) as Record<F, string>,
++  );
++  const [last, setLast] = useState(opening);
++
++  function change(field: F, text: string) {
++    setTexts((before) => ({ ...before, [field]: text }));
++    const value = readEntry(field, text, limits[field]);
++    if (value !== null) {
++      setLast((before) => ({ ...before, [field]: value }));
++    }
++  }
++
++  const read = fields.map((field) => [field, readEntry(field, texts[field], limits[field])] as const);
++  const values = read.every(([, value]) => value !== null)
++    ? (Object.fromEntries(read) as Record<F, number>)
++    : null;
++
++  const inputs = fields.map((field) => (
++    <EntryField
++      key={field}
++      field={field}
++      limit={limits[field]}
++      text={texts[field]}
++      last={last[field]}
++      onChange={(text) => change(field, text)}
++    />
++  ));
++
++  return { values, inputs };
++}
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 5b78226..eeeb467 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -3,6 +3,7 @@
+ /* The product's colours. Change them here to match a brand. */
+ @theme {
+   --color-brand: #6a2c5c;
++  --color-brand-hover: #83436f;
+   --color-tint: #f7eef4;
+   --color-focus: #b9779f;
+   --color-selection: #ecd3e4;
+diff --git a/frontend/src/loan/calculate.ts b/frontend/src/loan/calculate.ts
+index e8cbc0d..4565804 100644
+--- a/frontend/src/loan/calculate.ts
++++ b/frontend/src/loan/calculate.ts
+@@ -1,7 +1,11 @@
+-import type { Field } from "./settings";
++/** The loan amount that a monthly instalment pays for, unrounded. */
++export function affordableAmount({ instalment, rate, years }: Record<"instalment" | "rate" | "years", number>) {
++  const monthlyRate = rate / 1200;
++  return (instalment * (1 - (1 + monthlyRate) ** -(years * 12))) / monthlyRate;
++}
+ 
+ /** The results of a loan and its years, unrounded. Round them only where they are shown. */
+-export function calculateLoan({ amount, rate, years }: Record<Field, number>) {
++export function calculateLoan({ amount, rate, years }: Record<"amount" | "rate" | "years", number>) {
+   const monthlyRate = rate / 1200;
+   const months = years * 12;
+   const growth = (1 + monthlyRate) ** months;
+diff --git a/frontend/src/loan/check.ts b/frontend/src/loan/check.ts
+index a2be880..d3c79fd 100644
+--- a/frontend/src/loan/check.ts
++++ b/frontend/src/loan/check.ts
+@@ -1,9 +1,21 @@
++import { rupees } from "./format";
+ import type { Field, Limit } from "./settings";
+ 
++/** Whether a field holds rupees. These take commas and are shown with them. */
++export const isMoney = (field: Field) => field === "amount" || field === "instalment";
++
+ /** The number that was typed, or null if it is empty, not a number or outside the limits. */
+ export function readEntry(field: Field, typed: string, { min, max }: Limit): number | null {
+-  const text = field === "amount" ? typed.trim().replace(/,/g, "") : typed.trim();
++  const text = isMoney(field) ? typed.trim().replace(/,/g, "") : typed.trim();
+   const shape = field === "rate" ? /^\d+(\.\d{1,2})?$/ : /^\d+$/;
+   const value = Number(text);
+   return shape.test(text) && value >= min && value <= max ? value : null;
+ }
++
++/** What to say by a field whose entry readEntry refuses. */
++export function entryMessage(field: Field, { min, max }: Limit): string {
++  if (field === "rate") return `Enter a rate from ${min}% to ${max}%, with up to 2 decimals.`;
++  if (field === "years") return `Enter ${min} to ${max} years, in whole years.`;
++  const what = field === "amount" ? "an amount" : "an instalment";
++  return `Enter ${what} from ${rupees(min)} to ${rupees(max)}, in whole rupees.`;
++}
+diff --git a/frontend/src/loan/settings.ts b/frontend/src/loan/settings.ts
+index 03abea0..f1b477e 100644
+--- a/frontend/src/loan/settings.ts
++++ b/frontend/src/loan/settings.ts
+@@ -1,19 +1,25 @@
+-export type Field = "amount" | "rate" | "years";
++export type Field = "amount" | "instalment" | "rate" | "years";
+ export type Limit = { min: number; max: number; step: number };
+-export type Calculator = {
++export type Calculator<F extends Field> = {
+   name: string;
+-  opening: Record<Field, number>;
+-  limits: Record<Field, Limit>;
++  /** The fields of the calculator, in the order of the screen, with the values it opens with. */
++  opening: Record<F, number>;
++  limits: Record<F, Limit>;
+ };
+ 
+-export const CALCULATORS = {
+-  home: {
+-    name: "Home loan",
+-    opening: { amount: 2500000, rate: 8.5, years: 20 },
+-    limits: {
+-      amount: { min: 100000, max: 20000000, step: 10000 },
+-      rate: { min: 5, max: 20, step: 0.05 },
+-      years: { min: 1, max: 30, step: 1 },
+-    },
+-  },
+-} satisfies Record<string, Calculator>;
++const RATE: Limit = { min: 5, max: 20, step: 0.05 };
++const YEARS: Limit = { min: 1, max: 30, step: 1 };
++
++const home: Calculator<"amount" | "rate" | "years"> = {
++  name: "Home loan",
++  opening: { amount: 2500000, rate: 8.5, years: 20 },
++  limits: { amount: { min: 100000, max: 20000000, step: 10000 }, rate: RATE, years: YEARS },
++};
++
++const afford: Calculator<"instalment" | "rate" | "years"> = {
++  name: "Affordability",
++  opening: { instalment: 25000, rate: 8.5, years: 20 },
++  limits: { instalment: { min: 1000, max: 500000, step: 500 }, rate: RATE, years: YEARS },
++};
++
++export const CALCULATORS = { home, afford };
