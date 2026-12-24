@@ -1,0 +1,242 @@
+diff --git a/backend/src/main/java/com/smartqueue/service/CancellationService.java b/backend/src/main/java/com/smartqueue/service/CancellationService.java
+index 27ad261..caeeffd 100644
+--- a/backend/src/main/java/com/smartqueue/service/CancellationService.java
++++ b/backend/src/main/java/com/smartqueue/service/CancellationService.java
+@@ -13,6 +13,8 @@ public class CancellationService {
+     public record BranchCounts(String branchName, long waitedTooLong, long plansChanged, long bookedByMistake, long other, long noReasonGiven) {}
+     public record TodaysCounts(LocalDate date, List<BranchCounts> branches) {}
+ 
++    private static final int MAX_NOTE_LENGTH = 200;
++
+     private final TokenCancellationRepository cancellations;
+     private final CancellationLogRepository log;
+     private final BranchRepository branches;
+@@ -31,12 +33,20 @@ public class CancellationService {
+                 .orElseThrow(() -> ApiException.bad("Unknown cancellation reason"));
+     }
+ 
++    /** Null means no note; only spaces count as none. An emoji is one character. The refusal never repeats the note. */
++    static String parseNote(String note) {
++        if (note == null || note.isBlank()) return null;
++        if (note.codePointCount(0, note.length()) > MAX_NOTE_LENGTH)
++            throw ApiException.bad("The note is too long. The limit is " + MAX_NOTE_LENGTH + " characters.");
++        return note;
++    }
++
+     /** Only for a token that its own customer cancels, inside the transaction that cancels it. */
+-    void save(QueueToken token, Long accountId, Reason reason) {
++    void save(QueueToken token, Long accountId, Reason reason, String note) {
+         TokenCancellation c = new TokenCancellation();
+-        c.setToken(token); c.setReason(reason);
++        c.setToken(token); c.setReason(reason); c.setNote(note);
+         cancellations.save(c);
+-        if (reason == null) return;
++        if (reason == null && note == null) return;
+         CancellationLog entry = new CancellationLog();
+         entry.setAccountId(accountId); entry.setTokenId(token.getId());
+         log.save(entry);
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index bc5eb5e..86b77b7 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -140,9 +140,14 @@ public class QueueService {
+         return cancel(tokenId, actor, null);
+     }
+ 
+-    /** The reason counts only when customers cancel their own token; it may be null. */
+     public QueueToken cancel(Long tokenId, AuthUser actor, String reasonCode) {
++        return cancel(tokenId, actor, reasonCode, null);
++    }
++
++    /** Reason and note count only when customers cancel their own token; both may be null. */
++    public QueueToken cancel(Long tokenId, AuthUser actor, String reasonCode, String noteText) {
+         Reason reason = CancellationService.parseReason(reasonCode);
++        String note = CancellationService.parseNote(noteText);
+         return locked(() -> {
+             QueueToken t = tokens.findById(tokenId).orElseThrow(() -> ApiException.notFound("Token"));
+             if (actor.role() == Role.CUSTOMER) {
+@@ -152,7 +157,7 @@ public class QueueService {
+             if (t.getStatus() == TokenStatus.SERVING) throw ApiException.conflict("Service already started - it cannot be cancelled");
+             t.setStatus(TokenStatus.CANCELLED); t.setCompletedAt(Instant.now());
+             tokens.save(t);
+-            if (actor.role() == Role.CUSTOMER) cancellations.save(t, actor.id(), reason);
++            if (actor.role() == Role.CUSTOMER) cancellations.save(t, actor.id(), reason, note);
+             if (actor.role() != Role.CUSTOMER) notifications.notify(t.getCustomer(), "CANCELLED", "Your token " + t.getCode() + " was cancelled by the organization.", t.getId());
+             afterChange(t, "CANCELLED");
+             return t;
+diff --git a/backend/src/main/java/com/smartqueue/web/CustomerController.java b/backend/src/main/java/com/smartqueue/web/CustomerController.java
+index 2aad11d..6e4ed41 100644
+--- a/backend/src/main/java/com/smartqueue/web/CustomerController.java
++++ b/backend/src/main/java/com/smartqueue/web/CustomerController.java
+@@ -5,7 +5,9 @@ import com.smartqueue.security.AuthUser;
+ import com.smartqueue.service.*;
+ import com.smartqueue.service.Views.TokenView;
+ import com.smartqueue.web.Requests.*;
++import jakarta.servlet.http.HttpServletRequest;
+ import jakarta.validation.Valid;
++import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.web.bind.annotation.*;
+ import java.time.LocalDateTime;
+@@ -16,8 +18,12 @@ public class CustomerController {
+     private final QueueService queue; private final AppointmentService appointments; private final FeedbackService feedback;
+     private final TokenRepository tokens; private final AppointmentRepository apptRepo; private final NotificationRepository notifs;
+ 
++    private final boolean requireHttpsForReasons;
++
+     public CustomerController(QueueService queue, AppointmentService appointments, FeedbackService feedback,
+-                              TokenRepository tokens, AppointmentRepository apptRepo, NotificationRepository notifs) {
++                              TokenRepository tokens, AppointmentRepository apptRepo, NotificationRepository notifs,
++                              @Value("${app.require-https-for-reasons:true}") boolean requireHttpsForReasons) {
++        this.requireHttpsForReasons = requireHttpsForReasons;
+         this.queue = queue; this.appointments = appointments; this.feedback = feedback;
+         this.tokens = tokens; this.apptRepo = apptRepo; this.notifs = notifs;
+     }
+@@ -41,8 +47,13 @@ public class CustomerController {
+         return queue.view(t);
+     }
+ 
+-    @PostMapping("/tokens/{id}/cancel") TokenView cancel(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @RequestBody(required = false) CancelToken r) {
+-        return queue.view(queue.cancel(id, u, r == null ? null : r.reason()));
++    @PostMapping("/tokens/{id}/cancel") TokenView cancel(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @RequestBody(required = false) CancelToken r,
++                                                          HttpServletRequest request) {
++        String reason = r == null ? null : r.reason(), note = r == null ? null : r.note();
++        boolean hasReasonOrNote = reason != null || note != null && !note.isBlank();
++        if (requireHttpsForReasons && hasReasonOrNote && !request.isSecure())
++            throw ApiException.bad("A reason or note can only be sent over a secure (HTTPS) connection. Your token is not cancelled. You can cancel without them.");
++        return queue.view(queue.cancel(id, u, reason, note));
+     }
+ 
+     @PostMapping("/tokens/{id}/feedback") Map<String, Object> rate(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @Valid @RequestBody FeedbackReq r) {
+diff --git a/backend/src/main/java/com/smartqueue/web/Requests.java b/backend/src/main/java/com/smartqueue/web/Requests.java
+index 9d317b5..f7b5cc9 100644
+--- a/backend/src/main/java/com/smartqueue/web/Requests.java
++++ b/backend/src/main/java/com/smartqueue/web/Requests.java
+@@ -11,7 +11,7 @@ public final class Requests {
+                               @NotBlank @Size(min = 6, max = 100, message = "Password must be at least 6 characters") String password) {}
+     public record TakeToken(@NotNull Long serviceId) {}
+     /** Checked in the service: a validation error here would log what was sent. */
+-    public record CancelToken(String reason) {}
++    public record CancelToken(String reason, String note) {}
+     public record WalkIn(@NotNull Long serviceId, @Size(max = 100, message = "Name is too long") String name) {}
+     public record Book(@NotNull Long serviceId, @NotBlank String slotStart) {}
+     public record FeedbackReq(@Min(1) @Max(5) int serviceQuality, @Min(1) @Max(5) int waitingExperience,
+diff --git a/backend/src/main/resources/application.yml b/backend/src/main/resources/application.yml
+index 826a72f..4e72c8e 100644
+--- a/backend/src/main/resources/application.yml
++++ b/backend/src/main/resources/application.yml
+@@ -1,5 +1,6 @@
+ server:
+   port: 8080
++  forward-headers-strategy: native     # trust X-Forwarded-Proto from a proxy on a private address
+ 
+ spring:
+   application:
+@@ -30,6 +31,7 @@ app:
+   seed-demo: ${SEED_DEMO:true}
+   timezone: ${APP_TIMEZONE:}            # e.g. Asia/Kolkata (empty = server time zone)
+   branch-time-zone: ${APP_BRANCH_TIME_ZONE:Asia/Kolkata}   # "today" in the cancellation counts
++  require-https-for-reasons: ${APP_REQUIRE_HTTPS_FOR_REASONS:true}   # false only for a local try over plain HTTP
+   ml:
+     enabled: true
+     url: ${ML_URL:http://localhost:5000}
+diff --git a/backend/src/main/resources/static/customer.html b/backend/src/main/resources/static/customer.html
+index 5c53377..6b5c365 100644
+--- a/backend/src/main/resources/static/customer.html
++++ b/backend/src/main/resources/static/customer.html
+@@ -75,6 +75,10 @@
+       <button type="button" class="btn btn-outline-secondary" data-reason="BOOKED_BY_MISTAKE">Booked by mistake</button>
+       <button type="button" class="btn btn-outline-secondary" data-reason="OTHER">Other</button>
+     </div></fieldset>
++    <label for="cancelNote" class="fw-semibold mt-3 mb-1">Note (optional)</label>
++    <textarea id="cancelNote" class="form-control" rows="3" aria-describedby="cancelNoteCount"></textarea>
++    <div id="cancelNoteCount" class="small text-end text-muted-sq"></div>
++    <p id="cancelError" class="text-danger fw-semibold mb-0" role="alert"></p>
+   </div>
+   <div class="modal-footer"><button class="btn btn-outline-primary" data-bs-dismiss="modal">Keep my token</button><button class="btn btn-primary" id="cancelConfirm">Confirm cancellation</button></div>
+ </div></div></div>
+diff --git a/backend/src/main/resources/static/js/customer.js b/backend/src/main/resources/static/js/customer.js
+index e4be158..13b44b2 100644
+--- a/backend/src/main/resources/static/js/customer.js
++++ b/backend/src/main/resources/static/js/customer.js
+@@ -66,8 +66,19 @@ function pickReason(reason) {
+   reasonButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.reason === reason));
+ }
+ reasonButtons.forEach(b => b.onclick = () => pickReason(b.dataset.reason === cancelReason ? null : b.dataset.reason));
++const NOTE_LIMIT = 200;
++const noteLength = () => [...$('cancelNote').value].length;   // code points, as the server counts them
++function showNoteLength() {
++  const length = noteLength(), over = length > NOTE_LIMIT;
++  $('cancelNoteCount').textContent = `${length} / ${NOTE_LIMIT} characters`;
++  $('cancelNoteCount').classList.toggle('text-danger', over);
++  $('cancelNoteCount').classList.toggle('text-muted-sq', !over);
++  if (!over) { $('cancelNote').classList.remove('is-invalid'); $('cancelError').textContent = ''; }
++}
++$('cancelNote').oninput = showNoteLength;
+ function openCancel(id, code) {
+   cancelToken = { id, code }; $('cancelCode').textContent = code; $('cancelMsg').innerHTML = '';
++  $('cancelNote').value = ''; showNoteLength();
+   pickReason(null); $('cancelConfirm').disabled = false; cancelModal.show();
+ }
+ async function explainRefusal({ id, code }) {
+@@ -76,10 +87,17 @@ async function explainRefusal({ id, code }) {
+   $('cancelMsg').innerHTML = `<div class="alert alert-danger">Token ${SQ.esc(code)} can't be cancelled any more, because ${why}. No ${status === 'CANCELLED' ? 'new ' : ''}reason or note was saved.</div>`;
+ }
+ $('cancelConfirm').onclick = async () => {
+-  const token = cancelToken;
++  const token = cancelToken, note = $('cancelNote').value, body = {};
++  if (cancelReason) body.reason = cancelReason;
++  if (note.trim()) body.note = note;
++  if (body.note && noteLength() > NOTE_LIMIT) {
++    $('cancelNote').classList.add('is-invalid');
++    $('cancelError').textContent = `Your note has ${noteLength()} characters. The limit is ${NOTE_LIMIT}. Your token is not cancelled.`;
++    return;
++  }
+   $('cancelConfirm').disabled = true;
+   try {
+-    await SQ.api.post(`/api/customer/tokens/${token.id}/cancel`, cancelReason ? { reason: cancelReason } : {});
++    await SQ.api.post(`/api/customer/tokens/${token.id}/cancel`, body);
+     cancelModal.hide(); SQ.toast(`Token ${token.code} is cancelled`, 'secondary'); refreshAll();
+   } catch (e) {
+     if (e.status !== 409) { $('cancelConfirm').disabled = false; return SQ.fail(e); }
+diff --git a/backend/src/test/java/com/smartqueue/ForwardedHttpsTest.java b/backend/src/test/java/com/smartqueue/ForwardedHttpsTest.java
+new file mode 100644
+index 0000000..85a49c0
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/ForwardedHttpsTest.java
+@@ -0,0 +1,35 @@
++package com.smartqueue;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.boot.test.web.client.TestRestTemplate;
++import org.springframework.http.HttpEntity;
++import org.springframework.http.HttpHeaders;
++import org.springframework.http.HttpStatus;
++
++import java.util.Map;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++/** Behind a load balancer the app sees plain HTTP, and must believe the proxy's forwarded protocol. Needs a real server. */
++@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:forwardedtest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class ForwardedHttpsTest {
++    @Autowired TestRestTemplate http;
++
++    @Test void a_reason_passes_the_https_check_only_when_the_proxy_says_https() {
++        Map<?, ?> session = http.postForObject("/api/auth/register",
++                Map.of("name", "Meera", "email", "meera@t.com", "password", "secret1"), Map.class);
++        HttpHeaders headers = new HttpHeaders();
++        headers.setBearerAuth((String) session.get("token"));
++        var body = Map.of("reason", "OTHER");
++
++        var plain = http.postForEntity("/api/customer/tokens/999/cancel", new HttpEntity<>(body, headers), String.class);
++        assertEquals(HttpStatus.BAD_REQUEST, plain.getStatusCode());
++
++        headers.set("X-Forwarded-Proto", "https");
++        var forwarded = http.postForEntity("/api/customer/tokens/999/cancel", new HttpEntity<>(body, headers), String.class);
++        assertEquals(HttpStatus.NOT_FOUND, forwarded.getStatusCode());       // past the check: there is no such token
++    }
++}
