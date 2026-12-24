@@ -296,6 +296,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L12",
+   "agent": "builder",
+   "app": "Loan Calculator",
+   "kind": "avoid",
+   "text": "skip it for now and continue building it without testing",
+   "said": "skip it for now and continue building it without testing",
+   "by": "lucky1ravi",
+   "at": "2026-12-24T15:39:27+00:00",
+   "run_id": "0092-create-a-web-based-home-loan-calculator",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
