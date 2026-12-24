@@ -1,0 +1,16 @@
+summary: 'I compared the plan with release.yml, ci.yml, infra/, the settings and the
+  requirements; I ran nothing. One wrong step number decides it: following "Before"
+  would skip the hand check of staging. Smaller points for the same revision: the
+  state bucket has to be in ap-south-1 (fixed in infra/versions.tf, not said in step
+  2), and the Servers table leaves out the account-wide GitHub trust (OIDC provider)
+  that the first terraform apply creates by default.'
+verdict: fix
+checks: []
+issues:
+- where: Before
+  what: The first item says that if AWS and GitHub are already set up, "skip steps
+    2 and 4 and check the settings only". The setup steps are 2 (staging) and 5 (production).
+    Step 4 is "Check staging by hand". A releaser who follows this skips the check
+    of the figures, layout and 15 file openings, which "In short" says is needed because
+    nobody has seen the page in a real browser. They would also run the production
+    setup in step 5 again. It should say steps 2 and 5.
