@@ -209,7 +209,7 @@
   }
  ],
  "position": 10,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -895,12 +895,14 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T14:17:39+00:00",
+   "usd": 0.4312579,
+   "turns": 49,
+   "session": "bf602358-6cea-46ed-8e65-8431f1fd3b72",
+   "outcome": "failed",
+   "problems": [
+    "T-007 has frontend/src/acceptance/req-12-estimates.test.ts, which tests REQ-12.a, but not this check."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -1100,9 +1102,12 @@
   "test-designer: src/acceptance/req-#-estimates.test.ts.req_#_b_the_pdf_and_the_excel_file_say_it_too is in a table, but no such test ran.": 1,
   "test-designer: req-#-car-loan-more.test.ts: req_#_c_each_calculator_keeps_its_own_entries isn't in #-test-plan.md or #-held-out.md.": 1,
   "test-designer: req-#-personal-limits.test.ts: req_#_a_the_personal_loan_has_its_own_upper_limits isn't in #-test-plan.md or #-held-out.md.": 1,
-  "test-designer: req-#-name.test.ts: req_#_a_every_calculator_carries_the_name isn't in #-test-plan.md or #-held-out.md.": 1
+  "test-designer: req-#-name.test.ts: req_#_a_every_calculator_carries_the_name isn't in #-test-plan.md or #-held-out.md.": 1,
+  "task-planner: t-# has frontend/src/acceptance/req-#-estimates.test.ts, which tests req-#.a, but not this check.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "T-007 has frontend/src/acceptance/req-12-estimates.test.ts, which tests REQ-12.a, but not this check."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
