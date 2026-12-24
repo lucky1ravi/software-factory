@@ -229,7 +229,7 @@
   }
  ],
  "position": 4,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -501,6 +501,26 @@
     "prototype/pictures/overview-3.png": "580abe10fe0c788102e0818b74461261667347be9736f5b217d7f0353d054ed1",
     "prototype/pictures/phone-3.png": "3d5aa9a77587f42cffca786a38b04126a0605f4752f131811aedf5af51b6e8b1"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 4,
+   "token": "cd2ed7a090a72fc3",
+   "started_at": "2026-12-24T20:57:39+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
