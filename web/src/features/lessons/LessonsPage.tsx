@@ -1,11 +1,12 @@
 import { useState } from "react";
 
-import { useLessons } from "../../api/queries";
+import { useKnownMistakes, useLessons } from "../../api/queries";
 import type { Lesson } from "../../api/types";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Card from "../../components/Card";
 import Loading from "../../components/Loading";
+import KnownMistakes from "./KnownMistakes";
 import LessonCard from "./LessonCard";
 
 const card = (lesson: Lesson) => (
@@ -14,16 +15,25 @@ const card = (lesson: Lesson) => (
 
 export default function LessonsPage() {
   const lessons = useLessons();
+  const known = useKnownMistakes().data ?? [];
   const [agent, setAgent] = useState("");
   const [words, setWords] = useState("");
   if (!lessons.data) return <Loading error={lessons.error} />;
   const all = lessons.data;
-  const agents = new Map(all.map((one) => [one.agent, one.agent_title]));
+  const agents = new Map([
+    ...known.flatMap((one) => one.agents.map((a) => [a.name, a.title] as const)),
+    ...all.map((one) => [one.agent, one.agent_title] as const),
+  ]);
   const wanted = words.trim().toLowerCase();
   const shown = all.filter(
     (one) =>
       (!agent || one.agent === agent) &&
       (!wanted || `${one.id} ${one.text} ${one.said} ${one.where}`.toLowerCase().includes(wanted)),
+  );
+  const shownKnown = known.filter(
+    (one) =>
+      (!agent || one.agents.some((a) => a.name === agent)) &&
+      (!wanted || `${one.id} ${one.rule} ${one.source}`.toLowerCase().includes(wanted)),
   );
   const inUse = shown.filter((one) => one.status !== "rejected");
   const rejected = shown.filter((one) => one.status === "rejected");
@@ -32,7 +42,7 @@ export default function LessonsPage() {
     <>
       <Band
         title={waiting ? `${waiting} ${waiting === 1 ? "lesson waits" : "lessons wait"} for you` : "No lesson waits for you"}
-        note="Agents read a lesson before their work, but only after you approve it."
+        note="Agents read a lesson from you only after you approve it. They also read the known mistakes below."
       />
       <Body>
         {all.length === 0 && (
@@ -40,7 +50,7 @@ export default function LessonsPage() {
             <p>Lessons appear here when you send work back, answer a question, or use "Teach the agents" on a run.</p>
           </Card>
         )}
-        {all.length > 1 && (
+        {(all.length > 1 || known.length > 0) && (
           <Card>
             <div className="flex flex-wrap gap-4">
               <label className="min-w-48 flex-1 font-semibold">
@@ -59,7 +69,7 @@ export default function LessonsPage() {
             </div>
           </Card>
         )}
-        {all.length > 0 && shown.length === 0 && (
+        {all.length > 0 && shown.length === 0 && shownKnown.length === 0 && (
           <Card>
             <p>No lesson matches.</p>
           </Card>
@@ -71,6 +81,7 @@ export default function LessonsPage() {
             <div className="mt-3 space-y-4">{rejected.map(card)}</div>
           </details>
         )}
+        <KnownMistakes mistakes={shownKnown} />
       </Body>
     </>
   );

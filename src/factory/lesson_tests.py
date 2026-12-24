@@ -19,6 +19,7 @@ from factory.claude import ClaudeCode, Question
 from factory.config import AgentSpec, Factory
 from factory.errors import FactoryError
 from factory.guards import secrets_in
+from factory.known import known_text
 from factory.lessons import Lesson, LessonBook, broken_checks, for_agent, read_as
 from factory.state import RunState
 from factory.stepfolder import StepFolder, StepOrder, matches
@@ -151,7 +152,9 @@ def replay(
     told = out / f"{lesson.id}-lessons.md"
     told.parent.mkdir(parents=True, exist_ok=True)
     rule = replace(lesson, everywhere=True)
-    told.write_text(for_agent([rule], spec.name, None, "test"), encoding="utf-8")
+    learned = for_agent([rule], spec.name, None, "test")
+    known = known_text(factory.known, spec.name)
+    told.write_text("\n".join(p for p in (learned, known) if p), encoding="utf-8")
     inputs[read_as(spec.name)] = told
     folder = StepFolder(out / lesson.id)
     order = StepOrder(
@@ -259,7 +262,7 @@ def _prompt(spec: AgentSpec, inputs: Sequence[str], about: dict[str, Any]) -> st
         "Read them first."
     )
     lines.append(
-        f"{read_as(spec.name)} holds what people taught us. Follow every point in it."
+        f"{read_as(spec.name)} holds lessons and known mistakes. Follow every point."
     )
     if about.get("task"):
         lines.append(f"Work on task {about['task']} only.")

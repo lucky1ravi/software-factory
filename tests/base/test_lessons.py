@@ -163,7 +163,7 @@ def test_a_correction_becomes_a_lesson_that_the_next_run_reads(bench: Bench) -> 
     bench.go("0002-next")
     seen = bench.last_seen("product-analyst")
     assert told in seen["files"]
-    assert f"{told} holds what people taught us" in seen["prompt"]
+    assert f"{told} holds lessons and known mistakes" in seen["prompt"]
     folder = bench.records.folder("0002-next")
     assert better in (folder / told).read_text(encoding="utf-8")
 

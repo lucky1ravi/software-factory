@@ -212,6 +212,10 @@ def _reading(app: FastAPI, session: Session) -> None:
     def lessons(request: Request) -> list[dict[str, Any]]:
         return session.use(request).lessons()
 
+    @app.get("/api/known-mistakes")
+    def known_mistakes(request: Request) -> list[dict[str, Any]]:
+        return session.use(request).known_mistakes()
+
     @app.get("/api/settings")
     def factory_settings(request: Request) -> dict[str, Any]:
         return session.use(request).factory_settings()

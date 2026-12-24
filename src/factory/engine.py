@@ -23,6 +23,7 @@ from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
 from factory.flow import CONTROL, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
+from factory.known import known_text
 from factory.learning import TESTS_AGENT, fault_rules, proposed_rules, show_examples
 from factory.lesson_tests import save_case
 from factory.lessons import (
@@ -361,6 +362,8 @@ class Engine:
             state.step.reviews,
             examples,
         )
+        known = known_text(self.factory.known, spec.name)
+        learned = "\n".join(part for part in (learned, known) if part)
         told = run_folder / read_as(spec.name)
         if learned:
             told.parent.mkdir(exist_ok=True)
@@ -927,7 +930,7 @@ def _prompt(
     ]
     told = read_as(spec.name)
     if told in inputs:
-        lines.append(f"{told} holds what people taught us. Follow every point in it.")
+        lines.append(f"{told} holds lessons and known mistakes. Follow every point.")
     if state.step.task:
         lines.append(f"Work on task {state.step.task} only.")
     if code:

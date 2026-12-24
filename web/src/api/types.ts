@@ -116,6 +116,15 @@ export interface Lesson {
   test_note: string;
 }
 
+export interface KnownMistake {
+  id: string;
+  rule: string;
+  source: string;
+  url: string;
+  agents: { name: string; title: string }[];
+  every_agent: boolean;
+}
+
 export interface Message {
   id: number;
   by: string;

@@ -210,6 +210,9 @@ class Service:
     def lessons(self) -> list[dict[str, Any]]:
         return views.lesson_list(self.reader.snapshot().lessons, self.settings.factory)
 
+    def known_mistakes(self) -> list[dict[str, Any]]:
+        return views.known_list(self.settings.factory)
+
     def decide_lesson(
         self,
         lesson_id: str,
