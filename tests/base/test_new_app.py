@@ -214,8 +214,8 @@ def test_a_product_can_be_one_page(home: Path, tmp_path: Path) -> None:
         ignore=shutil.ignore_patterns("node_modules", "dist", "reports"),
     )
     new = tmp_path / "new"
-    new_app(home, "Loan Calculator", "a/loans", "Loans", new, kind="page")
-    assert "<title>Loan Calculator</title>" in (new / "frontend/index.html").read_text(
+    new_app(home, "Trial Sums", "a/loans", "Loans", new, kind="page")
+    assert "<title>Trial Sums</title>" in (new / "frontend/index.html").read_text(
         encoding="utf-8"
     )
     assert (new / ".github/workflows/release.yml").is_file()
@@ -223,7 +223,7 @@ def test_a_product_can_be_one_page(home: Path, tmp_path: Path) -> None:
     assert not (new / "frontend/node_modules").exists()
     factory = load_factory(home)
     apps = load_apps(factory, home / ".factory" / "apps.yaml")
-    app = next(app for app in apps if app.name == "Loan Calculator")
+    app = next(app for app in apps if app.name == "Trial Sums")
     assert "No server and no database" in app.guides["code-map.md"]
     order = code_order(factory.agents["builder"], app)
     assert matches("frontend/src/features/x/X.tsx", order.may_change)
