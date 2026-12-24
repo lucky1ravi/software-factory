@@ -329,7 +329,7 @@
    "agent": "builder",
    "app": "Loan Calculator",
    "kind": "avoid",
-   "text": "Finish task T-004 and run your tests as usual. The hidden test moves to task T-005 by itself.",
+   "text": "When a requirement covers several variants that are built in different tasks, check its hidden tests only once every variant they use exists. Don't send an earlier task back for a part that a later task builds.",
    "said": "Finish task T-004 and run your tests as usual. The hidden test moves to task T-005 by itself.",
    "by": "lucky1ravi",
    "at": "2026-12-24T15:55:52+00:00",

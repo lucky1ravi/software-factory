@@ -27,14 +27,14 @@ All paths are under `app/frontend/src/`.
 - Not run: the browser journey and its accessibility check, and no look at the screens in a real browser.
 - The final `diff` against the copy from before was not run: the command needed an approval that nobody could give.
 
-## Came back: a hidden test for REQ-5.b fails (not fixed)
-- On Home loan and Affordability, every field was tried with: empty, spaces, `abc`, `12abc`, `-1`, `.`, `,`, `1e6`, `0` and `999999999999`. Each showed a message and no results, chart or table. This was a temporary test, removed afterwards. The messages' ranges were not compared in it.
-- Came back again. A second temporary test tried the home amount and the instalment with 16 values (such as empty, `ABC`, `+5000`, `3000000.5`, `₹abc`) and an emptied field left without typing. Each showed the message with the right range and no results. The test was removed. All 34 tests passed (hidden folder left out; the 34 include 2 of the temporary ones), and the build passed.
-- So no code was changed. A likely cause, not confirmed: the hidden test uses the Car loan or Personal loan, which task T-005 builds. REQ-5 applies to every calculator.
-- Came back a third time. No code was changed. Without the hidden folder, all 32 tests in 10 files pass and the build passes. A decision is needed: see the question in the hand-over.
+## Latest round: T-004 finished
+- Comment (`comments/again-3.md`): finish T-004 and run the tests as usual; the hidden test moves to T-005.
+- No code was changed. All 32 tests in 10 files pass again, including the 8 acceptance tests of T-004. The type check and build were not repeated; they passed in the earlier round.
+- The hidden folder was left out of the run, so the hidden REQ-5.b test is still unconfirmed. It is checked with T-005.
+- The test run printed a warning that the `package.json` in the folder above `app/` is not valid JSON. The tests still ran and passed. It is not part of the app.
 
 ## Risk
 Low to medium. The layout and the new links were not seen in a browser; compare them with the prototype, also at 360 pixels. A message shows while a value is still being typed, as in the prototype.
 
 ## What I noticed
-- The hidden test folder `acceptance/heldout/` is in the builder's copy of the app, and the test run runs it and prints its test names. I did not open it. Whoever runs the pipeline should keep it out.
+- The hidden test folder `acceptance/heldout/` is in the builder's copy of the app, and a plain test run includes it. I did not open it. Whoever runs the pipeline should keep it out.

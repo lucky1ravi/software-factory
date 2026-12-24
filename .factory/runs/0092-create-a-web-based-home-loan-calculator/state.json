@@ -437,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 23,
- "status": "working",
+ "position": 24,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1898,16 +1898,27 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T16:00:43+00:00",
+   "usd": 0.0717079,
+   "turns": 7,
+   "session": "8bfe5ab5-86a3-47bc-8758-daa6420c3f89",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/index.css has changed, but it isn't in the plan for this task.",
+    "A hidden test for REQ-5.b still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends."
+   ],
+   "files": {
+    "tasks/T-004/09-build-log.md": "839f759bdbac99d41d9b87344c63ceffd0155f4674bd2af9920fe326b515a9f2",
+    "tasks/T-004/09-change.patch": "4f58806e38cbe85474e2d9c3ca6d0c1500b26980df4d1775137d815b69370123",
+    "tasks/T-004/09-test-results.md": "576e7ba373a1f09148f663283b8db766f88ef7c64da0784dc10023cca1bc44ba",
+    "tasks/T-004/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-004/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cat 07-test-plan.md; cat 02-prd.md; find app/frontend/src app/frontend/index.html app/frontend/public -type f | xargs wc -l"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -2191,17 +2202,13 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "builder: a hidden test for req-#.b fails.": 1
- },
- "to_fix": [
-  "A hidden test for REQ-5.b fails."
+ "failures": {},
+ "to_fix": [],
+ "open_points": [
+  "A hidden test for REQ-5.b still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends."
  ],
- "open_points": [],
  "broke": [],
- "learning": [
-  "L13"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
