@@ -15,3 +15,5 @@
 
 ## Changes
 - First version.
+- While a field is wrong, its slider stays at the last valid value, also after a refused download.
+- On a phone, the PDF contents panel takes the full width, so that all four table columns fit.

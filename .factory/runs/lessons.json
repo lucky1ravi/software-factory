@@ -86,7 +86,7 @@
    "agent": "prototype-builder",
    "app": null,
    "kind": "avoid",
-   "text": "REQ-1, REQ-5, REQ-6, REQ-7, REQ-8; home-wrong, home-empty, home-decimals, home-nofile, car-wrong, personal-wrong, afford-wrong: The slider of a wrong or empty field stands in the middle and shows a value nobody entered, also after \"Download PDF\" is refused. Keep each slider at its last valid value while its field is wrong, also after the page redraws.; REQ-9, REQ-13; home-pdf: On a phone, the \"Balance left\" column of the PDF contents is cut off, so it looks as if the file loses figures. Make the table in the PDF panel fit the phone's width so that all four columns show in full.",
+   "text": "A control linked to a typed field must keep showing the last valid value while the entry is wrong or empty, also after a redraw, never a default position. Size tables inside dialogs or previews for the narrowest phone with the longest values, so no column is cut off.",
    "said": "REQ-1, REQ-5, REQ-6, REQ-7, REQ-8; home-wrong, home-empty, home-decimals, home-nofile, car-wrong, personal-wrong, afford-wrong: The slider of a wrong or empty field stands in the middle and shows a value nobody entered, also after \"Download PDF\" is refused. Keep each slider at its last valid value while its field is wrong, also after the page redraws.; REQ-9, REQ-13; home-pdf: On a phone, the \"Balance left\" column of the PDF contents is cut off, so it looks as if the file loses figures. Make the table in the PDF panel fit the phone's width so that all four columns show in full.",
    "by": "spec-critic",
    "at": "2026-12-24T12:45:41+00:00",

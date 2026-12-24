@@ -113,6 +113,12 @@
     .card { padding: 12px; }
     .table { padding: 12px 6px; }
     th, td { padding: 7px 3px; }
+    /* The PDF panel takes the full width, so that all four columns fit. */
+    .shade.pdf { padding: 0; }
+    .shade.pdf .dialog { padding: 8px 6px; border-radius: 0; }
+    .shade.pdf .paper { padding: 0; border: 0; }
+    .shade.pdf th, .shade.pdf td { padding: 7px 2px; }
+    .shade.pdf td:first-child { white-space: normal; }
   }
 </style>
 </head>
@@ -142,7 +148,11 @@
 
   // Entries of each calculator. A new page load starts again.
   const data = {};
-  const fresh = (key, changes) => { data[key] = { ...kinds[key].values, ...changes }; };
+  // "last" holds each field's last valid value, which its slider shows while the entry is wrong.
+  const fresh = (key, changes) => {
+    data[key] = { ...kinds[key].values, ...changes,
+      last: Object.fromEntries(Object.entries(kinds[key].values).map(([name, value]) => [name, Number(value.replace(/,/g, ''))])) };
+  };
   Object.keys(kinds).forEach((key) => fresh(key));
   data.dialog = null;
   data.refused = '';
@@ -282,7 +292,7 @@
         ${cells.map((row, i) => `<tr><th>${i + 1}</th>${row.length === 1 ? `<td colspan="4" style="white-space:normal">${row[0]}</td>` : [0, 1, 2, 3].map((c) => `<td>${row[c] ?? ''}</td>`).join('')}</tr>`).join('')}
         </table></div>`;
     }
-    return `<div class="shade"><div class="dialog" role="dialog" aria-label="${file}" data-req="${pdf ? 'REQ-9' : 'REQ-10'} REQ-12">
+    return `<div class="shade${pdf ? ' pdf' : ''}"><div class="dialog" role="dialog" aria-label="${file}" data-req="${pdf ? 'REQ-9' : 'REQ-10'} REQ-12">
       <h2>${file}</h2>
       <p class="proto">Prototype: no file is saved. This is what the ${pdf ? 'PDF' : 'Excel'} file would contain.</p>
       ${body}
@@ -331,7 +341,8 @@
       error.hidden = ok;
       error.textContent = ok ? '' : message(key, name);
       const slider = document.querySelector(`[data-slide="${name}"]`);
-      if (ok && slider !== moved) slider.value = read(key, name);
+      if (ok) data[key].last[name] = read(key, name);
+      if (slider !== moved) slider.value = data[key].last[name];
     });
     document.getElementById('results').innerHTML = results(key);
     document.getElementById('table').innerHTML = table(key);

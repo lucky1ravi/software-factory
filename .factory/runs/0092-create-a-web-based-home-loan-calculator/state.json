@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -541,14 +541,32 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T12:48:08+00:00",
+   "usd": 0.1515577,
+   "turns": 13,
+   "session": "36053327-a22d-4d9f-8fcc-779224f47f86",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-notes.md": "73009e65e1a1bb6dbdc20e6a564de6b4380cc5d1fb6c37e3fe7ebfe899c2168b",
+    "prototype/index.html": "28cc84c1e71483311b0881f1c14facc7fdb0990d2ca6e6ac5af09be005bba460",
+    "prototype/pictures/laptop-afford-wrong.png": "27d57aa6c384dcf46999b2d1787b639de16ecd78302a4a92c02d4d1565a044a5",
+    "prototype/pictures/laptop-car-wrong.png": "2c7f9f1960cef934aebc8342d6db53a8943672ff8224ede7b3e862cb59f47577",
+    "prototype/pictures/laptop-home-decimals.png": "afd1e55807e3069f74fae0082496efa9d979af688e24b1ac7de2d6ea18779353",
+    "prototype/pictures/laptop-home-empty.png": "efa757a7356ce81faa903dd9e21350fffdf1e2f097ebf0a0319ea8eb08a55e4d",
+    "prototype/pictures/laptop-home-nofile.png": "e361f8877a7a6ef9d34e378b5f610242bbd6d53fda66bf57af9dceb8c0acbb8e",
+    "prototype/pictures/laptop-home-wrong.png": "931151481d23bc75f4eeee054e8dcdf23e1844827be971b42a49011f747aff40",
+    "prototype/pictures/laptop-personal-wrong.png": "5c25778e8d5b26a8e9614c97cbb3fbd6fb600ad285c4ad647b0acf290f0c13a8",
+    "prototype/pictures/overview-1.png": "bdd2e98720440792373fabbf62f762e9fd0f019995ef46706b3091cf3736151f",
+    "prototype/pictures/overview-2.png": "cc7093644f31128afc2fa8fc9f8a80e0d9d63105271ac8561d8401ea37613cf5",
+    "prototype/pictures/overview-3.png": "917175d994570ffb7060d28fdafcb0f0ae7c8700704eb6102c1c1481ae9c7d5d",
+    "prototype/pictures/overview-4.png": "859dbb316de514611f393d17bfc4253890aaf2b4fbac13a56d799b2000c163ed",
+    "prototype/pictures/phone-1.png": "d3b2ef421bf6fc511d5f7fed9ba8b45986c2547601a53a66cf0d0f9be1e5488b",
+    "prototype/pictures/phone-2.png": "ff06c10466b1a6aede2cc984dc87c0ab2a70aa7b3fdd06890f9b4f5c0ba1ec3c",
+    "prototype/pictures/phone-3.png": "767b93781d51193d3e7c7e9bcaeb575caafe17898c8f7f0b06a1b346a8664ff5",
+    "prototype/pictures/phone-4.png": "0caa990d3fc2b31585d65d3dcbf52246e0e738910bf2f1757ec8028180ef48e0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -564,15 +582,10 @@
   "product-analyst: req-#: \"amount \u20b9#,#,# to \u20b9#,#,#,#; yearly rate #% to #%, up to # decimals; length # to # whole years. each by slider or typing. it opens with \u20b9#,#,#, #.#% and # years.\" is from your own suggestion, bu": 1,
   "product-analyst: req-#: sources/s#.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [
-  "REQ-1, REQ-5, REQ-6, REQ-7, REQ-8; home-wrong, home-empty, home-decimals, home-nofile, car-wrong, personal-wrong, afford-wrong: The slider of a wrong or empty field stands in the middle and shows a value nobody entered, also after \"Download PDF\" is refused. Keep each slider at its last valid value while its field is wrong, also after the page redraws.",
-  "REQ-9, REQ-13; home-pdf: On a phone, the \"Balance left\" column of the PDF contents is cut off, so it looks as if the file loses figures. Make the table in the PDF panel fit the phone's width so that all four columns show in full."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L4"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
