@@ -209,7 +209,7 @@
   }
  ],
  "position": 10,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -885,6 +885,26 @@
    "denied": [
     "Bash: python3 -I -c '\nimport xml.etree.ElementTree as E\nfor c in E.parse(\"app/reports/frontend/TEST-screens.xml\").iter(\"testcase\"):\n    f=c.find(\"failure\")\n    print(c.get(\"classname\").split(\"/\")[-1], c.get(\"name\"), \"PASS\" if f is None and c.find(\"skipped\") is None else (f.get(\"message\")[:110] if f "
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 10,
+   "token": "70b06473447ed581",
+   "started_at": "2026-12-24T14:15:21+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
