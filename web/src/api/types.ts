@@ -89,6 +89,7 @@ export interface Actions {
 export interface Why {
   happened: string;
   choices: { name: string; does: string }[];
+  routine: boolean;
 }
 
 export interface Detail {

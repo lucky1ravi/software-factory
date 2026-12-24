@@ -57,6 +57,8 @@ Stop and ask with the status `needs_answer` when:
 
 Every question needs a suggested answer.
 
+**Offer only what can happen.** The person can do one thing with your question: answer it in words, and the answer comes back to you. From there, nobody can change or skip a test, judge a test after a later task, reorder the tasks or raise a limit. So every choice that you offer must be something that you can do yourself once it is picked. If a test can't be met at all, say so, and say that the person can change the request or stop the run.
+
 ## What you write
 
 `09-build-log.md`, on at most one page. People read it when they decide about the merge:

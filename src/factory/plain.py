@@ -82,6 +82,8 @@ class Why:
 
     happened: str
     choices: tuple[Choice, ...] = ()
+    # Everyday work, such as a gate, needs no explaining unless somebody asks for it.
+    routine: bool = False
 
 
 def decision(agent: str, note: str) -> str:
@@ -101,6 +103,11 @@ def happened(state: RunState, agent: str) -> str:
     match waiting.kind:
         case "gate":
             return "The work so far is ready. Nothing goes on until you approve it."
+        case "answer" if waiting.what == "builder":
+            return (
+                f"The {agent} can't go on well without your answer. It can't change "
+                "tests or the plan of tasks. If a test is wrong, change the request."
+            )
         case "answer":
             return f"The {agent} can't go on well without your answer."
         case "decision":
@@ -156,4 +163,6 @@ def why(state: RunState, agent: str, may: frozenset[str]) -> Why | None:
     if "stop" in may:
         does = "Nothing more is built. What is already merged stays."
         choices.append(Choice("Stop this run", does))
-    return Why(said, tuple(choices))
+    asker = state.waiting.what if state.waiting else ""
+    routine = kind == "gate" or (kind == "answer" and asker != "builder")
+    return Why(said, tuple(choices), routine)
