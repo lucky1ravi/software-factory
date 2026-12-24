@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -760,14 +760,22 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T00:48:24+00:00",
+   "usd": 0.2705275,
+   "turns": 15,
+   "session": "f8b9dd65-36d8-4317-b3eb-b2789ed6a726",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "The app had 54 serious security findings before this change. They are listed in 09-security-scan.md."
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "b18b00f4f26812384285ebd8ce7f47e13d240e1c8dde472f21a561fd2f73aa1d",
+    "tasks/T-001/09-change.patch": "14054b5d9fcc556965a952bb6ae675daa8e852009ffad00eca8fb9f125dcf439",
+    "tasks/T-001/09-test-results.md": "f759a523c036b2ac489d8bcc2d713b6629e07b0e1e6991d02cb280cf3d4b707b",
+    "tasks/T-001/09-security-scan.md": "3b254b2f9d2c08570c2c7eb0e2becfa96dea62a85826a80f77cd5e3ecfc9a5e7",
+    "tasks/T-001/09-sbom.json": "93b0d6bec4050c85a6c9703d58926db0f1ebe86da43a07c3a2ca94c20fbba447"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

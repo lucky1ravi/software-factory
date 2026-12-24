@@ -1,0 +1,72 @@
+diff --git a/backend/src/main/java/com/smartqueue/model/CancellationLog.java b/backend/src/main/java/com/smartqueue/model/CancellationLog.java
+new file mode 100644
+index 0000000..958cc73
+--- /dev/null
++++ b/backend/src/main/java/com/smartqueue/model/CancellationLog.java
+@@ -0,0 +1,13 @@
++package com.smartqueue.model;
++import jakarta.persistence.*;
++import lombok.*;
++import java.time.Instant;
++
++/** Who saved a reason or note, never its text. Plain ids without foreign keys, so a row outlives its token. */
++@Entity @Getter @Setter @NoArgsConstructor
++public class CancellationLog {
++    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
++    @Column(nullable = false) private Long accountId;
++    @Column(nullable = false, unique = true) private Long tokenId;
++    @Column(nullable = false) private Instant savedAt = Instant.now();
++}
+diff --git a/backend/src/main/java/com/smartqueue/model/TokenCancellation.java b/backend/src/main/java/com/smartqueue/model/TokenCancellation.java
+new file mode 100644
+index 0000000..5823819
+--- /dev/null
++++ b/backend/src/main/java/com/smartqueue/model/TokenCancellation.java
+@@ -0,0 +1,25 @@
++package com.smartqueue.model;
++import jakarta.persistence.*;
++import lombok.*;
++import org.hibernate.annotations.JdbcTypeCode;
++import org.hibernate.annotations.OnDelete;
++import org.hibernate.annotations.OnDeleteAction;
++import org.hibernate.type.SqlTypes;
++import java.time.Instant;
++
++/** A token that its own customer cancelled. QueueToken has no link back, so a note can't travel with token data. */
++@Entity @Table(name = "token_cancellation", indexes = {@Index(columnList = "cancelled_at")})
++@Getter @Setter @NoArgsConstructor
++public class TokenCancellation {
++    public enum Reason { WAITED_TOO_LONG, PLANS_CHANGED, BOOKED_BY_MISTAKE, OTHER }
++
++    @Id private Long tokenId;
++    /** The database deletes this row together with its token. */
++    @OneToOne(optional = false) @MapsId @JoinColumn(name = "token_id") @OnDelete(action = OnDeleteAction.CASCADE)
++    private QueueToken token;
++    @Column(nullable = false) private Instant cancelledAt = Instant.now();
++    /** Null means "No reason given". */
++    @Enumerated(EnumType.STRING) @JdbcTypeCode(SqlTypes.VARCHAR) @Column(length = 20) private Reason reason;
++    // The limit is 200 characters, but H2 counts an emoji as two.
++    @Column(length = 400) private String note;
++}
+diff --git a/backend/src/main/java/com/smartqueue/repo/CancellationLogRepository.java b/backend/src/main/java/com/smartqueue/repo/CancellationLogRepository.java
+new file mode 100644
+index 0000000..5f189ac
+--- /dev/null
++++ b/backend/src/main/java/com/smartqueue/repo/CancellationLogRepository.java
+@@ -0,0 +1,5 @@
++package com.smartqueue.repo;
++import com.smartqueue.model.CancellationLog;
++import org.springframework.data.jpa.repository.JpaRepository;
++public interface CancellationLogRepository extends JpaRepository<CancellationLog, Long> {
++}
+diff --git a/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java b/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java
+new file mode 100644
+index 0000000..32ed4ad
+--- /dev/null
++++ b/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java
+@@ -0,0 +1,5 @@
++package com.smartqueue.repo;
++import com.smartqueue.model.TokenCancellation;
++import org.springframework.data.jpa.repository.JpaRepository;
++public interface TokenCancellationRepository extends JpaRepository<TokenCancellation, Long> {
++}
