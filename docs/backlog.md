@@ -55,9 +55,8 @@ Most useful first.
 9. A list of all parts in a product (SBOM), and an attack scan on the test server.
 10. Independent tasks built at the same time.
 11. Money by product and over time, with a warning before a limit.
-12. A limit on sign-in tries for the web app, and its version on the screen.
-13. Starter kits for mobile apps, other languages and other clouds.
-14. The requirements agent should ask about size, speed and personal data for a new product. Tried once: its test score fell from 95% to 90% in two runs, so it was left out. It needs a better way, such as its own field on the New request page.
-15. Penetration test by people before any client launch. No program replaces it.
-16. Check the factory against the OWASP Top 10 for agent applications (2026), one risk at a
+12. Starter kits for mobile apps, other languages and other clouds.
+13. The requirements agent should ask about size, speed and personal data for a new product. Tried once: its test score fell from 95% to 90% in two runs, so it was left out. It needs a better way, such as its own field on the New request page.
+14. Penetration test by people before any client launch. No program replaces it.
+15. Check the factory against the OWASP Top 10 for agent applications (2026), one risk at a
     time, and write down what covers each one and what is missing.

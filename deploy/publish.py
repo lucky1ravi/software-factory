@@ -23,6 +23,9 @@ REGION = "ap-south-1"
 COPIED = (".factory", "agents", "checks", "permissions", "schemas", "skills")
 # Linux wheels, so that a package built on Windows runs on Lambda.
 PLATFORMS = ("manylinux2014_x86_64", "manylinux_2_28_x86_64", "manylinux_2_34_x86_64")
+sys.path.insert(0, str(HOME / "src"))
+
+from factory.web.version import VERSION_FILE, from_git  # noqa: E402
 
 
 def build(target: Path) -> None:
@@ -41,6 +44,8 @@ def build(target: Path) -> None:
         shutil.copytree(HOME / name, target / name, ignore=skip)
     for single in (HOME / "roster.yaml", HERE / "lambda_app.py"):
         shutil.copy2(single, target / single.name)
+    # The package has no git history, so the screen reads the build from this file.
+    (target / VERSION_FILE).write_text(from_git(HOME), encoding="utf-8")
 
 
 def aws(*words: str, capture: bool = False) -> str:

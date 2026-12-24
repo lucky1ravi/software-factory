@@ -67,6 +67,8 @@ class Settings:
     factory: Factory
     workflow: Workflow
     apps: tuple[App, ...]
+    # The build that is running, shown on the screen.
+    version: str = ""
 
 
 class Service:
@@ -354,6 +356,7 @@ class Service:
         agents = sorted(factory.agents.values(), key=lambda a: a.number)
         scores = score_cards(run.state for run in self.reader.snapshot().runs)
         return {
+            "version": self.settings.version,
             "agents": [
                 {
                     "score": asdict(scores[a.name]) if a.name in scores else None,

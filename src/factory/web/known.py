@@ -6,6 +6,7 @@ from pathlib import Path
 
 from factory.config import load_apps, load_factory, load_workflow
 from factory.web.service import Settings
+from factory.web.version import version
 
 HOME = Path(__file__).resolve().parents[3]
 
@@ -18,4 +19,5 @@ def settings(home: Path) -> Settings:
         factory,
         load_workflow(factory, folder / "workflow.yaml"),
         load_apps(factory, folder / "apps.yaml"),
+        version(home),
     )

@@ -99,12 +99,13 @@ Resources:
       Name: !Sub ${AWS::StackName}-host
       AutoPublish: true
       FunctionConfig:
-        Comment: Tells the app which web address the browser used.
+        Comment: Tells the app which web address the browser used, and from where.
         Runtime: cloudfront-js-2.0
       FunctionCode: |
         function handler(event) {
           var request = event.request;
           request.headers['x-app-host'] = { value: request.headers.host.value };
+          request.headers['x-app-client'] = { value: event.viewer.ip };
           return request;
         }
 

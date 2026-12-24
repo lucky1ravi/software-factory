@@ -9,7 +9,7 @@ import { modelName, usd } from "../../format";
 export default function FactoryPage() {
   const settings = useFactorySettings();
   if (!settings.data) return <Loading error={settings.error} />;
-  const { agents, gates, approvers, backup } = settings.data;
+  const { agents, gates, approvers, backup, version } = settings.data;
   return (
     <>
       <Band title="Agents and gates" note="Read only. Changing them is a change to the factory's code, which you review like any other." />
@@ -48,6 +48,7 @@ export default function FactoryPage() {
             Can approve: {approvers.join(", ") || "nobody"}. Backup: {backup.join(", ") || "nobody yet"}.
           </p>
         </Card>
+        <p className="text-mute">Version of this app: {version}</p>
       </Body>
     </>
   );
