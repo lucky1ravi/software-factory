@@ -1,0 +1,30 @@
+# Security checks
+
+The control program ran these checks on a clean machine. No AI takes part.
+A change can't go on with a new serious finding.
+
+- New serious findings: 0
+- New minor findings: 0
+- Serious findings that were there before: 0
+- Minor findings that were there before: 3
+- Packages in use: 150, new: 0
+
+## New findings
+
+None
+
+## New packages
+
+None
+
+## Serious findings from before
+
+None
+
+## Accepted by a person
+
+None
+
+## Not checked
+
+None
