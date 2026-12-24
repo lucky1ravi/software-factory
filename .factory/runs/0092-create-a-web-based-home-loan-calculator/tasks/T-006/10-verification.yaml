@@ -1,0 +1,23 @@
+summary: I checked T-006 (PDF download) by reading the change, its tests and the code
+  around it, including file structure, one-page layout, rounding shared with the screen
+  and refusal on wrong entries, and found nothing that fails REQ-9. I ran nothing
+  and did not open the PDF in a real viewer, so the design's go-live check of the
+  files in Chrome, Adobe Reader and on an iPhone is still for a person to do.
+verdict: pass
+checks:
+- check: REQ-9.a
+  holds: 'yes'
+  proof: test
+  where: 'req-9-pdf.test.ts: req_9_a_the_car_loan_pdf_shows_what_the_screen_shows'
+  words: ''
+- check: REQ-9.b
+  holds: 'yes'
+  proof: test
+  where: 'req-9-pdf.test.ts: req_9_b_no_pdf_while_an_entry_is_out_of_range'
+  words: ''
+- check: REQ-9.c
+  holds: 'yes'
+  proof: test
+  where: 'req-9-pdf.test.ts: req_9_c_two_downloads_show_the_same_figures'
+  words: ''
+issues: []
