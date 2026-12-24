@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import { post } from "../../api/client";
-import { useApps, useSend } from "../../api/queries";
+import { useApps, useHome, useSend } from "../../api/queries";
 import AppKind from "../../components/AppKind";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
@@ -35,6 +35,7 @@ function withNeeds(form: Pick<typeof EMPTY, "want" | "users" | "speed" | "person
 
 export default function NewRequestPage() {
   const apps = useApps();
+  const home = useHome();
   const [form, setForm] = useDraft("new-request", EMPTY);
   const [files, setFiles] = useState<File[]>([]);
   // In the order in which they were ticked, which is the order in which they are built.
@@ -84,6 +85,11 @@ export default function NewRequestPage() {
     <>
       <Band title="New request" note="Say what you want in your own words. The agents ask if something is missing." />
       <Body>
+        {home.data?.public && (
+          <p role="note" className="rounded-xl border border-l-4 border-rule border-l-attn bg-sheet p-4 sm:px-5">
+            <span className="font-semibold">Anyone can read what you send.</span> This factory's repository is public on GitHub, so your words, files and links are too. Don't add client material or anything private.
+          </p>
+        )}
         <Card>
           {send.isSuccess && (
             <p role="status" className="mb-4 font-semibold">

@@ -117,6 +117,7 @@ class Service:
             "stopped_why": snapshot.stopped_why,
             "today_usd": round(views.today_usd(snapshot, workflow, self.clock()), 2),
             "day_usd": workflow.limits.day_usd,
+            "public": not self.remote.private(),
             "warn_at": workflow.limits.warn_at,
             "months": views.usd_by_month(snapshot, workflow),
             "damaged": snapshot.damaged,

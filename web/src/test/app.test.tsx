@@ -549,3 +549,11 @@ test("a new app's size, speed and personal data go along with the request", asyn
   expect(sent.want).toBe("A list\n\n## Size, speed and personal data\n\n- How many people will use it? Only me");
   expect(sent).not.toHaveProperty("users");
 });
+
+test("a public factory warns before anything is sent", async () => {
+  sessionStorage.clear();
+  vi.stubGlobal("fetch", vi.fn(async (path: string) =>
+    new Response(JSON.stringify(path === "/api/home" ? { public: true } : []), { status: 200 })));
+  show(<NewRequestPage />);
+  expect(await screen.findByRole("note")).toHaveTextContent("Anyone can read what you send.");
+});
