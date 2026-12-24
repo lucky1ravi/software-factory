@@ -79,6 +79,8 @@
   .prose table { border-collapse: collapse; display: block; overflow-x: auto; }
   /* A wide table scrolls sideways. Its short words stay whole. */
   .prose th, .prose td { border: 1px solid var(--rule); padding: 0.35rem 0.65rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  .log-body .prose { font-size: 0.9rem; }
+  .log-body .prose h1, .log-body .prose h2, .log-body .prose h3 { font-size: 1rem; margin-top: 0.75rem; }
   .prose blockquote { border-left: 4px solid var(--rule); padding-left: 0.9rem; color: var(--mute); }
 }
 
