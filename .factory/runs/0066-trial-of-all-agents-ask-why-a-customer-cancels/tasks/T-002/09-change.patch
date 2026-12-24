@@ -1,0 +1,428 @@
+diff --git a/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java b/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java
+index 32ed4ad..eaa6709 100644
+--- a/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java
++++ b/backend/src/main/java/com/smartqueue/repo/TokenCancellationRepository.java
+@@ -1,5 +1,19 @@
+ package com.smartqueue.repo;
+ import com.smartqueue.model.TokenCancellation;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Query;
++import org.springframework.data.repository.query.Param;
++import java.time.Instant;
++import java.util.List;
+ public interface TokenCancellationRepository extends JpaRepository<TokenCancellation, Long> {
++    interface ReasonCount {
++        Long getBranchId();
++        TokenCancellation.Reason getReason();
++        long getTotal();
++    }
++
++    @Query("select c.token.branch.id as branchId, c.reason as reason, count(c) as total from TokenCancellation c "
++            + "where c.token.organization.id = :organizationId and c.cancelledAt >= :from and c.cancelledAt < :to "
++            + "group by c.token.branch.id, c.reason")
++    List<ReasonCount> countByBranchAndReason(@Param("organizationId") Long organizationId, @Param("from") Instant from, @Param("to") Instant to);
+ }
+diff --git a/backend/src/main/java/com/smartqueue/service/CancellationService.java b/backend/src/main/java/com/smartqueue/service/CancellationService.java
+new file mode 100644
+index 0000000..27ad261
+--- /dev/null
++++ b/backend/src/main/java/com/smartqueue/service/CancellationService.java
+@@ -0,0 +1,63 @@
++package com.smartqueue.service;
++import com.smartqueue.model.*;
++import com.smartqueue.model.TokenCancellation.Reason;
++import com.smartqueue.repo.*;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.stereotype.Service;
++import java.time.*;
++import java.util.*;
++
++/** What customers' own cancellations leave behind: the saved reason, and today's counts for each branch. */
++@Service
++public class CancellationService {
++    public record BranchCounts(String branchName, long waitedTooLong, long plansChanged, long bookedByMistake, long other, long noReasonGiven) {}
++    public record TodaysCounts(LocalDate date, List<BranchCounts> branches) {}
++
++    private final TokenCancellationRepository cancellations;
++    private final CancellationLogRepository log;
++    private final BranchRepository branches;
++    private final ZoneId branchZone;
++
++    public CancellationService(TokenCancellationRepository cancellations, CancellationLogRepository log, BranchRepository branches,
++                               @Value("${app.branch-time-zone:Asia/Kolkata}") String branchZone) {
++        this.cancellations = cancellations; this.log = log; this.branches = branches;
++        this.branchZone = ZoneId.of(branchZone);
++    }
++
++    /** Null means "No reason given". The refusal never repeats what was sent. */
++    static Reason parseReason(String code) {
++        if (code == null) return null;
++        return Arrays.stream(Reason.values()).filter(r -> r.name().equals(code)).findAny()
++                .orElseThrow(() -> ApiException.bad("Unknown cancellation reason"));
++    }
++
++    /** Only for a token that its own customer cancels, inside the transaction that cancels it. */
++    void save(QueueToken token, Long accountId, Reason reason) {
++        TokenCancellation c = new TokenCancellation();
++        c.setToken(token); c.setReason(reason);
++        cancellations.save(c);
++        if (reason == null) return;
++        CancellationLog entry = new CancellationLog();
++        entry.setAccountId(accountId); entry.setTokenId(token.getId());
++        log.save(entry);
++    }
++
++    public TodaysCounts todaysCounts(Long organizationId) {
++        LocalDate today = LocalDate.now(branchZone);
++        Map<Long, Map<Optional<Reason>, Long>> byBranch = new HashMap<>();
++        for (var row : cancellations.countByBranchAndReason(organizationId,
++                today.atStartOfDay(branchZone).toInstant(), today.plusDays(1).atStartOfDay(branchZone).toInstant()))
++            byBranch.computeIfAbsent(row.getBranchId(), id -> new HashMap<>()).put(Optional.ofNullable(row.getReason()), row.getTotal());
++        return new TodaysCounts(today, branches.findByOrganizationIdOrderByName(organizationId).stream()
++                .map(b -> branchCounts(b.getName(), byBranch.getOrDefault(b.getId(), Map.of()))).toList());
++    }
++
++    private static BranchCounts branchCounts(String name, Map<Optional<Reason>, Long> counts) {
++        return new BranchCounts(name,
++                counts.getOrDefault(Optional.of(Reason.WAITED_TOO_LONG), 0L),
++                counts.getOrDefault(Optional.of(Reason.PLANS_CHANGED), 0L),
++                counts.getOrDefault(Optional.of(Reason.BOOKED_BY_MISTAKE), 0L),
++                counts.getOrDefault(Optional.of(Reason.OTHER), 0L),
++                counts.getOrDefault(Optional.<Reason>empty(), 0L));
++    }
++}
+diff --git a/backend/src/main/java/com/smartqueue/service/QueueService.java b/backend/src/main/java/com/smartqueue/service/QueueService.java
+index f4ce409..bc5eb5e 100644
+--- a/backend/src/main/java/com/smartqueue/service/QueueService.java
++++ b/backend/src/main/java/com/smartqueue/service/QueueService.java
+@@ -1,5 +1,6 @@
+ package com.smartqueue.service;
+ import com.smartqueue.model.*;
++import com.smartqueue.model.TokenCancellation.Reason;
+ import com.smartqueue.repo.*;
+ import com.smartqueue.security.AuthUser;
+ import com.smartqueue.service.PredictionService.Estimate;
+@@ -31,17 +32,19 @@ public class QueueService {
+     private final NotificationService notifications;
+     private final EventPublisher events;
+     private final TransactionTemplate tx;
++    private final CancellationService cancellations;
+     private final boolean enforceHours;
+     private final ReentrantLock lock = new ReentrantLock();
+ 
+     public QueueService(TokenRepository tokens, ServiceTypeRepository services, CounterRepository counters,
+                         UserRepository users, FeedbackRepository feedback, PredictionService prediction,
+                         NotificationService notifications, EventPublisher events, TransactionTemplate tx,
++                        CancellationService cancellations,
+                         @org.springframework.beans.factory.annotation.Value("${app.enforce-opening-hours:true}") boolean enforceHours) {
+         this.enforceHours = enforceHours;
+         this.tokens = tokens; this.services = services; this.counters = counters; this.users = users;
+         this.feedback = feedback; this.prediction = prediction; this.notifications = notifications;
+-        this.events = events; this.tx = tx;
++        this.events = events; this.tx = tx; this.cancellations = cancellations;
+     }
+ 
+     private <T> T locked(Supplier<T> s) {
+@@ -134,6 +137,12 @@ public class QueueService {
+     }
+ 
+     public QueueToken cancel(Long tokenId, AuthUser actor) {
++        return cancel(tokenId, actor, null);
++    }
++
++    /** The reason counts only when customers cancel their own token; it may be null. */
++    public QueueToken cancel(Long tokenId, AuthUser actor, String reasonCode) {
++        Reason reason = CancellationService.parseReason(reasonCode);
+         return locked(() -> {
+             QueueToken t = tokens.findById(tokenId).orElseThrow(() -> ApiException.notFound("Token"));
+             if (actor.role() == Role.CUSTOMER) {
+@@ -143,6 +152,7 @@ public class QueueService {
+             if (t.getStatus() == TokenStatus.SERVING) throw ApiException.conflict("Service already started - it cannot be cancelled");
+             t.setStatus(TokenStatus.CANCELLED); t.setCompletedAt(Instant.now());
+             tokens.save(t);
++            if (actor.role() == Role.CUSTOMER) cancellations.save(t, actor.id(), reason);
+             if (actor.role() != Role.CUSTOMER) notifications.notify(t.getCustomer(), "CANCELLED", "Your token " + t.getCode() + " was cancelled by the organization.", t.getId());
+             afterChange(t, "CANCELLED");
+             return t;
+diff --git a/backend/src/main/java/com/smartqueue/web/AdminController.java b/backend/src/main/java/com/smartqueue/web/AdminController.java
+index 7edef44..a2d1b42 100644
+--- a/backend/src/main/java/com/smartqueue/web/AdminController.java
++++ b/backend/src/main/java/com/smartqueue/web/AdminController.java
+@@ -21,14 +21,17 @@ public class AdminController {
+     private final AppointmentRepository appts; private final FeedbackRepository feedback;
+     private final AuthService auth; private final QueueService queue; private final AppointmentService appointments;
+     private final AnalyticsService analytics; private final PredictionService prediction; private final EventPublisher events;
++    private final CancellationService cancellations;
+ 
+     public AdminController(OrganizationRepository orgs, BranchRepository branches, DepartmentRepository depts, ServiceTypeRepository services,
+                            CounterRepository counters, UserRepository users, TokenRepository tokens, AppointmentRepository appts,
+                            FeedbackRepository feedback, AuthService auth, QueueService queue, AppointmentService appointments,
+-                           AnalyticsService analytics, PredictionService prediction, EventPublisher events) {
++                           AnalyticsService analytics, PredictionService prediction, EventPublisher events,
++                           CancellationService cancellations) {
+         this.orgs = orgs; this.branches = branches; this.depts = depts; this.services = services; this.counters = counters; this.users = users;
+         this.tokens = tokens; this.appts = appts; this.feedback = feedback; this.auth = auth; this.queue = queue;
+         this.appointments = appointments; this.analytics = analytics; this.prediction = prediction; this.events = events;
++        this.cancellations = cancellations;
+     }
+ 
+     private Organization org(AuthUser u) { return orgs.findById(u.orgId()).orElseThrow(() -> ApiException.notFound("Organization")); }
+@@ -294,10 +297,15 @@ public class AdminController {
+         }
+         return out;
+     }
+-    @PostMapping("/tokens/{id}/cancel") Map<String, Object> cancelToken(@AuthenticationPrincipal AuthUser u, @PathVariable Long id) {
++    // No outer transaction: the cancellation must be committed before the queue lock is released.
++    @PostMapping("/tokens/{id}/cancel") @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED) Map<String, Object> cancelToken(@AuthenticationPrincipal AuthUser u, @PathVariable Long id) {
+         return Map.of("status", queue.cancel(id, u).getStatus().name());
+     }
+ 
++    @GetMapping("/cancellation-counts") CancellationService.TodaysCounts cancellationCounts(@AuthenticationPrincipal AuthUser u) {
++        return cancellations.todaysCounts(u.orgId());
++    }
++
+     // ------------------------------------------------------------ appointments
+     @GetMapping("/appointments") List<Map<String, Object>> listAppointments(@AuthenticationPrincipal AuthUser u,
+             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+diff --git a/backend/src/main/java/com/smartqueue/web/CustomerController.java b/backend/src/main/java/com/smartqueue/web/CustomerController.java
+index c9f927c..2aad11d 100644
+--- a/backend/src/main/java/com/smartqueue/web/CustomerController.java
++++ b/backend/src/main/java/com/smartqueue/web/CustomerController.java
+@@ -41,7 +41,9 @@ public class CustomerController {
+         return queue.view(t);
+     }
+ 
+-    @PostMapping("/tokens/{id}/cancel") TokenView cancel(@AuthenticationPrincipal AuthUser u, @PathVariable Long id) { return queue.view(queue.cancel(id, u)); }
++    @PostMapping("/tokens/{id}/cancel") TokenView cancel(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @RequestBody(required = false) CancelToken r) {
++        return queue.view(queue.cancel(id, u, r == null ? null : r.reason()));
++    }
+ 
+     @PostMapping("/tokens/{id}/feedback") Map<String, Object> rate(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @Valid @RequestBody FeedbackReq r) {
+         return FeedbackService.view(feedback.submit(u.id(), id, r.serviceQuality(), r.waitingExperience(), r.staffBehaviour(), r.comment()));
+diff --git a/backend/src/main/java/com/smartqueue/web/Requests.java b/backend/src/main/java/com/smartqueue/web/Requests.java
+index 5633667..9d317b5 100644
+--- a/backend/src/main/java/com/smartqueue/web/Requests.java
++++ b/backend/src/main/java/com/smartqueue/web/Requests.java
+@@ -10,6 +10,8 @@ public final class Requests {
+                               @NotBlank String adminName, @NotBlank @Email String email,
+                               @NotBlank @Size(min = 6, max = 100, message = "Password must be at least 6 characters") String password) {}
+     public record TakeToken(@NotNull Long serviceId) {}
++    /** Checked in the service: a validation error here would log what was sent. */
++    public record CancelToken(String reason) {}
+     public record WalkIn(@NotNull Long serviceId, @Size(max = 100, message = "Name is too long") String name) {}
+     public record Book(@NotNull Long serviceId, @NotBlank String slotStart) {}
+     public record FeedbackReq(@Min(1) @Max(5) int serviceQuality, @Min(1) @Max(5) int waitingExperience,
+diff --git a/backend/src/main/resources/application.yml b/backend/src/main/resources/application.yml
+index c1bddc2..826a72f 100644
+--- a/backend/src/main/resources/application.yml
++++ b/backend/src/main/resources/application.yml
+@@ -29,6 +29,7 @@ app:
+     expiry-hours: 12
+   seed-demo: ${SEED_DEMO:true}
+   timezone: ${APP_TIMEZONE:}            # e.g. Asia/Kolkata (empty = server time zone)
++  branch-time-zone: ${APP_BRANCH_TIME_ZONE:Asia/Kolkata}   # "today" in the cancellation counts
+   ml:
+     enabled: true
+     url: ${ML_URL:http://localhost:5000}
+diff --git a/backend/src/main/resources/static/css/app.css b/backend/src/main/resources/static/css/app.css
+index 1c1a2b6..dee44e9 100644
+--- a/backend/src/main/resources/static/css/app.css
++++ b/backend/src/main/resources/static/css/app.css
+@@ -32,6 +32,10 @@ body{background:var(--sq-bg);color:var(--sq-ink);font-family:system-ui,-apple-sy
+ .notif-item{border-bottom:1px solid #eef0f6;padding:.55rem .25rem;font-size:.9rem}
+ .notif-item.unread{background:#eef2ff}
+ .dropdown-menu.notif{width:340px;max-height:420px;overflow:auto}
++/* cancel question */
++.notice{font-size:.875rem;background:#eef2ff;border-radius:10px;padding:.6rem .75rem;overflow-wrap:anywhere}
++.reasons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
++.reasons .btn[aria-pressed="true"]{background:var(--sq-primary);border-color:var(--sq-primary);color:#fff;font-weight:700}
+ /* staff */
+ .counter-panel{background:linear-gradient(135deg,#1e1b4b,#3730a3);color:#fff;border-radius:18px}
+ .counter-panel .big{font-size:5rem;font-weight:800;line-height:1;letter-spacing:.05em}
+diff --git a/backend/src/main/resources/static/customer.html b/backend/src/main/resources/static/customer.html
+index 1afe9ba..5c53377 100644
+--- a/backend/src/main/resources/static/customer.html
++++ b/backend/src/main/resources/static/customer.html
+@@ -33,6 +33,7 @@
+     <!-- MY TOKENS -->
+     <div class="tab-pane fade show active" id="tMy">
+       <div id="rateBanner"></div>
++      <div id="cancelMsg" role="status"></div>
+       <div id="active" class="row g-4"></div>
+     </div>
+ 
+@@ -63,6 +64,21 @@
+   </div>
+ </main>
+ 
++<!-- cancel modal -->
++<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelTitle"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
++  <div class="modal-header"><h5 class="modal-title" id="cancelTitle">Why are you cancelling token <span id="cancelCode"></span>?</h5><button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
++  <div class="modal-body">
++    <p class="notice">Optional. Your reason and note are saved with this token to help improve waiting times, and kept as long as the token record. The organization's admins see only how many cancellations each reason had, not your note. To withdraw consent, see, correct or erase them, or complain, contact the organization. Don't write health or other private details.</p>
++    <fieldset><legend class="fs-6 fw-semibold">Reason (optional)</legend><div class="reasons">
++      <button type="button" class="btn btn-outline-secondary" data-reason="WAITED_TOO_LONG">Waited too long</button>
++      <button type="button" class="btn btn-outline-secondary" data-reason="PLANS_CHANGED">Plans changed</button>
++      <button type="button" class="btn btn-outline-secondary" data-reason="BOOKED_BY_MISTAKE">Booked by mistake</button>
++      <button type="button" class="btn btn-outline-secondary" data-reason="OTHER">Other</button>
++    </div></fieldset>
++  </div>
++  <div class="modal-footer"><button class="btn btn-outline-primary" data-bs-dismiss="modal">Keep my token</button><button class="btn btn-primary" id="cancelConfirm">Confirm cancellation</button></div>
++</div></div></div>
++
+ <!-- appointment modal -->
+ <div class="modal fade" id="apptModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+   <div class="modal-header"><h5 class="modal-title">Book appointment - <span id="apptSvc"></span></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+diff --git a/backend/src/main/resources/static/js/admin.js b/backend/src/main/resources/static/js/admin.js
+index cbb57da..9019247 100644
+--- a/backend/src/main/resources/static/js/admin.js
++++ b/backend/src/main/resources/static/js/admin.js
+@@ -35,7 +35,7 @@ function form(title, fields, onSubmit) {
+   modal.show();
+ }
+ function table(heads, rows, empty = 'Nothing here yet') {
+-  return `<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : `<tr><td colspan="${heads.length}" class="text-center text-muted-sq py-4">${empty}</td></tr>`}</tbody></table></div>`;
++  return `<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">${heads.length ? `<thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.length ? rows.join('') : `<tr><td colspan="${heads.length}" class="text-center text-muted-sq py-4">${empty}</td></tr>`}</tbody></table></div>`;
+ }
+ const card = (title, body, right = '') => `<div class="card mb-4"><div class="card-header d-flex justify-content-between align-items-center"><span>${title}</span><span>${right}</span></div><div class="card-body ${body.startsWith('<div class="table') ? 'p-0' : ''}">${body}</div></div>`;
+ const yes = (b, t = 'Yes', f = 'No') => b ? `<span class="badge text-bg-success">${t}</span>` : `<span class="badge text-bg-secondary">${f}</span>`;
+@@ -57,9 +57,20 @@ const KPI = [['k1', 'customersToday', 'Customers today', 'bi-people'], ['k2', 'c
+   ['k7', 'avgServiceMinutes', 'Avg service (min)', 'bi-stopwatch'], ['k8', 'peakHour', 'Peak hour', 'bi-graph-up-arrow']];
+ const PALETTE = ['#4f46e5', '#0ea5e9', '#16a34a', '#f59e0b', '#ef4444', '#8b5cf6'];
+ 
++/** Today's customer cancellations for every branch, whatever the branch filter says. null = loading failed. */
++function cancellationCounts(counts) {
++  const title = '<h5 class="mb-1">Today\'s cancellations by reason</h5>';
++  if (!counts) return `${title}<div class="alert alert-danger">Couldn't load the counts</div>`;
++  const day = new Date(counts.date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
++  return `${title}<p class="text-muted-sq">Cancelled by customers on ${E(day)} (branch time)</p>
++    <div class="row g-3">${counts.branches.map(b => `<div class="col-md-6 col-xl-4">${card(`<i class="bi bi-pie-chart"></i> ${E(b.branchName)}`, table([], REASONS.map(([k, label]) => `<tr><th scope="row" class="fw-normal ps-3">${label}</th><td class="text-end pe-3 fs-5 fw-bold">${b[k]}</td></tr>`)))}</div>`).join('')}</div>`;
++}
++const REASONS = [['waitedTooLong', 'Waited too long'], ['plansChanged', 'Plans changed'], ['bookedByMistake', 'Booked by mistake'], ['other', 'Other'], ['noReasonGiven', 'No reason given']];
++
+ async function dashboard() {
+-  const [s, ch, peak, reco, cmp] = await Promise.all([api.get('/api/admin/analytics/summary' + bq()), api.get('/api/admin/analytics/charts?days=14' + bq('&')), api.get('/api/admin/analytics/peak-hours' + bq()), api.get('/api/admin/analytics/recommendations' + bq()),
+-    !cache.branch && branchList.length > 1 ? api.get('/api/admin/analytics/branches') : Promise.resolve(null)]);
++  const [s, ch, peak, reco, cmp, cancelled] = await Promise.all([api.get('/api/admin/analytics/summary' + bq()), api.get('/api/admin/analytics/charts?days=14' + bq('&')), api.get('/api/admin/analytics/peak-hours' + bq()), api.get('/api/admin/analytics/recommendations' + bq()),
++    !cache.branch && branchList.length > 1 ? api.get('/api/admin/analytics/branches') : Promise.resolve(null),
++    api.get('/api/admin/cancellation-counts').catch(() => null)]);   // shown as "Couldn't load"; the charts still load
+   if (current !== 'dashboard') return;
+   $('view').innerHTML = `
+     <div class="row g-3 mb-4">${KPI.map(([c, k, l, i]) => `<div class="col-6 col-md-3"><div class="kpi ${c}"><div class="d-flex justify-content-between"><div class="v">${E(s[k])}</div><i class="bi ${i} fs-3 opacity-75"></i></div><div class="l">${l}</div></div></div>`).join('')}</div>
+@@ -69,6 +80,7 @@ async function dashboard() {
+         <div><strong>${E(r.title)}</strong><br>${E(r.message)} <strong>Recommendation: ${E(r.recommendation)}</strong></div>
+         ${r.counterId ? `<button class="btn btn-sm btn-dark" data-open="${r.counterId}">Open counter</button>` : '<button class="btn btn-sm btn-outline-dark" data-goto-counters>Go to counters</button>'}</div>`).join('')) :
+       `<div class="alert alert-success"><i class="bi bi-check-circle"></i> Queues are healthy - no counter changes recommended.</div>`}
++    ${cancellationCounts(cancelled)}
+     <div class="row g-4">
+       <div class="col-lg-6">${card('Customers per hour (today)', '<div class="chart-box"><canvas id="c1"></canvas></div>')}</div>
+       <div class="col-lg-6">${card('Average waiting time per hour (min)', '<div class="chart-box"><canvas id="c2"></canvas></div>')}</div>
+diff --git a/backend/src/main/resources/static/js/common.js b/backend/src/main/resources/static/js/common.js
+index 62f35ba..89dbaa0 100644
+--- a/backend/src/main/resources/static/js/common.js
++++ b/backend/src/main/resources/static/js/common.js
+@@ -13,7 +13,7 @@ const SQ = (() => {
+     if (res.status === 401 && store.token) { logout(); throw new Error('Session expired - please log in again'); }
+     let data = null; const text = await res.text();
+     if (text) { try { data = JSON.parse(text); } catch { data = { error: text }; } }
+-    if (!res.ok) throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
++    if (!res.ok) throw Object.assign(new Error((data && data.error) || ('Request failed (' + res.status + ')')), { status: res.status });
+     return data;
+   }
+   const api = { get: p => req('GET', p), post: (p, b) => req('POST', p, b ?? {}), put: (p, b) => req('PUT', p, b), del: p => req('DELETE', p) };
+diff --git a/backend/src/main/resources/static/js/customer.js b/backend/src/main/resources/static/js/customer.js
+index 0ab8e14..e4be158 100644
+--- a/backend/src/main/resources/static/js/customer.js
++++ b/backend/src/main/resources/static/js/customer.js
+@@ -28,7 +28,7 @@ function ticketHtml(t) {
+     ${t.status === 'WAITING' && t.activeCounters === 0 ? '<div class="small text-danger mb-2"><i class="bi bi-exclamation-triangle"></i> No counter is open right now - waiting time may be longer.</div>' : ''}
+     <div class="d-flex justify-content-between align-items-center">
+       <span class="small text-muted-sq">Joined ${SQ.ago(t.createdAt)}</span>
+-      ${cancellable ? `<button class="btn btn-outline-danger btn-sm" data-cancel="${t.id}"><i class="bi bi-x-circle"></i> Cancel token</button>` : ''}
++      ${cancellable ? `<button class="btn btn-outline-danger btn-sm" data-cancel="${t.id}" data-code="${SQ.esc(t.code)}"><i class="bi bi-x-circle"></i> Cancel token</button>` : ''}
+     </div></div></div>`;
+ }
+ 
+@@ -40,10 +40,7 @@ async function loadActive() {
+         <i class="bi bi-ticket-perforated display-3 text-muted-sq"></i><h4 class="mt-3">No active token</h4>
+         <p class="text-muted-sq">Pick an organization and service to join the queue from anywhere.</p>
+         <button class="btn btn-primary" onclick="showTab('tGet')">Get a digital token</button></div></div></div>`;
+-    document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+-      if (!confirm('Cancel this token? You will lose your place in the queue.')) return;
+-      try { await SQ.api.post(`/api/customer/tokens/${b.dataset.cancel}/cancel`); SQ.toast('Token cancelled', 'secondary'); refreshAll(); } catch (e) { SQ.fail(e); }
+-    });
++    document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => openCancel(b.dataset.cancel, b.dataset.code));
+     ensureWs([...new Set(list.map(t => t.orgId))]);
+   } catch (e) { SQ.fail(e); }
+ }
+@@ -58,6 +55,39 @@ async function loadRateBanner() {
+   } catch (e) { SQ.fail(e); return []; }
+ }
+ 
++// ------------------------------------------------------------------ cancelling
++// The question lives outside #active, so live updates don't close it.
++const cancelModal = new bootstrap.Modal($('cancelModal'));
++const reasonButtons = document.querySelectorAll('[data-reason]');
++const NOT_CANCELLABLE = { SERVING: 'you are being served now', COMPLETED: 'your visit is already completed', CANCELLED: 'it is already cancelled' };
++let cancelToken = null, cancelReason = null;
++function pickReason(reason) {
++  cancelReason = reason;
++  reasonButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.reason === reason));
++}
++reasonButtons.forEach(b => b.onclick = () => pickReason(b.dataset.reason === cancelReason ? null : b.dataset.reason));
++function openCancel(id, code) {
++  cancelToken = { id, code }; $('cancelCode').textContent = code; $('cancelMsg').innerHTML = '';
++  pickReason(null); $('cancelConfirm').disabled = false; cancelModal.show();
++}
++async function explainRefusal({ id, code }) {
++  const { status } = await SQ.api.get(`/api/customer/tokens/${id}`);
++  const why = NOT_CANCELLABLE[status] || 'its state has changed';
++  $('cancelMsg').innerHTML = `<div class="alert alert-danger">Token ${SQ.esc(code)} can't be cancelled any more, because ${why}. No ${status === 'CANCELLED' ? 'new ' : ''}reason or note was saved.</div>`;
++}
++$('cancelConfirm').onclick = async () => {
++  const token = cancelToken;
++  $('cancelConfirm').disabled = true;
++  try {
++    await SQ.api.post(`/api/customer/tokens/${token.id}/cancel`, cancelReason ? { reason: cancelReason } : {});
++    cancelModal.hide(); SQ.toast(`Token ${token.code} is cancelled`, 'secondary'); refreshAll();
++  } catch (e) {
++    if (e.status !== 409) { $('cancelConfirm').disabled = false; return SQ.fail(e); }
++    cancelModal.hide(); refreshAll();
++    explainRefusal(token).catch(SQ.fail);
++  }
++};
++
+ // ------------------------------------------------------------------ websocket
+ function ensureWs(orgIds) {
+   const key = orgIds.sort().join(',');
+diff --git a/backend/src/test/java/com/smartqueue/CancellationReasonTest.java b/backend/src/test/java/com/smartqueue/CancellationReasonTest.java
+new file mode 100644
+index 0000000..debbd67
+--- /dev/null
++++ b/backend/src/test/java/com/smartqueue/CancellationReasonTest.java
+@@ -0,0 +1,25 @@
++package com.smartqueue;
++
++import com.smartqueue.model.Role;
++import com.smartqueue.security.AuthUser;
++import com.smartqueue.service.ApiException;
++import com.smartqueue.service.QueueService;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.HttpStatus;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++@SpringBootTest(properties = {"app.seed-demo=false", "app.ml.enabled=false",
++        "spring.datasource.url=jdbc:h2:mem:reasontest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"})
++class CancellationReasonTest {
++    @Autowired QueueService queue;
++
++    @Test void an_unknown_reason_is_refused_without_repeating_it() {
++        AuthUser customer = new AuthUser(1L, "meera@t.com", Role.CUSTOMER, null);
++        ApiException e = assertThrows(ApiException.class, () -> queue.cancel(1L, customer, "my private words"));
++        assertEquals(HttpStatus.BAD_REQUEST, e.status());
++        assertEquals("Unknown cancellation reason", e.getMessage());
++    }
++}

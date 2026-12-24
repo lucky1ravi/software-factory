@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 15,
- "status": "working",
+ "position": 16,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -832,16 +832,29 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T01:02:14+00:00",
+   "usd": 0.8271992999999999,
+   "turns": 29,
+   "session": "a21d35b8-ddbc-4f51-a5fd-b32863eb2a95",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Security, please look: backend/src/main/resources/static/js/admin.js line 75: HTML is put into the page. Check that all text from people is cleaned first [html-put-into-page]",
+    "Security, please look: backend/src/main/resources/static/js/common.js line 16: Depending on the context, user control data in `Object.assign` can cause web response to include data that it should not have or can lead to a mass assignment vulnerability [insecure-object-assign]",
+    "Security, please look: backend/src/main/resources/static/js/customer.js line 76: HTML is put into the page. Check that all text from people is cleaned first [html-put-into-page]",
+    "The app had 54 serious security findings before this change. They are listed in 09-security-scan.md."
+   ],
+   "files": {
+    "tasks/T-002/09-build-log.md": "22080e0dc259ca9175551661ff03f071120323cb45e9273890038cda0aa82b2f",
+    "tasks/T-002/09-change.patch": "7f5bd885013e33ada973958903097cae60b76af5f7f0efb4f0fb0dd83ee2bbba",
+    "tasks/T-002/09-test-results.md": "693cbb0f698b218a15da7229aa86d2faf402f6892f17cc9596ef21a9c82602be",
+    "tasks/T-002/09-security-scan.md": "5e7ce3dd562ea309c231e02a0e988c1412a3e8f557c872e3537a71f520196fa2",
+    "tasks/T-002/09-sbom.json": "93b0d6bec4050c85a6c9703d58926db0f1ebe86da43a07c3a2ca94c20fbba447"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: sed -n 110,232p prototype/index.html; sed -n 40,90p prototype/index.html; grep -n \"require-https\\|enforce\\|ddl-auto\" -r app/backend/src/test/java/com/smartqueue/*.java | head; ls ~/.m2 | head; mvn -o -q -B -f app/backend/pom.xml test \"-Dtest=com.smartqueue.acceptance.**\" 2>&1 | grep -E \"Tests "
+   ],
    "spare_seconds": 2700
   }
  ],
