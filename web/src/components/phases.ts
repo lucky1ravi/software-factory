@@ -13,6 +13,12 @@ export function phasesOf<T extends Mark & { number?: number | null }>(marks: T[]
   const phases: Phase<T>[] = [];
   let steps: T[] = [];
   for (const mark of marks) {
+    // Until the tasks are planned, the building is one step with its gates inside.
+    if (mark.kind === "each_task") {
+      phases.push({ name: "Build", steps: [...steps, mark], gate: null });
+      steps = [];
+      continue;
+    }
     if (mark.kind !== "gate") {
       steps.push(mark);
       continue;

@@ -62,6 +62,16 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
   const more = (
     <MoreActions canStop={actions.stop} canLimit={actions.limit} canChange={actions.change} limit={summary.limit_usd} disabled={decide.isPending} onSend={send} />
   );
+  // While an agent works, "Progress" says so. Here are only the things you can still do.
+  const quiet = summary.status === "working" && !question && !gate && detail.open_points.length === 0 && detail.notes.length === 0;
+  if (quiet) {
+    return (
+      <section aria-label="Actions" className="space-y-3 rounded-xl border border-rule bg-sheet px-4 py-3 sm:px-5 print:hidden">
+        {sent}
+        {more}
+      </section>
+    );
+  }
   return (
     <section
       aria-labelledby="decision"

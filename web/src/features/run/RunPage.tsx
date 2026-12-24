@@ -8,6 +8,7 @@ import Activity from "./Activity";
 import DecisionPanel from "./DecisionPanel";
 import Documents from "./Documents";
 import FeedbackForm from "./FeedbackForm";
+import Progress from "./Progress";
 import PrototypeCard from "./PrototypeCard";
 import RunHeader from "./RunHeader";
 
@@ -36,6 +37,8 @@ export default function RunPage({ id, file }: Props) {
   if (!run.data) return <Loading error={null} />;
   const { detail, messages, busy, current } = run.data;
   const { summary } = detail;
+  // What needs you comes first. Otherwise it is what happens now.
+  const progress = <div className="print:hidden"><Progress detail={detail} /></div>;
   return (
     <>
       <div className="print:hidden">
@@ -45,6 +48,7 @@ export default function RunPage({ id, file }: Props) {
       <div className="mx-auto grid max-w-7xl items-start gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_21rem] print:block print:p-0">
         <div className="min-w-0 space-y-4">
           {run.error && <p role="status" className="text-warn print:hidden">Not fresh: {run.error.message}</p>}
+          {!summary.needs_you && progress}
           {current ? (
             <DecisionPanel id={id} detail={detail} busy={busy} />
           ) : (
@@ -52,6 +56,7 @@ export default function RunPage({ id, file }: Props) {
               <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>
             </div>
           )}
+          {summary.needs_you && progress}
           <PrototypeCard id={id} documents={detail.documents} seen={detail.seen} />
           <Documents id={id} documents={detail.documents} file={file} seen={detail.seen} />
         </div>
