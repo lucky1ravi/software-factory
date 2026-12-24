@@ -318,7 +318,7 @@
   }
  ],
  "position": 28,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1307,6 +1307,26 @@
    "files": {
     "11-release-plan.md": "7dc1d6d527c71ee19238861f155bb58b5d752fd3d3f47acd18aa1113816328ae"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 28,
+   "token": "1fca50dab25ac4ab",
+   "started_at": "2026-12-24T03:54:25+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
