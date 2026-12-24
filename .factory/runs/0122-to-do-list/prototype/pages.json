@@ -1,0 +1,210 @@
+{
+ "screens": [
+  {
+   "name": "list",
+   "title": "To-do list",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "long-title",
+   "title": "To-do list: very long title",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "empty",
+   "title": "To-do list: no tasks yet",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "done-empty",
+   "title": "Done view: nothing done",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "add-empty-title",
+   "title": "Add: title missing",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "add-long-title",
+   "title": "Add: title too long",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "change",
+   "title": "Change a task",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "change-empty-title",
+   "title": "Change: title missing",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "delete",
+   "title": "Delete: are you sure?",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "not-saved",
+   "title": "Change not saved",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "unreadable",
+   "title": "Saved tasks can't be read",
+   "role": "The person",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-5"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-10",
+  "REQ-13",
+  "REQ-14",
+  "REQ-15",
+  "REQ-2",
+  "REQ-3",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8"
+ ],
+ "paths": [
+  "Add a task: type: Title = Buy stamps; click: Add task; see: Buy stamps",
+  "Finish a task and find it under Done: click: Mark done: Pay rent; see: 5 open; click: Done; see: Pay rent",
+  "Change a task: click: Change Pay rent; type: New title = Pay rent for January; click: Save; see: Pay rent for January",
+  "Delete a task: click: Delete Pay rent; click: Delete task; see: 5 open",
+  "Keep a task after all: click: Delete Pay rent; click: Cancel; see: Pay rent"
+ ],
+ "problems": []
+}

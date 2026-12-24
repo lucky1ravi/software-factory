@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-do list</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "list", "title": "To-do list", "role": "The person" },
+    { "id": "long-title", "title": "To-do list: very long title", "role": "The person" },
+    { "id": "empty", "title": "To-do list: no tasks yet", "role": "The person" },
+    { "id": "done-empty", "title": "Done view: nothing done", "role": "The person" },
+    { "id": "add-empty-title", "title": "Add: title missing", "role": "The person" },
+    { "id": "add-long-title", "title": "Add: title too long", "role": "The person" },
+    { "id": "change", "title": "Change a task", "role": "The person" },
+    { "id": "change-empty-title", "title": "Change: title missing", "role": "The person" },
+    { "id": "delete", "title": "Delete: are you sure?", "role": "The person" },
+    { "id": "not-saved", "title": "Change not saved", "role": "The person" },
+    { "id": "unreadable", "title": "Saved tasks can't be read", "role": "The person" }
+  ],
+  "paths": [
+    { "title": "Add a task", "start": "list",
+      "steps": ["type: Title = Buy stamps", "click: Add task", "see: Buy stamps"] },
+    { "title": "Finish a task and find it under Done", "start": "list",
+      "steps": ["click: Mark done: Pay rent", "see: 5 open", "click: Done", "see: Pay rent"] },
+    { "title": "Change a task", "start": "list",
+      "steps": ["click: Change Pay rent", "type: New title = Pay rent for January", "click: Save", "see: Pay rent for January"] },
+    { "title": "Delete a task", "start": "list",
+      "steps": ["click: Delete Pay rent", "click: Delete task", "see: 5 open"] },
+    { "title": "Keep a task after all", "start": "list",
+      "steps": ["click: Delete Pay rent", "click: Cancel", "see: Pay rent"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #1d4e89; --soft: #eef4fb; --line: #d7dee6; --edge: #6d7a88; --text: #18212b; --quiet: #4d5a68; --bad: #a11d14; --bad-soft: #fdeeec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: #fbfcfd; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; position: relative; z-index: 20; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+
+  main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+           padding-bottom: 14px; border-bottom: 3px solid var(--main); margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.2; color: var(--main); display: flex; align-items: center; gap: 10px; }
+  .count { font-weight: 700; background: var(--soft); border: 1px solid var(--main); color: var(--main); border-radius: 8px; padding: 4px 14px; }
+  .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 860px) { .columns { grid-template-columns: 320px minmax(0, 1fr); gap: 32px; } }
+  .panel { background: var(--soft); border-radius: 8px; padding: 16px; }
+  h2 { margin: 0 0 10px; font-size: 18px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 0 0 4px; }
+  input { display: block; width: 100%; min-width: 0; height: 44px; padding: 8px 10px; margin: 0 0 12px; font: inherit;
+          color: var(--text); background: #fff; border: 1px solid var(--edge); border-radius: 8px; }
+  input[aria-invalid="true"] { border: 2px solid var(--bad); }
+  button { min-height: 44px; min-width: 44px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer;
+           color: var(--main); background: #fff; border: 1px solid var(--main); border-radius: 8px; }
+  button.primary { background: var(--main); color: #fff; }
+  button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+  :focus-visible { outline: 3px solid #d97706; outline-offset: 2px; }
+  .wide { width: 100%; }
+  .error { color: var(--bad); font-weight: 600; margin: -6px 0 12px; font-size: 15px; }
+  .alert { background: var(--bad-soft); border: 2px solid var(--bad); color: var(--bad); border-radius: 8px; padding: 12px 14px; margin: 0 0 20px; font-weight: 600; overflow-wrap: anywhere; }
+  .error, .alert { animation: flash .6s; }
+  @keyframes flash { from { opacity: .2; } to { opacity: 1; } }
+  .filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; max-width: 360px; }
+  .filters button[aria-current="page"] { background: var(--main); color: #fff; cursor: default; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  li.late { background: var(--bad-soft); border-left: 5px solid var(--bad); padding-left: 8px; padding-right: 8px; }
+  .tick { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--main); font-size: 22px; line-height: 1; }
+  .done .tick { background: var(--main); color: #fff; }
+  .name { font-weight: 600; overflow-wrap: anywhere; }
+  .done .name { text-decoration: line-through; color: var(--quiet); }
+  .meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--quiet); }
+  .badge { font-weight: 700; color: var(--bad); }
+  .acts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (min-width: 640px) {
+    li { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; }
+    .acts { grid-column: 3; }
+    li.editing { grid-template-columns: 44px minmax(0, 1fr); }
+  }
+  li form { grid-column: 1 / -1; min-width: 0; }
+  .none { padding: 28px 12px; text-align: center; color: var(--quiet); border: 1px dashed var(--edge); border-radius: 8px; }
+  .veil { position: fixed; inset: 0; z-index: 10; background: rgba(15, 23, 32, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .dialog { background: #fff; border-radius: 8px; padding: 20px; width: 100%; max-width: 420px; max-height: 80vh; overflow: auto; }
+  .dialog p { overflow-wrap: anywhere; margin: 0 0 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+  // Dates are counted from the device's date, so the sample tasks stay close to today.
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return iso(d); };
+  const nice = (s) => new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const long201 = 'Ask the neighbour to water the plants and take in the post while we are away, '.repeat(3).slice(0, 200) + '.';
+  const solid200 = 'ReferenceForTheHeatingContract_'.repeat(7).slice(0, 200);
+
+  // The sample data. Clicks change it, and a new page load starts again.
+  // "id" rises with every new task, so a higher id means added later.
+  const sample = () => [
+    { id: 1, title: 'Sort the photos from the summer holiday', due: '', done: false },
+    { id: 2, title: 'Send the birthday card to Grandma', due: day(-10), done: true },
+    { id: 3, title: 'Book a dentist appointment', due: day(5), done: false },
+    { id: 4, title: 'Renew the bus pass', due: day(-3), done: true },
+    { id: 5, title: 'Return the library books', due: day(-4), done: false },
+    { id: 6, title: 'Ask the landlord in writing whether the broken light in the stairwell and the loose handrail by the cellar door can both be repaired before the end of next month', due: day(12), done: false },
+    { id: 7, title: 'Call the plumber about the dripping tap', due: day(0), done: false },
+    { id: 8, title: 'Pay rent', due: day(-1), done: false },
+  ];
+  let data;
+  const fresh = () => ({ tasks: sample(), next: 9, view: 'All', draft: { title: '', due: '' }, addError: '',
+    editing: null, edit: null, editError: '', asking: null, storage: 'ok', alert: '' });
+
+  const prepare = {
+    'long-title': () => { data.tasks.push({ id: data.next++, title: solid200, due: day(0), done: false }); },
+    'empty': () => { data.tasks = []; },
+    'done-empty': () => { data.tasks = data.tasks.filter((t) => !t.done); data.view = 'Done'; },
+    'add-empty-title': () => { data.draft = { title: '   ', due: day(3) }; data.addError = 'A title is needed.'; },
+    'add-long-title': () => { data.draft = { title: long201, due: '' }; data.addError = tooLong(long201); },
+    'change': () => startEdit(8),
+    'change-empty-title': () => { startEdit(8); data.edit.title = ''; data.editError = 'A title is needed.'; },
+    'delete': () => { data.asking = 8; },
+    'not-saved': () => { data.storage = 'full'; data.draft = { title: 'Buy stamps', due: day(2) };
+      data.alert = 'The change was not saved: "Buy stamps" was not added. The browser\'s storage is full or blocked. The list shows what is really saved.'; },
+    'unreadable': () => { data.storage = 'unreadable'; data.tasks = [];
+      data.alert = 'Your saved tasks can\'t be read. No changes can be made, and the saved data is left as it is.'; },
+  };
+
+  const find = (id) => data.tasks.find((t) => t.id === id);
+  const length = (s) => [...s].length;
+  const tooLong = (s) => `This title has ${length(s)} characters. The limit is 200.`;
+  const check = (title) => !title ? 'A title is needed.' : length(title) > 200 ? tooLong(title) : '';
+  const startEdit = (id) => { const t = find(id); data.editing = id; data.edit = { title: t.title, due: t.due }; data.editError = ''; data.asking = null; };
+  const sorted = () => [...data.tasks].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || b.id - a.id);
+  const visible = () => sorted().filter((t) => data.view === 'All' || (data.view === 'Done') === t.done);
+
+  // Returns false, with a message, when a change can't be saved.
+  function canSave(what) {
+    if (data.storage === 'ok') { data.alert = ''; return true; }
+    data.alert = data.storage === 'full'
+      ? `The change was not saved: ${what}. The browser's storage is full or blocked. The list shows what is really saved.`
+      : `Change refused: ${what}. Your saved tasks can't be read, so the saved data is left as it is.`;
+    return false;
+  }
+
+  function row(t) {
+    const late = !t.done && t.due && t.due < day(0);
+    const name = esc(t.title);
+    if (data.editing === t.id) {
+      return `<li class="editing"><form data-form="edit" data-req="REQ-3" novalidate>
+        <label for="new-title">New title</label>
+        <input id="new-title" data-bind="edit.title" data-focus="new-title" value="${esc(data.edit.title)}" autocomplete="off" aria-invalid="${!!data.editError}">
+        ${data.editError ? `<p class="error" role="alert">${data.editError}</p>` : ''}
+        <label for="new-due">New due date (optional)</label>
+        <input id="new-due" type="date" data-bind="edit.due" data-focus="new-due" value="${data.edit.due}">
+        <div class="row" style="justify-content:flex-start">
+          <button type="submit" class="primary" data-focus="save">Save</button>
+          <button type="button" data-do="stop" data-focus="stop">Cancel</button>
+        </div></form></li>`;
+    }
+    return `<li class="${t.done ? 'done' : late ? 'late' : ''}">
+      <button class="tick" data-req="REQ-2" data-do="toggle" data-n="${t.id}" data-focus="tick-${t.id}"
+        aria-label="${t.done ? 'Mark not done' : 'Mark done'}: ${name}" title="${t.done ? 'Mark not done' : 'Mark done'}">${t.done ? '✓' : ''}</button>
+      <div><div class="name">${name}</div>
+        <div class="meta">
+          ${late ? '<span class="badge" data-req="REQ-7">⚠ Past due</span>' : ''}
+          <span>${t.due ? `Due ${nice(t.due)}${t.due === day(0) ? ' (today)' : ''}` : 'No due date'}</span>
+          ${t.done ? '<span>Done</span>' : ''}
+        </div></div>
+      <div class="acts">
+        <button data-req="REQ-3" data-do="edit" data-n="${t.id}" data-focus="edit-${t.id}" aria-label="Change ${name}">Change</button>
+        <button data-req="REQ-4" data-do="ask" data-n="${t.id}" data-focus="ask-${t.id}" aria-label="Delete ${name}">Delete</button>
+      </div></li>`;
+  }
+
+  function page() {
+    const broken = data.storage === 'unreadable';
+    const shown = visible();
+    const asked = data.asking === null ? null : find(data.asking);
+    return `
+      <header>
+        <h1 data-req="REQ-15">
+          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="7" fill="#1d4e89"/><path d="M8 15.5l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          To-do list</h1>
+        ${broken ? '' : `<div class="count" data-req="REQ-6" role="status">${data.tasks.filter((t) => !t.done).length} open</div>`}
+      </header>
+      ${data.alert ? `<p class="alert" role="alert" data-req="REQ-10">⚠ ${esc(data.alert)}</p>` : ''}
+      <div class="columns" data-req="REQ-13 REQ-14">
+        <form class="panel" data-form="add" data-req="REQ-1" novalidate>
+          <h2>New task</h2>
+          <label for="title">Title</label>
+          <input id="title" data-bind="draft.title" data-focus="title" value="${esc(data.draft.title)}" autocomplete="off" aria-invalid="${!!data.addError}">
+          ${data.addError ? `<p class="error" role="alert">${data.addError}</p>` : ''}
+          <label for="due">Due date (optional)</label>
+          <input id="due" type="date" data-bind="draft.due" data-focus="due" value="${data.draft.due}">
+          <button type="submit" class="primary wide" data-focus="add">Add task</button>
+        </form>
+        <section aria-label="Tasks">
+          <div class="filters" data-req="REQ-5">
+            ${['All', 'Open', 'Done'].map((v) => `<button data-do="view" data-n="${v}" data-focus="view-${v}"${data.view === v ? ' aria-current="page"' : ''}>${v}</button>`).join('')}
+          </div>
+          ${broken ? '<p class="none" data-req="REQ-10">Your saved tasks can\'t be shown.</p>'
+            : shown.length ? `<ul data-req="REQ-8">${shown.map(row).join('')}</ul>`
+            : '<p class="none" data-req="REQ-5">There are no tasks to show.</p>'}
+        </section>
+      </div>
+      ${asked ? `<div class="veil"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ask-title" data-req="REQ-4">
+        <h2 id="ask-title">Delete this task?</h2>
+        <p><strong>${esc(asked.title)}</strong><br>A deleted task can't be brought back.</p>
+        <div class="row">
+          <button data-do="keep" data-focus="keep">Cancel</button>
+          <button class="danger" data-do="remove" data-focus="remove">Delete task</button>
+        </div></div></div>` : ''}`;
+  }
+
+  const views = Object.fromEntries(screens.map((s) => [s.id, page]));
+
+  // After an action, the keyboard goes to the first of these that is on the page.
+  let next = [];
+  const focusOn = (keys) => {
+    for (const key of keys) {
+      const el = document.querySelector(`[data-focus="${key}"]`);
+      if (el) { el.focus(); return; }
+    }
+  };
+  // The neighbour of a task in the current view, for when the task leaves it.
+  const near = (id) => {
+    const list = visible(); const i = list.findIndex((t) => t.id === id);
+    const other = list[i + 1] || list[i - 1];
+    return other ? `tick-${other.id}` : `view-${data.view}`;
+  };
+
+  const actions = {
+    view: (v) => { data.view = v; data.editing = null; next = [`view-${v}`]; },
+    toggle: (n) => {
+      const t = find(Number(n)); const fallback = near(t.id);
+      if (canSave(`"${t.title}" was not marked ${t.done ? 'not done' : 'done'}`)) t.done = !t.done;
+      next = [`tick-${t.id}`, fallback];
+    },
+    edit: (n) => { startEdit(Number(n)); next = ['new-title']; },
+    stop: () => { next = [`edit-${data.editing}`]; data.editing = null; data.editError = ''; },
+    ask: (n) => { data.asking = Number(n); data.editing = null; next = ['keep']; },
+    keep: () => { next = [`ask-${data.asking}`]; data.asking = null; },
+    remove: () => {
+      const t = find(data.asking); const fallback = near(t.id);
+      data.asking = null;
+      if (canSave(`"${t.title}" was not deleted`)) { data.tasks = data.tasks.filter((x) => x !== t); next = [fallback, 'title']; }
+      else next = [`ask-${t.id}`];
+    },
+  };
+
+  const forms = {
+    add: () => {
+      const title = data.draft.title.trim();
+      data.addError = check(title);
+      next = ['title'];
+      if (data.addError || !canSave(`"${title}" was not added`)) return;
+      data.tasks.push({ id: data.next++, title, due: data.draft.due, done: false });
+      data.draft = { title: '', due: '' };
+    },
+    edit: () => {
+      const t = find(data.editing); const title = data.edit.title.trim();
+      data.editError = check(title);
+      next = ['new-title'];
+      if (data.editError || !canSave(`"${t.title}" was not changed`)) return;
+      t.title = title; t.due = data.edit.due;
+      data.editing = null;
+      next = [`edit-${t.id}`];
+    },
+  };
+
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  function draw() {
+    const now = here();
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+  }
+  function open() {
+    data = fresh();
+    prepare[here().id]?.();
+    draw();
+    if (data.asking !== null) focusOn(['keep']);
+    else if (data.editing !== null) focusOn(['new-title']);
+  }
+  const go = (id) => { location.hash = id; };
+  document.getElementById('role').onchange = (event) => go(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => go(event.target.value);
+
+  function act(name, n) { next = []; actions[name](n); draw(); focusOn(next); }
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (button) act(button.dataset.do, button.dataset.n);
+  });
+  document.addEventListener('submit', (event) => {
+    event.preventDefault();
+    next = []; forms[event.target.dataset.form](); draw(); focusOn(next);
+  });
+  document.addEventListener('input', (event) => {
+    const bind = event.target.dataset.bind;
+    if (bind) { const [group, key] = bind.split('.'); data[group][key] = event.target.value; }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && data.asking !== null) act('keep');
+    else if (event.key === 'Escape' && data.editing !== null) act('stop');
+    else if (event.key === 'Tab' && data.asking !== null && event.target.closest('.dialog')) {
+      event.preventDefault();
+      focusOn([event.target.dataset.focus === 'keep' ? 'remove' : 'keep']);
+    }
+  });
+  // Coming back to the page brings the past-due marks up to date.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { const key = document.activeElement?.dataset?.focus; draw(); if (key) focusOn([key]); }
+  });
+  addEventListener('hashchange', () => { open(); scrollTo(0, 0); });
+  open();
+</script>
+</body>
+</html>
