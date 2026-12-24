@@ -53,6 +53,7 @@ Ask at most 10 questions, the most important first. Ask only what changes the re
 - **When nothing happens:** nobody pays, answers or reacts. How long does it wait, and what then?
 - **Messages:** who hears about it, when and how?
 - **What people see:** which screens show it, on which devices, and what does the person in charge need to follow it?
+- **Size and private data:** ask only for a new product, or a change that adds to either. How many people use it at the same moment? Which personal data does it keep, and for how long?
 - **What stays:** what happens to things that exist already?
 - **What is left out** for now?
 
