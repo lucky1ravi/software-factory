@@ -1374,15 +1374,22 @@
    "at": "2026-12-24T03:20:47+00:00",
    "by": "control program",
    "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-24T03:21:07+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/software-factory/pull/76"
   }
  ],
  "pulls": {
   "T-001": "https://github.com/lucky1ravi/software-factory/pull/67",
-  "T-002": "https://github.com/lucky1ravi/software-factory/pull/71"
+  "T-002": "https://github.com/lucky1ravi/software-factory/pull/71",
+  "T-003": "https://github.com/lucky1ravi/software-factory/pull/76"
  },
  "tested": {
   "https://github.com/lucky1ravi/software-factory/pull/67": "fe38a651e1f36adbb2d408aa3535844ababa08ff",
-  "https://github.com/lucky1ravi/software-factory/pull/71": "0a0f9278bae2282ee967bcf6aa906b0a1f1662e3"
+  "https://github.com/lucky1ravi/software-factory/pull/71": "0a0f9278bae2282ee967bcf6aa906b0a1f1662e3",
+  "https://github.com/lucky1ravi/software-factory/pull/76": "e71f8cd97b2026395d36706e9f27f9fdbc7ce4e6"
  },
  "to_merge": null
 }
