@@ -208,21 +208,14 @@
    "steps": []
   }
  ],
- "position": 8,
- "status": "waiting",
+ "position": 9,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 2,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-2",
-  "since": "2026-12-24T00:22:27+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -568,6 +561,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "test-designer",
+   "position": 9,
+   "token": "02d414ae24e2d90a",
+   "started_at": "2026-12-24T00:22:56+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -600,6 +613,43 @@
     "prototype/pictures/phone-2.png": "295212e563919bb22aa83b0ebff63d85219dd7aa59e6cc14b698afec3cac4ad9",
     "prototype/pictures/phone-3.png": "f2df5d77990c431e6fb185035214e6292f8ed05e17416fa6d028990021850872",
     "04-prototype-review.md": "16ecc8374af0c5c8644dfd1161f3df822e42a8a61085b9e1c79a7ff8d2c92002"
+   }
+  },
+  {
+   "gate": "gate-2",
+   "by": "trial-approver",
+   "at": "2026-12-24T00:22:56+00:00",
+   "task": null,
+   "files": {
+    "01-intake.yaml": "277b9423903bec6ddf6953da24d90c3c2463d4f7ccfa8639ffa611cf7d482121",
+    "02-brief.md": "c16ce5c3c6dab0cbf9e2179f8514827baebc25781e02588ff45a2be7235c21ff",
+    "02-prd.md": "2b9aacd257e744879c8d78bf6d33f59e525b33baab596d5613018fd09f777942",
+    "03-spec-review.md": "8d3f8ab136ac7996439637285c4d8e653320ea1c6d5d9441ba066f02f8a89410",
+    "04-prototype-notes.md": "4b13ed947c33c5858c7cddd05ddb4c643d93f9c05f6958a1dbb6a902b159d515",
+    "prototype/index.html": "fd983dd4726529f2fea5c47c45d892b63b0b1355ad41707b36d27c826c275944",
+    "prototype/pages.json": "0ab001b302141b15b75c07db79279e95e69aeab9f6676dadf4c6c4dd7f3e6674",
+    "prototype/pictures/laptop-ask-late.png": "7ef18f0aaeb27f9d624635167eea760df048ccd8f962ea70cf1289a1e840adb4",
+    "prototype/pictures/laptop-ask-long.png": "e5b1fca99db522a763ce46c69247695eddf80ad8846ccf11ae0861ce09ff74d6",
+    "prototype/pictures/laptop-ask-offline.png": "73480a09a48ddcd00dbe83ca27de2ca80437c153d0b89afbd0a980269df5d4fb",
+    "prototype/pictures/laptop-ask.png": "82e4452b67e9e3eecd17e8c3a251101669c2c383b2715aa80436f52adb9b3167",
+    "prototype/pictures/laptop-cancelled.png": "f67d673234edd7e5fbd1944d30456a61ac2c34ca763fd96052633f449455184d",
+    "prototype/pictures/laptop-counter.png": "d9069ac18b218c618f4a640d520c0bfa18113cc1f8ddd1720683e099e24be2b9",
+    "prototype/pictures/laptop-dashboard-empty.png": "9c8ccc81205ee2be896fa6f01f59ddea78fe6001dbb4aaf346b3e05e0b056d0d",
+    "prototype/pictures/laptop-dashboard.png": "e0aaa466196249d1e861a43d8afb4734c3ce5de69dd46c59e6af3074d770c742",
+    "prototype/pictures/laptop-token.png": "4bae50f498b0921fd6ccfd357c9751c9cac567c30503ef8387ff21d7a6afe1e1",
+    "prototype/pictures/overview-1.png": "9bb43400f719ac57e311b4aee4917b05ba55cfc45d4c3302a2526e2098a713a8",
+    "prototype/pictures/overview-2.png": "3ec48578019d542b984eba3113daeff6f4e6f07f38f871fe1bd3df994a288ffa",
+    "prototype/pictures/overview-3.png": "cb60a2a36cb35b7f6b99a1df5ef9e2a09063778d6ede6abf32e96d4ebdaa7b89",
+    "prototype/pictures/phone-1.png": "16d7c9d3fcbb4578137ac43668e48a409d6ab71abe752c10ac951910cc506dbc",
+    "prototype/pictures/phone-2.png": "295212e563919bb22aa83b0ebff63d85219dd7aa59e6cc14b698afec3cac4ad9",
+    "prototype/pictures/phone-3.png": "f2df5d77990c431e6fb185035214e6292f8ed05e17416fa6d028990021850872",
+    "04-prototype-review.md": "16ecc8374af0c5c8644dfd1161f3df822e42a8a61085b9e1c79a7ff8d2c92002",
+    "05-architecture.md": "198c4b234b6392162df60edca48c644b6684e6214223daa438954cb245d65e02",
+    "05-cost-estimate.md": "221f771030bb9eb39df32dd87ddc258dd2a2389912d96a24b682058718433359",
+    "05-data-model.md": "411854c9ae28ade3da78c66db267cc075dc97d36e72cbd1a602a503c1dd98c0f",
+    "adr/1-keep-reasons-in-their-own-tables.md": "97acb030a5406a0a280c9bb3d6ada6f4bb232d8d3a1081c3a2792e23afb0b970",
+    "adr/2-encrypt-the-whole-database-at-rest.md": "ad975c8fea5bda276bf28306b8f0fc99d5d057594943b4f5157ffc644221da5b",
+    "06-threat-model.md": "7a6c4f16298199807d0b67060065cab825fe8026629295bd30a88104b81c8100"
    }
   }
  ],
@@ -646,6 +696,11 @@
    "at": "2026-12-24T00:22:27+00:00",
    "by": "control program",
    "what": "waits: gate gate-2"
+  },
+  {
+   "at": "2026-12-24T00:22:56+00:00",
+   "by": "trial-approver",
+   "what": "approved gate-2"
   }
  ],
  "pulls": {},
