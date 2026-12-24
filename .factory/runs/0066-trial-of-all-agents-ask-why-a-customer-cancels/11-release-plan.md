@@ -22,16 +22,17 @@ Customers who cancel their own token can give a reason and a note, and admins se
 These are for Docker Compose. Do them outside opening hours if you can. For a new installation, leave out steps 1, 4 and 5.
 
 1. `git rev-parse HEAD` in the folder of the running version. Write the result down: it is the way back.
-2. `git pull`. It ends without conflicts. If you changed `docker-compose.yml` yourself, keep your settings and the new `APP_REQUIRE_HTTPS_FOR_REASONS` line.
-3. `cd backend && mvn test && cd ..`. All tests pass.
+2. `git status --short --untracked-files=no`. If it prints nothing, run `git pull`. If it lists files you changed (such as `docker-compose.yml` with your own `JWT_SECRET`), run `git stash push`, then `git pull`, then `git stash pop`. If `pop` prints `CONFLICT`, edit the named file so that it has your values and the new `APP_REQUIRE_HTTPS_FOR_REASONS` line, without the `<<<<<<<`, `=======` and `>>>>>>>` lines, then run `git reset` and `git stash drop`. It worked when `git diff` shows only your own changes and `grep APP_REQUIRE_HTTPS_FOR_REASONS docker-compose.yml` finds the line.
+3. `docker run --rm -v "$PWD/backend:/src:ro" maven:3.9-eclipse-temurin-21 sh -c "cp -r /src/pom.xml /src/src /tmp/ && cd /tmp && mvn -B test"`. All tests pass. This needs no Java or Maven on the server, only internet access to download the image and packages.
 4. `docker compose build`. It ends without errors; the old version keeps running.
 5. `docker compose stop backend`, then `docker compose exec -T db pg_dump -U smartqueue smartqueue > ../smartqueue-before.sql`. The file is not empty. It holds personal data, so keep it protected.
 6. `docker compose up -d`. In `docker compose logs backend` the app has started, and there is no `Error executing DDL`. The app can start even when creating a table failed, so also do step 7.
 7. `docker compose exec db psql -U smartqueue -d smartqueue -c "\d token_cancellation" -c "\d cancellation_log"`. Both tables are shown, and `token_cancellation` has a foreign key to `queue_token` with `ON DELETE CASCADE`.
 8. With a test organization and test customer (branch hours must include now), take a token and cancel it without a reason. It is cancelled, and the admin's dashboard shows 1 more under "No reason given".
 9. Take another token and cancel it with a reason over the address customers use. With HTTPS it is cancelled and counted. Over plain HTTP it is refused and the token keeps its place.
+10. `docker compose exec -T db psql -U smartqueue -d smartqueue -c "SELECT b.organization_id, b.name, coalesce(c.reason, 'NO REASON') AS why, count(*) FROM token_cancellation c JOIN queue_token t ON t.id = c.token_id JOIN branch b ON b.id = t.branch_id WHERE (c.cancelled_at AT TIME ZONE 'Asia/Kolkata')::date = (now() AT TIME ZONE 'Asia/Kolkata')::date GROUP BY b.id, c.reason ORDER BY 1, 2, 3"`. It shows today's counts by branch and reason (no row means 0). The test branch's rows match its admin's dashboard, reloaded now.
 
-Local installation with `./run-local.sh` instead: do step 1, stop with `Ctrl+C`, copy the folder `backend/data` somewhere safe, do steps 2 and 3, start with `./run-local.sh`, then do steps 8 and 9. This script accepts reasons over plain HTTP, so never use it for real customers.
+Local installation with `./run-local.sh` instead: do step 1, stop with `Ctrl+C`, copy the folder `backend/data` somewhere safe, do step 2, run `cd backend && mvn test && cd ..` (Java 21 and Maven) in place of step 3, start with `./run-local.sh`, then do steps 8 and 9. This script accepts reasons over plain HTTP, so never use it for real customers.
 
 To try reasons with Compose over plain HTTP, with test people only: `APP_REQUIRE_HTTPS_FOR_REASONS=false docker compose up -d`.
 
@@ -46,9 +47,9 @@ No change
 | --- | --- | --- |
 | Start-up log | No `Error executing DDL` | It appears, or a table is missing in step 7 |
 | Cancelling a token | Works; refused only when the token is being served or is already finished or cancelled, or for a reason or note without HTTPS | 1 cancellation that should work fails with a server error |
-| Reasons over HTTPS | 0 refusals for "secure (HTTPS) connection" | First fix the proxy's `X-Forwarded-Proto`; go back only if refusals continue |
+| Reasons over HTTPS (refusals are not logged): where HTTPS is set up, repeat step 9 at opening and midday on the first day, and after any proxy change | The test cancel with a reason succeeds | It is refused for "secure (HTTPS) connection": first fix the proxy's `X-Forwarded-Proto`; go back only if it is still refused |
 | Time to cancel, and to call the next customer | Under 1 second | Repeatedly over 2 seconds, and it was not so before |
-| Dashboard counts | Each branch's five numbers add up to its customers' own cancellations since the update, today | 1 staff or midnight cancellation is counted, or 1 other organization's branch is shown |
+| Dashboard counts: at midday and closing on the first day, run step 10 and have an admin reload the dashboard; once, cancel a test token as staff | Each number matches the query; the staff cancellation changes none | A number still differs after both are run again, the staff cancellation is counted, or another organization's branch is shown |
 | Notes | Seen nowhere in the app or its log | 1 note appears on a screen or in the log |
 
 Not a reason to go back: fewer counted than cancelled tokens (staff, midnight and earlier cancellations are left out), many under "No reason given" (the reason is optional, and pages opened before the update send none), or a count of 1.
@@ -56,7 +57,7 @@ Not a reason to go back: fewer counted than cancelled tokens (staff, midnight an
 ## Undo
 About the time of one image build and a restart, likely a few minutes (not measured).
 
-1. `git checkout <commit from step 1>`
+1. `git status --short --untracked-files=no`. If it prints nothing, run `git checkout <commit from step 1>`. If it lists your own changes, run `git stash push`, then `git checkout <commit from step 1>`, then `git stash pop`. If `pop` prints `CONFLICT`, edit the named file so that it has your values (the old version needs no `APP_REQUIRE_HTTPS_FOR_REASONS` line), remove the `<<<<<<<`, `=======` and `>>>>>>>` lines, then run `git reset` and `git stash drop`. Before you go on, `git diff` shows your own settings, such as your `JWT_SECRET`.
 2. `docker compose up -d --build` (local installation: stop with `Ctrl+C`, then `./run-local.sh`).
 3. Ask people to reload open pages. A customer page still open from the new version can cancel, but its reason and note are not saved, although its notice says they are.
 
