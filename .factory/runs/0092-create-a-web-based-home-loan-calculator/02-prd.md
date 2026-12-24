@@ -45,15 +45,18 @@ The user sees a table by loan year (Year 1, Year 2 and so on) with principal pai
 - Screen: yes
 - REQ-4.a: Given a 20-year loan, when the results show, then the table has rows Year 1 to Year 20 and the balance left in Year 20 is ₹0.
 - REQ-4.b: Given a 1-year loan of ₹1,00,000, when the results show, then the table has one row, with principal paid ₹1,00,000 and balance left ₹0.
+- REQ-4.c: Given ₹25,00,000, 8.5% and 20 years, when the results show, then Year 1 shows principal paid ₹49,756, interest paid ₹2,10,591 and balance left ₹24,50,244.
 
 ### REQ-5: Stop on a wrong entry
 If an entry is empty, not a number or out of range, a message by that field gives the allowed range, and no results show until it is corrected. This applies to every calculator.
 - Source: 00-answers.md, "message by that field gives the allowed range, and no results show until it is corrected."
+- Suggested: amount and instalment fields accept digits with or without commas, so 30,00,000 and 3000000 are the same entry
 - Screen: yes
 - REQ-5.a: Given the home loan calculator, when the user types 25 as the yearly rate, then a message by the rate gives 5% to 20%, and no instalment, totals, chart or table show.
 - REQ-5.b: Given the amount field is empty or holds "abc", when the user leaves it, then a message by that field gives the allowed range and no results show.
 - REQ-5.c: Given a rate of 8.555 or a length of 2.5 years, when the user enters it, then a message by that field says what is allowed and no results show.
 - REQ-5.d: Given a message is showing, when the user corrects the entry, then the message goes and the results show again.
+- REQ-5.e: Given the home loan amount field and the affordability instalment field, when the user types 30,00,000 as the amount and 25,000 as the instalment, then no message shows and the results are the same as for 3000000 and 25000.
 
 ### REQ-6: Calculate a car loan
 The user can calculate a car loan in the same way as a home loan: amount ₹1,00,000 to ₹50,00,000, rate 5% to 20%, length 1 to 7 years, opening with ₹8,00,000, 9.5% and 5 years.
@@ -155,3 +158,5 @@ None
 ## Changes
 - REQ-1: removed the source that quoted the suggested limits. The limits and opening values are now on the "Suggested" line, as the team can't build without them, and the person's words "3. suggested answer is good" are the source. The values are unchanged.
 - REQ-1: removed the source from sources/S1.md.
+- REQ-4: added check REQ-4.c with the Year 1 principal, interest and balance for ₹25,00,000, 8.5% and 20 years.
+- REQ-1, REQ-5: added a "Suggested" line under REQ-5, which covers every calculator, that amount and instalment fields accept digits with or without commas, and added check REQ-5.e.

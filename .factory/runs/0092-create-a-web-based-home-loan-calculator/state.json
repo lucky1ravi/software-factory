@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -414,14 +414,30 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T12:39:05+00:00",
+   "usd": 0.09888440000000001,
+   "turns": 15,
+   "session": "30df9ed1-0455-4d93-abe5-e271cb4919ed",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Enter a home loan: amount \u20b91,00,000 to \u20b92,00,00,000, rate 5% to 20% with up to 2 decimals, length 1 to 30 whole years, each by slider or typing, opening with \u20b925,00,000, 8.5% and 20 years; English, rupees (\u20b9) with Indian digit grouping, amounts in whole rupees",
+    "REQ-2, Show the loan results: amounts are worked out unrounded and rounded to the nearest rupee only when shown; total payment is the unrounded instalment times the number of months",
+    "REQ-4, Show the yearly table: a yearly column may differ from the total by a few rupees because each figure is rounded on its own",
+    "REQ-5, Stop on a wrong entry: amount and instalment fields accept digits with or without commas, so 30,00,000 and 3000000 are the same entry",
+    "REQ-6, Calculate a car loan: entry by slider or typing, the same results, chart and table as the home loan, and rates up to 2 decimals",
+    "REQ-6, Calculate a car loan: the app opens on the home loan, and each calculator keeps its own entries while the page stays open",
+    "REQ-7, Calculate a personal loan: entry by slider or typing, the same results, chart and table as the home loan, and rates up to 2 decimals",
+    "REQ-8, Find the loan an instalment pays for: entry by slider or typing; only the loan amount is shown, with no chart or table",
+    "REQ-8, Find the loan an instalment pays for: the loan amount is shown even if it is outside the home loan amount limits",
+    "REQ-9, Download as PDF: downloads are on the home, car and personal loan calculators only, as affordability has no yearly table",
+    "REQ-9, Download as PDF: no download is possible while an entry is wrong",
+    "REQ-10, Download as Excel: downloads are on the home, car and personal loan calculators only, and amounts in the file are numbers that can be added up",
+    "REQ-13, Work on computers and phones: screens from 360 pixels wide, with no sideways scrolling of the page"
+   ],
+   "files": {
+    "02-prd.md": "43310f6b9089dbde8b063baaca0559384e12c5bcf027c215189871b1cb55c20a"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -436,15 +452,10 @@
   "product-analyst: req-#: \"amount \u20b9#,#,# to \u20b9#,#,#,#; yearly rate #% to #%, up to # decimals; length # to # whole years. each by slider or typing. it opens with \u20b9#,#,#, #.#% and # years.\" is from your own suggestion, bu": 1,
   "product-analyst: req-#: sources/s#.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [
-  "REQ-4: No check proves the yearly figures, so a table with a wrong principal and interest split would pass. Add a check that for \u20b925,00,000, 8.5% and 20 years, Year 1 shows principal \u20b949,756, interest \u20b92,10,591 and balance \u20b924,50,244.",
-  "REQ-1, REQ-5: It is not said whether an amount typed with commas, such as 30,00,000, is valid or \"not a number\". Say on a \"Suggested\" line that amount and instalment fields accept digits with or without commas, and add a check."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L3"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

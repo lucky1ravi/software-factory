@@ -59,7 +59,7 @@
    "agent": "product-analyst",
    "app": null,
    "kind": "avoid",
-   "text": "REQ-4: No check proves the yearly figures, so a table with a wrong principal and interest split would pass. Add a check that for \u20b925,00,000, 8.5% and 20 years, Year 1 shows principal \u20b949,756, interest \u20b92,10,591 and balance \u20b924,50,244.; REQ-1, REQ-5: It is not said whether an amount typed with commas, such as 30,00,000, is valid or \"not a number\". Say on a \"Suggested\" line that amount and instalment fields accept digits with or without commas, and add a check.",
+   "text": "Give every calculated table or breakdown at least one check with exact expected values for a middle or first row, not only row counts and end states. For every typed field, say which input formats are accepted, including the format the app itself displays, and check it.",
    "said": "REQ-4: No check proves the yearly figures, so a table with a wrong principal and interest split would pass. Add a check that for \u20b925,00,000, 8.5% and 20 years, Year 1 shows principal \u20b949,756, interest \u20b92,10,591 and balance \u20b924,50,244.; REQ-1, REQ-5: It is not said whether an amount typed with commas, such as 30,00,000, is valid or \"not a number\". Say on a \"Suggested\" line that amount and instalment fields accept digits with or without commas, and add a check.",
    "by": "spec-critic",
    "at": "2026-12-24T12:37:33+00:00",
