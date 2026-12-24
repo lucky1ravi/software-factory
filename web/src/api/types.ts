@@ -77,6 +77,7 @@ export interface Actions {
   again: boolean;
   resume: boolean;
   needs_app_name: boolean;
+  create_app: boolean;
   stop: boolean;
   limit: boolean;
   change: boolean;
@@ -227,7 +228,7 @@ export interface Setup {
   web: boolean;
 }
 
-export type CommandName = "approve" | "send-back" | "change" | "answer" | "again" | "stop" | "resume" | "limit";
+export type CommandName = "approve" | "send-back" | "change" | "answer" | "again" | "stop" | "resume" | "limit" | "new-app";
 
 export interface Decision {
   command: CommandName;

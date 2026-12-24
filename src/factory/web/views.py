@@ -162,6 +162,7 @@ class Actions:
     again: bool = False
     resume: bool = False
     needs_app_name: bool = False
+    create_app: bool = False
     stop: bool = False
     limit: bool = False
     change: bool = False
@@ -508,6 +509,7 @@ def actions(
         and back is not None,
         resume=who.approver and (state.status == "stopped" or waiting == "code"),
         needs_app_name=waiting == "code" and state.app is None,
+        create_app=waiting == "code" and state.app is None and who.approver,
         stop=asked and state.status != "stopped",
         limit=who.approver,
         change=asked

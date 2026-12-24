@@ -10,14 +10,16 @@ from factory.lessons import Kind
 from factory.people import People
 
 NAMES = (
-    "approve|send-back|change|answer|again|stop|resume|limit|good|wrong|lesson|known"
+    "approve|send-back|change|answer|again|stop|resume|limit|good|wrong|lesson|known|"
+    "new-app"
 )
 COMMAND = re.compile(rf"\s*/({NAMES})\b[ \t]*(.*)", re.DOTALL)
 HELP = (
     "Commands: `/approve gate-1`, `/send-back gate-1 what to change`, "
     "`/change what you want different now`, "
     "`/answer your answer`, `/again your advice`, `/stop`, `/stop all`, "
-    "`/resume`, `/resume all`, `/limit 60`, `/good builder: what you liked`, "
+    "`/resume`, `/resume all`, `/new-app page Loan Calculator`, `/limit 60`, "
+    "`/good builder: what you liked`, "
     "`/wrong builder: what was wrong`, `/lesson approve L1`, "
     "`/lesson reject L1`, `/lesson same L5 L1`, `/known off K5`, `/known on K5`."
 )
@@ -59,6 +61,8 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
             return people.resume_all(by)
         case "resume":
             return people.resume(run_id, by, command.rest)
+        case "new-app":
+            return people.new_app(run_id, by, first, rest)
         case "limit":
             return people.set_limit(run_id, by, _amount(first))
         case "good" | "wrong":

@@ -649,3 +649,33 @@ def test_the_rules_come_before_anything_the_page_runs(page: str) -> None:
 def test_sources_have_names_a_person_can_read() -> None:
     assert title_of("00-sources.md") == "What you attached"
     assert title_of("sources/S1.md") == "Source S1"
+
+
+def test_a_request_can_name_the_new_app_it_wants(
+    service: Service, remote: FakeRemote
+) -> None:
+    service.request("Loans", "A calculator.", "", "", new_app=("page", "Loan  Desk"))
+    body = remote.issues("factory")[0].body
+    assert body.endswith(
+        "### New app name\n\nLoan Desk\n\n### New app kind\n\nOne web page, no server"
+    )
+    for wrong in (("page", "PropertyOS"), ("page", "x"), ("phone", "Desk")):
+        with pytest.raises(DecisionError):
+            service.request("Loans", "A calculator.", "", "", new_app=wrong)
+
+
+def test_an_app_that_the_factory_added_shows_before_an_update(
+    service: Service, remote: FakeRemote
+) -> None:
+    listed = b"apps:\n  - name: Loan Desk\n    about: Loans\n    code: {}\n"
+    remote.branches["master"] = {".factory/apps.yaml": listed}
+    apps = {app["name"]: app for app in service.apps()}
+    assert apps["Loan Desk"]["has_code"] is True
+    assert "PropertyOS" in apps
+
+
+def test_the_create_button_sends_the_kind_and_the_name() -> None:
+    line = command_line(Decision("new-app", "page Loan Calculator"))
+    assert line == "/new-app page Loan Calculator"
+    with pytest.raises(DecisionError, match="3 to 40"):
+        command_line(Decision("new-app", "page ../up"))

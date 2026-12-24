@@ -7,6 +7,7 @@ import AnswerForm from "./AnswerForm";
 import Changes from "./Changes";
 import GateForm from "./GateForm";
 import MoreActions from "./MoreActions";
+import CreateAppForm from "./CreateAppForm";
 import ResumeForm from "./ResumeForm";
 import TextForm from "./TextForm";
 
@@ -101,7 +102,18 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
             onSend={(text) => send({ command: "again", text })}
           />
         )}
-        {actions.resume && (
+        {actions.create_app && (
+          <>
+            <CreateAppForm disabled={waits} onCreate={(text) => send({ command: "new-app", text })} />
+            <details>
+              <summary className="cursor-pointer font-semibold">Use an app that is in the settings already</summary>
+              <div className="mt-3">
+                <ResumeForm needsApp disabled={waits} onSend={(text) => send({ command: "resume", text })} />
+              </div>
+            </details>
+          </>
+        )}
+        {actions.resume && !actions.create_app && (
           <ResumeForm needsApp={actions.needs_app_name} disabled={waits} onSend={(text) => send({ command: "resume", text })} />
         )}
         {more}

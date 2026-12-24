@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 
 import { post } from "../../api/client";
 import { useApps, useSend } from "../../api/queries";
+import AppKind from "../../components/AppKind";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Button from "../../components/Button";
@@ -11,7 +12,9 @@ import Estimate from "./Estimate";
 import { KINDS, MOST_BYTES, readFiles } from "./readFiles";
 import { useDraft } from "./useDraft";
 
-const EMPTY = { title: "", want: "", app: "", when: "", links: "", plan_first: false };
+const EMPTY = { title: "", want: "", app: "", when: "", links: "", plan_first: false, new_app_name: "", new_app_kind: "" };
+/** The choice in the app list that asks for a new one. It is never sent as an app. */
+const NEW_APP = "+new";
 
 type Filled = typeof EMPTY & { files: File[] };
 
@@ -30,10 +33,18 @@ export default function NewRequestPage() {
     }),
   );
   const set = (part: Partial<typeof EMPTY>) => setForm({ ...form, ...part });
+  const isNew = form.app === NEW_APP;
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    const named = isNew && form.new_app_kind;
     send.mutate(
-      { ...form, files },
+      {
+        ...form,
+        app: isNew ? "" : form.app,
+        new_app_name: named ? form.new_app_name : "",
+        new_app_kind: named ? form.new_app_kind : "",
+        files,
+      },
       {
         onSuccess: () => {
           setForm(EMPTY);
@@ -65,10 +76,32 @@ export default function NewRequestPage() {
             <label className="block font-semibold">
               Which app is it about?
               <select value={form.app} onChange={(e) => set({ app: e.target.value })} className="mt-1 font-normal">
-                <option value="">A new one, or I'm not sure</option>
+                <option value="">I'm not sure</option>
+                <option value={NEW_APP}>A new app: create it for me</option>
                 {apps.data?.map((a) => <option key={a.name}>{a.name}</option>)}
               </select>
             </label>
+            {isNew && (
+              <div className="space-y-3 rounded-md bg-soft p-3">
+                <AppKind value={form.new_app_kind} onChange={(new_app_kind) => set({ new_app_kind })} />
+                <label className="flex items-start gap-2">
+                  <input type="radio" name="app-kind" checked={!form.new_app_kind} onChange={() => set({ new_app_kind: "" })} className="mt-1 w-auto" />
+                  <span>
+                    <span className="font-semibold">I don't know yet</span>
+                    <span className="block text-mute">You choose after you have read the design.</span>
+                  </span>
+                </label>
+                {form.new_app_kind && (
+                  <>
+                    <label className="block font-semibold">
+                      Name of the new app
+                      <input required minLength={3} maxLength={40} pattern="[A-Za-z][A-Za-z0-9 \-]*[A-Za-z0-9]" title="Letters, numbers, spaces or hyphens" value={form.new_app_name} onChange={(e) => set({ new_app_name: e.target.value })} className="mt-1 font-normal" />
+                    </label>
+                    <p className="text-mute">The factory creates it by itself once you approve the design.</p>
+                  </>
+                )}
+              </div>
+            )}
             <p className="text-mute">
               Your app isn't in the list? <a href="#/connect" className="font-semibold underline">Connect an existing app</a>.
             </p>

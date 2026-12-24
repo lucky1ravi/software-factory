@@ -9,6 +9,7 @@ dist/
 /result/
 /records/
 /uploads/
+/new-app/
 /reminders/
 /message.md
 node_modules/

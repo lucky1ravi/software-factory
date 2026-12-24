@@ -7,6 +7,7 @@ Last updated: 24 December 2026.
 
 | What | Why it matters |
 | --- | --- |
+| Make a new `APPS_TOKEN` that can set up new apps | Without it, you make each new app's repository yourself. See `running.md`, step 6 |
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give `APPS_TOKEN` read access to `smart-queue-pilot` | So its packages can be watched |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
@@ -22,7 +23,9 @@ Last updated: 24 December 2026.
 ## Not yet tried for real
 
 - The whole route was run once, on one small change to a trial app.
-- No agent has built a product on the starter kit.
+- No agent has built a product on either starter kit.
+- Making a new app from the run screen was tested with a stand-in for GitHub, not for real. The first real one is run 92's loan calculator.
+- The page starter's AWS files were not checked with Terraform.
 - The AWS setup of a product was never applied. No app is running, so alerts and the hourly health check are untried.
 - Uploading files was not tried against GitHub.
 - No real mail server or company sign-in was tried.

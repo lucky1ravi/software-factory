@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-from factory import database, health, watch
+from factory import creating, database, health, watch
 from factory.agent_tests import CaseSet, Report, load_cases, run_cases, score
 from factory.claude import ClaudeCode, current_environment
 from factory.commands import HELP, carry_out, read_command
@@ -269,12 +269,67 @@ def event(options: argparse.Namespace) -> None:
         values["merge"] = state.to_merge or ""
         values["commit"] = state.tested.get(values["merge"], "")
         values |= other_runs(desk, arrival, run_id)
+        try:
+            order = order_app(desk, arrival, run_id, options)
+        except (ConfigError, NotAllowedError) as error:
+            order, message = {}, f"{message}\n\n{error}"
+        if order:
+            values |= order
+            message = (
+                f"Making the app **{order['create_name']}** now, in the repository "
+                f"`{order['create']}`. You don't have to do anything."
+            )
     except (ConfigError, NotAllowedError, RecordError) as error:
         # The person should read why, so this isn't a failed job.
         message = str(error)
     log.info(message)
     options.message.write_text(message, encoding="utf-8")
     write_outputs(options.outputs, values)
+
+
+def order_app(
+    desk: Desk, arrival: Arrival, run_id: str, options: argparse.Namespace
+) -> dict[str, str]:
+    """When a new product's run needs its app and a person asked for one, start it."""
+    if not options.owner or not isinstance(arrival, PersonCommand):
+        return {}
+    if arrival.command.name not in ("approve", "new-app"):
+        return {}
+    state = desk.records.load(run_id)
+    waits = state.waiting.kind if state.status == "waiting" and state.waiting else ""
+    if waits != "code" or state.app is not None:
+        return {}
+    request = (desk.records.folder(run_id) / "00-request.md").read_text("utf-8")
+    if arrival.command.name == "new-app":
+        kind, _, name = arrival.command.rest.partition(" ")
+        app = creating.wanted(kind, name)
+    else:
+        asked = creating.in_request(request)
+        if asked is None:
+            return {}
+        app = asked
+    repo = creating.prepare(options.home, app, options.owner, request, options.new_app)
+    return {"create": repo, "create_name": app.name}
+
+
+def created(options: argparse.Namespace) -> None:
+    """After the workflow made a new app's repository, connect the run to it."""
+    desk = open_desk(options)
+    if options.made != "success":
+        message = creating.not_made(options.repo)
+        desk.people.app_not_made(options.run_id)
+    elif options.saved != "success":
+        message = (
+            f"The repository `{options.repo}` is ready, but GitHub refused the change "
+            "to the factory's settings. Press **Create the app** again."
+        )
+        desk.people.app_not_made(options.run_id)
+    else:
+        message = desk.people.app_made(options.run_id, options.app_name)
+        if desk.records.load(options.run_id).status == "ready":
+            write_outputs(options.outputs, {"wake": options.run_id})
+    log.info(message)
+    options.message.write_text(message, encoding="utf-8")
 
 
 def receive(
@@ -607,6 +662,8 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--message", type=Path, default=here / "message.md")
     entry.add_argument("--outputs", type=Path)
     entry.add_argument("--uploads", type=Path, default=here / "uploads")
+    entry.add_argument("--owner", default="", help="who owns new apps' repositories")
+    entry.add_argument("--new-app", type=Path, default=here / "new-app")
 
     entry = add(work, "work")
     entry.add_argument("folder", type=Path)
@@ -664,6 +721,15 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("run_id")
     entry.add_argument("outcome", help="success, or anything else")
     entry.add_argument("--out", type=Path, default=here / "step")
+    entry.add_argument("--message", type=Path, default=here / "message.md")
+    entry.add_argument("--outputs", type=Path)
+
+    entry = add(created, "created")
+    entry.add_argument("run_id")
+    entry.add_argument("app_name")
+    entry.add_argument("repo")
+    entry.add_argument("--made", required=True, help="success, or anything else")
+    entry.add_argument("--saved", default="", help="success, or anything else")
     entry.add_argument("--message", type=Path, default=here / "message.md")
     entry.add_argument("--outputs", type=Path)
 
