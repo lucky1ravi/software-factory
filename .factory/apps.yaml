@@ -15,6 +15,8 @@
 #     results   the test reports, in the JUnit format
 #     coverage  how much of the code the tests reach, as a JaCoCo table. It may be left out
 #     cache     folders of the app's tools that its tests need to write to
+#     environment  settings for the tests. {home} is the machine's home folder, {jar:...}
+#               a fetched Java library, and {midday} a time zone where it is midday now
 apps:
   - name: smart-queue
     repo: lucky1ravi/smart-queue-pilot # a private copy, because the original is public
@@ -48,6 +50,8 @@ apps:
       environment:
         # The test library Mockito can't start its helper by itself in the closed box.
         JAVA_TOOL_OPTIONS: "-javaagent:{jar:net/bytebuddy/byte-buddy-agent}"
+        # Some of the app's tests fail close to midnight, so they never run there.
+        TZ: "{midday}"
       cache: ["~/.m2"]
   - name: PropertyOS
     packs: [personal-data]
