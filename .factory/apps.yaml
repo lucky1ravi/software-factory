@@ -60,3 +60,26 @@ apps:
     brand: brands/PropertyOS.md
     about: Property management for rental companies, with leasing, rent and
       payments, maintenance, documents, reports and an AI assistant
+  - name: Loan Calculator
+    repo: lucky1ravi/loan-calculator
+    map: maps/loan-calculator.md
+    brand: brands/loan-calculator.md
+    rules:
+      - rules/every-language.md
+      - rules/react-typescript.md
+    about: 'create a web based home loan calculator'
+    packs: [personal-data]
+    code:
+      branch: main
+      parts:
+        source: [frontend/src/**]
+        unit_tests: [frontend/src/**/*.test.ts, frontend/src/**/*.test.tsx]
+        acceptance: [frontend/src/acceptance/**]
+        docs: [README.md, docs/**]
+        infra: [infra/**]
+      commands:
+        set_up: npm --prefix frontend ci --no-audit --no-fund
+        test: npm --prefix frontend test
+        acceptance: npm --prefix frontend test -- src/acceptance --passWithNoTests
+      results: reports/**/TEST-*.xml
+      cache: ["~/.npm"]
