@@ -58,8 +58,8 @@ Most useful first.
 
 - "Something else" projects, any language: built, not yet tried with the real Claude. Its two
   test cases run with `python -m factory test project-starter`, when you say. Left to do for
-  such projects: a change that needs a new package or a new test tool, lock files, and putting
-  them online.
+  such projects: the factory adding a new package or test tool itself (today the run stops and
+  asks you to), lock files for languages other than npm, and putting them online.
 - Pictures of a built screen show its first page only. Other screens and filled lists need the
   app to run with its server, and test data.
 - Several apps in one request: run the built apps together and test them against each other.

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 import stand_in_claude as stand_in
 import yaml
-from conftest import REPO, TINY, Bench
+from conftest import RAVI, REPO, RUN, TINY, Bench
 
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
@@ -31,13 +31,15 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def found(folder: Path, **answer: Any) -> list[Finding]:
+def found(folder: Path, asked_before: bool = False, **answer: Any) -> list[Finding]:
     """What the checks say about this list."""
     checks = load_checks(FACTORY, AGENT_8)
     assert checks is not None
     facts = CodeFacts({}, (), parts=TINY.parts, app=folder / "app", new_tests=TESTS)
     given = {"status": "done", **answer}
-    return checks.check(CheckInput(given, folder, (), False, code=facts))
+    return checks.check(
+        CheckInput(given, folder, (), False, code=facts, asked_before=asked_before)
+    )
 
 
 def change(folder: Path, number: int, **fields: Any) -> None:
@@ -103,7 +105,12 @@ def test_tasks_may_share_a_file_when_one_builds_on_the_other(folder: Path) -> No
 def test_a_person_hears_what_has_to_be_done_first(folder: Path) -> None:
     text = (folder / FILE).read_text().replace("first: []", "first: [Add a key]")
     (folder / FILE).write_text(text)
-    assert found(folder) == [Finding("note", "Before the first task: Add a key")]
+    (asked,) = found(folder)
+    assert asked.kind == "ask"
+    assert "then say so: Add a key (suggested: Yes, it is done)" in asked.text
+    assert found(folder, asked_before=True) == [
+        Finding("note", "Before the first task: Add a key")
+    ]
 
 
 def test_a_list_with_a_fault_goes_back_to_its_agent(bench: Bench) -> None:
@@ -125,3 +132,18 @@ def test_the_test_changes_have_their_acceptance_tests(name: str) -> None:
         assert case.right["known"]
         assert case.files["07-acceptance.patch"].startswith("diff --git ")
         assert {"01-intake.yaml", "02-prd.md", "code-map.md"} <= case.files.keys()
+
+
+def test_the_run_waits_once_for_what_a_person_has_to_do(bench: Bench) -> None:
+    tasks = stand_in.TASKS.replace("first: []", "first: [Add the package left-pad]")
+    bench.play({AGENT_8: [{"tasks": tasks}, {"tasks": tasks}]})
+    bench.start()
+    bench.go()
+    bench.approve("gate-1")
+
+    state = bench.go()
+
+    assert state.waiting and state.waiting.kind == "answer"
+    assert "Add the package left-pad" in state.waiting.note
+    bench.people.answer(RUN, RAVI, "Yes, it is done")
+    assert bench.go().step.name == "gate-3"

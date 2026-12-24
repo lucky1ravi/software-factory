@@ -162,16 +162,14 @@ def _try_first(folder: StepFolder, order: CodeOrder, copy: Path, history: Path) 
     """
     start = _look_first(copy, order, order.scan) if order.scan else None
     problems = _apply(Code(copy, history), [folder.patch])
-    scans = None
+    scans, locks = None, {}
     # The files are checked before anything of the project runs.
     if start and order.scan and not problems:
-        made = _list_npm_packages(copy, order)
+        # Read before anything of the project runs, so that it can't change them.
+        locks = _list_npm_packages(copy, order)
         scans = Scans(
             start.found, _look_again(copy, order.scan, start), order.scan.accepted
         )
-        # The project doesn't have these files, so its set-up mustn't find them.
-        for lock in made:
-            lock.unlink(missing_ok=True)
     if not problems:
         try:
             set_up(copy, order, SET_UP_SECONDS)
@@ -182,21 +180,23 @@ def _try_first(folder: StepFolder, order: CodeOrder, copy: Path, history: Path) 
         run_tests(copy, order, command, TEST_SECONDS)
         for command in (order.test, order.acceptance)
     ]
-    folder.write_runs(runs, None, scans)
+    folder.write_runs(runs, None, scans, locks=locks)
 
 
-def _list_npm_packages(copy: Path, order: CodeOrder) -> list[Path]:
+def _list_npm_packages(copy: Path, order: CodeOrder) -> dict[str, str]:
     """Note which npm packages would be installed, so that they can be checked.
 
     A first project has no lock file yet. This runs no script of any package.
-    Returns the lock files that it made.
+    Returns the lock files that it made, to keep with the project, so that every
+    later build installs the same versions.
     """
-    made: list[Path] = []
+    made: dict[str, str] = {}
     for manifest in own_files(copy, "package.json"):
         lock = manifest.parent / "package-lock.json"
         if not lock.is_file():
             run_command(LOCK_NPM, manifest.parent, machine(order), SET_UP_SECONDS)
-            made.append(lock)
+            if lock.is_file():
+                made[lock.relative_to(copy).as_posix()] = lock.read_text("utf-8")
     return made
 
 

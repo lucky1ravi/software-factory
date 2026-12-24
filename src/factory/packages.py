@@ -29,6 +29,8 @@ TRIES = 3
 NOT_OURS = ("node_modules", "target", "build", "dist", ".venv", ".git")
 PINNED = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*==\s*([^\s;\\]+)")
 SERIOUS = ("HIGH", "CRITICAL")
+REGISTRY = "https://registry.npmjs.org/"
+LOCK_NAME = re.compile(r"(?:[A-Za-z0-9_@][A-Za-z0-9_.@-]*/)*package-lock\.json")
 
 # Ask OSV: with a body it's a POST, and without one a GET.
 Ask = Callable[[str, Mapping[str, Any] | None], Mapping[str, Any]]
@@ -71,6 +73,20 @@ def own_files(folder: Path, pattern: str) -> list[Path]:
         and not path.is_symlink()
         and not set(path.relative_to(folder).parts[:-1]) & set(NOT_OURS)
     )
+
+
+def safe_lock(name: str, text: str) -> bool:
+    """Whether a lock file may go into an app: every package from the npm registry."""
+    if not LOCK_NAME.fullmatch(name):
+        return False
+    try:
+        entries = json.loads(text)["packages"].values()
+        return all(
+            str(entry.get("resolved", REGISTRY)).startswith(REGISTRY)
+            for entry in entries
+        )
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return False
 
 
 def listed(folder: Path) -> tuple[list[Package], list[str]]:

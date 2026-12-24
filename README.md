@@ -27,7 +27,7 @@ If an app's settings have a `build` command and a `screens` folder, the machine 
 After Gate 2, or right after agent 1 for a small fix, the work on the code starts:
 
 1. **Agent 7** writes acceptance tests, before any code exists. It proves that they fail today, and holds back about one test in five that the Builder never sees.
-2. **Agent 8** splits a bigger change into small tasks. A small fix skips this.
+2. **Agent 8** splits a bigger change into small tasks. A small fix skips this. If something has to be done that no agent may do, such as adding a package, the run stops there once and asks you.
 3. **Agent 9** writes the code for one task. A clean machine then runs all tests, also the hidden ones.
 4. **Agent 10** looks for what the tests don't show, such as a removed old test or a setting that nobody asked for. **Agent 6** looks for security holes, if the change is risky.
 5. **Gate 3:** you get a pull request in the app's repository. Approving it merges exactly the commit that was tested, and the next task starts.

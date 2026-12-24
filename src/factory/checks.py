@@ -83,6 +83,8 @@ class CheckInput:
     code: CodeFacts | None = None
     # The apps of a run that changes several. Empty for one app.
     run_apps: tuple[str, ...] = ()
+    # Whether this step of this agent has put its questions to a person already.
+    asked_before: bool = False
 
 
 class AgentChecks(Protocol):
