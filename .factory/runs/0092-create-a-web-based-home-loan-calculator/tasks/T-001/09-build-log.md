@@ -27,7 +27,13 @@ The app only showed a placeholder. It now opens with a home loan of ₹25,00,000
 ## Risk
 Low for the figures, which the tests check to the rupee. Layout, slider colour and focus ring need a look in a browser. A wrong entry hides the results without saying why; the message comes with T-004.
 
+## Waiting for a person
+The browser tab icon is still blue, against the gate 1 comment. This was the first step in `08-tasks.yaml`, and I may not change the file. Before the merge, somebody with write access to the repository must replace the line in `app/frontend/public/favicon.svg` with this (the prototype's plum):
+
+`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>`
+
+After it came back: no code changed. Tests and build were not run again (the command was not permitted); the results above are from the earlier hand-over.
+
 ## What I noticed
-- `app/frontend/public/favicon.svg` is still blue (`#1d4f91`), against the "no blue" comment. I may not change it. A person should replace its line with `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>`.
 - The test run prints "Invalid package config" for an empty `package.json` above `app/`, which looks like a placeholder of the command box. The tests run and pass anyway.
 - The amber colour is defined but first shows with the chart (T-002).
