@@ -16,7 +16,14 @@ from pathlib import Path
 import yaml
 
 from factory import creating, database, health, watch
-from factory.agent_tests import CaseSet, Report, load_cases, run_cases, score
+from factory.agent_tests import (
+    CaseSet,
+    Report,
+    instructions_changed,
+    load_cases,
+    run_cases,
+    score,
+)
 from factory.claude import ClaudeCode, current_environment
 from factory.commands import HELP, carry_out, read_command
 from factory.config import (
@@ -594,6 +601,25 @@ def test(options: argparse.Namespace) -> None:
     factory = load_factory(options.home).at_most(options.model)
     cases = load_cases(factory, options.agent, options.set).only(options.only)
     model = factory.agents[options.agent].model
+    passed = 0
+    for _ in range(options.times):
+        report = _tested(options, factory, cases)
+        log.info(report.text())
+        passed += report.ready
+    if options.only:
+        log.info("This was a part of the test, so it can't show that it's ready.")
+        return
+    if options.times > 1:
+        log.info("All pass marks in %s of %s runs.", passed, options.times)
+    if passed < options.times:
+        raise FactoryError(f"{options.agent} isn't ready on {model}.")
+    log.info("%s is ready on %s.", options.agent, model)
+
+
+def _tested(
+    options: argparse.Namespace, factory: Factory, cases: CaseSet
+) -> Report | WrittenReport:
+    """One run of the test cases, with its scores."""
     apps = load_apps(factory, options.home / ".factory" / "apps.yaml")
     claude = ClaudeCode(options.home, current_environment())
     answers = read_json(options.answers) if options.answers else None
@@ -615,16 +641,20 @@ def test(options: argparse.Namespace) -> None:
                     shop = open_workshop(factory, cases, apps, out)
                 bench = Bench(factory, workflow, apps, claude, out, shop)
                 answers = bench.play_all(cases, options.max_usd)
+                refused = [one["note"] for one in answers.values() if one["refused"]]
+                if refused:
+                    raise FactoryError(f"The test can't go on. {refused[0]}")
             report = score_written(cases, answers)
     if options.keep:
         options.keep.write_text(json.dumps(answers, indent=1), encoding="utf-8")
-    log.info(report.text())
-    if options.only:
-        log.info("This was a part of the test, so it can't show that it's ready.")
-    elif not report.ready:
-        raise FactoryError(f"{options.agent} isn't ready on {model}.")
-    else:
-        log.info("%s is ready on %s.", options.agent, model)
+    return report
+
+
+def changed_agents(options: argparse.Namespace) -> None:
+    """Print the agents with test cases whose instructions are among these files."""
+    factory = load_factory(options.home)
+    for name in instructions_changed(factory, sys.stdin.read().split()):
+        sys.stdout.write(f"{name}\n")
 
 
 def lesson_tests(options: argparse.Namespace) -> None:
@@ -819,11 +849,19 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--folder", type=Path, help="play the cases here, and stay")
     entry.add_argument("--max-usd", type=float, default=2.0)
     entry.add_argument(
+        "--times",
+        type=int,
+        default=1,
+        help="run the test this often, each with its own money",
+    )
+    entry.add_argument(
         "--model",
         choices=MODELS,
         default="claude-sonnet-5-6",
         help="the dearest model that an agent may use in this test",
     )
+
+    add(changed_agents, "changed-agents")
 
     entry = add(lesson_tests, "lesson-test")
     entry.add_argument("--lesson", default="", help="such as L3. Empty: all untried")

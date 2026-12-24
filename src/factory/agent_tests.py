@@ -107,6 +107,20 @@ class Report:
         )
 
 
+def instructions_changed(factory: Factory, files: list[str]) -> list[str]:
+    """The agents with test cases whose instructions are among these files."""
+    named = {
+        parts[1]
+        for name in files
+        if len(parts := name.split("/")) > 2 and parts[0] == "skills"
+    }
+    return sorted(
+        name
+        for name in named & factory.agents.keys()
+        if (factory.home / "tests" / name / "cases.yaml").is_file()
+    )
+
+
 def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
     """Read one set of an agent's test cases, such as tests/<agent>/cases.yaml."""
     if agent not in factory.agents:

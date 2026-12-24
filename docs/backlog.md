@@ -76,7 +76,11 @@ Most useful first.
 3. Releases on the Today page. Built: "By product" shows each app's open faults, what needs
    you, finished changes and cost. Releases to staging and production are not shown, because
    they happen in the app's own repository and the factory keeps no record of them.
-4. Run the agent tests by themselves when an agent's instructions change, several times each, and count how often all pass. This uses Claude on every change, so it needs your yes.
+4. Agent tests by themselves when instructions change: built, and off. To switch it on, set the
+   repository variable `TEST_CHANGED_AGENTS` to `true`. A change to an agent's instructions on
+   `master` then runs its tests 3 times (`TEST_TIMES`), with at most 2 US dollars for each run
+   (`TEST_MAX_USD`), and the run's summary says how often all passed. It uses your Claude plan.
+   It was not run for real.
 5. Grow each agent's tests from real mistakes, to 20 or more cases, with cases where it must not act.
 6. A list of all parts in a product (SBOM), and an attack scan on the test server.
 7. Independent tasks built at the same time.
