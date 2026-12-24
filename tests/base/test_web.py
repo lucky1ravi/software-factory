@@ -6,7 +6,7 @@ import io
 import json
 import re
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.message import Message
 from pathlib import Path
 from typing import Any, cast
@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from factory.commands import carry_out, read_command
 from factory.desk import connect
 from factory.records import Records
+from factory.state import Attempt, Event, RunState
 from factory.web.api import GUARD_HEADER, STATIC, Session, create_app
 from factory.web.decide import Decision, DecisionError, command_line, stop_all_line
 from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
@@ -413,3 +414,69 @@ def test_the_screen_shows_what_is_switched_off(
     listed = {one["id"]: one for one in client.get("/api/known-mistakes").json()}
 
     assert not listed["K1"]["on"] and listed["K2"]["on"]
+
+
+def finished(remote: FakeRemote, number: int, usd: float, hours: int) -> None:
+    """Keep one finished run of medium size."""
+    start = NOW.isoformat()
+    end = (NOW + timedelta(hours=hours)).isoformat()
+    attempt = Attempt(
+        agent="builder",
+        position=0,
+        token="t",
+        started_at=start,
+        limit_usd=50,
+        limit_seconds=1800,
+        ended_at=(NOW + timedelta(minutes=10)).isoformat(),
+        usd=usd,
+        outcome="passed",
+    )
+    state = RunState(
+        run_id=f"{number:04d}-done",
+        started_by=VIEWER,
+        started_at=start,
+        source="",
+        limit_usd=40,
+        limit_hours=6,
+        route=[],
+        status="done",
+        size="M",
+        attempts=[attempt],
+        log=[Event(end, VIEWER, "finished")],
+    )
+    remote.put(state, {})
+
+
+def test_the_estimate_comes_from_finished_runs_only(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    remote.files.clear()
+    finished(remote, 1, 2.0, 1)
+    finished(remote, 2, 9.0, 5)
+    two = {row["size"]: row for row in client.get("/api/estimate").json()}
+    assert two["M"]["runs"] == 2 and two["M"]["past"] is None
+
+
+def test_the_estimate_shows_the_middle_and_the_range(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    remote.files.clear()
+    for number, (usd, hours) in enumerate([(2.0, 1), (9.0, 30), (4.0, 3)], 1):
+        finished(remote, number, usd, hours)
+
+    rows = {row["size"]: row for row in client.get("/api/estimate").json()}
+
+    assert rows["M"]["past"] == {
+        "usd": 4.0,
+        "usd_low": 2.0,
+        "usd_high": 9.0,
+        "agent_minutes": 10,
+        "hours": 3.0,
+    }
+    assert rows["S"] == {
+        "size": "S",
+        "runs": 0,
+        "limit_usd": 5,
+        "limit_hours": 1,
+        "past": None,
+    }

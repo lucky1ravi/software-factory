@@ -381,6 +381,10 @@ class Service:
             },
         }
 
+    def estimate(self) -> list[dict[str, Any]]:
+        """What a new request may cost and take, from the runs that finished."""
+        return views.estimate(self.reader.snapshot(), self.settings.workflow)
+
     def reports(self) -> list[dict[str, Any]]:
         """The messages of the factory's daily work, newest first."""
         found: list[Comment] = []

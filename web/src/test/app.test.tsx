@@ -12,6 +12,7 @@ import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
 import KnownMistakes from "../features/lessons/KnownMistakes";
 import LessonCard from "../features/lessons/LessonCard";
+import Estimate from "../features/request/Estimate";
 import NewRequestPage from "../features/request/NewRequestPage";
 import PastRuns from "../features/today/PastRuns";
 import { inApp } from "../features/run/inApp";
@@ -157,7 +158,7 @@ test("an approved lesson that was broken again can be changed", async () => {
 
 test("a request carries the attached files and links", async () => {
   const fetcher = vi.fn(async (path: string, _init?: RequestInit) =>
-    new Response(JSON.stringify(path === "/api/apps" ? [] : { issue: 7 }), { status: 200 }));
+    new Response(JSON.stringify(path === "/api/requests" ? { issue: 7 } : []), { status: 200 }));
   vi.stubGlobal("fetch", fetcher);
   show(<NewRequestPage />);
   await userEvent.type(screen.getByLabelText("Short title"), "Tracker");
@@ -268,4 +269,15 @@ test("a known mistake that is on can be turned off", async () => {
   const [path, init] = fetcher.mock.calls[0]!;
   expect(path).toBe("/api/known-mistakes/K1");
   expect(JSON.parse(String(init?.body))).toEqual({ on: false });
+});
+
+test("the estimate says plainly when there is too little history", async () => {
+  answerWith(200, [
+    { size: "S", runs: 1, limit_usd: 5, limit_hours: 1, past: null },
+    { size: "M", runs: 4, limit_usd: 40, limit_hours: 6,
+      past: { usd: 4, usd_low: 2, usd_high: 9, agent_minutes: 10, hours: 72 } },
+  ]);
+  show(<Estimate />);
+  expect(await screen.findByText(/Not enough finished runs to say yet \(1 so far\)/)).toBeInTheDocument();
+  expect(screen.getByText(/Usually US\$4.00 \(US\$2.00 to US\$9.00\), 10 minutes of agent work, and 3 days/)).toBeInTheDocument();
 });
