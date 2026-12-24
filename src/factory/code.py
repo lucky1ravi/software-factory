@@ -13,6 +13,7 @@ import subprocess
 import tarfile
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -73,12 +74,15 @@ class CodeOrder:
     cache: tuple[str, ...] = ()
     # With settings, the change also gets the security checks.
     scan: ScanSettings | None = None
+    # The files that the agent plans for. Another agent changes them later.
+    planned: tuple[str, ...] = ()
 
     @staticmethod
     def from_json(data: Mapping[str, Any]) -> CodeOrder:
         """Rebuild an order from its file."""
-        names = ("may_change", "locked", "cache")
-        lists = {name: tuple(data[name]) for name in names}
+        names = ("may_change", "locked", "cache", "planned")
+        # An order that was written before has no planned files.
+        lists = {name: tuple(data.get(name, ())) for name in names}
         scan = data.get("scan")
         checks = ScanSettings.from_json(scan) if scan else None
         return CodeOrder(**{**data, **lists, "scan": checks})
@@ -238,14 +242,29 @@ def environment(order: CodeOrder) -> dict[str, str]:
     """The machine's settings, and the app's own ones on top."""
     offered = machine(order)
     home = offered.get("HOME", "")
+    midday = midday_zone(datetime.now(UTC))
     own = {
-        name: JAR.sub(lambda m: str(_jar(home, m[1])), text.replace("{home}", home))
+        name: JAR.sub(
+            lambda m: str(_jar(home, m[1])),
+            text.replace("{home}", home).replace("{midday}", midday),
+        )
         for name, text in order.environment.items()
     }
     options = "JAVA_TOOL_OPTIONS"
     if options in own and options in offered:
         own[options] = f"{offered[options]} {own[options]}"
     return {**offered, **own}
+
+
+def midday_zone(now: datetime) -> str:
+    """A time zone in which it is about midday now.
+
+    Tests that say "today" or "half an hour ago" then never run close to midnight,
+    where they fail although the code is right.
+    """
+    ahead = 12 - now.astimezone(UTC).hour
+    # These zones' names have the sign the other way round: Etc/GMT-5 is UTC+5.
+    return f"Etc/GMT{-ahead:+d}" if ahead else "Etc/GMT"
 
 
 def _jar(home: str, library: str) -> Path:

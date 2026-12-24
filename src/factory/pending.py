@@ -63,10 +63,12 @@ def code_order(
         raise ConfigError(f"{app.name} has no code for {spec.title}")
     names = {"nothing": (), "source": ("source", "unit_tests")}
     parts = names.get(use.changes, (use.changes,))
+    planned = names.get(use.plans, (use.plans,)) if use.plans else ()
     return CodeOrder(
         repo=app.repo,
         branch=code.branch,
         may_change=tuple(path for part in parts for path in code.parts.get(part, ())),
+        planned=tuple(path for part in planned for path in code.parts.get(part, ())),
         locked=() if use.changes == "acceptance" else code.parts["acceptance"],
         set_up=code.commands["set_up"],
         test=code.commands["test"],

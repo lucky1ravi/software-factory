@@ -24,7 +24,17 @@ export function phasesOf<T extends Mark & { number?: number | null }>(marks: T[]
   if (steps.length) {
     phases.push({ name: phases.length ? "Docs" : "Work", steps, gate: null });
   }
-  return phases;
+  return numbered(phases);
+}
+
+/** A big change is built in several tasks. Their phases are told apart by number. */
+function numbered<T extends Mark>(phases: Phase<T>[]): Phase<T>[] {
+  return phases.map((phase, index) => {
+    const same = phases.filter((other) => other.name === phase.name);
+    if (same.length === 1) return phase;
+    const before = phases.slice(0, index).filter((other) => other.name === phase.name);
+    return { ...phase, name: `${phase.name} ${before.length + 1}` };
+  });
 }
 
 export type PhaseState = "done" | "later" | "waiting" | "now";
@@ -34,6 +44,25 @@ export function stateOf(phase: Phase): PhaseState {
   if (all.every((mark) => mark.state === "done")) return "done";
   if (all.some((mark) => mark.state === "waiting")) return "waiting";
   return all.some((mark) => mark.state !== "later") ? "now" : "later";
+}
+
+/** One "Build" for all the tasks of a big change, saying which one is in hand. */
+export function together<T extends Mark & { number?: number | null }>(marks: T[]): Phase<T>[] {
+  const phases = phasesOf(marks);
+  const builds = phases.filter((phase) => phase.name.startsWith("Build "));
+  const first = builds[0];
+  if (!first) return phases;
+  const open = builds.findIndex((phase) => stateOf(phase) !== "done");
+  const started = open > 0 || (open === 0 && stateOf(first) !== "later");
+  const gates = builds.flatMap((phase) => (phase.gate ? [phase.gate] : []));
+  const all: Phase<T> = {
+    name: started ? `Build ${open + 1}/${builds.length}` : "Build",
+    steps: builds.flatMap((phase) => phase.steps),
+    // The barrier opens once the last task is through, and shows where you are needed.
+    gate: gates.find((gate) => gate.state !== "done") ?? gates.at(-1) ?? null,
+  };
+  const at = phases.indexOf(first);
+  return [...phases.slice(0, at), all, ...phases.slice(at + builds.length)];
 }
 
 /** How much of a phase's work is done, from 0 to 1. */

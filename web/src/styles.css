@@ -36,6 +36,8 @@
 
 @layer base {
   body {
+    /* File paths are long words. They break instead of widening a phone's screen. */
+    overflow-wrap: break-word;
     background: var(--ground);
     color: var(--ink);
     min-height: 100vh;
@@ -75,7 +77,8 @@
   .prose pre { background: var(--soft); border-radius: 10px; padding: 0.8rem 1rem; overflow-x: auto; }
   .prose pre code { background: none; padding: 0; }
   .prose table { border-collapse: collapse; display: block; overflow-x: auto; }
-  .prose th, .prose td { border: 1px solid var(--rule); padding: 0.35rem 0.65rem; text-align: left; vertical-align: top; }
+  /* A wide table scrolls sideways. Its short words stay whole. */
+  .prose th, .prose td { border: 1px solid var(--rule); padding: 0.35rem 0.65rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
   .prose blockquote { border-left: 4px solid var(--rule); padding-left: 0.9rem; color: var(--mute); }
 }
 

@@ -1,5 +1,6 @@
 import { useDecide } from "../../api/queries";
 import type { Decision, Detail } from "../../api/types";
+import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import Markdown from "../../components/Markdown";
@@ -70,7 +71,13 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
           <GateForm key={seen} gate={gate} choices={actions.send_back_to} disabled={waits} onSend={send} />
         )}
         {actions.answer && <AnswerForm disabled={waits} onSend={(text) => send({ command: "answer", text })} />}
-        {actions.again && (
+        {actions.again && summary.waiting === "plan" && (
+          <div className="space-y-3">
+            <p>You don't have to do anything. The run tries again by itself.</p>
+            <Button disabled={waits} onClick={() => send({ command: "again", text: "" })}>Try now</Button>
+          </div>
+        )}
+        {actions.again && summary.waiting !== "plan" && (
           <TextForm
             label="What should the agent do differently? You can leave this empty."
             button="Try again"

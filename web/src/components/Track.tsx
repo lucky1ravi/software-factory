@@ -1,6 +1,6 @@
 import type { Mark } from "../api/types";
 import Barrier from "./Barrier";
-import { doneShare, phasesOf, stateOf } from "./phases";
+import { doneShare, stateOf, together } from "./phases";
 
 interface Props {
   marks: (Mark & { number?: number | null })[];
@@ -17,13 +17,14 @@ const NAME = {
 
 /** A run as its phases. Each ends in a gate, where you decide. */
 export default function Track({ marks }: Props) {
-  const phases = phasesOf(marks);
+  const phases = together(marks);
   return (
     <ol className="flex gap-1.5 text-on">
       {phases.map((phase, index) => {
         const state = stateOf(phase);
         return (
-          <li key={index} className="min-w-0 flex-1" aria-label={`${phase.name}: ${WORD[state]}`}>
+          // Each phase is at least as wide as its name, so that no name is cut off.
+          <li key={index} className="min-w-0 flex-auto" aria-label={`${phase.name}: ${WORD[state]}`}>
             <span className="flex h-6 items-center gap-1">
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-track">
                 <span
