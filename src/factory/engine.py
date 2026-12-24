@@ -21,6 +21,7 @@ from factory.config import AgentSpec, App, form_problems, read_yaml
 from factory.documents import part, proposals
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
+from factory.findings import HIDDEN_FAILS
 from factory.flow import CONTROL, FIRST_AGENT, FIRST_GATE, TASKS_FILE, Flow
 from factory.guards import added, forbidden, secrets_in
 from factory.known import known_text
@@ -522,6 +523,9 @@ class Engine:
         findings += self._lesson_findings(state, spec, folder, answer, changed)
         fixes = [finding.text for finding in findings if finding.kind == "fix"]
         asks = [finding.text for finding in findings if finding.kind == "ask"]
+        if moved := self._put_off(state, attempt, folder, fixes):
+            fixes = []
+            findings += [Finding("note", text) for text in moved]
         if fixes:
             self._keep_drafts(state, folder)
             return self._failed(state, attempt, fixes)
@@ -537,6 +541,34 @@ class Engine:
             return "\n\n".join([read, *self.messages.files(state, attempt.files)])
         attempt.notes = [found.text for found in findings if found.kind == "note"]
         return self._passed(state, attempt, folder, answer)
+
+    def _put_off(
+        self, state: RunState, attempt: Attempt, folder: StepFolder, fixes: list[str]
+    ) -> list[str]:
+        """Move a hidden test on to the next task, when it may need what that builds.
+
+        The Builder gets a try at putting it right first. It can't see the test, so
+        without this a test that needs a later task stops the run for good.
+        """
+        if not fixes or not all(text.startswith(HIDDEN_FAILS) for text in fixes):
+            return []
+        keys = [f"{attempt.agent}: {limits.failure_signature(text)}" for text in fixes]
+        most = self.workflow.limits.same_failure
+        if any(state.failures.get(key, 0) + 1 < most for key in keys):
+            return []
+        later = self._pending(state).put_off(folder.runs()[-1])
+        if later is None:
+            return []
+        for key in keys:
+            # The next task gets its own try at it.
+            state.failures.pop(key, None)
+        moved = [
+            f"{text.removesuffix(' fails.')} still fails. It may need a later task, "
+            f"so it runs again with task {later}. It has to pass before the run ends."
+            for text in fixes
+        ]
+        state.open_points += moved
+        return moved
 
     def _lesson_findings(
         self,

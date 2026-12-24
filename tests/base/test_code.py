@@ -14,6 +14,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
+import stand_in_claude as stand_in
 from conftest import PULL, RAVI, RUN, TINY, TINY_APP, Bench
 
 from factory.code import (
@@ -478,3 +479,47 @@ def test_a_setting_finds_the_jar_that_the_app_fetched(tmp_path: Path) -> None:
     with patch.dict(os.environ, {"HOME": str(tmp_path), "JAVA_TOOL_OPTIONS": ""}):
         seen = environment(replace(ORDER, environment=setting))
     assert seen["JAVA_TOOL_OPTIONS"].endswith("1.14.19/byte-buddy-agent-1.14.19.jar")
+
+
+def hidden_needs(bench: Bench, word: str) -> None:
+    """Start two tasks, where a hidden test of the first one wants this word."""
+    held_out = stand_in.HELD_OUT | {
+        "heldout/more.test": f"req_1_a_shows_another_list: {word}\n"
+    }
+    bench.play({"test-designer": [{"held_out": held_out}]})
+    bench.start()
+    bench.go()
+    bench.approve("gate-1")
+
+
+def test_a_hidden_test_that_needs_a_later_task_moves_on_to_it(bench: Bench) -> None:
+    # "empty" is what the second task builds.
+    hidden_needs(bench, "empty")
+    state = bench.go()
+    assert state.step.name == "gate-3"
+    builds = [a for a in state.attempts if a.agent == "builder"]
+    assert [a.outcome for a in builds] == ["failed", "passed"]
+    assert state.open_points == [
+        "A hidden test for REQ-1.a still fails. It may need a later task, so it "
+        "runs again with task T-002. It has to pass before the run ends."
+    ]
+    moved = "tests/acceptance/heldout/more.test"
+    assert moved not in by_file_of(bench.pulls[0].patch, bench)
+    results = (bench.records.folder(RUN) / "tasks" / "T-001" / RESULTS).read_text()
+    assert "another_list" not in results
+    assert "All tests: 3 of 3 passed" in results
+    assert "run again with a later task: 1" in results
+    bench.approve("gate-3")
+    assert bench.go().step.name == "gate-3"
+    assert moved in by_file_of(bench.pulls[1].patch, bench)
+
+
+def test_after_the_last_task_a_hidden_test_still_has_to_pass(bench: Bench) -> None:
+    hidden_needs(bench, "never-built")
+    assert bench.go().step.name == "gate-3"
+    bench.approve("gate-3")
+    state = bench.go()
+    assert state.step.task == "T-002"
+    assert state.waiting is not None
+    assert state.waiting.kind == "decision"
+    assert "A hidden test for REQ-1.a fails." in state.waiting.note

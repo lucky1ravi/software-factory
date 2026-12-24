@@ -6,6 +6,8 @@ from collections.abc import Iterator
 
 from factory.checks import CodeFacts
 
+# How the check starts when a test fails that the Builder never sees.
+HIDDEN_FAILS = "A hidden test for "
 # More than this doesn't help anyone. The first ones often cause the others.
 MOST_FAILURES = 10
 MOST_NOTES = 5

@@ -24,7 +24,8 @@ Last updated: 24 December 2026.
 
 - The whole route was run once, on one small change to a trial app.
 - Request 92 is the first product being built on a starter kit (the one-page one). It found
-  two faults in the factory, both fixed.
+  three faults in the factory, all fixed. The third: a hidden test that needed a later task
+  stopped the run for good.
 - A "Something else" project was made only with a stand-in for Claude, and its npm package list
   was never made for real.
 - Making a new app from the run screen was tested with a stand-in for GitHub, not for real. The first real one is run 92's loan calculator.
@@ -49,7 +50,12 @@ Code tests use no Claude and run with every change.
 
 ## To build next
 
-Most useful first. The first three were asked for on 24 December.
+Most useful first. The first three after the next two were asked for on 24 December.
+
+- When a run stops for a decision, say in plain words what happened and what each choice does.
+  "A hidden test fails" meant nothing to the person who had to decide.
+- The Builder must not ask a person to choose something that the factory can't do, such as
+  "judge this test after the next task". It asked that three times on request 92.
 
 - "Something else" projects, any language: built, not yet tried with the real Claude. Its two
   test cases run with `python -m factory test project-starter`, when you say. Left to do for

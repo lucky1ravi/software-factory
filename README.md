@@ -215,7 +215,7 @@ Every morning the workflow **Watch the apps** checks each app's packages against
 - **Costs:** a design can use only prices from Amazon's official list, and the program calculates every amount again. Gate 2 shows the monthly cost, and says when it's above your limit.
 - **Prototypes:** a prototype is one file that needs no internet. The browser that opens it has no login, and can't reach any other page or file.
 - **Code:** agents that run commands do it in a closed box, without internet and without any login. An agent can change only its own part of an app, such as `src/` for agent 9, and never Git's own files. The machine that tests the change has no login at all.
-- **Tests:** a change passes only when every test is green, also the hidden ones, and when the tests still reach as much of the code as before.
+- **Tests:** a change passes only when every test is green, also the hidden ones, and when the tests still reach as much of the code as before. A hidden test that still fails after a second try moves on to the next task, because it may need what that one builds. It has to pass by the last task.
 - **Keys:** if an agent writes something that looks like a password or a key, the run stops and throws the change away.
 - **Servers:** a release that deletes or replaces data, networks or names, opens a port or gives all rights goes to a person first.
 - **Client work:** the person who started a run can't approve its merge. That needs a second approver, and there is none yet. Runs on client apps also wait until the client's permission is recorded in `.factory/apps.yaml`.
