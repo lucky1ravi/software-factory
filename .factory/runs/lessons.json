@@ -134,6 +134,33 @@
    "case": "lesson-tests/L5",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L6",
+   "agent": "builder",
+   "app": "smart-queue",
+   "kind": "avoid",
+   "text": "run-local.sh: Expected the local start to set APP_REQUIRE_HTTPS_FOR_REASONS=false (design; 08-tasks.yaml, `first`). The line is missing and the app's default is true. Steps: run ./run-local.sh, open http://localhost:8080, cancel a token and pick \"Plans changed\" or type a note. The app answers 400 \"A reason or note can only be sent over a secure (HTTPS) connection\", and the token stays. Add: export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\" after the cd line.; docker-compose.yml: Expected the backend environment to pass APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_H",
+   "said": "run-local.sh: Expected the local start to set APP_REQUIRE_HTTPS_FOR_REASONS=false (design; 08-tasks.yaml, `first`). The line is missing and the app's default is true. Steps: run ./run-local.sh, open http://localhost:8080, cancel a token and pick \"Plans changed\" or type a note. The app answers 400 \"A reason or note can only be sent over a secure (HTTPS) connection\", and the token stays. Add: export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\" after the cd line.; docker-compose.yml: Expected the backend environment to pass APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true} (design; `first`). The line is missing. Steps: APP_REQUIRE_HTTPS_FOR_REASONS=false docker compose up --build, then cancel with a reason at http://localhost:8080. The variable never reaches the container, so it is still refused with 400. There is no way to try reasons with Compose over plain HTTP without editing the file.",
+   "by": "verifier",
+   "at": "2026-12-24T02:52:19+00:00",
+   "run_id": "0066-trial-of-all-agents-ask-why-a-customer-cancels",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "run-local.sh: expected the local start to set app_require_https_for_reasons=false (design; #-tasks.yaml, `first`). the line is missing and the app's default is true. steps: run ./run-local.sh, open ht",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

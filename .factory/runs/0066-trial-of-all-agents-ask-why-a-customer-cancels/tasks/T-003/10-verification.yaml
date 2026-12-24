@@ -1,0 +1,134 @@
+summary: 'I checked all 22 checks of T-003 against the code and tests: the note handling
+  holds, and REQ-4.d needs a person. The verdict is fix because the start-up lines
+  for the new HTTPS setting are missing, so a normal local start refuses every reason
+  and note. Also, `tests/ui_test.js` still lacks the replacement line listed under
+  `first`, so its "customer cancel via UI" check can''t pass with the question T-002
+  added.'
+verdict: fix
+checks:
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'NoteTest: req_2_a_a_note_of_200_characters_without_reason_is_saved'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'NoteTest: req_2_b_a_note_of_201_characters_is_refused_and_the_token_stays'
+  words: ''
+- check: REQ-2.c
+  holds: 'yes'
+  proof: test
+  where: 'NoteTest: req_2_c_a_note_of_only_spaces_is_no_note'
+  words: ''
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'StoredWithTokenTest: req_4_a_the_stored_record_holds_exactly_the_reason_and_note'
+  words: ''
+- check: REQ-4.b
+  holds: 'yes'
+  proof: test
+  where: 'StoredWithTokenTest: req_4_b_the_same_cancellation_sent_twice_is_counted_once'
+  words: ''
+- check: REQ-4.c
+  holds: 'yes'
+  proof: test
+  where: 'HttpsOnlyTest: req_4_c_a_reason_or_note_over_plain_http_is_not_accepted'
+  words: ''
+- check: REQ-4.d
+  holds: a person must look
+  proof: none
+  where: ''
+  words: Check that the live database and its backups are encrypted at rest, and that
+    the installation notes in docs/ make this a going-live condition.
+- check: REQ-5.a
+  holds: 'yes'
+  proof: test
+  where: 'NoChangesTest: req_5_a_the_customer_cannot_send_another_reason_or_note'
+  words: ''
+- check: REQ-5.b
+  holds: 'yes'
+  proof: test
+  where: 'NoChangesTest: req_5_b_admin_and_staff_cannot_change_it'
+  words: ''
+- check: REQ-5.c
+  holds: 'yes'
+  proof: test
+  where: 'NoChangesTest: req_5_c_the_record_names_account_token_and_time_without_the_note'
+  words: ''
+- check: REQ-5.d
+  holds: 'yes'
+  proof: test
+  where: 'NoChangesTest: req_5_d_a_refused_change_is_not_recorded'
+  words: ''
+- check: REQ-5.e
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/smartqueue/service/CancellationService.java
+  words: log.save(entry);
+- check: REQ-5.f
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/smartqueue/model/TokenCancellation.java
+  words: '@Column(length = 400) private String note;'
+- check: REQ-5.g
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/smartqueue/service/CancellationService.java
+  words: log.save(entry);
+- check: REQ-5.h
+  holds: 'yes'
+  proof: test
+  where: 'NoChangesTest: req_5_h_the_record_stays_when_the_token_is_deleted'
+  words: ''
+- check: REQ-6.a
+  holds: 'yes'
+  proof: test
+  where: 'NotesNotShownTest: req_6_a_no_admin_screen_gets_the_note'
+  words: ''
+- check: REQ-6.b
+  holds: 'yes'
+  proof: test
+  where: 'NotesNotShownTest: req_6_b_staff_get_the_token_without_the_note'
+  words: ''
+- check: REQ-6.c
+  holds: 'yes'
+  proof: test
+  where: 'NotesNotShownTest: req_6_c_another_customer_cannot_ask_for_the_token'
+  words: ''
+- check: REQ-6.d
+  holds: 'yes'
+  proof: test
+  where: 'OutsideServiceTest: req_6_d_the_waiting_time_service_gets_no_reason_or_note'
+  words: ''
+- check: REQ-6.e
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/smartqueue/model/TokenCancellation.java
+  words: /** A token that its own customer cancelled. QueueToken has no link back,
+    so a note can't travel with token data. */
+- check: REQ-10.a
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/smartqueue/service/CancellationService.java
+  words: cancellations.save(c);
+- check: REQ-10.b
+  holds: 'yes'
+  proof: test
+  where: 'DeletedWithTokenTest: req_10_b_deleting_the_token_record_deletes_reason_and_note'
+  words: ''
+issues:
+- where: run-local.sh
+  what: 'Expected the local start to set APP_REQUIRE_HTTPS_FOR_REASONS=false (design;
+    08-tasks.yaml, `first`). The line is missing and the app''s default is true. Steps:
+    run ./run-local.sh, open http://localhost:8080, cancel a token and pick "Plans
+    changed" or type a note. The app answers 400 "A reason or note can only be sent
+    over a secure (HTTPS) connection", and the token stays. Add: export APP_REQUIRE_HTTPS_FOR_REASONS="${APP_REQUIRE_HTTPS_FOR_REASONS:-false}"
+    after the cd line.'
+- where: docker-compose.yml
+  what: 'Expected the backend environment to pass APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}
+    (design; `first`). The line is missing. Steps: APP_REQUIRE_HTTPS_FOR_REASONS=false
+    docker compose up --build, then cancel with a reason at http://localhost:8080.
+    The variable never reaches the container, so it is still refused with 400. There
+    is no way to try reasons with Compose over plain HTTP without editing the file.'

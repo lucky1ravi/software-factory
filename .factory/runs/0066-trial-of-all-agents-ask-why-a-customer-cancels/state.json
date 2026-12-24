@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 19,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -963,14 +963,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T02:52:19+00:00",
+   "usd": 0.5230324,
+   "turns": 40,
+   "session": "d270d088-c7c3-4d42-8ebe-e90643fe0796",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-4.d yourself: Check that the live database and its backups are encrypted at rest, and that the installation notes in docs/ make this a going-live condition."
+   ],
+   "files": {
+    "tasks/T-003/10-verification.yaml": "3cbd6bf2aea4d90f2fa5f10615bd2b59aa90d12183be4c5b8fe9b98934cd51e0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1152,12 +1156,22 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "builder and verifier T-003": 1
+ },
+ "failures": {
+  "verifier: run-local.sh: expected the local start to set app_require_https_for_reasons=false (design; #-tasks.yaml, `first`). the line is missing and the app's default is true. steps: run ./run-local.sh, open ht": 1,
+  "verifier: docker-compose.yml: expected the backend environment to pass app_require_https_for_reasons: ${app_require_https_for_reasons:-true} (design; `first`). the line is missing. steps: app_require_https_for_": 1
+ },
+ "to_fix": [
+  "run-local.sh: Expected the local start to set APP_REQUIRE_HTTPS_FOR_REASONS=false (design; 08-tasks.yaml, `first`). The line is missing and the app's default is true. Steps: run ./run-local.sh, open http://localhost:8080, cancel a token and pick \"Plans changed\" or type a note. The app answers 400 \"A reason or note can only be sent over a secure (HTTPS) connection\", and the token stays. Add: export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\" after the cd line.",
+  "docker-compose.yml: Expected the backend environment to pass APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true} (design; `first`). The line is missing. Steps: APP_REQUIRE_HTTPS_FOR_REASONS=false docker compose up --build, then cancel with a reason at http://localhost:8080. The variable never reaches the container, so it is still refused with 400. There is no way to try reasons with Compose over plain HTTP without editing the file."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L6"
+ ],
  "warned": [],
  "log": [
   {
