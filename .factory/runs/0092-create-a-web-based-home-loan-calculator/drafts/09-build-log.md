@@ -27,20 +27,14 @@ All paths are under `app/frontend/src/`.
 - Not run: the browser journey and its accessibility check, and no look at the screens in a real browser.
 - The final `diff` against the copy from before was not run: the command needed an approval that nobody could give.
 
-## Latest round: skipped for now, nothing tested
-- Comment (`comments/again-2.md`): "skip it for now and continue building it without testing". We read "it" as the open hidden test.
-- No code was changed, and no test or build was run since that comment. The results above and below are from earlier rounds.
-- The hand-over came back again for the same hidden test. We only read the entry check, the fields and the REQ-5.b acceptance test against REQ-5.b, and saw no fault for Home loan or Affordability. That is a reading, not a test.
-- The last clean-machine run (`09-test-results.md`): 35 of 36 tests passed, 2 of 3 hidden ones. All 8 acceptance tests of T-004 passed. The control program may still run the hidden test and report it again.
-
-## Hidden REQ-5.b test: accepted for T-004, must pass after T-005
-- **Earlier decision (answer to our question):** the failure is accepted for this task. The test **must pass after T-005**, so check it then.
-- Cause not confirmed: the likely one is that the test uses the Car loan or Personal loan, which T-005 builds (REQ-5 covers every calculator). If it still fails after T-005, this guess was wrong and it needs a new look, with the test's output.
-- Earlier temporary tests (since removed) put wrong values into the Home loan and Affordability fields. Each showed a message and no results.
-- No code was changed for it. In that round, without the hidden folder, all 32 tests in 10 files passed, and `npm run build` passed.
+## Latest round: T-004 finished
+- Comment (`comments/again-3.md`): finish T-004 and run the tests as usual; the hidden test moves to T-005.
+- No code was changed. All 32 tests in 10 files pass, including the 8 acceptance tests of T-004. The type check and the production build pass (built into a temporary folder).
+- The hidden folder was left out of the run. The hidden REQ-5.b test is checked with T-005.
+- The test run printed a warning that the `package.json` in the folder above `app/` is not valid JSON. The tests still ran and passed. It is not part of the app.
 
 ## Risk
 Low to medium. The layout and the new links were not seen in a browser; compare them with the prototype, also at 360 pixels. A message shows while a value is still being typed, as in the prototype.
 
 ## What I noticed
-- The hidden test folder `acceptance/heldout/` is in the builder's copy of the app, and the test run runs it and prints its test names. I did not open it. Whoever runs the pipeline should keep it out.
+- The hidden test folder `acceptance/heldout/` is in the builder's copy of the app, and a plain test run includes it. I did not open it. Whoever runs the pipeline should keep it out.
