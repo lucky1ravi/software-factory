@@ -438,20 +438,13 @@
   }
  ],
  "position": 11,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
- "fresh_from": 25,
- "waiting": {
-  "kind": "answer",
-  "what": "builder",
-  "since": "2026-12-24T14:31:12+00:00",
-  "note": "1. Will somebody with write access replace the whole line in app/frontend/public/favicon.svg (now fill=\"#1d4f91\") with this, before the task goes on? <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Yes. A person with write access to the repository puts in that line, using the prototype's plum #6a2c5c (not the #6b2d5c written in 08-tasks.yaml), and the task is then handed over again.)\n   - Choose one: Yes, I have replaced the line or will do it now | No, keep the blue icon for this task and change it later",
-  "back_to": 11,
-  "reminded": []
- },
+ "fresh_from": 26,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1278,6 +1271,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "a7efcc283648f783",
+   "started_at": "2026-12-24T14:32:03+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1375,7 +1388,7 @@
  "open_points": [],
  "broke": [],
  "learning": [
-  "L6"
+  "L7"
  ],
  "warned": [],
  "log": [
@@ -1483,6 +1496,11 @@
    "at": "2026-12-24T14:31:12+00:00",
    "by": "control program",
    "what": "waits: answer builder"
+  },
+  {
+   "at": "2026-12-24T14:32:03+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
