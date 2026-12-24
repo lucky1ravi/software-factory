@@ -318,7 +318,7 @@
   }
  ],
  "position": 27,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1197,6 +1197,26 @@
    "files": {
     "10-verification.yaml": "fd6d974ee5b8a76b3713fe817e41494d739314d3965eca384051253bd9d88312"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "release-engineer",
+   "position": 27,
+   "token": "f9fd3aed98242cd5",
+   "started_at": "2026-12-24T03:40:55+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
