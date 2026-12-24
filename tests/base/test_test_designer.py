@@ -135,6 +135,13 @@ def test_the_results_must_be_steady(folder: Path) -> None:
     assert "was skipped" in problems(folder, run_of(LIST, skipped, MORE))
 
 
+def test_tests_from_earlier_changes_need_no_row(folder: Path) -> None:
+    # The app keeps the acceptance tests of merged changes, and they run again.
+    old = TestResult("first: req_9_a_was_here_before", "passed")
+    off = TestResult("first: req_9_b_switched_off", "skipped")
+    assert problems(folder, run_of(LIST, MENU, MORE, old, off)) == ""
+
+
 def test_tests_that_never_ran_are_no_tests(folder: Path) -> None:
     assert "It says: the log" in problems(folder, run_of())
     assert "There are no tests yet" in problems(folder, changed={})

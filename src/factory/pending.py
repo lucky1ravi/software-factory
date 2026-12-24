@@ -139,11 +139,11 @@ class Pending:
 
     def hidden(self, run: TestRun) -> frozenset[str]:
         """The names of the tests in this run that the Builder never sees."""
-        return _tests_from(run, self._tests(HELD_OUT))
+        return tests_from(run, self._tests(HELD_OUT))
 
     def keep_results(self, run: TestRun, before: TestRun | None) -> Path:
         """Write down what the tests said, for the reviewers and for people."""
-        shown = _tests_from(run, self._tests(ACCEPTANCE))
+        shown = tests_from(run, self._tests(ACCEPTANCE))
         path = self._own_folder / RESULTS
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(report(run, before, shown, self.hidden(run)), encoding="utf-8")
@@ -245,7 +245,7 @@ def report(
     return "\n".join(lines) + "\n"
 
 
-def _tests_from(run: TestRun, files: Iterable[str]) -> frozenset[str]:
+def tests_from(run: TestRun, files: Iterable[str]) -> frozenset[str]:
     """The tests that come from these files. Reports name only the class or the file."""
     groups = {name for file in files for name in (Path(file).stem, Path(file).name)}
     return frozenset(t.name for t in run.tests if t.name.split(":", 1)[0] in groups)
