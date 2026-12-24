@@ -209,7 +209,7 @@
   }
  ],
  "position": 7,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -706,6 +706,26 @@
     "adr/1-do-all-the-work-in-the-browser.md": "258916b55fa466909f6c50b3b91ac4b84ce2eb86ffe531e102fdcce4011a78ce",
     "adr/2-write-the-files-with-our-own-code.md": "c950e2b943a459ca28995eed60314d49d3166b264b8d3a637aaf381da5e46c12"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 7,
+   "token": "450d2145289a7c5d",
+   "started_at": "2026-12-24T13:07:54+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
