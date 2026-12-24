@@ -181,6 +181,13 @@ mistakes:
     rule: >-
       Before a step that changes data, say how to get back and that the backup was tried.
       Never plan a reset of a database that holds real data.
+  - id: K27
+    agents: [release-engineer]
+    seen: our-tests
+    rule: >-
+      A step on a copy of the data needs the commands that make the copy, apart from the
+      running system. A way back needs the exact commands, and a restore goes into an
+      emptied database, never on top of the live one.
   - id: K24
     agents: [handover-learning]
     seen: mast
