@@ -1,0 +1,21 @@
+request: Create a web-based home loan calculator application.
+app: null
+type: new_product
+size: M
+reason: A new working web app that does not exist yet; one feature (loan calculation),
+  so size M.
+touches: []
+changes:
+- screens
+- design
+client_data: false
+missing:
+- 'Confirm it is a new standalone product: no app in apps.yaml fits, so app is null.'
+- Source S1 (emicalculator.net) was not opened here, so its content is unchecked.
+  Confirm it is only inspiration, not a copy of its content or branding.
+- Does it save scenarios or user details, or need sign-in? If yes, re-mark personal_data,
+  data_model or login.
+- Which countries, currencies and rate rules (fixed/variable, fees, taxes) must it
+  support?
+- Who will use it, is it public, and when is it needed?
+confidence: 0.8

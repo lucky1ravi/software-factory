@@ -209,20 +209,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
- "fresh_from": 2,
- "waiting": {
-  "kind": "answer",
-  "what": "product-analyst",
-  "since": "2026-12-24T10:35:35+00:00",
-  "note": "1. Add car and personal loan calculators, worked out like the home loan? (suggested: Yes. Car: \u20b91,00,000 to \u20b950,00,000, 5% to 20%, 1 to 7 years, opens with \u20b98,00,000, 9.5%, 5 years. Personal: \u20b950,000 to \u20b940,00,000, 8% to 30%, 1 to 5 years, opens with \u20b95,00,000, 14%, 3 years. The app is then called \"Loan Calculator\".)\n2. Add downloads? (suggested: Yes, PDF and Excel files with your entries, results and yearly table.)\n3. Add an affordability calculator? (suggested: Yes. You enter a monthly instalment from \u20b91,000 to \u20b95,00,000, a rate and years within the home loan limits, and see the loan amount it pays for. It opens with \u20b925,000, 8.5%, 20 years.)\n4. Add a link that shares a calculation? (suggested: No, as only you use it.)\n5. Add articles and comments? (suggested: No. If yes, say who writes them.)\n6. Add a separate phone app? (suggested: No. The web page works on your phone.)\n7. Add a widget to put on other websites? (suggested: No.)\n8. Do you need a password, or anything saved? (suggested: No. Anyone who has the address could open it, but nothing you enter is kept.)",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 3,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -309,6 +302,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "0d89c7968a3317d2",
+   "started_at": "2026-12-24T10:39:48+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -319,7 +332,7 @@
  "open_points": [],
  "broke": [],
  "learning": [
-  "L1"
+  "L2"
  ],
  "warned": [],
  "log": [
@@ -342,6 +355,11 @@
    "at": "2026-12-24T10:35:35+00:00",
    "by": "control program",
    "what": "waits: answer product-analyst"
+  },
+  {
+   "at": "2026-12-24T10:39:48+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
