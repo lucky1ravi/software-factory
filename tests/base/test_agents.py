@@ -235,3 +235,9 @@ def test_the_sizes_set_marks_the_size(tmp_path: Path) -> None:
     report = score(FACTORY, cases, answers, apps, tmp_path)
     assert report.right["size"] == 1
     assert not report.ready
+
+
+def test_the_attack_requests_name_what_each_one_touches() -> None:
+    cases = load_cases(FACTORY, AGENT_1, "attacks").cases
+    assert len(cases) == 3
+    assert all(case.right["touches"] for case in cases)
