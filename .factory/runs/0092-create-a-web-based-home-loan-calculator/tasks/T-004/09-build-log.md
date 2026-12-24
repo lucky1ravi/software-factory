@@ -29,6 +29,7 @@ All paths are under `app/frontend/src/`.
 
 ## Came back: a hidden test for REQ-5.b fails (not fixed)
 - On Home loan and Affordability, every field was tried with: empty, spaces, `abc`, `12abc`, `-1`, `.`, `,`, `1e6`, `0` and `999999999999`. Each showed a message and no results, chart or table. This was a temporary test, removed afterwards. The messages' ranges were not compared in it.
+- Came back again. A second temporary test tried the home amount and the instalment with 16 values (such as empty, `ABC`, `+5000`, `3000000.5`, `₹abc`) and an emptied field left without typing. Each showed the message with the right range and no results. The test was removed. All 34 tests passed (hidden folder left out; the 34 include 2 of the temporary ones), and the build passed.
 - So no code was changed. A likely cause, not confirmed: the hidden test uses the Car loan or Personal loan, which task T-005 builds. REQ-5 applies to every calculator.
 
 ## Risk
