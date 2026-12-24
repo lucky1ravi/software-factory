@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
+from factory import plain
 from factory.config import Factory, Workflow
 from factory.pages import PAGE, PICTURES, REPORT
 from factory.routes import RouteStep
@@ -132,8 +133,10 @@ class Messages:
                 )
             case "decision":
                 reply = "" if state.last_broke else " with your advice"
+                title = self.factory.agents[waiting.what].title
                 return (
-                    f"**{_first(self.agent(waiting.what))} needs your decision.**"
+                    f"**{_first(self.agent(waiting.what))} needs your decision.** "
+                    f"{plain.decision(title, waiting.note)}"
                     f"{note}\n\n{self.used(state)}\n\n"
                     f"Reply `/again`{reply} for one more try, or `/stop`."
                 )

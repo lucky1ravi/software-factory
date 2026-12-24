@@ -18,6 +18,7 @@ from factory.config import Factory, Workflow
 from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
+from factory.plain import Why, why
 from factory.routes import RouteStep, folder_of
 from factory.state import RunState, Waiting
 from factory.web.reading import Run, Snapshot
@@ -208,6 +209,8 @@ class Detail:
     agents: tuple[Choice, ...] = ()
     feedback: bool = False
     tasks: tuple[TaskName, ...] = ()
+    # Why it waits and what each button does. None while it runs or once it's over.
+    why: Why | None = None
 
 
 def person(login: str, workflow: Workflow) -> Person:
@@ -333,6 +336,7 @@ def detail(
     question = waiting.note if waiting else (state.stop_reason or "")
     if state.status not in ("waiting", "stopped"):
         question = ""
+    may = actions(state, factory, workflow, who)
     return Detail(
         summary=summary(run, factory),
         steps=tuple(
@@ -340,7 +344,7 @@ def detail(
             for index, step in enumerate(state.route)
         ),
         documents=tuple(documents(run)),
-        actions=actions(state, factory, workflow, who),
+        actions=may,
         question=question,
         questions=asking.read(question) if _asks(waiting) else (),
         notes=tuple(state.notes),
@@ -353,7 +357,18 @@ def detail(
         agents=_agents_that_worked(state, factory),
         feedback=who.approver or who.login.casefold() == state.started_by.casefold(),
         tasks=tasks,
+        why=why(state, _about(state, factory), _allowed(may)),
     )
+
+
+def _about(state: RunState, factory: Factory) -> str:
+    """The agent that the run waits for or about, by its title."""
+    name = state.waiting.what if state.waiting else ""
+    return factory.agents[name].title if name in factory.agents else "agent"
+
+
+def _allowed(may: Actions) -> frozenset[str]:
+    return frozenset(name for name, value in vars(may).items() if value)
 
 
 def _agents_that_worked(state: RunState, factory: Factory) -> tuple[Choice, ...]:
