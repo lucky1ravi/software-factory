@@ -80,6 +80,33 @@
    "case": "lesson-tests/L3",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L4",
+   "agent": "product-analyst",
+   "app": "smart-queue",
+   "kind": "avoid",
+   "text": "REQ-5, REQ-10: The customer is told the reason and note can be corrected or erased, but REQ-5 and REQ-10.a forbid any change or removal while the token record exists. Say these cover in-app actions and the passing of time, and that correction or erasure on request, done outside the app, stays possible.; REQ-3, Out of scope: Consent is given in the app but withdrawn only by contacting the organization, which falls short of P3 although the PRD cites P3 as met. Add no screen, but state the gap and that a person must accept or change it before real customers use it.; REQ-4, REQ-5: The record of wh",
+   "said": "REQ-5, REQ-10: The customer is told the reason and note can be corrected or erased, but REQ-5 and REQ-10.a forbid any change or removal while the token record exists. Say these cover in-app actions and the passing of time, and that correction or erasure on request, done outside the app, stays possible.; REQ-3, Out of scope: Consent is given in the app but withdrawn only by contacting the organization, which falls short of P3 although the PRD cites P3 as met. Add no screen, but state the gap and that a person must accept or change it before real customers use it.; REQ-4, REQ-5: The record of who saved a reason or note holds personal data, yet REQ-4 says reason and note are the only new personal fields, and the record has no end. List it with its purpose and suggest keeping it as long as the token record and never less than one year.",
+   "by": "spec-critic",
+   "at": "2026-12-24T00:06:50+00:00",
+   "run_id": "0066-trial-of-all-agents-ask-why-a-customer-cancels",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, req-#: the customer is told the reason and note can be corrected or erased, but req-# and req-#.a forbid any change or removal while the token record exists. say these cover in-app actions and ",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L4",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -336,14 +336,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T00:06:49+00:00",
+   "usd": 0.1179779,
+   "turns": 10,
+   "session": "0fce0b5e-aa8c-4ba0-9f7d-8f7f27a40fdc",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "a3a6cd25f04d14fb9af0cb000e1b3a57041435df2f49371fce6c749fd7b25121"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -351,14 +353,22 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {
   "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-5, REQ-10: The customer is told the reason and note can be corrected or erased, but REQ-5 and REQ-10.a forbid any change or removal while the token record exists. Say these cover in-app actions and the passing of time, and that correction or erasure on request, done outside the app, stays possible.",
+  "REQ-3, Out of scope: Consent is given in the app but withdrawn only by contacting the organization, which falls short of P3 although the PRD cites P3 as met. Add no screen, but state the gap and that a person must accept or change it before real customers use it.",
+  "REQ-4, REQ-5: The record of who saved a reason or note holds personal data, yet REQ-4 says reason and note are the only new personal fields, and the record has no end. List it with its purpose and suggest keeping it as long as the token record and never less than one year."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L4"
+ ],
  "warned": [],
  "log": [
   {
