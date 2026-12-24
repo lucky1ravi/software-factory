@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from factory import creating
 from factory.config import App, read_yaml
 from factory.engine import ANSWERS_FILE, is_overdue
 from factory.errors import NotAllowedError
@@ -458,6 +459,16 @@ class People:
         self.flow.settle(state, self.records.folder(run_id))
         return self._saved(state, "The run goes on.")
 
+    def new_app(self, run_id: str, by: str, kind: str, name: str) -> str:
+        """Agree to make the app of a new product. The workflow makes it."""
+        state = self._for_approver(run_id, by, "create an app")
+        self._waits_for(state, ("code",))
+        if state.app is not None:
+            raise NotAllowedError(f"This run already has an app: {state.app}.")
+        app = creating.wanted(kind, name)
+        self.flow.log(state, by, f"new app {app.name}")
+        return self._saved(state, f"Making the app **{app.name}**.")
+
     def _becomes(self, state: RunState, name: str) -> None:
         """Connect a new product with its entry in the settings."""
         app = self.apps.get(name)
@@ -475,6 +486,24 @@ class People:
         state.app = app.name
         state.client_work = state.client_work or bool(app.client)
         self.lessons.claim(state.run_id, app.name)
+
+    def app_made(self, run_id: str, name: str) -> str:
+        """The new product's app is there now, so the run can use it."""
+        state = self.records.load(run_id)
+        self._waits_for(state, ("code",))
+        self._becomes(state, name)
+        self.flow.log(state, CONTROL, f"made the app {name}")
+        self.flow.fresh_start(state)
+        self.flow.settle(state, self.records.folder(run_id))
+        return self._saved(state, f"**{name}** is ready, and the run goes on.")
+
+    def app_not_made(self, run_id: str) -> None:
+        """Note the failed try, so that the same press counts again."""
+        state = self.records.load(run_id)
+        if state.waiting:
+            self.flow.log(state, CONTROL, "could not make the app")
+            state.waiting.since = self.flow.now()
+            self.records.save(state)
 
     def set_limit(self, run_id: str, by: str, usd: float) -> str:
         """Change how much money one run may use."""

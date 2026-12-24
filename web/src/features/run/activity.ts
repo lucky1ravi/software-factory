@@ -23,7 +23,7 @@ const SAME_MOMENT = 2 * 60_000;
 const REPLY_WITHIN = 3 * 60_000;
 
 const AGENT = /^Agent (\d+) \(([^)]+)\)\s+(.*)$/;
-const COMMAND = /^\s*\/(approve|send-back|change|answer|again|stop|resume|limit|good|wrong|lesson|known)\b[ \t]*/;
+const COMMAND = /^\s*\/(approve|send-back|change|answer|again|stop|resume|limit|good|wrong|lesson|known|new-app)\b[ \t]*/;
 const PROBLEM = /didn't finish|fails a check|couldn't|refused|went wrong/i;
 /** The first sentence, and what follows it. A dot inside a file's name doesn't end one. */
 const SENTENCE = /^(.*?[.:])(?:\s+(.*))?$/;
@@ -32,7 +32,7 @@ const GATE = /\*\*(Gate \d[^*]*?)\. Your decision is needed\.\*\*/;
 const DID: Record<string, string> = {
   approve: "approved", "send-back": "sent the work back", change: "changed the request", answer: "answered",
   again: "asked for another try", stop: "stopped the run", resume: "resumed the run", limit: "changed the money limit",
-  good: "praised an agent", wrong: "corrected an agent", lesson: "decided on a lesson", known: "switched a known mistake",
+  good: "praised an agent", wrong: "corrected an agent", lesson: "decided on a lesson", known: "switched a known mistake", "new-app": "asked for a new app",
 };
 
 /** One line of Markdown as plain words. */

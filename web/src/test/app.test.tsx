@@ -43,7 +43,7 @@ const DETAIL: Detail = {
   actions: {
     approve: "gate-1", send_back: "gate-1",
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
-    answer: false, again: false, resume: false, needs_app_name: false, stop: true, limit: true, change: false,
+    answer: false, again: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
   },
   question: "", questions: [], notes: [], open_points: [], pulls: {}, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
@@ -423,4 +423,32 @@ test("a gate offers the prototype once, not each of its pictures", () => {
   show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents: PROTOTYPE }} busy={false} />);
   expect(screen.getByRole("link", { name: /Prototype you can click/ })).toHaveAttribute("target", "_blank");
   expect(screen.queryByRole("link", { name: "Phone 1" })).not.toBeInTheDocument();
+});
+
+test("a new product's app is made from the run screen", async () => {
+  // The list of apps is asked for too, for the choice of one that exists.
+  const fetcher = vi.fn(async (path: string, _init?: RequestInit) => new Response(JSON.stringify(path === "/api/apps" ? [] : { sent: "x" }), { status: 200 }));
+  vi.stubGlobal("fetch", fetcher);
+  const actions = { ...DETAIL.actions, approve: null, send_back: null, resume: true, needs_app_name: true, create_app: true };
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, actions }} busy={false} />);
+  const create = screen.getByRole("button", { name: "Create the app" });
+  await userEvent.type(screen.getByLabelText("Name of the app"), "Loan Calculator");
+  expect(create).toBeDisabled();
+  await userEvent.click(screen.getByRole("radio", { name: /One web page/ }));
+  await userEvent.click(create);
+  const sent = fetcher.mock.calls.find(([path]) => path.endsWith("/decision"))!;
+  expect(JSON.parse(String(sent[1]?.body))).toEqual({ command: "new-app", text: "page Loan Calculator", seen: "abc" });
+});
+
+test("a request can ask for its new app by name", async () => {
+  const fetcher = answerWith(200, []);
+  show(<NewRequestPage />);
+  await userEvent.type(screen.getByLabelText("Short title"), "Loan calculator");
+  await userEvent.type(screen.getByLabelText("What do you want?"), "A home loan calculator");
+  await userEvent.selectOptions(screen.getByLabelText("Which app is it about?"), "A new app: create it for me");
+  await userEvent.click(screen.getByRole("radio", { name: /One web page/ }));
+  await userEvent.type(screen.getByLabelText("Name of the new app"), "Loan Calculator");
+  await userEvent.click(screen.getByRole("button", { name: "Send to the factory" }));
+  const sent = fetcher.mock.calls.find(([path]) => path === "/api/requests")!;
+  expect(JSON.parse(String(sent[1]?.body))).toMatchObject({ app: "", new_app_kind: "page", new_app_name: "Loan Calculator" });
 });

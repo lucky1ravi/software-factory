@@ -205,3 +205,27 @@ def test_every_agent_that_gets_the_duties_is_told_what_they_are() -> None:
         skill = REPO / "skills" / name / "SKILL.md"
         told = skill.is_file() and "`industry.md`" in skill.read_text(encoding="utf-8")
         assert given == told or name == "handover-learning", name
+
+
+def test_a_product_can_be_one_page(home: Path, tmp_path: Path) -> None:
+    shutil.copytree(
+        REPO / "starter-page",
+        home / "starter-page",
+        ignore=shutil.ignore_patterns("node_modules", "dist", "reports"),
+    )
+    new = tmp_path / "new"
+    new_app(home, "Loan Calculator", "a/loans", "Loans", new, kind="page")
+    assert "<title>Loan Calculator</title>" in (new / "frontend/index.html").read_text(
+        encoding="utf-8"
+    )
+    assert (new / ".github/workflows/release.yml").is_file()
+    assert (new / "frontend/src/acceptance/.gitkeep").is_file()
+    assert not (new / "frontend/node_modules").exists()
+    factory = load_factory(home)
+    apps = load_apps(factory, home / ".factory" / "apps.yaml")
+    app = next(app for app in apps if app.name == "Loan Calculator")
+    assert "No server and no database" in app.guides["code-map.md"]
+    order = code_order(factory.agents["builder"], app)
+    assert matches("frontend/src/features/x/X.tsx", order.may_change)
+    assert matches("frontend/src/acceptance/a.test.tsx", order.locked)
+    assert not matches("frontend/package.json", order.may_change)

@@ -1,0 +1,25 @@
+# Running the product on AWS
+
+These files describe everything the product needs on AWS: a private bucket for the page's files, and CloudFront in front of it. Nothing is created until a person runs `terraform apply`.
+
+## What it costs
+
+With little traffic, close to nothing: you pay for the stored files and for what people download, and CloudFront has a free monthly amount. Check the AWS Pricing Calculator before you say yes. There is no web firewall here, because there is no server to protect. If you want one, it costs extra each month.
+
+## What you get
+
+- HTTPS only, with AWS's free address, and safety headers.
+- A bucket that nobody can read but CloudFront, encrypted, with older versions kept.
+- Releases from GitHub without any stored AWS key.
+
+## Set it up (once for each of staging and production)
+
+You need Terraform 1.9 or newer and the AWS CLI, signed in to your AWS account.
+
+1. Make an S3 bucket for Terraform's notes, with versioning on and no public access.
+2. `gh api repos/OWNER/NAME/actions/oidc/customization/sub` and copy `sub_claim_prefix`.
+3. Copy `example.tfvars` to `staging.tfvars` and fill it in. Set `create_github_provider = false` if your AWS account already trusts GitHub.
+4. `terraform init -backend-config="bucket=YOUR-BUCKET" -backend-config="key=NAME/staging.tfstate"`
+5. `terraform apply -var-file=staging.tfvars`. Read the list, then answer yes.
+6. In GitHub, under Settings, Environments, make `staging` (and `production`) with these variables from the outputs: `AWS_REGION`, `AWS_RELEASE_ROLE`, `AWS_BUCKET`, `AWS_DISTRIBUTION` and `PRODUCT_URL`.
+7. Actions, Release, Run workflow.

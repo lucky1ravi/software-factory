@@ -6,11 +6,21 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from factory import creating
 from factory.commands import read_command
+from factory.errors import NotAllowedError
 from factory.lessons import LONGEST_RULE
 
 Name = Literal[
-    "approve", "send-back", "change", "answer", "again", "stop", "resume", "limit"
+    "approve",
+    "send-back",
+    "change",
+    "answer",
+    "again",
+    "stop",
+    "resume",
+    "limit",
+    "new-app",
 ]
 # A comment on GitHub can hold 65,536 characters.
 LONGEST = 20_000
@@ -66,6 +76,13 @@ def command_line(decision: Decision) -> str:
             if text.lower() == "all":
                 raise DecisionError("That isn't an app's name.")
             line = f"/resume {text}".strip()
+        case "new-app":
+            kind, _, name = text.partition(" ")
+            try:
+                app = creating.wanted(kind, name)
+            except NotAllowedError as error:
+                raise DecisionError(str(error)) from error
+            line = f"/new-app {app.kind} {app.name}"
         case "limit":
             if not re.fullmatch(r"\d{1,5}(\.\d{1,2})?", text):
                 raise DecisionError("Give the new limit as a number of US dollars.")

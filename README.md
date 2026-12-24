@@ -60,7 +60,18 @@ A reply counts only when it starts with the command.
 
 ## Start a new product
 
-The folder `starter/` is a secure, empty web app: sign-in with a second factor, roles, companies kept apart by the database, and a history of changes. A new product begins as a copy of it.
+A new product begins as a copy of a safe, empty start. There are two:
+
+| Kind | Folder | What it is |
+| --- | --- | --- |
+| One web page, no server | `starter-page/` | For calculators and tools that keep nothing. React, with a private bucket and CloudFront on AWS |
+| Web app with sign-in and a database | `starter/` | Sign-in with a second factor, roles, companies kept apart by the database, and a history of changes |
+
+**From the app.** On **New request**, choose "A new app: create it for me", pick the kind and give it a name. When you approve the design, the factory makes a private repository, puts the start in it, adds the app to `.factory/` and goes on. If you didn't say at the start, the run waits when code is needed, and its screen has **Create the app**. On the issue, the same is `/new-app page Loan Calculator` or `/new-app web Hiring Tracker`. Only approvers can.
+
+For this, `APPS_TOKEN` needs more than it did: see [running.md](docs/running.md). Without that, the factory says which one repository to make and give it.
+
+**By hand,** for the other kits or to look at the copy first:
 
 ```
 set PYTHONPATH=src        (on Mac or Linux: export PYTHONPATH=src)
@@ -115,7 +126,7 @@ A monitor can ask `/api/health`. It answers without a sign-in and asks GitHub no
 
 ## Plan a large product first
 
-Tick **This is a large product: plan it first** on the New request page. Agent 15, the Product Planner, splits it into modules and releases and writes down the terms, data, roles and decisions that they share. When you approve the plan, every later run on that app reads it. Then send the modules one at a time, in order: each has its request ready in `15-modules.yaml`. For a new product, make the app first with `new-app`, and choose it on the form.
+Tick **This is a large product: plan it first** on the New request page. Agent 15, the Product Planner, splits it into modules and releases and writes down the terms, data, roles and decisions that they share. When you approve the plan, every later run on that app reads it. Then send the modules one at a time, in order: each has its request ready in `15-modules.yaml`. For a new product, the form can create the app for you.
 
 ## Changed your mind?
 

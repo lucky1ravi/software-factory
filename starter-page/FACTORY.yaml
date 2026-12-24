@@ -1,0 +1,23 @@
+  - name: {name}
+    repo: {repo}
+    map: maps/{slug}.md
+    brand: brands/{slug}.md
+    rules:
+      - rules/every-language.md
+      - rules/react-typescript.md
+    about: {about}
+    packs: [{packs}]
+    code:
+      branch: main
+      parts:
+        source: [frontend/src/**]
+        unit_tests: [frontend/src/**/*.test.ts, frontend/src/**/*.test.tsx]
+        acceptance: [frontend/src/acceptance/**]
+        docs: [README.md, docs/**]
+        infra: [infra/**]
+      commands:
+        set_up: npm --prefix frontend ci --no-audit --no-fund
+        test: npm --prefix frontend test
+        acceptance: npm --prefix frontend test -- src/acceptance --passWithNoTests
+      results: reports/**/TEST-*.xml
+      cache: ["~/.npm"]

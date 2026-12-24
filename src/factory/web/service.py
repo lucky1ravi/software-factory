@@ -10,8 +10,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import yaml
+
+from factory import creating
 from factory.config import App, Factory, Workflow
 from factory.errors import NotAllowedError
+from factory.new_app import slug_of
 from factory.scores import score_cards
 from factory.state import Clock, utc_now
 from factory.uploads import BRANCH, Fetch, mark, pack
@@ -297,13 +301,15 @@ class Service:
         files: Sequence[tuple[str, bytes]] = (),
         links: Sequence[str] = (),
         plan_first: bool = False,
+        new_app: tuple[str, str] | None = None,
     ) -> int:
         """Open a new request, in the same shape as GitHub's form."""
         title, want = title.strip(), want.strip()
         if not title or not want:
             raise DecisionError("Give it a short title, and say what you want.")
-        if app and app not in {a.name for a in self.settings.apps}:
+        if app and app not in {a["name"] for a in self.apps()}:
             raise DecisionError("The settings don't know that app.")
+        wanted = self._wanted(app, new_app)
         answers = {
             "What do you want?": want,
             "Which app is it about?": app,
@@ -313,6 +319,11 @@ class Service:
             f"### {question}\n\n{answer or '_No response_'}"
             for question, answer in answers.items()
         )
+        if wanted:
+            body += (
+                f"\n\n### {creating.NAME_QUESTION}\n\n{wanted.name}"
+                f"\n\n### {creating.KIND_QUESTION}\n\n{creating.KINDS[wanted.kind]}"
+            )
         if plan_first:
             body += "\n\n### Plan first\n\nyes"
         if files or any(link.strip() for link in links):
@@ -321,6 +332,21 @@ class Service:
         # The label comes second, because adding it is what starts the factory.
         self.remote.add_label(number, LABEL)
         return number
+
+    def _wanted(
+        self, app: str, new_app: tuple[str, str] | None
+    ) -> creating.Wanted | None:
+        """The new app that the form asks for: its kind and its name."""
+        if app or new_app is None:
+            return None
+        try:
+            wanted = creating.wanted(*new_app)
+        except NotAllowedError as error:
+            raise DecisionError(str(error)) from error
+        taken = {slug_of(a["name"]) for a in self.apps()}
+        if slug_of(wanted.name) in taken:
+            raise DecisionError(f"There is an app named {wanted.name} already.")
+        return wanted
 
     def _keep_upload(
         self, files: Sequence[tuple[str, bytes]], links: Sequence[str]
@@ -387,10 +413,31 @@ class Service:
         return self.remote.compare_url(branch)
 
     def apps(self) -> list[dict[str, Any]]:
-        return [
-            {"name": a.name, "about": a.about, "has_code": a.code is not None}
+        """The apps of this copy, and those that GitHub has and this copy doesn't yet.
+
+        The factory adds a new product's app on GitHub, so it shows here before the
+        copy on your computer is brought up to date.
+        """
+        known = {
+            a.name: {"name": a.name, "about": a.about, "has_code": a.code is not None}
             for a in self.settings.apps
-        ]
+        }
+        for entry in self._listed_apps():
+            name, about = str(entry["name"]), str(entry.get("about", ""))
+            known.setdefault(
+                name, {"name": name, "about": about, "has_code": "code" in entry}
+            )
+        return list(known.values())
+
+    def _listed_apps(self) -> list[dict[str, Any]]:
+        """The list of apps on GitHub. Empty when it can't be read."""
+        try:
+            files = self.remote.tree(self.remote.default_branch())
+            sha = files.get(connect.APPS_PATH)
+            listed = yaml.safe_load(self.remote.blob(sha))["apps"] if sha else []
+            return [e for e in listed if isinstance(e, dict) and "name" in e]
+        except (RemoteError, yaml.YAMLError, KeyError, TypeError):
+            return []
 
     def factory_settings(self) -> dict[str, Any]:
         """The agents, gates and limits, to read. Changing them is a code change."""

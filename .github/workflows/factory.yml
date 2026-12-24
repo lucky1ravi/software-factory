@@ -62,6 +62,7 @@ jobs:
         run: >-
           .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
           event "$GITHUB_EVENT_NAME" "$GITHUB_EVENT_PATH" --outputs "$GITHUB_OUTPUT"
+          --owner "$GITHUB_REPOSITORY_OWNER"
       - id: merge
         name: Merge what was approved
         if: steps.event.outputs.merge != ''
@@ -80,6 +81,34 @@ jobs:
         env:
           RUN: ${{ steps.event.outputs.run }}
           OUTCOME: ${{ steps.merge.outcome }}
+      # A new product's own app: its repository first, then the factory's settings.
+      - id: make
+        name: Make the new app's repository
+        if: steps.event.outputs.create != ''
+        continue-on-error: true
+        run: scripts/app.sh create "$REPO" new-app
+        env:
+          REPO: ${{ steps.event.outputs.create }}
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+      - id: settings
+        name: Add the new app to the settings
+        if: steps.make.outcome == 'success'
+        continue-on-error: true
+        run: scripts/settings.sh keep "Add the app $NAME"
+        env: { NAME: "${{ steps.event.outputs.create_name }}" }
+      - id: made
+        name: Go on with the new app
+        if: steps.event.outputs.create != ''
+        run: >-
+          .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
+          created "$RUN" "$NAME" "$REPO" --made "$MADE" --saved "$SAVED"
+          --outputs "$GITHUB_OUTPUT"
+        env:
+          RUN: ${{ steps.event.outputs.run }}
+          NAME: ${{ steps.event.outputs.create_name }}
+          REPO: ${{ steps.event.outputs.create }}
+          MADE: ${{ steps.make.outcome }}
+          SAVED: ${{ steps.settings.outcome }}
       - run: scripts/records.sh keep "Issue $ISSUE, $GITHUB_EVENT_NAME"
         env: { ISSUE: "${{ steps.event.outputs.issue }}" }
       - name: Tell people
@@ -91,12 +120,12 @@ jobs:
         run: scripts/cancel-steps.sh "$CANCEL"
         env: { CANCEL: "${{ steps.event.outputs.cancel }}" }
       - name: Wake up the other runs
-        if: steps.event.outputs.wake != ''
+        if: steps.event.outputs.wake != '' || steps.made.outputs.wake != ''
         run: |
           for run in $WAKE; do
             gh workflow run factory.yml -f run="$run" -f issue="$((10#${run%%-*}))"
           done
-        env: { WAKE: "${{ steps.event.outputs.wake }}" }
+        env: { WAKE: "${{ steps.made.outputs.wake || steps.event.outputs.wake }}" }
       # If this can't read the repository, the next command says so to the person.
       - name: Get the app's code
         if: steps.after.outputs.repo != '' || steps.event.outputs.repo != ''
@@ -169,6 +198,8 @@ jobs:
         continue-on-error: true
         with: { name: hidden, path: step-hidden }
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
       - name: Get the code scanner
         run: |
           python3 -m venv "$RUNNER_TEMP/scan"

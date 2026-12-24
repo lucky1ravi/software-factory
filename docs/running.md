@@ -20,6 +20,7 @@ This is done for `lucky1ravi/software-factory`. You only need it again for a cop
 3. In this repository, open **Settings → Secrets and variables → Actions** and choose **New repository secret**. Name it `CLAUDE_CODE_OAUTH_TOKEN` and paste the token there. Never put it in an issue, a file or a chat. Everything that the agents do counts towards your Claude plan.
 4. Open **Actions → Test an agent → Run workflow**. It gives agent 1 its 30 test requests and shows the score.
 5. The agents 7 to 12 read an app's code and open pull requests in its repository. For that, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories of your apps only, with the permissions **Contents** and **Pull requests**, both "Read and write". Save it as the secret `APPS_TOKEN`, in the same place as in step 3. Until then, a run waits before agent 7 and says so.
+6. To let the factory make a new product's repository by itself, give `APPS_TOKEN` **All repositories**, with **Administration**, **Contents**, **Pull requests** and **Workflows** set to "Read and write". Such a key can also delete repositories, so it belongs only in GitHub's secrets. If you would rather not, keep the key to chosen repositories: make each new repository yourself (empty and private), add it to the key with Contents, Pull requests and Workflows, and press **Create the app**.
 
 To give work without the app, open **Issues → New issue → Request**. Reply to the agents on that issue; the [replies are listed in the README](../README.md#use-it).
 

@@ -135,18 +135,20 @@ class Messages:
                     "`/again`."
                 )
             case "code":
+                needs = f"**{_first(self.agent(waiting.what))} needs the app's code.**"
                 if state.app:
-                    missing = (
-                        f"The settings say nothing about {quiet(state.app)}'s code"
+                    return (
+                        f"{needs} The settings say nothing about "
+                        f"{quiet(state.app)}'s code. Add it to `.factory/apps.yaml` "
+                        "with its `code:` part, then reply `/resume`."
                     )
-                    then = "`/resume`"
-                else:
-                    missing = "A new app needs a repository with a first empty version"
-                    then = "`/resume` and the app's name"
                 return (
-                    f"**{_first(self.agent(waiting.what))} needs the app's code.** "
-                    f"{missing}. Add it to `.factory/apps.yaml` with its `code:` part, "
-                    f"then reply {then}."
+                    f"{needs} This is a new product, so it needs an app of its own. "
+                    "Press **Create the app** on the run's screen, or reply `/new-app"
+                    " page` and its name for one web page with no server, or `/new-"
+                    "app web` and its name for an app with sign-in and a database. If"
+                    " the app is in the settings already, reply `/resume` and the "
+                    "app's name."
                 )
             case "agent":
                 return (

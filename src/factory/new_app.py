@@ -49,6 +49,23 @@ KITS = {
         },
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
     ),
+    "page": Kit(
+        "starter-page",
+        ("personal-data",),
+        {
+            "frontend/index.html": ("<title>{}</title>", "Product"),
+            "frontend/src/features/welcome/Welcome.tsx": (
+                'text-2xl font-semibold">{}</h1>',
+                "Product",
+            ),
+            "README.md": ("# {}\n", "Product"),
+        },
+        {
+            "infra/variables.tf": 'default     = "{}"',
+            "infra/example.tfvars": 'product        = "{}"',
+        },
+        (("maps", "MAP.md"), ("brands", "BRAND.md")),
+    ),
     "agent": Kit(
         "starter-agent",
         ("ai-agent", "personal-data"),
@@ -68,6 +85,8 @@ NOT_COPIED = (
     "target",
     "dist",
     "reports",
+    "test-results",
+    "playwright-report",
     ".venv",
     "__pycache__",
     ".*_cache",
@@ -112,7 +131,7 @@ def new_app(
             f"There is no pack named {unknown[0]}. There are: {', '.join(known)}"
         )
     apps = load_apps(load_factory(home), settings / "apps.yaml")
-    slug = name.lower().replace(" ", "-")
+    slug = slug_of(name)
     taken = {app.name.lower().replace(" ", "-") for app in apps}
     if slug in taken or any(app.repo == repo for app in apps):
         raise ConfigError(
@@ -143,6 +162,11 @@ def new_app(
     values["packs"] = ", ".join(packs)
     entry = re.sub(r"\{(name|repo|slug|about|packs)\}", lambda m: values[m[1]], form)
     listed.write_text(f"{before.rstrip()}\n{entry}", encoding="utf-8")
+
+
+def slug_of(name: str) -> str:
+    """The short form of an app's name, as files and repositories use it."""
+    return "-".join(name.strip().lower().split())
 
 
 def _rename(path: Path, written: str, old: str, new: str) -> None:
