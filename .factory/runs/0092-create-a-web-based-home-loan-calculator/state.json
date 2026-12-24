@@ -437,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 15,
- "status": "working",
+ "position": 16,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1534,16 +1534,24 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T15:02:29+00:00",
+   "usd": 0.3026327999999999,
+   "turns": 18,
+   "session": "cb5554fc-36fa-4052-9ced-03a1cec623b5",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/09-build-log.md": "1eadc3ddff484c414fd0d9ae3f539f46c35f946c32604216cd479ee8bedd5d1b",
+    "tasks/T-002/09-change.patch": "59060c18411974c852201340fa5d5544bf0b2133f4fcb14dfd3af57c48034fe9",
+    "tasks/T-002/09-test-results.md": "7cd779f11fe93fb6ad145419026fd4b2b97afd2c52399f9e56752ca1921821d6",
+    "tasks/T-002/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-002/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd app/frontend 2>/dev/null; cat ../../09-build-log.md; find src index.html package.json -type f; cat src/App.tsx src/features/calculator/*.tsx src/loan/*.ts src/index.css src/acceptance/req-3-chart.test.ts src/acceptance/helpers.ts"
+   ],
    "spare_seconds": 2700
   }
  ],
