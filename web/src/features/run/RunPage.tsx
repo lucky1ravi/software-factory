@@ -5,12 +5,11 @@ import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import Loading from "../../components/Loading";
 import { usd } from "../../format";
+import Activity from "./Activity";
 import DecisionPanel from "./DecisionPanel";
 import Documents from "./Documents";
 import DocumentView from "./DocumentView";
 import FeedbackForm from "./FeedbackForm";
-import History from "./History";
-import Messages from "./Messages";
 import StepRail from "./StepRail";
 import { startFile } from "./startFile";
 
@@ -62,7 +61,7 @@ export default function RunPage({ id, file }: Props) {
       </Band>
       </div>
       {/* On paper there is only the open document. */}
-      <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] print:block print:p-0">
+      <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_23rem] print:block print:p-0">
         <div className="min-w-0 space-y-5">
           {run.error && <p role="status" className="text-warn print:hidden">Not fresh: {run.error.message}</p>}
           {current ? (
@@ -90,11 +89,10 @@ export default function RunPage({ id, file }: Props) {
               </ul>
             </Card>
           )}
-          <Messages id={id} messages={messages} documents={detail.documents} />
+          <Activity id={id} messages={messages} log={detail.log} documents={detail.documents} needsYou={summary.needs_you} />
           {current && detail.feedback && detail.agents.length > 0 && (
             <FeedbackForm id={id} agents={detail.agents} />
           )}
-          <History log={detail.log} />
         </aside>
       </div>
     </>

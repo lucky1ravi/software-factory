@@ -9,6 +9,8 @@ import Markdown from "../components/Markdown";
 import ConnectPage from "../features/connect/ConnectPage";
 import { phasesOf, stateOf, together } from "../components/phases";
 import Track from "../components/Track";
+import Activity from "../features/run/Activity";
+import { activity } from "../features/run/activity";
 import AnswerForm from "../features/run/AnswerForm";
 import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
@@ -358,4 +360,43 @@ test("only the changed answers are sent, each by its number", async () => {
 test("text that isn't a list of questions gets one box", () => {
   render(<AnswerForm questions={[]} disabled={false} onSend={vi.fn()} />);
   expect(screen.getByLabelText("Your answer")).toBeInTheDocument();
+});
+
+const said = (id: number, at: string, by: string, factory: boolean, body: string) => ({ id, at: `2026-12-24T${at}+00:00`, by, factory, body });
+const MESSAGES = [
+  said(1, "10:20:31", "bot", true, "Agent 2 (Product Analyst) has read the request.\n\n1. Who uses it?"),
+  said(2, "10:39:29", "me", false, "/answer /answer ok"),
+  said(3, "10:39:51", "bot", true, "Thanks, the answer is saved."),
+  said(4, "10:42:13", "bot", true, "Agent 2 (Product Analyst) didn't finish."),
+];
+const LOG = [
+  { at: "2026-12-24T10:20:28+00:00", by: "control program", what: "waits: answer product-analyst" },
+  { at: "2026-12-24T12:00:00+00:00", by: "control program", what: "sent a reminder" },
+];
+
+test("messages and the run's record make one list, each thing once", () => {
+  const [reminder, broke, answered, asked] = activity(MESSAGES, LOG);
+  expect(reminder).toMatchObject({ name: "Factory", action: "sent a reminder" });
+  expect(broke).toMatchObject({ number: "2", name: "Product Analyst", action: "didn't finish", problem: true });
+  expect(answered).toMatchObject({ name: "me", action: "answered", preview: "ok" });
+  expect(answered!.body).toContain("**Factory:** Thanks, the answer is saved.");
+  expect(asked).toMatchObject({ action: "has read the request", record: ["Factory: waits for an answer"] });
+});
+
+test("the headline is the first sentence, and the rest is inside", () => {
+  const [entry] = activity([said(9, "12:00:00", "bot", true, "**Agent 3 (Spec Critic) is done.** I read 02-prd.md. All fine.")], []);
+  expect(entry).toMatchObject({ action: "is done", preview: "I read 02-prd.md. All fine." });
+});
+
+test("an entry opens to its whole text, and the list can show one kind", async () => {
+  render(<Activity id="0012-x" messages={MESSAGES} log={LOG} documents={[]} needsYou />);
+  const entry = screen.getByText("has read the request", { exact: false }).closest("details")!;
+  expect(entry).not.toHaveAttribute("open");
+  await userEvent.click(entry.querySelector("summary")!);
+  expect(entry).toHaveAttribute("open");
+  await userEvent.click(screen.getByRole("button", { name: "Open all" }));
+  expect(screen.getByRole("button", { name: "Close all" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "People" }));
+  expect(screen.queryByText("didn't finish", { exact: false })).not.toBeInTheDocument();
+  expect(screen.getByText("answered", { exact: false })).toBeInTheDocument();
 });

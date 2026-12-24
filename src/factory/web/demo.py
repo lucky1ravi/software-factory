@@ -263,6 +263,20 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
         },
     )
 
+    remote.say(
+        14,
+        FACTORY_LOGIN,
+        "**Agent 1 (Intake & Router) is done.** A medium change to smart-queue.",
+        ago(38),
+    )
+    remote.say(
+        14,
+        FACTORY_LOGIN,
+        "Agent 2 (Product Analyst) has read the request.\n\nFour points need an answer "
+        "before it can write the requirements.",
+        ago(24),
+    )
+
     # A small fix that an agent works on.
     fix = run(15, "Wrong waiting time after a break", "small_fix", 12)
     fix.attempts = [tried("intake-router", 0, 11, 0.02, ("01-intake.yaml",))]
