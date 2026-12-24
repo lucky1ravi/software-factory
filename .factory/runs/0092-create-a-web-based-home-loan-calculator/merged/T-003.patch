@@ -1,3 +1,54 @@
+diff --git a/frontend/src/acceptance/req-4-table.test.ts b/frontend/src/acceptance/req-4-table.test.ts
+new file mode 100644
+index 0000000..b36bb07
+--- /dev/null
++++ b/frontend/src/acceptance/req-4-table.test.ts
+@@ -0,0 +1,26 @@
++import { expect, test } from "vitest";
++import { enter, openApp, tableRows } from "./helpers";
++
++const years = (count: number) => Array.from({ length: count }, (_, i) => `Year ${i + 1}`);
++
++test("req_4_a_20_years_give_20_rows_and_end_at_0", async () => {
++  await openApp();
++  const rows = tableRows();
++  expect(rows.map((row) => row[0])).toEqual(years(20));
++  expect(rows[19]?.[3]).toBe("0");
++});
++
++test("req_4_b_a_1_year_loan_gives_one_row", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "100000");
++  await enter(user, "years", "1");
++  const rows = tableRows();
++  expect(rows).toHaveLength(1);
++  expect(rows[0]?.[1]).toBe("1,00,000");
++  expect(rows[0]?.[3]).toBe("0");
++});
++
++test("req_4_c_year_1_of_the_opening_loan", async () => {
++  await openApp();
++  expect(tableRows()[0]).toEqual(["Year 1", "49,756", "2,10,591", "24,50,244"]);
++});
+diff --git a/frontend/src/acceptance/heldout/req-4-long-table.test.ts b/frontend/src/acceptance/heldout/req-4-long-table.test.ts
+new file mode 100644
+index 0000000..afc38d8
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-4-long-table.test.ts
+@@ -0,0 +1,13 @@
++import { expect, test } from "vitest";
++import { enter, openApp, tableRows } from "../helpers";
++
++test("req_4_a_the_largest_loan_has_30_rows_and_ends_at_0", async () => {
++  const { user } = await openApp();
++  await enter(user, "amount", "20000000");
++  await enter(user, "rate", "20");
++  await enter(user, "years", "30");
++  const rows = tableRows();
++  expect(rows).toHaveLength(30);
++  expect(rows[0]).toEqual(["Year 1", "11,458", "39,98,987", "1,99,88,542"]);
++  expect(rows[29]).toEqual(["Year 30", "36,07,767", "4,02,678", "0"]);
++});
 diff --git a/frontend/src/features/calculator/LoanCalculator.tsx b/frontend/src/features/calculator/LoanCalculator.tsx
 index 81a8b83..cae9639 100644
 --- a/frontend/src/features/calculator/LoanCalculator.tsx
