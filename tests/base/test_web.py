@@ -740,3 +740,25 @@ def test_a_public_factory_is_said_so_on_the_first_screens(
     assert client.get("/api/home").json()["public"] is False
     remote.is_private = False
     assert client.get("/api/home").json()["public"] is True
+
+
+def test_a_run_without_an_app_brings_what_the_form_asked_for(
+    service: Service, remote: FakeRemote
+) -> None:
+    path = f"{ROOT}{SCOPE}/state.json"
+    state = json.loads(remote.files[path])
+    state["app"] = None
+    state["waiting"] = {
+        "kind": "code",
+        "what": "test-designer",
+        "since": state["waiting"]["since"],
+    }
+    remote.files[path] = json.dumps(state).encode()
+    remote.files[f"{ROOT}{SCOPE}/00-request.md"] = (
+        b"# Todo\n\n### New app name\n\nTodo list\n\n"
+        b"### New app kind\n\nOne web page, no server\n"
+    )
+    service.reader.snapshot(fresh=True)
+    detail = service.run(SCOPE)["detail"]
+    assert detail.actions.create_app
+    assert (detail.new_app.name, detail.new_app.kind) == ("Todo list", "page")
