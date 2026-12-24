@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from pathlib import Path
 
 from factory.checks import CheckInput, CodeFacts, Finding
@@ -16,6 +16,7 @@ from factory.documents import (
     requirements,
     table_rows,
 )
+from factory.pending import tests_from
 
 PLAN, HELD_OUT = "07-test-plan.md", "07-held-out.md"
 PLAN_PARTS = ("What must be true", "Tests", "Not tested")
@@ -48,14 +49,17 @@ def _problems(given: CheckInput) -> Iterator[str]:
         log = code.runs[0].log if code.runs else ""
         yield f"No test ran on the second machine. It says: {log[-LOG_SHOWN:]}"
         return
-    yield from _steady(code.runs)
+    # Acceptance tests of earlier changes are in the app, and run again. Only the files
+    # of this change have to be in the tables.
+    new = tests_from(code.runs[0], code.changed)
+    yield from _steady(code.runs, new)
     rows = {name: _rows(texts[name]) for name in (PLAN, HELD_OUT)}
-    yield from _compare(rows[PLAN] + rows[HELD_OUT], code.runs[0])
+    yield from _compare(rows[PLAN] + rows[HELD_OUT], code.runs[0], new)
     yield from _complete(texts, rows[PLAN] + rows[HELD_OUT])
     yield from _held_back(rows, texts[PLAN], code)
 
 
-def _steady(runs: Sequence[TestRun]) -> Iterator[str]:
+def _steady(runs: Sequence[TestRun], new: Collection[str]) -> Iterator[str]:
     """The same test must always say the same."""
     first = {test.name: test.outcome for test in runs[0].tests}
     for other in runs[1:]:
@@ -66,11 +70,13 @@ def _steady(runs: Sequence[TestRun]) -> Iterator[str]:
                     "what it depends on."
                 )
     for test in runs[0].tests:
-        if test.outcome == "skipped":
+        if test.outcome == "skipped" and test.name in new:
             yield f"{test.name} was skipped. Every test has to run."
 
 
-def _compare(rows: Sequence[Sequence[str]], run: TestRun) -> Iterator[str]:
+def _compare(
+    rows: Sequence[Sequence[str]], run: TestRun, new: Collection[str]
+) -> Iterator[str]:
     """The tables and the real results must say the same."""
     listed = set()
     for check, name, today in rows:
@@ -91,7 +97,7 @@ def _compare(rows: Sequence[Sequence[str]], run: TestRun) -> Iterator[str]:
         if checks_named(check) != checks_named(name):
             yield f"{name} belongs to {check}, so its name must start with that check."
     for test in run.tests:
-        if test.name not in listed:
+        if test.name in new and test.name not in listed:
             yield f"{test.name} isn't in {PLAN} or {HELD_OUT}."
     if not run.failed:
         yield "All tests pass on today's code, so they don't show what is wrong."
