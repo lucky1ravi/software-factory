@@ -182,6 +182,14 @@ export interface FactorySettings {
   runs: Record<string, { usd: number; hours: number }>;
 }
 
+export interface Estimate {
+  size: string;
+  runs: number;
+  limit_usd: number;
+  limit_hours: number;
+  past: { usd: number; usd_low: number; usd_high: number; agent_minutes: number; hours: number } | null;
+}
+
 export interface Report {
   id: number;
   at: string;

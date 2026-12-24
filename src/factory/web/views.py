@@ -7,6 +7,7 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
+from statistics import median
 from typing import Any
 
 from factory.config import Factory, Workflow
@@ -19,6 +20,8 @@ from factory.web.reading import Run, Snapshot
 
 # Waiting of these kinds ends only when a person does something.
 NEEDS_A_PERSON = ("gate", "answer", "decision", "code")
+# Fewer finished runs of one size than this say nothing about the next one.
+ENOUGH_RUNS = 3
 RULE_FILES = {
     "apps.yaml": "Apps the factory knows",
     "brand.md": "Brand rules",
@@ -193,6 +196,41 @@ def person(login: str, workflow: Workflow) -> Person:
             if folded in {n.casefold() for n in workflow.may_approve(gate)}
         ),
     )
+
+
+def estimate(snapshot: Snapshot, workflow: Workflow) -> list[dict[str, Any]]:
+    """What finished runs of each size took, and where a run of that size stops."""
+    rows = []
+    for size, limit in workflow.limits.runs.items():
+        done = [
+            run.state
+            for run in snapshot.runs
+            if run.state.status == "done" and run.state.size == size
+        ]
+        row: dict[str, Any] = {
+            "size": size,
+            "runs": len(done),
+            "limit_usd": limit.usd,
+            "limit_hours": limit.hours,
+            "past": None,
+        }
+        if len(done) >= ENOUGH_RUNS:
+            row["past"] = {
+                "usd": round(median(s.spent_usd for s in done), 2),
+                "usd_low": round(min(s.spent_usd for s in done), 2),
+                "usd_high": round(max(s.spent_usd for s in done), 2),
+                "agent_minutes": round(median(s.seconds_worked for s in done) / 60),
+                # From the request to the end, with the time it waited for people.
+                "hours": round(median(_hours(s) for s in done), 1),
+            }
+        rows.append(row)
+    return rows
+
+
+def _hours(state: RunState) -> float:
+    ended = state.log[-1].at if state.log else state.started_at
+    took = datetime.fromisoformat(ended) - datetime.fromisoformat(state.started_at)
+    return took.total_seconds() / 3600
 
 
 def today_usd(snapshot: Snapshot, workflow: Workflow, now: datetime) -> float:

@@ -7,6 +7,7 @@ import Body from "../../components/Body";
 import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
+import Estimate from "./Estimate";
 import { KINDS, MOST_BYTES, readFiles } from "./readFiles";
 import { useDraft } from "./useDraft";
 
@@ -96,6 +97,7 @@ export default function NewRequestPage() {
             <Button type="submit" look="yours" disabled={send.isPending || tooLarge}>Send to the factory</Button>
           </form>
         </Card>
+        <Estimate />
       </Body>
     </>
   );
