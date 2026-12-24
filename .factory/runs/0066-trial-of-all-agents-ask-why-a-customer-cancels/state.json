@@ -317,14 +317,21 @@
    "steps": []
   }
  ],
- "position": 17,
- "status": "working",
+ "position": 18,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 22,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-24T02:37:22+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -912,14 +919,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T02:37:22+00:00",
+   "usd": 0.3662495,
+   "turns": 23,
+   "session": "1e2c29c2-01b8-4fc5-a6e8-b379790c37c4",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/06-security-review.md": "76303e406a545ec0878b0f040fa77818d43b0e3d08d4aeca3801ae6d0442e464"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1117,6 +1126,11 @@
    "at": "2026-12-24T02:35:06+00:00",
    "by": "trial-approver",
    "what": "asked for another try"
+  },
+  {
+   "at": "2026-12-24T02:37:22+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
   }
  ],
  "pulls": {
