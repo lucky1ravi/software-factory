@@ -21,7 +21,7 @@ ASKED = (
     "### Which app is it about?\n\n_No response_\n"
 )
 NAMED = (
-    ASKED + "\n### New app name\n\nLoan Calculator\n"
+    ASKED + "\n### New app name\n\nTrial Sums\n"
     "\n### New app kind\n\nOne web page, no server\n"
 )
 
@@ -29,7 +29,7 @@ NAMED = (
 def test_the_form_can_name_the_new_app() -> None:
     assert creating.in_request(ASKED) is None
     named = creating.in_request(NAMED.replace("\n", "\r\n"))
-    assert named == creating.Wanted("Loan Calculator", "page")
+    assert named == creating.Wanted("Trial Sums", "page")
 
 
 @pytest.mark.parametrize(
@@ -89,7 +89,7 @@ class Factory:
 
     def created(self, made: str = "success", saved: str = "success") -> dict[str, str]:
         """What the workflow says after it tried to make the repository."""
-        words = ["created", RUN, "Loan Calculator", "lucky1ravi/loan-calculator"]
+        words = ["created", RUN, "Trial Sums", "lucky1ravi/trial-sums"]
         return self.run(*words, "--made", made, "--saved", saved)
 
     def message(self) -> str:
@@ -118,27 +118,27 @@ def waits_for_code(bench: Bench) -> Factory:
 
 def test_a_person_has_the_app_made_and_the_run_goes_on(bench: Bench) -> None:
     factory = waits_for_code(bench)
-    told = factory.comment("/new-app page Loan Calculator")
-    assert told["create"] == "lucky1ravi/loan-calculator"
-    assert told["create_name"] == "Loan Calculator"
+    told = factory.comment("/new-app page Trial Sums")
+    assert told["create"] == "lucky1ravi/trial-sums"
+    assert told["create_name"] == "Trial Sums"
     assert told["has_step"] == "false"
     files = factory.folder / "new-app"
-    assert "Loan Calculator</h1>" in (
+    assert "Trial Sums</h1>" in (
         files / "frontend/src/features/welcome/Welcome.tsx"
     ).read_text(encoding="utf-8")
-    assert 'product        = "loan-calculator"' in (
+    assert 'product        = "trial-sums"' in (
         files / "infra/example.tfvars"
     ).read_text(encoding="utf-8")
     home = factory.home
     apps = load_apps(load_factory(home), home / ".factory" / "apps.yaml")
-    app = next(app for app in apps if app.name == "Loan Calculator")
+    app = next(app for app in apps if app.name == "Trial Sums")
     assert (app.repo, app.about) == (told["create"], "Home loan calculator")
     assert app.code and app.code.java is None
 
     after = factory.created()
     assert after == {"wake": RUN}
     state = bench.state()
-    assert (state.app, state.status) == ("Loan Calculator", "ready")
+    assert (state.app, state.status) == ("Trial Sums", "ready")
     assert "is ready" in factory.message()
 
 
@@ -148,7 +148,7 @@ def test_approving_the_design_makes_the_app_that_the_form_named(bench: Bench) ->
     folder.mkdir()
     factory = Factory(bench, folder)
     told = factory.comment("/approve gate-2")
-    assert told["create"] == "lucky1ravi/loan-calculator"
+    assert told["create"] == "lucky1ravi/trial-sums"
     assert "You don't have to do anything" in factory.message()
 
 
@@ -164,7 +164,7 @@ def test_without_a_name_the_approval_only_waits(bench: Bench) -> None:
 
 def test_only_an_approver_can_have_an_app_made(bench: Bench) -> None:
     factory = waits_for_code(bench)
-    told = factory.comment("/new-app page Loan Calculator", by="somebody")
+    told = factory.comment("/new-app page Trial Sums", by="somebody")
     assert "create" not in told
     assert "Only lucky1ravi" in factory.message()
 
@@ -180,7 +180,7 @@ def test_when_it_fails_the_run_keeps_waiting_and_can_try_again(
     bench: Bench, made: str, saved: str, says: str
 ) -> None:
     factory = waits_for_code(bench)
-    factory.comment("/new-app page Loan Calculator")
+    factory.comment("/new-app page Trial Sums")
     before = bench.state().waiting
     bench.clock.forward(minutes=5)
     assert factory.created(made, saved) == {}
