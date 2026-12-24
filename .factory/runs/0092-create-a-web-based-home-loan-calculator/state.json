@@ -438,13 +438,20 @@
   }
  ],
  "position": 35,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
  "fresh_from": 50,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "builder",
+  "since": "2026-12-24T16:27:42+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 5:30pm (UTC)",
+  "back_to": 35,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2115,12 +2122,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-007",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T16:27:42+00:00",
+   "usd": 0.1696294,
+   "turns": 8,
+   "session": "ebd2ea6a-c750-45bf-b99f-06cef34dddf0",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 5:30pm (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -2979,6 +2988,11 @@
    "at": "2026-12-24T16:25:08+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/loan-calculator/pull/6"
+  },
+  {
+   "at": "2026-12-24T16:27:42+00:00",
+   "by": "control program",
+   "what": "waits: plan builder"
   }
  ],
  "pulls": {
