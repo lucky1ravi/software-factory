@@ -209,7 +209,7 @@
   }
  ],
  "position": 6,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -667,12 +667,14 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T13:06:00+00:00",
+   "usd": 0.5173388,
+   "turns": 15,
+   "session": "927aa3df-243a-424a-8aea-81a08f0c7314",
+   "outcome": "failed",
+   "problems": [
+    "05-architecture.md: the target \"Files that open\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -723,8 +725,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "architect: #-architecture.md: the target \"files that open\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1
+ },
+ "to_fix": [
+  "05-architecture.md: the target \"Files that open\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
