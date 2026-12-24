@@ -27,12 +27,14 @@ The app only showed a placeholder. It now opens with a home loan of ₹25,00,000
 ## Risk
 Low for the figures, which the tests check to the rupee. Layout, slider colour and focus ring need a look in a browser. A wrong entry hides the results without saying why; the message comes with T-004.
 
-## Waiting for a person
-The browser tab icon is still blue, against the gate 1 comment. This was the first step in `08-tasks.yaml`, and I may not change the file. Before the merge, somebody with write access to the repository must replace the line in `app/frontend/public/favicon.svg` with this (the prototype's plum):
+## Open for later: the blue tab icon
+`app/frontend/public/favicon.svg` still has the blue `#1d4f91`, against the gate 1 comment "do not use blue theme". A person was asked to replace it and answered: "No, keep the blue icon for this task and change it later". So it stays, and T-001 does not wait for it.
+
+For the later change, with write access (the prototype's plum):
 
 `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>`
 
-After it came back: the file still has the blue `#1d4f91`, so this step is **not done** and the task waits for it. No code changed. All tests (13 of 13) and `npm run build` were run again and pass.
+No code changed after it came back. All tests (13 of 13) and `npm run build` were run again and pass.
 
 ## What I noticed
 - The test run prints "Invalid package config" for an empty `package.json` above `app/`, which looks like a placeholder of the command box. The tests run and pass anyway.

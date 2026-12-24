@@ -167,7 +167,7 @@
    "agent": "builder",
    "app": "Loan Calculator",
    "kind": "avoid",
-   "text": "Asked: 1. Will somebody with write access replace the whole line in app/frontend/public/favicon.svg (now fill=\"#1d4f91\") with this, before the task goes on? <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Yes. A person with write access to the repository puts in that line, using the prototype's plum #6a2c5c (not the #6b2d5c written in 08-tasks.yaml), and the task is then handed over again.) Answer: 1: My choice: No, keep the blue icon for this task and change it later",
+   "text": "When a person has decided to postpone a requested change that the builder may not make, record it as an open follow-up with that decision, and don't send the work back or hold the task for it again.",
    "said": "Asked: 1. Will somebody with write access replace the whole line in app/frontend/public/favicon.svg (now fill=\"#1d4f91\") with this, before the task goes on? <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Yes. A person with write access to the repository puts in that line, using the prototype's plum #6a2c5c (not the #6b2d5c written in 08-tasks.yaml), and the task is then handed over again.) Answer: 1: My choice: No, keep the blue icon for this task and change it later",
    "by": "lucky1ravi",
    "at": "2026-12-24T14:32:03+00:00",
