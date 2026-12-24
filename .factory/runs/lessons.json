@@ -269,6 +269,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L11",
+   "agent": "release-engineer",
+   "app": "smart-queue",
+   "kind": "avoid",
+   "text": "Watch: The \"Dashboard counts\" row says to \"cancel a test token as staff\". Staff can't cancel: staff.html and staff.js have no cancel button, and StaffController has no cancel call. Someone signed in as staff can't do this check, which is one of the reasons to go back. The cancellation that isn't counted is the admin's: sign in as the organization admin, open Live queues and cancel the test token there (POST /api/admin/tokens/{id}/cancel). The plan should say so, in this row and in its \"Go back when\" wording.",
+   "said": "Watch: The \"Dashboard counts\" row says to \"cancel a test token as staff\". Staff can't cancel: staff.html and staff.js have no cancel button, and StaffController has no cancel call. Someone signed in as staff can't do this check, which is one of the reasons to go back. The cancellation that isn't counted is the admin's: sign in as the organization admin, open Live queues and cancel the test token there (POST /api/admin/tokens/{id}/cancel). The plan should say so, in this row and in its \"Go back when\" wording.",
+   "by": "verifier",
+   "at": "2026-12-24T03:51:48+00:00",
+   "run_id": "0066-trial-of-all-agents-ask-why-a-customer-cancels",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "watch: the \"dashboard counts\" row says to \"cancel a test token as staff\". staff can't cancel: staff.html and staff.js have no cancel button, and staffcontroller has no cancel call. someone signed in a",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

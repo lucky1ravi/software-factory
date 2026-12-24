@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 28,
- "status": "working",
+ "position": 27,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1275,14 +1275,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T03:51:48+00:00",
+   "usd": 0.6790856999999999,
+   "turns": 43,
+   "session": "da90d088-ef4f-48ea-9e20-8c132c8bd057",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "a64cd07b894fe36639f7b35d5159bd80a17844f2eb9ff52851d353e9cc21c3c0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1597,12 +1599,20 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "release-engineer and verifier": 1
+ },
+ "failures": {
+  "verifier: watch: the \"dashboard counts\" row says to \"cancel a test token as staff\". staff can't cancel: staff.html and staff.js have no cancel button, and staffcontroller has no cancel call. someone signed in a": 1
+ },
+ "to_fix": [
+  "Watch: The \"Dashboard counts\" row says to \"cancel a test token as staff\". Staff can't cancel: staff.html and staff.js have no cancel button, and StaffController has no cancel call. Someone signed in as staff can't do this check, which is one of the reasons to go back. The cancellation that isn't counted is the admin's: sign in as the organization admin, open Live queues and cancel the test token there (POST /api/admin/tokens/{id}/cancel). The plan should say so, in this row and in its \"Go back when\" wording."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L11"
+ ],
  "warned": [],
  "log": [
   {

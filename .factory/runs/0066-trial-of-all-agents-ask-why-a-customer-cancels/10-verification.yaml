@@ -1,25 +1,16 @@
-summary: 'I checked the plan''s commands against the compose file, scripts, tests
-  and settings, and found them consistent with the app. The two-table change and going
-  back to the old code look safe for the data, but the rehearsal on a copy and the
-  backup restore have no usable steps. Smaller point: after Undo step 1, git is on
-  a detached commit, so a later `git pull` (step 2) fails until someone checks out
-  the branch again.'
+summary: 'I checked the plan''s commands, upgrade, way back and "Watch" rows against
+  merged/ and app/; one check under "Watch" tells the person to do something the app
+  doesn''t offer. Also worth adding, though not counted as an issue: after a database
+  restore, account numbers are reused, so a still-valid login made after the backup
+  could act as a newer account; changing JWT_SECRET at restore would end those sessions.'
 verdict: fix
 checks: []
 issues:
-- where: Before
-  what: 'Expected: how to make the copy for "steps 3 to 7 on a copy of the data",
-    kept apart from the running system. The plan gives no way to make or load it.
-    docker-compose.yml sets no project name, so Compose takes it from the folder:
-    a second clone also named smart-queue on the same host uses the same containers
-    and pgdata volume. There, step 5 stops the live backend and step 6 upgrades the
-    live database. Give the commands (separate host, or `-p` with another project
-    name and port, plus loading the dump).'
-- where: Undo
-  what: 'Expected: how to restore the step 5 backup if data is damaged. The plan only
-    says not to restore it otherwise, and gives no command. `smartqueue-before.sql`
-    is a plain pg_dump without --clean, so piping it into the existing database hits
-    "already exists" and duplicate-key errors and does not bring the old data back.
-    Add the steps: stop backend, drop and recreate the smartqueue database, load the
-    file with psql, start the old version. Also say how to put the `backend/data`
-    copy back for a local installation.'
+- where: Watch
+  what: 'The "Dashboard counts" row says to "cancel a test token as staff". Staff
+    can''t cancel: staff.html and staff.js have no cancel button, and StaffController
+    has no cancel call. Someone signed in as staff can''t do this check, which is
+    one of the reasons to go back. The cancellation that isn''t counted is the admin''s:
+    sign in as the organization admin, open Live queues and cancel the test token
+    there (POST /api/admin/tokens/{id}/cancel). The plan should say so, in this row
+    and in its "Go back when" wording.'
