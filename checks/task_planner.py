@@ -11,12 +11,19 @@ import yaml
 
 from factory.checks import CheckInput, CodeFacts, Finding
 from factory.config import form_problems
-from factory.documents import PRD, checks_named, requirements
+from factory.documents import (
+    PRD,
+    checks_named,
+    part,
+    readable,
+    requirements,
+    table_rows,
+)
 from factory.errors import ConfigError
 from factory.routes import task_order
 from factory.stepfolder import matches
 
-FILE = "08-tasks.yaml"
+FILE, PLAN = "08-tasks.yaml", "07-test-plan.md"
 FORM = Path(__file__).parents[1] / "schemas" / "08-tasks.schema.json"
 Task = Mapping[str, Any]
 
@@ -36,7 +43,7 @@ def check(given: CheckInput) -> list[Finding]:
     if not problems and given.code:
         tasks, prd = plan["tasks"], (given.files / PRD).read_text(encoding="utf-8")
         problems = [
-            *_checks(tasks, prd),
+            *_checks(tasks, prd, _own(given)),
             *_tests(tasks, given.code),
             *_files(tasks, given.code),
         ]
@@ -66,14 +73,36 @@ def _order(tasks: Sequence[Task]) -> Iterator[str]:
         yield f"Sort the tasks by what they depend on: {', '.join(order)}."
 
 
-def _checks(tasks: Sequence[Task], prd: str) -> Iterator[str]:
-    """Each check of the requirements belongs to one task."""
+def _own(given: CheckInput) -> set[str] | None:
+    """With several apps, the checks that the app in hand has tests for."""
+    if not given.run_apps:
+        return None
+    plan = (given.files / PLAN).read_text(encoding="utf-8")
+    rows = table_rows(readable(part(plan, "Tests") or ""))
+    return {
+        f"REQ-{number}.{letter}"
+        for row in rows
+        for number, letter in checks_named(row[0])
+    }
+
+
+def _checks(tasks: Sequence[Task], prd: str, own: set[str] | None) -> Iterator[str]:
+    """Each check of the requirements belongs to one task.
+
+    With several apps, only the app's own checks have to. Others meet the rest.
+    """
     known = {
         f"{item.name}.{letter}"
         for item in requirements(prd)
         for _, letter, _ in item.checks
     }
-    yield from _once(known, [task["checks"] for task in tasks], "a check in 02-prd.md")
+    named = [task["checks"] for task in tasks]
+    if own is not None:
+        # The rest may stand in a task, such as one that the plan lists as not tested.
+        known = {name for name in known if name in own} | {
+            name for names in named for name in names if name in known
+        }
+    yield from _once(known, named, "a check in 02-prd.md")
 
 
 def _tests(tasks: Sequence[Task], code: CodeFacts) -> Iterator[str]:

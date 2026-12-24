@@ -52,12 +52,21 @@ function Dot({ step }: { step: Step }) {
   );
 }
 
+/** Two apps both have a T-001, so a task is told apart by its app too. */
+const keyOf = (step: { app?: string | null; task: string | null }) => `${step.app ?? ""}/${step.task}`;
+
+const titleOf = (detail: Detail, step: Step) =>
+  detail.tasks.find((one) => one.id === step.task && (one.app ?? "") === (step.app ?? ""))?.title;
+
+const tasksOf = (steps: Step[]) => [...new Set(steps.flatMap((step) => (step.task ? [keyOf(step)] : [])))];
+
 /** The work in hand in words: who, on which task, since when, and what comes after. */
-function Now({ detail, tasks }: { detail: Detail; tasks: string[] }) {
+function Now({ detail }: { detail: Detail }) {
   const at = detail.steps.findIndex((step) => HERE.includes(step.state));
   const here = detail.steps[at];
   if (!here) return null;
-  const title = detail.tasks.find((task) => task.id === here.task)?.title;
+  const title = titleOf(detail, here);
+  const tasks = tasksOf(detail.steps.filter((step) => step.app === here.app));
   const gate = detail.steps.findIndex((step, index) => index > at && step.kind === "gate");
   const after = gate < 0 ? [] : detail.steps.slice(at + 1, gate + 1);
   const next = after.map((step) => (step.kind === "gate" ? `you decide at Gate ${step.number}` : step.label));
@@ -75,9 +84,10 @@ function Now({ detail, tasks }: { detail: Detail; tasks: string[] }) {
   return (
     <div className={`mb-4 rounded-lg p-3 ${here.state === "waiting" ? "border border-attn" : "bg-soft"}`}>
       <p className="font-head text-xl font-semibold leading-tight">{line}</p>
+      {here.app && <p>App: <b>{here.app}</b></p>}
       {here.task && (
         <p>
-          Task {tasks.indexOf(here.task) + 1} of {tasks.length}
+          Task {tasks.indexOf(keyOf(here)) + 1} of {tasks.length}
           {title && <>: <b>{title}</b></>}
         </p>
       )}
@@ -115,14 +125,14 @@ function Tasks({ detail, steps, tasks }: { detail: Detail; steps: Step[]; tasks:
       </thead>
       <tbody>
         {tasks.map((task, index) => {
-          const own = steps.filter((step) => step.task === task);
+          const own = steps.filter((step) => keyOf(step) === task);
           const current = own.some((step) => HERE.includes(step.state));
           const later = own.every((step) => step.state === "later");
           return (
             <tr key={task} aria-current={current ? "step" : undefined} className={`border-t border-rule ${current ? "bg-soft" : ""}`}>
               <th scope="row" className={`px-2 py-2 font-normal ${current ? "font-semibold" : ""} ${later ? "text-mute" : ""}`}>
                 <span className="mr-2 text-mute">{index + 1}</span>
-                {detail.tasks.find((one) => one.id === task)?.title ?? task}
+                {(own[0] && titleOf(detail, own[0])) ?? own[0]?.task}
               </th>
               {columns.map((name) => {
                 const step = own.find((one) => column(one) === name);
@@ -141,31 +151,39 @@ function Tasks({ detail, steps, tasks }: { detail: Detail; steps: Step[]; tasks:
   );
 }
 
-/** All the tasks of a big change are one "Build". */
+/** All the tasks of a big change are one "Build", for each app. */
 function grouped(steps: Step[]): Phase<Step>[] {
   const phases = phasesOf(steps);
-  const builds = phases.filter((phase) => phase.name === "Build" || phase.name.startsWith("Build "));
-  if (builds.length < 2) return phases;
-  const all = builds.flatMap((phase) => (phase.gate ? [...phase.steps, phase.gate] : phase.steps));
-  const at = phases.indexOf(builds[0]!);
-  return [...phases.slice(0, at), { name: "Build", steps: all, gate: null }, ...phases.slice(at + builds.length)];
+  const appOf = (phase: Phase<Step>) => phase.gate?.app ?? phase.steps[0]?.app ?? "";
+  const isBuild = (phase: Phase<Step>) => /^Build\b/.test(phase.name);
+  const found: Phase<Step>[] = [];
+  for (const phase of phases) {
+    const before = found.at(-1);
+    if (before && isBuild(before) && isBuild(phase) && appOf(before) === appOf(phase)) {
+      const inBefore = before.gate ? [...before.steps, before.gate] : before.steps;
+      const inThis = phase.gate ? [...phase.steps, phase.gate] : phase.steps;
+      const app = appOf(phase);
+      found[found.length - 1] = { name: app ? `Build: ${app}` : "Build", steps: [...inBefore, ...inThis], gate: null };
+    } else found.push(phase);
+  }
+  return found;
 }
 
 /** Where the run is: what happens now, and each phase, with the one in hand open. */
 export default function Progress({ detail }: { detail: Detail }) {
-  const tasks = [...new Set(detail.steps.flatMap((step) => (step.task ? [step.task] : [])))];
   const phases = grouped(detail.steps);
   const current = phases.find((phase) => stateOf(phase) !== "done");
   return (
     <Card title="Progress">
-      <Now detail={detail} tasks={tasks} />
+      <Now detail={detail} />
       <ul className="divide-y divide-rule">
         {phases.map((phase) => {
           const all = phase.gate ? [...phase.steps, phase.gate] : phase.steps;
           const state = stateOf(phase);
           const inTasks = all.filter((step) => step.task);
           const rest = all.filter((step) => !step.task);
-          const through = tasks.filter((task) => inTasks.filter((step) => step.task === task).every((step) => step.state === "done"));
+          const tasks = tasksOf(inTasks);
+          const through = tasks.filter((task) => inTasks.filter((step) => keyOf(step) === task).every((step) => step.state === "done"));
           return (
             <li key={phase.name}>
               <details className="group" open={phase === current}>

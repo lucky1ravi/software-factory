@@ -68,7 +68,7 @@ architect:
   tools: [Read, Write, Edit]
   needs: [02-prd.md, standards.md, prices.yaml]
   also: [industry.md, product-plan.md, 00-sources.md, sources/*, contract.md, code-map.md, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
-  hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, adr/*.md]
+  hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, 05-contract.md, adr/*.md]
 
 security-reviewer:
   number: 6

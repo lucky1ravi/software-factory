@@ -12,6 +12,7 @@ import yaml
 
 from factory.checks import CheckInput, Finding
 from factory.documents import PRD, part, readable, requirements, table_rows
+from factory.several import CALL, CONTRACT, CONTRACT_PARTS, calls
 
 DESIGN, DATA, COST = "05-architecture.md", "05-data-model.md", "05-cost-estimate.md"
 RECORDS, STANDARDS, PRICES = "adr", "standards.md", "prices.yaml"
@@ -55,9 +56,33 @@ def check(given: CheckInput) -> list[Finding]:
                 problem = f"Ask at most {MOST_QUESTIONS} questions. Assume the rest."
                 return [Finding("fix", problem)]
         case "done":
-            problems = [Finding("fix", text) for text in _problems(given)]
+            found = [*_problems(given), *_contract(given)]
+            problems = [Finding("fix", text) for text in found]
             return problems or [Finding("note", text) for text in _notes(given.files)]
     return []
+
+
+def _contract(given: CheckInput) -> Iterator[str]:
+    """With several apps, the agreement between them is complete."""
+    if not given.run_apps:
+        return
+    path = given.files / CONTRACT
+    if not path.is_file():
+        yield f"{CONTRACT} is missing. This request changes several apps."
+        return
+    text = _text(path)
+    for heading in CONTRACT_PARTS:
+        if not part(text, heading):
+            yield f'{CONTRACT} needs "## {heading}".'
+    for app in given.run_apps:
+        if app not in (part(text, "Apps") or ""):
+            yield f'{CONTRACT}: say under "## Apps" what {app} offers and uses.'
+    if not calls(text):
+        yield f'{CONTRACT} needs one "### name" under "## Calls" for each call.'
+    section = part(readable(text), "Calls") or ""
+    for name, body in zip(*[iter(CALL.split(section)[1:])] * 2, strict=True):
+        if "example" not in body.lower():
+            yield f"{CONTRACT}: {name} needs an example of a request and its answer."
 
 
 def _problems(given: CheckInput) -> Iterator[str]:

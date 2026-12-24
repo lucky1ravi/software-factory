@@ -178,6 +178,10 @@ What we do, in the present tense.
 
 Compare two or three real options that a good engineer would think of, and be fair to them. Every decision has a bad side: name it.
 
+## When one request changes several apps
+
+Only when your instructions for this step name several apps: write `05-contract.md` too, the one agreement between them, with the headings that the instructions give. Each app is then built on its own by someone who sees only that agreement about the others, so leave nothing in it to guess.
+
 ## Before you hand over
 
 Take the checks of the requirements one by one, such as REQ-1.a, and follow each through your design: which call comes in, what is saved in which transaction, and what the person sees. Do this most carefully for the checks about something that fails. Correct the design where a check wouldn't pass.

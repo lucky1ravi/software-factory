@@ -71,6 +71,9 @@ class Flow:
             self.log(state, CONTROL, "finished")
             return
         step = state.step
+        if step.app:
+            # What a step does to an app, it does to the app whose turn it is.
+            state.app = step.app
         if step.kind == "each_task":
             self._open_tasks(state, folder)
         elif step.kind == "gate":
@@ -87,11 +90,16 @@ class Flow:
         state.failures.clear()
 
     def last_step_of(self, state: RunState, agent: str, task: str | None) -> int | None:
-        """The latest earlier step where this agent worked, for the same task."""
+        """The latest earlier step where this agent worked, for the same task.
+
+        In a run with several apps, also for the same app, or for all of them.
+        """
+        here = state.route[min(state.position, len(state.route) - 1)].app
         for position in range(state.position - 1, -1, -1):
             step = state.route[position]
             same_task = task is None or step.task in (task, None)
-            if step.kind == "agent" and step.name == agent and same_task:
+            same_app = step.app is None or here is None or step.app == here
+            if step.kind == "agent" and step.name == agent and same_task and same_app:
                 return position
         return None
 
@@ -104,7 +112,7 @@ class Flow:
     def _open_tasks(self, state: RunState, folder: Path) -> None:
         group = state.step
         try:
-            tasks = read_yaml(folder / TASKS_FILE)
+            tasks = read_yaml(folder / state.part / TASKS_FILE)
             order = task_order(tasks["tasks"])
         except (ConfigError, KeyError, TypeError) as error:
             back = self._last_agent(state)

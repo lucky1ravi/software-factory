@@ -14,7 +14,7 @@ from typing import Any
 
 import yaml
 
-from factory import asking, limits
+from factory import asking, limits, several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import Code, CodeOrder, by_file
 from factory.config import AgentSpec, App, form_problems, read_yaml
@@ -39,7 +39,7 @@ from factory.lessons import (
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.pending import MERGED, Pending, PullRequest, code_order, uses_code
 from factory.records import Records
-from factory.routes import RouteStep, conditions, for_form
+from factory.routes import RouteStep, conditions, folder_of, for_form
 from factory.scan import load_settings
 from factory.state import Attempt, RunState
 from factory.stepfolder import (
@@ -52,6 +52,13 @@ from factory.stepfolder import (
 from factory.workbench import unpack_laid
 
 REQUEST_FILE = "00-request.md"
+# Where a run with several apps keeps each app's files.
+APPS_FOLDER = "apps"
+PRODUCT_PLAN = "product-plan.md"
+# Files that are about one app. A step for one app never sees the joined ones.
+OWN_GUIDES = ("code-map.md", "brand.md", "coding-rules.md", "industry.md", PRODUCT_PLAN)
+# Kinds of request that can change several apps.
+SEVERAL_TYPES = ("new_product", "change", "migration", "small_fix")
 ANSWERS_FILE = "00-answers.md"
 APPS_FILE = "apps.yaml"
 # The checks on these agents look into the app's code.
@@ -275,8 +282,11 @@ class Engine:
         if not app or not app.code or "project" not in app.code.parts:
             return
         if any(
-            run.app == app.name
-            and any((self.records.folder(run.run_id) / MERGED).glob("*.patch"))
+            (run.app == app.name or app.name in run.apps)
+            and any(
+                any((folder / MERGED).glob("*.patch"))
+                for folder in self._folders(run, app)
+            )
             for run in self.records.all()
         ):
             return
@@ -285,6 +295,11 @@ class Engine:
             RouteStep("gate", FIRST_GATE),
         ]
         self.flow.log(state, CONTROL, f"{app.name} gets its first project first")
+
+    def _folders(self, run: RunState, app: App) -> list[Path]:
+        """Where a run keeps what it did to an app."""
+        root = self.records.folder(run.run_id)
+        return [root / folder_of(app.name)] if run.apps else [root]
 
     def save(self, run_id: str, folder: StepFolder) -> str:
         """Judge a finished step, and move the run on. Returns what to tell people."""
@@ -341,7 +356,7 @@ class Engine:
     def _title(self, state: RunState, maker: AgentSpec) -> str:
         folder = self.records.folder(state.run_id)
         if state.status != "done" and state.step.task:
-            tasks = read_yaml(folder / TASKS_FILE)["tasks"]
+            tasks = read_yaml(self.records.work(state) / TASKS_FILE)["tasks"]
             own = next(task for task in tasks if task["id"] == state.step.task)
             return f"{own['id']}: {own['title']}"[:120]
         request = read_yaml(folder / "01-intake.yaml")["request"]
@@ -352,7 +367,7 @@ class Engine:
         """What the agent wrote about its change, and where to decide."""
         done = state.status == "done"
         task = None if done else state.step.task
-        seen = _visible(self.records.folder(state.run_id), task)
+        seen = _visible(self.records.folder(state.run_id), state.part, task)
         document = seen.get(maker.hands_over[0])
         text = quiet(document.read_text(encoding="utf-8")) if document else ""
         if done:
@@ -403,7 +418,7 @@ class Engine:
             told.write_text(learned, encoding="utf-8")
         else:
             told.unlink(missing_ok=True)
-        seen = _visible(run_folder, state.step.task)
+        seen = _visible(run_folder, state.part, state.step.task)
         missing = [need for need in spec.needs if not _any(seen, need)]
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
@@ -415,9 +430,8 @@ class Engine:
         return next((app for app in self.apps if app.name == state.app), None)
 
     def _pending(self, state: RunState) -> Pending:
-        folder = self.records.folder(state.run_id)
         task = None if state.status == "done" else state.step.task
-        return Pending(self.factory, folder, task)
+        return Pending(self.factory, self.records.work(state), task)
 
     def _corrects_itself(self, state: RunState) -> bool:
         """Whether this agent's last hand-over at this step failed a check."""
@@ -641,6 +655,7 @@ class Engine:
             reviews=step.reviews,
             task=step.task,
             code=self._facts(state, folder),
+            run_apps=tuple(state.apps),
         )
         if not given.code or not spec.code or spec.code.changes not in READS:
             return found + checks.check(given)
@@ -738,9 +753,16 @@ class Engine:
         run_folder = self.records.folder(state.run_id)
         done = f"**{self._name(attempt)} is done.**"
         if spec.form == INTAKE_FORM:
-            self._choose_route(state, answer)
-            summary = self.messages.intake(answer, state.route)
+            problem = self._choose_route(state, answer)
+            summary = self.messages.intake(answer, state.route, state.apps)
             self.flow.go_to(state, state.position + 1, run_folder)
+            if problem:
+                self.flow.stop(
+                    state,
+                    CONTROL,
+                    f"{problem} Send the request again, or `/resume` to change only "
+                    f"{state.app or 'the app that the intake found'}.",
+                )
             return f"{done}\n\n{summary}"
         written = self.messages.files(state, attempt.files)
         notes = [self.messages.notes(attempt.notes)] if attempt.notes else []
@@ -821,21 +843,59 @@ class Engine:
             f"approve the ones you agree with (`/lesson approve {waiting[0]}`)."
         )
 
-    def _choose_route(self, state: RunState, form: Mapping[str, Any]) -> None:
-        run_limit = self.workflow.limits.runs[form["size"]]
-        state.type, state.size, state.app = form["type"], form["size"], form["app"]
+    def _choose_route(self, state: RunState, form: Mapping[str, Any]) -> str:
+        """Set the run's steps from the intake. Returns why it can't, if it can't."""
+        run_folder = self.records.folder(state.run_id)
+        request = (run_folder / REQUEST_FILE).read_text(encoding="utf-8")
+        names = several.asked(request) if form["type"] in SEVERAL_TYPES else ()
+        problem = several.problem_with(names, self.apps) if names else ""
+        if problem:
+            names = ()
+        kind, size = form["type"], form["size"]
+        if names:
+            # Several apps need a design, a contract between them, and more money.
+            kind = "migration" if kind == "migration" else "change"
+            size = "M" if size == "S" else size
+            state.apps = list(names)
+        run_limit = self.workflow.limits.runs[size]
+        state.type, state.size = kind, size
+        state.app = names[0] if names else form["app"]
         state.limit_usd, state.limit_hours = run_limit.usd, run_limit.hours
+        apps = [a for name in names for a in self.apps if a.name == name]
         app = self._app(state)
-        holds = conditions(form, bool(app and app.security_review))
-        state.route = for_form(self.workflow.routes[form["type"]], holds)
-        state.client_work = form["client_data"] or bool(app and app.client)
-        for name, text in (app.guides if app else {}).items():
-            path = self.records.folder(state.run_id) / name
-            path.write_text(text, encoding="utf-8")
+        chosen = apps or ([app] if app else [])
+        holds = conditions(form, any(a.security_review for a in chosen))
+        if names:
+            holds |= {"design", "risk"}
+        steps = for_form(self.workflow.routes[kind], holds)
+        state.route = several.route(steps, names) if names else steps
+        state.client_work = form["client_data"] or any(a.client for a in chosen)
+        if not names:
+            self._give_guides(run_folder, app.guides if app else {}, app)
+            return problem
+        self._give_guides(run_folder, several.joined_guides(apps), None)
+        plans = [
+            f"# App: {a.name}\n\n{self.records.memory(a.name).read_text('utf-8')}"
+            for a in apps
+            if self.records.memory(a.name).is_file()
+        ]
+        if plans:
+            (run_folder / PRODUCT_PLAN).write_text("\n".join(plans), encoding="utf-8")
+        for one in apps:
+            own = run_folder / folder_of(one.name)
+            own.mkdir(parents=True, exist_ok=True)
+            self._give_guides(own, one.guides, one)
+        return ""
+
+    def _give_guides(
+        self, folder: Path, guides: Mapping[str, str], app: App | None
+    ) -> None:
+        """What every agent should know about the app, as files of the run."""
+        for name, text in guides.items():
+            (folder / name).write_text(text, encoding="utf-8")
         if app and self.records.memory(app.name).is_file():
             plan = self.records.memory(app.name).read_text(encoding="utf-8")
-            folder = self.records.folder(state.run_id)
-            (folder / "product-plan.md").write_text(plan, encoding="utf-8")
+            (folder / PRODUCT_PLAN).write_text(plan, encoding="utf-8")
 
     def _send_to_maker(self, state: RunState, answer: Mapping[str, Any]) -> str:
         step = state.step
@@ -892,8 +952,9 @@ class Engine:
     ) -> None:
         """Move an accepted hand-over into the run's folder."""
         spec, task = self.factory.agents[state.step.name], state.step.task
-        run_folder = self.records.folder(state.run_id)
+        run_folder = self.records.work(state)
         target = run_folder / "tasks" / task if task else run_folder
+        target.mkdir(parents=True, exist_ok=True)
         if spec.form:
             _write_yaml(folder.work / spec.hands_over[0], dict(answer))
         changes = folder.changes()
@@ -903,7 +964,8 @@ class Engine:
         for name in written:
             (target / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(folder.work / name, target / name)
-        prefix = f"tasks/{task}/" if task else ""
+        home = f"{state.part}/" if state.part else ""
+        prefix = home + (f"tasks/{task}/" if task else "")
         marks = folder.fingerprints(written)
         attempt.files = {f"{prefix}{name}": mark for name, mark in marks.items()}
         attempt.removed = [f"{prefix}{name}" for name in changes.removed]
@@ -916,7 +978,9 @@ class Engine:
             if scans := folder.scans():
                 for path in pending.keep_scan(scans):
                     kept[path.relative_to(run_folder).as_posix()] = path
-            attempt.files |= {name: fingerprint(path) for name, path in kept.items()}
+            attempt.files |= {
+                home + name: fingerprint(path) for name, path in kept.items()
+            }
 
     def _warnings(self, state: RunState) -> list[str]:
         found = limits.new_warnings(state, self._spent_today(), self.workflow.limits)
@@ -991,6 +1055,7 @@ def _prompt(
         f"Your input files are in the current folder: {', '.join(inputs)}. "
         "Read them first.",
     ]
+    lines += several.instructions(spec.name, state.apps, state.step.app)
     told = read_as(spec.name)
     if told in inputs:
         lines.append(f"{told} holds lessons and known mistakes. Follow every point.")
@@ -1044,11 +1109,22 @@ def _about_code(code: CodeOrder) -> list[str]:
     return lines
 
 
-def _visible(run_folder: Path, task: str | None) -> dict[str, Path]:
-    """A run's files by name. A task's own files come before the shared ones."""
-    seen = _files(run_folder)
+def _visible(run_folder: Path, part: str, task: str | None) -> dict[str, Path]:
+    """A run's files by name. A task's own files come before the shared ones.
+
+    With several apps, one app's step sees the shared files and that app's own, not
+    what was joined from all apps and nothing of the other apps.
+    """
+    seen = {
+        name: path
+        for name, path in _files(run_folder).items()
+        if not name.startswith(f"{APPS_FOLDER}/")
+    }
+    if part:
+        seen = {name: path for name, path in seen.items() if name not in OWN_GUIDES}
+        seen |= _files(run_folder / part)
     if task:
-        seen |= _files(run_folder / "tasks" / task)
+        seen |= _files(run_folder / part / "tasks" / task)
     return seen
 
 

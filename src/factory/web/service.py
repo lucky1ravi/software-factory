@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from factory import creating
+from factory import creating, several
 from factory.config import App, Factory, Workflow
 from factory.errors import NotAllowedError
 from factory.flow import TASKS_FILE
@@ -124,8 +124,12 @@ class Service:
         """One run with its messages."""
         snapshot = self.reader.snapshot()
         run = self._run(snapshot, run_id)
-        sha = run.files.get(TASKS_FILE)
-        tasks = views.task_names(self.reader.blob(sha).decode()) if sha else ()
+        tasks = tuple(
+            task
+            for app, name in views.task_files(run.state, TASKS_FILE)
+            if (sha := run.files.get(name))
+            for task in views.task_names(self.reader.blob(sha).decode(), app)
+        )
         detail = views.detail(
             run, self.settings.factory, self.settings.workflow, self.me(), tasks
         )
@@ -305,11 +309,14 @@ class Service:
         links: Sequence[str] = (),
         plan_first: bool = False,
         new_app: tuple[str, str] | None = None,
+        apps: Sequence[str] = (),
     ) -> int:
         """Open a new request, in the same shape as GitHub's form."""
         title, want = title.strip(), want.strip()
         if not title or not want:
             raise DecisionError("Give it a short title, and say what you want.")
+        if apps:
+            app = self._several(apps)
         if app and app not in {a["name"] for a in self.apps()}:
             raise DecisionError("The settings don't know that app.")
         wanted = self._wanted(app, new_app)
@@ -327,6 +334,8 @@ class Service:
                 f"\n\n### {creating.NAME_QUESTION}\n\n{wanted.name}"
                 f"\n\n### {creating.KIND_QUESTION}\n\n{creating.KINDS[wanted.kind]}"
             )
+        if apps:
+            body += f"\n\n### {several.QUESTION}\n\n{', '.join(apps)}"
         if plan_first:
             body += "\n\n### Plan first\n\nyes"
         if files or any(link.strip() for link in links):
@@ -335,6 +344,18 @@ class Service:
         # The label comes second, because adding it is what starts the factory.
         self.remote.add_label(number, LABEL)
         return number
+
+    def _several(self, names: Sequence[str]) -> str:
+        """Check a request for several apps. Returns the first, which is named first."""
+        with_code = {a["name"] for a in self.apps() if a["has_code"]}
+        if len(set(names)) != len(names) or len(names) < 2:
+            raise DecisionError("Choose at least two different apps.")
+        missing = [name for name in names if name not in with_code]
+        if missing:
+            raise DecisionError(
+                f"The factory has no code settings for: {', '.join(missing)}."
+            )
+        return names[0]
 
     def _wanted(
         self, app: str, new_app: tuple[str, str] | None

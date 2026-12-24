@@ -15,13 +15,17 @@ import { useDraft } from "./useDraft";
 const EMPTY = { title: "", want: "", app: "", when: "", links: "", plan_first: false, new_app_name: "", new_app_kind: "" };
 /** The choice in the app list that asks for a new one. It is never sent as an app. */
 const NEW_APP = "+new";
+/** The choice for a change to two or more apps. It is never sent as an app either. */
+const SEVERAL = "+several";
 
-type Filled = typeof EMPTY & { files: File[] };
+type Filled = typeof EMPTY & { files: File[]; apps: string[] };
 
 export default function NewRequestPage() {
   const apps = useApps();
   const [form, setForm] = useDraft("new-request", EMPTY);
   const [files, setFiles] = useState<File[]>([]);
+  // In the order in which they were ticked, which is the order in which they are built.
+  const [chosen, setChosen] = useState<string[]>([]);
   // A new key empties the file box, which React can't set by itself.
   const [sent, setSent] = useState(0);
   const tooLarge = files.reduce((sum, file) => sum + file.size, 0) > MOST_BYTES;
@@ -34,13 +38,18 @@ export default function NewRequestPage() {
   );
   const set = (part: Partial<typeof EMPTY>) => setForm({ ...form, ...part });
   const isNew = form.app === NEW_APP;
+  const isSeveral = form.app === SEVERAL;
+  const connected = apps.data?.filter((app) => app.has_code) ?? [];
+  const tick = (name: string) =>
+    setChosen((before) => (before.includes(name) ? before.filter((one) => one !== name) : [...before, name]));
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const named = isNew && form.new_app_kind;
     send.mutate(
       {
         ...form,
-        app: isNew ? "" : form.app,
+        app: isNew || isSeveral ? "" : form.app,
+        apps: isSeveral ? chosen : [],
         new_app_name: named ? form.new_app_name : "",
         new_app_kind: named ? form.new_app_kind : "",
         files,
@@ -49,6 +58,7 @@ export default function NewRequestPage() {
         onSuccess: () => {
           setForm(EMPTY);
           setFiles([]);
+          setChosen([]);
           setSent((count) => count + 1);
         },
       },
@@ -78,9 +88,23 @@ export default function NewRequestPage() {
               <select value={form.app} onChange={(e) => set({ app: e.target.value })} className="mt-1 font-normal">
                 <option value="">I'm not sure</option>
                 <option value={NEW_APP}>A new app: create it for me</option>
+                {(connected.length > 1 || isSeveral) && <option value={SEVERAL}>Two or more apps together</option>}
                 {apps.data?.map((a) => <option key={a.name}>{a.name}</option>)}
               </select>
             </label>
+            {isSeveral && (
+              <fieldset className="space-y-2 rounded-md bg-soft p-3">
+                <legend className="font-semibold">Which apps, in the order to build them</legend>
+                <p className="text-mute">Tick first the app that offers something to the others, such as the server before the screen. You approve one agreement between them before any code is written.</p>
+                {connected.map((app) => (
+                  <label key={app.name} className="flex items-center gap-2">
+                    <input type="checkbox" checked={chosen.includes(app.name)} onChange={() => tick(app.name)} className="w-auto" />
+                    <span className="font-semibold">{app.name}</span>
+                    {chosen.includes(app.name) && <span className="text-mute">built {["first", "second", "third", "fourth"][chosen.indexOf(app.name)] ?? "later"}</span>}
+                  </label>
+                ))}
+              </fieldset>
+            )}
             {isNew && (
               <div className="space-y-3 rounded-md bg-soft p-3">
                 <AppKind value={form.new_app_kind} onChange={(new_app_kind) => set({ new_app_kind })} />
@@ -130,7 +154,7 @@ export default function NewRequestPage() {
               <input maxLength={200} value={form.when} onChange={(e) => set({ when: e.target.value })} className="mt-1 font-normal" />
             </label>
             <ErrorNote error={send.error} />
-            <Button type="submit" disabled={send.isPending || tooLarge}>Send to the factory</Button>
+            <Button type="submit" disabled={send.isPending || tooLarge || (isSeveral && (chosen.length < 2 || chosen.length > 4))}>Send to the factory</Button>
           </form>
         </Card>
         <Estimate />

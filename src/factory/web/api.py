@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from factory.errors import FactoryError
+from factory.several import MOST_APPS
 from factory.uploads import MOST_FILES, MOST_LINKS
 from factory.web.connect import Connection
 from factory.web.decide import Decision, DecisionError, Name
@@ -111,6 +112,8 @@ class RequestBody(BaseModel):
     title: str = Field(max_length=200)
     want: str = Field(max_length=20_000)
     app: str = ""
+    # A request that changes several apps names them here, in the order of work.
+    apps: list[str] = Field(default_factory=list, max_length=MOST_APPS)
     when: str = Field(default="", max_length=200)
     files: list[Attached] = Field(default_factory=list, max_length=MOST_FILES)
     links: list[str] = Field(default_factory=list, max_length=MOST_LINKS)
@@ -374,6 +377,7 @@ def _writing(app: FastAPI, session: Session) -> None:
             body.links,
             body.plan_first,
             (body.new_app_kind, body.new_app_name) if body.new_app_kind else None,
+            body.apps,
         )
         return {"issue": issue}
 

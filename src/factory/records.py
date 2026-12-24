@@ -43,6 +43,10 @@ class Records:
         """What an approved plan says every later run on this app must know."""
         return self.root / "memory" / f"{app.lower().replace(' ', '-')}.md"
 
+    def work(self, state: RunState) -> Path:
+        """Where the run's files of the work in hand are: its folder, or one app's."""
+        return self.folder(state.run_id) / state.part
+
     def exists(self, run_id: str) -> bool:
         """Whether this run has a record."""
         return (self.folder(run_id) / STATE_FILE).is_file()

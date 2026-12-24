@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from factory.errors import RecordError
-from factory.routes import RouteStep
+from factory.routes import RouteStep, folder_of
 
 Status = Literal["ready", "working", "waiting", "stopped", "done"]
 Outcome = Literal["passed", "failed", "asked", "broken"]
@@ -135,6 +135,8 @@ class RunState:
     # The tested commit of each pull request, by its address. Nothing else is merged.
     tested: dict[str, str] = field(default_factory=dict)
     to_merge: str | None = None
+    # The apps of a run that changes several, in the order of work. Empty for one app.
+    apps: list[str] = field(default_factory=list)
 
     @property
     def files(self) -> list[str]:
@@ -173,6 +175,17 @@ class RunState:
         return self.route[self.position]
 
     @property
+    def part(self) -> str:
+        """The folder of the app in hand, inside the run's folder.
+
+        Empty for shared work, and for every run with one app.
+        """
+        if not self.apps or not self.route:
+            return ""
+        app = self.route[min(self.position, len(self.route) - 1)].app
+        return folder_of(app) if app else ""
+
+    @property
     def change(self) -> str:
         """The name of the change that waits for a person: its task, or else the gate.
 
@@ -180,7 +193,10 @@ class RunState:
         """
         if self.position >= len(self.route):
             return "documents"
-        return self.step.task or self.step.name
+        name = self.step.task or self.step.name
+        # Two apps both have a T-001 and a Gate 4, so the name says which app.
+        app = self.step.app
+        return f"{folder_of(app).removeprefix('apps/')}-{name}" if app else name
 
     @property
     def open_attempt(self) -> Attempt | None:

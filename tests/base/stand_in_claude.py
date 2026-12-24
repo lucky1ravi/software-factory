@@ -384,6 +384,22 @@ It's safe enough.
 ## Handled well
 - None
 """
+CALL = "GET /api/list"
+CONTRACT = """# The agreement between the apps
+
+## Apps
+{apps}
+
+## Calls
+### {call}
+Offered by the first app, used by the others. Example: `{call}` answers `["list"]`.
+
+## Old callers keep working
+The call is new, so nothing old uses it.
+
+## Order of release
+{order}
+"""
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
 REVIEWERS = {"spec-critic", "security-reviewer"}
@@ -513,6 +529,27 @@ def test_design(tests: dict[str, str], held_out: dict[str, str]) -> None:
         tables.append(rows)
     write("07-test-plan.md", TEST_PLAN.format(rows=tables[0]))
     write("07-held-out.md", tables[1] if held_out else "None\n")
+
+
+def agree(order: str, text: str | None) -> None:
+    """With several apps, write the contract that the Architect's prompt asks for."""
+    named = re.search(r"apps together: (.+?)\.", order)
+    if not named or "05-contract.md" not in order:
+        return
+    apps = named[1].split(", then ")
+    lines = "\n".join(f"- {app}: the list." for app in apps)
+    write("05-contract.md", text or CONTRACT.format(apps=lines, call=CALL, order=lines))
+
+
+def sides(order: str) -> None:
+    """With several apps, say in the test plan which test checks each call."""
+    if "## Contract" not in order:
+        return
+    plan = Path("07-test-plan.md").read_text(encoding="utf-8")
+    test = re.search(r"`(\w+\.req_\w+)`", plan)
+    row = f"| {CALL} | {test[1] if test else 'Not this app'} |"
+    table = f"\n## Contract\n| Call | Test |\n| --- | --- |\n{row}\n"
+    write("07-test-plan.md", plan + table)
 
 
 def first_project(move: dict[str, Any]) -> None:
@@ -656,10 +693,12 @@ def main() -> int:
         draw(move.get("pages", {}))
     if agent == "architect" and move.get("writes", True):
         design(move)
+        agree(option("-p"), move.get("contract"))
     if agent == "project-starter" and move.get("writes", True):
         first_project(move)
     if agent == "test-designer" and move.get("writes", True):
         test_design(move.get("tests", ACCEPTANCE), move.get("held_out", HELD_OUT))
+        sides(option("-p"))
     if agent == "builder" and move.get("writes", True):
         build(option("-p"), move.get("words"))
     if agent == "handover-learning":

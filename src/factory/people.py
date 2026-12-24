@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from factory import creating
+from factory import creating, several
 from factory.config import App, read_yaml
 from factory.engine import ANSWERS_FILE, is_overdue
 from factory.errors import NotAllowedError
@@ -134,7 +134,7 @@ class People:
 
     def _has_change(self, state: RunState, gate: str) -> bool:
         """Whether something has to be merged at this gate."""
-        maker, folder = self.flow.maker(gate), self.records.folder(state.run_id)
+        maker, folder = self.flow.maker(gate), self.records.work(state)
         pending = Pending(self.flow.factory, folder, state.step.task)
         return bool(maker and pending.pull(maker))
 
@@ -162,12 +162,14 @@ class People:
             )
             self.records.save(state)
             return said
-        folder, maker = self.records.folder(run_id), self.flow.maker(state.step.name)
+        maker = self.flow.maker(state.step.name)
         if maker:
-            pending = Pending(self.flow.factory, folder, state.step.task)
-            pending.merged(maker, state.change)
+            work = self.records.work(state)
+            Pending(self.flow.factory, work, state.step.task).merged(
+                maker, state.change
+            )
         self.flow.log(state, CONTROL, f"merged {pull}")
-        self.flow.go_to(state, state.position + 1, folder)
+        self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, f"The change is in the app: {pull}")
 
     def send_back(self, run_id: str, gate: str, by: str, comment: str) -> str:
@@ -209,6 +211,8 @@ class People:
             if state.type
             else []
         )
+        if state.apps:
+            route = several.route(route, state.apps)
         start = next((i for i, s in enumerate(route) if s.name == analyst), None)
         if start is None or not self.flow.last_step_of(state, analyst, None):
             raise NotAllowedError(
@@ -236,8 +240,9 @@ class People:
     def _conditions(self, state: RunState) -> set[str]:
         """What the intake found, which decides the steps of this run."""
         form = read_yaml(self.records.folder(state.run_id) / "01-intake.yaml")
-        app = self.apps.get(state.app or "")
-        return conditions(form, bool(app and app.security_review))
+        chosen = [self.apps.get(name) for name in state.apps or [state.app or ""]]
+        holds = conditions(form, any(a and a.security_review for a in chosen))
+        return holds | {"design", "risk"} if state.apps else holds
 
     def _usual(self, state: RunState, gate: str) -> str:
         """Who gets the work back: the gate's usual agent, if it worked in this run."""
@@ -623,6 +628,12 @@ class People:
         folder.mkdir(exist_ok=True)
         name = f"{label}-{len(list(folder.iterdir())) + 1}.md"
         to = self.messages.agent(agent)
+        app = (
+            state.route[state.position].app
+            if state.apps and state.status != "done"
+            else None
+        )
+        to += f" for {app}" if app else ""
         text = f"From {by} to {to}, {self.flow.now()}\n\n{advice}\n"
         (folder / name).write_text(text, encoding="utf-8")
         self.flow.fresh_start(state)
@@ -682,5 +693,7 @@ def _only(people: Sequence[str], what: str) -> str:
 
 def _drop_unmerged(folder: Path) -> None:
     """Changes to the app that nobody merged belong to the old wish."""
-    for patch in [*folder.glob("*.patch"), *folder.glob("tasks/*/*.patch")]:
-        patch.unlink()
+    roots = [folder, *folder.glob("apps/*")]
+    for root in roots:
+        for patch in [*root.glob("*.patch"), *root.glob("tasks/*/*.patch")]:
+            patch.unlink()
