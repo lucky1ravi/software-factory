@@ -209,7 +209,7 @@
   }
  ],
  "position": 6,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -675,6 +675,26 @@
    "problems": [
     "05-architecture.md: the target \"Files that open\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "architect",
+   "position": 6,
+   "token": "3cf686079ead9d1c",
+   "started_at": "2026-12-24T13:06:21+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
