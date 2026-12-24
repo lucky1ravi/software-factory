@@ -93,7 +93,8 @@ Most useful first.
 8. Money by product and over time: built, on the Money page, with a warning when the day or a
    run has used 80% of its limit.
 9. Starter kits for mobile apps, other languages and other clouds.
-10. The requirements agent should ask about size, speed and personal data for a new product. Tried once: its test score fell from 95% to 90% in two runs, so it was left out. It needs a better way, such as its own field on the New request page.
+10. Size, speed and personal data for a new product: built, as three optional fields on New
+    request, added to the request's text. Not yet tried with the real Claude.
 11. Penetration test by people before any client launch. No program replaces it.
 12. Check the factory against the OWASP Top 10 for agent applications (2026), one risk at a
     time, and write down what covers each one and what is missing.

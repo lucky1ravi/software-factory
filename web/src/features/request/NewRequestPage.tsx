@@ -12,13 +12,26 @@ import Estimate from "./Estimate";
 import { KINDS, MOST_BYTES, readFiles } from "./readFiles";
 import { useDraft } from "./useDraft";
 
-const EMPTY = { title: "", want: "", app: "", when: "", links: "", plan_first: false, new_app_name: "", new_app_kind: "" };
+const EMPTY = { title: "", want: "", app: "", when: "", links: "", plan_first: false, new_app_name: "", new_app_kind: "", users: "", speed: "", personal: "" };
 /** The choice in the app list that asks for a new one. It is never sent as an app. */
 const NEW_APP = "+new";
 /** The choice for a change to two or more apps. It is never sent as an app either. */
 const SEVERAL = "+several";
 
-type Filled = typeof EMPTY & { files: File[]; apps: string[] };
+type Filled = Omit<typeof EMPTY, "users" | "speed" | "personal"> & { files: File[]; apps: string[] };
+
+/** What a new product has to live with. A design that doesn't know it can only guess. */
+const NEEDS = [
+  { key: "users", ask: "How many people will use it?", example: "About 20 staff, 500 customers a day" },
+  { key: "speed", ask: "How fast must it be?", example: "A screen opens within 2 seconds" },
+  { key: "personal", ask: "What will it keep about people?", example: "Names and phone numbers. Nothing about health" },
+] as const;
+
+/** The request's text, with the answers that were given under it. */
+function withNeeds(form: Pick<typeof EMPTY, "want" | "users" | "speed" | "personal">): string {
+  const said = NEEDS.filter(({ key }) => form[key].trim()).map(({ key, ask }) => `- ${ask} ${form[key].trim()}`);
+  return said.length ? `${form.want}\n\n## Size, speed and personal data\n\n${said.join("\n")}` : form.want;
+}
 
 export default function NewRequestPage() {
   const apps = useApps();
@@ -45,9 +58,12 @@ export default function NewRequestPage() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const named = isNew && form.new_app_kind;
+    const { users, speed, personal, ...rest } = form;
     send.mutate(
       {
-        ...form,
+        ...rest,
+        // Asked only for something new, so an answer left from before isn't sent along.
+        want: isNew || form.plan_first ? withNeeds({ want: form.want, users, speed, personal }) : form.want,
         app: isNew || isSeveral ? "" : form.app,
         apps: isSeveral ? chosen : [],
         new_app_name: named ? form.new_app_name : "",
@@ -125,6 +141,18 @@ export default function NewRequestPage() {
                   </>
                 )}
               </div>
+            )}
+            {(isNew || form.plan_first) && (
+              <fieldset className="space-y-3">
+                <legend className="font-semibold">About the new product</legend>
+                <p className="text-mute">You can leave these empty. The agents then assume, and say what they assumed.</p>
+                {NEEDS.map(({ key, ask, example }) => (
+                  <label key={key} className="block font-semibold">
+                    {ask}
+                    <input maxLength={300} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} placeholder={example} className="mt-1 font-normal" />
+                  </label>
+                ))}
+              </fieldset>
             )}
             <p className="text-mute">
               Your app isn't in the list? <a href="#/connect" className="font-semibold underline">Connect an existing app</a>.

@@ -530,3 +530,22 @@ test("each app shows its cost, its faults and the run that has waited longest", 
   expect(products[0]?.next).toMatchObject({ id: "3" });
   expect(products[1]).toMatchObject({ open: 1, spentUsd: 2, next: null });
 });
+
+test("a new app's size, speed and personal data go along with the request", async () => {
+  sessionStorage.clear();
+  const fetcher = vi.fn(async (path: string, _init?: RequestInit) =>
+    new Response(JSON.stringify(path === "/api/requests" ? { issue: 8 } : []), { status: 200 }));
+  vi.stubGlobal("fetch", fetcher);
+  show(<NewRequestPage />);
+  expect(screen.queryByLabelText("How many people will use it?")).not.toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText("Short title"), "To do");
+  await userEvent.type(screen.getByLabelText("What do you want?"), "A list");
+  await userEvent.selectOptions(screen.getByLabelText("Which app is it about?"), "A new app: create it for me");
+  await userEvent.type(screen.getByLabelText("How many people will use it?"), "Only me");
+  await userEvent.click(screen.getByRole("button", { name: "Send to the factory" }));
+  expect(await screen.findByRole("status")).toBeInTheDocument();
+  const call = fetcher.mock.calls.find(([path]) => path === "/api/requests")!;
+  const sent = JSON.parse(String(call[1]?.body)) as Record<string, unknown>;
+  expect(sent.want).toBe("A list\n\n## Size, speed and personal data\n\n- How many people will use it? Only me");
+  expect(sent).not.toHaveProperty("users");
+});
