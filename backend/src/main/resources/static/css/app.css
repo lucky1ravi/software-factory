@@ -32,6 +32,10 @@ body{background:var(--sq-bg);color:var(--sq-ink);font-family:system-ui,-apple-sy
 .notif-item{border-bottom:1px solid #eef0f6;padding:.55rem .25rem;font-size:.9rem}
 .notif-item.unread{background:#eef2ff}
 .dropdown-menu.notif{width:340px;max-height:420px;overflow:auto}
+/* cancel question */
+.notice{font-size:.875rem;background:#eef2ff;border-radius:10px;padding:.6rem .75rem;overflow-wrap:anywhere}
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.reasons .btn[aria-pressed="true"]{background:var(--sq-primary);border-color:var(--sq-primary);color:#fff;font-weight:700}
 /* staff */
 .counter-panel{background:linear-gradient(135deg,#1e1b4b,#3730a3);color:#fff;border-radius:18px}
 .counter-panel .big{font-size:5rem;font-weight:800;line-height:1;letter-spacing:.05em}

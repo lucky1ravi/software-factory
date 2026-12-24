@@ -41,7 +41,9 @@ public class CustomerController {
         return queue.view(t);
     }
 
-    @PostMapping("/tokens/{id}/cancel") TokenView cancel(@AuthenticationPrincipal AuthUser u, @PathVariable Long id) { return queue.view(queue.cancel(id, u)); }
+    @PostMapping("/tokens/{id}/cancel") TokenView cancel(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @RequestBody(required = false) CancelToken r) {
+        return queue.view(queue.cancel(id, u, r == null ? null : r.reason()));
+    }
 
     @PostMapping("/tokens/{id}/feedback") Map<String, Object> rate(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @Valid @RequestBody FeedbackReq r) {
         return FeedbackService.view(feedback.submit(u.id(), id, r.serviceQuality(), r.waitingExperience(), r.staffBehaviour(), r.comment()));

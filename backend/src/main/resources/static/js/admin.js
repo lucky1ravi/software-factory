@@ -35,7 +35,7 @@ function form(title, fields, onSubmit) {
   modal.show();
 }
 function table(heads, rows, empty = 'Nothing here yet') {
-  return `<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : `<tr><td colspan="${heads.length}" class="text-center text-muted-sq py-4">${empty}</td></tr>`}</tbody></table></div>`;
+  return `<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">${heads.length ? `<thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.length ? rows.join('') : `<tr><td colspan="${heads.length}" class="text-center text-muted-sq py-4">${empty}</td></tr>`}</tbody></table></div>`;
 }
 const card = (title, body, right = '') => `<div class="card mb-4"><div class="card-header d-flex justify-content-between align-items-center"><span>${title}</span><span>${right}</span></div><div class="card-body ${body.startsWith('<div class="table') ? 'p-0' : ''}">${body}</div></div>`;
 const yes = (b, t = 'Yes', f = 'No') => b ? `<span class="badge text-bg-success">${t}</span>` : `<span class="badge text-bg-secondary">${f}</span>`;
@@ -57,9 +57,20 @@ const KPI = [['k1', 'customersToday', 'Customers today', 'bi-people'], ['k2', 'c
   ['k7', 'avgServiceMinutes', 'Avg service (min)', 'bi-stopwatch'], ['k8', 'peakHour', 'Peak hour', 'bi-graph-up-arrow']];
 const PALETTE = ['#4f46e5', '#0ea5e9', '#16a34a', '#f59e0b', '#ef4444', '#8b5cf6'];
 
+/** Today's customer cancellations for every branch, whatever the branch filter says. null = loading failed. */
+function cancellationCounts(counts) {
+  const title = '<h5 class="mb-1">Today\'s cancellations by reason</h5>';
+  if (!counts) return `${title}<div class="alert alert-danger">Couldn't load the counts</div>`;
+  const day = new Date(counts.date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `${title}<p class="text-muted-sq">Cancelled by customers on ${E(day)} (branch time)</p>
+    <div class="row g-3">${counts.branches.map(b => `<div class="col-md-6 col-xl-4">${card(`<i class="bi bi-pie-chart"></i> ${E(b.branchName)}`, table([], REASONS.map(([k, label]) => `<tr><th scope="row" class="fw-normal ps-3">${label}</th><td class="text-end pe-3 fs-5 fw-bold">${b[k]}</td></tr>`)))}</div>`).join('')}</div>`;
+}
+const REASONS = [['waitedTooLong', 'Waited too long'], ['plansChanged', 'Plans changed'], ['bookedByMistake', 'Booked by mistake'], ['other', 'Other'], ['noReasonGiven', 'No reason given']];
+
 async function dashboard() {
-  const [s, ch, peak, reco, cmp] = await Promise.all([api.get('/api/admin/analytics/summary' + bq()), api.get('/api/admin/analytics/charts?days=14' + bq('&')), api.get('/api/admin/analytics/peak-hours' + bq()), api.get('/api/admin/analytics/recommendations' + bq()),
-    !cache.branch && branchList.length > 1 ? api.get('/api/admin/analytics/branches') : Promise.resolve(null)]);
+  const [s, ch, peak, reco, cmp, cancelled] = await Promise.all([api.get('/api/admin/analytics/summary' + bq()), api.get('/api/admin/analytics/charts?days=14' + bq('&')), api.get('/api/admin/analytics/peak-hours' + bq()), api.get('/api/admin/analytics/recommendations' + bq()),
+    !cache.branch && branchList.length > 1 ? api.get('/api/admin/analytics/branches') : Promise.resolve(null),
+    api.get('/api/admin/cancellation-counts').catch(() => null)]);   // shown as "Couldn't load"; the charts still load
   if (current !== 'dashboard') return;
   $('view').innerHTML = `
     <div class="row g-3 mb-4">${KPI.map(([c, k, l, i]) => `<div class="col-6 col-md-3"><div class="kpi ${c}"><div class="d-flex justify-content-between"><div class="v">${E(s[k])}</div><i class="bi ${i} fs-3 opacity-75"></i></div><div class="l">${l}</div></div></div>`).join('')}</div>
@@ -69,6 +80,7 @@ async function dashboard() {
         <div><strong>${E(r.title)}</strong><br>${E(r.message)} <strong>Recommendation: ${E(r.recommendation)}</strong></div>
         ${r.counterId ? `<button class="btn btn-sm btn-dark" data-open="${r.counterId}">Open counter</button>` : '<button class="btn btn-sm btn-outline-dark" data-goto-counters>Go to counters</button>'}</div>`).join('')) :
       `<div class="alert alert-success"><i class="bi bi-check-circle"></i> Queues are healthy - no counter changes recommended.</div>`}
+    ${cancellationCounts(cancelled)}
     <div class="row g-4">
       <div class="col-lg-6">${card('Customers per hour (today)', '<div class="chart-box"><canvas id="c1"></canvas></div>')}</div>
       <div class="col-lg-6">${card('Average waiting time per hour (min)', '<div class="chart-box"><canvas id="c2"></canvas></div>')}</div>

@@ -28,7 +28,7 @@ function ticketHtml(t) {
     ${t.status === 'WAITING' && t.activeCounters === 0 ? '<div class="small text-danger mb-2"><i class="bi bi-exclamation-triangle"></i> No counter is open right now - waiting time may be longer.</div>' : ''}
     <div class="d-flex justify-content-between align-items-center">
       <span class="small text-muted-sq">Joined ${SQ.ago(t.createdAt)}</span>
-      ${cancellable ? `<button class="btn btn-outline-danger btn-sm" data-cancel="${t.id}"><i class="bi bi-x-circle"></i> Cancel token</button>` : ''}
+      ${cancellable ? `<button class="btn btn-outline-danger btn-sm" data-cancel="${t.id}" data-code="${SQ.esc(t.code)}"><i class="bi bi-x-circle"></i> Cancel token</button>` : ''}
     </div></div></div>`;
 }
 
@@ -40,10 +40,7 @@ async function loadActive() {
         <i class="bi bi-ticket-perforated display-3 text-muted-sq"></i><h4 class="mt-3">No active token</h4>
         <p class="text-muted-sq">Pick an organization and service to join the queue from anywhere.</p>
         <button class="btn btn-primary" onclick="showTab('tGet')">Get a digital token</button></div></div></div>`;
-    document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
-      if (!confirm('Cancel this token? You will lose your place in the queue.')) return;
-      try { await SQ.api.post(`/api/customer/tokens/${b.dataset.cancel}/cancel`); SQ.toast('Token cancelled', 'secondary'); refreshAll(); } catch (e) { SQ.fail(e); }
-    });
+    document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => openCancel(b.dataset.cancel, b.dataset.code));
     ensureWs([...new Set(list.map(t => t.orgId))]);
   } catch (e) { SQ.fail(e); }
 }
@@ -57,6 +54,39 @@ async function loadRateBanner() {
     return h;
   } catch (e) { SQ.fail(e); return []; }
 }
+
+// ------------------------------------------------------------------ cancelling
+// The question lives outside #active, so live updates don't close it.
+const cancelModal = new bootstrap.Modal($('cancelModal'));
+const reasonButtons = document.querySelectorAll('[data-reason]');
+const NOT_CANCELLABLE = { SERVING: 'you are being served now', COMPLETED: 'your visit is already completed', CANCELLED: 'it is already cancelled' };
+let cancelToken = null, cancelReason = null;
+function pickReason(reason) {
+  cancelReason = reason;
+  reasonButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.reason === reason));
+}
+reasonButtons.forEach(b => b.onclick = () => pickReason(b.dataset.reason === cancelReason ? null : b.dataset.reason));
+function openCancel(id, code) {
+  cancelToken = { id, code }; $('cancelCode').textContent = code; $('cancelMsg').innerHTML = '';
+  pickReason(null); $('cancelConfirm').disabled = false; cancelModal.show();
+}
+async function explainRefusal({ id, code }) {
+  const { status } = await SQ.api.get(`/api/customer/tokens/${id}`);
+  const why = NOT_CANCELLABLE[status] || 'its state has changed';
+  $('cancelMsg').innerHTML = `<div class="alert alert-danger">Token ${SQ.esc(code)} can't be cancelled any more, because ${why}. No ${status === 'CANCELLED' ? 'new ' : ''}reason or note was saved.</div>`;
+}
+$('cancelConfirm').onclick = async () => {
+  const token = cancelToken;
+  $('cancelConfirm').disabled = true;
+  try {
+    await SQ.api.post(`/api/customer/tokens/${token.id}/cancel`, cancelReason ? { reason: cancelReason } : {});
+    cancelModal.hide(); SQ.toast(`Token ${token.code} is cancelled`, 'secondary'); refreshAll();
+  } catch (e) {
+    if (e.status !== 409) { $('cancelConfirm').disabled = false; return SQ.fail(e); }
+    cancelModal.hide(); refreshAll();
+    explainRefusal(token).catch(SQ.fail);
+  }
+};
 
 // ------------------------------------------------------------------ websocket
 function ensureWs(orgIds) {

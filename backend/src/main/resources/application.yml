@@ -29,6 +29,7 @@ app:
     expiry-hours: 12
   seed-demo: ${SEED_DEMO:true}
   timezone: ${APP_TIMEZONE:}            # e.g. Asia/Kolkata (empty = server time zone)
+  branch-time-zone: ${APP_BRANCH_TIME_ZONE:Asia/Kolkata}   # "today" in the cancellation counts
   ml:
     enabled: true
     url: ${ML_URL:http://localhost:5000}
