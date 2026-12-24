@@ -438,20 +438,13 @@
   }
  ],
  "position": 11,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
- "fresh_from": 29,
- "waiting": {
-  "kind": "answer",
-  "what": "builder",
-  "since": "2026-12-24T14:41:38+00:00",
-  "note": "1. The check still counts the blue tab icon against T-001. You answered earlier to keep it for now and change it later. May I change app/frontend/public/favicon.svg to the prototype's plum (fill=\"#6a2c5c\") now? (suggested: Yes, change it to #6a2c5c now)\n   - Choose one: Yes, change it to #6a2c5c now | No, keep it blue and accept this finding for T-001",
-  "back_to": 11,
-  "reminded": []
- },
+ "fresh_from": 30,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1382,6 +1375,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "f072cc02cae169a0",
+   "started_at": "2026-12-24T14:42:54+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1607,6 +1620,11 @@
    "at": "2026-12-24T14:41:38+00:00",
    "by": "control program",
    "what": "waits: answer builder"
+  },
+  {
+   "at": "2026-12-24T14:42:54+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},

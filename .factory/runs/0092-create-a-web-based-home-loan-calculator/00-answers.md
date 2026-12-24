@@ -53,3 +53,10 @@ Answer: 1: My choice: No, keep the blue icon for this task and change it later
 
 Answer: Use your suggested answers.
 
+## 2026-12-24T14:42:54+00:00, lucky1ravi
+
+1. The check still counts the blue tab icon against T-001. You answered earlier to keep it for now and change it later. May I change app/frontend/public/favicon.svg to the prototype's plum (fill="#6a2c5c") now? (suggested: Yes, change it to #6a2c5c now)
+   - Choose one: Yes, change it to #6a2c5c now | No, keep it blue and accept this finding for T-001
+
+Answer: Use your suggested answers.
+
