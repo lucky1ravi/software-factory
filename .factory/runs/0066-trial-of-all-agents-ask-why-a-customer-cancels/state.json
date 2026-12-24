@@ -317,14 +317,21 @@
    "steps": []
   }
  ],
- "position": 25,
- "status": "working",
+ "position": 26,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 26,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-24T03:34:38+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1143,14 +1150,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T03:34:38+00:00",
+   "usd": 0.26010259999999996,
+   "turns": 22,
+   "session": "2b4167f5-a4fb-4f03-8733-28b9dc096f90",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-004/06-security-review.md": "3c4da38a5daf749ef19c79ec4c23f0de55a5bb56e89b654956bd34690f2bafe8"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1517,6 +1526,11 @@
    "at": "2026-12-24T03:21:31+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/software-factory/pull/76"
+  },
+  {
+   "at": "2026-12-24T03:34:38+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
   }
  ],
  "pulls": {
