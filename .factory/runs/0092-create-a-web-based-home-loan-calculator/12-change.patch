@@ -1,0 +1,12 @@
+diff --git a/README.md b/README.md
+index afa4707..46697aa 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Loan Calculator
+ 
+-A secure start for a product that is one web page: React, TypeScript and Tailwind, with no server and no database. What a person types stays in their own browser.
++A web page that calculates a home loan, a car loan and a personal loan in rupees, and the loan amount that a monthly instalment pays for. The three loans can be downloaded as PDF and Excel files. It is built with React, TypeScript and Tailwind, with no server and no database. What a person types stays in their own browser.
+ 
+ ## Run it on your computer
+ 
