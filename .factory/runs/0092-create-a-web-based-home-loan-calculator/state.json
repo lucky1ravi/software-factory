@@ -438,20 +438,13 @@
   }
  ],
  "position": 11,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
- "fresh_from": 26,
- "waiting": {
-  "kind": "answer",
-  "what": "builder",
-  "since": "2026-12-24T14:38:03+00:00",
-  "note": "1. You answered earlier: keep the blue icon for this task and change it later. The check still counts it against T-001. Should I change app/frontend/public/favicon.svg to the prototype's plum (#6a2c5c) now? (suggested: Yes, change it to plum now. It is one colour value, it meets your 'no blue theme' comment, and it stops T-001 coming back.)\n   - Choose one: Yes, change it to plum now | No, keep it blue and accept T-001 as it is; change it later",
-  "back_to": 11,
-  "reminded": []
- },
+ "fresh_from": 29,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1354,6 +1347,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "a77c8307d242dc92",
+   "started_at": "2026-12-24T14:39:25+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1443,12 +1456,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "builder and verifier T-001": 1
- },
- "failures": {
-  "verifier: app/frontend/public/favicon.svg: #-tasks.yaml asks a person to make this change first: replace the blue icon with a plum one, as the person asked for no blue theme. it isn't done: the file still has f": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [
   "app/frontend/public/favicon.svg: 08-tasks.yaml asks a person to make this change first: replace the blue icon with a plum one, as the person asked for no blue theme. It isn't done: the file still has fill=\"#1d4f91\", so the browser tab shows a blue square when the app is opened. Expected: fill=\"#6b2d5c\" as the task list gives it, or the prototype's #6a2c5c. The Builder may not change this file, so a person has to."
  ],
@@ -1573,6 +1582,11 @@
    "at": "2026-12-24T14:38:03+00:00",
    "by": "control program",
    "what": "waits: answer builder"
+  },
+  {
+   "at": "2026-12-24T14:39:25+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},

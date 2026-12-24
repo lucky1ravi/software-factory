@@ -46,3 +46,10 @@ Answer: Use your suggested answers.
 
 Answer: 1: My choice: No, keep the blue icon for this task and change it later
 
+## 2026-12-24T14:39:25+00:00, lucky1ravi
+
+1. You answered earlier: keep the blue icon for this task and change it later. The check still counts it against T-001. Should I change app/frontend/public/favicon.svg to the prototype's plum (#6a2c5c) now? (suggested: Yes, change it to plum now. It is one colour value, it meets your 'no blue theme' comment, and it stops T-001 coming back.)
+   - Choose one: Yes, change it to plum now | No, keep it blue and accept T-001 as it is; change it later
+
+Answer: Use your suggested answers.
+
