@@ -113,7 +113,7 @@
    "agent": "prototype-builder",
    "app": null,
    "kind": "avoid",
-   "text": "do not use blue theme in prototype",
+   "text": "Don't build a prototype's theme on blue, a common default: choose another main colour unless the request or an existing brand calls for blue, and keep tinted greys and focus highlights free of blue too.",
    "said": "do not use blue theme in prototype",
    "by": "lucky1ravi",
    "at": "2026-12-24T12:57:36+00:00",
