@@ -437,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 12,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1306,14 +1306,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T14:35:59+00:00",
+   "usd": 0.2354643,
+   "turns": 23,
+   "session": "c1fa332e-e547-41d1-ac7b-5a12e50740c3",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/10-verification.yaml": "19edb91bdbc459509338be91c1886228c2bc6cd017529fbb6563c1047164035f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1406,12 +1408,20 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "builder and verifier T-001": 1
+ },
+ "failures": {
+  "verifier: app/frontend/public/favicon.svg: #-tasks.yaml asks a person to make this change first: replace the blue icon with a plum one, as the person asked for no blue theme. it isn't done: the file still has f": 1
+ },
+ "to_fix": [
+  "app/frontend/public/favicon.svg: 08-tasks.yaml asks a person to make this change first: replace the blue icon with a plum one, as the person asked for no blue theme. It isn't done: the file still has fill=\"#1d4f91\", so the browser tab shows a blue square when the app is opened. Expected: fill=\"#6b2d5c\" as the task list gives it, or the prototype's #6a2c5c. The Builder may not change this file, so a person has to."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L8"
+ ],
  "warned": [],
  "log": [
   {

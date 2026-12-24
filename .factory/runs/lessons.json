@@ -188,6 +188,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L8",
+   "agent": "builder",
+   "app": "Loan Calculator",
+   "kind": "avoid",
+   "text": "app/frontend/public/favicon.svg: 08-tasks.yaml asks a person to make this change first: replace the blue icon with a plum one, as the person asked for no blue theme. It isn't done: the file still has fill=\"#1d4f91\", so the browser tab shows a blue square when the app is opened. Expected: fill=\"#6b2d5c\" as the task list gives it, or the prototype's #6a2c5c. The Builder may not change this file, so a person has to.",
+   "said": "app/frontend/public/favicon.svg: 08-tasks.yaml asks a person to make this change first: replace the blue icon with a plum one, as the person asked for no blue theme. It isn't done: the file still has fill=\"#1d4f91\", so the browser tab shows a blue square when the app is opened. Expected: fill=\"#6b2d5c\" as the task list gives it, or the prototype's #6a2c5c. The Builder may not change this file, so a person has to.",
+   "by": "verifier",
+   "at": "2026-12-24T14:35:59+00:00",
+   "run_id": "0092-create-a-web-based-home-loan-calculator",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "app/frontend/public/favicon.svg: #-tasks.yaml asks a person to make this change first: replace the blue icon with a plum one, as the person asked for no blue theme. it isn't done: the file still has f",
+   "never": "",
+   "always": "",
+   "like": "L6",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

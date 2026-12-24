@@ -1,10 +1,8 @@
-summary: 'All six checks of T-001 hold: I read the whole change, the code around it
-  and the two acceptance test files, and found no fault in the builder''s code. The
-  verdict is fix only because the favicon change that 08-tasks.yaml wants a person
-  to make first is missing (lesson K33); the other first step has no app/prototype/
-  copy, but the colours and wording in the change show the prototype was readable,
-  so I don''t count it. The results don''t show a run of npm run build or the browser
-  accessibility journey, and I ran neither, nor looked at the page in a browser.'
+summary: 'All six checks of T-001 hold, shown by tests that I read, and I found no
+  fault in the Builder''s code. The verdict is fix only because a change that 08-tasks.yaml
+  asks a person to make first is missing: the favicon is still blue. The test results
+  show no run of npm run build or of the browser journey with its accessibility check,
+  so I have not verified those.'
 verdict: fix
 checks:
 - check: REQ-1.a
@@ -39,10 +37,8 @@ checks:
   words: ''
 issues:
 - where: app/frontend/public/favicon.svg
-  what: 'Expected: the first step in 08-tasks.yaml, done by a person before the build,
-    replaces this blue icon with the plum one, as the gate 1 comment asked for no
-    blue theme. Instead the file still has fill="#1d4f91", so opening the app shows
-    a blue icon in the browser tab next to the plum page. The Builder may not change
-    this file, so a person has to put in: <svg xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>
-    (the prototype''s plum).'
+  what: '08-tasks.yaml asks a person to make this change first: replace the blue icon
+    with a plum one, as the person asked for no blue theme. It isn''t done: the file
+    still has fill="#1d4f91", so the browser tab shows a blue square when the app
+    is opened. Expected: fill="#6b2d5c" as the task list gives it, or the prototype''s
+    #6a2c5c. The Builder may not change this file, so a person has to.'
