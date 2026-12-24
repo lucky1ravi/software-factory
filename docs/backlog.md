@@ -7,6 +7,7 @@ Last updated: 25 December 2026.
 
 | What | Why it matters |
 | --- | --- |
+| Make the `todo-list` repository (empty, private) and add it to `APPS_TOKEN`, then press Create the app on request 122 | The to-do list is designed and approved, but has nowhere to put its code |
 | Make a new `APPS_TOKEN` that can set up new apps | Without it, you make each new app's repository yourself. See `running.md`, step 6 |
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give `APPS_TOKEN` read access to `smart-queue-pilot` | So its packages can be watched |
@@ -27,9 +28,10 @@ Last updated: 25 December 2026.
 - Request 92 is the first product being built on a starter kit (the one-page one). It found
   three faults in the factory, all fixed. The third: a hidden test that needed a later task
   stopped the run for good.
-- A "Something else" project was made only with a stand-in for Claude, and its npm package list
-  was never made for real.
-- Making a new app from the run screen was tested with a stand-in for GitHub, not for real. The first real one is run 92's loan calculator.
+- A "Something else" project was never made in a full run, and its npm package list was never
+  made for real.
+- Making a new app from the run screen worked for run 92's loan calculator. For request 122 the
+  factory's key was not allowed to set up the repository (see above).
 - Pictures of built screens were tried with a real browser on test pages and with a stand-in
   for Claude, not yet on GitHub with a real app.
 - The page starter's AWS files were not checked with Terraform.
@@ -43,22 +45,25 @@ Last updated: 25 December 2026.
 - Rolling back a bad release was never tried.
 - The pilot app was not run with Docker or a real database. Its last 4 serious weak packages need a framework upgrade.
 
-## To test at the next milestone
+## Agent tests
 
 Agent tests use Claude, so they run when a set of changes is finished, not after each change.
 Code tests use no Claude and run with every change.
 
-- Architect (its latest fix and the newest lesson together), request sorting, requirements
-  critic, security reviewer, task planner, test designer, handover, operations, auditor and
-  project starter.
+Run on 25 December: request sorting (30 of 30, sizes 3 of 3, attack requests 3 of 3) and the
+project starter (2 of 2) passed. One request each of the architect, task planner, test designer
+and builder passed.
+
+- **The Product Analyst is not ready by its own mark.** Its requirements held 69 of 79 known
+  points (87%; it needs 90%), with no rule that nobody gave. Most misses are facts that its
+  questions did not ask about. Work on its questions, then run its test again.
 
 ## To build next
 
 Most useful first.
 
-- "Something else" projects, any language: built, not yet tried with the real Claude. Its two
-  test cases run with `python -m factory test project-starter`, when you say. Left to do for
-  such projects: the factory adding a new package or test tool itself (today the run stops and
+- "Something else" projects, any language: its two test cases passed with the real Claude. No
+  full request has been run with it. Left to do for such projects: the factory adding a new package or test tool itself (today the run stops and
   asks you to), lock files for languages other than npm, and putting them online.
 - Pictures of a built screen show its first page only. Other screens and filled lists need the
   app to run with its server, and test data.
