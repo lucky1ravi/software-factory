@@ -209,7 +209,7 @@
   }
  ],
  "position": 9,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -858,6 +858,26 @@
     "Bash: npm --prefix app/frontend test -- src/acceptance 2>&1 | grep -E \"^(TestingLibraryElementError|Error|AssertionError|TypeError|ReferenceError|SyntaxError)\" | sort | uniq -c; rm -rf \"$TMPDIR/ref\"; mkdir -p \"$TMPDIR/ref\" && cp -r app/frontend/src app/frontend/index.html app/frontend/vite.config.ts",
     "Bash: node --experimental-strip-types --input-type=module -e '\nimport zlib from \"node:zlib\";\nimport { createRequire } from \"node:module\";\nconst require = createRequire(process.cwd() + \"/app/frontend/package.json\");\nconst { JSDOM } = require(\"jsdom\");\nconst w = new JSDOM(\"\").window;\nglobalThis.DOMPar"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "test-designer",
+   "position": 9,
+   "token": "22fe060fa39ab3a7",
+   "started_at": "2026-12-24T14:12:31+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
