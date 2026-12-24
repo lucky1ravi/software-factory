@@ -209,20 +209,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
- "fresh_from": 3,
- "waiting": {
-  "kind": "plan",
-  "what": "product-analyst",
-  "since": "2026-12-24T10:42:08+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 12:30pm (UTC)",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 4,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -331,6 +324,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "8a8acf52ab7459b5",
+   "started_at": "2026-12-24T12:32:19+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -374,6 +387,11 @@
    "at": "2026-12-24T10:42:08+00:00",
    "by": "control program",
    "what": "waits: plan product-analyst"
+  },
+  {
+   "at": "2026-12-24T12:32:19+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {},
