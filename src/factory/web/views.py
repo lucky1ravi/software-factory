@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from factory.config import Factory, Workflow
+from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
 from factory.routes import RouteStep
@@ -290,6 +291,25 @@ def lesson_list(lessons: Sequence[Lesson], factory: Factory) -> list[dict[str, A
             ),
         }
         for one in sorted(newest, key=lambda one: order[one.status])
+    ]
+
+
+def known_list(factory: Factory) -> list[dict[str, Any]]:
+    """The mistakes that agents are told about from the first day."""
+    return [
+        {
+            "id": one.id,
+            "rule": one.rule,
+            "source": one.source,
+            "url": one.url,
+            "agents": [
+                {"name": name, "title": _agent(factory, name)}
+                for name in factory.agents
+                if one.reaches(name)
+            ],
+            "every_agent": EVERY_AGENT in one.agents,
+        }
+        for one in factory.known
     ]
 
 

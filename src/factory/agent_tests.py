@@ -14,7 +14,9 @@ from factory.claude import ClaudeCode
 from factory.config import App, Factory, form_problems, read_yaml
 from factory.engine import HAND_OVER_FORM
 from factory.errors import ConfigError
+from factory.known import known_text
 from factory.known_apps import KnownApp, load_known_app
+from factory.lessons import read_as
 from factory.stepfolder import StepFolder, StepOrder
 
 # The one point of a case about a bug, unless the case has planted faults.
@@ -184,6 +186,15 @@ def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFold
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         inputs[name] = path
+    # A real step reads the known mistakes too, so a test without them proves less.
+    prompt = PROMPT
+    told, known = read_as(spec.name), known_text(factory.known, spec.name)
+    if known:
+        path = drafts / told
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(known, encoding="utf-8")
+        inputs[told] = path
+        prompt += f"\n{told} holds lessons and known mistakes. Follow every point."
     folder = StepFolder(out / case.name)
     order = StepOrder(
         run_id=f"test-{case.name}",
@@ -195,7 +206,7 @@ def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFold
         seconds=spec.minutes * 60,
         tools=spec.tools,
         form=spec.form or HAND_OVER_FORM,
-        prompt=PROMPT,
+        prompt=prompt,
     )
     folder.prepare(order, inputs)
     return folder

@@ -133,6 +133,10 @@ It also learns from three more places:
 - **Tidying:** the Lessons screen says which lessons may say the same, which may disagree, and which are more than 6 months old. Two lessons whose program checks can't both pass are refused.
 - **Limits:** 30 approved lessons for one agent at most. A lesson can't switch off a check, a gate or a security rule. Words that look like a password or key are never noted. Every approval and rejection is in the run's log.
 
+### Mistakes known from the start
+
+An agent doesn't have to make a mistake to know about it. `.factory/known-mistakes.yaml` holds rules from our own testing and from public reports, each with its source. Every step reads the rules of its agent, also in the agent tests. They are listed at the bottom of the Lessons screen. Your own lessons count before them. Change the file by pull request.
+
 ### Tests from real mistakes
 
 When you or a checking agent finds a fault, the factory keeps the files that the agent had. After you approve the lesson, the **Test lessons** run under **Actions** on GitHub lets the agent do the same step again with the rule. A program checks the `never:` and `always:` words, and a model judges whether the mistake came back. The Lessons screen shows **passed** or **failed**; a failed rule needs clearer words, and new words are tested again.

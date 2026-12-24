@@ -13,6 +13,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from factory.errors import ConfigError
+from factory.known import KNOWN_FILE, Mistake, read_known
 from factory.routes import RouteStep, names_in, parse_step
 
 Size = Literal["S", "M", "L"]
@@ -181,6 +182,8 @@ class Factory:
 
     home: Path
     agents: Mapping[str, AgentSpec]
+    # Mistakes that agents are told about before their work.
+    known: tuple[Mistake, ...] = ()
 
     def is_built(self, agent: str) -> bool:
         """An agent counts as built once its worker file exists."""
@@ -243,7 +246,7 @@ def load_factory(home: Path) -> Factory:
     unknown = {spec.model for spec in agents.values()} - set(MODELS)
     if unknown:
         raise ConfigError(f"roster.yaml names unknown models: {sorted(unknown)}")
-    return Factory(home, agents)
+    return Factory(home, agents, known=read_known(home / KNOWN_FILE))
 
 
 def _agent(name: str, entry: Mapping[str, Any]) -> AgentSpec:
