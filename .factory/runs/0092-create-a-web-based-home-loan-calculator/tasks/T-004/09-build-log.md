@@ -27,6 +27,10 @@ All paths are under `app/frontend/src/`.
 - Not run: the browser journey and its accessibility check, and no look at the screens in a real browser.
 - The final `diff` against the copy from before was not run: the command needed an approval that nobody could give.
 
+## Came back: a hidden test for REQ-5.b fails (not fixed)
+- On Home loan and Affordability, every field was tried with: empty, spaces, `abc`, `12abc`, `-1`, `.`, `,`, `1e6`, `0` and `999999999999`. Each showed a message and no results, chart or table. This was a temporary test, removed afterwards. The messages' ranges were not compared in it.
+- So no code was changed. A likely cause, not confirmed: the hidden test uses the Car loan or Personal loan, which task T-005 builds. REQ-5 applies to every calculator.
+
 ## Risk
 Low to medium. The layout and the new links were not seen in a browser; compare them with the prototype, also at 360 pixels. A message shows while a value is still being typed, as in the prototype.
 
