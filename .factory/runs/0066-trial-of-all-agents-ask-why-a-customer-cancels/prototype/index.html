@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: ask why a customer cancels</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "token", "title": "My token", "role": "Customer" },
+    { "id": "ask", "title": "Cancel token: why?", "role": "Customer" },
+    { "id": "ask-long", "title": "Cancel token: note too long", "role": "Customer" },
+    { "id": "ask-offline", "title": "Cancel token: connection lost", "role": "Customer" },
+    { "id": "ask-late", "title": "Cancel token: too late to cancel", "role": "Customer" },
+    { "id": "cancelled", "title": "Token cancelled", "role": "Customer" },
+    { "id": "dashboard", "title": "Dashboard", "role": "Organization admin" },
+    { "id": "dashboard-empty", "title": "Dashboard: no cancellations today", "role": "Organization admin" },
+    { "id": "counter", "title": "My counter: no reasons or counts", "role": "Staff" }
+  ],
+  "paths": [
+    { "title": "Cancel with a reason and a note", "start": "token",
+      "steps": ["click: Cancel token", "click: Plans changed", "type: Note (optional) = My meeting moved", "click: Confirm cancellation", "see: Token A-57 is cancelled"] },
+    { "title": "Cancel without a reason", "start": "token",
+      "steps": ["click: Cancel token", "click: Confirm cancellation", "see: Token A-57 is cancelled"] },
+    { "title": "Keep the token", "start": "token",
+      "steps": ["click: Cancel token", "click: Keep my token", "see: Number in line"] },
+    { "title": "Shorten a note that is too long", "start": "ask-long",
+      "steps": ["click: Confirm cancellation", "see: The limit is 200", "type: Note (optional) = The queue was long", "click: Confirm cancellation", "see: Token A-57 is cancelled"] },
+    { "title": "Connection lost, then back", "start": "ask-offline",
+      "steps": ["see: did not go through", "click: Reconnect", "see: Token A-57 is still waiting"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #4F46E5; --dark: #3730A3; --sky: #0EA5E9; --bg: #F4F6FB; --text: #1E293B; --quiet: #5b6b82; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #app header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 12px 20px; color: #fff; background: linear-gradient(90deg, #1e1b4b, var(--main)); }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .logo span { display: grid; place-items: center; width: 34px; height: 34px; background: #fff; color: var(--main); border-radius: 8px; }
+  #app header .item, #app header .end { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+  #app header [aria-current] { font-weight: 700; border-bottom: 2px solid #fff; }
+  #app header .end { margin-left: auto; gap: 16px; }
+  .page { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; line-height: 1.3; }
+  .sub { color: var(--quiet); margin: 0 0 20px; }
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(30,41,59,.07); margin-bottom: 16px; }
+  .card h2 { font-size: 17px; margin: 0; padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .card .in { padding: 16px 20px; }
+  .ticket { border-left: 10px solid var(--main); padding: 20px; }
+  .ticket.off { border-left-color: #94A3B8; }
+  .ticket.done { border-left-color: #16A34A; }
+  .number { font-size: 68px; font-weight: 800; line-height: 1.1; letter-spacing: -1px; }
+  .off .number { color: #64748B; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 14px; font-weight: 600; background: #e0e7ff; color: var(--dark); }
+  .off .badge, .badge.grey { background: #e2e8f0; color: #475569; }
+  .done .badge { background: #dcfce7; color: #166534; }
+  .boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .boxes div { background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--quiet); }
+  .boxes b { display: block; font-size: 24px; color: var(--text); }
+  #app button { font: 600 16px system-ui, sans-serif; min-height: 44px; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--main); background: var(--main); color: #fff; cursor: pointer; }
+  #app button:hover { background: var(--dark); }
+  #app button.line { background: #fff; color: var(--dark); }
+  #app button.line:hover { background: #eef2ff; }
+  #app button.cancel { background: #fff; color: #b91c1c; border-color: #fca5a5; width: 100%; }
+  .msg { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; background: #dcfce7; color: #14532d; }
+  .msg.bad { background: #fee2e2; color: #7f1d1d; }
+  .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.55); overflow-y: auto; padding: 12px; display: flex; z-index: 5; }
+  .dialog { background: #fff; border-radius: 14px; width: 100%; max-width: 500px; margin: auto; padding: 20px; }
+  .dialog h2 { margin: 0 0 8px; font-size: 21px; }
+  .notice { font-size: 14px; line-height: 1.5; background: #eef2ff; border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; overflow-wrap: anywhere; }
+  fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+  legend, #app .dialog label { font-weight: 600; padding: 0; margin-bottom: 6px; display: block; }
+  .reasons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #app .reasons button { background: #fff; color: var(--text); border-color: #94a3b8; font-weight: 500; }
+  #app .reasons button[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: #fff; font-weight: 700; }
+  textarea { width: 100%; font: 16px system-ui, sans-serif; color: var(--text); border: 1px solid #94a3b8; border-radius: 6px; padding: 8px 10px; resize: vertical; overflow-wrap: anywhere; }
+  textarea[aria-invalid="true"] { border: 2px solid #b91c1c; }
+  .count { font-size: 14px; color: var(--quiet); text-align: right; margin: 2px 0 12px; }
+  .count.over, .error { color: #b91c1c; font-weight: 600; }
+  .error { margin: 0 0 12px; font-size: 15px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions button { flex: 1 1 180px; }
+  .admin { display: flex; align-items: stretch; min-height: 80vh; }
+  .side { width: 210px; flex: none; background: #fff; padding: 16px 10px; border-right: 1px solid var(--line); }
+  .side span { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 6px; font-size: 15px; color: var(--quiet); }
+  .side [aria-current] { background: #eef2ff; color: var(--dark); font-weight: 700; }
+  .main { flex: 1; padding: 24px; min-width: 0; }
+  .branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; max-width: 800px; }
+  .branches .card { margin: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 400; }
+  th, td { padding: 10px 20px; border-bottom: 1px solid var(--line); }
+  td { text-align: right; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  tr:last-child th, tr:last-child td { border-bottom: 0; }
+  tr.none th { color: var(--quiet); }
+  .now { background: #1e1b4b; color: #fff; border-radius: 14px; padding: 24px; text-align: center; margin-bottom: 16px; }
+  .now .number { font-size: 76px; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  @media (max-width: 700px) {
+    .admin { display: block; }
+    .side { width: auto; display: flex; flex-wrap: wrap; gap: 2px; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; }
+    .side span { padding: 4px 8px; font-size: 14px; }
+    .side svg { display: none; }
+    .main { padding: 16px; }
+    .page { padding-top: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+  const reasons = ['Waited too long', 'Plans changed', 'Booked by mistake', 'Other'];
+  const notice = "Optional. Your reason and note are saved with this token to help improve waiting times, and kept as long as the token record. The organization's admins see only how many cancellations each reason had, not your note. To withdraw consent, see, correct or erase them, or complain, contact the organization. Don't write health or other private details.";
+  const longNote = 'I came early and waited near the counter for a long time. '.repeat(4).slice(0, 200) + '!';
+
+  // The sample data. Clicks change it, and a new page load starts again.
+  const fresh = () => ({ status: 'Waiting', asking: false, reason: '', note: '', error: '', said: '', bad: false, offline: false, late: false, counted: null });
+  let data = fresh();
+  // Counts for today, in the order of the four reasons, then "No reason given".
+  const branches = [{ name: 'Lakeside branch', counts: [2, 0, 0, 0, 1] }, { name: 'Market Road branch', counts: [4, 3, 1, 0, 2] }];
+
+  // Puts the customer's own cancellation back, so that a screen opened directly starts clean.
+  const reset = () => { if (data.counted !== null) branches[0].counts[data.counted]--; data = fresh(); };
+  const cancelToken = () => {
+    data.counted = data.reason ? reasons.indexOf(data.reason) : 4;
+    branches[0].counts[data.counted]++;
+    Object.assign(data, { status: 'Cancelled', asking: false, error: '', said: '' });
+  };
+  const open = (extra) => { reset(); Object.assign(data, { asking: true }, extra); };
+  const prepare = {
+    token: reset,
+    ask: () => open(),
+    'ask-long': () => open({ reason: 'Waited too long', note: longNote }),
+    'ask-offline': () => { open({ reason: 'Plans changed', offline: true }); data.error = offlineText; },
+    'ask-late': () => { reset(); tooLate(); },
+    cancelled: () => { reset(); data.reason = 'Plans changed'; cancelToken(); },
+  };
+  const offlineText = 'The cancellation did not go through. The connection is lost.';
+  const tooLate = () => {
+    Object.assign(data, { status: 'Completed', asking: false, late: false, reason: '', note: '', bad: true,
+      said: "Token A-57 can't be cancelled any more, because your visit is already completed. No reason or note was saved." });
+  };
+
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const icons = {
+    people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M17 14c2 0 4 2 4 5',
+    bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+    ticket: 'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z',
+    chart: 'M4 20V10M12 20V4M20 20v-7',
+    live: 'M3 12h4l3-7 4 14 3-7h4',
+    home: 'M4 11l8-7 8 7v9H4z',
+    grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+    star: 'M12 4l2.500 5 5.500.800-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.800z',
+    gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2',
+    pie: 'M12 3v9h9a9 9 0 1 1-9-9z',
+  };
+  const header = (menu) => `<header>
+    <div class="logo"><span>${icon(icons.people)}</span>Smart Queue</div>
+    ${menu ? `<span class="item" aria-current="page">${icon(icons.ticket)}${menu}</span>` : ''}
+    <div class="end">${icon(icons.bell)}<span class="item">Logout</span></div>
+  </header>`;
+
+  function question() {
+    const over = data.note.length > 200;
+    return `<div class="overlay"><div class="dialog" role="dialog" aria-labelledby="why" data-req="REQ-1">
+      <h2 id="why">Why are you cancelling token A-57?</h2>
+      <p class="notice" data-req="REQ-3">${notice}</p>
+      <fieldset><legend>Reason (optional)</legend><div class="reasons">
+        ${reasons.map((r) => `<button type="button" data-do="pick" data-n="${r}" aria-pressed="${data.reason === r}">${r}</button>`).join('')}
+      </div></fieldset>
+      <div data-req="REQ-2">
+        <label for="note">Note (optional)</label>
+        <textarea id="note" rows="3"${over && data.error ? ' aria-invalid="true"' : ''}>${data.note.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea>
+        <div class="count${over ? ' over' : ''}" id="count">${data.note.length} / 200 characters</div>
+      </div>
+      ${data.error ? `<p class="error" role="alert">${data.error}</p>` : ''}
+      <div class="actions">
+        <button data-do="keep" class="line">Keep my token</button>
+        ${data.offline ? '<button data-do="reconnect">Reconnect</button>' : '<button data-do="confirm">Confirm cancellation</button>'}
+      </div>
+    </div></div>`;
+  }
+
+  function customer() {
+    const waiting = data.status === 'Waiting';
+    const cls = waiting ? '' : data.status === 'Cancelled' ? ' off' : ' done';
+    return `${header('My token')}<div class="page">
+      <h1>${data.status === 'Cancelled' ? 'Token A-57 is cancelled' : 'My token'}</h1>
+      <p class="sub">Neem Tree Bank, Lakeside branch · Thursday, 24 December</p>
+      ${data.said ? `<div class="msg${data.bad ? ' bad' : ''}" role="status">${data.said}</div>` : ''}
+      <div class="card ticket${cls}" data-req="REQ-1">
+        <span class="badge">${data.status}</span>
+        <div class="number">A-57</div>
+        <div>Account services</div>
+        ${waiting ? `<div class="boxes"><div>Number in line<b>3</b></div><div>Estimated wait<b>25 min</b></div></div>
+          <button class="cancel" data-do="ask">Cancel token</button>` : ''}
+      </div>
+    </div>${data.asking ? question() : ''}`;
+  }
+
+  function dashboard(list) {
+    const menu = [['Dashboard', 'chart'], ['Live queues', 'live'], ['Branches', 'home'], ['Departments', 'grid'], ['Services', 'grid'], ['Counters', 'grid'], ['Staff', 'people'], ['Appointments', 'cal'], ['Customers', 'people'], ['Feedback', 'star'], ['Settings', 'gear']];
+    const labels = [...reasons, 'No reason given'];
+    return `${header('')}<div class="admin">
+      <nav class="side">${menu.map(([name, i], n) => `<span${n ? '' : ' aria-current="page"'}>${icon(icons[i])}${name}</span>`).join('')}</nav>
+      <div class="main" data-req="REQ-8">
+        <h1>Dashboard</h1>
+        <p class="sub">Neem Tree Bank</p>
+        <div data-req="REQ-7 REQ-6">
+          <h2 style="font-size:19px;margin:0 0 2px">Today's cancellations by reason</h2>
+          <p class="sub">Cancelled by customers on Thursday, 24 December (branch time)</p>
+          <div class="branches">${list.map((b) => `<section class="card"><h2>${icon(icons.pie)}${b.name}</h2>
+            <table><tbody>${labels.map((l, n) => `<tr${n === 4 ? ' class="none"' : ''}><th scope="row">${l}</th><td>${b.counts[n]}</td></tr>`).join('')}</tbody></table></section>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  const views = {
+    token: customer, ask: customer, 'ask-long': customer, 'ask-offline': customer, 'ask-late': customer, cancelled: customer,
+    dashboard: () => dashboard(branches),
+    'dashboard-empty': () => dashboard(branches.map((b) => ({ name: b.name, counts: [0, 0, 0, 0, 0] }))),
+    counter: () => {
+      const queue = [['A-55', 'Waiting'], ['A-56', 'Waiting'], ['A-57', data.status === 'Completed' ? 'Completed' : data.status], ['A-58', 'Waiting']];
+      return `${header('My counter')}<div class="page" data-req="REQ-8 REQ-6">
+        <h1>Counter 2</h1>
+        <p class="sub">Lakeside branch · Account services · Vikram Nair</p>
+        <div class="now"><div>Now serving</div><div class="number">A-54</div></div>
+        <div class="card"><h2>${icon(icons.live)}Today's tokens</h2>
+          ${[['A-53', 'Cancelled'], ...queue].map(([t, s]) => `<div class="row"><b>${t}</b><span class="badge${s === 'Waiting' ? '' : ' grey'}">${s}</span></div>`).join('')}
+        </div>
+      </div>`;
+    },
+  };
+
+  const actions = {
+    // In the sample data, a plain "Cancel token" always works.
+    ask: () => { Object.assign(data, { asking: true, reason: '', note: '', error: '', said: '', bad: false }); },
+    pick: (r) => { data.reason = data.reason === r ? '' : r; },
+    keep: () => { Object.assign(data, { asking: false, offline: false, reason: '', note: '', error: '', said: '' }); },
+    confirm: () => {
+      if (data.note.trim() === '') data.note = '';
+      if (data.note.length > 200) {
+        data.error = `Your note has ${data.note.length} characters. The limit is 200. Your token is not cancelled.`;
+      } else cancelToken();
+    },
+    reconnect: () => {
+      Object.assign(data, { asking: false, offline: false, reason: '', note: '', error: '', bad: false,
+        said: "You're back online. Token A-57 is still waiting. It was not cancelled." });
+    },
+  };
+
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  function draw() {
+    const now = here();
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+  }
+  const show = (id) => { if (location.hash === '#' + id) draw(); else location.hash = id; };
+  // Choosing a role keeps what was done, so that the admin sees the customer's cancellation.
+  document.getElementById('role').onchange = (event) => show(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => { prepare[event.target.value]?.(); show(event.target.value); };
+  document.addEventListener('input', (event) => {
+    if (event.target.id !== 'note') return;
+    data.note = event.target.value;
+    const count = document.getElementById('count');
+    count.textContent = `${data.note.length} / 200 characters`;
+    count.classList.toggle('over', data.note.length > 200);
+  });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (button) { actions[button.dataset.do](button.dataset.n); draw(); }
+  });
+  addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
+  prepare[here().id]?.();
+  draw();
+</script>
+</body>
+</html>

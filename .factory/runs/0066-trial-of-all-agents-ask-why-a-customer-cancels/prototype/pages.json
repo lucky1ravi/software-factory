@@ -1,0 +1,103 @@
+{
+ "screens": [
+  {
+   "name": "token",
+   "title": "My token",
+   "role": "Customer",
+   "tags": [
+    "REQ-1"
+   ]
+  },
+  {
+   "name": "ask",
+   "title": "Cancel token: why?",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ]
+  },
+  {
+   "name": "ask-long",
+   "title": "Cancel token: note too long",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ]
+  },
+  {
+   "name": "ask-offline",
+   "title": "Cancel token: connection lost",
+   "role": "Customer",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ]
+  },
+  {
+   "name": "ask-late",
+   "title": "Cancel token: too late to cancel",
+   "role": "Customer",
+   "tags": [
+    "REQ-1"
+   ]
+  },
+  {
+   "name": "cancelled",
+   "title": "Token cancelled",
+   "role": "Customer",
+   "tags": [
+    "REQ-1"
+   ]
+  },
+  {
+   "name": "dashboard",
+   "title": "Dashboard",
+   "role": "Organization admin",
+   "tags": [
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "dashboard-empty",
+   "title": "Dashboard: no cancellations today",
+   "role": "Organization admin",
+   "tags": [
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "counter",
+   "title": "My counter: no reasons or counts",
+   "role": "Staff",
+   "tags": [
+    "REQ-6",
+    "REQ-8"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-2",
+  "REQ-3",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8"
+ ],
+ "paths": [
+  "Cancel with a reason and a note: click: Cancel token; click: Plans changed; type: Note (optional) = My meeting moved; click: Confirm cancellation; see: Token A-57 is cancelled",
+  "Cancel without a reason: click: Cancel token; click: Confirm cancellation; see: Token A-57 is cancelled",
+  "Keep the token: click: Cancel token; click: Keep my token; see: Number in line",
+  "Shorten a note that is too long: click: Confirm cancellation; see: The limit is 200; type: Note (optional) = The queue was long; click: Confirm cancellation; see: Token A-57 is cancelled",
+  "Connection lost, then back: see: did not go through; click: Reconnect; see: Token A-57 is still waiting"
+ ],
+ "problems": []
+}
