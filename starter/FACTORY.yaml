@@ -11,7 +11,7 @@
     code:
       branch: main
       parts:
-        source: [backend/src/main/**, frontend/src/**]
+        source: [backend/src/main/**, frontend/src/**, frontend/public/**, frontend/index.html]
         unit_tests: [backend/src/test/java/com/wissen/product/**, frontend/src/**/*.test.tsx]
         acceptance:
           [backend/src/test/java/com/wissen/product/acceptance/**, frontend/src/acceptance/**]

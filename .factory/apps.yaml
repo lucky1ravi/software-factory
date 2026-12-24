@@ -72,7 +72,7 @@ apps:
     code:
       branch: main
       parts:
-        source: [frontend/src/**]
+        source: [frontend/src/**, frontend/public/**, frontend/index.html]
         unit_tests: [frontend/src/**/*.test.ts, frontend/src/**/*.test.tsx]
         acceptance: [frontend/src/acceptance/**]
         docs: [README.md, docs/**]
