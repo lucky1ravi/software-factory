@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
 import type { Detail } from "../api/types";
+import { ApiError, tryAgain } from "../api/client";
 import Markdown from "../components/Markdown";
 import { phasesOf, stateOf, together } from "../components/phases";
 import Track from "../components/Track";
@@ -11,6 +12,7 @@ import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
 import LessonCard from "../features/lessons/LessonCard";
 import NewRequestPage from "../features/request/NewRequestPage";
+import PastRuns from "../features/today/PastRuns";
 import { inApp } from "../features/run/inApp";
 import { startFile } from "../features/run/startFile";
 import { readRoute, runLink } from "../router";
@@ -47,7 +49,10 @@ function answerWith(status: number, body: object) {
   return fetcher;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
 
 test("approving sends the gate with what was seen and the guard header", async () => {
   const fetcher = answerWith(200, { sent: "/approve gate-1" });
@@ -222,4 +227,31 @@ test("a document can be saved as a PDF, with its version and approvals on it", a
   expect(print).toHaveBeenCalled();
   expect(screen.getByRole("rowheader", { name: "Status", hidden: true })).toBeInTheDocument();
   vi.unstubAllGlobals();
+});
+
+test("a request being written is still there after a look elsewhere", async () => {
+  answerWith(200, []);
+  const first = show(<NewRequestPage />);
+  await userEvent.type(screen.getByLabelText("Short title"), "Reminders");
+  first.unmount();
+  show(<NewRequestPage />);
+  expect(screen.getByLabelText("Short title")).toHaveValue("Reminders");
+  expect(document.title).toBe("New request - Software factory");
+});
+
+test("a long list of finished runs is cut short and can be searched", async () => {
+  const runs = Array.from({ length: 14 }, (_, n) => ({ ...DETAIL.summary, id: `${n}-x`, issue: n, title: `Run ${n}.` }));
+  show(<PastRuns title="Finished" runs={runs} />);
+  expect(screen.getAllByRole("link")).toHaveLength(10);
+  await userEvent.type(screen.getByLabelText("Find in finished"), "run 13.");
+  expect(screen.getAllByRole("link")).toHaveLength(1);
+  await userEvent.clear(screen.getByLabelText("Find in finished"));
+  await userEvent.click(screen.getByRole("button", { name: "Show all 14" }));
+  expect(screen.getAllByRole("link")).toHaveLength(14);
+});
+
+test("a refusal isn't asked again, a network fault once", () => {
+  expect(tryAgain(0, new ApiError(404, "no"))).toBe(false);
+  expect(tryAgain(0, new ApiError(0, "off"))).toBe(true);
+  expect(tryAgain(1, new ApiError(502, "off"))).toBe(false);
 });
