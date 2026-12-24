@@ -27,18 +27,14 @@ The app only showed a placeholder. It now opens with a home loan of ₹25,00,000
 ## Risk
 Low for the figures, which the tests check to the rupee. Layout, slider colour and focus ring need a look in a browser. A wrong entry hides the results without saying why; the message comes with T-004.
 
-## Open for later: the blue tab icon
-`app/frontend/public/favicon.svg` still has the blue `#1d4f91`, against the gate 1 comment "do not use blue theme". A person was asked to replace it and answered: "No, keep the blue icon for this task and change it later". So it stays, and T-001 does not wait for it.
+## Open: the blue tab icon
+`app/frontend/public/favicon.svg` still has the blue `#1d4f91`, against the gate 1 comment "do not use blue theme". The check counts this against T-001 and says a person has to change it. An earlier round of this log records the person's answer: "No, keep the blue icon for this task and change it later". I found no newer answer, so the file is unchanged and the question is asked again.
 
-For the later change, with write access (the prototype's plum):
+The line that should replace the file's content (the prototype's plum):
 
 `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg>`
 
-**Came back again for the icon (question open).** The check counts the blue icon against T-001. In this round the Builder may write to `frontend/public/`, but the icon was not changed, because that would go against the answer above. The person is asked whether it still holds.
-
-**Came back once more, same point.** I found no newer answer in `comments/` or the order, so the icon is unchanged. To decide: may the Builder replace the line above now? If not, the finding has to be accepted for T-001, or it will come back again.
-
-No code changed since the first hand-over. All tests (13 of 13) were run again in this round and pass. `npm run build` was not run in this round.
+No code changed since the first hand-over. All tests were run again in this round: 13 of 13 pass. `npm run build` was not run in this round.
 
 ## What I noticed
 - The test run prints "Invalid package config" for an empty `package.json` above `app/`, which looks like a placeholder of the command box. The tests run and pass anyway.
