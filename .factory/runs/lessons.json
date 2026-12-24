@@ -323,6 +323,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L13",
+   "agent": "builder",
+   "app": "Loan Calculator",
+   "kind": "avoid",
+   "text": "Finish task T-004 and run your tests as usual. The hidden test moves to task T-005 by itself.",
+   "said": "Finish task T-004 and run your tests as usual. The hidden test moves to task T-005 by itself.",
+   "by": "lucky1ravi",
+   "at": "2026-12-24T15:55:52+00:00",
+   "run_id": "0092-create-a-web-based-home-loan-calculator",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
