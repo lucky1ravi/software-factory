@@ -90,6 +90,16 @@ test("the note that a decision was sent goes away when the run moves on", async 
   expect(screen.queryByText(/Sent. The factory picks it up/)).toBeNull();
 });
 
+test("the questions go away once the answer is sent", async () => {
+  answerWith(200, { sent: "/answer ok" });
+  const asked = { ...DETAIL, question: "How long?", actions: { ...DETAIL.actions, approve: "", answer: true } };
+  show(<DecisionPanel id="0012-x" detail={asked} busy={false} />);
+  await userEvent.type(screen.getByLabelText("Your answer"), "One day");
+  await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
+  expect(await screen.findByText(/Sent. The factory picks it up/)).toBeInTheDocument();
+  expect(screen.queryByLabelText("Your answer")).toBeNull();
+});
+
 test("sending back needs a reason and names who changes it", async () => {
   const fetcher = answerWith(200, { sent: "x" });
   show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} />);
@@ -556,4 +566,9 @@ test("a public factory warns before anything is sent", async () => {
     new Response(JSON.stringify(path === "/api/home" ? { public: true } : []), { status: 200 })));
   show(<NewRequestPage />);
   expect(await screen.findByRole("note")).toHaveTextContent("Anyone can read what you send.");
+});
+
+test("a table is not shown as the short words of a log entry", () => {
+  const [entry] = activity([said(9, "10:40:00", "bot", true, "**Agent 1 (Intake & Router) is done.**\n\n| Intake form | |\n| --- | --- |\n| Size | M |\n\nNext: agent 2 (Product Analyst).")], []);
+  expect(entry!.preview).toBe("Next: agent 2 (Product Analyst).");
 });

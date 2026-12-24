@@ -31,6 +31,8 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
   const atYourGate = Boolean(gate && atGate);
   // With one field for each question, the questions aren't shown a second time.
   const oneByOne = actions.answer && detail.questions.length > 0;
+  // Once your answer is sent, the questions go away, until the run has something new for you.
+  const answered = decide.isSuccess && decide.variables.seen === seen && decide.variables.command === "answer";
   // A check speaks to the agent. The person reads the plain words, and can open the rest.
   const exact = Boolean(detail.why) && summary.waiting === "decision";
   if (finished && !question && detail.notes.length === 0 && detail.open_points.length === 0) return null;
@@ -95,7 +97,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         </div>
         {sent}
         {!finished && !question && !gate && !detail.why && <p>{summary.headline}.</p>}
-        {question && !oneByOne && !exact && <Markdown text={question} />}
+        {question && !oneByOne && !exact && !answered && <Markdown text={question} />}
         {detail.why && !finished && (
           <WhyWaiting why={detail.why} details={exact ? question : ""} />
         )}
@@ -104,7 +106,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
           <p>The agents reported no open points and no risks.</p>
         )}
         {gate && <Changes id={id} seen={seen} documents={fresh} />}
-        {actions.answer && (
+        {actions.answer && !answered && (
           <AnswerForm key={question} questions={detail.questions} disabled={waits} onSend={(text) => send({ command: "answer", text })} />
         )}
         {actions.again && summary.waiting === "plan" && (

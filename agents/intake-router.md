@@ -23,7 +23,7 @@ Fill in the form:
    - `migration`: an existing app or its data moves to another database, cloud, platform or major version, and keeps doing what it does now.
    - `small_fix`: something in an existing app is wrong, and one small correction puts it right. It adds no feature, and nothing is marked in `touches`. A correction in an app's existing documentation or settings belongs here too.
    - `change`: an existing app gets new or different behaviour. A correction that touches login, payments or personal data belongs here too.
-4. `size`: `S` for one small correction. `M` for one feature, one move, one document or one demo. `L` for a whole product, or several features together.
+4. `size`: `S` for one small correction. `M` for one feature, one move, one document or one demo. `L` for a whole product, or several features together. A new app that is one small page or tool, such as a calculator or a to-do list, with no sign-in and no server, is `M`, however many buttons it has.
 5. `reason`: say in one line why you picked this type and size.
 6. `touches`: mark everything that the work itself handles.
    - `login`: signing in, passwords, sessions, roles or permissions.

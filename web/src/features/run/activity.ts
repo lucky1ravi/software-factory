@@ -38,7 +38,8 @@ const DID: Record<string, string> = {
 /** One line of Markdown as plain words. */
 const plain = (line: string) => line.replace(/\*\*|`/g, "").replace(/^#+\s*/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
 const sentence = (text: string) => text.replace(/[.:]$/, "");
-const firstLine = (text: string) => plain(text.split("\n").find((line) => line.trim()) ?? "");
+/** The first line of words. The rows of a table say nothing on their own. */
+const firstLine = (text: string) => plain(text.split("\n").find((line) => line.trim() && !line.trim().startsWith("|")) ?? "");
 const between = (one: string, other: string) => Math.abs(Date.parse(one) - Date.parse(other));
 
 function fromMessage(message: Message): Entry {

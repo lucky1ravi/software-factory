@@ -91,11 +91,6 @@ export default function NewRequestPage() {
           </p>
         )}
         <Card>
-          {send.isSuccess && (
-            <p role="status" className="mb-4 font-semibold">
-              Sent. It shows on <a href="#/" className="underline">Today</a> in about a minute.
-            </p>
-          )}
           <form onSubmit={submit} className="max-w-2xl space-y-4">
             <label className="block font-semibold">
               Short title
@@ -189,6 +184,12 @@ export default function NewRequestPage() {
             </label>
             <ErrorNote error={send.error} />
             <Button type="submit" disabled={send.isPending || tooLarge || (isSeveral && (chosen.length < 2 || chosen.length > 4))}>Send to the factory</Button>
+            {/* Beside the button, where the person is looking: at the top of a long form it is out of sight. */}
+            {send.isSuccess && (
+              <p role="status" className="font-semibold">
+                Sent. It shows on <a href="#/" className="underline">Today</a> in about a minute.
+              </p>
+            )}
           </form>
         </Card>
         <Estimate />
