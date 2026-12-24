@@ -438,7 +438,7 @@
   }
  ],
  "position": 32,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -2061,6 +2061,26 @@
    "denied": [
     "Bash: cd . 2>/dev/null; find app/frontend/src -type f | xargs wc -l; cat app/frontend/src/features/calculator/*.tsx app/frontend/src/loan/*.ts app/frontend/src/App.tsx app/frontend/src/index.css; cat 09-build-log.md"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 32,
+   "token": "a2e34041c5e83c21",
+   "started_at": "2026-12-24T16:19:55+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-006",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
