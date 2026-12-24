@@ -66,8 +66,19 @@ function pickReason(reason) {
   reasonButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.reason === reason));
 }
 reasonButtons.forEach(b => b.onclick = () => pickReason(b.dataset.reason === cancelReason ? null : b.dataset.reason));
+const NOTE_LIMIT = 200;
+const noteLength = () => [...$('cancelNote').value].length;   // code points, as the server counts them
+function showNoteLength() {
+  const length = noteLength(), over = length > NOTE_LIMIT;
+  $('cancelNoteCount').textContent = `${length} / ${NOTE_LIMIT} characters`;
+  $('cancelNoteCount').classList.toggle('text-danger', over);
+  $('cancelNoteCount').classList.toggle('text-muted-sq', !over);
+  if (!over) { $('cancelNote').classList.remove('is-invalid'); $('cancelError').textContent = ''; }
+}
+$('cancelNote').oninput = showNoteLength;
 function openCancel(id, code) {
   cancelToken = { id, code }; $('cancelCode').textContent = code; $('cancelMsg').innerHTML = '';
+  $('cancelNote').value = ''; showNoteLength();
   pickReason(null); $('cancelConfirm').disabled = false; cancelModal.show();
 }
 async function explainRefusal({ id, code }) {
@@ -76,10 +87,17 @@ async function explainRefusal({ id, code }) {
   $('cancelMsg').innerHTML = `<div class="alert alert-danger">Token ${SQ.esc(code)} can't be cancelled any more, because ${why}. No ${status === 'CANCELLED' ? 'new ' : ''}reason or note was saved.</div>`;
 }
 $('cancelConfirm').onclick = async () => {
-  const token = cancelToken;
+  const token = cancelToken, note = $('cancelNote').value, body = {};
+  if (cancelReason) body.reason = cancelReason;
+  if (note.trim()) body.note = note;
+  if (body.note && noteLength() > NOTE_LIMIT) {
+    $('cancelNote').classList.add('is-invalid');
+    $('cancelError').textContent = `Your note has ${noteLength()} characters. The limit is ${NOTE_LIMIT}. Your token is not cancelled.`;
+    return;
+  }
   $('cancelConfirm').disabled = true;
   try {
-    await SQ.api.post(`/api/customer/tokens/${token.id}/cancel`, cancelReason ? { reason: cancelReason } : {});
+    await SQ.api.post(`/api/customer/tokens/${token.id}/cancel`, body);
     cancelModal.hide(); SQ.toast(`Token ${token.code} is cancelled`, 'secondary'); refreshAll();
   } catch (e) {
     if (e.status !== 409) { $('cancelConfirm').disabled = false; return SQ.fail(e); }

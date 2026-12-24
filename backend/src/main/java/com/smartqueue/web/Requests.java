@@ -11,7 +11,7 @@ public final class Requests {
                               @NotBlank @Size(min = 6, max = 100, message = "Password must be at least 6 characters") String password) {}
     public record TakeToken(@NotNull Long serviceId) {}
     /** Checked in the service: a validation error here would log what was sent. */
-    public record CancelToken(String reason) {}
+    public record CancelToken(String reason, String note) {}
     public record WalkIn(@NotNull Long serviceId, @Size(max = 100, message = "Name is too long") String name) {}
     public record Book(@NotNull Long serviceId, @NotBlank String slotStart) {}
     public record FeedbackReq(@Min(1) @Max(5) int serviceQuality, @Min(1) @Max(5) int waitingExperience,

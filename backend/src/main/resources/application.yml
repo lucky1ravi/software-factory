@@ -1,5 +1,6 @@
 server:
   port: 8080
+  forward-headers-strategy: native     # trust X-Forwarded-Proto from a proxy on a private address
 
 spring:
   application:
@@ -30,6 +31,7 @@ app:
   seed-demo: ${SEED_DEMO:true}
   timezone: ${APP_TIMEZONE:}            # e.g. Asia/Kolkata (empty = server time zone)
   branch-time-zone: ${APP_BRANCH_TIME_ZONE:Asia/Kolkata}   # "today" in the cancellation counts
+  require-https-for-reasons: ${APP_REQUIRE_HTTPS_FOR_REASONS:true}   # false only for a local try over plain HTTP
   ml:
     enabled: true
     url: ${ML_URL:http://localhost:5000}

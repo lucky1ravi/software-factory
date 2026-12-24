@@ -5,7 +5,9 @@ import com.smartqueue.security.AuthUser;
 import com.smartqueue.service.*;
 import com.smartqueue.service.Views.TokenView;
 import com.smartqueue.web.Requests.*;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
@@ -16,8 +18,12 @@ public class CustomerController {
     private final QueueService queue; private final AppointmentService appointments; private final FeedbackService feedback;
     private final TokenRepository tokens; private final AppointmentRepository apptRepo; private final NotificationRepository notifs;
 
+    private final boolean requireHttpsForReasons;
+
     public CustomerController(QueueService queue, AppointmentService appointments, FeedbackService feedback,
-                              TokenRepository tokens, AppointmentRepository apptRepo, NotificationRepository notifs) {
+                              TokenRepository tokens, AppointmentRepository apptRepo, NotificationRepository notifs,
+                              @Value("${app.require-https-for-reasons:true}") boolean requireHttpsForReasons) {
+        this.requireHttpsForReasons = requireHttpsForReasons;
         this.queue = queue; this.appointments = appointments; this.feedback = feedback;
         this.tokens = tokens; this.apptRepo = apptRepo; this.notifs = notifs;
     }
@@ -41,8 +47,13 @@ public class CustomerController {
         return queue.view(t);
     }
 
-    @PostMapping("/tokens/{id}/cancel") TokenView cancel(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @RequestBody(required = false) CancelToken r) {
-        return queue.view(queue.cancel(id, u, r == null ? null : r.reason()));
+    @PostMapping("/tokens/{id}/cancel") TokenView cancel(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @RequestBody(required = false) CancelToken r,
+                                                          HttpServletRequest request) {
+        String reason = r == null ? null : r.reason(), note = r == null ? null : r.note();
+        boolean hasReasonOrNote = reason != null || note != null && !note.isBlank();
+        if (requireHttpsForReasons && hasReasonOrNote && !request.isSecure())
+            throw ApiException.bad("A reason or note can only be sent over a secure (HTTPS) connection. Your token is not cancelled. You can cancel without them.");
+        return queue.view(queue.cancel(id, u, reason, note));
     }
 
     @PostMapping("/tokens/{id}/feedback") Map<String, Object> rate(@AuthenticationPrincipal AuthUser u, @PathVariable Long id, @Valid @RequestBody FeedbackReq r) {
