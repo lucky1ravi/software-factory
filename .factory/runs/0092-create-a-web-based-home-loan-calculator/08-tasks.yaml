@@ -94,7 +94,7 @@ tasks:
     goal: >-
       The owner can also choose Car loan or Personal loan, each with its own limits and opening
       values and with the same results, chart and table as the home loan.
-    checks: [REQ-6.a, REQ-6.b, REQ-6.c, REQ-7.a, REQ-7.b, REQ-11.a, REQ-12.a, REQ-14.a, REQ-14.b, REQ-15.a, REQ-15.b]
+    checks: [REQ-6.a, REQ-6.b, REQ-6.c, REQ-7.a, REQ-7.b, REQ-11.a, REQ-14.a, REQ-14.b, REQ-15.a, REQ-15.b]
     tests:
       - frontend/src/acceptance/req-6-car-loan.test.ts
       - frontend/src/acceptance/req-7-personal-loan.test.ts
@@ -138,7 +138,7 @@ tasks:
     goal: >-
       On the home, car or personal loan, the owner can also download an Excel file whose amounts
       are numbers that can be added up, and the whole app is usable on a phone and a computer.
-    checks: [REQ-10.a, REQ-10.b, REQ-11.b, REQ-12.b, REQ-13.a, REQ-13.b]
+    checks: [REQ-10.a, REQ-10.b, REQ-11.b, REQ-12.a, REQ-12.b, REQ-13.a, REQ-13.b]
     tests:
       - frontend/src/acceptance/req-10-excel.test.ts
       - frontend/src/acceptance/req-12-estimates.test.ts

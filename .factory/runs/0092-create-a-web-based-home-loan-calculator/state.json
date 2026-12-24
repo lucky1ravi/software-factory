@@ -117,55 +117,284 @@
    "steps": []
   },
   {
-   "kind": "each_task",
-   "name": "each_task",
+   "kind": "agent",
+   "name": "builder",
    "reviews": null,
    "rounds": 0,
    "after_rounds": "ask",
    "when": null,
-   "task": null,
-   "steps": [
-    {
-     "kind": "agent",
-     "name": "builder",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": []
-    },
-    {
-     "kind": "agent",
-     "name": "verifier",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": []
-    },
-    {
-     "kind": "agent",
-     "name": "security-reviewer",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": []
-    },
-    {
-     "kind": "gate",
-     "name": "gate-3",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": []
-    }
-   ]
+   "task": "T-001",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-005",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-005",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-005",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-005",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-006",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-006",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-006",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-006",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-007",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-007",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-007",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-007",
+   "steps": []
   },
   {
    "kind": "agent",
@@ -208,8 +437,8 @@
    "steps": []
   }
  ],
- "position": 10,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -917,14 +1146,19 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T14:18:54+00:00",
+   "usd": 0.05280300000000001,
+   "turns": 8,
+   "session": "b72c999d-406a-415f-987b-8534fc5a2833",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Before the first task: Make the approved prototype readable for the Builder, for example as app/prototype/index.html, because the design takes layout, wording, colours and file contents from it and it was not found in app/ or in the planner's input files.",
+    "Before the first task: In app/frontend/public/favicon.svg, which is blue and outside what the Builder may change, replace the line with `<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6b2d5c\"/></svg>` (use the prototype's plum colour if it differs)."
+   ],
+   "files": {
+    "08-tasks.yaml": "8ead0b5b82b8ed2d3bee8b55a9be972c335a255056cb1b8214b283d0d36c6c69"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1125,9 +1359,7 @@
   "test-designer: req-#-name.test.ts: req_#_a_every_calculator_carries_the_name isn't in #-test-plan.md or #-held-out.md.": 1,
   "task-planner: t-# has frontend/src/acceptance/req-#-estimates.test.ts, which tests req-#.a, but not this check.": 1
  },
- "to_fix": [
-  "T-007 has frontend/src/acceptance/req-12-estimates.test.ts, which tests REQ-12.a, but not this check."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
