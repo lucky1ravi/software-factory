@@ -438,20 +438,13 @@
   }
  ],
  "position": 35,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
- "fresh_from": 61,
- "waiting": {
-  "kind": "plan",
-  "what": "builder",
-  "since": "2026-12-24T17:29:14+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 5:30pm (UTC)",
-  "back_to": 35,
-  "reminded": []
- },
+ "fresh_from": 62,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -2157,6 +2150,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 35,
+   "token": "b09c520cf2fc4c1a",
+   "started_at": "2026-12-24T17:32:03+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-007",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -3025,6 +3038,11 @@
    "at": "2026-12-24T17:29:14+00:00",
    "by": "control program",
    "what": "waits: plan builder"
+  },
+  {
+   "at": "2026-12-24T17:32:03+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {
