@@ -32,6 +32,14 @@ Last updated: 24 December 2026.
 - Rolling back a bad release was never tried.
 - The pilot app was not run with Docker or a real database. Its last 4 serious weak packages need a framework upgrade.
 
+## To test at the next milestone
+
+Agent tests use Claude, so they run when a set of changes is finished, not after each change.
+Code tests use no Claude and run with every change.
+
+- Architect (its latest fix and the newest lesson together), request sorting, requirements
+  critic, security reviewer, task planner, test designer, handover, operations and auditor.
+
 ## To build next
 
 Most useful first.
