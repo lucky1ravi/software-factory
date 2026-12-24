@@ -36,7 +36,9 @@ For the later change, with write access (the prototype's plum):
 
 **Came back again for the icon (question open).** The check counts the blue icon against T-001. In this round the Builder may write to `frontend/public/`, but the icon was not changed, because that would go against the answer above. The person is asked whether it still holds.
 
-No code changed since the first hand-over. All tests (13 of 13) were run again in this round and pass. `npm run build` was last run in the round before.
+**Came back once more, same point.** I found no newer answer in `comments/` or the order, so the icon is unchanged. To decide: may the Builder replace the line above now? If not, the finding has to be accepted for T-001, or it will come back again.
+
+No code changed since the first hand-over. All tests (13 of 13) were run again in this round and pass. `npm run build` was not run in this round.
 
 ## What I noticed
 - The test run prints "Invalid package config" for an empty `package.json` above `app/`, which looks like a placeholder of the command box. The tests run and pass anyway.

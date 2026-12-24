@@ -438,13 +438,20 @@
   }
  ],
  "position": 11,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
  "fresh_from": 29,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "builder",
+  "since": "2026-12-24T14:41:38+00:00",
+  "note": "1. The check still counts the blue tab icon against T-001. You answered earlier to keep it for now and change it later. May I change app/frontend/public/favicon.svg to the prototype's plum (fill=\"#6a2c5c\") now? (suggested: Yes, change it to #6a2c5c now)\n   - Choose one: Yes, change it to #6a2c5c now | No, keep it blue and accept this finding for T-001",
+  "back_to": 11,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1356,14 +1363,22 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T14:41:38+00:00",
+   "usd": 0.10400290000000001,
+   "turns": 7,
+   "session": "66b8ac6d-cccf-48ce-aa69-ac8d4bedd1e2",
+   "outcome": "asked",
+   "problems": [
+    "The check still counts the blue tab icon against T-001. You answered earlier to keep it for now and change it later. May I change app/frontend/public/favicon.svg to the prototype's plum (fill=\"#6a2c5c\") now? (suggested: Yes, change it to #6a2c5c now)\n   - Choose one: Yes, change it to #6a2c5c now | No, keep it blue and accept this finding for T-001"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/09-build-log.md": "8228fe47b3082c1ba5bf0ddf4524240675621af606b2b9e433049bec854c684e",
+    "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
+    "tasks/T-001/09-test-results.md": "9f5ee22bd63456c9c99440a30dd5f425f3e58820b581512b160e5f7e8662d5d9",
+    "tasks/T-001/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-001/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1587,6 +1602,11 @@
    "at": "2026-12-24T14:39:25+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-24T14:41:38+00:00",
+   "by": "control program",
+   "what": "waits: answer builder"
   }
  ],
  "pulls": {},
