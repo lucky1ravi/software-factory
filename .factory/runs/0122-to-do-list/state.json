@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -359,14 +359,33 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T20:46:59+00:00",
+   "usd": 0.09494060000000001,
+   "turns": 18,
+   "session": "7035e04e-a852-4d76-93de-21599ac2997d",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Add a task: spaces at the start and end of a title are removed, and a title of only spaces counts as empty",
+    "REQ-1, Add a task: a refused task is not added, the page says why, and what was typed stays in the form",
+    "REQ-3, Change a task: the due date can also be added or removed, and the title rules of REQ-1 apply",
+    "REQ-3, Change a task: the person can cancel a change, and the task then stays as it was",
+    "REQ-4, Delete a task: a deleted task can't be brought back",
+    "REQ-5, Show All, Open or Done tasks: the page starts on All each time it is opened, and shows which view is chosen",
+    "REQ-5, Show All, Open or Done tasks: a view with no tasks says that there are none",
+    "REQ-7, Mark tasks that are past due: the mark includes words or a symbol, not colour alone",
+    "REQ-7, Mark tasks that are past due: if the date changes while the page is open, the marks are brought up to date when the person returns to the page, after any action on it and on reload",
+    "REQ-8, List tasks in order of due date: \"newest\" means added last, and changing a task or marking it does not make it newer",
+    "REQ-9, Keep tasks in the browser: if the page is open in two tabs, a change to one task in one tab never wipes out a change to a different task made in the other, and for the same task the later change wins but a deleted task stays deleted; the other tab shows the result at the latest after a reload",
+    "REQ-10, Say when a change can't be saved: if the saved tasks can't be read, the page says so, refuses every change with a message and leaves the saved data untouched",
+    "REQ-11, Send nothing anywhere: the page loads nothing from other addresses, such as analytics or fonts, and makes no network request after it has loaded",
+    "REQ-13, Work on a phone and a computer: on a screen 360 pixels wide, everything can be used without scrolling sideways",
+    "REQ-14, Work with the keyboard only: it is always visible which control the keyboard is on",
+    "REQ-16, Hold at least 1,000 tasks: with 1,000 tasks, each action shows its result within 1 second"
+   ],
+   "files": {
+    "02-prd.md": "706159b25571ea32e5d5065acaddec2cc2a250501814a04310271f4c6b730d41"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -378,18 +397,10 @@
   "product-analyst and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-7: A page left open overnight does not mark newly past-due tasks until reload, against the request. Also update the marks when the person returns to the page and after any action, and add a check.",
-  "REQ-10: Nothing says whether changes are possible when saved tasks can't be read, so saving could replace the unreadable data. Refuse every change with a message, leave the data untouched and add a check.",
-  "REQ-9: \"A change in one tab never wipes out a change made in the other\" can't be met when both tabs change the same task. Limit it to different tasks; for the same task the later change wins and a deleted task stays deleted.",
-  "REQ-10: \"Not listed as saved\" in REQ-10.b lets two testers disagree. Say the task is not in the list and the typed title and date stay in the form.",
-  "REQ-11: REQ-11.a would pass a page whose analytics or third-party fonts tell others about the visit. Require that nothing is loaded from other addresses and no network request is made after loading."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L17"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

@@ -67,11 +67,12 @@ A task that is not done is clearly marked from the day after its due date, by th
 - Source: 00-request.md, "A task that is past its due date and not done is clearly marked."
 - Source: 00-answers.md, "From the day after the due date, by the device's date; a task due today is not marked"
 - Suggested: the mark includes words or a symbol, not colour alone
-- Suggested: if the date changes while the page is open, the marks are brought up to date when the page is next reloaded
+- Suggested: if the date changes while the page is open, the marks are brought up to date when the person returns to the page, after any action on it and on reload
 - Screen: yes
 - REQ-7.a: Given an open task due yesterday, when the person looks at the list, then it is marked as past due.
 - REQ-7.b: Given an open task due today and one without a date, when the person looks at the list, then neither is marked.
 - REQ-7.c: Given a marked task, when the person marks it done or moves its date to today or later, then the mark is gone.
+- REQ-7.d: Given a page left open with an unmarked open task due today, when the date changes and the person returns to the page or does any action on it, then the task is marked as past due without a reload.
 
 ### REQ-8: List tasks in order of due date
 In every view, tasks with a due date come first, earliest date first, followed by tasks without a date. Among tasks with the same date, or without a date, the newest comes first.
@@ -85,27 +86,31 @@ In every view, tasks with a due date come first, earliest date first, followed b
 Tasks, with their titles, due dates and done state, are still there after the browser is closed and opened again. Each browser keeps its own list.
 - Source: 00-request.md, "My tasks stay in this browser after I close and open it again."
 - Source: 00-answers.md, "Each browser keeps its own separate list"
-- Suggested: if the page is open in two tabs, a change in one tab never wipes out a change made in the other, and the other tab shows it at the latest after a reload
+- Suggested: if the page is open in two tabs, a change to one task in one tab never wipes out a change to a different task made in the other, and for the same task the later change wins but a deleted task stays deleted; the other tab shows the result at the latest after a reload
 - Screen: no
 - REQ-9.a: Given saved tasks, when the person closes the browser and opens the page again, then all tasks show with the same titles, dates and done state.
 - REQ-9.b: Given the page open in two tabs, when the person adds one task in each and reloads, then both tasks are listed.
 - REQ-9.c: Given tasks saved in one browser, when the person opens the page in another browser, then that list does not show them.
+- REQ-9.d: Given the same task shown in two tabs, when the person renames it in one, then renames it in the other and reloads both, then both show the later title.
+- REQ-9.e: Given the same task shown in two tabs, when the person deletes it in one and then changes it in the other without reloading, then after a reload the task is in neither.
 
 ### REQ-10: Say when a change can't be saved
 If the browser can't save, for example because its storage is full or blocked, a visible message says the change was not saved, and the list keeps showing what is really saved.
 - Source: 00-answers.md, "A visible message says the change was not saved, and the list keeps showing what is really saved"
-- Suggested: if the saved tasks can't be read, the page says so and does not overwrite them
+- Suggested: if the saved tasks can't be read, the page says so, refuses every change with a message and leaves the saved data untouched
 - Screen: yes
 - REQ-10.a: Given storage that is full, when the person adds, changes, marks or deletes a task, then a message says the change was not saved and the list shows the saved state.
-- REQ-10.b: Given storage that is blocked, when the person tries to add a task, then the message is shown and the task is not listed as saved.
+- REQ-10.b: Given storage that is blocked, when the person tries to add a task, then the message is shown, the task is not in the list and the typed title and date stay in the form.
 - REQ-10.c: Given saved tasks that can't be read, when the person opens the page, then the page says so and the saved data is left as it was.
+- REQ-10.d: Given saved tasks that can't be read, when the person tries to add a task, then a message says the change is refused, no task is added and the saved data is left as it was.
 
 ### REQ-11: Send nothing anywhere
 The page sends no task or other data about the person anywhere. It has no server of its own that receives data, and no sign-in.
 - Source: 00-request.md, "Nothing is sent anywhere."
 - Source: 00-request.md, "one web page with no server and no sign-in"
+- Suggested: the page loads nothing from other addresses, such as analytics or fonts, and makes no network request after it has loaded
 - Screen: no
-- REQ-11.a: Given the open page, when the person adds, changes, marks and deletes tasks, then no network request carries any of this data.
+- REQ-11.a: Given the web address, when the person opens the page and then adds, changes, marks, filters and deletes tasks, then nothing is loaded from any other address and no network request is made after the page has loaded.
 - REQ-11.b: Given a browser that has never opened the page, when the person opens it, then the list can be used without signing in.
 
 ### REQ-12: Open the page from a web address
@@ -164,3 +169,11 @@ The list holds at least 1,000 tasks.
 - Open the page without internet after the first visit.
 - Undo after deleting.
 - Support for screen readers.
+
+## Changes
+- Review 1 (REQ-7): marks are now also updated when the person returns to the page and after any action; added REQ-7.d.
+- Review 2 (REQ-10): while saved tasks can't be read, every change is refused and the data stays untouched; added REQ-10.d.
+- Review 3 (REQ-9): the two-tab promise is limited to different tasks; for the same task the later change wins and a deleted task stays deleted; added REQ-9.d and REQ-9.e.
+- Review 4 (REQ-10.b): now says the task is not in the list and the typed title and date stay in the form.
+- Review 5 (REQ-11): nothing is loaded from other addresses and no network request is made after loading; REQ-11.a rewritten.
+- Review 6 and 7 (suggestions): left as they are, because this correction covers points 1 to 5 only.
