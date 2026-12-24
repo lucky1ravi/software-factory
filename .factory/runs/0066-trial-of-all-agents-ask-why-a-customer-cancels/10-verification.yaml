@@ -1,0 +1,32 @@
+summary: I checked the plan's commands, way back and Watch table against merged/ and
+  app/. The table creation, pg_dump, psql check and plain code rollback fit the code,
+  but the plan fails on an installation with its own settings in docker-compose.yml,
+  and two Watch signals can't be seen. Also, no restore command is given for the backup,
+  and nothing in industry.md or the other files told me what to decide.
+verdict: fix
+checks: []
+issues:
+- where: Undo (and Steps, step 2)
+  what: 'An installation with its own JWT_SECRET must edit docker-compose.yml, where
+    it is hard-coded. This release changes that file too. With the edit uncommitted,
+    `git pull` aborts ("local changes would be overwritten by merge"), and so does
+    `git checkout <commit from step 1>` in Undo. Step 2 only speaks of conflicts and
+    "keep your settings"; Undo says nothing. Expected: exact steps to set the edit
+    aside and put it back in both directions (for example git stash / git stash pop),
+    or to keep settings in an override file.'
+- where: Watch
+  what: '"Reasons over HTTPS: 0 refusals" can''t be seen: the refusal is an ApiException,
+    and ApiExceptionHandler returns it without logging, so only the customer sees
+    it. "Dashboard counts add up to customers'' own cancellations since the update"
+    has nothing to compare with: no query or screen is given, and admins can''t reach
+    the database. A broken proxy header or wrong counts would go unnoticed. Expected:
+    a way to look, such as a repeated test cancel over HTTPS and a psql count by branch
+    and reason from token_cancellation.'
+- where: Steps, step 3
+  what: 'The steps are for Docker Compose, but `cd backend && mvn test` needs Java
+    21 and Maven on the host, plus package downloads. Compose itself needs neither
+    (the Dockerfile builds inside the image with -DskipTests), and the plan never
+    says to install them. On a Docker-only server the person gets `mvn: command not
+    found` and can''t get the "All tests pass" result. Expected: state the requirement,
+    run the tests on another machine before the release, or give a command that runs
+    them in a Maven container.'
