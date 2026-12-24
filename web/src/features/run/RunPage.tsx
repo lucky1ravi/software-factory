@@ -40,6 +40,14 @@ export default function RunPage({ id, file }: Props) {
   const { detail, messages, busy, current } = run.data;
   const { summary } = detail;
   const open = file ?? startFile(detail.documents);
+  const reading = (
+    <>
+      <div className="print:hidden">
+        <Documents id={id} documents={detail.documents} open={open} />
+      </div>
+      {open && <DocumentView id={id} name={open} documents={detail.documents} seen={detail.seen} />}
+    </>
+  );
   return (
     <>
       <div className="print:hidden">
@@ -56,16 +64,17 @@ export default function RunPage({ id, file }: Props) {
       {/* On paper there is only the open document. */}
       <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] print:block print:p-0">
         <div className="min-w-0 space-y-5">
-          <div className="space-y-5 print:hidden">
-            {run.error && <p role="status" className="text-warn">Not fresh: {run.error.message}</p>}
-            {current ? (
-              <DecisionPanel id={id} detail={detail} busy={busy} />
-            ) : (
-              <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>
-            )}
-            <Documents id={id} documents={detail.documents} open={open} />
-          </div>
-          {open && <DocumentView id={id} name={open} documents={detail.documents} seen={detail.seen} />}
+          {run.error && <p role="status" className="text-warn print:hidden">Not fresh: {run.error.message}</p>}
+          {current ? (
+            <DecisionPanel id={id} detail={detail} busy={busy}>{reading}</DecisionPanel>
+          ) : (
+            <>
+              <div className="print:hidden">
+                <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>
+              </div>
+              {reading}
+            </>
+          )}
         </div>
         <aside className="min-w-0 space-y-5 print:hidden">
           {Object.keys(detail.pulls).length > 0 && (

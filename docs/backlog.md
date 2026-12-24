@@ -48,14 +48,13 @@ Most useful first.
 2. "Connect an existing app" on the screen. Today it is an edit of `.factory/apps.yaml` by hand.
 3. A test server for each change, and a user acceptance sign-off there before release.
 4. Today page by product: releases, health, cost, next decision.
-5. Approval screen: open points and risks first, what changed since last time, buttons at the end.
-6. Run the agent tests by themselves when an agent's instructions change, several times each, and count how often all pass. This uses Claude on every change, so it needs your yes.
-7. Grow each agent's tests from real mistakes, to 20 or more cases, with cases where it must not act.
-8. A list of all parts in a product (SBOM), and an attack scan on the test server.
-9. Independent tasks built at the same time.
-10. Money by product and over time, with a warning before a limit.
-11. Starter kits for mobile apps, other languages and other clouds.
-12. The requirements agent should ask about size, speed and personal data for a new product. Tried once: its test score fell from 95% to 90% in two runs, so it was left out. It needs a better way, such as its own field on the New request page.
-13. Penetration test by people before any client launch. No program replaces it.
-14. Check the factory against the OWASP Top 10 for agent applications (2026), one risk at a
+5. Run the agent tests by themselves when an agent's instructions change, several times each, and count how often all pass. This uses Claude on every change, so it needs your yes.
+6. Grow each agent's tests from real mistakes, to 20 or more cases, with cases where it must not act.
+7. A list of all parts in a product (SBOM), and an attack scan on the test server.
+8. Independent tasks built at the same time.
+9. Money by product and over time, with a warning before a limit.
+10. Starter kits for mobile apps, other languages and other clouds.
+11. The requirements agent should ask about size, speed and personal data for a new product. Tried once: its test score fell from 95% to 90% in two runs, so it was left out. It needs a better way, such as its own field on the New request page.
+12. Penetration test by people before any client launch. No program replaces it.
+13. Check the factory against the OWASP Top 10 for agent applications (2026), one risk at a
     time, and write down what covers each one and what is missing.
