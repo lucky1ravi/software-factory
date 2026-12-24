@@ -6,7 +6,8 @@
 #   also      files it gets when they exist
 #   form      set when the agent's answer is itself the document
 #   code      for an agent that gets the app's code: which part it may change, and which
-#             of the app's commands decides afterwards, on a clean machine
+#             of the app's commands decides afterwards, on a clean machine. With `plans`,
+#             it is told which part another agent may change
 
 intake-router:
   number: 1
@@ -106,7 +107,7 @@ task-planner:
   needs: [02-prd.md, 07-test-plan.md]
   also: [product-plan.md, contract.md, code-map.md, 05-*.md, adr/**, 06-threat-model.md, 08-tasks.yaml, comments/*.md]
   hands_over: [08-tasks.yaml]
-  code: { changes: nothing }
+  code: { changes: nothing, plans: source }
 
 builder:
   number: 9

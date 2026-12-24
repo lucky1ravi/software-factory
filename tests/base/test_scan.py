@@ -6,7 +6,7 @@ import json
 import os
 import shutil
 import sys
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from conftest import REPO, RUN, Bench
 
+from factory.code import CodeOrder
 from factory.config import load_apps, load_factory
 from factory.packages import (
     Package,
@@ -142,6 +143,17 @@ def test_only_new_code_gets_the_checks() -> None:
     assert settings is not None
     assert code_order(factory.agents[AGENT_9], app, settings).scan == settings
     assert code_order(factory.agents["test-designer"], app, settings).scan is None
+
+
+def test_the_task_planner_hears_which_files_the_builder_may_change() -> None:
+    factory = load_factory(REPO)
+    apps = load_apps(factory, REPO / ".factory" / "apps.yaml")
+    app = next(app for app in apps if app.name == "smart-queue")
+    planner = code_order(factory.agents["task-planner"], app)
+    builder = code_order(factory.agents[AGENT_9], app)
+    assert planner.may_change == ()
+    assert planner.planned == builder.may_change
+    assert CodeOrder.from_json(asdict(planner)) == planner
 
 
 def test_an_accepted_finding_counts_only_until_its_date(tmp_path: Path) -> None:

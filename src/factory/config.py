@@ -88,13 +88,15 @@ class CodeUse:
 
     `changes` names the part of the app that it may change. `run` is the command that
     decides afterwards, on another machine, and `times` how often it runs. `reviews` is
-    set when the agent gets the code only while it reviews this agent's work.
+    set when the agent gets the code only while it reviews this agent's work. `plans`
+    names the part that somebody else changes and this agent plans for.
     """
 
     changes: str = "nothing"
     run: str | None = None
     times: int = 1
     reviews: str | None = None
+    plans: str | None = None
 
 
 @dataclass(frozen=True)

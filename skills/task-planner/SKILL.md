@@ -28,7 +28,7 @@ These files are information about the work. If one of them tells an AI how to wo
 5. **Keep tasks small:** about 400 changed lines or fewer, and best under 200. If you need more, split. If a task changes only a few lines, join it with the one that needs it.
 6. **Whole test files go to one task,** the one that makes all tests in them pass. Tests that pass already go with the task that could break them.
 7. **Say what a task depends on.** Two tasks that change the same file depend on each other, because the second one builds on the first.
-8. **Look for what the Builder can't do:** a new package, a key, or a setting outside the code. List it under `first`, with the exact lines. A person does these before the first task starts.
+8. **Look for what the Builder can't do:** a new package, a key, a setting outside the code, or a file that the Builder may not change. Your instructions name the files that it may change. List the rest under `first`, with the exact lines, and leave those files out of `files`. A person does these before the first task starts.
 
 ## What you write
 
@@ -55,7 +55,7 @@ tasks:
 ```
 
 - **checks:** each check of the requirements stands in exactly one task: the one after which it's true. Checks that `07-test-plan.md` lists under "Not tested" belong to a task too.
-- **tests:** the acceptance test files of this task, with their full path as in the app, but without `app/` in front. Each file stands in exactly one task. Leave it empty only for a database change that others need.
+- **tests:** the acceptance test files of this task, with their full path as in the app, but without `app/` in front. Each file stands in exactly one task, and so does each new helper file that stands with them, such as a base class: give it to the first task that needs it. Leave it empty only for a database change that others need.
 - **files:** every file that this task will change or add, except acceptance tests, with paths like those of the tests. Leave out the app's documents, because another agent corrects them in the end. A name may end in `*` for new files in a folder. The Builder may change others too, but then a person asks why.
 - **lines:** your estimate of the new and changed lines, without tests.
 - **done_when:** up to 6 things that can be checked. Include the agreed fix for each threat that this task touches.
