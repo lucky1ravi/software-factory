@@ -55,7 +55,10 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
   const sent = (
     <>
       {busy && <p role="status">The factory is working on this run now.</p>}
-      {decide.isSuccess && <p role="status" className="font-semibold">Sent. The factory picks it up in about a minute.</p>}
+      {/* Only until the run moves on: the next decision has not been sent. */}
+      {decide.isSuccess && decide.variables.seen === seen && (
+        <p role="status" className="font-semibold">Sent. The factory picks it up in about a minute.</p>
+      )}
       <ErrorNote error={decide.error} />
     </>
   );
