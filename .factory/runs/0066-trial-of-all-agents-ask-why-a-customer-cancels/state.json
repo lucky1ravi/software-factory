@@ -317,21 +317,14 @@
    "steps": []
   }
  ],
- "position": 28,
- "status": "waiting",
+ "position": 27,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
- "fresh_from": 26,
- "waiting": {
-  "kind": "decision",
-  "what": "release-engineer",
-  "since": "2026-12-24T03:45:56+00:00",
-  "note": "All rounds are used:\n- Before: Expected: how to make the copy for \"steps 3 to 7 on a copy of the data\", kept apart from the running system. The plan gives no way to make or load it. docker-compose.yml sets no project name, so Compose takes it from the folder: a second clone also named smart-queue on the same host uses the same containers and pgdata volume. There, step 5 stops the live backend and step 6 upgrades the live database. Give the commands (separate host, or `-p` with another project name and port, plus loading the dump).\n- Undo: Expected: how to restore the step 5 backup if data is damaged. The plan only says not to restore it otherwise, and gives no command. `smartqueue-before.sql` is a plain pg_dump without --clean, so piping it into the existing database hits \"already exists\" and duplicate-key errors and does not bring the old data back. Add the steps: stop backend, drop and recreate the smartqueue database, load the file with psql, start the old version. Also say how to put the `backend/data` copy back for a local installation.",
-  "back_to": 27,
-  "reminded": []
- },
+ "fresh_from": 36,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1251,6 +1244,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "release-engineer",
+   "position": 27,
+   "token": "b3c96579aef7a826",
+   "started_at": "2026-12-24T03:46:35+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1562,23 +1575,16 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "release-engineer and verifier": 2
- },
- "failures": {
-  "verifier: steps, step #: the steps are for docker compose, but `cd backend && mvn test` needs java # and maven on the host, plus package downloads. compose itself needs neither (the dockerfile builds inside the": 1,
-  "verifier: watch: \"reasons over https: # refusals\" can't be seen: the refusal is an apiexception, and apiexceptionhandler returns it without logging, so only the customer sees it. \"dashboard counts add up to cus": 1,
-  "verifier: undo (and steps, step #): an installation with its own jwt_secret must edit docker-compose.yml, where it is hard-coded. this release changes that file too. with the edit uncommitted, `git pull` aborts": 1,
-  "verifier: before: expected: how to make the copy for \"steps # to # on a copy of the data\", kept apart from the running system. the plan gives no way to make or load it. docker-compose.yml sets no project name, ": 1,
-  "verifier: undo: expected: how to restore the step # backup if data is damaged. the plan only says not to restore it otherwise, and gives no command. `smartqueue-before.sql` is a plain pg_dump without --clean, s": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [
-  "Before: Expected: how to make the copy for \"steps 3 to 7 on a copy of the data\", kept apart from the running system. The plan gives no way to make or load it. docker-compose.yml sets no project name, so Compose takes it from the folder: a second clone also named smart-queue on the same host uses the same containers and pgdata volume. There, step 5 stops the live backend and step 6 upgrades the live database. Give the commands (separate host, or `-p` with another project name and port, plus loading the dump).",
-  "Undo: Expected: how to restore the step 5 backup if data is damaged. The plan only says not to restore it otherwise, and gives no command. `smartqueue-before.sql` is a plain pg_dump without --clean, so piping it into the existing database hits \"already exists\" and duplicate-key errors and does not bring the old data back. Add the steps: stop backend, drop and recreate the smartqueue database, load the file with psql, start the old version. Also say how to put the `backend/data` copy back for a local installation."
+  "Follow the comment in comments/again-1.md."
  ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L10"
+ ],
  "warned": [],
  "log": [
   {
@@ -1720,6 +1726,11 @@
    "at": "2026-12-24T03:45:56+00:00",
    "by": "control program",
    "what": "waits: decision release-engineer"
+  },
+  {
+   "at": "2026-12-24T03:46:35+00:00",
+   "by": "trial-approver",
+   "what": "asked for another try"
   }
  ],
  "pulls": {
