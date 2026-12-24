@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from factory import creating, several
+from factory import creating, limits, several
 from factory.config import App, read_yaml
 from factory.engine import ANSWERS_FILE, is_overdue
 from factory.errors import NotAllowedError
@@ -552,13 +552,20 @@ class People:
         return f"Known mistake {number} is {word} from the next step on, in every run."
 
     def go_on(self) -> list[str]:
-        """Give each run that waits for the Claude plan another try."""
+        """Give each run that waits for the Claude plan another try.
+
+        A run whose message said when the plan works again is left alone until then.
+        """
         woken: list[str] = []
         if self.records.stop_order():
             return woken
         for state in self.records.all():
             waiting = state.waiting
             if waiting and waiting.kind == "plan" and waiting.back_to is not None:
+                since = datetime.fromisoformat(waiting.since)
+                due = limits.plan_works_at(waiting.note, since)
+                if due and self.flow.clock() < due:
+                    continue
                 self.flow.log(state, CONTROL, "looks whether the plan works again")
                 self.flow.fresh_start(state)
                 folder = self.records.folder(state.run_id)

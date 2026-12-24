@@ -39,6 +39,7 @@ Last updated: 25 December 2026.
 - A Word file from the factory was not opened in Microsoft Word.
 - The product planner was tried once, on a small request. Its tests only check that it
   finishes, not that the plan is good.
+- Waking a paused run at the reset time was tested with made-up messages, not with a real one.
 - Rolling back a bad release was never tried.
 - The pilot app was not run with Docker or a real database. Its last 4 serious weak packages need a framework upgrade.
 
@@ -55,9 +56,6 @@ Code tests use no Claude and run with every change.
 
 Most useful first.
 
-- A run that pauses on the Claude limit is tried again only between 08:17 and 20:17 India
-  time, so a limit that resets at night waits until morning. On request 92 the last try also
-  came one minute before the reset. It should try again just after the reset time.
 - "Something else" projects, any language: built, not yet tried with the real Claude. Its two
   test cases run with `python -m factory test project-starter`, when you say. Left to do for
   such projects: a change that needs a new package or a new test tool, lock files, and putting

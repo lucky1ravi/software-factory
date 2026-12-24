@@ -5,14 +5,24 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from factory.config import AgentSpec, Limits
 from factory.errors import LimitReachedError
 from factory.state import RunState
 
 ONE_CENT = 0.01
+# Claude says when a used-up plan works again, such as "resets 3pm" or
+# "resets Dec 29, 4:10am (Asia/Calcutta)", or in old ones "limit reached|<time>".
+EPOCH = re.compile(r"limit reached\|(\d{9,11})")
+RESETS = re.compile(
+    r"resets(?: at)? +(?:(?P<month>[A-Z][a-z]{2}) +(?P<day>\d{1,2})(?:,| at) *)?"
+    r"(?P<hour>\d{1,2})(?::(?P<minute>\d\d))? *(?P<half>[ap]m)"
+    r"(?: *\((?P<zone>[^)]+)\))?"
+)
+# The clocks of two machines differ a little. A try just before the reset is wasted.
+AFTER_RESET = timedelta(minutes=2)
 
 
 @dataclass(frozen=True)
@@ -31,6 +41,34 @@ def spent_on(day: date, states: Iterable[RunState], timezone: ZoneInfo) -> float
         for attempt in state.attempts
         if datetime.fromisoformat(attempt.started_at).astimezone(timezone).date() == day
     )
+
+
+def plan_works_at(said: str, told_at: datetime) -> datetime | None:
+    """When a used-up plan can be tried again, if the message says so."""
+    if found := EPOCH.search(said):
+        return datetime.fromtimestamp(int(found[1]), UTC) + AFTER_RESET
+    found = RESETS.search(said)
+    if found is None:
+        return None
+    try:
+        # With no zone named, it is the time of the machine, which GitHub sets to UTC.
+        zone = ZoneInfo(found["zone"] or "UTC")
+        told = told_at.astimezone(zone)
+        hour = int(found["hour"]) % 12 + (12 if found["half"] == "pm" else 0)
+        reset = told.replace(
+            hour=hour, minute=int(found["minute"] or 0), second=0, microsecond=0
+        )
+        if found["month"]:
+            month = datetime.strptime(found["month"], "%b").month
+            reset = reset.replace(month=month, day=int(found["day"]))
+            if reset < told - timedelta(days=1):
+                reset = reset.replace(year=reset.year + 1)
+        # A message that arrives as the limit resets still means today.
+        elif reset < told - timedelta(minutes=10):
+            reset += timedelta(days=1)
+    except (ValueError, ZoneInfoNotFoundError):
+        return None
+    return reset + AFTER_RESET
 
 
 def allowance(

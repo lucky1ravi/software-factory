@@ -1,7 +1,6 @@
 # Reminds people about decisions that wait: after 4 hours the approver, and after 24
-# hours the backup too. Runs that wait because the Claude plan is used up get another
-# try. It looks every two hours in the daytime, because each look uses one of the free
-# GitHub minutes.
+# hours the backup too. It looks every two hours in the daytime. Runs that wait for the
+# Claude plan are woken by wake.yml, which this also does.
 name: Reminders
 
 on:

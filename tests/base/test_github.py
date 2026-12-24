@@ -224,7 +224,7 @@ def test_stopping_cancels_and_resuming_wakes_the_others(machines: Machines) -> N
 
 
 def test_the_reminders_wake_a_run_that_waited_for_the_plan(machines: Machines) -> None:
-    report = {"is_error": True, "api_error_status": 429, "result": "resets 3pm"}
+    report = {"is_error": True, "api_error_status": 429, "result": "Limit reached"}
     machines.bench.play({"intake-router": [{"report": report}]})
     run = machines.event("issues", labeled())["run"]
     assert machines.work_and_save(run)["more"] == "false"
