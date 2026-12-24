@@ -215,6 +215,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L9",
+   "agent": "release-engineer",
+   "app": "smart-queue",
+   "kind": "avoid",
+   "text": "Before: Expected: how to make the copy for \"steps 3 to 7 on a copy of the data\", kept apart from the running system. The plan gives no way to make or load it. docker-compose.yml sets no project name, so Compose takes it from the folder: a second clone also named smart-queue on the same host uses the same containers and pgdata volume. There, step 5 stops the live backend and step 6 upgrades the live database. Give the commands (separate host, or `-p` with another project name and port, plus loading the dump).; Undo: Expected: how to restore the step 5 backup if data is damaged. The plan only sa",
+   "said": "Before: Expected: how to make the copy for \"steps 3 to 7 on a copy of the data\", kept apart from the running system. The plan gives no way to make or load it. docker-compose.yml sets no project name, so Compose takes it from the folder: a second clone also named smart-queue on the same host uses the same containers and pgdata volume. There, step 5 stops the live backend and step 6 upgrades the live database. Give the commands (separate host, or `-p` with another project name and port, plus loading the dump).; Undo: Expected: how to restore the step 5 backup if data is damaged. The plan only says not to restore it otherwise, and gives no command. `smartqueue-before.sql` is a plain pg_dump without --clean, so piping it into the existing database hits \"already exists\" and duplicate-key errors and does not bring the old data back. Add the steps: stop backend, drop and recreate the smartqueue database, load the file with psql, start the old version. Also say how to put the `backend/data` copy back for a local installation.",
+   "by": "verifier",
+   "at": "2026-12-24T03:45:56+00:00",
+   "run_id": "0066-trial-of-all-agents-ask-why-a-customer-cancels",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "before: expected: how to make the copy for \"steps # to # on a copy of the data\", kept apart from the running system. the plan gives no way to make or load it. docker-compose.yml sets no project name, ",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
