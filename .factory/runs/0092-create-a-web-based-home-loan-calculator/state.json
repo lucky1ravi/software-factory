@@ -438,7 +438,7 @@
   }
  ],
  "position": 24,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1919,6 +1919,26 @@
    "denied": [
     "Bash: cat 07-test-plan.md; cat 02-prd.md; find app/frontend/src app/frontend/index.html app/frontend/public -type f | xargs wc -l"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 24,
+   "token": "ad00dbc36a501e6c",
+   "started_at": "2026-12-24T16:01:00+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-004",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
