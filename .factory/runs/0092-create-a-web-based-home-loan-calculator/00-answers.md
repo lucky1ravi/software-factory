@@ -60,3 +60,10 @@ Answer: Use your suggested answers.
 
 Answer: Use your suggested answers.
 
+## 2026-12-24T14:46:42+00:00, lucky1ravi
+
+1. The check fails T-001 because app/frontend/public/favicon.svg is still blue (#1d4f91). You answered earlier to keep it and change it later. How should this be settled? The new content would be: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg> (suggested: Replace it now: a person changes the file)
+   - Choose one: Replace it now: a person changes the file | Replace it now: the Builder may change the file | Keep it blue for T-001 and accept the finding
+
+Answer: 1: My choice: Keep it blue for T-001 and accept the finding
+

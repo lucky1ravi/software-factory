@@ -215,6 +215,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L9",
+   "agent": "builder",
+   "app": "Loan Calculator",
+   "kind": "avoid",
+   "text": "Asked: 1. The check fails T-001 because app/frontend/public/favicon.svg is still blue (#1d4f91). You answered earlier to keep it and change it later. How should this be settled? The new content would be: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Replace it now: a person changes the file) Answer: 1: My choice: Keep it blue for T-001 and accept the finding",
+   "said": "Asked: 1. The check fails T-001 because app/frontend/public/favicon.svg is still blue (#1d4f91). You answered earlier to keep it and change it later. How should this be settled? The new content would be: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Replace it now: a person changes the file) Answer: 1: My choice: Keep it blue for T-001 and accept the finding",
+   "by": "lucky1ravi",
+   "at": "2026-12-24T14:46:42+00:00",
+   "run_id": "0092-create-a-web-based-home-loan-calculator",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "L7",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

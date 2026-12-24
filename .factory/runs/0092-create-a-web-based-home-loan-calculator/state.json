@@ -438,20 +438,13 @@
   }
  ],
  "position": 11,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
- "fresh_from": 30,
- "waiting": {
-  "kind": "answer",
-  "what": "builder",
-  "since": "2026-12-24T14:45:15+00:00",
-  "note": "1. The check fails T-001 because app/frontend/public/favicon.svg is still blue (#1d4f91). You answered earlier to keep it and change it later. How should this be settled? The new content would be: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Replace it now: a person changes the file)\n   - Choose one: Replace it now: a person changes the file | Replace it now: the Builder may change the file | Keep it blue for T-001 and accept the finding",
-  "back_to": 11,
-  "reminded": []
- },
+ "fresh_from": 31,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1410,6 +1403,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "5d962513666b3fb9",
+   "started_at": "2026-12-24T14:46:42+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1507,7 +1520,7 @@
  "open_points": [],
  "broke": [],
  "learning": [
-  "L8"
+  "L9"
  ],
  "warned": [],
  "log": [
@@ -1645,6 +1658,11 @@
    "at": "2026-12-24T14:45:15+00:00",
    "by": "control program",
    "what": "waits: answer builder"
+  },
+  {
+   "at": "2026-12-24T14:46:42+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
