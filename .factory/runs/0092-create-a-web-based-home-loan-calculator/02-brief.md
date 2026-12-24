@@ -1,36 +1,32 @@
 # Web-based home loan calculator
 
 ## Goal
-People thinking about a home loan can work out on a web page what it would cost them. This lets them compare amounts, rates and loan lengths before committing.
+The person who asked can work out on a web page what a loan in India would cost. They are its only user.
 
 ## What we know
-- The request is to "create a home loan calculator web application" [00-request.md].
-- It is a new product; no existing app is named [01-intake.yaml].
-- One page is attached as a source, emicalculator.net [S1].
-- No date, country, currency or audience is given.
+- "create a home loan calculator web application" [00-request.md]
+- The attached page also offers car and personal loans, downloads, sharing, affordability, articles, comments, a phone app and widgets [S1].
 
-## What similar products do
-All from [S1]:
+## Decisions
+1. Users: "only i will use it".
+2. Country: "india only". Rupees, Indian digit grouping and English follow from the attached page unless you say otherwise.
+3. Entries: ₹1,00,000 to ₹2,00,00,000; 5% to 20%, up to 2 decimals; 1 to 30 whole years; slider or typing; opens with ₹25,00,000, 8.5%, 20 years.
+4. Calculation: one fixed rate, equal monthly instalments at month end, whole rupees; no fees, taxes, insurance, prepayments or changing rates.
+5. Results: monthly instalment, total interest, total payment, pie chart, yearly table.
+6. Wrong entry: a message with the allowed range, no results until corrected; valid changes update at once.
+7. Devices: computers and phones.
+8. The attached page is an example only (no answer given, so the suggestion counts): own wording and look, results marked as estimates, not a loan offer.
+9. Other things on the page: "Yes you cna implement all". See below.
 
-| It offers | Proposed |
-|---|---|
-| Amount, interest rate and length, by slider or typing | Yes |
-| Monthly instalment (EMI), total interest, total payment | Yes |
-| Pie chart of principal against interest | Yes |
-| Payment schedule by month or year, with chart | Yearly table only |
-| EMI paid in advance or in arrears (its text says car loan only) | Arrears only |
-| Car and personal loans | No |
-| PDF or Excel download, share link | No |
-| Prepayments, taxes, insurance, affordability | No |
-| Articles, comments, phone app, widgets | No |
+## What conflicts
+- "only i will use it" and "implement all": comments, sharing and widgets are for other people.
 
 ## Questions
-1. Who uses it, and is anything kept? (suggested: anyone on the public web, with no sign-in. Nothing they enter is saved, and there is no admin area.)
-2. Which country and currency? (suggested: India, as on the attached page: rupees (₹), Indian digit grouping such as 25,00,000, in English.)
-3. What can be entered? (suggested: amount ₹1,00,000 to ₹2,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with ₹25,00,000, 8.5% and 20 years.)
-4. How is the loan calculated? (suggested: one fixed rate for the whole length, equal monthly instalments paid at the end of each month, amounts rounded to whole rupees. No fees, taxes, insurance, prepayments or changing rates.)
-5. What is shown as the result? (suggested: monthly instalment, total interest, total payment, a pie chart of principal against interest, and a table by loan year (Year 1, Year 2 …) with principal paid, interest paid and balance left.)
-6. What if an entry is empty, not a number or out of range? (suggested: a message by that field gives the allowed range, and no results show until it is corrected. Valid changes update the results at once.)
-7. Which devices must it work on? (suggested: computers and phones, down to 360 pixels wide.)
-8. Is the attached page only an example of features? (suggested: yes. We use our own wording and look, call it "Home Loan Calculator", and state that results are estimates, not a loan offer.)
-9. Are the other things on that page left out for now: car and personal loans, downloads, sharing, affordability, articles, comments, phone app and widgets? (suggested: yes, all left out.)
+1. Add car and personal loan calculators, worked out like the home loan? (suggested: yes. Car: ₹1,00,000 to ₹50,00,000, 5% to 20%, 1 to 7 years, opens with ₹8,00,000, 9.5%, 5 years. Personal: ₹50,000 to ₹40,00,000, 8% to 30%, 1 to 5 years, opens with ₹5,00,000, 14%, 3 years. The app is then called "Loan Calculator".)
+2. Add downloads? (suggested: yes, PDF and Excel files with your entries, results and yearly table.)
+3. Add an affordability calculator? (suggested: yes. You enter a monthly instalment from ₹1,000 to ₹5,00,000, a rate and years within the home loan limits, and see the loan amount it pays for. It opens with ₹25,000, 8.5%, 20 years.)
+4. Add a link that shares a calculation? (suggested: no, as only you use it.)
+5. Add articles and comments? (suggested: no. If yes, say who writes them.)
+6. Add a separate phone app? (suggested: no. The web page works on your phone.)
+7. Add a widget to put on other websites? (suggested: no.)
+8. Do you need a password, or anything saved? (suggested: no. Anyone who has the address could open it, but nothing you enter is kept.)
