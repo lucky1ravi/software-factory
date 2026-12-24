@@ -437,14 +437,21 @@
    "steps": []
   }
  ],
- "position": 29,
- "status": "working",
+ "position": 30,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
  "fresh_from": 50,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-24T16:13:50+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2021,14 +2028,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T16:13:50+00:00",
+   "usd": 0.15321479999999998,
+   "turns": 25,
+   "session": "4a4fdb04-4a82-48bd-8249-748b99e266d3",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-005/06-security-review.md": "e5a56a5ccfcdef5dbcf702dc237ea7eed0a5e37354c04d92b3b3ca39d50eb964"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2668,19 +2677,31 @@
    "at": "2026-12-24T16:07:05+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/loan-calculator/pull/4"
+  },
+  {
+   "at": "2026-12-24T16:13:50+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-24T16:13:55+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/loan-calculator/pull/5"
   }
  ],
  "pulls": {
   "T-001": "https://github.com/lucky1ravi/loan-calculator/pull/1",
   "T-002": "https://github.com/lucky1ravi/loan-calculator/pull/2",
   "T-003": "https://github.com/lucky1ravi/loan-calculator/pull/3",
-  "T-004": "https://github.com/lucky1ravi/loan-calculator/pull/4"
+  "T-004": "https://github.com/lucky1ravi/loan-calculator/pull/4",
+  "T-005": "https://github.com/lucky1ravi/loan-calculator/pull/5"
  },
  "tested": {
   "https://github.com/lucky1ravi/loan-calculator/pull/1": "e45439035b0494a47828ccd70dc10a4a080b0d29",
   "https://github.com/lucky1ravi/loan-calculator/pull/2": "7741436c86a6c6981f8e4ae800fdedf6b2174c15",
   "https://github.com/lucky1ravi/loan-calculator/pull/3": "35375da13e938078f43fcb4e8b5049a46829c754",
-  "https://github.com/lucky1ravi/loan-calculator/pull/4": "55e6738035398f11cb77425f131ee59e6f80dc04"
+  "https://github.com/lucky1ravi/loan-calculator/pull/4": "55e6738035398f11cb77425f131ee59e6f80dc04",
+  "https://github.com/lucky1ravi/loan-calculator/pull/5": "2f377eacf421bce1a1f32bf776711a97a475c16a"
  },
  "to_merge": null
 }
