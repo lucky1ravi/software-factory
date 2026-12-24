@@ -7,11 +7,13 @@ const SQ = (() => {
   async function req(method, path, body) {
     const headers = { 'Content-Type': 'application/json' };
     if (store.token) headers.Authorization = 'Bearer ' + store.token;
-    let res;
-    try { res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
-    catch (e) { throw new Error('Cannot reach the server. Is the backend running?'); }
+    let res, text;
+    try {
+      res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      text = await res.text();
+    } catch (e) { throw Object.assign(new Error('Cannot reach the server. Is the backend running?'), { offline: true }); }
     if (res.status === 401 && store.token) { logout(); throw new Error('Session expired - please log in again'); }
-    let data = null; const text = await res.text();
+    let data = null;
     if (text) { try { data = JSON.parse(text); } catch { data = { error: text }; } }
     if (!res.ok) throw Object.assign(new Error((data && data.error) || ('Request failed (' + res.status + ')')), { status: res.status });
     return data;
