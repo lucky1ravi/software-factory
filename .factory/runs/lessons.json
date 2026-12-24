@@ -107,6 +107,33 @@
    "case": "lesson-tests/L4",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L5",
+   "agent": "architect",
+   "app": "smart-queue",
+   "kind": "avoid",
+   "text": "Threat 1: Docker Compose sets `app.require-https-for-reasons` to `false`, so a real installation started with it accepts notes over plain HTTP (REQ-4.c, P6). Have Compose pass `APP_REQUIRE_HTTPS_FOR_REASONS` with `true` as the default, let local users set `false` themselves, and name the `true` setting in the going-live conditions in `docs/` (adr/2).",
+   "said": "Threat 1: Docker Compose sets `app.require-https-for-reasons` to `false`, so a real installation started with it accepts notes over plain HTTP (REQ-4.c, P6). Have Compose pass `APP_REQUIRE_HTTPS_FOR_REASONS` with `true` as the default, let local users set `false` themselves, and name the `true` setting in the going-live conditions in `docs/` (adr/2).",
+   "by": "security-reviewer",
+   "at": "2026-12-24T00:19:42+00:00",
+   "run_id": "0066-trial-of-all-agents-ask-why-a-customer-cancels",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "threat #: docker compose sets `app.require-https-for-reasons` to `false`, so a real installation started with it accepts notes over plain http (req-#.c, p#). have compose pass `app_require_https_for_r",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L5",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
