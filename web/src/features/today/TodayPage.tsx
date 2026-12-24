@@ -1,4 +1,5 @@
 import { useHome } from "../../api/queries";
+import type { Summary } from "../../api/types";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Card from "../../components/Card";
@@ -13,12 +14,28 @@ function title(count: number): string {
   return count === 1 ? "One thing needs you" : `${count} things need you`;
 }
 
+function PastRuns({ title: name, runs }: { title: string; runs: Summary[] }) {
+  return (
+    <Card title={name}>
+      <ul>
+        {runs.map((run) => (
+          <li key={run.id} className="flex justify-between gap-4 border-t border-rule py-2 first:border-t-0">
+            <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a>
+            <span className="shrink-0 text-mute">{usd(run.spent_usd)}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export default function TodayPage() {
   const home = useHome();
   if (!home.data) return <Loading error={home.error} />;
   const { runs, starting, damaged, me } = home.data;
   const yours = runs.filter((run) => run.needs_you);
-  const moving = runs.filter((run) => !run.needs_you && run.status !== "done");
+  const moving = runs.filter((run) => !run.needs_you && run.status !== "done" && run.status !== "stopped");
+  const stopped = runs.filter((run) => !run.needs_you && run.status === "stopped");
   const done = runs.filter((run) => run.status === "done");
   const action = (waiting: string | null) => (waiting === "answer" ? "Answer" : "Review");
   return (
@@ -58,18 +75,8 @@ export default function TodayPage() {
             ))}
           </ul>
         </section>
-        {done.length > 0 && (
-          <Card title="Finished">
-            <ul>
-              {done.map((run) => (
-                <li key={run.id} className="flex justify-between gap-4 border-t border-rule py-2 first:border-t-0">
-                  <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a>
-                  <span className="shrink-0 text-mute">{usd(run.spent_usd)}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
+        {stopped.length > 0 && <PastRuns title="Stopped" runs={stopped} />}
+        {done.length > 0 && <PastRuns title="Finished" runs={done} />}
         {Object.entries(damaged).map(([id, reason]) => (
           <p key={id} role="alert" className="text-warn">The record of run {id} can't be read: {reason}</p>
         ))}

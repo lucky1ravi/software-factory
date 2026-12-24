@@ -11,7 +11,7 @@ interface Props {
 /** One open run: what it is, how far it got, and the one thing to do about it. */
 export default function RunRow({ run, action }: Props) {
   return (
-    <li className={`grid items-center gap-x-6 gap-y-3 rounded-2xl bg-sheet p-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_7rem] ${run.needs_you ? "border-l-8 border-pink" : ""}`}>
+    <li className={`grid grid-cols-1 items-center gap-x-6 gap-y-3 rounded-2xl bg-sheet p-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_7rem] ${run.needs_you ? "border-l-8 border-pink" : ""}`}>
       <div className="min-w-0">
         <h3 className="text-lg leading-snug">{run.title}</h3>
         <p className={run.needs_you ? "font-semibold" : "text-mute"}>

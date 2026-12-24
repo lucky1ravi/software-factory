@@ -18,14 +18,21 @@ from factory.web.reading import Run, Snapshot
 
 # Waiting of these kinds ends only when a person does something.
 NEEDS_A_PERSON = ("gate", "answer", "decision", "code")
-RULE_FILES = (
-    "apps.yaml",
-    "brand.md",
-    "code-map.md",
-    "coding-rules.md",
-    "prices.yaml",
-    "standards.md",
-)
+RULE_FILES = {
+    "apps.yaml": "Apps the factory knows",
+    "brand.md": "Brand rules",
+    "code-map.md": "What the app does today",
+    "coding-rules.md": "Coding rules",
+    "industry.md": "Industry duties",
+    "prices.yaml": "Price list",
+    "standards.md": "Standards",
+}
+# Patches, which are named for what is in them and not for the step that wrote them.
+CODE_TITLES = {
+    "07-acceptance": "Acceptance tests (code)",
+    "07-held-out": "Held-back tests (code)",
+    "09-change": "Code change",
+}
 TITLES = {
     "00-request": "Your request",
     "00-answers": "Your answers",
@@ -39,6 +46,7 @@ TITLES = {
     "05-data-model": "Data model",
     "05-cost-estimate": "Cost estimate",
     "06-threat-model": "Security review",
+    "06-security-review": "Security review of the code",
     "07-test-plan": "Test plan",
     "07-held-out": "Held-back tests",
     "08-tasks": "Tasks",
@@ -331,7 +339,6 @@ def documents(run: Run) -> list[Document]:
     for name in sorted(run.files):
         if name == "state.json" or name.endswith("/pages.json"):
             continue
-        stem = name.rsplit(".", 1)[0]
         if name in RULE_FILES or name.startswith("lessons/"):
             group = "Rules that this run uses"
         elif name.startswith("prototype/"):
@@ -340,8 +347,41 @@ def documents(run: Run) -> list[Document]:
             group = "What you sent back"
         else:
             group = "Documents"
-        found.append(Document(name, TITLES.get(stem, name), group, name in new))
+        found.append(Document(name, title_of(name), group, name in new))
     return found
+
+
+def title_of(name: str) -> str:
+    """What a person reads in place of a file's name."""
+    if name in RULE_FILES:
+        return RULE_FILES[name]
+    folder, _, rest = name.partition("/")
+    stem = name.rsplit(".", 1)[0]
+    if folder == "tasks" and "/" in rest:
+        task, _, file = rest.partition("/")
+        return f"{task}: {title_of(file)}"
+    if folder == "merged":
+        return f"{rest.rsplit('.', 1)[0]}: Merged code"
+    if folder == "adr":
+        number, _, words = rest.rsplit(".", 1)[0].partition("-")
+        if number.isdigit() and words:
+            return f"Decision {number}: {_as_words(words)}"
+    if folder == "lessons":
+        return f"Lessons for the {_as_words(rest.rsplit('.', 1)[0])}"
+    if name.startswith("prototype/pictures/"):
+        screen, _, words = stem.rsplit("/", 1)[1].partition("-")
+        if not words:
+            return name
+        joint = " " if words.isdigit() else ": "
+        return f"{screen.capitalize()}{joint}{words.replace('-', ' ')}"
+    if name.endswith(".patch"):
+        return CODE_TITLES.get(stem, name)
+    return TITLES.get(stem, name)
+
+
+def _as_words(slug: str) -> str:
+    words = slug.replace("-", " ")
+    return words[:1].upper() + words[1:]
 
 
 def actions(
