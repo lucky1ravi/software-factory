@@ -318,7 +318,7 @@
   }
  ],
  "position": 16,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -855,6 +855,26 @@
    "denied": [
     "Bash: sed -n 110,232p prototype/index.html; sed -n 40,90p prototype/index.html; grep -n \"require-https\\|enforce\\|ddl-auto\" -r app/backend/src/test/java/com/smartqueue/*.java | head; ls ~/.m2 | head; mvn -o -q -B -f app/backend/pom.xml test \"-Dtest=com.smartqueue.acceptance.**\" 2>&1 | grep -E \"Tests "
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 16,
+   "token": "06bf5f6c6d5285f9",
+   "started_at": "2026-12-24T01:02:32+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
