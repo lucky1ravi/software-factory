@@ -23,6 +23,17 @@ Before the change, 13 of the 33 acceptance tests failed, on the missing note and
 
 **Not checked:** the page in a browser (only its script's syntax), the Compose try over plain HTTP, and `tests/api_test.py` and `tests/ui_test.js`.
 
+## Came back: two missing lines, still open
+`run-local.sh` and `docker-compose.yml` are outside the files I may change, so I did not edit them and no code changed. Until somebody adds these lines, the fault stays. I tried them on copies (shell syntax and YAML are fine; the app was not started).
+
+In `app/run-local.sh`, after `cd "$(dirname "$0")"`:
+
+    export APP_REQUIRE_HTTPS_FOR_REASONS="${APP_REQUIRE_HTTPS_FOR_REASONS:-false}"
+
+In `app/docker-compose.yml`, under backend > environment, after `APP_TIMEZONE`, with the same indent:
+
+    APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}
+
 ## Risk
 - Over plain HTTP, a reason or note is now refused by default. Cancelling without them still works.
 - `native` believes the forwarded protocol only from a proxy on a private address (as an AWS load balancer has). Behind a proxy on a public address, every reason would get 400.

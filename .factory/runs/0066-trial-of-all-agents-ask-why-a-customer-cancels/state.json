@@ -318,13 +318,20 @@
   }
  ],
  "position": 19,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 22,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "builder",
+  "since": "2026-12-24T03:00:28+00:00",
+  "note": "1. Who adds the two lines to app/run-local.sh and app/docker-compose.yml (listed under `first` in 08-tasks.yaml)? I may not change these files. (suggested: A person adds them before the merge. In run-local.sh, after the cd line: export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\". In docker-compose.yml, under backend > environment: APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}. Then check both starts as the two points describe.)",
+  "back_to": 19,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -987,14 +994,22 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T03:00:28+00:00",
+   "usd": 0.0995255,
+   "turns": 9,
+   "session": "03ae55b2-c60d-4ecc-aec9-14c45255563e",
+   "outcome": "asked",
+   "problems": [
+    "Who adds the two lines to app/run-local.sh and app/docker-compose.yml (listed under `first` in 08-tasks.yaml)? I may not change these files. (suggested: A person adds them before the merge. In run-local.sh, after the cd line: export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\". In docker-compose.yml, under backend > environment: APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}. Then check both starts as the two points describe.)"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-003/09-build-log.md": "7f032aea7af8f60ae4bcdc0024fb893fa80464c22d73f82f403378587f3c3cbb",
+    "tasks/T-003/09-change.patch": "9b36d829085a3f186383c55761dbfdaa3c35a80b933fcbddd15bc6c2d0f36c92",
+    "tasks/T-003/09-test-results.md": "4f283c0e28e50884b957d5452ec27e091b4293ff310a45803d3f879d0cc21713",
+    "tasks/T-003/09-security-scan.md": "b429cf752847ee1818a4255c4f298c221e54f42a197c4c7e471c9787471bf25e",
+    "tasks/T-003/09-sbom.json": "93b0d6bec4050c85a6c9703d58926db0f1ebe86da43a07c3a2ca94c20fbba447"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1278,6 +1293,11 @@
    "at": "2026-12-24T02:38:00+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/software-factory/pull/71"
+  },
+  {
+   "at": "2026-12-24T03:00:28+00:00",
+   "by": "control program",
+   "what": "waits: answer builder"
   }
  ],
  "pulls": {

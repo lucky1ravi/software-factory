@@ -4,14 +4,14 @@ The control program ran these checks on a clean machine. No AI takes part.
 A change can't go on with a new serious finding.
 
 - New serious findings: 0
-- New minor findings: 1
+- New minor findings: 0
 - Serious findings that were there before: 54
-- Minor findings that were there before: 89
+- Minor findings that were there before: 90
 - Packages in use: 83, new: 0
 
 ## New findings
 
-- backend/src/main/resources/static/vendor/chart.umd.js line 13: Possibility of prototype polluting function detected. By adding or modifying attributes of an object prototype, it is possible to create attributes that exist on every object, or replace critical attributes with maliciou [prototype-pollution-loop]
+None
 
 ## New packages
 
