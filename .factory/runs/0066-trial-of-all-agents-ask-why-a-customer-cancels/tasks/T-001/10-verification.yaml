@@ -1,0 +1,9 @@
+summary: 'I read T-001''s two entities and repositories against the data model: names,
+  types, the unlinked log table and the unchanged QueueToken match, the task has no
+  checks, and I found no issue. No test or output here shows the generated schema,
+  so ON DELETE CASCADE and PostgreSQL are unconfirmed (T-003''s DeletedWithTokenTest
+  should exercise the cascade). The plan''s `first` edits (docker-compose.yml, run-local.sh,
+  ui_test.js) aren''t in app/ and aren''t part of T-001, so make sure they get done.'
+verdict: pass
+checks: []
+issues: []

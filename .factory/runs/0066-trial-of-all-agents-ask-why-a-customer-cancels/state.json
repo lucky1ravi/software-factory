@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 12,
- "status": "working",
+ "position": 13,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -788,14 +788,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T00:51:06+00:00",
+   "usd": 0.2751218,
+   "turns": 22,
+   "session": "3d1ec5a8-d278-4767-ba72-7db71d8b6bef",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/10-verification.yaml": "32b161f690f382fa5db513e1dbc3bd5309d19ddc72c10c77d2bee0104bcb37b6"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
