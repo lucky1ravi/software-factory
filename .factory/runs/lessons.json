@@ -431,6 +431,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L17",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-7: A page left open overnight does not mark newly past-due tasks until reload, against the request. Also update the marks when the person returns to the page and after any action, and add a check.; REQ-10: Nothing says whether changes are possible when saved tasks can't be read, so saving could replace the unreadable data. Refuse every change with a message, leave the data untouched and add a check.; REQ-9: \"A change in one tab never wipes out a change made in the other\" can't be met when both tabs change the same task. Limit it to different tasks; for the same task the later change wins a",
+   "said": "REQ-7: A page left open overnight does not mark newly past-due tasks until reload, against the request. Also update the marks when the person returns to the page and after any action, and add a check.; REQ-10: Nothing says whether changes are possible when saved tasks can't be read, so saving could replace the unreadable data. Refuse every change with a message, leave the data untouched and add a check.; REQ-9: \"A change in one tab never wipes out a change made in the other\" can't be met when both tabs change the same task. Limit it to different tasks; for the same task the later change wins and a deleted task stays deleted.; REQ-10: \"Not listed as saved\" in REQ-10.b lets two testers disagree. Say the task is not in the list and the typed title and date stay in the form.; REQ-11: REQ-11.a would pass a page whose analytics or third-party fonts tell others about the visit. Require that nothing is loaded from other addresses and no network request is made after loading.",
+   "by": "spec-critic",
+   "at": "2026-12-24T20:45:28+00:00",
+   "run_id": "0122-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#: a page left open overnight does not mark newly past-due tasks until reload, against the request. also update the marks when the person returns to the page and after any action, and add a check.",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L17",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
