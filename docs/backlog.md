@@ -27,7 +27,8 @@ Last updated: 24 December 2026.
 - Uploading files was not tried against GitHub.
 - No real mail server or company sign-in was tried.
 - A Word file from the factory was not opened in Microsoft Word.
-- The product planner was tried once, on a small request.
+- The product planner was tried once, on a small request. Its tests only check that it
+  finishes, not that the plan is good.
 - Rolling back a bad release was never tried.
 - The pilot app was not run with Docker or a real database. Its last 4 serious weak packages need a framework upgrade.
 
