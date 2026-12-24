@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -519,14 +519,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T12:45:41+00:00",
+   "usd": 0.2816687,
+   "turns": 22,
+   "session": "0fe04d1c-270a-4e41-b438-0be281e2e3b6",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "6387487fd4a722fa74b937b8a753f223cf836c47c97fcce313e8a60f9e7d1023"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -535,16 +537,22 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 1
+  "product-analyst and spec-critic": 1,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {
   "product-analyst: req-#: \"amount \u20b9#,#,# to \u20b9#,#,#,#; yearly rate #% to #%, up to # decimals; length # to # whole years. each by slider or typing. it opens with \u20b9#,#,#, #.#% and # years.\" is from your own suggestion, bu": 1,
   "product-analyst: req-#: sources/s#.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-1, REQ-5, REQ-6, REQ-7, REQ-8; home-wrong, home-empty, home-decimals, home-nofile, car-wrong, personal-wrong, afford-wrong: The slider of a wrong or empty field stands in the middle and shows a value nobody entered, also after \"Download PDF\" is refused. Keep each slider at its last valid value while its field is wrong, also after the page redraws.",
+  "REQ-9, REQ-13; home-pdf: On a phone, the \"Balance left\" column of the PDF contents is cut off, so it looks as if the file loses figures. Make the table in the PDF panel fit the phone's width so that all four columns show in full."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L4"
+ ],
  "warned": [],
  "log": [
   {
