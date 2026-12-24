@@ -100,6 +100,10 @@ On the app's **New request** page you can add requirement documents (Word, PDF, 
 
 Open any document of a run in the app and choose **Download as Word**. The file starts with its number, version, status, who prepared it and who approved it. For a PDF, save it as PDF from Word.
 
+## Watching the app itself
+
+A monitor can ask `/api/health`. It answers without a sign-in and asks GitHub nothing.
+
 ## Who may approve
 
 `approvers` in `.factory/workflow.yaml` may approve every gate. Under `gate_approvers` you can name people for one gate only, such as an architect for gate 2. Under `two_people` you can ask for two different people at a gate when a change touches sign-in, payments or personal data. It is off until you name the gates, because it needs two people who may approve.

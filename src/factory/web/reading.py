@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from factory.errors import RecordError
@@ -17,6 +18,8 @@ ROOT = ".factory/runs/"
 REQUEST_FILE = "00-request.md"
 # Screens ask often. Within this time they get the same answer.
 FRESH_SECONDS = 8.0
+# Files asked from GitHub at the same time. It allows many more, and asks for care.
+AT_ONCE = 8
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,15 @@ class Reader:
             self._blobs[sha] = self.remote.blob(sha)
         return self._blobs[sha]
 
+    def fetch(self, shas: Iterable[str]) -> None:
+        """Get several files together. One after another, the first look at a few
+        hundred runs took longer than the web app may answer."""
+        missing = {sha for sha in shas if sha not in self._blobs}
+        if missing:
+            with ThreadPoolExecutor(AT_ONCE) as pool:
+                for sha, data in pool.map(lambda s: (s, self.remote.blob(s)), missing):
+                    self._blobs[sha] = data
+
     def snapshot(self, fresh: bool = False) -> Snapshot:
         """All runs. With `fresh`, nothing remembered is trusted."""
         now = self._clock()
@@ -89,6 +101,12 @@ class Reader:
             run_id, _, name = path.removeprefix(ROOT).partition("/")
             if name and RUN_ID.fullmatch(run_id):
                 folders.setdefault(run_id, {})[name] = sha
+        self.fetch(
+            files[name]
+            for files in folders.values()
+            for name in (STATE_FILE, REQUEST_FILE)
+            if name in files
+        )
         runs, damaged = [], {}
         for run_id, files in folders.items():
             if STATE_FILE not in files:
