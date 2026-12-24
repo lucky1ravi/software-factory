@@ -318,20 +318,13 @@
   }
  ],
  "position": 17,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
- "fresh_from": 2,
- "waiting": {
-  "kind": "plan",
-  "what": "security-reviewer",
-  "since": "2026-12-24T01:06:59+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 2:30am (UTC)",
-  "back_to": 17,
-  "reminded": []
- },
+ "fresh_from": 22,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -910,6 +903,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 17,
+   "token": "cd0ee5a6c56cd37e",
+   "started_at": "2026-12-24T02:35:06+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1032,18 +1045,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1,
-  "architect and security-reviewer": 1
- },
- "failures": {
-  "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1,
-  "task-planner: t-# has backend/src/test/java/com/smartqueue/acceptance/askreasontest.java, which tests req-#.e, but not this check.": 1,
-  "task-planner: t-#: the builder can't change tests/ui_test.js, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. if somebody has to, a person does it. then it belongs under \"fir": 1,
-  "task-planner: t-#: the builder can't change docker-compose.yml, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. if somebody has to, a person does it. then it belongs under \"f": 1,
-  "task-planner: backend/src/test/java/com/smartqueue/acceptance/cancellationbase.java belongs to no task.": 1,
-  "task-planner: t-#: the builder can't change run-local.sh, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. if somebody has to, a person does it. then it belongs under \"first\".": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [],
@@ -1109,6 +1112,11 @@
    "at": "2026-12-24T01:06:59+00:00",
    "by": "control program",
    "what": "waits: plan security-reviewer"
+  },
+  {
+   "at": "2026-12-24T02:35:06+00:00",
+   "by": "trial-approver",
+   "what": "asked for another try"
   }
  ],
  "pulls": {
