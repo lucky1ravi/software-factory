@@ -12,3 +12,9 @@
 
 Answer: Use your suggestions, but one change to 3: the admin sees only the counts, no list of notes. Keep the note with the token.
 
+## 2026-12-24T03:05:33+00:00, trial-approver
+
+1. Who adds the two lines to app/run-local.sh and app/docker-compose.yml (listed under `first` in 08-tasks.yaml)? I may not change these files. (suggested: A person adds them before the merge. In run-local.sh, after the cd line: export APP_REQUIRE_HTTPS_FOR_REASONS="${APP_REQUIRE_HTTPS_FOR_REASONS:-false}". In docker-compose.yml, under backend > environment: APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}. Then check both starts as the two points describe.)
+
+Answer: 1. Yes. I have added the two lines to run-local.sh and docker-compose.yml on the app branch, as you suggested. Go on.
+

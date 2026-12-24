@@ -161,6 +161,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L7",
+   "agent": "builder",
+   "app": "smart-queue",
+   "kind": "avoid",
+   "text": "Asked: 1. Who adds the two lines to app/run-local.sh and app/docker-compose.yml (listed under `first` in 08-tasks.yaml)? I may not change these files. (suggested: A person adds them before the merge. In run-local.sh, after the cd line: export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\". In docker-compose.yml, under backend > environment: APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}. Then check both starts as the two points describe.) Answer: 1. Yes. I have added the two lines to run-local.sh and docker-compose.yml on the app branch, as you s",
+   "said": "Asked: 1. Who adds the two lines to app/run-local.sh and app/docker-compose.yml (listed under `first` in 08-tasks.yaml)? I may not change these files. (suggested: A person adds them before the merge. In run-local.sh, after the cd line: export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\". In docker-compose.yml, under backend > environment: APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}. Then check both starts as the two points describe.) Answer: 1. Yes. I have added the two lines to run-local.sh and docker-compose.yml on the app branch, as you suggested. Go on.",
+   "by": "trial-approver",
+   "at": "2026-12-24T03:05:33+00:00",
+   "run_id": "0066-trial-of-all-agents-ask-why-a-customer-cancels",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
