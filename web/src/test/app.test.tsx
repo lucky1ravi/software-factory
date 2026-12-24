@@ -69,6 +69,8 @@ test("approving sends the gate with what was seen and the guard header", async (
   show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} />);
   await userEvent.click(screen.getByRole("button", { name: "Approve gate 1" }));
   expect(await screen.findByText(/Sent. The factory picks it up/)).toBeInTheDocument();
+  // It can't be sent twice.
+  expect(screen.queryByRole("button", { name: "Approve gate 1" })).toBeNull();
   const [path, init] = fetcher.mock.calls[0]!;
   expect(path).toBe("/api/runs/0012-x/decision");
   expect(JSON.parse(String(init?.body))).toEqual({ command: "approve", gate: "gate-1", seen: "abc" });

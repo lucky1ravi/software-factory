@@ -31,8 +31,11 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
   const atYourGate = Boolean(gate && atGate);
   // With one field for each question, the questions aren't shown a second time.
   const oneByOne = actions.answer && detail.questions.length > 0;
-  // Once your answer is sent, the questions go away, until the run has something new for you.
-  const answered = decide.isSuccess && decide.variables.seen === seen && decide.variables.command === "answer";
+  // Once an answer or a gate decision is sent, it can't be sent twice: the questions and the
+  // gate's buttons go away, until the run has something new for you.
+  const sentNow = decide.isSuccess && decide.variables.seen === seen ? decide.variables.command : "";
+  const answered = sentNow === "answer";
+  const decided = sentNow === "approve" || sentNow === "send-back";
   // A check speaks to the agent. The person reads the plain words, and can open the rest.
   const exact = Boolean(detail.why) && summary.waiting === "decision";
   if (finished && !question && detail.notes.length === 0 && detail.open_points.length === 0) return null;
@@ -89,9 +92,9 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="decision">{atYourGate && atGate ? `Gate ${atGate.number}: ${atGate.label}` : heading}</h2>
-            {atYourGate && <p className="text-mute">Your decision is needed. Check what is below, then approve or send back.</p>}
+            {atYourGate && !decided && <p className="text-mute">Your decision is needed. Check what is below, then approve or send back.</p>}
           </div>
-          {gate && atYourGate && (
+          {gate && atYourGate && !decided && (
             <GateForm key={seen} gate={gate} choices={actions.send_back_to} disabled={waits} onSend={send} />
           )}
         </div>
