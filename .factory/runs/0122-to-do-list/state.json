@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -535,14 +535,24 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T21:04:35+00:00",
+   "usd": 0.5474894,
+   "turns": 12,
+   "session": "c428eb02-5ae4-4cde-bc7d-a2537f73781c",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.01 more a month, or between US$0.00 and US$0.63.",
+    "Without a price: CloudFront for visitors outside India: the listed prices are for India. Whoever manages the AWS account can look it up on Amazon's price page.",
+    "Without a price: GitHub Actions minutes: whoever manages the GitHub account can say whether the current plan covers them."
+   ],
+   "files": {
+    "05-architecture.md": "eced8e1e4dec0590c3df8cbea523f4e4673a6fcb4e648a48071e6b2c1aea824f",
+    "05-cost-estimate.md": "45af6b1aa81b6287c8d9618bd5d44bef08ef159966cb6f0a46cccc758b9d6119",
+    "05-data-model.md": "65da955ef7527f16945ec552233bf54f6b24798ec6bcf491aa6fdc42bf764d42",
+    "adr/1-keep-tasks-in-indexeddb.md": "b156c66f64506cdf77609ffde7d0a7abc0a04ba03f765349762a6d4f4ab919b5",
+    "adr/2-use-the-cloudfront-address.md": "51c570c15bd08bdcbf7c8745ef5057bef55854d1405c956f5ce7f4e9ed42d555"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
