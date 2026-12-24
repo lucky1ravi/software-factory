@@ -1,0 +1,24 @@
+request: Build a simple one-page to-do list for one person that runs in the browser
+  with no server and no sign-in, keeps tasks in that browser, and works by keyboard
+  on phone and computer.
+app: null
+type: new_product
+size: L
+reason: A new working app that does not exist yet, covering several features together
+  (add, edit, done, delete, filters, open count, overdue marking, browser storage,
+  accessibility).
+touches: []
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- 'Confirm the app name: ''Todo list'' is a new name, not in apps.yaml, so app stays
+  null.'
+- Where will the page be hosted or opened from, if there is no server?
+- Which language should the interface use?
+- Confirm that the task titles and due dates are the only data kept, with no personal
+  details about other people.
+- When do you need it?
+confidence: 0.9
