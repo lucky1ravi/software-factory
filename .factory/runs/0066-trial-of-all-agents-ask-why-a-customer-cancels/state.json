@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -523,14 +523,19 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T00:20:53+00:00",
+   "usd": 0.0917168,
+   "turns": 10,
+   "session": "000a586e-389a-478f-b2b9-ea03766b014a",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.00 more a month, or between US$0.00 and US$0.00."
+   ],
+   "files": {
+    "05-architecture.md": "198c4b234b6392162df60edca48c644b6684e6214223daa438954cb245d65e02",
+    "adr/2-encrypt-the-whole-database-at-rest.md": "ad975c8fea5bda276bf28306b8f0fc99d5d057594943b4f5157ffc644221da5b"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -577,14 +582,10 @@
  "failures": {
   "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [
-  "Threat 1: Docker Compose sets `app.require-https-for-reasons` to `false`, so a real installation started with it accepts notes over plain HTTP (REQ-4.c, P6). Have Compose pass `APP_REQUIRE_HTTPS_FOR_REASONS` with `true` as the default, let local users set `false` themselves, and name the `true` setting in the going-live conditions in `docs/` (adr/2)."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L5"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

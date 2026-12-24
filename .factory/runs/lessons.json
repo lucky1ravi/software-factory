@@ -113,7 +113,7 @@
    "agent": "architect",
    "app": "smart-queue",
    "kind": "avoid",
-   "text": "Threat 1: Docker Compose sets `app.require-https-for-reasons` to `false`, so a real installation started with it accepts notes over plain HTTP (REQ-4.c, P6). Have Compose pass `APP_REQUIRE_HTTPS_FOR_REASONS` with `true` as the default, let local users set `false` themselves, and name the `true` setting in the going-live conditions in `docs/` (adr/2).",
+   "text": "A shared startup or deployment file that could also run a real installation must default every security check to on. Local users switch it off explicitly, and the going-live conditions name the required value.",
    "said": "Threat 1: Docker Compose sets `app.require-https-for-reasons` to `false`, so a real installation started with it accepts notes over plain HTTP (REQ-4.c, P6). Have Compose pass `APP_REQUIRE_HTTPS_FOR_REASONS` with `true` as the default, let local users set `false` themselves, and name the `true` setting in the going-live conditions in `docs/` (adr/2).",
    "by": "security-reviewer",
    "at": "2026-12-24T00:19:42+00:00",

@@ -21,7 +21,7 @@ None
 | Cancelling in the app | Sets a token to CANCELLED | When the customer cancels their own token, also saves the cancellation, in the same transaction |
 | Admin dashboard | Charts, busy hours, advice | Also shows "Today's cancellations by reason" for each branch |
 | Database | Tokens and the rest | Two new tables: `token_cancellation` and `cancellation_log` (adr/1-keep-reasons-in-their-own-tables.md) |
-| Installation notes in `docs/` | How to run the app | Also what a live installation must switch on (adr/2-encrypt-the-whole-database-at-rest.md), and how to correct or erase a reason or note |
+| Installation notes in `docs/` | How to run the app | Also what a live installation must switch on, including `APP_REQUIRE_HTTPS_FOR_REASONS=true` (adr/2-encrypt-the-whole-database-at-rest.md), how to set it to `false` for a local try with Docker Compose, and how to correct or erase a reason or note |
 | Staff screen, display board, waiting-time service, midnight cancelling | As today | No change |
 
 ## Main flow
@@ -58,7 +58,7 @@ If another customer call also cancels a token today (for example, cancelling an 
 - **Sent twice:** the second request finds the token CANCELLED and gets 409. The primary key on the cancellation row also stops a second one. The page disables the button while it waits.
 - **Live updates while the question is open:** an update must not close the question or clear the note. On 409 the page closes it and says why, such as "your visit is already completed. No reason or note was saved."
 - **Lost connection:** the page says that the cancellation did not go through, then reads the token again after reconnecting. If only the answer was lost, the page must show "cancelled".
-- **HTTPS behind a load balancer:** the app must read the forwarded protocol from the proxy, or it refuses every reason. The setting `app.require-https-for-reasons` is `true` by default. Only `run-local.sh`, Docker Compose and tests set it to `false`.
+- **HTTPS behind a load balancer:** the app must read the forwarded protocol from the proxy, or it refuses every reason. The setting `app.require-https-for-reasons` is `true` by default. Only `run-local.sh` and tests set it to `false`. Docker Compose passes `APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}` to the app. A person who tries the app locally with Compose over plain HTTP sets `APP_REQUIRE_HTTPS_FOR_REASONS=false` themselves. Test that with Compose and nothing set, a reason sent over plain HTTP gets 400 and the token keeps its place.
 - **"Today":** count from midnight to the next midnight in the branch's zone, not the server's. Don't use the database's current date.
 - **Counting 200 characters:** count code points in the page and in the app, so an emoji counts as one in both. A note of only spaces is saved as empty, before the length check.
 - **Other people's tokens:** test that reading a token with another customer's account is refused today. If it isn't, fix that in this work (REQ-6.c).
