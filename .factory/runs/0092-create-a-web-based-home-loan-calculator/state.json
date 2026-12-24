@@ -438,7 +438,7 @@
   }
  ],
  "position": 40,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -2245,6 +2245,26 @@
    "files": {
     "11-release-plan.md": "fa496e772f77b2fa14a16f4b1cd6aee9f1aafd0be8aa32eeabe5ef3de01ddc2f"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 40,
+   "token": "ec7ea9395ede40f9",
+   "started_at": "2026-12-24T17:43:22+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
