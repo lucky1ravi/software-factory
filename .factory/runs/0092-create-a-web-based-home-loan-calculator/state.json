@@ -438,7 +438,7 @@
   }
  ],
  "position": 23,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1694,6 +1694,26 @@
     "Bash: cat 02-prd.md | sed -n '/REQ-5.c/,$p'",
     "Bash: ls \"$TMPDIR/before/frontend\"; ls app/frontend; diff -rq \"$TMPDIR/before\" app -x node_modules -x reports -x dist"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 23,
+   "token": "145ddded11ec105d",
+   "started_at": "2026-12-24T15:18:11+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-004",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
