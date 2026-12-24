@@ -209,7 +209,7 @@
   }
  ],
  "position": 7,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -489,6 +489,26 @@
     "adr/1-keep-reasons-in-their-own-tables.md": "97acb030a5406a0a280c9bb3d6ada6f4bb232d8d3a1081c3a2792e23afb0b970",
     "adr/2-encrypt-the-whole-database-at-rest.md": "25c4737ff91bf970142ffe84572b32742e264ee3fd3c9d6c0cdd2dcc2edcd6cf"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 7,
+   "token": "059e8f8d09d5a9c6",
+   "started_at": "2026-12-24T00:17:52+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
