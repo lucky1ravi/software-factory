@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from factory.web.demo import demo_service
 from factory.web.known import HOME, settings
 from factory.web.remote import RemoteError
 from factory.web.service import Service
+from factory.web.version import VERSION_FILE, version
 from factory.web.websign import COOKIE, WebSession
 
 HOST = "d111.cloudfront.net"
@@ -110,6 +112,48 @@ def test_a_wrong_key_does_not_get_in() -> None:
     browser = client(session()[0])
     answer = browser.post("/api/setup", json={"token": "bad"}, headers=SEND)
     assert answer.status_code == 401
+
+
+def test_failed_sign_ins_are_limited_for_one_address_only() -> None:
+    now = [0.0]
+    of, _ = session()
+    of._clock = lambda: now[0]
+    browser = client(of)
+
+    def tries(token: str, address: str) -> int:
+        headers = {**SEND, "x-app-client": address}
+        answer = browser.post("/api/setup", json={"token": token}, headers=headers)
+        return int(answer.status_code)
+
+    assert [tries("bad", "1.2.3.4") for _ in range(5)] == [401] * 5
+    assert tries("good-key", "1.2.3.4") == 429
+    assert tries("good-key", "5.6.7.8") == 200
+    now[0] = 15 * 60 + 1
+    assert tries("good-key", "1.2.3.4") == 200
+
+
+def test_github_being_down_is_not_a_wrong_try() -> None:
+    def down(_: str) -> Service:
+        raise RemoteError(502, "GitHub can't be reached.")
+
+    of = WebSession(down, frozenset({"someone"}), COOKIE_SECRET)
+    browser = client(of)
+    answers = [
+        browser.post("/api/setup", json={"token": "good-key"}, headers=SEND)
+        for _ in range(7)
+    ]
+
+    assert {answer.status_code for answer in answers} == {502}
+
+
+def test_the_screen_shows_which_build_runs(tmp_path: Path) -> None:
+    (tmp_path / VERSION_FILE).write_text("abc1234, 24 Dec 2026\n")
+    assert version(tmp_path) == "abc1234, 24 Dec 2026"
+    assert version(HOME) != "unknown"
+
+    shown = signed_in(session()[0]).get("/api/settings", headers=NETWORK).json()
+
+    assert shown["version"] == version(HOME)
 
 
 def test_a_sign_in_from_another_site_is_refused() -> None:

@@ -43,7 +43,7 @@ You need Python (as above) and the [AWS command line](https://docs.aws.amazon.co
 1. Get the latest code: `git pull` in the repository's folder. If Git on Windows says `Unsupported SSL backend`, use `git -c http.sslBackend=schannel pull`.
 2. Run `aws login` and sign in to **your own** AWS account.
 3. Windows: double-click `publish-web.bat`. Mac or Linux: `python3 deploy/publish.py`. It shows which account you're signed in to. **If that isn't your own account, don't type `yes`.** The first time takes about 10 minutes.
-4. Open the address that it prints, and sign in with a GitHub key like the one in part 2. The browser keeps it, encrypted, for 7 days, so save it in your password manager.
+4. Open the address that it prints, and sign in with a GitHub key like the one in part 2. The browser keeps it, encrypted, for 7 days, so save it in your password manager. After 5 failed sign-ins from one address, the app refuses more from it for 15 minutes. The **Agents and gates** page shows which build is running.
 
 **What it is:** one Lambda function in Mumbai with CloudFront in front of it (`deploy/app.yaml`). There is no database and no stored password or key.
 

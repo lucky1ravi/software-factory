@@ -166,6 +166,7 @@ export interface Score {
 }
 
 export interface FactorySettings {
+  version: string;
   agents: {
     number: number;
     title: string;

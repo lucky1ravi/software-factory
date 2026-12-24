@@ -119,7 +119,9 @@ class Session:
             "web": False,
         }
 
-    def connect(self, token: str, response: Response) -> None:  # noqa: ARG002
+    def connect(
+        self, token: str, response: Response, client: str = ""  # noqa: ARG002
+    ) -> None:
         if self.sign_in is None or self.service is not None:
             raise Conflict("The app is signed in already.")
         self.service = self.sign_in(token)
@@ -134,6 +136,10 @@ class Session:
 
 class NotSignedIn(Exception):
     """No token yet."""
+
+
+class TooManyTries(Exception):
+    """Too many sign-ins failed, from one place, in a short time."""
 
 
 def create_app(
@@ -244,8 +250,12 @@ def _reading(app: FastAPI, session: Session) -> None:
 
 def _writing(app: FastAPI, session: Session) -> None:
     @app.post("/api/setup")
-    def sign_in(body: TokenBody, response: Response) -> dict[str, bool]:
-        session.connect(body.token.strip(), response)
+    def sign_in(
+        request: Request, body: TokenBody, response: Response
+    ) -> dict[str, bool]:
+        # On the web, the network in front says where the request came from.
+        client = request.headers.get("x-app-client", "")
+        session.connect(body.token.strip(), response, client)
         return {"ready": True}
 
     @app.post("/api/sign-out")
@@ -333,6 +343,7 @@ def _errors(app: FastAPI, session: Session) -> None:
         NotFound: 404,
         Conflict: 409,
         DecisionError: 422,
+        TooManyTries: 429,
         FactoryError: 500,
     }
 
