@@ -1,5 +1,6 @@
 package com.smartqueue.service;
 import com.smartqueue.model.*;
+import com.smartqueue.model.TokenCancellation.Reason;
 import com.smartqueue.repo.*;
 import com.smartqueue.security.AuthUser;
 import com.smartqueue.service.PredictionService.Estimate;
@@ -31,17 +32,19 @@ public class QueueService {
     private final NotificationService notifications;
     private final EventPublisher events;
     private final TransactionTemplate tx;
+    private final CancellationService cancellations;
     private final boolean enforceHours;
     private final ReentrantLock lock = new ReentrantLock();
 
     public QueueService(TokenRepository tokens, ServiceTypeRepository services, CounterRepository counters,
                         UserRepository users, FeedbackRepository feedback, PredictionService prediction,
                         NotificationService notifications, EventPublisher events, TransactionTemplate tx,
+                        CancellationService cancellations,
                         @org.springframework.beans.factory.annotation.Value("${app.enforce-opening-hours:true}") boolean enforceHours) {
         this.enforceHours = enforceHours;
         this.tokens = tokens; this.services = services; this.counters = counters; this.users = users;
         this.feedback = feedback; this.prediction = prediction; this.notifications = notifications;
-        this.events = events; this.tx = tx;
+        this.events = events; this.tx = tx; this.cancellations = cancellations;
     }
 
     private <T> T locked(Supplier<T> s) {
@@ -134,6 +137,12 @@ public class QueueService {
     }
 
     public QueueToken cancel(Long tokenId, AuthUser actor) {
+        return cancel(tokenId, actor, null);
+    }
+
+    /** The reason counts only when customers cancel their own token; it may be null. */
+    public QueueToken cancel(Long tokenId, AuthUser actor, String reasonCode) {
+        Reason reason = CancellationService.parseReason(reasonCode);
         return locked(() -> {
             QueueToken t = tokens.findById(tokenId).orElseThrow(() -> ApiException.notFound("Token"));
             if (actor.role() == Role.CUSTOMER) {
@@ -143,6 +152,7 @@ public class QueueService {
             if (t.getStatus() == TokenStatus.SERVING) throw ApiException.conflict("Service already started - it cannot be cancelled");
             t.setStatus(TokenStatus.CANCELLED); t.setCompletedAt(Instant.now());
             tokens.save(t);
+            if (actor.role() == Role.CUSTOMER) cancellations.save(t, actor.id(), reason);
             if (actor.role() != Role.CUSTOMER) notifications.notify(t.getCustomer(), "CANCELLED", "Your token " + t.getCode() + " was cancelled by the organization.", t.getId());
             afterChange(t, "CANCELLED");
             return t;

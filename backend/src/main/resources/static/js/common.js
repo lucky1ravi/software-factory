@@ -13,7 +13,7 @@ const SQ = (() => {
     if (res.status === 401 && store.token) { logout(); throw new Error('Session expired - please log in again'); }
     let data = null; const text = await res.text();
     if (text) { try { data = JSON.parse(text); } catch { data = { error: text }; } }
-    if (!res.ok) throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+    if (!res.ok) throw Object.assign(new Error((data && data.error) || ('Request failed (' + res.status + ')')), { status: res.status });
     return data;
   }
   const api = { get: p => req('GET', p), post: (p, b) => req('POST', p, b ?? {}), put: (p, b) => req('PUT', p, b), del: p => req('DELETE', p) };

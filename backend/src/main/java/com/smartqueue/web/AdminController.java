@@ -21,14 +21,17 @@ public class AdminController {
     private final AppointmentRepository appts; private final FeedbackRepository feedback;
     private final AuthService auth; private final QueueService queue; private final AppointmentService appointments;
     private final AnalyticsService analytics; private final PredictionService prediction; private final EventPublisher events;
+    private final CancellationService cancellations;
 
     public AdminController(OrganizationRepository orgs, BranchRepository branches, DepartmentRepository depts, ServiceTypeRepository services,
                            CounterRepository counters, UserRepository users, TokenRepository tokens, AppointmentRepository appts,
                            FeedbackRepository feedback, AuthService auth, QueueService queue, AppointmentService appointments,
-                           AnalyticsService analytics, PredictionService prediction, EventPublisher events) {
+                           AnalyticsService analytics, PredictionService prediction, EventPublisher events,
+                           CancellationService cancellations) {
         this.orgs = orgs; this.branches = branches; this.depts = depts; this.services = services; this.counters = counters; this.users = users;
         this.tokens = tokens; this.appts = appts; this.feedback = feedback; this.auth = auth; this.queue = queue;
         this.appointments = appointments; this.analytics = analytics; this.prediction = prediction; this.events = events;
+        this.cancellations = cancellations;
     }
 
     private Organization org(AuthUser u) { return orgs.findById(u.orgId()).orElseThrow(() -> ApiException.notFound("Organization")); }
@@ -294,8 +297,13 @@ public class AdminController {
         }
         return out;
     }
-    @PostMapping("/tokens/{id}/cancel") Map<String, Object> cancelToken(@AuthenticationPrincipal AuthUser u, @PathVariable Long id) {
+    // No outer transaction: the cancellation must be committed before the queue lock is released.
+    @PostMapping("/tokens/{id}/cancel") @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED) Map<String, Object> cancelToken(@AuthenticationPrincipal AuthUser u, @PathVariable Long id) {
         return Map.of("status", queue.cancel(id, u).getStatus().name());
+    }
+
+    @GetMapping("/cancellation-counts") CancellationService.TodaysCounts cancellationCounts(@AuthenticationPrincipal AuthUser u) {
+        return cancellations.todaysCounts(u.orgId());
     }
 
     // ------------------------------------------------------------ appointments
