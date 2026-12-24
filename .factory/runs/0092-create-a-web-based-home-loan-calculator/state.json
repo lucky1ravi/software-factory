@@ -437,14 +437,21 @@
    "steps": []
   }
  ],
- "position": 17,
- "status": "working",
+ "position": 18,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
  "client_work": false,
  "fresh_from": 31,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-24T15:05:42+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1584,14 +1591,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T15:05:42+00:00",
+   "usd": 0.1434162,
+   "turns": 23,
+   "session": "46c7bebb-984d-49a7-a2ef-e05895827288",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/06-security-review.md": "232cb0bf83d3d2149d44f95ef8355d3ebf695a6b72839a0ea6f56c084abf7064"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1912,13 +1921,25 @@
    "at": "2026-12-24T14:59:50+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/loan-calculator/pull/1"
+  },
+  {
+   "at": "2026-12-24T15:05:42+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-24T15:05:47+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/loan-calculator/pull/2"
   }
  ],
  "pulls": {
-  "T-001": "https://github.com/lucky1ravi/loan-calculator/pull/1"
+  "T-001": "https://github.com/lucky1ravi/loan-calculator/pull/1",
+  "T-002": "https://github.com/lucky1ravi/loan-calculator/pull/2"
  },
  "tested": {
-  "https://github.com/lucky1ravi/loan-calculator/pull/1": "e45439035b0494a47828ccd70dc10a4a080b0d29"
+  "https://github.com/lucky1ravi/loan-calculator/pull/1": "e45439035b0494a47828ccd70dc10a4a080b0d29",
+  "https://github.com/lucky1ravi/loan-calculator/pull/2": "7741436c86a6c6981f8e4ae800fdedf6b2174c15"
  },
  "to_merge": null
 }
