@@ -86,7 +86,9 @@ Most useful first.
    8 new ones are quiet mornings or one clear fault; none run with Claude yet). The others
    have 1 to 10 cases: each needs documents written and tried with Claude, so grow them from
    real mistakes as these come.
-6. A list of all parts in a product (SBOM), and an attack scan on the test server.
+6. List of parts (SBOM) and attack scan: built for new apps' releases (`infra/README.md` in the
+   app). Not tried on AWS. Apps made before 25 December don't have it. The scan does not log
+   in, so pages behind the sign-in are not scanned.
 7. Independent tasks built at the same time.
 8. Money by product and over time, with a warning before a limit.
 9. Starter kits for mobile apps, other languages and other clouds.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import pytest
 import yaml
 from conftest import REPO
 
@@ -56,3 +57,17 @@ def test_the_database_is_private_and_encrypted() -> None:
     database = (STARTER / "infra" / "database.tf").read_text(encoding="utf-8")
     assert re.search(r"publicly_accessible\s*=\s*false", database)
     assert re.search(r"storage_encrypted\s*=\s*true", database)
+
+
+@pytest.mark.parametrize("kit", ["starter", "starter-page"])
+def test_each_release_lists_its_parts_and_staging_is_scanned(kit: str) -> None:
+    path = REPO / kit / ".github" / "workflows" / "release.yml"
+    steps = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]["release"]["steps"]
+    named = {one.get("name"): one for one in steps}
+    assert "npm sbom" in named["List every part of this version (SBOM)"]["run"]
+    scan = named["Scan staging for weak points"]
+    assert "env.TARGET == 'staging'" in scan["if"]
+    assert re.search(r"ghcr\.io/zaproxy/zaproxy@sha256:[0-9a-f]{64}", scan["run"])
+    assert 'select(.riskcode == "3")' in scan["run"]
+    # A scan that fails must fail the release, or production would take the version.
+    assert "continue-on-error" not in scan
