@@ -79,3 +79,15 @@ taken back, so a database change must keep the version before it working.
 - The web firewall refuses request bodies over 8 KB. Raise that for file uploads.
 - Setting up the mail service itself, a second region, and recovery drills.
 - These files pass `terraform validate`. They haven't been applied to a real AWS account.
+
+## Sign-off before production
+
+Production takes only a version that ran on staging and passed UAT:
+
+1. Release the version to `staging`.
+2. A person tries it at the staging address.
+3. Actions, **UAT sign-off**, Run workflow: give the full commit, **passed** or **failed**, and
+   one line on what was tried. GitHub keeps who signed, on the commit itself.
+4. Release the same commit to `production`.
+
+To release without it, set the variable `SKIP_UAT` to `true` in the `production` environment.

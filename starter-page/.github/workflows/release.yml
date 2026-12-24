@@ -1,6 +1,6 @@
 # Puts a version of the product on AWS. It never runs by itself: a person starts it
 # (Actions, Release, Run workflow). It releases only a commit of main whose tests passed,
-# and to production only what has already run on staging. See infra/README.md.
+# and to production only what has run on staging and passed UAT. See infra/README.md.
 name: Release
 
 on:
@@ -34,6 +34,7 @@ jobs:
       contents: read
       checks: read
       deployments: read
+      statuses: read
       id-token: write
     env:
       TARGET: ${{ inputs.environment }}
@@ -45,6 +46,7 @@ jobs:
       DISTRIBUTION: ${{ vars.AWS_DISTRIBUTION }}
       PRODUCT_URL: ${{ vars.PRODUCT_URL }}
       SKIP_STAGING: ${{ vars.SKIP_STAGING }}
+      SKIP_UAT: ${{ vars.SKIP_UAT }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
@@ -71,6 +73,12 @@ jobs:
               [ "$ok" -gt 0 ] && found=yes
             done
             [ -n "$found" ] || fail "Release this commit to staging first."
+          fi
+          if [ "$TARGET" = production ] && [ "$SKIP_UAT" != true ]; then
+            # The newest answer counts.
+            signed=$(gh api "repos/$GH_REPO/commits/$VERSION/statuses?per_page=100" \
+              -q '[.[] | select(.context == "uat")][0].state')
+            [ "$signed" = success ] || fail "UAT hasn't passed this version. Run 'UAT sign-off' first."
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

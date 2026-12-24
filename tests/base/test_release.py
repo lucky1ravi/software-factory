@@ -40,7 +40,7 @@ def test_no_step_puts_what_a_person_typed_into_the_shell() -> None:
 
 def test_every_outside_action_is_pinned() -> None:
     for path in (STARTER / ".github" / "workflows").glob("*.yml"):
-        for used in re.findall(r"uses: (\S+)", path.read_text(encoding="utf-8")):
+        for used in re.findall(r"\buses: (\S+)", path.read_text(encoding="utf-8")):
             assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", used), used
 
 
