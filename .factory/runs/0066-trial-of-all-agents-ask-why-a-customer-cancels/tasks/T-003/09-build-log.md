@@ -23,16 +23,12 @@ Before the change, 13 of the 33 acceptance tests failed, on the missing note and
 
 **Not checked:** the page in a browser (only its script's syntax), the Compose try over plain HTTP, and `tests/api_test.py` and `tests/ui_test.js`.
 
-## Came back: two missing lines, still open
-`run-local.sh` and `docker-compose.yml` are outside the files I may change, so I did not edit them and no code changed. Until somebody adds these lines, the fault stays. I tried them on copies (shell syntax and YAML are fine; the app was not started).
+## Came back: two missing start-up lines, now added
+A person added the `APP_REQUIRE_HTTPS_FOR_REASONS` line to `run-local.sh` (default `false`) and to `docker-compose.yml` (default `true`); I changed no code. I checked that both lines are as the design says, that the script's syntax is fine, that the Compose file reads, and that all 67 tests here pass.
 
-In `app/run-local.sh`, after `cd "$(dirname "$0")"`:
-
-    export APP_REQUIRE_HTTPS_FOR_REASONS="${APP_REQUIRE_HTTPS_FOR_REASONS:-false}"
-
-In `app/docker-compose.yml`, under backend > environment, after `APP_TIMEZONE`, with the same indent:
-
-    APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}
+**Still to check by a person**, because the app was not started with these files (my own start-up check was stopped by a permission limit):
+- `./run-local.sh`, then cancel with a reason at http://localhost:8080: accepted.
+- `docker compose up --build`: a reason over plain HTTP gets 400. With `APP_REQUIRE_HTTPS_FOR_REASONS=false` in front, it is accepted.
 
 ## Risk
 - Over plain HTTP, a reason or note is now refused by default. Cancelling without them still works.
@@ -40,5 +36,5 @@ In `app/docker-compose.yml`, under backend > environment, after `APP_TIMEZONE`, 
 - A refused note or HTTP request shows as a pop-up message; the question stays open. Showing it inside the question is T-004.
 
 ## What I noticed
-- The three lines listed under `first` in `08-tasks.yaml` are not in `docker-compose.yml`, `run-local.sh` or `ui_test.js`, and I may not change those files. Until they are added: a local run with `run-local.sh` over HTTP refuses reasons and notes unless `APP_REQUIRE_HTTPS_FOR_REASONS=false` is set; Compose doesn't pass that setting on; and the UI test doesn't press the confirm button.
+- The third line listed under `first` in `08-tasks.yaml` is still not in `tests/ui_test.js`, which I may not change. Its "customer cancel via UI" check doesn't press the new confirm button, so it can't pass until a person replaces that line.
 - A test meant to be hidden is in the folder (`acceptance/heldout/`). I did not open it; it ran with the other tests.

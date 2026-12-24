@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1015,16 +1015,26 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T03:15:00+00:00",
+   "usd": 0.194802,
+   "turns": 9,
+   "session": "b65884dd-e402-4f53-a407-35fdd78d7e42",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "The app had 54 serious security findings before this change. They are listed in 09-security-scan.md."
+   ],
+   "files": {
+    "tasks/T-003/09-build-log.md": "09490e6b3626f8d0a8a44b669b8e76e321e288c5f2e137622033d5750d4cbdc4",
+    "tasks/T-003/09-change.patch": "9b36d829085a3f186383c55761dbfdaa3c35a80b933fcbddd15bc6c2d0f36c92",
+    "tasks/T-003/09-test-results.md": "4f283c0e28e50884b957d5452ec27e091b4293ff310a45803d3f879d0cc21713",
+    "tasks/T-003/09-security-scan.md": "b429cf752847ee1818a4255c4f298c221e54f42a197c4c7e471c9787471bf25e",
+    "tasks/T-003/09-sbom.json": "93b0d6bec4050c85a6c9703d58926db0f1ebe86da43a07c3a2ca94c20fbba447"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: ROOT=$PWD; python3 -I - <<'E'\nimport os\np=os.environ['TMPDIR']+'/smoke.py'; s=open(p).read()\ns=s.replace(\"script=open\",\"jh=next(p.get('value') for p in x.iter('property') if p.get('name')=='java.home')\\nscript=open\").replace(\"exec java \",\"exec '+jh+'/bin/java \")\na=s.index(\"        sid=None\"); "
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -1206,15 +1216,10 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "run-local.sh: Expected the local start to set APP_REQUIRE_HTTPS_FOR_REASONS=false (design; 08-tasks.yaml, `first`). The line is missing and the app's default is true. Steps: run ./run-local.sh, open http://localhost:8080, cancel a token and pick \"Plans changed\" or type a note. The app answers 400 \"A reason or note can only be sent over a secure (HTTPS) connection\", and the token stays. Add: export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\" after the cd line.",
-  "docker-compose.yml: Expected the backend environment to pass APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true} (design; `first`). The line is missing. Steps: APP_REQUIRE_HTTPS_FOR_REASONS=false docker compose up --build, then cancel with a reason at http://localhost:8080. The variable never reaches the container, so it is still refused with 400. There is no way to try reasons with Compose over plain HTTP without editing the file."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L7"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
