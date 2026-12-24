@@ -208,8 +208,8 @@
    "steps": []
   }
  ],
- "position": 9,
- "status": "working",
+ "position": 10,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -570,16 +570,25 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T00:34:24+00:00",
+   "usd": 1.0430625,
+   "turns": 40,
+   "session": "dbfe90f3-5a44-44ea-896c-1cfc32b64833",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "07-held-out.md": "627f5973b99862fbb836648b8f9848cfb7841dcd69ef6c6f0d843105df0a376c",
+    "07-test-plan.md": "676a13cd4db29b9186cb567eb2fc3f97d5fedc98d427219fb67fa1bf2f5b4cbd",
+    "07-acceptance.patch": "09959aea6f5d50d361b504924607b81eae862522d532a27d6d1e2d1bae421028",
+    "07-held-out.patch": "b153aad1c16339e0ae32255f58bee7025fd55e094cc58be1512a2ad9bc5265ab"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd app/backend/src 2>/dev/null; true; cat app/backend/src/test/java/com/smartqueue/QueueFlowTest.java app/backend/src/test/java/com/smartqueue/BranchMigrationTest.java",
+    "Write: /tmp/claude-1001/ref/src/main/java/com/smartqueue/service/RefCancel.java",
+    "Write: /tmp/tmpww64o8gv/work/scratch-ref/RefCancel.java"
+   ],
    "spare_seconds": 2700
   }
  ],
