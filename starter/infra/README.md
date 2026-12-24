@@ -91,3 +91,12 @@ Production takes only a version that ran on staging and passed UAT:
 4. Release the same commit to `production`.
 
 To release without it, set the variable `SKIP_UAT` to `true` in the `production` environment.
+
+## What every release also does
+
+- **List of parts (SBOM):** the run keeps `parts-<commit>` for 90 days, a CycloneDX list of the
+  packages in your code. It doesn't list the operating system inside the image.
+- **Scan of staging:** after a release to `staging`, a scanner (OWASP ZAP, passive checks only)
+  looks at the running product and keeps `scan-report`. A serious finding fails the release, so
+  production refuses that version. To release without the scan, set the variable `SKIP_SCAN`
+  to `true`. It doesn't log in, and it is no replacement for a penetration test by people.

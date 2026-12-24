@@ -84,6 +84,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: '${{ env.VERSION }}', persist-credentials: false }
 
+      - name: List every part of this version (SBOM)
+        run: |
+          mkdir -p sbom
+          (cd frontend && npm sbom --package-lock-only --sbom-format cyclonedx > ../sbom/screens.json)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'parts-${{ env.VERSION }}', path: sbom, retention-days: 90 }
+
       # GitHub proves to AWS which repository and environment this is. No key is stored.
       - name: Sign in to AWS
         run: |
@@ -121,3 +128,18 @@ jobs:
 
       - name: Check that the product answers
         run: curl -sSf --retry 10 --retry-delay 6 --retry-all-errors "$PRODUCT_URL" > /dev/null
+
+      # Passive checks of the running product, as a stranger sees it. Production takes only a
+      # version whose staging release succeeded, so a serious finding stops it here.
+      - name: Scan staging for weak points
+        if: env.TARGET == 'staging' && vars.SKIP_SCAN != 'true'
+        run: |
+          mkdir -m 777 scan
+          docker run --rm -v "$PWD/scan:/zap/wrk" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-baseline.py -t "$PRODUCT_URL" -J report.json -r report.html -I
+          high=$(jq '[.site[].alerts[] | select(.riskcode == "3")] | length' scan/report.json)
+          [ "$high" = 0 ] || { echo "::error::The scan found $high serious weak points. See scan-report."; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && env.TARGET == 'staging' && vars.SKIP_SCAN != 'true'
+        with: { name: 'scan-report', path: scan, if-no-files-found: ignore }
