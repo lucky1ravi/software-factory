@@ -1,0 +1,9 @@
+apps:
+- name: smart-queue
+  about: Digital tokens, appointments, live queue tracking and waiting-time estimates
+    for hospitals, banks and service centres
+- name: PropertyOS
+  about: Property management for rental companies, with leasing, rent and payments,
+    maintenance, documents, reports and an AI assistant
+- name: Loan Calculator
+  about: create a web based home loan calculator
