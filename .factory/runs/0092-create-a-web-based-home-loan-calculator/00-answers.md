@@ -81,3 +81,10 @@ Answer: Use your suggested answers.
 
 Answer: Use your suggested answers.
 
+## 2026-12-24T15:33:15+00:00, lucky1ravi
+
+1. The hidden REQ-5.b test still fails, and I can't see why. Does it use the Car loan or Personal loan? REQ-5 covers every calculator, but those two belong to task T-005, not T-004. (suggested: Check the failing test's output. If it needs the car or personal loan, accept this failure for T-004 and require the test to pass after T-005. If it doesn't, send me the field, the value typed and the failed expectation.)
+   - Choose one: Accept for T-004; it must pass after T-005 | Build car and personal loan as part of this task | It uses neither; I will send the field, value and error
+
+Answer: 1: My choice: Accept for T-004; it must pass after T-005
+

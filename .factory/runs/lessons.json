@@ -269,6 +269,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L11",
+   "agent": "builder",
+   "app": "Loan Calculator",
+   "kind": "avoid",
+   "text": "Asked: 1. The hidden REQ-5.b test still fails, and I can't see why. Does it use the Car loan or Personal loan? REQ-5 covers every calculator, but those two belong to task T-005, not T-004. (suggested: Check the failing test's output. If it needs the car or personal loan, accept this failure for T-004 and require the test to pass after T-005. If it doesn't, send me the field, the value typed and the failed expectation.) Answer: 1: My choice: Accept for T-004; it must pass after T-005",
+   "said": "Asked: 1. The hidden REQ-5.b test still fails, and I can't see why. Does it use the Car loan or Personal loan? REQ-5 covers every calculator, but those two belong to task T-005, not T-004. (suggested: Check the failing test's output. If it needs the car or personal loan, accept this failure for T-004 and require the test to pass after T-005. If it doesn't, send me the field, the value typed and the failed expectation.) Answer: 1: My choice: Accept for T-004; it must pass after T-005",
+   "by": "lucky1ravi",
+   "at": "2026-12-24T15:33:15+00:00",
+   "run_id": "0092-create-a-web-based-home-loan-calculator",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
