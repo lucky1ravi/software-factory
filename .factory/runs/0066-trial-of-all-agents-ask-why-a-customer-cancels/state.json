@@ -318,13 +318,20 @@
   }
  ],
  "position": 17,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "security-reviewer",
+  "since": "2026-12-24T01:06:59+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 2:30am (UTC)",
+  "back_to": 17,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -890,12 +897,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T01:06:59+00:00",
+   "usd": 0.19260310000000003,
+   "turns": 19,
+   "session": "3d5af200-e224-4494-b419-93d9d9e7a0e0",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 2:30am (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -1095,6 +1104,11 @@
    "at": "2026-12-24T00:54:05+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/software-factory/pull/67"
+  },
+  {
+   "at": "2026-12-24T01:06:59+00:00",
+   "by": "control program",
+   "what": "waits: plan security-reviewer"
   }
  ],
  "pulls": {
