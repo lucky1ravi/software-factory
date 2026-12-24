@@ -209,7 +209,7 @@
   }
  ],
  "position": 10,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -589,6 +589,26 @@
     "Write: /tmp/claude-1001/ref/src/main/java/com/smartqueue/service/RefCancel.java",
     "Write: /tmp/tmpww64o8gv/work/scratch-ref/RefCancel.java"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 10,
+   "token": "5c15100e96e00529",
+   "started_at": "2026-12-24T00:34:48+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
