@@ -318,7 +318,7 @@
   }
  ],
  "position": 11,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -748,6 +748,26 @@
    "files": {
     "08-tasks.yaml": "a155f6a7b9e71534bf20bbaf5e5caddd13ccf0895e80782fca90448591515e3d"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "919de519400ade67",
+   "started_at": "2026-12-24T00:40:34+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
