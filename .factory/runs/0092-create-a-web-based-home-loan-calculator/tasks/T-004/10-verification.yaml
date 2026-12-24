@@ -1,0 +1,50 @@
+summary: 'Pass for T-004: I read the change, the two acceptance test files and their
+  helpers against the request and prototype, ran nothing myself, and found no fault
+  that blocks it. Worth fixing later: the current calculator''s tab has a white keyboard
+  focus ring on a near-white background, so it can''t be seen (the approved prototype
+  has the same CSS). The task list''s "first" step is not visible as app/prototype/,
+  but the exact match of wording and colours indicates that the Builder could read
+  the prototype, and the favicon is already plum.'
+verdict: pass
+checks:
+- check: REQ-5.a
+  holds: 'yes'
+  proof: test
+  where: 'req-5-wrong-entry.test.ts: req_5_a_a_rate_of_25_is_refused_and_nothing_is_shown'
+  words: ''
+- check: REQ-5.b
+  holds: 'yes'
+  proof: test
+  where: 'req-5-wrong-entry.test.ts: req_5_b_an_empty_amount_and_letters_are_refused'
+  words: ''
+- check: REQ-5.c
+  holds: 'yes'
+  proof: test
+  where: 'req-5-wrong-entry.test.ts: req_5_c_a_rate_of_8_555_and_a_length_of_2_5_years_are_refused'
+  words: ''
+- check: REQ-5.d
+  holds: 'yes'
+  proof: test
+  where: 'req-5-wrong-entry.test.ts: req_5_d_correcting_the_entry_brings_the_results_back'
+  words: ''
+- check: REQ-5.e
+  holds: 'yes'
+  proof: test
+  where: 'req-5-wrong-entry.test.ts: req_5_e_commas_in_the_amount_and_the_instalment_are_accepted'
+  words: ''
+- check: REQ-8.a
+  holds: 'yes'
+  proof: test
+  where: 'req-8-affordability.test.ts: req_8_a_25000_a_month_pays_for_28_80_771'
+  words: ''
+- check: REQ-8.b
+  holds: 'yes'
+  proof: test
+  where: 'req-8-affordability.test.ts: req_8_b_an_instalment_of_500_is_refused'
+  words: ''
+- check: REQ-8.c
+  holds: 'yes'
+  proof: test
+  where: 'req-8-affordability.test.ts: req_8_c_31_years_are_refused'
+  words: ''
+issues: []
