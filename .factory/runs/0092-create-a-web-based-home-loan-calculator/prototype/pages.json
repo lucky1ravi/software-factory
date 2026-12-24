@@ -1,0 +1,274 @@
+{
+ "screens": [
+  {
+   "name": "home",
+   "title": "Home loan",
+   "role": "Owner",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "home-large",
+   "title": "Home loan: largest amount, 30 years",
+   "role": "Owner",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "home-wrong",
+   "title": "Home loan: rate out of range",
+   "role": "Owner",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-3",
+    "REQ-5",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "home-empty",
+   "title": "Home loan: amount left empty",
+   "role": "Owner",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-3",
+    "REQ-5",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "home-decimals",
+   "title": "Home loan: 8.555% and 2.5 years",
+   "role": "Owner",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-3",
+    "REQ-5",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "home-pdf",
+   "title": "Home loan: PDF contents",
+   "role": "Owner",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "home-excel",
+   "title": "Home loan: Excel contents",
+   "role": "Owner",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "home-nofile",
+   "title": "Home loan: download refused",
+   "role": "Owner",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-3",
+    "REQ-5",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "car",
+   "title": "Car loan",
+   "role": "Owner",
+   "tags": [
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-6",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "car-wrong",
+   "title": "Car loan: 8 years refused",
+   "role": "Owner",
+   "tags": [
+    "REQ-10",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-3",
+    "REQ-5",
+    "REQ-6",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "personal",
+   "title": "Personal loan",
+   "role": "Owner",
+   "tags": [
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-7",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "personal-wrong",
+   "title": "Personal loan: rate of 7% refused",
+   "role": "Owner",
+   "tags": [
+    "REQ-10",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-3",
+    "REQ-5",
+    "REQ-7",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "afford",
+   "title": "Affordability",
+   "role": "Owner",
+   "tags": [
+    "REQ-11",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "afford-large",
+   "title": "Affordability: above the home loan limit",
+   "role": "Owner",
+   "tags": [
+    "REQ-11",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "afford-wrong",
+   "title": "Affordability: instalment of 500 refused",
+   "role": "Owner",
+   "tags": [
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-3",
+    "REQ-5",
+    "REQ-8"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-10",
+  "REQ-11",
+  "REQ-12",
+  "REQ-13",
+  "REQ-14",
+  "REQ-15",
+  "REQ-2",
+  "REQ-3",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8",
+  "REQ-9"
+ ],
+ "paths": [
+  "Work out a home loan: type: Loan amount = 3000000; type: Yearly rate = 9; type: Length in years = 15; see: ₹30,428",
+  "Correct a wrong entry: type: Yearly rate = 8.5; see: ₹21,696",
+  "Download a car loan as PDF: click: Car loan; see: ₹16,801; click: Download PDF; see: car-loan.pdf",
+  "Download a home loan as Excel: click: Download Excel; see: home-loan.xlsx",
+  "Work out a personal loan: click: Personal loan; see: ₹17,089",
+  "Find the loan an instalment pays for: click: Affordability; see: ₹28,80,771"
+ ],
+ "problems": []
+}

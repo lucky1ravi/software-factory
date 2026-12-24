@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan Calculator</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "home", "title": "Home loan", "role": "Owner" },
+    { "id": "home-large", "title": "Home loan: largest amount, 30 years", "role": "Owner" },
+    { "id": "home-wrong", "title": "Home loan: rate out of range", "role": "Owner" },
+    { "id": "home-empty", "title": "Home loan: amount left empty", "role": "Owner" },
+    { "id": "home-decimals", "title": "Home loan: 8.555% and 2.5 years", "role": "Owner" },
+    { "id": "home-pdf", "title": "Home loan: PDF contents", "role": "Owner" },
+    { "id": "home-excel", "title": "Home loan: Excel contents", "role": "Owner" },
+    { "id": "home-nofile", "title": "Home loan: download refused", "role": "Owner" },
+    { "id": "car", "title": "Car loan", "role": "Owner" },
+    { "id": "car-wrong", "title": "Car loan: 8 years refused", "role": "Owner" },
+    { "id": "personal", "title": "Personal loan", "role": "Owner" },
+    { "id": "personal-wrong", "title": "Personal loan: rate of 7% refused", "role": "Owner" },
+    { "id": "afford", "title": "Affordability", "role": "Owner" },
+    { "id": "afford-large", "title": "Affordability: above the home loan limit", "role": "Owner" },
+    { "id": "afford-wrong", "title": "Affordability: instalment of 500 refused", "role": "Owner" }
+  ],
+  "paths": [
+    { "title": "Work out a home loan", "start": "home",
+      "steps": ["type: Loan amount = 3000000", "type: Yearly rate = 9", "type: Length in years = 15", "see: ₹30,428"] },
+    { "title": "Correct a wrong entry", "start": "home-wrong",
+      "steps": ["type: Yearly rate = 8.5", "see: ₹21,696"] },
+    { "title": "Download a car loan as PDF", "start": "home",
+      "steps": ["click: Car loan", "see: ₹16,801", "click: Download PDF", "see: car-loan.pdf"] },
+    { "title": "Download a home loan as Excel", "start": "home",
+      "steps": ["click: Download Excel", "see: home-loan.xlsx"] },
+    { "title": "Work out a personal loan", "start": "home",
+      "steps": ["click: Personal loan", "see: ₹17,089"] },
+    { "title": "Find the loan an instalment pays for", "start": "home",
+      "steps": ["click: Affordability", "see: ₹28,80,771"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #2b3a8c; --tint: #eef0fa; --interest: #c2386b; --line: #dfe1ea; --text: #1c1f2e; --quiet: #555a70; --bad: #a8141c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--text); background: #f8f8fb; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  header { background: var(--main); color: #fff; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+  .brand { font-size: 20px; font-weight: 700; padding: 14px 0 8px; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { display: flex; align-items: center; min-height: 44px; padding: 0 16px; color: #fff; text-decoration: none; border-radius: 8px 8px 0 0; }
+  nav a:hover { background: #3f4da0; }
+  nav a[aria-current] { background: #f8f8fb; color: var(--main); font-weight: 700; }
+  h1 { font-size: 22px; margin: 20px 0 12px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 18px; min-width: 0; }
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .box { display: flex; align-items: center; border: 1px solid #8a8fa6; border-radius: 8px; background: #fff; overflow: hidden; }
+  .box span { padding: 0 12px; color: var(--quiet); background: var(--tint); align-self: stretch; display: flex; align-items: center; }
+  .box input { flex: 1; min-width: 0; height: 42px; border: 0; padding: 0 12px; font: 600 18px system-ui, sans-serif; color: var(--text); }
+  .box:focus-within { outline: 3px solid #8e9be0; }
+  .field.bad .box { border: 2px solid var(--bad); }
+  .error { color: var(--bad); margin: 6px 0 0; font-weight: 600; }
+  input[type=range] { width: 100%; height: 40px; margin: 2px 0 0; accent-color: var(--main); }
+  .ends { display: flex; justify-content: space-between; color: var(--quiet); font-size: 14px; margin-top: -6px; }
+  .big { background: var(--tint); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+  .big span { display: block; color: var(--quiet); }
+  .big strong { font-size: 32px; color: var(--main); line-height: 1.25; overflow-wrap: anywhere; }
+  dl { margin: 0; }
+  dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  dt { color: var(--quiet); }
+  dd { margin: 0; font-weight: 700; }
+  .chart { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-top: 16px; }
+  .chart svg { width: 150px; height: 150px; flex: none; }
+  .legend { list-style: none; margin: 0; padding: 0; }
+  .legend li { margin-bottom: 8px; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+  .note { color: var(--quiet); margin: 14px 0 0; }
+  .estimate { border-left: 4px solid var(--main); padding: 4px 0 4px 10px; margin: 16px 0 0; font-weight: 600; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  button { min-height: 42px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--main); background: var(--main); color: #fff; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  button.second { background: #fff; color: var(--main); }
+  .table { margin-top: 16px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  td { white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { color: var(--quiet); border-bottom: 2px solid var(--main); vertical-align: bottom; }
+  footer { color: var(--quiet); padding-top: 20px; padding-bottom: 30px; font-size: 14px; }
+  .shade { position: fixed; inset: 0; background: rgba(20, 22, 40, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .dialog { background: #fff; border-radius: 8px; width: 100%; max-width: 620px; max-height: 100%; overflow: auto; padding: 16px; }
+  .dialog h2 { overflow-wrap: anywhere; }
+  .proto { background: var(--tint); border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; }
+  .paper { border: 1px solid var(--line); border-radius: 4px; padding: 14px; margin-bottom: 12px; }
+  .paper h3 { margin: 0 0 8px; font-size: 16px; }
+  .paper h3 + p, .paper p { margin: 8px 0; }
+  .sheet td, .sheet th { border: 1px solid var(--line); padding: 4px 6px; }
+  .sheet th { background: #f0f1f4; color: var(--quiet); text-align: center; border-bottom: 1px solid var(--line); }
+  .sheet th + td { text-align: left; }
+  @media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) {
+    .wrap { padding: 0 10px; }
+    nav a { flex: 1 1 40%; justify-content: center; padding: 0 6px; border-radius: 8px; }
+    header nav { padding-bottom: 8px; }
+    .card { padding: 12px; }
+    .table { padding: 12px 6px; }
+    th, td { padding: 7px 3px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+  // Limits and opening values, from the requirements.
+  const kinds = {
+    home: { name: 'Home loan', req: 'REQ-1', first: 'amount', values: { amount: '25,00,000', rate: '8.5', years: '20' },
+      limits: { amount: [100000, 20000000, 10000], rate: [5, 20, 0.05], years: [1, 30, 1] } },
+    car: { name: 'Car loan', req: 'REQ-6', first: 'amount', values: { amount: '8,00,000', rate: '9.5', years: '5' },
+      limits: { amount: [100000, 5000000, 10000], rate: [5, 20, 0.05], years: [1, 7, 1] } },
+    personal: { name: 'Personal loan', req: 'REQ-7', first: 'amount', values: { amount: '5,00,000', rate: '14', years: '3' },
+      limits: { amount: [50000, 4000000, 5000], rate: [8, 30, 0.05], years: [1, 5, 1] } },
+    afford: { name: 'Affordability', req: 'REQ-8', first: 'instalment', values: { instalment: '25,000', rate: '8.5', years: '20' },
+      limits: { instalment: [1000, 500000, 500], rate: [5, 20, 0.05], years: [1, 30, 1] } },
+  };
+  const labels = { amount: 'Loan amount', instalment: 'Monthly instalment', rate: 'Yearly rate', years: 'Length in years' };
+  const estimate = 'These results are estimates, not a loan offer.';
+
+  // Entries of each calculator. A new page load starts again.
+  const data = {};
+  const fresh = (key, changes) => { data[key] = { ...kinds[key].values, ...changes }; };
+  Object.keys(kinds).forEach((key) => fresh(key));
+  data.dialog = null;
+  data.refused = '';
+
+  const start = (key, changes, dialog = null, refused = '') => () => { fresh(key, changes); data.dialog = dialog; data.refused = refused; };
+  const prepare = {
+    'home': start('home'),
+    'home-large': start('home', { amount: '2,00,00,000', rate: '19.75', years: '30' }),
+    'home-wrong': start('home', { rate: '25' }),
+    'home-empty': start('home', { amount: '' }),
+    'home-decimals': start('home', { rate: '8.555', years: '2.5' }),
+    'home-pdf': start('home', {}, 'pdf'),
+    'home-excel': start('home', {}, 'excel'),
+    'home-nofile': start('home', { amount: '' }, null, 'PDF'),
+    'car': start('car'),
+    'car-wrong': start('car', { years: '8' }),
+    'personal': start('personal'),
+    'personal-wrong': start('personal', { rate: '7' }),
+    'afford': start('afford'),
+    'afford-large': start('afford', { instalment: '5,00,000', years: '30' }),
+    'afford-wrong': start('afford', { instalment: '500' }),
+  };
+
+  const num = (n) => Math.round(n).toLocaleString('en-IN');
+  const inr = (n) => '₹' + num(n);
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+  // Returns the number, or null if the entry is empty, not a number or out of range.
+  function read(key, field) {
+    const raw = data[key][field].trim();
+    const text = field === 'amount' || field === 'instalment' ? raw.replace(/,/g, '') : raw;
+    const shape = field === 'rate' ? /^\d+(\.\d{1,2})?$/ : /^\d+$/;
+    const [low, high] = kinds[key].limits[field];
+    return shape.test(text) && Number(text) >= low && Number(text) <= high ? Number(text) : null;
+  }
+  function message(key, field) {
+    const [low, high] = kinds[key].limits[field];
+    if (field === 'rate') return `Enter a rate from ${low}% to ${high}%, with up to 2 decimals.`;
+    if (field === 'years') return `Enter ${low} to ${high} years, in whole years.`;
+    return `Enter ${field === 'amount' ? 'an amount' : 'an instalment'} from ${inr(low)} to ${inr(high)}, in whole rupees.`;
+  }
+  const fieldsOf = (key) => [kinds[key].first, 'rate', 'years'];
+  const valid = (key) => fieldsOf(key).every((field) => read(key, field) !== null);
+
+  function loan(key) {
+    const amount = read(key, 'amount'), r = read(key, 'rate') / 1200, years = read(key, 'years'), n = years * 12;
+    const instalment = amount * r * (1 + r) ** n / ((1 + r) ** n - 1);
+    const rows = [];
+    let balance = amount;
+    for (let year = 1; year <= years; year++) {
+      let principal = 0, interest = 0;
+      for (let month = 0; month < 12; month++) {
+        const charge = balance * r;
+        interest += charge;
+        principal += instalment - charge;
+        balance -= instalment - charge;
+      }
+      rows.push({ year, principal, interest, balance: year === years ? 0 : balance });
+    }
+    return { amount, instalment, total: instalment * n, interest: instalment * n - amount, rows };
+  }
+
+  function field(key, name) {
+    const [low, high, step] = kinds[key].limits[name];
+    const money = name === 'amount' || name === 'instalment';
+    const end = (n) => money ? inr(n) : name === 'rate' ? n + '%' : n + (n === 1 ? ' year' : ' years');
+    return `<div class="field" id="field-${name}">
+      <label for="in-${name}">${labels[name]}</label>
+      <div class="box">${money ? '<span>₹</span>' : ''}<input id="in-${name}" data-field="${name}" type="text" inputmode="${name === 'rate' ? 'decimal' : 'numeric'}" autocomplete="off" value="${esc(data[key][name])}" aria-describedby="err-${name}">${name === 'rate' ? '<span>%</span>' : name === 'years' ? '<span>years</span>' : ''}</div>
+      <p class="error" id="err-${name}" data-req="REQ-5" role="alert" hidden></p>
+      <input type="range" data-slide="${name}" min="${low}" max="${high}" step="${step}" aria-label="${labels[name]} slider">
+      <div class="ends"><span>${end(low)}</span><span>${end(high)}</span></div>
+    </div>`;
+  }
+
+  const stopped = '<p data-req="REQ-5 REQ-3">No results show while an entry is wrong. Correct the field marked in red.</p>';
+
+  function results(key) {
+    if (!valid(key)) return stopped;
+    if (key === 'afford') {
+      const r = read(key, 'rate') / 1200, n = read(key, 'years') * 12;
+      const amount = read(key, 'instalment') * (1 - (1 + r) ** -n) / r;
+      return `<div class="big" data-req="REQ-8"><span>Loan amount this pays for</span><strong>${inr(amount)}</strong></div>
+        <p class="estimate" data-req="REQ-12">${estimate}</p>`;
+    }
+    const result = loan(key);
+    const share = result.amount / result.total * 100;
+    return `<div data-req="REQ-2">
+        <div class="big"><span>Monthly instalment</span><strong>${inr(result.instalment)}</strong></div>
+        <dl><div><dt>Total interest</dt><dd>${inr(result.interest)}</dd></div>
+        <div><dt>Total payment</dt><dd>${inr(result.total)}</dd></div></dl>
+      </div>
+      <div class="chart" data-req="REQ-3">
+        <svg viewBox="0 0 32 32" role="img" aria-label="Pie chart: principal ${inr(result.amount)}, interest ${inr(result.interest)}">
+          <circle cx="16" cy="16" r="16" fill="#c2386b"/>
+          <circle cx="16" cy="16" r="8" fill="none" stroke="#2b3a8c" stroke-width="16" pathLength="100" stroke-dasharray="${share} ${100 - share}" transform="rotate(-90 16 16)"/>
+        </svg>
+        <ul class="legend">
+          <li><i style="background:var(--main)"></i>Principal <strong>${inr(result.amount)}</strong></li>
+          <li><i style="background:var(--interest)"></i>Interest <strong>${inr(result.interest)}</strong></li>
+        </ul>
+      </div>
+      <p class="estimate" data-req="REQ-12">${estimate}</p>`;
+  }
+
+  function table(key) {
+    if (key === 'afford' || !valid(key)) return '';
+    return `<section class="card table" data-req="REQ-4"><h2>Year by year</h2><div class="scroll"><table>
+      <thead><tr><th>Year</th><th>Principal paid</th><th>Interest paid</th><th>Balance left</th></tr></thead>
+      <tbody>${loan(key).rows.map((row) => `<tr><td>Year ${row.year}</td><td>${inr(row.principal)}</td><td>${inr(row.interest)}</td><td>${inr(row.balance)}</td></tr>`).join('')}</tbody>
+    </table></div></section>`;
+  }
+
+  function fileView(key) {
+    if (!data.dialog || key === 'afford' || !valid(key)) return '';
+    const pdf = data.dialog === 'pdf';
+    const file = `${key}-loan.${pdf ? 'pdf' : 'xlsx'}`;
+    const result = loan(key);
+    const entries = [['Loan amount', inr(result.amount), num(result.amount)], ['Yearly rate', read(key, 'rate') + '%', read(key, 'rate') + '%'],
+      ['Length in years', read(key, 'years'), read(key, 'years')]];
+    const sums = [['Monthly instalment', result.instalment], ['Total interest', result.interest], ['Total payment', result.total]];
+    const head = ['Year', 'Principal paid', 'Interest paid', 'Balance left'];
+    let body;
+    if (pdf) {
+      body = `<div class="paper"><h3>Loan Calculator: ${kinds[key].name}</h3>
+        <dl>${entries.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}
+        ${sums.map(([a, b]) => `<div><dt>${a}</dt><dd>${inr(b)}</dd></div>`).join('')}</dl>
+        <p><strong>${estimate}</strong></p>
+        <div class="scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+        <tbody>${result.rows.map((row) => `<tr><td>Year ${row.year}</td><td>${inr(row.principal)}</td><td>${inr(row.interest)}</td><td>${inr(row.balance)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    } else {
+      const cells = [['Loan Calculator: ' + kinds[key].name], [estimate], [],
+        ...entries.map(([a, , c]) => [a, c]), ...sums.map(([a, b]) => [a, num(b)]), [], head,
+        ...result.rows.map((row) => ['Year ' + row.year, num(row.principal), num(row.interest), num(row.balance)])];
+      body = `<p class="note" style="margin:0 0 8px">Amounts are in rupees, stored as numbers that can be added up.</p>
+        <div class="paper scroll" style="padding:0"><table class="sheet"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+        ${cells.map((row, i) => `<tr><th>${i + 1}</th>${row.length === 1 ? `<td colspan="4" style="white-space:normal">${row[0]}</td>` : [0, 1, 2, 3].map((c) => `<td>${row[c] ?? ''}</td>`).join('')}</tr>`).join('')}
+        </table></div>`;
+    }
+    return `<div class="shade"><div class="dialog" role="dialog" aria-label="${file}" data-req="${pdf ? 'REQ-9' : 'REQ-10'} REQ-12">
+      <h2>${file}</h2>
+      <p class="proto">Prototype: no file is saved. This is what the ${pdf ? 'PDF' : 'Excel'} file would contain.</p>
+      ${body}
+      <button data-do="close">Close</button>
+    </div></div>`;
+  }
+
+  const refusal = () => data.refused
+    ? `<p class="error" role="status" data-req="${data.refused === 'PDF' ? 'REQ-9' : 'REQ-10'}">No ${data.refused} file was made. Correct the entry marked in red first.</p>` : '';
+
+  function view(key) {
+    const kind = kinds[key], borrow = key === 'afford';
+    return `<header data-req="REQ-11 REQ-14"><div class="wrap">
+        <div class="brand">Loan Calculator</div>
+        <nav aria-label="Calculators">${Object.keys(kinds).map((other) => `<a href="#${other}"${other === key ? ' aria-current="page"' : ''}>${kinds[other].name}</a>`).join('')}</nav>
+      </div></header>
+      <div class="wrap">
+        <h1>${borrow ? 'The loan an instalment pays for' : kind.name}</h1>
+        <div class="grid" data-req="REQ-13">
+          <section class="card" data-req="${kind.req}">${fieldsOf(key).map((name) => field(key, name)).join('')}</section>
+          <section class="card">
+            <div id="results" aria-live="polite"></div>
+            ${borrow ? '' : `<div class="downloads" data-req="REQ-9 REQ-10">
+              <button data-do="pdf">Download PDF</button>
+              <button class="second" data-do="excel">Download Excel</button>
+            </div><div id="refusal"></div>`}
+          </section>
+        </div>
+        <div id="table"></div>
+        <footer data-req="REQ-15">Nothing you enter is kept. When you reload the page, the opening values come back.</footer>
+      </div>
+      <div id="file"></div>`;
+  }
+
+  const views = Object.fromEntries(screens.map((item) => [item.id, () => view(item.id.split('-')[0])]));
+  const current = () => here().id.split('-')[0];
+
+  // Brings messages, sliders and results up to date without redrawing the fields.
+  function update(moved) {
+    const key = current();
+    fieldsOf(key).forEach((name) => {
+      const ok = read(key, name) !== null;
+      document.getElementById('field-' + name).classList.toggle('bad', !ok);
+      document.getElementById('in-' + name).setAttribute('aria-invalid', !ok);
+      const error = document.getElementById('err-' + name);
+      error.hidden = ok;
+      error.textContent = ok ? '' : message(key, name);
+      const slider = document.querySelector(`[data-slide="${name}"]`);
+      if (ok && slider !== moved) slider.value = read(key, name);
+    });
+    document.getElementById('results').innerHTML = results(key);
+    document.getElementById('table').innerHTML = table(key);
+    document.getElementById('file').innerHTML = fileView(key);
+    if (key !== 'afford') document.getElementById('refusal').innerHTML = refusal();
+  }
+
+  function download(type) {
+    const key = current();
+    if (valid(key)) { data.dialog = type === 'PDF' ? 'pdf' : 'excel'; data.refused = ''; }
+    else data.refused = type;
+  }
+  const actions = {
+    pdf: () => download('PDF'),
+    excel: () => download('Excel'),
+    close: () => { data.dialog = null; },
+  };
+
+  document.addEventListener('input', (event) => {
+    const name = event.target.dataset.field || event.target.dataset.slide;
+    if (!name) return;
+    const key = current(), slid = Boolean(event.target.dataset.slide);
+    data[key][name] = slid && (name === 'amount' || name === 'instalment') ? num(event.target.value) : event.target.value;
+    if (slid) document.getElementById('in-' + name).value = data[key][name];
+    data.refused = '';
+    update(slid ? event.target : null);
+  });
+  // On leaving an amount field, show it with Indian digit grouping.
+  document.addEventListener('change', (event) => {
+    const name = event.target.dataset.field;
+    if (name !== 'amount' && name !== 'instalment') return;
+    const key = current();
+    if (read(key, name) !== null) event.target.value = data[key][name] = num(read(key, name));
+  });
+
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  function draw() {
+    const now = here();
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+    update();
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+  }
+  const go = (id) => { location.hash = id; };
+  document.getElementById('role').onchange = (event) => go(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => { prepare[event.target.value]?.(); go(event.target.value); };
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (!button) return;
+    actions[button.dataset.do]();
+    draw();
+    // A refused download takes the person to the wrong field.
+    if (data.refused) document.querySelector('.field.bad input')?.focus();
+  });
+  addEventListener('hashchange', () => { data.dialog = here().id === 'home-pdf' ? 'pdf' : here().id === 'home-excel' ? 'excel' : null;
+    if (here().id !== 'home-nofile') data.refused = ''; draw(); scrollTo(0, 0); });
+  prepare[here().id]?.();
+  draw();
+</script>
+</body>
+</html>
