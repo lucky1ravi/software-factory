@@ -438,7 +438,7 @@
   }
  ],
  "position": 11,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Loan Calculator",
@@ -1159,6 +1159,26 @@
    "files": {
     "08-tasks.yaml": "8ead0b5b82b8ed2d3bee8b55a9be972c335a255056cb1b8214b283d0d36c6c69"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "84f211aa83702c92",
+   "started_at": "2026-12-24T14:19:12+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
