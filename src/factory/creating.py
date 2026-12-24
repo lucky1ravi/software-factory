@@ -18,6 +18,7 @@ from factory.new_app import NAME, new_app, slug_of
 KINDS = {
     "page": "One web page, no server",
     "web": "Web app with sign-in and a database",
+    "any": "Something else: the factory writes the first project",
 }
 NAME_QUESTION = "New app name"
 KIND_QUESTION = "New app kind"
@@ -37,7 +38,7 @@ def wanted(kind: str, name: str) -> Wanted:
     """Check what a person wrote."""
     name = " ".join(name.split())
     if kind not in KINDS:
-        raise NotAllowedError(f"Which kind of app? Write {' or '.join(KINDS)}.")
+        raise NotAllowedError(f"Which kind of app? Write {', '.join(KINDS)}.")
     if not NAME.fullmatch(name):
         raise NotAllowedError(RULE)
     return Wanted(name, kind)

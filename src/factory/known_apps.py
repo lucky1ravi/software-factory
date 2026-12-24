@@ -145,6 +145,21 @@ class Workshop:
             Code(target, Path(place) / HISTORY).apply(patch)
 
 
+class EmptyApp(Workshop):
+    """A new app with only the starter kit's frame, for the agent that writes the first
+    project. There is nothing to judge it against: the factory's own checks decide."""
+
+    def __init__(self, app: App, frame: Path) -> None:
+        self.app, self.source = app, frame
+
+    def copy(self, bug: str | None, target: Path) -> None:
+        """The frame, as a new app has it. It has no bugs to put in."""
+        del bug
+        shutil.rmtree(target, ignore_errors=True)
+        kept = shutil.ignore_patterns("FACTORY.yaml", "MAP.md", "BRAND.md")
+        shutil.copytree(self.source, target, ignore=kept)
+
+
 def _what_failed(run: TestRun, undecided: Collection[str]) -> str:
     if run.green:
         return ""

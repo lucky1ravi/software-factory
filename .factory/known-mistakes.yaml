@@ -111,7 +111,7 @@ mistakes:
 
   # Tests and code.
   - id: K13
-    agents: [test-designer, builder]
+    agents: [test-designer, builder, project-starter]
     seen: our-tests
     rule: >-
       A test must pass at any time of day, on any date and in any order. Set the clock and
@@ -194,7 +194,7 @@ mistakes:
     rule: >-
       Write down what was not done and what is not tested. The next person can't ask you.
   - id: K25
-    agents: [handover-learning, operate-maintain]
+    agents: [handover-learning, operate-maintain, project-starter]
     seen: our-tests
     rule: >-
       A start or set-up step that failed half-way must work when it is run again. Say so

@@ -55,6 +55,10 @@ class CodeOrder:
     A change to a `locked` file always stops the run, whatever else is allowed.
     `command` is the one that decides, and it runs on a clean machine. With `plan`, it
     doesn't test the app, but writes there what would happen to the servers.
+
+    `fresh` means that the change is the app's first project. `merged_set_up` means
+    that the agent's machine sets the app up from merged code only, because the
+    command that does it was written by an agent too.
     """
 
     repo: str
@@ -76,6 +80,8 @@ class CodeOrder:
     scan: ScanSettings | None = None
     # The files that the agent plans for. Another agent changes them later.
     planned: tuple[str, ...] = ()
+    fresh: bool = False
+    merged_set_up: bool = False
 
     @staticmethod
     def from_json(data: Mapping[str, Any]) -> CodeOrder:

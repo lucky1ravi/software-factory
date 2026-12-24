@@ -25,7 +25,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "changes": { "enum": ["nothing", "acceptance", "source", "infra", "docs"] },
+          "changes": { "enum": ["nothing", "acceptance", "source", "infra", "docs", "project"] },
           "run": { "enum": ["test", "acceptance", "plan"] },
           "times": { "type": "integer", "minimum": 1 },
           "plans": {

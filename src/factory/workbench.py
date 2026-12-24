@@ -33,6 +33,7 @@ from factory.packages import (
     Package,
     declared_maven,
     maven_projects,
+    own_files,
     read_bom,
     with_changes,
 )
@@ -42,6 +43,9 @@ from factory.stepfolder import APP, AgentResult, StepFolder
 SET_UP_SECONDS = 900
 TEST_SECONDS = 1200
 HISTORY = "history"
+LOCK_NPM = (
+    "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --silent"
+)
 # Lists every Java package that an app uses, with its licence.
 MAVEN_LIST = "org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom"
 
@@ -52,15 +56,33 @@ def lay_out(folder: StepFolder, code: Path) -> None:
     A change that doesn't fit any more ends the step. The agent never starts then.
     """
     with tempfile.TemporaryDirectory() as place:
-        copy = Code(code, Path(place) / HISTORY)
+        order = folder.order().code
+        # Then the code is packed as it is merged, and the changes go on after set-up.
+        later = order is not None and order.merged_set_up
+        target = Path(place) / APP if later else code
+        if later:
+            shutil.copytree(code, target, symlinks=True)
         try:
-            for patch in sorted(folder.patches.glob("*.patch")):
-                copy.apply(patch)
+            _earlier(folder, Code(target, Path(place) / HISTORY))
         except RecordError as error:
             problem = f"Earlier work doesn't fit the app's code any more. {error}"
             folder.write_result(AgentResult(ok=False, problem=problem))
             return
     pack(code, folder.archive)
+
+
+def unpack_laid(folder: StepFolder, target: Path) -> None:
+    """The app's code as this step starts from it, with the earlier changes."""
+    unpack(folder.archive, target)
+    order = folder.order().code
+    if order and order.merged_set_up:
+        with tempfile.TemporaryDirectory() as place:
+            _earlier(folder, Code(target, Path(place) / HISTORY))
+
+
+def _earlier(folder: StepFolder, code: Code) -> None:
+    for patch in sorted(folder.patches.glob("*.patch")):
+        code.apply(patch)
 
 
 def run_agent(claude: ClaudeCode, folder: StepFolder) -> AgentResult:
@@ -92,7 +114,10 @@ def try_out(folder: StepFolder) -> None:
     patches = [folder.patch, *sorted(folder.hidden.glob("*.patch"))]
     with tempfile.TemporaryDirectory() as place:
         copy = Path(place) / APP
-        unpack(folder.archive, copy)
+        unpack_laid(folder, copy)
+        if order.fresh:
+            _try_first(folder, order, copy, Path(place) / HISTORY)
+            return
         # If this fails, it isn't the agent's fault. The step gets another try.
         set_up(copy, order, SET_UP_SECONDS)
         if order.plan:
@@ -115,6 +140,51 @@ def try_out(folder: StepFolder) -> None:
             for _ in range(order.times)
         ]
     folder.write_runs(runs, before, scans)
+
+
+def _try_first(folder: StepFolder, order: CodeOrder, copy: Path, history: Path) -> None:
+    """Try an app's first project: put it in, check it, and only then set it up.
+
+    The first run is of all tests, and the second of the acceptance command alone.
+    """
+    start = _look_first(copy, order, order.scan) if order.scan else None
+    problems = _apply(Code(copy, history), [folder.patch])
+    scans = None
+    # The files are checked before anything of the project runs.
+    if start and order.scan and not problems:
+        made = _list_npm_packages(copy, order)
+        scans = Scans(
+            start.found, _look_again(copy, order.scan, start), order.scan.accepted
+        )
+        # The project doesn't have these files, so its set-up mustn't find them.
+        for lock in made:
+            lock.unlink(missing_ok=True)
+    if not problems:
+        try:
+            set_up(copy, order, SET_UP_SECONDS)
+        except RecordError as error:
+            # Here the agent wrote the command, so this is its own fault.
+            problems = [str(error)]
+    runs = [TestRun(1, (), problem) for problem in problems] or [
+        run_tests(copy, order, command, TEST_SECONDS)
+        for command in (order.test, order.acceptance)
+    ]
+    folder.write_runs(runs, None, scans)
+
+
+def _list_npm_packages(copy: Path, order: CodeOrder) -> list[Path]:
+    """Note which npm packages would be installed, so that they can be checked.
+
+    A first project has no lock file yet. This runs no script of any package.
+    Returns the lock files that it made.
+    """
+    made: list[Path] = []
+    for manifest in own_files(copy, "package.json"):
+        lock = manifest.parent / "package-lock.json"
+        if not lock.is_file():
+            run_command(LOCK_NPM, manifest.parent, machine(order), SET_UP_SECONDS)
+            made.append(lock)
+    return made
 
 
 @dataclass(frozen=True)
@@ -177,6 +247,14 @@ def _open_code(folder: StepFolder, order: CodeOrder) -> Code:
     """Unpack the code for the agent, with its own work from the last try."""
     unpack(folder.archive, folder.app)
     code = Code(folder.app, folder.path / HISTORY)
+    if order.merged_set_up:
+        # Nothing that only an agent has seen runs here with the internet.
+        set_up(folder.app, order, SET_UP_SECONDS)
+        _earlier(folder, code)
+        code.remember()
+        if folder.draft.is_file():
+            code.apply(folder.draft)
+        return code
     code.remember()
     if folder.draft.is_file():
         code.apply(folder.draft)

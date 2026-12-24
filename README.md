@@ -60,14 +60,17 @@ A reply counts only when it starts with the command.
 
 ## Start a new product
 
-A new product begins as a copy of a safe, empty start. There are two:
+A new product begins as a copy of a safe, empty start. There are three:
 
 | Kind | Folder | What it is |
 | --- | --- | --- |
 | One web page, no server | `starter-page/` | For calculators and tools that keep nothing. React, with a private bucket and CloudFront on AWS |
 | Web app with sign-in and a database | `starter/` | Sign-in with a second factor, roles, companies kept apart by the database, and a history of changes |
+| Something else | `starter-any/` | A service, a job, an integration or any other kind, in any language. The start is only a frame |
 
-**From the app.** On **New request**, choose "A new app: create it for me", pick the kind and give it a name. When you approve the design, the factory makes a private repository, puts the start in it, adds the app to `.factory/` and goes on. If you didn't say at the start, the run waits when code is needed, and its screen has **Create the app**. On the issue, the same is `/new-app page Loan Calculator` or `/new-app web Hiring Tracker`. Only approvers can.
+**The third kind has one step more.** Agent 16, the Project Starter, writes an empty project for the language and tools of the approved design. A clean machine installs it, runs its tests and scans it. At **Gate 0** you read what it made and merge it, before anything is built on it. Until you do, none of its commands run on the machine that holds the Claude login. After the merge, its set-up and test scripts are locked: a change can't add a package or change how tests run, and such a change is not supported yet. Such a product is not put online by the factory. It has not yet been tried with the real Claude.
+
+**From the app.** On **New request**, choose "A new app: create it for me", pick the kind and give it a name. When you approve the design, the factory makes a private repository, puts the start in it, adds the app to `.factory/` and goes on. If you didn't say at the start, the run waits when code is needed, and its screen has **Create the app**. On the issue, the same is `/new-app page Loan Calculator`, `/new-app web Hiring Tracker` or `/new-app any Night Loader`. Only approvers can.
 
 For this, `APPS_TOKEN` needs more than it did: see [running.md](docs/running.md). Without that, the factory says which one repository to make and give it.
 
@@ -232,7 +235,7 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 | `.factory/prices.yaml` | What cloud services cost in Mumbai. `python3 scripts/update_prices.py` writes it from Amazon's public price list |
 | `.factory/rules/` | How we write code, for each language. Agent 9 follows them |
 | `.factory/severity.md` | How bad a problem of a running app is, and how fast it gets an answer |
-| `roster.yaml` | The 14 agents: model, limits, input files and output files |
+| `roster.yaml` | The 16 agents: model, limits, input files and output files |
 | `skills/<agent>/SKILL.md` | The agent's instructions. This is the text to edit |
 | `agents/` | Made from the two above by `factory workers`. Don't edit these |
 | `permissions/`, `checks/`, `schemas/` | What an agent may do, how code checks its work, and the forms |

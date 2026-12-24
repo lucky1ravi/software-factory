@@ -34,6 +34,12 @@ MERGED = "merged"
 # Part of a folder's name that marks tests which the Builder must not see.
 HELD_OUT_FOLDER = "heldout"
 MOST_TESTS_LISTED = 60
+# Files that could steer GitHub or an AI. No agent writes them, not even the first time.
+PROTECTED = tuple(
+    pattern
+    for name in ("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".mcp.json")
+    for pattern in (name, f"**/{name}")
+) + (".github/**", ".claude/**", "**/.claude/**")
 
 
 @dataclass(frozen=True)
@@ -62,6 +68,9 @@ def code_order(
     if use is None or code is None or app.repo is None:
         raise ConfigError(f"{app.name} has no code for {spec.title}")
     names = {"nothing": (), "source": ("source", "unit_tests")}
+    locked = () if use.changes == "acceptance" else code.parts["acceptance"]
+    if use.changes == "project":
+        locked = PROTECTED
     parts = names.get(use.changes, (use.changes,))
     planned = names.get(use.plans, (use.plans,)) if use.plans else ()
     return CodeOrder(
@@ -69,7 +78,7 @@ def code_order(
         branch=code.branch,
         may_change=tuple(path for part in parts for path in code.parts.get(part, ())),
         planned=tuple(path for part in planned for path in code.parts.get(part, ())),
-        locked=() if use.changes == "acceptance" else code.parts["acceptance"],
+        locked=locked,
         set_up=code.commands["set_up"],
         test=code.commands["test"],
         acceptance=code.commands["acceptance"],
@@ -82,7 +91,9 @@ def code_order(
         environment=code.environment,
         cache=code.cache,
         # Only new code is checked. Tests and documents never reach the users.
-        scan=scan if use.changes == "source" else None,
+        scan=scan if use.changes in ("source", "project") else None,
+        fresh=use.changes == "project",
+        merged_set_up="project" in code.parts,
     )
 
 

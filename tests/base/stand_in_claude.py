@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+RUNNER = Path(__file__).with_name("tiny_app") / "run_tests.py"
 TASKS = """first: []
 tasks:
   - id: T-001
@@ -514,6 +515,34 @@ def test_design(tests: dict[str, str], held_out: dict[str, str]) -> None:
     write("07-held-out.md", tables[1] if held_out else "None\n")
 
 
+def first_project(move: dict[str, Any]) -> None:
+    """Write a first project for an app that has none, in the tiny app's own way.
+
+    Its set-up script notes where it ran and what source it saw, in the file `log`.
+    """
+    log = move.get("log", "/dev/null")
+    note = f"echo \"$PWD: $(ls src 2>/dev/null | tr '\\n' ' ')\" >> {log}"
+    scripts = {
+        "set-up": move.get("set_up", note),
+        "test": "python3 run_tests.py tests",
+        "acceptance": move.get("acceptance", "python3 run_tests.py tests/acceptance"),
+    }
+    for name, line in scripts.items():
+        write(f"app/scripts/{name}.sh", f"#!/usr/bin/env bash\n{line}\n")
+    reports = f'"{move.get("reports", "results")}"'
+    write("app/run_tests.py", RUNNER.read_text("utf-8").replace('"results"', reports))
+    write("app/src/words.txt", "menu\n")
+    write("app/tests/unit/start.test", "starts: menu\n")
+    write("app/tests/acceptance/start.test", "starts: menu\n")
+    parts = (
+        "What it is",
+        "How it is laid out",
+        "Packages",
+        "What to look at before you merge",
+    )
+    write("07-first-project.md", "".join(f"## {part}\nA word.\n\n" for part in parts))
+
+
 def build(order: str, words: str | None) -> None:
     """Add what this task needs to the tiny app's source."""
     task = re.search(r"Work on task (\S+) only", order)
@@ -627,6 +656,8 @@ def main() -> int:
         draw(move.get("pages", {}))
     if agent == "architect" and move.get("writes", True):
         design(move)
+    if agent == "project-starter" and move.get("writes", True):
+        first_project(move)
     if agent == "test-designer" and move.get("writes", True):
         test_design(move.get("tests", ACCEPTANCE), move.get("held_out", HELD_OUT))
     if agent == "builder" and move.get("writes", True):

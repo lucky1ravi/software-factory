@@ -1,0 +1,25 @@
+  - name: {name}
+    repo: {repo}
+    map: maps/{slug}.md
+    brand: brands/{slug}.md
+    rules:
+      - rules/every-language.md
+    about: {about}
+    packs: [{packs}]
+    code:
+      branch: main
+      # The layout is fixed, so that the factory knows where code and tests are in any
+      # language. `project` is for the first project only, which a person merges.
+      parts:
+        source: [src/**]
+        unit_tests: [tests/unit/**]
+        acceptance: [tests/acceptance/**]
+        docs: [README.md, docs/**]
+        infra: [infra/**]
+        project: ["**"]
+      commands:
+        set_up: bash scripts/set-up.sh
+        test: bash scripts/test.sh
+        acceptance: bash scripts/acceptance.sh
+      results: reports/**/*.xml
+      cache: ["~/.npm", "~/.m2", "~/.cache", "~/.nuget", "~/.cargo", "~/go"]

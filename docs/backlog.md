@@ -25,6 +25,8 @@ Last updated: 24 December 2026.
 - The whole route was run once, on one small change to a trial app.
 - Request 92 is the first product being built on a starter kit (the one-page one). It found
   two faults in the factory, both fixed.
+- A "Something else" project was made only with a stand-in for Claude, and its npm package list
+  was never made for real.
 - Making a new app from the run screen was tested with a stand-in for GitHub, not for real. The first real one is run 92's loan calculator.
 - The page starter's AWS files were not checked with Terraform.
 - The AWS setup of a product was never applied. No app is running, so alerts and the hourly health check are untried.
@@ -42,14 +44,17 @@ Agent tests use Claude, so they run when a set of changes is finished, not after
 Code tests use no Claude and run with every change.
 
 - Architect (its latest fix and the newest lesson together), request sorting, requirements
-  critic, security reviewer, task planner, test designer, handover, operations and auditor.
+  critic, security reviewer, task planner, test designer, handover, operations, auditor and
+  project starter.
 
 ## To build next
 
 Most useful first. The first three were asked for on 24 December.
 
-- Any type of project, not only the starter kits: an agent writes the first empty project from the
-  approved design, and the factory checks that it installs, tests and scans.
+- "Something else" projects, any language: built, not yet tried with the real Claude. Its two
+  test cases run with `python -m factory test project-starter`, when you say. Left to do for
+  such projects: a change that needs a new package or a new test tool, lock files, and putting
+  them online.
 - One request that changes two or more apps (integration), with tests between them.
 - Mobile apps: Android first. iPhone apps need Mac machines, which cost more.
 

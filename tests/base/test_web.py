@@ -83,7 +83,7 @@ def test_home_shows_first_what_waits_for_a_person(client: TestClient) -> None:
     assert [s["issue"] for s in home["starting"]] == [16]
     assert home["busy"] == [15]
     assert home["me"]["login"] == VIEWER and home["me"]["approver"]
-    assert list(home["me"]["gates"]) == ["gate-1", "gate-2", "gate-3", "gate-4"]
+    assert list(home["me"]["gates"]) == [f"gate-{n}" for n in range(5)]
     assert home["today_usd"] > 0 and home["day_usd"] == 150
 
 
