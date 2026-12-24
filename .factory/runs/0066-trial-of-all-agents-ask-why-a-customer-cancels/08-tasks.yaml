@@ -1,4 +1,7 @@
-first: []
+first:
+  - "In app/tests/ui_test.js, replace the line `await c.locator('[data-cancel]').click(); await c.waitForTimeout(1000); ck('customer cancel via UI', (await c.locator('#active').innerText()).includes('No active token'));` with `await c.locator('[data-cancel]').click(); await c.waitForTimeout(1000); if (await c.locator('#cancelConfirm').isVisible()) { await c.locator('#cancelConfirm').click(); await c.waitForTimeout(1000); } ck('customer cancel via UI', (await c.locator('#active').innerText()).includes('No active token'));`, which works with the old browser dialog and with the new question."
+  - "In app/docker-compose.yml, under backend > environment, add the line `      APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}` after `      APP_TIMEZONE: Asia/Kolkata`."
+  - "In app/run-local.sh, add the line `export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\"` after the line `cd \"$(dirname \"$0\")\"`."
 tasks:
   - id: T-001
     title: Add the two tables for cancellations
@@ -26,10 +29,12 @@ tasks:
     title: Cancel with a reason and see today's counts
     goal: >-
       A customer who cancels a token sees the notice, can pick a reason, confirm
-      without one, or keep the token. The organization's admin sees today's counts
-      by reason for each branch on the dashboard.
-    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-3.a, REQ-3.b, REQ-7.a, REQ-7.b, REQ-7.c, REQ-7.d, REQ-8.a, REQ-8.b, REQ-9.a, REQ-9.b, REQ-9.c]
+      without one, or keep the token, and is told why if the token can no longer be
+      cancelled. The organization's admin sees today's counts by reason for each
+      branch on the dashboard.
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.e, REQ-3.a, REQ-3.b, REQ-7.a, REQ-7.b, REQ-7.c, REQ-7.d, REQ-8.a, REQ-8.b, REQ-9.a, REQ-9.b, REQ-9.c]
     tests:
+      - backend/src/test/java/com/smartqueue/acceptance/CancellationBase.java
       - backend/src/test/java/com/smartqueue/acceptance/AskReasonTest.java
       - backend/src/test/java/com/smartqueue/acceptance/TodaysCountsTest.java
       - backend/src/test/java/com/smartqueue/acceptance/CountsAccessTest.java
@@ -44,19 +49,19 @@ tasks:
       - backend/src/main/java/com/smartqueue/web/Requests.java
       - backend/src/main/resources/application.yml
       - backend/src/main/resources/static/customer.html
+      - backend/src/main/resources/static/js/common.js
       - backend/src/main/resources/static/js/customer.js
       - backend/src/main/resources/static/admin.html
       - backend/src/main/resources/static/js/admin.js
       - backend/src/main/resources/static/css/app.css
-      - tests/ui_test.js
-    lines: 300
+    lines: 320
     done_when:
-      - "The four listed test files pass. A customer's own token cancellation writes the token state, the row and (with a reason) the log entry in one transaction inside the queue lock. Staff, midnight and appointment cancelling write nothing. A call without a body works as before."
+      - "The tests in AskReasonTest, TodaysCountsTest, CountsAccessTest and WhichAreCountedTest pass. A customer's own token cancellation writes the token state, the row and (with a reason) the log entry in one transaction inside the queue lock. Staff, midnight and appointment cancelling write nothing. A call without a body works as before."
       - "The admin cancel call no longer runs inside AdminController's outer transaction, so for every token cancellation the change is committed before the queue lock is released."
-      - "The question shows the exact notice of REQ-3 before confirming, wraps at 360 pixels, and 'Keep my token' sends nothing. It stays open during live updates, and the confirm button is disabled while waiting."
-      - "GET /api/admin/cancellation-counts takes no organization or branch number, counts from midnight to midnight in app.branch-time-zone (default Asia/Kolkata), and lists every branch with five counts, also zeros (threats 1 and 2 are accepted as they are)."
+      - "The question shows the exact notice of REQ-3 before confirming, wraps at 360 pixels, and 'Keep my token' sends nothing. It stays open during live updates. The confirm button has the id cancelConfirm and is disabled while waiting."
+      - "On 409 the question closes and the page says why, and that no reason or note was saved. SQ.api errors carry the HTTP status for this, and other pages behave as before."
+      - "GET /api/admin/cancellation-counts takes no organization or branch number, counts from midnight to midnight in app.branch-time-zone (default Asia/Kolkata), and lists every branch with five counts, also zeros (threats 1 and 2 are accepted as they are). An unknown reason gets 400 with a fixed message."
       - "The dashboard shows 'Today's cancellations by reason' for each branch. If loading fails it says 'Couldn't load the counts', never zeros, and the other charts still load."
-      - "An unknown reason gets 400 with a fixed message, and tests/ui_test.js confirms the new question instead of the old browser dialog."
 
   - id: T-003
     title: Add a note, accepted only safely
@@ -82,32 +87,29 @@ tasks:
       - backend/src/main/resources/application.yml
       - backend/src/main/resources/static/customer.html
       - backend/src/main/resources/static/js/customer.js
-      - docker-compose.yml
-      - run-local.sh
     lines: 100
     done_when:
       - "The seven listed test files pass. The page and the app count the 200 characters as code points, a note of only spaces is saved as empty, and the page shows the limit."
       - "The length is checked in the service with a fixed message, not by Spring validation. No request body, note or database parameter is logged, and no call, token view, live update or outside call holds the note."
       - "application.yml sets app.require-https-for-reasons from ${APP_REQUIRE_HTTPS_FOR_REASONS:true} (the variable name alone doesn't bind to it), and reads the proxy's forwarded protocol (server.forward-headers-strategy)."
-      - "docker-compose.yml passes APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}, and run-local.sh defaults it to false. A person checks with Compose and nothing set that a reason over plain HTTP gets 400 and the token keeps its place."
+      - "A person checks with Compose and nothing set that a reason over plain HTTP gets 400 and the token keeps its place (the lines in docker-compose.yml and run-local.sh are listed under first)."
       - "Nothing in the app updates or deletes rows of either table (REQ-5.e, 5.g, 10.a, and threat 3, whose deletion waits for an agreed date)."
       - "REQ-4.d and the fix for threat 4 need no code. They are going-live conditions for the installation notes in docs/, which the documents agent writes and a person checks."
 
   - id: T-004
     title: Say what happened when a cancellation fails
     goal: >-
-      If the token can no longer be cancelled, or the connection is lost, the page
-      tells the customer clearly and then shows the token's real state.
-    checks: [REQ-1.d, REQ-1.e]
+      If the connection is lost or the input is refused while cancelling, the page
+      tells the customer clearly and shows the token's real state.
+    checks: [REQ-1.d]
     tests: []
     depends_on: [T-003]
     files:
       - backend/src/main/resources/static/js/common.js
       - backend/src/main/resources/static/js/customer.js
       - backend/src/main/resources/static/customer.html
-    lines: 50
+    lines: 35
     done_when:
-      - "On 409 the question closes and the page says why, and that no reason or note was saved. SQ.api errors carry the HTTP status for this, and other pages behave as before."
       - "When the connection is lost, the page says the cancellation did not go through. After reconnecting it reads the token again, and shows 'cancelled' if only the answer was lost."
       - "On a refused note or a missing HTTPS connection (400), the question stays open with the typed text and shows the message."
       - "A person checks both cases in the browser, and the existing tests still pass."

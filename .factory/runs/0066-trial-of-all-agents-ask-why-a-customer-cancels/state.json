@@ -117,55 +117,164 @@
    "steps": []
   },
   {
-   "kind": "each_task",
-   "name": "each_task",
+   "kind": "agent",
+   "name": "builder",
    "reviews": null,
    "rounds": 0,
    "after_rounds": "ask",
    "when": null,
-   "task": null,
-   "steps": [
-    {
-     "kind": "agent",
-     "name": "builder",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": []
-    },
-    {
-     "kind": "agent",
-     "name": "verifier",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": []
-    },
-    {
-     "kind": "agent",
-     "name": "security-reviewer",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": "risk",
-     "task": null,
-     "steps": []
-    },
-    {
-     "kind": "gate",
-     "name": "gate-3",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": []
-    }
-   ]
+   "task": "T-001",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-001",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-002",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-003",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": []
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-004",
+   "steps": []
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": []
   },
   {
    "kind": "agent",
@@ -208,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 10,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -625,14 +734,20 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T00:40:14+00:00",
+   "usd": 0.1767343,
+   "turns": 11,
+   "session": "66900734-e1f5-471c-96bc-6af473e5d3a5",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Before the first task: In app/tests/ui_test.js, replace the line `await c.locator('[data-cancel]').click(); await c.waitForTimeout(1000); ck('customer cancel via UI', (await c.locator('#active').innerText()).includes('No active token'));` with `await c.locator('[data-cancel]').click(); await c.waitForTimeout(1000); if (await c.locator('#cancelConfirm').isVisible()) { await c.locator('#cancelConfirm').click(); await c.waitForTimeout(1000); } ck('customer cancel via UI', (await c.locator('#active').innerText()).includes('No active token'));`, which works with the old browser dialog and with the new question.",
+    "Before the first task: In app/docker-compose.yml, under backend > environment, add the line `      APP_REQUIRE_HTTPS_FOR_REASONS: ${APP_REQUIRE_HTTPS_FOR_REASONS:-true}` after `      APP_TIMEZONE: Asia/Kolkata`.",
+    "Before the first task: In app/run-local.sh, add the line `export APP_REQUIRE_HTTPS_FOR_REASONS=\"${APP_REQUIRE_HTTPS_FOR_REASONS:-false}\"` after the line `cd \"$(dirname \"$0\")\"`."
+   ],
+   "files": {
+    "08-tasks.yaml": "a155f6a7b9e71534bf20bbaf5e5caddd13ccf0895e80782fca90448591515e3d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -721,13 +836,7 @@
   "task-planner: backend/src/test/java/com/smartqueue/acceptance/cancellationbase.java belongs to no task.": 1,
   "task-planner: t-#: the builder can't change run-local.sh, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. if somebody has to, a person does it. then it belongs under \"first\".": 1
  },
- "to_fix": [
-  "backend/src/test/java/com/smartqueue/acceptance/CancellationBase.java belongs to no task.",
-  "T-002 has backend/src/test/java/com/smartqueue/acceptance/AskReasonTest.java, which tests REQ-1.e, but not this check.",
-  "T-002: the Builder can't change tests/ui_test.js, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. If somebody has to, a person does it. Then it belongs under \"first\".",
-  "T-003: the Builder can't change docker-compose.yml, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. If somebody has to, a person does it. Then it belongs under \"first\".",
-  "T-003: the Builder can't change run-local.sh, only backend/src/main/**, ml-service/*.py, backend/src/test/java/com/smartqueue/*.java. If somebody has to, a person does it. Then it belongs under \"first\"."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
