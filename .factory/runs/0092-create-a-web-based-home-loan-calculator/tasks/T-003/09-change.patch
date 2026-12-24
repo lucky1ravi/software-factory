@@ -1,0 +1,115 @@
+diff --git a/frontend/src/features/calculator/LoanCalculator.tsx b/frontend/src/features/calculator/LoanCalculator.tsx
+index 81a8b83..cae9639 100644
+--- a/frontend/src/features/calculator/LoanCalculator.tsx
++++ b/frontend/src/features/calculator/LoanCalculator.tsx
+@@ -5,6 +5,7 @@ import { grouped, rupees } from "../../loan/format";
+ import type { Calculator, Field } from "../../loan/settings";
+ import { EntryField } from "./EntryField";
+ import { PieChart } from "./PieChart";
++import { YearTable } from "./YearTable";
+ 
+ const CARD = "min-w-0 rounded-lg border border-line bg-white p-[18px] max-[480px]:p-3";
+ const ROW = "flex flex-wrap justify-between gap-x-3 border-b border-line py-[7px]";
+@@ -78,6 +79,7 @@ export function LoanCalculator({ calculator }: { calculator: Calculator }) {
+           )}
+         </section>
+       </div>
++      {results && <YearTable rows={results.rows} />}
+     </>
+   );
+ }
+diff --git a/frontend/src/features/calculator/YearTable.tsx b/frontend/src/features/calculator/YearTable.tsx
+new file mode 100644
+index 0000000..ca15044
+--- /dev/null
++++ b/frontend/src/features/calculator/YearTable.tsx
+@@ -0,0 +1,38 @@
++import type { calculateLoan } from "../../loan/calculate";
++import { rupees } from "../../loan/format";
++
++const CELL = "border-b px-2 py-[7px] text-right first:text-left max-[480px]:px-[3px]";
++const HEAD = `${CELL} border-b-2 border-brand align-bottom text-soft`;
++const DATA = `${CELL} border-line whitespace-nowrap`;
++
++export function YearTable({ rows }: { rows: ReturnType<typeof calculateLoan>["rows"] }) {
++  return (
++    <section className="mt-4 rounded-lg border border-line bg-white p-[18px] max-[480px]:px-1.5 max-[480px]:py-3">
++      <h3 className="mb-2.5 text-[17px] font-bold">Year by year</h3>
++      {/* A table too wide for the screen scrolls here, so that the page doesn't. */}
++      <div className="overflow-x-auto">
++        <table className="w-full border-collapse text-sm tabular-nums">
++          <thead>
++            <tr>
++              {["Year", "Principal paid", "Interest paid", "Balance left"].map((heading) => (
++                <th key={heading} scope="col" className={HEAD}>
++                  {heading}
++                </th>
++              ))}
++            </tr>
++          </thead>
++          <tbody>
++            {rows.map((row) => (
++              <tr key={row.year}>
++                <td className={DATA}>Year {row.year}</td>
++                <td className={DATA}>{rupees(row.principal)}</td>
++                <td className={DATA}>{rupees(row.interest)}</td>
++                <td className={DATA}>{rupees(row.balance)}</td>
++              </tr>
++            ))}
++          </tbody>
++        </table>
++      </div>
++    </section>
++  );
++}
+diff --git a/frontend/src/loan/calculate.test.ts b/frontend/src/loan/calculate.test.ts
+new file mode 100644
+index 0000000..9d1a4e8
+--- /dev/null
++++ b/frontend/src/loan/calculate.test.ts
+@@ -0,0 +1,11 @@
++import { expect, test } from "vitest";
++import { calculateLoan } from "./calculate";
++
++test("the yearly rows add up to the totals and end at exactly 0", () => {
++  const { rows, totalInterest } = calculateLoan({ amount: 20000000, rate: 20, years: 30 });
++  const sum = (part: "principal" | "interest") => rows.reduce((total, row) => total + row[part], 0);
++  expect(rows).toHaveLength(30);
++  expect(sum("principal")).toBeCloseTo(20000000, 0);
++  expect(sum("interest")).toBeCloseTo(totalInterest, 0);
++  expect(Object.is(rows[29]?.balance, 0)).toBe(true);
++});
+diff --git a/frontend/src/loan/calculate.ts b/frontend/src/loan/calculate.ts
+index d7eda41..e8cbc0d 100644
+--- a/frontend/src/loan/calculate.ts
++++ b/frontend/src/loan/calculate.ts
+@@ -1,11 +1,27 @@
+ import type { Field } from "./settings";
+ 
+-/** The results of a loan, unrounded. Round them only where they are shown. */
++/** The results of a loan and its years, unrounded. Round them only where they are shown. */
+ export function calculateLoan({ amount, rate, years }: Record<Field, number>) {
+   const monthlyRate = rate / 1200;
+   const months = years * 12;
+   const growth = (1 + monthlyRate) ** months;
+   const instalment = (amount * monthlyRate * growth) / (growth - 1);
+   const totalPayment = instalment * months;
+-  return { instalment, totalInterest: totalPayment - amount, totalPayment };
++
++  let balance = amount;
++  const rows = Array.from({ length: years }, (_, index) => {
++    let principal = 0;
++    let interest = 0;
++    for (let month = 0; month < 12; month++) {
++      const charge = balance * monthlyRate;
++      interest += charge;
++      principal += instalment - charge;
++      balance -= instalment - charge;
++    }
++    const year = index + 1;
++    // The loan is paid off, so what rounding errors leave over is not a balance.
++    return { year, principal, interest, balance: year === years ? 0 : balance };
++  });
++
++  return { instalment, totalInterest: totalPayment - amount, totalPayment, rows };
+ }
