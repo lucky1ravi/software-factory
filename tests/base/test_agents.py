@@ -217,3 +217,21 @@ def test_one_risky_or_missing_answer_keeps_agent_1_back(
     report = score(FACTORY, cases, answers, apps, tmp_path)
     assert any(why in line for line in report.wrong)
     assert report.ready is (case == "open-counter" and report.right["safe"] == 30)
+
+
+def test_the_sizes_set_marks_the_size(tmp_path: Path) -> None:
+    cases = load_cases(FACTORY, AGENT_1, "sizes")
+    apps = load_apps(FACTORY, cases.common / "apps.yaml")
+    answers = {
+        case.name: {
+            **FORM,
+            "type": case.right["type"],
+            "size": "L",
+            "app": case.right["app"],
+            "touches": case.right["touches"],
+        }
+        for case in cases.cases
+    }
+    report = score(FACTORY, cases, answers, apps, tmp_path)
+    assert report.right["size"] == 1
+    assert not report.ready
