@@ -74,6 +74,21 @@ test("approving sends the gate with what was seen and the guard header", async (
   expect(init?.headers).toMatchObject({ "x-factory-app": "1" });
 });
 
+test("the note that a decision was sent goes away when the run moves on", async () => {
+  answerWith(200, { sent: "/approve gate-1" });
+  const client = new QueryClient();
+  const panel = (seen: string) => (
+    <QueryClientProvider client={client}>
+      <DecisionPanel id="0012-x" detail={{ ...DETAIL, seen }} busy={false} />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(panel("abc"));
+  await userEvent.click(screen.getByRole("button", { name: "Approve gate 1" }));
+  expect(await screen.findByText(/Sent. The factory picks it up/)).toBeInTheDocument();
+  rerender(panel("def"));
+  expect(screen.queryByText(/Sent. The factory picks it up/)).toBeNull();
+});
+
 test("sending back needs a reason and names who changes it", async () => {
   const fetcher = answerWith(200, { sent: "x" });
   show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} />);
