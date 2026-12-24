@@ -1,0 +1,31 @@
+{
+ "lessons": [
+  {
+   "id": "L1",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "Asked: 1. Who uses it, and is anything kept? (suggested: Anyone on the public web, with no sign-in. Nothing they enter is saved, and there is no admin area.) 2. Which country and currency? (suggested: India, as on the attached page: rupees (\u20b9), Indian digit grouping such as 25,00,000, in English.) 3. What can be entered? (suggested: Amount \u20b91,00,000 to \u20b92,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with \u20b925,00,000, 8.5% and 20 years Answer: only i will use it india only 3. suggested answer is good One fixed rate for the who",
+   "said": "Asked: 1. Who uses it, and is anything kept? (suggested: Anyone on the public web, with no sign-in. Nothing they enter is saved, and there is no admin area.) 2. Which country and currency? (suggested: India, as on the attached page: rupees (\u20b9), Indian digit grouping such as 25,00,000, in English.) 3. What can be entered? (suggested: Amount \u20b91,00,000 to \u20b92,00,00,000; yearly rate 5% to 20%, up to 2 decimals; length 1 to 30 whole years. Each by slider or typing. It opens with \u20b925,00,000, 8.5% and 20 years Answer: only i will use it\nindia only\n3. suggested answer is good\nOne fixed rate for the whole length, equal monthly instalments paid at the end of each month, amounts rounded to whole rupees. No fees, taxes, insurance, prepayments or changing rates\nMonthly instalment, total interest, total payment, a pie chart of principal against interest, and a table by loan year (Year 1, Year 2 \u2026) with principal paid, interest paid and balance left.\n message by that field gives the allowed range, and no results show until it is corrected. Valid changes update the results at once.\n Computers and phones\ncar and personal loans, downloads, sharing, affordability, articles, comments, phone app and widgets? (suggested: Yes you cna implement all",
+   "by": "lucky1ravi",
+   "at": "2026-12-24T10:34:12+00:00",
+   "run_id": "0092-create-a-web-based-home-loan-calculator",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L1",
+   "test": "ready",
+   "test_note": ""
+  }
+ ]
+}
