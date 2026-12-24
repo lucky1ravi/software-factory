@@ -61,4 +61,4 @@ A request has to be understandable without the other modules' text. It names wha
 
 ## Ask
 
-Answer `needs_answer` only when a wrong guess would change the cut itself, such as whether several companies use the product. Otherwise decide, and list it under Open questions.
+Answer `needs_answer` only when a wrong guess would change the cut itself, such as whether several companies use the product. Otherwise decide, and list it under Open questions. A detail inside one module never changes the cut, for example who may see a record, how somebody signs in, or how data goes to another system. Ask 3 questions at most.
