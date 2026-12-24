@@ -209,7 +209,7 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -280,12 +280,16 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-24T00:03:25+00:00",
+   "usd": 0.16036360000000002,
+   "turns": 14,
+   "session": "2f88a593-69cc-4f4d-93dc-6706f2083936",
+   "outcome": "failed",
+   "problems": [
+    "REQ-11: industry.md isn't a file that a requirement can come from.",
+    "REQ-12: industry.md isn't a file that a requirement can come from.",
+    "REQ-13: industry.md isn't a file that a requirement can come from."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -296,8 +300,14 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
+ },
+ "to_fix": [
+  "REQ-11: industry.md isn't a file that a requirement can come from.",
+  "REQ-12: industry.md isn't a file that a requirement can come from.",
+  "REQ-13: industry.md isn't a file that a requirement can come from."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [
