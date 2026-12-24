@@ -28,10 +28,13 @@ jobs:
   event:
     # Only the owner and invited people. Anyone can open an issue on a public repository,
     # and the request form adds the label by itself.
+    # The owner can label anyone's issue. The factory's own reports wait for a label too.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'issues' && github.event.label.name == 'factory' &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)) ||
+      (contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) ||
+      github.event.sender.login == github.repository_owner ||
+      github.event.issue.user.login == 'github-actions[bot]')) ||
       (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
       startsWith(github.event.comment.body, '/'))
