@@ -317,8 +317,8 @@
    "steps": []
   }
  ],
- "position": 30,
- "status": "working",
+ "position": 31,
+ "status": "done",
  "type": "change",
  "size": "M",
  "app": "smart-queue",
@@ -1341,14 +1341,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-24T04:01:06+00:00",
+   "usd": 0.7635711000000001,
+   "turns": 61,
+   "session": "50ae7e34-fa63-4eb0-aec8-8878da31a977",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "12-handover.md": "c1736041ad9ed52c7c0dd269b1443e7d9bc8cde6e0d0bd660c5c787fc8171d40",
+    "12-lessons.md": "2600a3381fa7a528bc51c97d0ea5dada0e68abb0f597664c2b9a0af18c226fc4",
+    "12-change.patch": "2ebae6fe9ae783837d5d3383fe8346942677de9f5e8d0991c60997909161e519"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1911,6 +1915,11 @@
    "at": "2026-12-24T03:57:33+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/software-factory/pull/79"
+  },
+  {
+   "at": "2026-12-24T04:01:06+00:00",
+   "by": "control program",
+   "what": "finished"
   }
  ],
  "pulls": {

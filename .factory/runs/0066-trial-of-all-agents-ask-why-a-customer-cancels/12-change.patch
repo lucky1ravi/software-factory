@@ -1,0 +1,272 @@
+diff --git a/README.md b/README.md
+index 47a3255..590a6d1 100644
+--- a/README.md
++++ b/README.md
+@@ -64,7 +64,7 @@ Connection settings are environment variables (`DB_HOST`, `DB_PORT`, `DB_NAME`,
+ `backend/src/main/resources/application-postgres.yml`. Tables are created automatically by Hibernate.
+ 
+ ### Docker
+-`docker compose up --build` starts PostgreSQL + ML service + app on port 8080. *(The compose file is syntax-checked but I did not build the images in the development sandbox.)*
++`docker compose up --build` starts PostgreSQL + ML service + app on port 8080. Over plain HTTP a cancellation with a reason or note is refused (see [Installation](docs/installation.md#using-docker)). *(The compose file is syntax-checked but I did not build the images in the development sandbox.)*
+ 
+ ### Run the parts separately
+ ```bash
+@@ -148,9 +148,9 @@ longer than any it has seen (a tree can't extrapolate raw minutes, but it can ex
+ |---|---|
+ | Auth | `POST /api/auth/register` · `/register-organization` · `/login` · `GET /api/auth/me` |
+ | Public | `GET /api/public/organizations[?q=]` · `/organizations/{id}[?lat=&lng=]` (branches, nearest first when a location is given) · `/branches/{id}` (services + live queue) · `/branches/{id}/board` · `/services/{id}/slots?date=` |
+-| Customer | `POST /api/customer/tokens` · `GET /tokens/active` · `/tokens/history` · `/tokens/{id}` · `POST /tokens/{id}/cancel` · `/tokens/{id}/feedback` · `POST/GET /appointments` · `/appointments/{id}/checkin` · `/appointments/{id}/cancel` · `GET /notifications` · `POST /notifications/read` |
++| Customer | `POST /api/customer/tokens` · `GET /tokens/active` · `/tokens/history` · `/tokens/{id}` · `POST /tokens/{id}/cancel` (optional `reason` and `note`) · `/tokens/{id}/feedback` · `POST/GET /appointments` · `/appointments/{id}/checkin` · `/appointments/{id}/cancel` · `GET /notifications` · `POST /notifications/read` |
+ | Staff | `GET /api/staff/counter` · `POST /walk-ins` · `POST /counter/call-next` · `/tokens/{id}/start|complete|skip|hold|recall|transfer` |
+-| Admin | `/api/admin/organization` · `branches` · `departments` · `services` · `counters` (+`/toggle`) · `staff` · `queues` · `appointments` · `customers` · `feedback` · `analytics/summary|charts|peak-hours|recommendations|branches` (all except `branches` accept `?branchId=`; `queues`, `counters`, `departments`, `services` too) · `POST ml/retrain` · `POST demo/traffic` |
++| Admin | `/api/admin/organization` · `branches` · `departments` · `services` · `counters` (+`/toggle`) · `staff` · `queues` · `appointments` · `customers` · `feedback` · `analytics/summary|charts|peak-hours|recommendations|branches` (all except `branches` accept `?branchId=`; `queues`, `counters`, `departments`, `services` too) · `GET cancellation-counts` · `POST ml/retrain` · `POST demo/traffic` |
+ | WebSocket | `ws://host/ws` (STOMP). Subscribe `/topic/org/{orgId}/queue` (queue changed) and `/user/queue/notifications` (private; send the JWT in the CONNECT `Authorization` header) |
+ | ML service | `POST :5000/predict` · `POST :5000/train` · `GET :5000/health` |
+ 
+@@ -158,7 +158,8 @@ longer than any it has seen (a tree can't extrapolate raw minutes, but it can ex
+ 
+ `Organization` 1─* `Branch` 1─* `Department` 1─* `ServiceType` · `Branch` 1─* `Counter` (─ `AppUser` staff) ·
+ `QueueToken` (org, department, service, customer, counter, timestamps + join-time snapshot) ·
+-`Appointment` (→ `QueueToken` after check-in) · `Feedback` 1─1 `QueueToken` · `Notification` ─ `AppUser`.
++`Appointment` (→ `QueueToken` after check-in) · `Feedback` 1─1 `QueueToken` · `Notification` ─ `AppUser` ·
++`TokenCancellation` 1─1 `QueueToken` (reason and note) · `CancellationLog` (who saved them, and when).
+ Roles live on `AppUser.role` (`CUSTOMER`, `STAFF`, `ADMIN`); staff/admin belong to one organization and every admin
+ query is scoped to it (cross-organization access returns 403 — checked manually against the running app).
+ 
+@@ -167,7 +168,7 @@ query is scoped to it (cross-organization access returns 403 — checked manuall
+ ```
+ backend/    Spring Boot app  (src/main/java/com/smartqueue/{model,repo,service,web,security,config})
+             static frontend in src/main/resources/static  (vendor/ = Bootstrap, Chart.js, STOMP — works offline)
+-            tests in src/test  (32 tests: queue rules, estimates, walk-ins, opening hours, priority, concurrency, notifications, multi-branch, migration, security, scheduled jobs)
++            tests in src/test  (75 tests: queue rules, estimates, walk-ins, opening hours, priority, concurrency, notifications, multi-branch, migration, security, scheduled jobs, cancellation reasons)
+             tests/api_test.py      end-to-end REST test (191 checks; `BASE_URL` for another address) - run against a running app:  python3 tests/api_test.py
+             tests/ui_test.js       browser test (79 checks, Playwright) - run against a running app:  node tests/ui_test.js
+ ml-service/ Flask API + scikit-learn model
+@@ -176,7 +177,7 @@ docker-compose.yml · run-local.sh
+ 
+ ## Configuration (`backend/src/main/resources/application.yml`)
+ 
+-`JWT_SECRET` (**change in production**), `ML_URL`, `APP_TIMEZONE` (e.g. `Asia/Kolkata`; defaults to the server's zone — it decides what "today" and the opening hours mean), `SEED_DEMO=false` to start empty, `ENFORCE_OPENING_HOURS=false` to allow tokens at any time,
++`JWT_SECRET` (**change in production**), `ML_URL`, `APP_TIMEZONE` (e.g. `Asia/Kolkata`; defaults to the server's zone — it decides what "today" and the opening hours mean, except for the cancellation counts), `APP_BRANCH_TIME_ZONE` (default `Asia/Kolkata`; "today" in the cancellation counts), `APP_REQUIRE_HTTPS_FOR_REASONS` (default `true`: a cancellation reason or note is accepted only over HTTPS; `run-local.sh` sets `false`), `SEED_DEMO=false` to start empty, `ENFORCE_OPENING_HOURS=false` to allow tokens at any time,
+ `app.mail.enabled=true` + `spring.mail.*` to send e-mails, `app.recommend.*` thresholds.
+ 
+ ## Known limitations (be upfront about these in your report)
+diff --git a/docs/api-reference.md b/docs/api-reference.md
+index 9bdd81e..03fd194 100644
+--- a/docs/api-reference.md
++++ b/docs/api-reference.md
+@@ -72,7 +72,7 @@ One slot: `{ "start": "2026-12-23T09:00", "time": "09:00", "remaining": 2, "avai
+ | `GET /tokens/active` | | Open tokens |
+ | `GET /tokens/history` | | Last 50 finished, skipped or cancelled |
+ | `GET /tokens/{id}` | | One own token |
+-| `POST /tokens/{id}/cancel` | | Not while being served |
++| `POST /tokens/{id}/cancel` | `reason`?, `note`? (the whole body is optional) | Not while being served. `reason` is `WAITED_TOO_LONG`, `PLANS_CHANGED`, `BOOKED_BY_MISTAKE` or `OTHER`; `note` has at most 200 characters. 400 for another reason, a longer note, or a reason or note without HTTPS (see `APP_REQUIRE_HTTPS_FOR_REASONS`) |
+ | `POST /tokens/{id}/feedback` | `serviceQuality`, `waitingExperience`, `staffBehaviour` (1-5), `comment`? | Once, after completion |
+ | `POST /appointments` | `serviceId`, `slotStart` | `slotStart` is the `start` of a slot |
+ | `GET /appointments` | | Last 50 |
+@@ -132,6 +132,7 @@ An admin only reaches data of their own organization. `[b]` means `?branchId=` i
+ | `GET /analytics/peak-hours` [b] | Average per hour over 28 days, level `LOW` to `VERY_HIGH` |
+ | `GET /analytics/recommendations` [b] | Counters to open. `counterId` is `null` if staff must be assigned first |
+ | `GET /analytics/branches` | Comparison of branches |
++| `GET /cancellation-counts` | Today's cancellations by customers, for every branch: `{"date":"2026-12-23","branches":[{"branchName":"Main Campus","waitedTooLong":2,"plansChanged":0,"bookedByMistake":0,"other":0,"noReasonGiven":1}]}`. No notes |
+ | `POST /ml/retrain` | Trains now and returns the errors |
+ | `POST /demo/traffic` | `?count=10` (up to 60), adds demo customers |
+ 
+diff --git a/docs/architecture.md b/docs/architecture.md
+index 80b0d4c..c29e6e4 100644
+--- a/docs/architecture.md
++++ b/docs/architecture.md
+@@ -62,6 +62,7 @@ docs/           this documentation
+ | `QueueService` | Issues tokens and performs every queue action. The only place that changes a token's status |
+ | `PredictionService` | Calculates the wait, calls the ML service, sends training data |
+ | `AppointmentService` | Slots, booking, check-in, reminders |
++| `CancellationService` | Saves a customer's cancellation reason and note, gives today's counts for each branch |
+ | `AnalyticsService` | Dashboard numbers, peak hours, counter recommendations |
+ | `CatalogService` | Public lists: organizations, branches by distance, services, display board |
+ | `NotificationService` | Stores a notification, pushes it live, optionally sends e-mail |
+diff --git a/docs/configuration-and-security.md b/docs/configuration-and-security.md
+index 697bf3a..e2b3716 100644
+--- a/docs/configuration-and-security.md
++++ b/docs/configuration-and-security.md
+@@ -7,7 +7,9 @@ Set these as environment variables before starting. Defaults are in `backend/src
+ | Variable | Default | Purpose |
+ |---|---|---|
+ | `JWT_SECRET` | a development value | Signs logins. **Must be changed for real use**, at least 32 characters |
+-| `APP_TIMEZONE` | server's zone | For example `Asia/Kolkata`. Decides "today" and opening hours |
++| `APP_TIMEZONE` | server's zone | For example `Asia/Kolkata`. Decides "today" and opening hours (not the cancellation counts) |
++| `APP_BRANCH_TIME_ZONE` | `Asia/Kolkata` | Decides "today" in the cancellation counts, for all branches. `docker-compose.yml` does not pass it on |
++| `APP_REQUIRE_HTTPS_FOR_REASONS` | `true` | A cancellation reason or note is accepted only over HTTPS. `run-local.sh` sets `false`. Never `false` with real customers |
+ | `ENFORCE_OPENING_HOURS` | `true` | `false` lets customers take tokens at any time |
+ | `SEED_DEMO` | `true` | `false` starts without demo organizations and accounts |
+ | `SERVER_PORT` | `8080` | Port of the application |
+@@ -63,7 +65,7 @@ These settings were tested with a local test receiver, not with a real provider,
+ These are known gaps, acceptable for a college project:
+ 
+ 1. Set `JWT_SECRET` and `SEED_DEMO=false`. Otherwise the signing key and the demo passwords are public. `SEED_DEMO=false` does not remove demo accounts that already exist, so start with an empty database.
+-2. Use HTTPS, for example behind Nginx. Location and notifications in the browser need it as well.
++2. Use HTTPS, for example behind Nginx. Location and notifications in the browser need it as well, and so do cancellation reasons and notes. The proxy must be on a private address and send `X-Forwarded-Proto`. See also [Before real customers use it](installation.md#before-real-customers-use-it).
+ 3. Limit failed logins. At the moment passwords can be guessed without a limit.
+ 4. Add password reset and e-mail confirmation.
+ 5. Logins are kept in the browser's `localStorage`. An `HttpOnly` cookie is safer.
+diff --git a/docs/database.md b/docs/database.md
+index 968d381..d4f06d2 100644
+--- a/docs/database.md
++++ b/docs/database.md
+@@ -19,9 +19,10 @@ erDiagram
+     APPOINTMENT |o--o| QUEUE_TOKEN : "becomes at check-in"
+     QUEUE_TOKEN ||--o| FEEDBACK : receives
+     APP_USER ||--o{ NOTIFICATION : gets
++    QUEUE_TOKEN ||--o| TOKEN_CANCELLATION : "cancelled by its customer"
+ ```
+ 
+-Every table has a numeric `id`. Links to other tables are named `<table>_id`.
++Every table has a numeric `id`, except `token_cancellation`, whose key is `token_id`. Links to other tables are named `<table>_id`. `cancellation_log` has no links (no foreign keys).
+ 
+ ## organization
+ 
+@@ -96,9 +97,24 @@ The central table. It has indexes on organization + status, department + status,
+ 
+ `user_id`, `type`, `message`, `token_id`, `read`, `created_at`.
+ 
++## token_cancellation
++
++One row for each token that its own customer cancelled, with or without a reason. The database deletes it together with its token.
++
++| Column | Meaning |
++|---|---|
++| `token_id` | The cancelled token; primary key |
++| `cancelled_at` | When; indexed |
++| `reason` | `WAITED_TOO_LONG`, `PLANS_CHANGED`, `BOOKED_BY_MISTAKE` or `OTHER`; empty = no reason given |
++| `note` | The customer's note, or empty. The application allows 200 characters; the column is 400 long |
++
++## cancellation_log
++
++Who saved a reason or note: `account_id`, `token_id` (unique), `saved_at`. It never holds their text. The application never deletes these rows, so they stay when the token is deleted.
++
+ ## Time zones
+ 
+-Token times are stored as exact moments in UTC. "Today", opening hours and charts use `APP_TIMEZONE`, or the server's zone if it is empty.
++Token times are stored as exact moments in UTC. "Today", opening hours and charts use `APP_TIMEZONE`, or the server's zone if it is empty. "Today" in the cancellation counts uses `APP_BRANCH_TIME_ZONE` (default `Asia/Kolkata`), one zone for all branches.
+ 
+ ## Upgrading an existing database
+ 
+@@ -106,7 +122,7 @@ Token times are stored as exact moments in UTC. "Today", opening hours and chart
+ - `BranchMigration` gives data from before multi-branch support a "Main Branch".
+ - Tokens from before `first_called_at` existed use `called_at` instead.
+ 
+-The upgrade from the previous version was tested with H2 and PostgreSQL. For a real system, use a migration tool such as Flyway and make a backup first.
++The upgrade from multi-branch data was tested with H2 and PostgreSQL. The two cancellation tables have not been tried on PostgreSQL yet. For a real system, use a migration tool such as Flyway and make a backup first.
+ 
+ ## Useful queries
+ 
+diff --git a/docs/installation.md b/docs/installation.md
+index 3fe9715..e617ba6 100644
+--- a/docs/installation.md
++++ b/docs/installation.md
+@@ -93,6 +93,49 @@ docker compose up --build
+ This is meant to start PostgreSQL, the prediction service and the app on port 8080. **The images were never built during
+ development**, so treat this as a starting point and use one of the ways above for a demo.
+ 
++Over plain HTTP, a cancellation with a reason or note is refused; cancelling without them works. This is also so when you start the application with `mvn spring-boot:run`; `./run-local.sh` allows it. To try reasons with Docker Compose, with test people only:
++
++```bash
++APP_REQUIRE_HTTPS_FOR_REASONS=false docker compose up -d
++```
++
++## Before real customers use it
++
++Cancellation reasons and notes are personal data. `docker-compose.yml` as it is does not meet these conditions. Check each one:
++
++- HTTPS in front of the application, with a proxy on a private address that sends `X-Forwarded-Proto`. `APP_REQUIRE_HTTPS_FOR_REASONS` stays `true`.
++- The database disk and all backups are encrypted (on Amazon RDS, `storage_encrypted`).
++- The application connects to the database with TLS.
++- Your own `JWT_SECRET`, and `SEED_DEMO=false` on an empty database.
++- The database and port 5000 cannot be reached by others.
++- Each person who can open the database has their own database account. The database records their sign-ins for at least one year, without logging query values.
++- The organizations' admins know that they answer requests to see, correct or erase this data within 30 days.
++- The owner has accepted or changed these: consent is withdrawn only by contacting the organization; the record of who saved a reason has no deletion date; where a branch has one cancellation, the admin can tell whose reason it is.
++
++## See, correct or erase a reason or note
++
++The application has no screen for this. When a customer asks the organization, someone with database access does it (PostgreSQL). These queries have not been run on a real installation.
++
++1. Find the customer's cancellations. Use the customer's e-mail and the organization's number (`organization.id`):
++
++```sql
++SELECT c.token_id, t.code, c.cancelled_at, c.reason, c.note
++FROM token_cancellation c JOIN queue_token t ON t.id = c.token_id JOIN app_user u ON u.id = t.customer_id
++WHERE u.email = 'customer@example.com' AND t.organization_id = 1;
++```
++
++2. To erase, for one `token_id` from step 1 (here 123):
++
++```sql
++UPDATE token_cancellation SET reason = NULL, note = NULL WHERE token_id = 123;
++```
++
++To correct, set the new value instead, for example `SET reason = 'PLANS_CHANGED'`.
++
++3. Write down who did it, when and for which token, without the text of the note.
++
++Erasing keeps the row, so the cancellation then counts as "No reason given". Backups keep the old value until they expire.
++
+ ## Opening the app from a phone (for the QR code)
+ 
+ A phone cannot open `localhost`, because that means the phone itself.
+@@ -119,6 +162,7 @@ Stop the app and delete the folder `backend/data`. The next start creates the de
+ | "… is closed now. Opening hours: 09:00-17:00" | Correct behaviour outside opening hours. Change the hours in **Admin → Branches**, or start with `ENFORCE_OPENING_HOURS=false` |
+ | Dashboard for today is almost empty | Demo data for today only exists from 09:00 until now. Use **Admin → Live queues → Simulate 10 walk-ins** |
+ | Estimates say "Estimate" or "est." instead of "AI" | The prediction service is not running. The app checks again after 30 seconds |
+-| Times or "today" are off by some hours | Set `APP_TIMEZONE`, for example `APP_TIMEZONE=Asia/Kolkata` |
++| Times or "today" are off by some hours | Set `APP_TIMEZONE`, for example `APP_TIMEZONE=Asia/Kolkata`. For the cancellation counts set `APP_BRANCH_TIME_ZONE` |
++| "A reason or note can only be sent over a secure (HTTPS) connection" | Use HTTPS. For a local test only, set `APP_REQUIRE_HTTPS_FOR_REASONS=false` |
+ | `Session expired - please log in again` | Logins last 12 hours, or an admin deactivated the account |
+ | `Database may be already in use` | A second copy of the app is running on the same H2 file. Stop one |
+diff --git a/docs/testing.md b/docs/testing.md
+index ee21657..1091b77 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -4,7 +4,7 @@ There are three sets of tests. The last full run was on 22 December 2026, and al
+ 
+ | Set | Count | Checks | Needs a running app |
+ |---|---|---|---|
+-| Java tests | 32 | Queue rules, prediction, timed jobs, security, upgrade | No |
++| Java tests | 75 | Queue rules, prediction, timed jobs, security, upgrade, cancellation reasons | No |
+ | API test | 191 checks | Every role's functions over HTTP, live events, refused actions | Yes |
+ | Browser test | 79 checks | Real clicks in Chromium on all pages | Yes |
+ 
+@@ -22,6 +22,11 @@ They use a temporary in-memory database.
+ | `ScheduledJobsTest` | 5 | Reminder sent once, missed appointments, delay alerts, expiry of yesterday's tokens |
+ | `SecurityTest` | 3 | Roles, wrong login, organization registration |
+ | `BranchMigrationTest` | 1 | Upgrade of data from before multi-branch support |
++| `acceptance/*Test` (11 classes) | 32 | Asking for a reason, notes, who sees what, today's counts, HTTPS only |
++| `acceptance/heldout/*Test` (3 classes) | 9 | Branch time zone, HTTPS behind a proxy, further cancellation cases |
++| `CancellationReasonTest`, `ForwardedHttpsTest` | 2 | Unknown reason; the proxy's forwarded protocol |
++
++The API test and the browser test were not run after cancellation reasons were added. The browser test's check "customer cancel via UI" still expects the old confirmation box, so it is expected to fail until `tests/ui_test.js` is changed to press **Confirm cancellation**.
+ 
+ ## API test
+ 
+diff --git a/docs/user-guide.md b/docs/user-guide.md
+index d11ba15..e3b28ae 100644
+--- a/docs/user-guide.md
++++ b/docs/user-guide.md
+@@ -37,7 +37,9 @@ If the branch is closed, **Get token** is switched off and the opening hours are
+ | COMPLETED | Finished. You can rate the visit |
+ | CANCELLED | Cancelled by you or the organization, or it expired at the end of the day |
+ 
+-Press **Cancel token** if you cannot come. The bell lists your notifications. If you allow browser notifications, you are also alerted while the tab is in the background.
++Press **Cancel token** if you cannot come. The app asks why. You can pick *Waited too long*, *Plans changed*, *Booked by mistake* or *Other*, and add a note of up to 200 characters. Both are optional. Then press **Confirm cancellation**, or **Keep my token** to stay in the queue.
++Your reason and note are saved with the token. The organization's admins see only how many cancellations each reason had, not your note. They cannot be changed in the app; to have them corrected or erased, contact the organization. Don't write health or other private details.
++If the connection is lost while you confirm, press **Reconnect** to see whether the token was cancelled. The bell lists your notifications. If you allow browser notifications, you are also alerted while the tab is in the background.
+ 
+ ### Appointments
+ 
+@@ -93,6 +95,7 @@ Choose **Register organization** on the login page. You become its admin and get
+ ![Dashboard](images/admin-dashboard.png)
+ 
+ It shows today's numbers, a comparison of branches, six charts, peak hours and recommendations. Use the branch menu at the top to see one branch.
++**Today's cancellations by reason** shows, for every branch (whatever the branch menu says), how many tokens customers cancelled today for each reason, and how many with *No reason given*. Tokens cancelled by staff or at midnight, and appointments cancelled before check-in, are not counted. Reload the dashboard for new figures.
+ A recommendation appears when 8 or more people wait per open counter, and turns critical at 15 or when no counter is open. **Open counter** switches on the suggested one. If a counter has no active staff member, you see **Go to counters** instead, to assign one first.
+ 
+ ### Daily work
