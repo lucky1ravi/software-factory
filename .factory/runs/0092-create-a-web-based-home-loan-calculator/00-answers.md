@@ -32,3 +32,10 @@ car and personal loans, downloads, sharing, affordability, articles, comments, p
 
 Answer: /answer ok
 
+## 2026-12-24T14:29:04+00:00, lucky1ravi
+
+1. Will you, or somebody with write access to the repository, replace the line in app/frontend/public/favicon.svg with this: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#6a2c5c"/></svg> (suggested: Yes. Replace it now, before the merge. #6a2c5c is the prototype's plum; 08-tasks.yaml gives #6b2d5c but says to use the prototype's colour if it differs.)
+   - Choose one: Yes, I have replaced the line | Accept the blue icon for now and change it later
+
+Answer: Use your suggested answers.
+
