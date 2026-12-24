@@ -133,8 +133,12 @@ def test_a_run_goes_on_by_itself_when_the_plan_works_again(bench: Bench) -> None
     bench.start()
     message = bench.one_step()
     assert "used up for now.**\n\nYou've hit your limit, resets 3pm" in message
+    # The clock stands at 9:00, so there is nothing to try until just after 15:00.
+    assert bench.people.go_on() == []
+    bench.clock.forward(hours=6, minutes=3)
     assert bench.people.go_on() == [RUN]
     assert bench.one_step() == ""
+    bench.clock.forward(days=1)
     assert bench.people.go_on() == [RUN]
     assert "resets 8pm" in bench.one_step()
     bench.clock.forward(hours=30)

@@ -143,8 +143,8 @@ class Messages:
             case "plan":
                 return (
                     f"**Your Claude plan is used up for now.**{note}\n\n"
-                    "You don't have to do anything: every two hours in the daytime, "
-                    "the run looks whether it can go on. To go on sooner, reply "
+                    "You don't have to do anything: the run goes on by itself soon "
+                    "after the limit resets, day or night. To try sooner, reply "
                     "`/again`."
                 )
             case "code":

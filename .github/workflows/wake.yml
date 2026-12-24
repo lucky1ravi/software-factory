@@ -1,0 +1,46 @@
+# Wakes the runs that wait because the Claude plan is used up, soon after the limit
+# resets, day or night. It installs nothing when no run waits.
+name: Wake
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: scripts/records.sh open
+      - id: look
+        run: |
+          if grep -qs '"kind": *"plan"' records/.factory/runs/*/state.json; then
+            echo "waits=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Wake up the runs whose limit has reset
+        id: wake
+        if: steps.look.outputs.waits == 'true'
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+          .venv/bin/python -m factory --records records/.factory/runs \
+            wake --outputs "$GITHUB_OUTPUT"
+      - if: steps.wake.outputs.wake != ''
+        run: scripts/records.sh keep "Runs woken after the Claude limit"
+      - name: Start them
+        if: steps.wake.outputs.wake != ''
+        run: |
+          for run in $WAKE; do
+            gh workflow run factory.yml -f run="$run" -f issue="$((10#${run%%-*}))"
+          done
+        env: { WAKE: "${{ steps.wake.outputs.wake }}" }

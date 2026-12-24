@@ -540,6 +540,12 @@ def remind(options: argparse.Namespace) -> None:
     write_outputs(options.outputs, {"wake": " ".join(people.go_on())})
 
 
+def wake(options: argparse.Namespace) -> None:
+    """Wake up the runs that waited for the Claude plan, when it works again."""
+    people = open_desk(options).people
+    write_outputs(options.outputs, {"wake": " ".join(people.go_on())})
+
+
 def open_workshop(
     factory: Factory, cases: CaseSet, apps: tuple[App, ...], out: Path
 ) -> Workshop | None:
@@ -783,6 +789,9 @@ def parser() -> argparse.ArgumentParser:
 
     entry = add(remind, "remind")
     entry.add_argument("--out", type=Path, default=here / "reminders")
+    entry.add_argument("--outputs", type=Path)
+
+    entry = add(wake, "wake")
     entry.add_argument("--outputs", type=Path)
 
     entry = add(test, "test")

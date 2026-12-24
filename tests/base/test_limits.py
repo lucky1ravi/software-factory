@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 from conftest import RAVI, RUN, Bench
+
+from factory import limits
 
 
 def fix(what: str) -> dict[str, Any]:
@@ -208,3 +211,22 @@ def test_what_an_agent_was_not_allowed_to_do_is_kept(bench: Bench) -> None:
     bench.one_step()
     denied = bench.state().attempts[0].denied
     assert denied == ["Write: /etc/hosts", "Bash: curl example.com", "Skill: "]
+
+
+@pytest.mark.parametrize(
+    ("said", "due"),
+    [
+        ("You've hit your limit, resets 3pm", "2026-12-22T15:02:00+00:00"),
+        ("resets 4:10am (Asia/Calcutta)", "2026-12-23T04:12:00+05:30"),
+        ("resets Dec 27, 11pm (UTC)", "2026-12-27T23:02:00+00:00"),
+        ("resets Jan 2 at 1am", "2027-01-02T01:02:00+00:00"),
+        ("Claude AI usage limit reached|1798000000", "2026-12-23T04:28:40+00:00"),
+        ("You've hit your limit", None),
+        ("resets 3pm (Moon/Base)", None),
+        ("resets Feb 31, 3pm", None),
+    ],
+)
+def test_the_reset_time_is_read_from_the_message(said: str, due: str | None) -> None:
+    told_at = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
+    found = limits.plan_works_at(said, told_at)
+    assert found == (datetime.fromisoformat(due) if due else None)
