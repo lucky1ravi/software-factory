@@ -126,6 +126,8 @@ class AppCode:
     `parts` has the paths of each part, by name. Only the commands under `commands` run
     outside the agents' closed box: `set_up` gets the packages, and the others test.
     `plan` is the file that the command of this name writes, for the servers.
+    `screens` is the folder of the built web page, which the `build` command makes. With
+    both, the factory takes pictures of each change to the app.
     """
 
     branch: str
@@ -137,6 +139,7 @@ class AppCode:
     java: int | None = None
     environment: Mapping[str, str] = field(default_factory=dict)
     cache: tuple[str, ...] = ()
+    screens: str | None = None
 
 
 @dataclass(frozen=True)

@@ -28,6 +28,8 @@
           r=0; mvn -o -q -B -f backend/pom.xml test "-Dtest=com.wissen.product.acceptance.**.*Test"
           -Dsurefire.failIfNoSpecifiedTests=false || r=1;
           npm --prefix frontend test -- src/acceptance --passWithNoTests || r=1; exit $r
+        build: npm --prefix frontend run build
+      screens: frontend/dist
       results: reports/**/TEST-*.xml
       java: 21
       cache: ["~/.m2", "~/.npm"]

@@ -15,6 +15,7 @@ from factory.code import CodeOrder, TestRun
 from factory.errors import RecordError
 from factory.infrastructure import ServerPlan
 from factory.scan import Scan, Scans, to_json
+from factory.screens import ScreenLook
 
 LINK = "link"
 # The folder with the app's code, inside the agent's own folder.
@@ -183,12 +184,22 @@ class StepFolder:
         runs: Iterable[TestRun],
         before: TestRun | None,
         scans: Scans | None = None,
+        looked: ScreenLook | None = None,
     ) -> None:
         """Keep what the tests and security checks said, before and after the change."""
         data = {"runs": [asdict(run) for run in runs]}
         data_before = asdict(before) if before else None
         checks = to_json(scans) if scans else None
-        self._write(CHECKED, {**data, "before": data_before, "scans": checks})
+        screens = looked.as_data() if looked else None
+        checked = {**data, "before": data_before, "scans": checks, "screens": screens}
+        self._write(CHECKED, checked)
+
+    def screens(self) -> ScreenLook | None:
+        """What a browser saw of the changed app, if it looked."""
+        if not (self.path / CHECKED).is_file():
+            return None
+        found = self._read(CHECKED).get("screens")
+        return ScreenLook.from_data(found) if found else None
 
     def scans(self) -> Scans | None:
         """What the security checks found, if they ran."""

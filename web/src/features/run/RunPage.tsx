@@ -10,6 +10,7 @@ import Documents from "./Documents";
 import FeedbackForm from "./FeedbackForm";
 import Progress from "./Progress";
 import PrototypeCard from "./PrototypeCard";
+import ScreensCard from "./ScreensCard";
 import RunHeader from "./RunHeader";
 
 interface Props {
@@ -57,6 +58,7 @@ export default function RunPage({ id, file }: Props) {
             </div>
           )}
           {summary.needs_you && progress}
+          <ScreensCard id={id} documents={detail.documents} seen={detail.seen} />
           <PrototypeCard id={id} documents={detail.documents} seen={detail.seen} />
           <Documents id={id} documents={detail.documents} file={file} seen={detail.seen} />
         </div>

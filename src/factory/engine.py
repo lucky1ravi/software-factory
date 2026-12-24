@@ -657,6 +657,10 @@ class Engine:
         found = [Finding("fix", text) for text in form_problems(form, answer)]
         if not found and not spec.form:
             found = _hand_over_findings(spec, step, folder, answer)
+        # A page that doesn't fit a phone goes back like a failed test.
+        looked = folder.screens()
+        if looked and answer.get("status") == "done":
+            found += [Finding("fix", text) for text in looked.problems]
         checks = load_checks(self.factory, spec.name)
         if checks is None or any(finding.kind == "fix" for finding in found):
             return found
@@ -978,9 +982,12 @@ class Engine:
         for name in written:
             (target / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(folder.work / name, target / name)
+        looked = folder.screens()
+        if looked:
+            written = [*written, *looked.write_pictures(target)]
         home = f"{state.part}/" if state.part else ""
         prefix = home + (f"tasks/{task}/" if task else "")
-        marks = folder.fingerprints(written)
+        marks = {name: fingerprint(target / name) for name in written}
         attempt.files = {f"{prefix}{name}": mark for name, mark in marks.items()}
         attempt.removed = [f"{prefix}{name}" for name in changes.removed]
         if folder.patch.is_file():
@@ -1147,7 +1154,7 @@ def _visible(run_folder: Path, part: str, task: str | None) -> dict[str, Path]:
         seen |= _files(run_folder / part)
     if task:
         seen |= _files(run_folder / part / "tasks" / task)
-    return seen
+    return {name: path for name, path in seen.items() if "screens/" not in name}
 
 
 def _files(folder: Path) -> dict[str, Path]:

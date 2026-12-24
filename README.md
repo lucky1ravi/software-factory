@@ -22,6 +22,8 @@ If the work has screens, agent 4 builds a clickable prototype with sample data. 
 
 After Gate 1, agent 5 designs how to build it: the tools, the parts, the calls, the data and the monthly cost. It writes a decision record for every big choice. It uses what the app already has, and anything new is shown to you at Gate 2 with the reason. Agent 6 then looks for ways to attack or misuse the design, and agent 5 closes the holes. What is still open after the second look comes to you at Gate 2.
 
+If an app's settings have a `build` command and a `screens` folder, the machine that tests each change also builds the web page and takes a picture of it at computer and phone width. A page that stops with an error or scrolls sideways goes back to agent 9. The run's screen shows the newest pictures under **How it looks now**. They are taken without the app's server, so lists may look empty. Apps made from the two web starter kits have these settings.
+
 After Gate 2, or right after agent 1 for a small fix, the work on the code starts:
 
 1. **Agent 7** writes acceptance tests, before any code exists. It proves that they fail today, and holds back about one test in five that the Builder never sees.

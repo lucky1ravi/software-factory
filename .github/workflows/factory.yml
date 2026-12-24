@@ -204,6 +204,12 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/scan"
           "$RUNNER_TEMP/scan/bin/pip" install --quiet --require-hashes -r requirements-scan.txt
+      # Only for an app whose web page is also looked at.
+      - name: Get the browser library
+        run: |
+          if .venv/bin/python -m factory needs-browser step; then
+            .venv/bin/pip install --quiet --require-hashes -r requirements-browser.txt
+          fi
       - name: Test the change
         env: { FACTORY_SEMGREP: "${{ runner.temp }}/scan/bin/semgrep" }
         run: |

@@ -19,6 +19,7 @@ from factory.code import (
     Code,
     CodeOrder,
     TestRun,
+    environment,
     machine,
     pack,
     plan_servers,
@@ -38,6 +39,7 @@ from factory.packages import (
     with_changes,
 )
 from factory.scan import Scan, Scans, ScanSettings, scan
+from factory.screens import ScreenLook, photograph
 from factory.stepfolder import APP, AgentResult, StepFolder
 
 SET_UP_SECONDS = 900
@@ -139,7 +141,18 @@ def try_out(folder: StepFolder) -> None:
             run_tests(copy, order, order.command, TEST_SECONDS)
             for _ in range(order.times)
         ]
-    folder.write_runs(runs, before, scans)
+        looked = None if problems else _look(folder, order, copy)
+    folder.write_runs(runs, before, scans, looked)
+
+
+def _look(folder: StepFolder, order: CodeOrder, copy: Path) -> ScreenLook | None:
+    """Build the app's web page and take pictures of it, if the settings say how."""
+    if not (order.build and order.screens and folder.patch.stat().st_size):
+        return None
+    code, log = run_command(order.build, copy, environment(order), TEST_SECONDS)
+    if code:
+        return ScreenLook((f"The web page can't be built: {log[-600:]}",))
+    return photograph(copy / order.screens)
 
 
 def _try_first(folder: StepFolder, order: CodeOrder, copy: Path, history: Path) -> None:

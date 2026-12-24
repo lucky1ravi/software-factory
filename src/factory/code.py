@@ -76,6 +76,9 @@ class CodeOrder:
     java: int | None = None
     environment: Mapping[str, str] = field(default_factory=dict)
     cache: tuple[str, ...] = ()
+    # With both, the change is also looked at in a browser.
+    build: str | None = None
+    screens: str | None = None
     # With settings, the change also gets the security checks.
     scan: ScanSettings | None = None
     # The files that the agent plans for. Another agent changes them later.

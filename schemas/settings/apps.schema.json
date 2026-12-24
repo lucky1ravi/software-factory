@@ -52,7 +52,8 @@
                   "set_up": { "type": "string", "minLength": 1 },
                   "test": { "type": "string", "minLength": 1 },
                   "acceptance": { "type": "string", "minLength": 1 },
-                  "plan": { "type": "string", "minLength": 1 }
+                  "plan": { "type": "string", "minLength": 1 },
+                  "build": { "type": "string", "minLength": 1 }
                 }
               },
               "results": { "type": "string", "minLength": 1 },
@@ -60,7 +61,8 @@
               "plan": { "type": "string", "minLength": 1 },
               "java": { "type": "integer" },
               "environment": { "type": "object", "additionalProperties": { "type": "string" } },
-              "cache": { "type": "array", "items": { "type": "string", "pattern": "^~/." } }
+              "cache": { "type": "array", "items": { "type": "string", "pattern": "^~/." } },
+              "screens": { "type": "string", "pattern": "^[^/.][^ ]*$" }
             }
           }
         }
