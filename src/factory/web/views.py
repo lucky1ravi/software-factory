@@ -183,6 +183,8 @@ class Actions:
     send_back_to: tuple[Choice, ...] = ()
     answer: bool = False
     again: bool = False
+    # One more try after work was turned down needs advice. After a crash it doesn't.
+    advice_needed: bool = False
     resume: bool = False
     needs_app_name: bool = False
     create_app: bool = False
@@ -607,6 +609,7 @@ def actions(
         again=who.approver
         and waiting in ("decision", "agent", "plan")
         and back is not None,
+        advice_needed=not state.last_broke,
         resume=who.approver and (state.status == "stopped" or waiting == "code"),
         needs_app_name=waiting == "code" and state.app is None,
         create_app=waiting == "code" and state.app is None and who.approver,
