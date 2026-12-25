@@ -378,10 +378,10 @@ class Engine:
         if state.status != "done" and state.step.task:
             tasks = read_yaml(self.records.work(state) / TASKS_FILE)["tasks"]
             own = next(task for task in tasks if task["id"] == state.step.task)
-            return f"{own['id']}: {own['title']}"[:120]
+            return _short(f"{own['id']}: {own['title']}")
         request = read_yaml(folder / "01-intake.yaml")["request"]
         what = KINDS[maker.code.changes] if maker.code else ""
-        return f"{what}{request}"[:120]
+        return _short(f"{what}{request}")
 
     def _body(self, state: RunState, maker: AgentSpec) -> str:
         """What the agent wrote about its change, and where to decide."""
@@ -1200,3 +1200,12 @@ def _write_yaml(path: Path, data: Mapping[str, Any]) -> None:
 
 def _yaml(data: Mapping[str, Any]) -> str:
     return yaml.safe_dump(dict(data), sort_keys=False, allow_unicode=True)
+
+
+def _short(title: str, limit: int = 120) -> str:
+    """A title of one line. A long one is cut after a whole word."""
+    title = " ".join(title.split())
+    if len(title) <= limit:
+        return title
+    cut = title[: limit - 1]
+    return cut.rsplit(" ", 1)[0].rstrip(" ,;:.-") + "…"
