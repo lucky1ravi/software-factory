@@ -260,14 +260,21 @@
    "app": null
   }
  ],
- "position": 13,
- "status": "working",
+ "position": 14,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
  "fresh_from": 17,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-25T14:29:20+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -803,14 +810,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:29:20+00:00",
+   "usd": 0.1838009,
+   "turns": 19,
+   "session": "260ef062-3492-4936-a840-d3ac917b28a4",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/06-security-review.md": "64ddccb17daec0bf078fccd717a8c87deb5b65f1ef2bc3c13111932326c7ef1f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -940,11 +949,27 @@
    "at": "2026-12-25T14:14:56+00:00",
    "by": "lucky1ravi",
    "what": "asked for another try"
+  },
+  {
+   "at": "2026-12-25T14:29:20+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-25T14:29:25+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/bill-splitter/pull/8"
   }
  ],
- "pulls": {},
- "tested": {},
- "app_tests": {},
+ "pulls": {
+  "T-001": "https://github.com/lucky1ravi/bill-splitter/pull/8"
+ },
+ "tested": {
+  "https://github.com/lucky1ravi/bill-splitter/pull/8": "fae29f452b73786c69049830c5517ac7713aed8e"
+ },
+ "app_tests": {
+  "https://github.com/lucky1ravi/bill-splitter/pull/8": "waiting"
+ },
  "to_merge": null,
  "apps": []
 }
