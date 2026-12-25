@@ -27,6 +27,7 @@ from factory.stepfolder import matches
 FILE, PLAN = "08-tasks.yaml", "07-test-plan.md"
 FORM = Path(__file__).parents[1] / "schemas" / "08-tasks.schema.json"
 Task = Mapping[str, Any]
+BEFORE_THE_FIRST_TASK = "Do this before the first task"
 
 
 def check(given: CheckInput) -> list[Finding]:
@@ -54,7 +55,8 @@ def check(given: CheckInput) -> list[Finding]:
         Finding("note", f"Before a release: {text}")
         for text in plan.get("before_release", [])
     ]
-    if given.asked_before:
+    # Only its own questions about them count. The planner's other questions don't.
+    if any(BEFORE_THE_FIRST_TASK in text for text in given.asked):
         return [
             *(Finding("note", f"Before the first task: {t}") for t in plan["first"]),
             *later,
@@ -70,7 +72,7 @@ def _is_it_done(text: str) -> str:
     """
     return asking.line(
         {
-            "question": f"Do this before the first task, then say so: {text}",
+            "question": f"{BEFORE_THE_FIRST_TASK}, then say so: {text}",
             "choices": ["It is done", "Not done yet: go on without it"],
         }
     )

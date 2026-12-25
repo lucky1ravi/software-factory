@@ -31,15 +31,13 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def found(folder: Path, asked_before: bool = False, **answer: Any) -> list[Finding]:
+def found(folder: Path, asked: tuple[str, ...] = (), **answer: Any) -> list[Finding]:
     """What the checks say about this list."""
     checks = load_checks(FACTORY, AGENT_8)
     assert checks is not None
     facts = CodeFacts({}, (), parts=TINY.parts, app=folder / "app", new_tests=TESTS)
     given = {"status": "done", **answer}
-    return checks.check(
-        CheckInput(given, folder, (), False, code=facts, asked_before=asked_before)
-    )
+    return checks.check(CheckInput(given, folder, (), False, code=facts, asked=asked))
 
 
 def change(folder: Path, number: int, **fields: Any) -> None:
@@ -111,9 +109,16 @@ def test_a_person_hears_what_has_to_be_done_first(folder: Path) -> None:
     assert "Choose one: It is done | Not done yet: go on without it" in asked.text
     # Only the person knows whether it is done, so nothing is chosen for them.
     assert "suggested" not in asked.text
-    assert found(folder, asked_before=True) == [
+    assert found(folder, asked=(asked.text,)) == [
         Finding("note", "Before the first task: Add a key")
     ]
+
+
+def test_the_planners_other_questions_hide_no_first_step(folder: Path) -> None:
+    text = (folder / FILE).read_text().replace("first: []", "first: [Add a key]")
+    (folder / FILE).write_text(text)
+    (asked,) = found(folder, asked=("Keep the old lock? (suggested: Yes)",))
+    assert asked.kind == "ask"
 
 
 def test_what_only_a_release_needs_stops_nothing(folder: Path) -> None:

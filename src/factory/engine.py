@@ -704,10 +704,12 @@ class Engine:
             files=folder.work,
             apps=self.apps,
             person_answered=(run_folder / ANSWERS_FILE).is_file(),
-            asked_before=any(
-                (old.agent, old.position, old.outcome)
-                == (spec.name, state.position, "asked")
+            asked=tuple(
+                text
                 for old in state.attempts
+                if (old.agent, old.position, old.outcome)
+                == (spec.name, state.position, "asked")
+                for text in old.problems
             ),
             reviews=step.reviews,
             task=step.task,
