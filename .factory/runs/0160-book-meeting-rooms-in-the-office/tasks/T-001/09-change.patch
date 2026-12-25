@@ -1,0 +1,141 @@
+diff --git a/backend/src/main/resources/db/migration/V4__room_booking.sql b/backend/src/main/resources/db/migration/V4__room_booking.sql
+new file mode 100644
+index 0000000..d9fc2c4
+--- /dev/null
++++ b/backend/src/main/resources/db/migration/V4__room_booking.sql
+@@ -0,0 +1,49 @@
++-- People, rooms and bookings of Room Booking. No row is ever deleted by the app.
++
++-- Lets one rule compare a room's number and overlapping times.
++CREATE EXTENSION IF NOT EXISTS btree_gist;
++
++CREATE TABLE app_user (
++  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  name varchar(100) NOT NULL CHECK (btrim(name) <> ''),
++  email varchar(254) NOT NULL CHECK (btrim(email) <> '' AND email = lower(email)),
++  password_hash varchar(255) NOT NULL,
++  password_version integer NOT NULL DEFAULT 1,
++  role varchar(10) NOT NULL CHECK (role IN ('staff', 'manager')),
++  -- For the lock after wrong passwords.
++  failed_sign_ins integer NOT NULL DEFAULT 0,
++  locked_until timestamptz,
++  created_at timestamptz NOT NULL DEFAULT now(),
++  switched_off_at timestamptz
++);
++CREATE UNIQUE INDEX app_user_active_email ON app_user (email) WHERE switched_off_at IS NULL;
++
++CREATE TABLE room (
++  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  name varchar(50) NOT NULL CHECK (btrim(name) <> ''),
++  size integer NOT NULL CHECK (size >= 1),
++  created_at timestamptz NOT NULL DEFAULT now(),
++  removed_at timestamptz
++);
++CREATE UNIQUE INDEX room_name_in_use ON room (lower(name)) WHERE removed_at IS NULL;
++
++CREATE TABLE booking (
++  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  room_id bigint NOT NULL REFERENCES room,
++  user_id bigint NOT NULL REFERENCES app_user,
++  title varchar(100) NOT NULL CHECK (btrim(title) <> ''),
++  starts_at timestamptz NOT NULL,
++  ends_at timestamptz NOT NULL,
++  created_at timestamptz NOT NULL DEFAULT now(),
++  cancelled_at timestamptz,
++  cancel_reason varchar(20)
++    CHECK (cancel_reason IN ('owner', 'manager', 'room_removed', 'account_off')),
++  CHECK (ends_at > starts_at AND ends_at <= starts_at + interval '2 hours'),
++  CHECK ((cancelled_at IS NULL) = (cancel_reason IS NULL)),
++  -- The end doesn't belong to the booking, so one may start when another ends.
++  CONSTRAINT booking_no_overlap EXCLUDE USING gist
++    (room_id WITH =, tstzrange(starts_at, ends_at) WITH &&) WHERE (cancelled_at IS NULL)
++);
++CREATE INDEX booking_user_start ON booking (user_id, starts_at);
++
++GRANT SELECT, INSERT, UPDATE ON app_user, room, booking TO ${appUser};
+diff --git a/backend/src/main/resources/db/migration/V5__first_rooms.sql b/backend/src/main/resources/db/migration/V5__first_rooms.sql
+new file mode 100644
+index 0000000..a6ea071
+--- /dev/null
++++ b/backend/src/main/resources/db/migration/V5__first_rooms.sql
+@@ -0,0 +1,2 @@
++-- The office's first rooms. Flyway runs this once, so a removed room doesn't come back.
++INSERT INTO room (name, size) VALUES ('Neem', 4), ('Tulsi', 8), ('Banyan', 20);
+diff --git a/backend/src/test/java/com/wissen/product/data/RoomTablesTest.java b/backend/src/test/java/com/wissen/product/data/RoomTablesTest.java
+new file mode 100644
+index 0000000..c873858
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/data/RoomTablesTest.java
+@@ -0,0 +1,56 @@
++package com.wissen.product.data;
++
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.wissen.product.support.ApiTest;
++import java.util.UUID;
++import org.junit.jupiter.api.Test;
++import org.springframework.dao.DataAccessException;
++import org.springframework.transaction.annotation.Transactional;
++
++/** The rules that the database keeps by itself. Each test's rows are undone after it. */
++@Transactional
++class RoomTablesTest extends ApiTest {
++
++    @Test
++    void aRoomCannotHaveTwoBookingsAtTheSameTime() {
++        String unique = UUID.randomUUID().toString();
++        long person = database.sql("""
++                        INSERT INTO app_user (name, email, password_hash, role)
++                        VALUES ('Test person', :email, 'not-a-real-hash', 'staff') RETURNING id""")
++                .param("email", unique + "@example.com")
++                .query(Long.class)
++                .single();
++        long room = database.sql("INSERT INTO room (name, size) VALUES (:name, 2) RETURNING id")
++                .param("name", unique)
++                .query(Long.class)
++                .single();
++
++        book(room, person, "10:00", "11:00");
++        book(room, person, "11:00", "12:00");
++
++        assertThatThrownBy(() -> book(room, person, "10:30", "11:30"))
++                .isInstanceOf(DataAccessException.class)
++                .hasMessageContaining("booking_no_overlap");
++    }
++
++    @Test
++    void theAppCannotDeleteRooms() {
++        assertThatThrownBy(() -> database.sql("DELETE FROM room").update())
++                .isInstanceOf(DataAccessException.class)
++                .rootCause()
++                .hasMessageContaining("permission denied");
++    }
++
++    private void book(long room, long person, String start, String end) {
++        database.sql("""
++                        INSERT INTO booking (room_id, user_id, title, starts_at, ends_at)
++                        VALUES (:room, :person, 'Test', CAST(:start AS timestamptz),
++                                CAST(:end AS timestamptz))""")
++                .param("room", room)
++                .param("person", person)
++                .param("start", "2026-01-05 " + start + "+05:30")
++                .param("end", "2026-01-05 " + end + "+05:30")
++                .update();
++    }
++}
+diff --git a/backend/src/test/resources/db/sample/V4.sql b/backend/src/test/resources/db/sample/V4.sql
+new file mode 100644
+index 0000000..572565a
+--- /dev/null
++++ b/backend/src/test/resources/db/sample/V4.sql
+@@ -0,0 +1,10 @@
++-- Sample rows for UpgradeTest, as the database is after V4. Made-up values only.
++INSERT INTO app_user (name, email, password_hash, role)
++VALUES ('Sample person', 'sample.person@example.com', 'not-a-real-hash', 'staff');
++
++INSERT INTO room (name, size) VALUES ('Sample room', 2);
++
++INSERT INTO booking (room_id, user_id, title, starts_at, ends_at)
++SELECT room.id, app_user.id, 'Sample booking',
++       '2026-01-05 09:00+05:30', '2026-01-05 10:00+05:30'
++FROM room, app_user;

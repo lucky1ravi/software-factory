@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1315,14 +1315,30 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T12:10:02+00:00",
+   "usd": 0.4250868000000001,
+   "turns": 18,
+   "session": "43aac017-abe0-4e37-b5c9-aade2c47d509",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "The Builder noticed this and left it as it is: Nothing else."
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "b17586d170ef5a0f22916fa6eab3f611df5b0f5580ed89fd9763f9762c993769",
+    "tasks/T-001/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-001/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-001/screens/history-desktop.png": "eba631d352a62d7edac886ff0c0f40a5394a4da3af999ccacaac9c8c58aeebf0",
+    "tasks/T-001/screens/history-phone.png": "bef2e3465620b737d7537bf40536815810cba572fd8b1ab79dc7ddccb84749e9",
+    "tasks/T-001/screens/home-desktop.png": "e7f75e66183fa4e4c5d36d33590b9f8e50f24559c82fbddea51b89449f26e0a1",
+    "tasks/T-001/screens/home-phone.png": "68b1d8b264187bfa2d44d6d601303e8290ae6d050309ab0bf900eb8e81469fdc",
+    "tasks/T-001/screens/team-desktop.png": "505ad07ab174f1937aa13ac41689bc535fa1f65e47deaa9280fdfe71dcd19e75",
+    "tasks/T-001/screens/team-phone.png": "63d6984dc44ad45e928aa7dd50b1191478f771fe39ed40c5f62e546861ca4684",
+    "tasks/T-001/09-change.patch": "e98ff0f00424bbbdb832f0b9a175961aad467d72b489c744bc5e7f83fd16c58c",
+    "tasks/T-001/09-test-results.md": "d07e03e289aa38815a56a8cecf8e1f1526e837981aa882992db93e7409ebe7d4",
+    "tasks/T-001/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
