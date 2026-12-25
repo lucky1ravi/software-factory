@@ -1,28 +1,9 @@
-summary: I checked the plan against release.yml, uat.yml, infra/README.md and the
-  merged change. The commands, inputs and "no database or server change" hold, but
-  the first-release way back to production would be refused, and the way of finding
-  OLD can give the wrong commit. Both rest on how GitHub records a manual run (under
-  main's head, not the typed version), which I know but could not run here.
-verdict: fix
+summary: 'I checked the plan against the merged change, the Release, UAT sign-off
+  and test workflows, the infra files and the browser test; names, inputs and step
+  titles match, and going back works with no saved data at risk, so I found nothing
+  that blocks the release. Not checked: the live GitHub and AWS state, and a real
+  phone or browser. Minor: "Set it up" in infra/README.md ends by running Release
+  itself, which the plan doesn''t point out.'
+verdict: pass
 checks: []
-issues:
-- where: Undo
-  what: 'Step 3 (no OLD) can''t reach production. Releasing the commit before NEW
-    from main records the staging deployment under main''s head (NEW), not the typed
-    version: release.yml only uses VERSION for checkout. So ''UAT sign-off'' fails
-    with "This version isn''t on staging", and production refuses it too. Expected
-    a way that works, e.g. revert on main and release that new head through steps
-    1-5.'
-- where: Before
-  what: OLD can come out wrong. A Release run shows the commit of main it was started
-    from, not the 'version' typed in. If the last run released an older commit (for
-    example a rollback, with main at B and version A), the person notes B, and Undo
-    then releases a version that was not running. Say to read OLD from that run's
-    artifact name, parts-<commit> (kept 90 days), and to check the environment of
-    the run.
-- where: Steps
-  what: Nothing says NEW must still be the head of main, or that nothing may be merged
-    until production is released. If another commit lands before step 1, staging is
-    recorded under that newer commit, so step 3 fails with "This version isn't on
-    staging" and step 4 is refused. The person is left not knowing why. Add the condition,
-    and say to take the new head as NEW if main has moved.
+issues: []

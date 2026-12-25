@@ -95,14 +95,21 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "waiting",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 3,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-25T05:32:24+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -362,14 +369,16 @@
    "limit_usd": 1,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T05:32:24+00:00",
+   "usd": 0.2097774,
+   "turns": 25,
+   "session": "87ee8d7d-144e-4543-af3c-d5cd83029d4f",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "7b2222dea6b753e32203606bc6057f939c2a40bf4a67ad9fbf68d03e5e0975b0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -447,6 +456,11 @@
    "at": "2026-12-25T05:25:45+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/todo-list/pull/10"
+  },
+  {
+   "at": "2026-12-25T05:32:24+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
   }
  ],
  "pulls": {
