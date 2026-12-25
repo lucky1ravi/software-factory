@@ -18,8 +18,8 @@ To be careful, I count every request as a download from S3 too, although CloudFr
 | Requests through CloudFront | 0.04 = 0.000 | 0.4 = 0.005 | 4 = 0.048 |
 | File storage (S3) | 0.01 = 0.000 | 0.05 = 0.001 | 0.1 = 0.003 |
 | File uploads (S3) | 0.02 = 0.000 | 0.1 = 0.001 | 0.4 = 0.002 |
-| File downloads (S3) | 0.04 = 0.000 | 0.4 = 0.000 | 4 = 0.002 |
-| **Total** | 0.002 | 0.029 | 0.273 |
+| File downloads (S3) | 0.04 = 0.000 | 0.4 = 0.002 | 4 = 0.016 |
+| **Total** | 0.002 | 0.031 | 0.287 |
 
 ## Not in the price list
 - GitHub Actions minutes for tests and delivery. The person who manages our GitHub account can see whether they fit in our plan.

@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -611,14 +611,22 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T08:53:38+00:00",
+   "usd": 0.178771,
+   "turns": 11,
+   "session": "fcf005b8-b3d1-4f37-b492-ce74385c039c",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.03 more a month, or between US$0.00 and US$0.29.",
+    "Without a price: GitHub Actions minutes for tests and delivery. The person who manages our GitHub account can see whether they fit in our plan."
+   ],
+   "files": {
+    "05-architecture.md": "e79cd884f628a08813e9e4170ee84e32ad057f3641a327d82bb62e77b67c1cf8",
+    "05-cost-estimate.md": "2e1a3702a1cc3671e8c5bc0e268598bfc9a7cc3a6efd6deb32e14cfe72551a85",
+    "05-data-model.md": "fea47ea26730fe8d0df391452b6498997d90d5789933ab88e001c2740eda01d0",
+    "adr/1-keep-the-bill-in-local-storage.md": "684db8a8b5c8d57fc24920bc3ae27c94745c2d7d26d104c1e7a2653fa1365b99"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -680,9 +688,7 @@
   "prototype-builder: the path \"split a new bill\": step #, \"see: \u20b9#.#\", doesn't work.": 1,
   "architect: #-cost-estimate.md: file downloads (s#), high: # times #.# is #.#, not #.#.": 1
  },
- "to_fix": [
-  "05-cost-estimate.md: File downloads (S3), high: 4 times 0.004 is 0.02, not 0.002."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
