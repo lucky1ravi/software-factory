@@ -1,10 +1,12 @@
-summary: 'I checked the ten T-003 checks against the code and tests, and both `first`
-  changes are in place; all checks hold, but the new success message on People overflows
-  with a long email address (worked out from the styles, not run in a browser). Still
-  for the release, per 08-tasks.yaml `before_release`: target group stickiness, the
-  Room Booking journey test, the first manager''s email and password, a restore trial,
-  and the decisions needed before real data.'
-verdict: fix
+summary: 'I read the T-003 change, its acceptance tests and the code around it; all
+  ten checks hold, both `first` changes are in place, and I found no blocking issue
+  (I ran nothing myself, and screens and phone width still need a person''s look).
+  Not blocking: any non-empty text is accepted as an email, as the design allows,
+  yet the sign-in field''s browser check will block something like "meera" although
+  the screen says that person can sign in. Also for the later REQ-19 task: the header
+  doesn''t wrap a very long name without spaces (up to 100 characters can now be entered),
+  so it could widen a 360-pixel screen.'
+verdict: pass
 checks:
 - check: REQ-1.a
   holds: 'yes'
@@ -56,12 +58,4 @@ checks:
   proof: code
   where: frontend/src/features/rooms/RoomsPage.tsx
   words: 'const found = day.isError ? undefined : day.data;'
-issues:
-- where: frontend/src/features/people/PeoplePage.tsx
-  what: 'Expected: adding a person fits the screen on phone and laptop (REQ-19). The
-    success message has no wrapping rule (only the list rows have wrap-anywhere).
-    Add "venkataraghavan.subramanian@example.com" (a prototype sample) at 360 px:
-    the unbreakable address is wider than the roughly 270 px of text space, so the
-    page should scroll sideways. At 1366 px it spills out of the 20rem form box, and
-    a much longer address makes the page scroll. The prototype wraps it (body overflow-wrap:
-    anywhere). Worked out from the CSS, not run.'
+issues: []
