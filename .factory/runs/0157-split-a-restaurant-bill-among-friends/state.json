@@ -393,13 +393,20 @@
   }
  ],
  "position": 28,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
  "fresh_from": 20,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "verifier",
+  "since": "2026-12-25T10:46:17+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 11:30am (UTC)",
+  "back_to": 28,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1431,12 +1438,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T10:46:17+00:00",
+   "usd": 0.3350109,
+   "turns": 36,
+   "session": "ac70ed36-42ac-4bb3-b196-895249d9af37",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 11:30am (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -2025,6 +2034,11 @@
    "at": "2026-12-25T10:40:40+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/bill-splitter/pull/4"
+  },
+  {
+   "at": "2026-12-25T10:46:17+00:00",
+   "by": "control program",
+   "what": "waits: plan verifier"
   }
  ],
  "pulls": {
