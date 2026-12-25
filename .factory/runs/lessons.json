@@ -998,6 +998,33 @@
    "case": "lesson-tests/L37",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L38",
+   "agent": "builder",
+   "app": "Bill Splitter",
+   "kind": "avoid",
+   "text": "REQ-4.b: Expected only the current reasons. Steps: Add dish, tap Save dish with all empty, type the name \"Naan\", tap Save dish again. \"Enter a dish name\u2026\" stays although the name is now valid. Tapping Save twice on an empty form shows that message twice. Cause: the name and price errors are siblings in the form, both with key={tries}, so React loses track of one and never removes it (traced in react-dom 19.3.1, not run). The same happens in Change dish. Give each message its own key, and test a second Save.",
+   "said": "REQ-4.b: Expected only the current reasons. Steps: Add dish, tap Save dish with all empty, type the name \"Naan\", tap Save dish again. \"Enter a dish name\u2026\" stays although the name is now valid. Tapping Save twice on an empty form shows that message twice. Cause: the name and price errors are siblings in the form, both with key={tries}, so React loses track of one and never removes it (traced in react-dom 19.3.1, not run). The same happens in Change dish. Give each message its own key, and test a second Save.",
+   "by": "verifier",
+   "at": "2026-12-25T10:05:31+00:00",
+   "run_id": "0157-split-a-restaurant-bill-among-friends",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#.b: expected only the current reasons. steps: add dish, tap save dish with all empty, type the name \"naan\", tap save dish again. \"enter a dish name\u2026\" stays although the name is now valid. tapping",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

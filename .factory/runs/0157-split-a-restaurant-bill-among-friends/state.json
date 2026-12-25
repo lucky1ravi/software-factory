@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 16,
- "status": "working",
+ "position": 15,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1139,14 +1139,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T10:05:31+00:00",
+   "usd": 0.4176893,
+   "turns": 32,
+   "session": "af420870-c236-4d1c-9c23-87319decdd31",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/10-verification.yaml": "e5ba6e8dbef2fdc4e8107673236aafbdc6a893209e6a597eb9618355cb87c9e2"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1314,7 +1316,9 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "builder and verifier T-002": 1
+ },
  "failures": {
   "task-planner: t-# has frontend/src/acceptance/req-#-keep.test.tsx, which tests req-#.b, but not this check.": 1,
   "task-planner: t-# has frontend/src/acceptance/req-#-change-dish.test.tsx, which tests req-#.b, but not this check.": 1,
@@ -1322,12 +1326,17 @@
   "task-planner: t-# has frontend/src/acceptance/req-#-rename-person.test.tsx, which tests req-#.b, but not this check.": 1,
   "task-planner: t-# has frontend/src/acceptance/req-#-keep.test.tsx, which tests req-#.d, but not this check.": 1,
   "task-planner: t-# has frontend/src/acceptance/req-#-result.test.tsx, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has frontend/src/acceptance/helpers.tsx, which tests req-#.a, but not this check.": 1
+  "task-planner: t-# has frontend/src/acceptance/helpers.tsx, which tests req-#.a, but not this check.": 1,
+  "verifier: req-#.b: expected only the current reasons. steps: add dish, tap save dish with all empty, type the name \"naan\", tap save dish again. \"enter a dish name\u2026\" stays although the name is now valid. tapping": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-4.b: Expected only the current reasons. Steps: Add dish, tap Save dish with all empty, type the name \"Naan\", tap Save dish again. \"Enter a dish name\u2026\" stays although the name is now valid. Tapping Save twice on an empty form shows that message twice. Cause: the name and price errors are siblings in the form, both with key={tries}, so React loses track of one and never removes it (traced in react-dom 19.3.1, not run). The same happens in Change dish. Give each message its own key, and test a second Save."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L38"
+ ],
  "warned": [],
  "log": [
   {

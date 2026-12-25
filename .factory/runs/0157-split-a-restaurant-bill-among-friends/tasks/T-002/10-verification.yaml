@@ -1,0 +1,76 @@
+summary: 'I checked the ten T-002 checks against the change, the code, the four acceptance
+  test files and the installed React 19.3.1 source; I ran nothing. One fault the tests
+  miss decides it: the dish-name and price messages share a React key, so they are
+  duplicated or stay on screen after the entry is fixed. The `before_release` items
+  in 08-tasks.yaml (such as the browser policy in web.tf and vite.config.ts) are left
+  for the release and don''t count against this task.'
+verdict: fix
+checks:
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'req-02-rename-person.test.tsx: [REQ-2.a] a renamed person keeps their dishes
+    and pays the same'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'req-02-rename-person.test.tsx: [REQ-2.b] renaming to a name already there,
+    or to nothing, keeps the old name and says why'
+  words: ''
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'req-03-remove-person.test.tsx: [REQ-3.a] removing one of two sharers leaves
+    the whole dish to the other'
+  words: ''
+- check: REQ-3.b
+  holds: 'yes'
+  proof: test
+  where: 'req-03-remove-person.test.tsx: [REQ-3.b] removing the only sharer keeps
+    the dish with nobody ticked and hides the shares'
+  words: ''
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'req-04-add-dish.test.tsx: [REQ-4.a] an added dish is listed with its price
+    and both sharers'
+  words: ''
+- check: REQ-4.b
+  holds: 'no'
+  proof: code
+  where: frontend/src/features/bill/DishSheet.tsx
+  words: <p key={tries} role="alert" className="error">
+- check: REQ-4.c
+  holds: 'yes'
+  proof: test
+  where: 'req-04-add-dish.test.tsx: [REQ-4.c] a dish with nobody ticked is not added
+    and the page asks who shared it'
+  words: ''
+- check: REQ-4.d
+  holds: 'yes'
+  proof: test
+  where: 'req-04-add-dish.test.tsx: [REQ-4.d] a 101st dish is refused and the page
+    says the limit is 100'
+  words: ''
+- check: REQ-5.a
+  holds: 'yes'
+  proof: test
+  where: 'req-05-change-dish.test.tsx: [REQ-5.a] a changed price shows in the shares
+    and totals'
+  words: ''
+- check: REQ-5.b
+  holds: 'yes'
+  proof: test
+  where: 'req-05-change-dish.test.tsx: [REQ-5.b] a price of 0 or nobody ticked leaves
+    the dish as it was and says why'
+  words: ''
+issues:
+- where: REQ-4.b
+  what: 'Expected only the current reasons. Steps: Add dish, tap Save dish with all
+    empty, type the name "Naan", tap Save dish again. "Enter a dish name…" stays although
+    the name is now valid. Tapping Save twice on an empty form shows that message
+    twice. Cause: the name and price errors are siblings in the form, both with key={tries},
+    so React loses track of one and never removes it (traced in react-dom 19.3.1,
+    not run). The same happens in Change dish. Give each message its own key, and
+    test a second Save.'
