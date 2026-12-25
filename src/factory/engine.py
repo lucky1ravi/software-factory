@@ -443,7 +443,8 @@ class Engine:
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
         liked = f"lessons/{spec.name}-example-*"
-        wanted = (*spec.needs, *spec.also, read_as(spec.name), liked)
+        # Every agent may ask a person, so every agent reads what was answered.
+        wanted = (*spec.needs, *spec.also, read_as(spec.name), liked, ANSWERS_FILE)
         return {name: path for name, path in seen.items() if matches(name, wanted)}
 
     def _app(self, state: RunState) -> App | None:
@@ -1107,6 +1108,11 @@ def _prompt(
     told = read_as(spec.name)
     if told in inputs:
         lines.append(f"{told} holds lessons and known mistakes. Follow every point.")
+    if ANSWERS_FILE in inputs:
+        lines.append(
+            f"{ANSWERS_FILE} holds what a person answered to questions. What it "
+            "answers is settled: act on it, and don't ask about it again."
+        )
     if state.step.task:
         lines.append(f"Work on task {state.step.task} only.")
     if code:
