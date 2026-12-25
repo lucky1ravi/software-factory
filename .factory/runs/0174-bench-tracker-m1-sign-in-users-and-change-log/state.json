@@ -229,20 +229,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
  "client_work": false,
- "fresh_from": 2,
- "waiting": {
-  "kind": "plan",
-  "what": "product-analyst",
-  "since": "2026-12-25T14:41:43+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 4:40pm (UTC)",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 3,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -352,6 +345,11 @@
    "at": "2026-12-25T14:41:43+00:00",
    "by": "control program",
    "what": "waits: plan product-analyst"
+  },
+  {
+   "at": "2026-12-25T16:49:45+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {},

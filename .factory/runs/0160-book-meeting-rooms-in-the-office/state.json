@@ -657,20 +657,13 @@
   }
  ],
  "position": 24,
- "status": "waiting",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 32,
- "waiting": {
-  "kind": "plan",
-  "what": "verifier",
-  "since": "2026-12-25T14:42:25+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 4:40pm (UTC)",
-  "back_to": 24,
-  "reminded": []
- },
+ "fresh_from": 46,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -2421,19 +2414,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "builder and verifier T-002": 1,
-  "builder and verifier T-003": 1,
-  "builder and verifier T-004": 1
- },
- "failures": {
-  "verifier: backend/src/main/java/com/wissen/product/auth/signinservice.java: expected: every try within the limit does one real password check (done_when, threats # and #). an empty password, or one over # bytes": 1,
-  "verifier: frontend/src/features/signin/signinpage.tsx: differs from the approved prototype. (#) under the sign-in box it shows \"no account yet? the office manager adds you and gives you your first password.\"; t": 1,
-  "builder: a security check fails. e#e/tour-data.mjs line #: a password, key or token is written into the code. read it from the settings or a secrets store [password-in-code]. change the code or the package. a ": 1,
-  "verifier: frontend/src/features/people/peoplepage.tsx: expected: adding a person fits the screen on phone and laptop (req-#). the success message has no wrapping rule (only the list rows have wrap-anywhere). ad": 1,
-  "verifier: frontend/src/features/rooms/bookingdialog.tsx: expected (t-# done_when): on a lost connection, \"check and try again\" after the # s limit. `onsettled` returns the `invalidatequeries` promise, and tanst": 1,
-  "verifier: frontend/src/features/rooms/roomcard.tsx: expected: long names wrap on a # px phone, as in the prototype (`overflow-wrap: anywhere` on the whole page). the new \"book {room.name}\" button is outside the": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [],
@@ -2624,6 +2606,11 @@
    "at": "2026-12-25T14:42:25+00:00",
    "by": "control program",
    "what": "waits: plan verifier"
+  },
+  {
+   "at": "2026-12-25T16:49:45+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {

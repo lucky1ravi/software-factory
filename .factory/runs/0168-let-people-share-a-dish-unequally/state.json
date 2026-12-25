@@ -261,20 +261,13 @@
   }
  ],
  "position": 16,
- "status": "waiting",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
- "fresh_from": 17,
- "waiting": {
-  "kind": "plan",
-  "what": "verifier",
-  "since": "2026-12-25T14:40:14+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 4:40pm (UTC)",
-  "back_to": 16,
-  "reminded": []
- },
+ "fresh_from": 24,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1080,6 +1073,11 @@
    "at": "2026-12-25T14:40:14+00:00",
    "by": "control program",
    "what": "waits: plan verifier"
+  },
+  {
+   "at": "2026-12-25T16:49:45+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {
