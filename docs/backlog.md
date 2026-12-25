@@ -8,6 +8,7 @@ Last updated: 25 December 2026.
 | What | Why it matters |
 | --- | --- |
 | Sort out GitHub billing for private repositories | GitHub has not run `todo-list`'s own tests on any pull request: it says the account's payments failed or the spending limit is too low. Its releases can't run either. The factory's own tests of the app did run, because `software-factory` is public |
+| Say whether apps may sign in to each other with a secret key | Without a way to sign in, the apps of one request can't be run and tested against each other |
 | Say yes or no to the proposed lessons (Lessons screen) | Agents use a lesson only after your yes. L26 to L28 are approved. L29 and L30, from the double-tap fix, are among those that wait |
 | Before any release of the to-do list: give `budget_email` for one environment | The budget alert is made only with an address. The other safety changes are merged, and `staging` and `production` take releases from `main` only. Your GitHub plan offers no required reviewer for a private repository |
 | Give the secret `APPS_TOKEN` the permission **Actions: Read-only** | Without it the approval screen can't say how an app's own tests on GitHub ended |
@@ -28,12 +29,18 @@ Last updated: 25 December 2026.
 Made-up data only, because this repository is public. After each app, one change is asked
 for, and the old features and saved data are checked.
 
-- Bill splitter (simple): 4 of 5 tasks merged; the last is being checked.
-- Meeting room booking (medium, with sign-in and a database): design approved, building.
+- Bill splitter (simple): first build finished; a change (share a dish unequally) has both
+  its tasks merged, and its release and documents steps are still to run.
+- Meeting room booking (medium, with sign-in and a database): 4 of 11 tasks merged.
   Its design was made before the factory showed the Architect what a new app starts with, so
   it left out protections the app already had; the Task Planner asked, and the lock after
   wrong passwords was kept.
-- Hiring and bench tracker (complex): not started.
+- Hiring and bench tracker (complex): plan of 6 modules saved; module 1 has its requirements
+  and prototype, and is not yet at Gate 1.
+
+Paused on 25 December: the factory reached the weekly Claude limit (it resets on 26 December
+at 1:30 PM IST) and was stopped with "Stop the whole factory". To go on, press "Start
+everything again" on the Today screen after that time.
 
 Found while building them:
 - Fixed: the factory skipped the steps a person must do before the first task when the Task Planner had already asked a question of its own. The Verifier then sent the Builder back for files it may not change.
@@ -41,6 +48,11 @@ Found while building them:
 - Fixed: changing an existing app, an old comment that named a check of the first build stopped the Task Planner.
 - Fixed: the approved plan of a brand-new product was not saved, so the runs for its modules could not read it.
 - Fixed: after the Claude limit reset, runs could stay asleep for hours, because GitHub ran the wake-up timer late. A job now sleeps until the reset.
+- Open: in the room booking app, the build could not edit `compose.yaml`, `.env.example`, the
+  README or the server setup, which still speak of the sign-in that was removed.
+- Open: a run page still lists notes "before the first task" after they are done.
+- Open: a wait of more than five and a half hours, such as for a weekly limit, is left to the
+  slow timer.
 - Open: when a person answers "go on without it" to such a step, the Verifier can still send the Builder back for it (lesson K33).
 
 ## Not yet tried for real
