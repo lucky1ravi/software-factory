@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 40,
- "status": "working",
+ "position": 39,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1744,14 +1744,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T03:52:28+00:00",
+   "usd": 0.3047799,
+   "turns": 24,
+   "session": "2b1ca826-ed8a-4714-9d3f-0794f513c8a1",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-16.b yourself: With 1,000 saved tasks in Chromium and the processor slowed 4 times, time add, change, mark, filter and delete. Each result must show within 1 second. No test or result here measures this."
+   ],
+   "files": {
+    "tasks/T-008/10-verification.yaml": "b11b9b9eefe3a6d04112e7c9e1ec013305bae5bbcddb1deef45df2bd5bc3b42f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2393,16 +2397,22 @@
  ],
  "first_approvals": [],
  "rounds": {
-  "builder and verifier T-006": 1
+  "builder and verifier T-006": 1,
+  "builder and verifier T-008": 1
  },
  "failures": {
   "verifier: frontend/src/features/tasks/deletedialog.tsx: expected, as in the approved prototype: \"delete task\" is a red button with white text (class \"danger\": background and border var(--bad), color #fff). inst": 1,
-  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1
+  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1,
+  "verifier: app/infra/web.tf: for a person, not a t-# code fault (k#). #-tasks.yaml wants these before any release. expected the csp with default-src 'none' and connect-src 'none'; line # still has \"default-src '": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "app/infra/web.tf: For a person, not a T-008 code fault (K33). 08-tasks.yaml wants these before any release. Expected the CSP with default-src 'none' and connect-src 'none'; line 53 still has \"default-src 'self'; ... form-action 'self'\". Expected lifecycle { prevent_destroy = true } on aws_cloudfront_distribution.page; it is absent. No aws_budgets_budget is there either (needed unless the account already has a budget alert). The GitHub environment rules (item 4) I could not check."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L22"
+ ],
  "warned": [],
  "log": [
   {

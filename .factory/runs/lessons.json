@@ -566,6 +566,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L22",
+   "agent": "builder",
+   "app": "Todo list",
+   "kind": "avoid",
+   "text": "app/infra/web.tf: For a person, not a T-008 code fault (K33). 08-tasks.yaml wants these before any release. Expected the CSP with default-src 'none' and connect-src 'none'; line 53 still has \"default-src 'self'; ... form-action 'self'\". Expected lifecycle { prevent_destroy = true } on aws_cloudfront_distribution.page; it is absent. No aws_budgets_budget is there either (needed unless the account already has a budget alert). The GitHub environment rules (item 4) I could not check.",
+   "said": "app/infra/web.tf: For a person, not a T-008 code fault (K33). 08-tasks.yaml wants these before any release. Expected the CSP with default-src 'none' and connect-src 'none'; line 53 still has \"default-src 'self'; ... form-action 'self'\". Expected lifecycle { prevent_destroy = true } on aws_cloudfront_distribution.page; it is absent. No aws_budgets_budget is there either (needed unless the account already has a budget alert). The GitHub environment rules (item 4) I could not check.",
+   "by": "verifier",
+   "at": "2026-12-25T03:52:28+00:00",
+   "run_id": "0122-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "app/infra/web.tf: for a person, not a t-# code fault (k#). #-tasks.yaml wants these before any release. expected the csp with default-src 'none' and connect-src 'none'; line # still has \"default-src '",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

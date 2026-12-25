@@ -1,0 +1,34 @@
+summary: 'I read the T-008 change, the code around it, its tests and the prototype''s
+  focus rules, and found no fault in the builder''s code. The verdict is "fix" only
+  because of lesson K33: changes that the task list wants a person to make before
+  any release are still missing in app/infra/web.tf, outside T-008. REQ-16.b (under
+  1 second on a slowed processor) and how the focus frame looks still need a person.'
+verdict: fix
+checks:
+- check: REQ-14.a
+  holds: 'yes'
+  proof: test
+  where: 'req-14-keyboard.test.tsx: [REQ-14.a] add, change, mark, filter and delete
+    can all be done by keyboard'
+  words: ''
+- check: REQ-14.b
+  holds: 'yes'
+  proof: test
+  where: 'req-14-keyboard.test.tsx: [REQ-14.b] after cancelling the delete question,
+    the keyboard is still on that task'
+  words: ''
+- check: REQ-16.b
+  holds: a person must look
+  proof: none
+  where: ''
+  words: With 1,000 saved tasks in Chromium and the processor slowed 4 times, time
+    add, change, mark, filter and delete. Each result must show within 1 second. No
+    test or result here measures this.
+issues:
+- where: app/infra/web.tf
+  what: For a person, not a T-008 code fault (K33). 08-tasks.yaml wants these before
+    any release. Expected the CSP with default-src 'none' and connect-src 'none';
+    line 53 still has "default-src 'self'; ... form-action 'self'". Expected lifecycle
+    { prevent_destroy = true } on aws_cloudfront_distribution.page; it is absent.
+    No aws_budgets_budget is there either (needed unless the account already has a
+    budget alert). The GitHub environment rules (item 4) I could not check.
