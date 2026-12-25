@@ -229,7 +229,7 @@
   }
  ],
  "position": 1,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -331,6 +331,26 @@
    "files": {
     "03-spec-review.md": "ecfc087741e487c8119f63cadd41aac9466141d1ebdd00389e9bc15236c5a092"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "53a89b0c58fb2d88",
+   "started_at": "2026-12-25T12:54:15+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
