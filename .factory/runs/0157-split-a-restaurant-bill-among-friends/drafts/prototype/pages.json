@@ -1,0 +1,416 @@
+{
+ "screens": [
+  {
+   "name": "bill",
+   "title": "The bill",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "empty",
+   "title": "New bill: nothing entered",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-4",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "name-refused",
+   "title": "Add a person: name already there",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "rename-refused",
+   "title": "Rename: name refused",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "people-full",
+   "title": "20 people, long names, lakhs",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "dish-add",
+   "title": "Add a dish",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "dish-price",
+   "title": "Add a dish: price refused",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "dish-nobody",
+   "title": "Add a dish: nobody ticked",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "dish-change",
+   "title": "Change a dish: refused",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "dishes-full",
+   "title": "100 dishes: limit reached",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "no-dishes",
+   "title": "Last dish removed",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "rate-refused",
+   "title": "Tax and tip: entry refused",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "held",
+   "title": "A dish has nobody ticked",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "clear",
+   "title": "Clear: confirm",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "offline",
+   "title": "Connection lost",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "no-save",
+   "title": "Browser can't save",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "unreadable",
+   "title": "Saved bill can't be read",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-4",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "other-tab",
+   "title": "Changed in another tab",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "cleared-tab",
+   "title": "Cleared in another tab",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-4",
+    "REQ-7",
+    "REQ-8"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-11",
+  "REQ-12",
+  "REQ-13",
+  "REQ-14",
+  "REQ-16",
+  "REQ-17",
+  "REQ-18",
+  "REQ-2",
+  "REQ-3",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8"
+ ],
+ "paths": [
+  "Split a new bill: type: Friend's name = Asha; click: Add person; type: Friend's name = Ravi; click: Add person; click: Add dish; type: Dish name = Masala dosa; type: Price (₹) = 200; click: Asha; click: Save dish; click: Add dish; type: Dish name = Paneer; type: Price (₹) = 300; click: Asha; click: Ravi; click: Save dish; type: Tax (%) = 5; type: Tip (%) = 10; see: ₹402.50; see: ₹172.50; see: ₹575.00",
+  "Rename a person: click: Rename Asha; type: New name for Asha = Anu; click: Save name; see: Anu",
+  "Remove a dish: click: Remove Sweet lassi; see: ₹1,288.00",
+  "Remove a person who had a dish alone: click: Remove Meena; see: Nobody is ticked for Sweet lassi",
+  "Tick someone for a dish again: click: Change Butter naan; click: Asha; click: Save dish; see: ₹391.00",
+  "Clear the bill: click: Clear; click: Yes, clear the bill; see: The bill is cleared"
+ ],
+ "problems": [
+  "The path \"Split a new bill\": step 18, \"see: ₹402.50\", doesn't work."
+ ]
+}

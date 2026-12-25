@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bill Splitter</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "bill", "title": "The bill", "role": "Bill keeper" },
+    { "id": "empty", "title": "New bill: nothing entered", "role": "Bill keeper" },
+    { "id": "name-refused", "title": "Add a person: name already there", "role": "Bill keeper" },
+    { "id": "rename-refused", "title": "Rename: name refused", "role": "Bill keeper" },
+    { "id": "people-full", "title": "20 people, long names, lakhs", "role": "Bill keeper" },
+    { "id": "dish-add", "title": "Add a dish", "role": "Bill keeper" },
+    { "id": "dish-price", "title": "Add a dish: price refused", "role": "Bill keeper" },
+    { "id": "dish-nobody", "title": "Add a dish: nobody ticked", "role": "Bill keeper" },
+    { "id": "dish-change", "title": "Change a dish: refused", "role": "Bill keeper" },
+    { "id": "dishes-full", "title": "100 dishes: limit reached", "role": "Bill keeper" },
+    { "id": "no-dishes", "title": "Last dish removed", "role": "Bill keeper" },
+    { "id": "rate-refused", "title": "Tax and tip: entry refused", "role": "Bill keeper" },
+    { "id": "held", "title": "A dish has nobody ticked", "role": "Bill keeper" },
+    { "id": "clear", "title": "Clear: confirm", "role": "Bill keeper" },
+    { "id": "offline", "title": "Connection lost", "role": "Bill keeper" },
+    { "id": "no-save", "title": "Browser can't save", "role": "Bill keeper" },
+    { "id": "unreadable", "title": "Saved bill can't be read", "role": "Bill keeper" },
+    { "id": "other-tab", "title": "Changed in another tab", "role": "Bill keeper" },
+    { "id": "cleared-tab", "title": "Cleared in another tab", "role": "Bill keeper" }
+  ],
+  "paths": [
+    { "title": "Split a new bill", "start": "empty",
+      "steps": ["type: Friend's name = Asha", "click: Add person", "type: Friend's name = Ravi", "click: Add person",
+        "click: Add dish", "type: Dish name = Masala dosa", "type: Price (₹) = 200", "click: Asha", "click: Save dish",
+        "click: Add dish", "type: Dish name = Paneer", "type: Price (₹) = 300", "click: Asha", "click: Ravi", "click: Save dish",
+        "type: Tax (%) = 5", "type: Tip (%) = 10", "see: ₹402.50", "see: ₹172.50", "see: ₹575.00"] },
+    { "title": "Rename a person", "start": "bill",
+      "steps": ["click: Rename Asha", "type: New name for Asha = Anu", "click: Save name", "see: Anu"] },
+    { "title": "Remove a dish", "start": "bill",
+      "steps": ["click: Remove Sweet lassi", "see: ₹1,288.00"] },
+    { "title": "Remove a person who had a dish alone", "start": "bill",
+      "steps": ["click: Remove Meena", "see: Nobody is ticked for Sweet lassi"] },
+    { "title": "Tick someone for a dish again", "start": "held",
+      "steps": ["click: Change Butter naan", "click: Asha", "click: Save dish", "see: ₹391.00"] },
+    { "title": "Clear the bill", "start": "bill",
+      "steps": ["click: Clear", "click: Yes, clear the bill", "see: The bill is cleared"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #14603f; --soft: #eaf4ee; --line: #dbe3de; --text: #17211c; --quiet: #52605a; --bad: #a11d14; --warn: #fff4d6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, sans-serif; color: var(--text); background: #f7f9f8; overflow-wrap: anywhere; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px; position: relative; z-index: 30;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+
+  header { background: var(--main); color: #fff; }
+  .top { max-width: 960px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+  .top h1 { margin: 0; font-size: 21px; flex: 1; }
+  .page { max-width: 960px; margin: 0 auto; padding: 14px 16px 32px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+  .cols > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+  @media (min-width: 800px) {
+    .cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; }
+    .side { position: sticky; top: 12px; }
+  }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  h2 { margin: 0 0 8px; font-size: 17px; display: flex; justify-content: space-between; gap: 8px; }
+  h2 small { font-weight: 400; font-size: 14px; color: var(--quiet); white-space: nowrap; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .grow { flex: 1; min-width: 0; }
+  .money { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+  .who { display: block; font-size: 14px; color: var(--quiet); }
+  .empty, .hint { color: var(--quiet); margin: 6px 0; }
+
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; font: inherit; color: inherit; background: #fff;
+          border: 1px solid #7d8a84; border-radius: 8px; }
+  input[aria-invalid] { border: 2px solid var(--bad); }
+  button { min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; border-radius: 8px; cursor: pointer;
+           border: 1px solid var(--main); background: #fff; color: var(--main); }
+  button.primary { background: var(--main); color: #fff; }
+  button.icon { flex: none; width: 44px; padding: 0; display: grid; place-items: center; border-color: var(--line); }
+  header button { border-color: #fff; background: transparent; color: #fff; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #e09b00; outline-offset: 2px; }
+  .row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .row > .grow { min-width: 150px; }
+  .wide { width: 100%; margin-top: 10px; }
+  .rates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+
+  .err { color: var(--bad); font-size: 14px; font-weight: 600; margin: 6px 0 0; animation: flash .5s; }
+  .note { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--warn); border: 1px solid #d9b45a; }
+  @keyframes flash { from { background: #ffd9d4; } }
+
+  .shares li { padding: 10px 0; font-size: 17px; }
+  .shares strong { font-size: 19px; }
+  .held { background: var(--warn); border-radius: 8px; padding: 10px 12px; margin: 0; }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 10px 0 0; padding: 10px 12px;
+       background: var(--soft); border-radius: 8px; }
+  dt, dd { margin: 0; }
+  dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .grand { font-weight: 700; font-size: 18px; border-top: 1px solid #a9c4b4; padding-top: 6px; }
+  footer { font-size: 14px; color: var(--quiet); text-align: center; margin-top: 18px; }
+
+  .shade { position: fixed; inset: 0; z-index: 20; background: rgba(10, 20, 15, .55); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: #fff; width: 100%; max-width: 460px; max-height: calc(100vh - 90px); overflow: auto; padding: 18px 16px;
+           border-radius: 14px 14px 0 0; }
+  @media (min-width: 600px) { .shade { align-items: center; } .sheet { border-radius: 14px; } }
+  .sheet h2 { font-size: 19px; }
+  .field { margin-bottom: 12px; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: flex; align-items: center; gap: 8px; max-width: 100%; text-align: left; border-color: #7d8a84; color: var(--text); }
+  .chip::before { content: ""; flex: none; width: 16px; height: 16px; border: 2px solid #7d8a84; border-radius: 4px; }
+  .chip[aria-pressed="true"] { background: var(--soft); border: 2px solid var(--main); }
+  .chip[aria-pressed="true"]::before { border-color: var(--main); background: var(--main); box-shadow: inset 0 0 0 2px #fff; }
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .actions button { flex: 1; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+  // Sample data. Amounts are in paise, percentages in hundredths.
+  let data;
+  let tries = 0;
+  const dish = (name, rupees, who) => ({ name, price: Math.round(rupees * 100), who });
+  const friends = (...names) => names.map((name, i) => ({ id: i + 1, name }));
+  const usual = () => ({
+    people: friends('Asha', 'Ravi', 'Meena'),
+    dishes: [dish('Paneer tikka', 320, [1, 2]), dish('Veg biryani', 340, [2, 3]), dish('Dal makhani', 280, [1, 2, 3]),
+             dish('Butter naan', 180, [1, 2, 3]), dish('Sweet lassi', 120, [3])],
+    tax: 500, tip: 1000,
+  });
+  const blank = () => ({ people: [], dishes: [], tax: 0, tip: 0 });
+  const fresh = (bill) => ({ ...bill, nextId: bill.people.length + 1, name: '', errors: {}, typed: {}, note: '',
+    form: null, rename: null, confirm: false });
+
+  const longNames = ['Venkatanarasimha Subramaniam R', 'Priyadarshini Chattopadhyaya K', 'Harpreet Singh Ahluwalia Bedi',
+    'Lakshmi Narayanan Iyengar Devi', 'Mohammed Abdul Rahman Siddiqui', 'Annapoorneshwari Krishnamurthy',
+    'Debashish Bandyopadhyay Sarkar', 'Ramachandran Gopalakrishnan N', 'Sunita', 'Farhan', 'Joseph', 'Kavya', 'Imran',
+    'Nikhil', 'Pooja', 'Sandeep', 'Tanvi', 'Vikram', 'Zoya', 'Gaurav'];
+  const menu = ['Jeera rice', 'Tandoori roti', 'Chana masala', 'Gulab jamun', 'Masala chai', 'Aloo gobi', 'Veg pulao',
+    'Onion salad', 'Fresh lime soda', 'Kulfi'];
+
+  // What each screen needs when someone opens it directly.
+  const setups = {
+    bill: () => fresh(usual()),
+    empty: () => fresh(blank()),
+    'name-refused': () => ({ ...fresh(usual()), name: ' asha ', errors: { name: '“asha” is already on the bill. Each person needs a different name.' } }),
+    'rename-refused': () => ({ ...fresh(usual()), rename: { id: 2, value: 'Asha' }, errors: { rename: '“Asha” is already on the bill. The name stays Ravi.' } }),
+    'people-full': () => {
+      const all = longNames.map((_, i) => i + 1);
+      return { ...fresh({ people: friends(...longNames), dishes: [
+        dish('Banquet hall dinner for the whole family', 100000, all), dish('Live counters and desserts', 100000, all.slice(0, 8)),
+        dish('Welcome drinks', 45250.5, all)], tax: 500, tip: 1000 }),
+        name: 'Rekha', errors: { name: 'A bill holds up to 20 people. Nobody was added.' } };
+    },
+    'dish-add': () => ({ ...fresh(usual()), form: { at: -1, name: '', price: '', who: [] } }),
+    'dish-price': () => ({ ...fresh(usual()), form: { at: -1, name: 'Gulab jamun', price: '10.005', who: [1, 3] },
+      errors: { price: 'Enter a price from ₹0.01 to ₹1,00,000, with at most 2 decimals.' } }),
+    'dish-nobody': () => ({ ...fresh(usual()), form: { at: -1, name: 'Gulab jamun', price: '150', who: [] },
+      errors: { who: 'Who shared it? Tick at least one person.' } }),
+    'dish-change': () => ({ ...fresh(usual()), form: { at: 0, name: 'Paneer tikka', price: '0', who: [1, 2] },
+      errors: { price: 'Enter a price from ₹0.01 to ₹1,00,000. The dish keeps its earlier values.' } }),
+    'dishes-full': () => ({ ...fresh({ ...usual(), dishes: Array.from({ length: 100 }, (_, i) =>
+        dish(`${menu[i % 10]} ${Math.floor(i / 10) + 1}`, 40 + (i % 10) * 15, [(i % 3) + 1])) }),
+      errors: { dishes: 'A bill holds up to 100 dishes. No dish was added.' } }),
+    'no-dishes': () => fresh({ ...usual(), dishes: [] }),
+    'rate-refused': () => ({ ...fresh(usual()), typed: { tax: '101', tip: '10.125' },
+      errors: { tax: 'Enter 0 to 100, up to 2 decimals. Tax stays 5%.', tip: 'Enter 0 to 100, up to 2 decimals. Tip stays 10%.' } }),
+    held: () => fresh({ people: friends('Asha', 'Ravi'), dishes: [dish('Paneer tikka', 320, [1, 2]), dish('Veg biryani', 340, [2]),
+      dish('Butter naan', 180, [])], tax: 500, tip: 1000 }),
+    clear: () => ({ ...fresh(usual()), confirm: true }),
+    offline: () => fresh(usual()),
+    'no-save': () => ({ ...fresh(usual()), note: 'nosave' }),
+    unreadable: () => ({ ...fresh(blank()), note: 'The saved bill could not be read. This is a new, empty bill.' }),
+    'other-tab': () => ({ ...fresh({ people: friends('Asha'), dishes: [], tax: 0, tip: 0 }),
+      note: 'The bill had changed in another tab, so your last change was not made. This is the saved bill.' }),
+    'cleared-tab': () => ({ ...fresh(blank()), note: 'The bill was cleared in another tab, so your last change was not made.' }),
+  };
+
+  // Helpers
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const money = (p) => '₹' + (p / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const nameOf = (id) => data.people.find((p) => p.id === id).name;
+  const error = (key) => data.errors[key] ? `<p class="err" role="alert" data-n="${tries}">${esc(data.errors[key])}</p>` : '';
+  const bad = (key) => data.errors[key] ? ' aria-invalid="true"' : '';
+  const number = /^(\d+(\.\d{0,2})?|\.\d{1,2})$/;
+  const nameProblem = (value, ownId) => {
+    if (!value) return 'Enter a name.';
+    if (value.length > 30) return 'A name can have up to 30 characters.';
+    if (data.people.some((p) => p.id !== ownId && p.name.toLowerCase() === value.toLowerCase()))
+      return `“${value}” is already on the bill. Each person needs a different name.`;
+    return '';
+  };
+  const icons = {
+    edit: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>',
+    remove: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
+    receipt: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3l2.3 1.5L9.700 3 12 4.500 14.300 3l2.400 1.500L19 3v18l-2.300-1.500L14.300 21 12 19.500 9.700 21l-2.400-1.500L5 21zM8.500 9h7M8.500 13h7"/></svg>',
+  };
+
+  // The shares: exact fractions, rounded down, leftover paise to the largest remainders.
+  function totals() {
+    const food = data.dishes.reduce((sum, d) => sum + d.price, 0);
+    const tax = Math.floor((food * data.tax + 5000) / 10000);
+    const tip = Math.floor((food * data.tip + 5000) / 10000);
+    return { food, tax, tip, total: food + tax + tip };
+  }
+  function shares() {
+    const { food, total } = totals();
+    const unit = 232792560n; // divides evenly by 1 to 20
+    const parts = data.people.map((p, order) => {
+      const mine = data.dishes.reduce((sum, d) => d.who.includes(p.id) ? sum + BigInt(d.price) * (unit / BigInt(d.who.length)) : sum, 0n);
+      const exact = mine * BigInt(total);
+      const by = unit * BigInt(food);
+      return { name: p.name, order, pay: Number(exact / by), rest: exact % by };
+    });
+    let left = total - parts.reduce((sum, p) => sum + p.pay, 0);
+    [...parts].sort((a, b) => a.rest === b.rest ? a.order - b.order : a.rest > b.rest ? -1 : 1)
+      .forEach((p) => { if (left > 0) { p.pay += 1; left -= 1; } });
+    return parts;
+  }
+
+  function result() {
+    const t = totals();
+    const unticked = data.dishes.filter((d) => !d.who.length).map((d) => d.name);
+    let body;
+    if (unticked.length) body = `<p class="held" role="status" data-req="REQ-12">Nobody is ticked for ${esc(unticked.join(', '))}. Tick someone or remove the dish to see the shares.</p>`;
+    else if (!data.people.length && !data.dishes.length) body = '<p class="empty">Add people and dishes to see what each one pays.</p>';
+    else if (!data.people.length) body = '<p class="empty">Add people to see what each one pays.</p>';
+    else if (!data.dishes.length) body = '<p class="empty">Add a dish to see what each one pays.</p>';
+    else body = `<ul class="shares">${shares().map((p) => `<li><span class="grow">${esc(p.name)}</span><strong class="money">${money(p.pay)}</strong></li>`).join('')}</ul>`;
+    return `<h2>Who pays what</h2>${body}
+      <dl><dt>Food</dt><dd>${money(t.food)}</dd><dt>Tax</dt><dd>${money(t.tax)}</dd><dt>Tip</dt><dd>${money(t.tip)}</dd>
+      <dt class="grand">Total</dt><dd class="grand">${money(t.total)}</dd></dl>`;
+  }
+
+  const personRow = (p) => data.rename?.id === p.id ? `
+    <li><form class="grow" data-form="rename" novalidate>
+      <label for="rename">New name for ${esc(p.name)}</label>
+      <div class="row"><input class="grow" id="rename" data-field="rename" autocomplete="off" value="${esc(data.rename.value)}"${bad('rename')}>
+      <button class="primary">Save name</button><button type="button" data-do="renameCancel">Cancel</button></div>${error('rename')}
+    </form></li>` : `
+    <li data-req="REQ-2 REQ-3"><span class="grow">${esc(p.name)}</span>
+      <button class="icon" data-do="rename" data-n="${p.id}" aria-label="Rename ${esc(p.name)}">${icons.edit}</button>
+      <button class="icon" data-do="removePerson" data-n="${p.id}" aria-label="Remove ${esc(p.name)}">${icons.remove}</button></li>`;
+
+  const dishRow = (d, i) => `
+    <li data-req="REQ-5 REQ-6"><div class="grow">${esc(d.name)}
+        <span class="who">${d.who.length ? esc(d.who.length === data.people.length && d.who.length > 6 ? `All ${d.who.length} people` : d.who.map(nameOf).join(', ')) : '<b>Nobody ticked</b>'}</span>
+        <b class="money">${money(d.price)}</b></div>
+      <button class="icon" data-do="editDish" data-n="${i}" aria-label="Change ${esc(d.name)}">${icons.edit}</button>
+      <button class="icon" data-do="removeDish" data-n="${i}" aria-label="Remove ${esc(d.name)}">${icons.remove}</button></li>`;
+
+  const rate = (key, label, req) => `
+    <div data-req="${req}"><label for="${key}">${label} (%)</label>
+      <input id="${key}" data-field="${key}" inputmode="decimal" autocomplete="off" value="${esc(data.errors[key] ? data.typed[key] : data[key] / 100)}"${bad(key)}>
+      <div id="${key}-error">${error(key)}</div></div>`;
+
+  function dialog() {
+    if (data.confirm) return `<div class="shade"><div class="sheet" role="dialog" aria-labelledby="ask" data-req="REQ-14">
+      <h2 id="ask">Clear the bill?</h2><p>All names, dishes, tax and tip will be erased for good.</p>
+      <div class="actions"><button data-do="clearCancel">Cancel</button><button class="primary" data-do="clearYes">Yes, clear the bill</button></div></div></div>`;
+    const f = data.form;
+    if (!f) return '';
+    return `<div class="shade"><div class="sheet" role="dialog" aria-labelledby="formTitle" data-req="${f.at < 0 ? 'REQ-4' : 'REQ-5'}">
+      <h2 id="formTitle">${f.at < 0 ? 'Add a dish' : 'Change dish'}</h2>
+      <form data-form="dish" novalidate>
+        <div class="field"><label for="dishName">Dish name</label><input id="dishName" data-field="dishName" autocomplete="off" value="${esc(f.name)}"${bad('dishName')}>${error('dishName')}</div>
+        <div class="field"><label for="price">Price (₹)</label><input id="price" data-field="price" inputmode="decimal" autocomplete="off" value="${esc(f.price)}"${bad('price')}>${error('price')}</div>
+        <fieldset><legend>Who shared it</legend>
+          <div class="chips">${data.people.map((p) => `<button type="button" class="chip" data-do="tick" data-n="${p.id}" aria-pressed="${f.who.includes(p.id)}">${esc(p.name)}</button>`).join('')
+            || '<p class="hint">Add a person to the bill first.</p>'}</div>${error('who')}</fieldset>
+        <div class="actions"><button type="button" data-do="formCancel">Cancel</button><button class="primary">Save dish</button></div>
+      </form></div></div>`;
+  }
+
+  const views = () => `
+    <header><div class="top">${icons.receipt}<h1 data-req="REQ-18">Bill Splitter</h1>
+      <button data-do="clearAsk" data-req="REQ-14">Clear</button></div></header>
+    <div class="page" data-req="REQ-17">
+      ${data.note === 'nosave' ? '<p class="note" role="status" data-req="REQ-13">This browser can’t save the bill, so it will not be kept after you close the page. You can still use it.</p>'
+        : data.note ? `<p class="note" role="status" data-req="REQ-13">${data.note}</p>` : ''}
+      <div class="cols">
+        <div>
+          <section data-req="REQ-1"><h2>People <small>${data.people.length} of 20</small></h2>
+            ${data.people.length ? `<ul>${data.people.map(personRow).join('')}</ul>` : '<p class="empty">No people yet.</p>'}
+            <form data-form="person" novalidate><label for="name">Friend's name</label>
+              <div class="row"><input class="grow" id="name" data-field="name" autocomplete="off" value="${esc(data.name)}"${bad('name')}>
+              <button${data.people.length ? '' : ' class="primary"'}>Add person</button></div>${error('name')}</form>
+          </section>
+          <section data-req="REQ-4"><h2>Dishes <small>${data.dishes.length} of 100</small></h2>
+            ${data.dishes.length ? '' : '<p class="empty">No dishes yet.</p>'}
+            <button class="wide${data.people.length ? ' primary' : ''}" style="margin:0 0 8px" data-do="addDish">Add dish</button>${error('dishes')}
+            <ul>${data.dishes.map(dishRow).join('')}</ul>
+          </section>
+          <section><h2>Tax and tip</h2>
+            <div class="rates">${rate('tax', 'Tax', 'REQ-7')}${rate('tip', 'Tip', 'REQ-8')}</div>
+            <p class="hint">Both are worked out on the food total.</p></section>
+        </div>
+        <div class="side"><section id="result" data-req="REQ-11" aria-live="polite">${result()}</section></div>
+      </div>
+      <footer data-req="REQ-13 REQ-16">Your bill stays on this phone until you clear it. Once open, this page works without internet.</footer>
+    </div>
+    ${dialog()}`;
+
+  // A change that is accepted takes away old messages (the "can't save" one stays).
+  const changed = () => { data.errors = {}; if (data.note !== 'nosave') data.note = ''; };
+
+  const actions = {
+    rename: (n) => { data.errors = {}; data.rename = { id: Number(n), value: nameOf(Number(n)) }; },
+    renameCancel: () => { data.errors = {}; data.rename = null; },
+    removePerson: (n) => {
+      const id = Number(n);
+      changed();
+      data.people = data.people.filter((p) => p.id !== id);
+      data.dishes.forEach((d) => { d.who = d.who.filter((w) => w !== id); });
+      if (data.rename?.id === id) data.rename = null;
+    },
+    addDish: () => {
+      if (data.dishes.length >= 100) { data.errors = { dishes: 'A bill holds up to 100 dishes. No dish was added.' }; return; }
+      data.errors = {};
+      data.form = { at: -1, name: '', price: '', who: [] };
+    },
+    editDish: (n) => {
+      const d = data.dishes[n];
+      data.errors = {};
+      data.form = { at: Number(n), name: d.name, price: String(d.price / 100), who: [...d.who] };
+    },
+    removeDish: (n) => { changed(); data.dishes.splice(Number(n), 1); },
+    tick: (n) => {
+      const id = Number(n);
+      const who = data.form.who;
+      data.form.who = who.includes(id) ? who.filter((w) => w !== id) : [...who, id].sort((a, b) => a - b);
+      delete data.errors.who;
+    },
+    formCancel: () => { data.errors = {}; data.form = null; },
+    clearAsk: () => { data.confirm = true; },
+    clearCancel: () => { data.confirm = false; },
+    clearYes: () => { data = { ...fresh(blank()), note: 'The bill is cleared.' }; scrollTo(0, 0); },
+  };
+
+  const forms = {
+    person: () => {
+      const value = data.name.trim();
+      const problem = data.people.length >= 20 ? 'A bill holds up to 20 people. Nobody was added.' : nameProblem(value);
+      if (problem) { data.errors = { name: problem }; return; }
+      changed();
+      data.people.push({ id: data.nextId++, name: value });
+      data.name = '';
+    },
+    rename: () => {
+      const value = data.rename.value.trim();
+      const old = nameOf(data.rename.id);
+      const problem = nameProblem(value, data.rename.id);
+      if (problem) { data.errors = { rename: `${problem} The name stays ${old}.` }; return; }
+      changed();
+      data.people.find((p) => p.id === data.rename.id).name = value;
+      data.rename = null;
+    },
+    dish: () => {
+      const f = data.form;
+      const name = f.name.trim();
+      const price = f.price.trim();
+      const paise = Math.round(Number(price) * 100);
+      const errors = {};
+      if (!name || name.length > 40) errors.dishName = 'Enter a dish name of 1 to 40 characters.';
+      if (!number.test(price) || paise < 1 || paise > 10000000) errors.price = 'Enter a price from ₹0.01 to ₹1,00,000, with at most 2 decimals.';
+      if (!f.who.length) errors.who = 'Who shared it? Tick at least one person.';
+      if (Object.keys(errors).length) { data.errors = errors; return; }
+      changed();
+      const saved = { name, price: paise, who: f.who };
+      if (f.at < 0) data.dishes.push(saved); else data.dishes[f.at] = saved;
+      data.form = null;
+    },
+  };
+
+  // Tax and tip update only the result, so a tap on another button is not lost.
+  function setRate(key, text) {
+    const value = text.trim();
+    const label = key === 'tax' ? 'Tax' : 'Tip';
+    const input = document.getElementById(key);
+    if (value === '' || (number.test(value) && Number(value) <= 100)) {
+      data[key] = Math.round(Number(value) * 100);
+      delete data.typed[key];
+      delete data.errors[key];
+      input.removeAttribute('aria-invalid');
+      if (data.note !== 'nosave') data.note = '';
+    } else {
+      tries += 1;
+      data.typed[key] = text;
+      data.errors[key] = `Enter 0 to 100, up to 2 decimals. ${label} stays ${data[key] / 100}%.`;
+      input.setAttribute('aria-invalid', 'true');
+    }
+    document.getElementById(key + '-error').innerHTML = error(key);
+    document.getElementById('result').innerHTML = result();
+  }
+
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  function draw() {
+    const now = here();
+    const open = document.querySelector('.sheet');
+    const scrolled = open ? open.scrollTop : 0;
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views()}</main>`;
+    const sheet = document.querySelector('.sheet');
+    if (sheet) sheet.scrollTop = scrolled;
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+  }
+  function open() { data = setups[here().id](); draw(); scrollTo(0, 0); }
+
+  const go = (id) => { location.hash = id; };
+  document.getElementById('role').onchange = (event) => go(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => go(event.target.value);
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (button) { tries += 1; actions[button.dataset.do](button.dataset.n); draw(); }
+  });
+  document.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const kind = event.target.dataset.form;
+    tries += 1;
+    forms[kind]();
+    draw();
+    if (kind === 'person') document.getElementById('name').focus({ preventScroll: true });
+  });
+  document.addEventListener('input', (event) => {
+    const field = event.target.dataset.field;
+    if (field === 'name') data.name = event.target.value;
+    if (field === 'rename') data.rename.value = event.target.value;
+    if (field === 'dishName') data.form.name = event.target.value;
+    if (field === 'price') data.form.price = event.target.value;
+  });
+  document.addEventListener('change', (event) => {
+    const field = event.target.dataset.field;
+    if (field === 'tax' || field === 'tip') setRate(field, event.target.value);
+  });
+  addEventListener('hashchange', open);
+  open();
+</script>
+</body>
+</html>

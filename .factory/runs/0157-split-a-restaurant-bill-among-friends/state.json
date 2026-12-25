@@ -229,7 +229,7 @@
   }
  ],
  "position": 3,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -432,12 +432,14 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T08:35:55+00:00",
+   "usd": 0.3564735,
+   "turns": 8,
+   "session": "4bd94edc-f873-4678-87a3-d8c6ebe11595",
+   "outcome": "failed",
+   "problems": [
+    "The path \"Split a new bill\": step 18, \"see: \u20b9402.50\", doesn't work."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -450,8 +452,12 @@
  "rounds": {
   "product-analyst and spec-critic": 1
  },
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "prototype-builder: the path \"split a new bill\": step #, \"see: \u20b9#.#\", doesn't work.": 1
+ },
+ "to_fix": [
+  "The path \"Split a new bill\": step 18, \"see: \u20b9402.50\", doesn't work."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
