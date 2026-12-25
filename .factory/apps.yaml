@@ -85,3 +85,28 @@ apps:
       screens: frontend/dist
       results: reports/**/TEST-*.xml
       cache: ["~/.npm"]
+  - name: Todo list
+    repo: lucky1ravi/todo-list
+    map: maps/todo-list.md
+    brand: brands/todo-list.md
+    rules:
+      - rules/every-language.md
+      - rules/react-typescript.md
+    about: 'To-do list'
+    packs: [personal-data]
+    code:
+      branch: main
+      parts:
+        source: [frontend/src/**, frontend/public/**, frontend/index.html]
+        unit_tests: [frontend/src/**/*.test.ts, frontend/src/**/*.test.tsx]
+        acceptance: [frontend/src/acceptance/**]
+        docs: [README.md, docs/**]
+        infra: [infra/**]
+      commands:
+        set_up: npm --prefix frontend ci --no-audit --no-fund
+        test: npm --prefix frontend test
+        acceptance: npm --prefix frontend test -- src/acceptance --passWithNoTests
+        build: npm --prefix frontend run build
+      screens: frontend/dist
+      results: reports/**/TEST-*.xml
+      cache: ["~/.npm"]
