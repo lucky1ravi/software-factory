@@ -525,7 +525,7 @@
   }
  ],
  "position": 33,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1586,6 +1586,26 @@
    "files": {
     "tasks/T-006/10-verification.yaml": "e40be97c69c208604b33c12597e35a14d95a498b6115d85da33b11dbf0671082"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 33,
+   "token": "9d032b5d944c43ed",
+   "started_at": "2026-12-25T03:30:54+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-006",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
