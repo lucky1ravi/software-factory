@@ -525,7 +525,7 @@
   }
  ],
  "position": 12,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -988,6 +988,26 @@
     "Bash: cd app/frontend 2>/dev/null; cat src/acceptance/support/*.ts* src/test/setup.ts src/App.tsx src/main.tsx src/ErrorBoundary.tsx index.html src/index.css vite.config.ts package.json tsconfig.json; ls src/acceptance src/features/*",
     "Bash: cat app/.gitignore; rm -r app/frontend/dist; diff -rq \"$TMPDIR/before/frontend/src\" app/frontend/src; diff -ru \"$TMPDIR/before/frontend/index.html\" app/frontend/index.html; ls -A app/frontend/public"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 12,
+   "token": "e46c3a71217f83d6",
+   "started_at": "2026-12-25T02:11:04+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
