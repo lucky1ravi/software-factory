@@ -1,0 +1,591 @@
+diff --git a/frontend/src/features/bill/DishSheet.tsx b/frontend/src/features/bill/DishSheet.tsx
+index c0cfff0..b91b71a 100644
+--- a/frontend/src/features/bill/DishSheet.tsx
++++ b/frontend/src/features/bill/DishSheet.tsx
+@@ -1,6 +1,6 @@
+ import { type FormEvent, useEffect, useRef, useState } from "react";
+-import { type Dish, type DishProblems, dishProblems, type Person } from "./bill";
+-import { hundredths } from "./sums";
++import { type Dish, type DishProblems, dishProblems, makeDish, MAX_SHARES, type Person, shareOf } from "./bill";
++import { hundredths, shareNumber } from "./sums";
+ 
+ type Props = {
+   people: Person[];
+@@ -16,6 +16,12 @@ export function DishSheet({ people, dish, onSave, onCancel, isCurrent = () => tr
+   const [name, setName] = useState(dish?.name ?? "");
+   const [price, setPrice] = useState(dish ? String(dish.price / 100) : "");
+   const [who, setWho] = useState(dish?.who ?? []);
++  // The number of shares of each ticked person, as typed.
++  const [typed, setTyped] = useState<Record<number, string>>(() =>
++    Object.fromEntries(dish?.who.map((id) => [id, String(shareOf(dish, id))]) ?? []),
++  );
++  // Every tick sets a text, so only a person who isn't ticked has none.
++  const textOf = (id: number) => typed[id] ?? "";
+   const [problems, setProblems] = useState<DishProblems>({});
+   const [tries, setTries] = useState(0);
+   const sheet = useRef<HTMLDivElement>(null);
+@@ -29,7 +35,8 @@ export function DishSheet({ people, dish, onSave, onCancel, isCurrent = () => tr
+ 
+   function tick(id: number) {
+     setWho(who.includes(id) ? who.filter((w) => w !== id) : [...who, id]);
+-    setProblems({ ...problems, who: undefined });
++    setTyped({ ...typed, [id]: "1" });
++    setProblems({ ...problems, who: undefined, shares: undefined });
+   }
+ 
+   function save(event: FormEvent) {
+@@ -37,13 +44,13 @@ export function DishSheet({ people, dish, onSave, onCancel, isCurrent = () => tr
+     if (!isCurrent()) return;
+     const typedName = name.trim();
+     const paise = hundredths(price.trim());
+-    const found = dishProblems(typedName, paise, who);
++    const found = dishProblems(typedName, paise, who, who.map((id) => shareNumber(textOf(id))));
+     if (paise === null || Object.keys(found).length > 0) {
+       setProblems(found);
+       setTries((n) => n + 1);
+       return;
+     }
+-    onSave({ name: typedName, price: paise, who });
++    onSave(makeDish(typedName, paise, who, (id) => Number(textOf(id))));
+   }
+ 
+   // The key makes a repeated message flash again. It names the field, as siblings can't share a key.
+@@ -62,59 +69,82 @@ export function DishSheet({ people, dish, onSave, onCancel, isCurrent = () => tr
+         aria-modal="true"
+         aria-labelledby="dish-title"
+         tabIndex={-1}
+-        className="max-h-[calc(100dvh-40px)] w-full max-w-[460px] overflow-auto rounded-t-[14px] bg-white px-4 py-4.5 min-[600px]:rounded-[14px]"
++        className="flex max-h-[calc(100dvh-40px)] w-full max-w-[460px] flex-col overflow-hidden rounded-t-[14px] bg-white min-[600px]:rounded-[14px]"
+         onKeyDown={(e) => e.key === "Escape" && onCancel()}
+       >
+-        <h2 id="dish-title" className="mb-2 text-[19px] font-bold">
+-          {dish ? "Change dish" : "Add a dish"}
+-        </h2>
+-        <form noValidate onSubmit={save}>
+-          <label htmlFor="dish-name" className="label">
+-            Dish name
+-          </label>
+-          <input
+-            id="dish-name"
+-            autoComplete="off"
+-            value={name}
+-            aria-invalid={problems.name ? true : undefined}
+-            onChange={(e) => setName(e.target.value)}
+-          />
+-          {error("name")}
+-          <label htmlFor="price" className="label">
+-            Price (₹)
+-          </label>
+-          <input
+-            id="price"
+-            inputMode="decimal"
+-            autoComplete="off"
+-            value={price}
+-            aria-invalid={problems.price ? true : undefined}
+-            onChange={(e) => setPrice(e.target.value)}
+-          />
+-          {error("price", problems.price && `${problems.price}${dish ? " The dish keeps its earlier values." : ""}`)}
+-          <fieldset className="mt-3 min-w-0">
+-            <legend className="mb-1.5 text-sm font-semibold">Who shared it</legend>
+-            <div className="flex flex-wrap gap-2">
+-              {people.map((person) => (
+-                <button
+-                  key={person.id}
+-                  type="button"
+-                  className="btn chip"
+-                  aria-pressed={who.includes(person.id)}
+-                  onClick={() => tick(person.id)}
+-                >
+-                  {person.name}
+-                </button>
+-              ))}
+-              {people.length === 0 && <p className="text-soft">Add a person to the bill first.</p>}
+-            </div>
++        <form noValidate onSubmit={save} className="flex min-h-0 flex-col">
++          <div className="min-h-0 overflow-y-auto px-4 pt-4.5 pb-3">
++            <h2 id="dish-title" className="mb-2 text-[19px] font-bold">
++              {dish ? "Change dish" : "Add a dish"}
++            </h2>
++            <label htmlFor="dish-name" className="label">
++              Dish name
++            </label>
++            <input
++              id="dish-name"
++              autoComplete="off"
++              value={name}
++              aria-invalid={problems.name ? true : undefined}
++              onChange={(e) => setName(e.target.value)}
++            />
++            <label htmlFor="price" className="label">
++              Price (₹)
++            </label>
++            <input
++              id="price"
++              inputMode="decimal"
++              autoComplete="off"
++              value={price}
++              aria-invalid={problems.price ? true : undefined}
++              onChange={(e) => setPrice(e.target.value)}
++            />
++            <fieldset className="mt-3 min-w-0">
++              <legend className="mb-1.5 flex w-full justify-between gap-2 text-sm font-semibold">
++                Who shared it
++                {who.length > 0 && <span className="font-normal text-soft">Shares (1 to {MAX_SHARES})</span>}
++              </legend>
++              <div className="grid gap-2">
++                {people.map((person) => (
++                  <div key={person.id} className="grid grid-cols-[minmax(0,1fr)_68px] items-center gap-2">
++                    <button
++                      type="button"
++                      className="btn chip"
++                      aria-pressed={who.includes(person.id)}
++                      onClick={() => tick(person.id)}
++                    >
++                      {person.name}
++                    </button>
++                    {who.includes(person.id) && (
++                      <input
++                        aria-label={`Shares for ${person.name}`}
++                        inputMode="numeric"
++                        autoComplete="off"
++                        className="px-1 text-center"
++                        value={textOf(person.id)}
++                        aria-invalid={
++                          problems.shares && shareNumber(textOf(person.id)) === null ? true : undefined
++                        }
++                        onChange={(e) => setTyped({ ...typed, [person.id]: e.target.value })}
++                      />
++                    )}
++                  </div>
++                ))}
++                {people.length === 0 && <p className="text-soft">Add a person to the bill first.</p>}
++              </div>
++            </fieldset>
++          </div>
++          {/* The messages stay here with the buttons, so that a long list can't hide them. */}
++          <div className="max-h-[calc(50dvh-20px)] shrink-0 overflow-y-auto border-t border-line px-4 pt-1.5 pb-4.5">
++            {error("name")}
++            {error("price", problems.price && `${problems.price}${dish ? " The dish keeps its earlier values." : ""}`)}
+             {error("who")}
+-          </fieldset>
+-          <div className="mt-4 flex gap-2 *:flex-1">
+-            <button type="button" className="btn" onClick={onCancel}>
+-              Cancel
+-            </button>
+-            <button className="btn btn-primary">Save dish</button>
++            {error("shares")}
++            <div className="mt-3 flex gap-2 *:flex-1">
++              <button type="button" className="btn" onClick={onCancel}>
++                Cancel
++              </button>
++              <button className="btn btn-primary">Save dish</button>
++            </div>
+           </div>
+         </form>
+       </div>
+diff --git a/frontend/src/features/bill/bill.ts b/frontend/src/features/bill/bill.ts
+index 12c1161..a8bc5ca 100644
+--- a/frontend/src/features/bill/bill.ts
++++ b/frontend/src/features/bill/bill.ts
+@@ -1,8 +1,8 @@
+ /** The bill, as 05-data-model.md describes it, and the changes that can be made to it. */
+ 
+ export type Person = { id: number; name: string };
+-/** `price` is in paise, `who` holds person ids. */
+-export type Dish = { name: string; price: number; who: number[] };
++/** `price` is in paise, `who` holds person ids, `shares` the numbers of shares that are not 1. */
++export type Dish = { name: string; price: number; who: number[]; shares?: Record<number, number> };
+ /** `tax` and `tip` are in hundredths of a percent. */
+ export type Bill = { people: Person[]; dishes: Dish[]; tax: number; tip: number };
+ 
+@@ -12,6 +12,7 @@ export const MAX_PERSON_NAME = 30;
+ export const MAX_DISH_NAME = 40;
+ export const MAX_PRICE = 1_00_00_000;
+ export const MAX_RATE = 100_00;
++export const MAX_SHARES = 20;
+ 
+ export const emptyBill = (): Bill => ({ people: [], dishes: [], tax: 0, tip: 0 });
+ 
+@@ -39,11 +40,34 @@ export function renamePerson(bill: Bill, id: number, name: string): Bill {
+   return { ...bill, people: bill.people.map((p) => (p.id === id ? { id, name } : p)) };
+ }
+ 
++/** A person's number of shares on a dish that they are ticked for. */
++export const shareOf = (dish: Dish, id: number) => dish.shares?.[id] ?? 1;
++
++/** A dish as it is saved: it keeps the numbers of those ticked only, and only those that are not 1. */
++export function makeDish(
++  name: string,
++  price: number,
++  who: number[],
++  numberOf: (id: number) => number,
++): Dish {
++  const others = who.filter((id) => numberOf(id) !== 1);
++  if (others.length === 0) return { name, price, who };
++  return { name, price, who, shares: Object.fromEntries(others.map((id) => [id, numberOf(id)])) };
++}
++
+ /** What is wrong with each part of a dish. Nothing is set when the dish can be saved. */
+-export type DishProblems = { name?: string; price?: string; who?: string };
++export type DishProblems = { name?: string; price?: string; who?: string; shares?: string };
+ 
+-/** `price` is in paise, or null if the typed text isn't an amount. */
+-export function dishProblems(name: string, price: number | null, who: number[]) {
++/**
++ * `price` is in paise, or null if the typed text isn't an amount. `numbers` are those of the people
++ * in `who`, each null if the typed text isn't an allowed number of shares.
++ */
++export function dishProblems(
++  name: string,
++  price: number | null,
++  who: number[],
++  numbers: (number | null)[],
++) {
+   const problems: DishProblems = {};
+   if (!name || length(name) > MAX_DISH_NAME) {
+     problems.name = `Enter a dish name of 1 to ${MAX_DISH_NAME} characters.`;
+@@ -52,6 +76,9 @@ export function dishProblems(name: string, price: number | null, who: number[])
+     problems.price = "Enter a price from ₹0.01 to ₹1,00,000, with at most 2 decimals.";
+   }
+   if (who.length === 0) problems.who = "Who shared it? Tick at least one person.";
++  if (numbers.includes(null)) {
++    problems.shares = `Shares must be a whole number from 1 to ${MAX_SHARES}.`;
++  }
+   return problems;
+ }
+ 
+@@ -73,6 +100,8 @@ export function removePerson(bill: Bill, id: number): Bill {
+   return {
+     ...bill,
+     people: bill.people.filter((p) => p.id !== id),
+-    dishes: bill.dishes.map((d) => ({ ...d, who: d.who.filter((w) => w !== id) })),
++    dishes: bill.dishes.map((d) =>
++      makeDish(d.name, d.price, d.who.filter((w) => w !== id), (w) => shareOf(d, w)),
++    ),
+   };
+ }
+diff --git a/frontend/src/features/bill/billStore.ts b/frontend/src/features/bill/billStore.ts
+index 977424a..a8360e3 100644
+--- a/frontend/src/features/bill/billStore.ts
++++ b/frontend/src/features/bill/billStore.ts
+@@ -9,6 +9,7 @@ import {
+   MAX_PERSON_NAME,
+   MAX_PRICE,
+   MAX_RATE,
++  MAX_SHARES,
+   sameName,
+ } from "./bill";
+ 
+@@ -27,6 +28,13 @@ const isWhole = (value: unknown, min: number, max: number): value is number =>
+ const isName = (value: unknown, max: number): value is string =>
+   typeof value === "string" && value !== "" && value === value.trim() && length(value) <= max;
+ 
++/** Missing, or numbers of shares by person id. A number for an unticked person is let through. */
++const areShares = (value: unknown) =>
++  value === undefined ||
++  (isObject(value) &&
++    !Array.isArray(value) &&
++    Object.values(value).every((number) => isWhole(number, 1, MAX_SHARES)));
++
+ /** Whether saved data follows every rule of 05-data-model.md. */
+ function isBill(value: unknown): value is Bill {
+   if (!isObject(value)) return false;
+@@ -53,7 +61,8 @@ function isBill(value: unknown): value is Bill {
+       isWhole(dish.price, 1, MAX_PRICE) &&
+       Array.isArray(dish.who) &&
+       dish.who.every((id) => ids.has(id)) &&
+-      new Set(dish.who).size === dish.who.length,
++      new Set(dish.who).size === dish.who.length &&
++      areShares(dish.shares),
+   );
+ }
+ 
+diff --git a/frontend/src/features/bill/oldBills.test.tsx b/frontend/src/features/bill/oldBills.test.tsx
+new file mode 100644
+index 0000000..f887e22
+--- /dev/null
++++ b/frontend/src/features/bill/oldBills.test.tsx
+@@ -0,0 +1,155 @@
++/**
++ * Bills saved before people had numbers of shares. The texts, and what the page showed for them,
++ * were taken from the version before that change. They must stay as they are.
++ */
++import { render, screen, within } from "@testing-library/react";
++import { beforeEach, expect, test } from "vitest";
++import { App } from "../../App";
++
++const KEY = "bill-splitter.bill";
++
++beforeEach(() => localStorage.clear());
++
++const people = (names: string[]) => names.map((name, i) => ({ id: i + 1, name }));
++const seven = ["Asha", "Ravi", "Meena", "Imran", "Divya", "Karan", "Neha"];
++const twenty = Array.from({ length: 20 }, (_, i) => `Friend ${i + 1}`);
++
++/** 100 dishes, four kinds taken in turn, so that the list is short to write down. */
++const kinds = [
++  { name: "Thali", price: 45001, who: [1, 2, 3] },
++  { name: "Naan", price: 9999, who: [4, 5, 6, 7, 8, 9, 10] },
++  { name: "Lassi", price: 12345, who: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
++  { name: "Dosa", price: 18007, who: [20] },
++];
++
++function open(text: string) {
++  localStorage.setItem(KEY, text);
++  render(<App />);
++  expect(screen.queryByText(/could not be read/i)).toBeNull();
++  expect(localStorage.getItem(KEY)).toBe(text);
++  const section = (name: RegExp) => screen.getByRole("heading", { name }).closest("section")!;
++  const lines = (name: RegExp) =>
++    within(section(name)).queryAllByRole("listitem").map((line) => line.textContent);
++  return {
++    people: lines(/^People/).length,
++    dishes: lines(/^Dishes/),
++    rates: [/^Tax \(%\)/, /^Tip \(%\)/].map((label) => (screen.getByLabelText(label) as HTMLInputElement).value),
++    result: section(/who pays what/i).textContent,
++  };
++}
++
++test("one dish for two people", () => {
++  const text = JSON.stringify({
++    people: people(["Asha", "Ravi"]),
++    dishes: [{ name: "Paneer", price: 30000, who: [1, 2] }],
++    tax: 0,
++    tip: 0,
++  });
++  expect(open(text)).toMatchInlineSnapshot(`
++    {
++      "dishes": [
++        "PaneerAsha, Ravi₹300.00",
++      ],
++      "people": 2,
++      "rates": [
++        "0",
++        "0",
++      ],
++      "result": "Who pays whatAsha₹150.00Ravi₹150.00Food₹300.00Tax₹0.00Tip₹0.00Total₹300.00",
++    }
++  `);
++});
++
++test("tax and tip with leftover paise", () => {
++  const text = JSON.stringify({
++    people: people(["Asha", "Ravi", "Meena"]),
++    dishes: [{ name: "Thali", price: 10000, who: [1, 2, 3] }],
++    tax: 525,
++    tip: 1000,
++  });
++  expect(open(text)).toMatchInlineSnapshot(`
++    {
++      "dishes": [
++        "ThaliAsha, Ravi, Meena₹100.00",
++      ],
++      "people": 3,
++      "rates": [
++        "5.25",
++        "10",
++      ],
++      "result": "Who pays whatAsha₹38.42Ravi₹38.42Meena₹38.41Food₹100.00Tax₹5.25Tip₹10.00Total₹115.25",
++    }
++  `);
++});
++
++test("a dish that all of 7 people share", () => {
++  const text = JSON.stringify({
++    people: people(seven),
++    dishes: [{ name: "Biryani", price: 62000, who: [1, 2, 3, 4, 5, 6, 7] }],
++    tax: 500,
++    tip: 0,
++  });
++  expect(open(text)).toMatchInlineSnapshot(`
++    {
++      "dishes": [
++        "BiryaniAll 7 people₹620.00",
++      ],
++      "people": 7,
++      "rates": [
++        "5",
++        "0",
++      ],
++      "result": "Who pays whatAsha₹93.00Ravi₹93.00Meena₹93.00Imran₹93.00Divya₹93.00Karan₹93.00Neha₹93.00Food₹620.00Tax₹31.00Tip₹0.00Total₹651.00",
++    }
++  `);
++});
++
++test("a dish with nobody ticked", () => {
++  const text = JSON.stringify({
++    people: people(["Asha"]),
++    dishes: [{ name: "Kulfi", price: 8000, who: [] }],
++    tax: 500,
++    tip: 500,
++  });
++  expect(open(text)).toMatchInlineSnapshot(`
++    {
++      "dishes": [
++        "KulfiNobody ticked₹80.00",
++      ],
++      "people": 1,
++      "rates": [
++        "5",
++        "5",
++      ],
++      "result": "Who pays whatNobody is ticked for Kulfi. Tick someone or remove the dish to see the shares.Food₹80.00Tax₹4.00Tip₹4.00Total₹88.00",
++    }
++  `);
++});
++
++test("20 people with 100 dishes", () => {
++  const text = JSON.stringify({
++    people: people(twenty),
++    dishes: Array.from({ length: 100 }, (_, i) => kinds[i % 4]),
++    tax: 500,
++    tip: 750,
++  });
++  const shown = open(text);
++  const list = shown.dishes;
++  expect(list).toEqual(Array.from({ length: 100 }, (_, i) => list[i % 4]));
++  expect({ ...shown, dishes: list.slice(0, 4) }).toMatchInlineSnapshot(`
++    {
++      "dishes": [
++        "ThaliFriend 1, Friend 2, Friend 3₹450.01",
++        "NaanFriend 4, Friend 5, Friend 6, Friend 7, Friend 8, Friend 9, Friend 10₹99.99",
++        "LassiFriend 11, Friend 12, Friend 13, Friend 14, Friend 15, Friend 16, Friend 17, Friend 18, Friend 19, Friend 20₹123.45",
++        "DosaFriend 20₹180.07",
++      ],
++      "people": 20,
++      "rates": [
++        "5",
++        "7.5",
++      ],
++      "result": "Who pays whatFriend 1₹4,218.85Friend 2₹4,218.84Friend 3₹4,218.84Friend 4₹401.75Friend 5₹401.75Friend 6₹401.75Friend 7₹401.75Friend 8₹401.75Friend 9₹401.75Friend 10₹401.75Friend 11₹347.20Friend 12₹347.20Friend 13₹347.20Friend 14₹347.20Friend 15₹347.20Friend 16₹347.20Friend 17₹347.20Friend 18₹347.20Friend 19₹347.20Friend 20₹5,411.67Food₹21,338.00Tax₹1,066.90Tip₹1,600.35Total₹24,005.25",
++    }
++  `);
++});
+diff --git a/frontend/src/features/bill/sums.test.ts b/frontend/src/features/bill/sums.test.ts
+index 64bf017..9907dd5 100644
+--- a/frontend/src/features/bill/sums.test.ts
++++ b/frontend/src/features/bill/sums.test.ts
+@@ -1,5 +1,13 @@
+ import { expect, test } from "vitest";
+-import { type Bill, MAX_DISHES, MAX_PEOPLE, MAX_PRICE, MAX_RATE } from "./bill";
++import {
++  type Bill,
++  makeDish,
++  MAX_DISHES,
++  MAX_PEOPLE,
++  MAX_PRICE,
++  MAX_RATE,
++  MAX_SHARES,
++} from "./bill";
+ import { hundredths, rupees, shares, totals } from "./sums";
+ 
+ /** A small seeded generator, so that every run makes the same bills. */
+@@ -23,13 +31,20 @@ function billOf(people: number, dishes: number, next: ReturnType<typeof numbers>
+   };
+ }
+ 
++/** The same bill, with a number of shares for each ticked person. */
++function withNumbers(bill: Bill, numberOf: () => (id: number) => number): Bill {
++  return { ...bill, dishes: bill.dishes.map((d) => makeDish(d.name, d.price, d.who, numberOf())) };
++}
++
++const anyNumbers = (next: ReturnType<typeof numbers>) => () => () => next(1, MAX_SHARES);
++
+ const sum = (bill: Bill) => shares(bill).reduce((all, share) => all + share.pay, 0);
+ 
+-test("the shares of 10,000 made-up bills add up to the total", () => {
++test("the shares of 10,000 made-up bills with numbers 1 to 20 add up to the total", () => {
+   const next = numbers(20261225);
+   const wrong: Bill[] = [];
+   for (let i = 0; i < 10_000; i += 1) {
+-    const bill = billOf(next(1, MAX_PEOPLE), next(1, 12), next);
++    const bill = withNumbers(billOf(next(1, MAX_PEOPLE), next(1, 12), next), anyNumbers(next));
+     if (sum(bill) !== totals(bill).total) wrong.push(bill);
+   }
+   expect(wrong).toEqual([]);
+@@ -43,6 +58,27 @@ test("the shares of the largest bill add up to the total", () => {
+   expect(sum(bill)).toBe(3_000_000_000);
+ });
+ 
++test("the same number for everybody on a dish gives the same amounts as 1 each", () => {
++  const next = numbers(7);
++  for (let i = 0; i < 1_000; i += 1) {
++    const bill = billOf(next(1, MAX_PEOPLE), next(1, 12), next);
++    const same = withNumbers(bill, () => {
++      const number = next(2, MAX_SHARES);
++      return () => number;
++    });
++    expect(shares(same)).toEqual(shares(bill));
++  }
++}, 60_000);
++
++test("the largest bill with many different sums of shares is worked out in under 100 ms", () => {
++  const next = numbers(3);
++  const bill = withNumbers(billOf(MAX_PEOPLE, MAX_DISHES, next), anyNumbers(next));
++  const start = performance.now();
++  const paid = sum(bill);
++  expect(performance.now() - start).toBeLessThan(100);
++  expect(paid).toBe(totals(bill).total);
++});
++
+ test("tax and tip are each rounded to a paisa, half upwards", () => {
+   const bill: Bill = { people: [], dishes: [{ name: "Mint", price: 10, who: [] }], tax: 500, tip: 400 };
+   expect(totals(bill)).toEqual({ food: 10, tax: 1, tip: 0, total: 11 });
+diff --git a/frontend/src/features/bill/sums.ts b/frontend/src/features/bill/sums.ts
+index 92fa4b7..66c472b 100644
+--- a/frontend/src/features/bill/sums.ts
++++ b/frontend/src/features/bill/sums.ts
+@@ -1,8 +1,5 @@
+ /** Totals, shares and amounts in rupees. Every amount is a whole number of paise. */
+-import type { Bill } from "./bill";
+-
+-/** Divides evenly by every number from 1 to 20, so a part of a dish is never cut off. */
+-const UNIT = 232792560n;
++import { type Bill, type Dish, MAX_SHARES, shareOf } from "./bill";
+ 
+ /**
+  * Typed text such as "10.5" as a whole number of hundredths (1050), worked out from the digits.
+@@ -15,6 +12,26 @@ export function hundredths(text: string) {
+   return Number(whole) * 100 + Number(part.padEnd(2, "0"));
+ }
+ 
++/** Typed text as a number of shares. Null if it isn't a whole number from 1 to the most allowed. */
++export function shareNumber(text: string) {
++  const digits = text.trim();
++  const number = Number(digits);
++  return /^\d+$/.test(digits) && number >= 1 && number <= MAX_SHARES ? number : null;
++}
++
++const sharesOfAll = (dish: Dish) =>
++  BigInt(dish.who.reduce((sum, id) => sum + shareOf(dish, id), 0));
++
++const greatestDivisor = (a: bigint, b: bigint): bigint => (b === 0n ? a : greatestDivisor(b, a % b));
++
++/**
++ * The least number that divides evenly by the sum of shares of every dish, so that a part of a
++ * dish is never cut off. A dish with nobody ticked has no sum and is left out.
++ */
++function commonUnit(sums: bigint[]) {
++  return sums.reduce((unit, sum) => (sum ? (unit / greatestDivisor(unit, sum)) * sum : unit), 1n);
++}
++
+ export function totals(bill: Bill) {
+   const food = bill.dishes.reduce((sum, d) => sum + d.price, 0);
+   // Tax and tip are rounded separately, half a paisa upwards.
+@@ -30,11 +47,14 @@ export function totals(bill: Bill) {
+  */
+ export function shares(bill: Bill) {
+   const { food, total } = totals(bill);
+-  const by = UNIT * BigInt(food);
++  const unit = commonUnit(bill.dishes.map(sharesOfAll));
++  const by = unit * BigInt(food);
+   const parts = bill.people.map((person) => {
+     const mine = bill.dishes.reduce(
+       (sum, d) =>
+-        d.who.includes(person.id) ? sum + BigInt(d.price) * (UNIT / BigInt(d.who.length)) : sum,
++        d.who.includes(person.id)
++          ? sum + BigInt(d.price) * BigInt(shareOf(d, person.id)) * (unit / sharesOfAll(d))
++          : sum,
+       0n,
+     );
+     const exact = mine * BigInt(total);

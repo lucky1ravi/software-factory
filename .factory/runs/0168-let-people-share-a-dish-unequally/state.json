@@ -261,7 +261,7 @@
   }
  ],
  "position": 11,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -725,12 +725,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T14:21:55+00:00",
+   "usd": 0.6418716,
+   "turns": 20,
+   "session": "9fc30b5b-76e6-45ab-ad75-23c1dd1c7cd2",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-3.b fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -809,8 +811,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "builder: a hidden test for req-#.b fails.": 1
+ },
+ "to_fix": [
+  "A hidden test for REQ-3.b fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],

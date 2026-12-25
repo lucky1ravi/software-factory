@@ -1349,6 +1349,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L51",
+   "agent": "builder",
+   "app": "Bill Splitter",
+   "kind": "avoid",
+   "text": "A hidden test for REQ-3.b fails.",
+   "said": "A hidden test for REQ-3.b fails.",
+   "by": "the program's check",
+   "at": "2026-12-25T14:21:55+00:00",
+   "run_id": "0168-let-people-share-a-dish-unequally",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "a hidden test for req-#.b fails.",
+   "never": "",
+   "always": "",
+   "like": "L38",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
