@@ -135,3 +135,45 @@ apps:
       screens: frontend/dist
       results: reports/**/TEST-*.xml
       cache: ["~/.npm"]
+  - name: Room Booking
+    repo: lucky1ravi/room-booking
+    map: maps/room-booking.md
+    brand: brands/room-booking.md
+    rules:
+      - rules/every-language.md
+      - rules/java-spring.md
+      - rules/react-typescript.md
+    about: 'Book meeting rooms in the office'
+    packs: [personal-data]
+    code:
+      branch: main
+      parts:
+        source: [backend/src/main/**, frontend/src/**, frontend/public/**, frontend/index.html]
+        unit_tests:
+          - backend/src/test/java/com/wissen/product/**
+          - backend/src/test/resources/db/sample/**
+          - frontend/src/**/*.test.tsx
+          - e2e/tour-data.mjs
+        acceptance:
+          [backend/src/test/java/com/wissen/product/acceptance/**, frontend/src/acceptance/**]
+        docs: [README.md, docs/**]
+        infra: [infra/**]
+      commands:
+        set_up: >-
+          mvn -q -B -f backend/pom.xml test -Dtest=TotpTest &&
+          npm --prefix frontend ci --no-audit --no-fund &&
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm --prefix e2e ci --no-audit --no-fund
+        test: >-
+          r=0; mvn -o -q -B -f backend/pom.xml test || r=1;
+          npm --prefix frontend test || r=1; exit $r
+        acceptance: >-
+          r=0; mvn -o -q -B -f backend/pom.xml test "-Dtest=com.wissen.product.acceptance.**.*Test"
+          -Dsurefire.failIfNoSpecifiedTests=false || r=1;
+          npm --prefix frontend test -- src/acceptance --passWithNoTests || r=1; exit $r
+        build: npm --prefix frontend run build
+        # Starts the app with a throwaway database and photographs every screen in the menu.
+        tour: mvn -o -q -B -f backend/pom.xml test -Dtest=com.wissen.product.tour.ScreenTour
+      screens: frontend/dist
+      results: reports/**/TEST-*.xml
+      java: 21
+      cache: ["~/.m2", "~/.npm"]
