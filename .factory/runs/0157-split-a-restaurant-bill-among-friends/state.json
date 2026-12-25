@@ -229,20 +229,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
- "fresh_from": 0,
- "waiting": {
-  "kind": "answer",
-  "what": "product-analyst",
-  "since": "2026-12-25T08:10:14+00:00",
-  "note": "1. How are tax and tip worked out? (suggested: Both on the food total; each person bears them in proportion to their food)\n   - Choose one: Both on the food total; each person bears them in proportion to their food | Tip on food plus tax; each person bears both in proportion to their food | Both on the food total; tax in proportion to food, tip split equally\n2. How exact are the amounts, and who gets leftover paise? (suggested: To the paisa; leftover paise go one each to those who lost most in rounding down, ties to the name added first)\n   - Choose one: To the paisa; leftover paise go one each to those who lost most in rounding down, ties to the name added first | Whole rupees: round the bill total to the nearest rupee, then share it so the shares add up to it\n3. How is a shared dish divided? (suggested: Equally among the people ticked for it)\n   - Choose one: Equally among the people ticked for it | By portions that I set for each person\n4. Can names and dishes be changed or removed later, and what if a removed person shared a dish? (suggested: Yes, both; removing a person also unticks them, and no shares are shown while any dish has nobody ticked)\n5. What happens on \"Clear\"? (suggested: After a confirmation, all names, dishes, tax and tip are erased for good; only one bill is kept at a time)\n6. What does the result show? (suggested: Each person's name and amount, plus the bill's food total, tax, tip and grand total)\n7. Which entries are accepted? (suggested: Up to 20 people with different names and 100 dishes; price \u20b90.01 to \u20b91,00,000; tax and tip 0 to 100%, up to 2 decimals, starting at 0)\n8. Are other charges needed, such as a discount or a service charge? (suggested: No, only tax and tip)\n   - Choose one: No, only tax and tip | Also a discount | Also a service charge | Also a discount and a service charge\n9. Must the page open without internet? (suggested: No; it needs internet to open, and once open it keeps working without it)\n   - Choose one: No; it needs internet to open, and once open it keeps working without it | Yes; after the first visit it must also open without internet\n10. Which devices must it work on? (suggested: Phones from 360 px wide, in current Chrome and Safari; English only)",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 2,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -299,6 +292,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "8f82788bd8d531e3",
+   "started_at": "2026-12-25T08:24:03+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -320,6 +333,11 @@
    "at": "2026-12-25T08:10:14+00:00",
    "by": "control program",
    "what": "waits: answer product-analyst"
+  },
+  {
+   "at": "2026-12-25T08:24:03+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
