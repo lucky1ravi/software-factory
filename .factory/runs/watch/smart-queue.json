@@ -1,0 +1,11 @@
+{
+ "known": [
+  "GHSA-53cv-4frm-9p27 org.springframework:spring-web",
+  "GHSA-96vf-qc2m-7q49 org.springframework:spring-beans",
+  "GHSA-cqhh-73qg-8434 org.springframework:spring-webmvc",
+  "GHSA-j78m-9g88-c867 io.jsonwebtoken:jjwt-impl",
+  "GHSA-j9f9-w8pj-32f8 org.springframework:spring-webmvc",
+  "GHSA-pc63-qcmh-9cmg org.springframework:spring-webmvc",
+  "GHSA-qrf8-rpgm-gx6r org.springframework.boot:spring-boot-autoconfigure"
+ ]
+}
