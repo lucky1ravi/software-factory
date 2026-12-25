@@ -971,6 +971,33 @@
    "case": "lesson-tests/L36",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L37",
+   "agent": "prototype-builder",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-14, REQ-15; mine, mgr-day: Started and finished bookings, such as \"Sprint check-in\" at 10:00 when it is 10:15, still have a \"Cancel\" button. Replace it with a short text saying that a started booking can't be cancelled.; REQ-2, REQ-17, REQ-19; people, people-error, rooms: On a phone, the messages for \"Add person\" and \"Add room\" appear at the top of the page, out of view of the form below the list. Show them by the button or bring them into view.; REQ-19; day, mine, mgr-day, mgr-mine, rooms, people: On a phone, the menu is a tall, ragged column that takes about a third of the screen for the",
+   "said": "REQ-14, REQ-15; mine, mgr-day: Started and finished bookings, such as \"Sprint check-in\" at 10:00 when it is 10:15, still have a \"Cancel\" button. Replace it with a short text saying that a started booking can't be cancelled.; REQ-2, REQ-17, REQ-19; people, people-error, rooms: On a phone, the messages for \"Add person\" and \"Add room\" appear at the top of the page, out of view of the form below the list. Show them by the button or bring them into view.; REQ-19; day, mine, mgr-day, mgr-mine, rooms, people: On a phone, the menu is a tall, ragged column that takes about a third of the screen for the manager. Give it its own full-width row with the items side by side.; REQ-1; signin: After \"Sign out\", the email and password are filled in again, so one press reopens the account. Leave both fields empty after signing out and keep the sample sign-in only for opening the screen from the list.",
+   "by": "spec-critic",
+   "at": "2026-12-25T09:53:59+00:00",
+   "run_id": "0160-book-meeting-rooms-in-the-office",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, req-#; mine, mgr-day: started and finished bookings, such as \"sprint check-in\" at #:# when it is #:#, still have a \"cancel\" button. replace it with a short text saying that a started booking ca",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L37",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

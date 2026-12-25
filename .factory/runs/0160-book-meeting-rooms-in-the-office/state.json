@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -509,14 +509,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T09:53:59+00:00",
+   "usd": 0.355097,
+   "turns": 26,
+   "session": "2f4cbe78-8745-48c3-87c8-e13b9e84f338",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "4e4c49ecff1f005ec275325a179cad008e3e4b9433fcfef21a17148c75ce6083"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -525,13 +527,21 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 1
+  "product-analyst and spec-critic": 1,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-14, REQ-15; mine, mgr-day: Started and finished bookings, such as \"Sprint check-in\" at 10:00 when it is 10:15, still have a \"Cancel\" button. Replace it with a short text saying that a started booking can't be cancelled.",
+  "REQ-2, REQ-17, REQ-19; people, people-error, rooms: On a phone, the messages for \"Add person\" and \"Add room\" appear at the top of the page, out of view of the form below the list. Show them by the button or bring them into view.",
+  "REQ-19; day, mine, mgr-day, mgr-mine, rooms, people: On a phone, the menu is a tall, ragged column that takes about a third of the screen for the manager. Give it its own full-width row with the items side by side.",
+  "REQ-1; signin: After \"Sign out\", the email and password are filled in again, so one press reopens the account. Leave both fields empty after signing out and keep the sample sign-in only for opening the screen from the list."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L37"
+ ],
  "warned": [],
  "log": [
   {
