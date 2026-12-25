@@ -761,7 +761,7 @@
    "agent": "test-designer",
    "app": "Todo list",
    "kind": "avoid",
-   "text": "Nothing needs to change in your tests. The factory's own check of the table was wrong and is fixed now. Hand over the same work.",
+   "text": "When a hand-over comes back only because the checking tool was wrong, and the person says the work needs no change, hand over the same work unchanged instead of altering it to satisfy the earlier check.",
    "said": "Nothing needs to change in your tests. The factory's own check of the table was wrong and is fixed now. Hand over the same work.",
    "by": "lucky1ravi",
    "at": "2026-12-25T05:10:29+00:00",

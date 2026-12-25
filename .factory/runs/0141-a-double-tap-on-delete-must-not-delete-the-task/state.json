@@ -95,8 +95,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
@@ -215,14 +215,19 @@
    "limit_usd": 2,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T05:13:25+00:00",
+   "usd": 0.0403217,
+   "turns": 4,
+   "session": "23d1ab0b-dfc7-4e1a-9a84-6b5e2d08c605",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "07-held-out.md": "aa33113efa544608ec85ad2a3ea1ddb27d271408d44819a34746167f24e6fb18",
+    "07-test-plan.md": "6c1467f3f4a69629835d7c3db8960955020361dc58edb67e704644d4b056f5c2",
+    "07-acceptance.patch": "8a0a77c16a31700ce04ad6a7ad26f07ceabe99a5834d98df06ce08be4f96dff3",
+    "07-held-out.patch": "8d66b6b68dc9721baf5539ad63a43fa848f6713427402efaeb58a1edeb6bf071"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -232,14 +237,10 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "Follow the comment in comments/again-1.md."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L29"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
