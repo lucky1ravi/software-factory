@@ -96,20 +96,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
  "client_work": false,
- "fresh_from": 0,
- "waiting": {
-  "kind": "decision",
-  "what": "test-designer",
-  "since": "2026-12-25T04:55:11+00:00",
-  "note": "The same failure came back:\n- req-17-double-tap.test.tsx: [REQ-1.a] the second click of a double click does not delete the task is in a table, but no such test ran.\n- req-17-double-tap.test.tsx: [REQ-1.b] a second tap that the phone counts as a single one does not delete the task is in a table, but no such test ran.\n- req-18-delete-on-purpose.test.tsx: [REQ-2.a] after a double tap, a press on purpose still deletes the task is in a table, but no such test ran.\n- req-18-delete-on-purpose.test.tsx: [REQ-2.b] one press on Delete task, after reading the question, deletes the task is in a table, but no such test ran.\n- req-04-delete.test.tsx: [REQ-4.a] a confirmed delete removes the task from every view, also after a reload is in a table, but no such test ran.\n- req-04-delete.test.tsx: [REQ-4.b] a cancelled delete leaves the task unchanged is in a table, but no such test ran.\n- req-14-keyboard.test.tsx: [REQ-14.a] add, change, mark, filter and delete can all be done by keyboard is in a table, but no such test ran.\n- req-14-keyboard.test.tsx: [REQ-14.b] after cancelling the delete question, the keyboard is still on that task is in a table, but no such test ran.\n- req-17-double-tap-again.test.tsx: [REQ-1.b] a double tap on another task, after Cancel, does not delete it either is in a table, but no such test ran.\n- req-17-double-tap-again.test.tsx: [REQ-1.a] neither the second nor the third click of a quick triple click deletes the task is in a table, but no such test ran.\n- req-17-double-tap-again.test.tsx: [REQ-1.b] a double tap on another task, after Cancel, does not delete it either isn't in 07-test-plan.md or 07-held-out.md.\n- req-17-double-tap-again.test.tsx: [REQ-1.a] neither the second nor the third click of a quick triple click deletes the task isn't in 07-test-plan.md or 07-held-out.md.\n- req-04-delete.test.tsx: [REQ-4.a] a confirmed delete removes the task from every view, also after a reload isn't in 07-test-plan.md or 07-held-out.md.\n- req-04-delete.test.tsx: [REQ-4.b] a cancelled delete leaves the task unchanged isn't in 07-test-plan.md or 07-held-out.md.\n- req-14-keyboard.test.tsx: [REQ-14.a] add, change, mark, filter and delete can all be done by keyboard isn't in 07-test-plan.md or 07-held-out.md.\n- req-14-keyboard.test.tsx: [REQ-14.b] after cancelling the delete question, the keyboard is still on that task isn't in 07-test-plan.md or 07-held-out.md.\n- req-17-double-tap.test.tsx: [REQ-1.a] the second click of a double click does not delete the task isn't in 07-test-plan.md or 07-held-out.md.\n- req-17-double-tap.test.tsx: [REQ-1.b] a second tap that the phone counts as a single one does not delete the task isn't in 07-test-plan.md or 07-held-out.md.\n- req-18-delete-on-purpose.test.tsx: [REQ-2.a] after a double tap, a press on purpose still deletes the task isn't in 07-test-plan.md or 07-held-out.md.\n- req-18-delete-on-purpose.test.tsx: [REQ-2.b] one press on Delete task, after reading the question, deletes the task isn't in 07-test-plan.md or 07-held-out.md.",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 3,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -213,64 +206,40 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "test-designer",
+   "position": 1,
+   "token": "9f8571691af80253",
+   "started_at": "2026-12-25T05:10:29+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "test-designer: req-#-delete-on-purpose.test.tsx [req-#.b] one press on delete task, after reading the question, deletes the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-double-tap.test.tsx: [req-#.a] the second click of a double click does not delete the task isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: req-#-double-tap.test.tsx [req-#.b] a second tap that the phone counts as a single one does not delete the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-keyboard.test.tsx: [req-#.b] after cancelling the delete question, the keyboard is still on that task isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: req-#-delete-on-purpose.test.tsx: [req-#.b] one press on delete task, after reading the question, deletes the task isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: req-#-delete-on-purpose.test.tsx: [req-#.a] after a double tap, a press on purpose still deletes the task isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: req-#-double-tap-again.test.tsx: [req-#.b] a double tap on another task, after cancel, does not delete it either isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: req-#-double-tap.test.tsx [req-#.a] the second click of a double click does not delete the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-double-tap-again.test.tsx: [req-#.a] neither the second nor the third click of a quick triple click deletes the task isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: req-#-double-tap.test.tsx: [req-#.b] a second tap that the phone counts as a single one does not delete the task isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: req-#-keyboard.test.tsx: [req-#.a] add, change, mark, filter and delete can all be done by keyboard isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: heldout/req-#-double-tap-again.test.tsx [req-#.a] neither the second nor the third click of a quick triple click deletes the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-delete-on-purpose.test.tsx [req-#.a] after a double tap, a press on purpose still deletes the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-delete.test.tsx: [req-#.a] a confirmed delete removes the task from every view, also after a reload isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: req-#-delete.test.tsx: [req-#.b] a cancelled delete leaves the task unchanged isn't in #-test-plan.md or #-held-out.md.": 2,
-  "test-designer: heldout/req-#-double-tap-again.test.tsx [req-#.b] a double tap on another task, after cancel, does not delete it either is in a table, but no such test ran.": 1,
-  "test-designer: req-#-delete-on-purpose.test.tsx: [req-#.a] after a double tap, a press on purpose still deletes the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-double-tap.test.tsx: [req-#.a] the second click of a double click does not delete the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-double-tap-again.test.tsx: [req-#.a] neither the second nor the third click of a quick triple click deletes the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-delete-on-purpose.test.tsx: [req-#.b] one press on delete task, after reading the question, deletes the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-double-tap.test.tsx: [req-#.b] a second tap that the phone counts as a single one does not delete the task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-keyboard.test.tsx: [req-#.b] after cancelling the delete question, the keyboard is still on that task is in a table, but no such test ran.": 1,
-  "test-designer: req-#-delete.test.tsx: [req-#.a] a confirmed delete removes the task from every view, also after a reload is in a table, but no such test ran.": 1,
-  "test-designer: req-#-keyboard.test.tsx: [req-#.a] add, change, mark, filter and delete can all be done by keyboard is in a table, but no such test ran.": 1,
-  "test-designer: req-#-double-tap-again.test.tsx: [req-#.b] a double tap on another task, after cancel, does not delete it either is in a table, but no such test ran.": 1,
-  "test-designer: req-#-delete.test.tsx: [req-#.b] a cancelled delete leaves the task unchanged is in a table, but no such test ran.": 1
- },
+ "failures": {},
  "to_fix": [
-  "req-17-double-tap.test.tsx: [REQ-1.a] the second click of a double click does not delete the task is in a table, but no such test ran.",
-  "req-17-double-tap.test.tsx: [REQ-1.b] a second tap that the phone counts as a single one does not delete the task is in a table, but no such test ran.",
-  "req-18-delete-on-purpose.test.tsx: [REQ-2.a] after a double tap, a press on purpose still deletes the task is in a table, but no such test ran.",
-  "req-18-delete-on-purpose.test.tsx: [REQ-2.b] one press on Delete task, after reading the question, deletes the task is in a table, but no such test ran.",
-  "req-04-delete.test.tsx: [REQ-4.a] a confirmed delete removes the task from every view, also after a reload is in a table, but no such test ran.",
-  "req-04-delete.test.tsx: [REQ-4.b] a cancelled delete leaves the task unchanged is in a table, but no such test ran.",
-  "req-14-keyboard.test.tsx: [REQ-14.a] add, change, mark, filter and delete can all be done by keyboard is in a table, but no such test ran.",
-  "req-14-keyboard.test.tsx: [REQ-14.b] after cancelling the delete question, the keyboard is still on that task is in a table, but no such test ran.",
-  "req-17-double-tap-again.test.tsx: [REQ-1.b] a double tap on another task, after Cancel, does not delete it either is in a table, but no such test ran.",
-  "req-17-double-tap-again.test.tsx: [REQ-1.a] neither the second nor the third click of a quick triple click deletes the task is in a table, but no such test ran.",
-  "req-17-double-tap-again.test.tsx: [REQ-1.b] a double tap on another task, after Cancel, does not delete it either isn't in 07-test-plan.md or 07-held-out.md.",
-  "req-17-double-tap-again.test.tsx: [REQ-1.a] neither the second nor the third click of a quick triple click deletes the task isn't in 07-test-plan.md or 07-held-out.md.",
-  "req-04-delete.test.tsx: [REQ-4.a] a confirmed delete removes the task from every view, also after a reload isn't in 07-test-plan.md or 07-held-out.md.",
-  "req-04-delete.test.tsx: [REQ-4.b] a cancelled delete leaves the task unchanged isn't in 07-test-plan.md or 07-held-out.md.",
-  "req-14-keyboard.test.tsx: [REQ-14.a] add, change, mark, filter and delete can all be done by keyboard isn't in 07-test-plan.md or 07-held-out.md.",
-  "req-14-keyboard.test.tsx: [REQ-14.b] after cancelling the delete question, the keyboard is still on that task isn't in 07-test-plan.md or 07-held-out.md.",
-  "req-17-double-tap.test.tsx: [REQ-1.a] the second click of a double click does not delete the task isn't in 07-test-plan.md or 07-held-out.md.",
-  "req-17-double-tap.test.tsx: [REQ-1.b] a second tap that the phone counts as a single one does not delete the task isn't in 07-test-plan.md or 07-held-out.md.",
-  "req-18-delete-on-purpose.test.tsx: [REQ-2.a] after a double tap, a press on purpose still deletes the task isn't in 07-test-plan.md or 07-held-out.md.",
-  "req-18-delete-on-purpose.test.tsx: [REQ-2.b] one press on Delete task, after reading the question, deletes the task isn't in 07-test-plan.md or 07-held-out.md."
+  "Follow the comment in comments/again-1.md."
  ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L29"
+ ],
  "warned": [],
  "log": [
   {
@@ -282,6 +251,11 @@
    "at": "2026-12-25T04:55:11+00:00",
    "by": "control program",
    "what": "waits: decision test-designer"
+  },
+  {
+   "at": "2026-12-25T05:10:29+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {},

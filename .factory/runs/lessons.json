@@ -755,6 +755,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L29",
+   "agent": "test-designer",
+   "app": "Todo list",
+   "kind": "avoid",
+   "text": "Nothing needs to change in your tests. The factory's own check of the table was wrong and is fixed now. Hand over the same work.",
+   "said": "Nothing needs to change in your tests. The factory's own check of the table was wrong and is fixed now. Hand over the same work.",
+   "by": "lucky1ravi",
+   "at": "2026-12-25T05:10:29+00:00",
+   "run_id": "0141-a-double-tap-on-delete-must-not-delete-the-task",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
