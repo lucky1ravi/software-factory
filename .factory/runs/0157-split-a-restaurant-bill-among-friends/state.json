@@ -392,14 +392,21 @@
    "app": null
   }
  ],
- "position": 21,
- "status": "working",
+ "position": 22,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
  "fresh_from": 20,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-25T10:26:29+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1297,14 +1304,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T10:26:29+00:00",
+   "usd": 0.190948,
+   "turns": 19,
+   "session": "b881a55f-877c-481f-b40b-e3ac23fb9b29",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-003/06-security-review.md": "d735758759b7d0398de6fe9234fd101c880aba6f5b5065fe307381d341bb15c6"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1668,19 +1677,32 @@
    "at": "2026-12-25T10:20:03+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/bill-splitter/pull/2"
+  },
+  {
+   "at": "2026-12-25T10:26:29+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-25T10:26:33+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/bill-splitter/pull/3"
   }
  ],
  "pulls": {
   "T-001": "https://github.com/lucky1ravi/bill-splitter/pull/1",
-  "T-002": "https://github.com/lucky1ravi/bill-splitter/pull/2"
+  "T-002": "https://github.com/lucky1ravi/bill-splitter/pull/2",
+  "T-003": "https://github.com/lucky1ravi/bill-splitter/pull/3"
  },
  "tested": {
   "https://github.com/lucky1ravi/bill-splitter/pull/1": "e8ef2d5bc64faefdeccea68de0dc4193c582a880",
-  "https://github.com/lucky1ravi/bill-splitter/pull/2": "26b3181f41d4ed3befc57700dc1f5895c8803f85"
+  "https://github.com/lucky1ravi/bill-splitter/pull/2": "26b3181f41d4ed3befc57700dc1f5895c8803f85",
+  "https://github.com/lucky1ravi/bill-splitter/pull/3": "05e0bccc24adb996401330e8febe8344025a8239"
  },
  "app_tests": {
   "https://github.com/lucky1ravi/bill-splitter/pull/1": "unreadable",
-  "https://github.com/lucky1ravi/bill-splitter/pull/2": "unreadable"
+  "https://github.com/lucky1ravi/bill-splitter/pull/2": "unreadable",
+  "https://github.com/lucky1ravi/bill-splitter/pull/3": "waiting"
  },
  "to_merge": null,
  "apps": []
