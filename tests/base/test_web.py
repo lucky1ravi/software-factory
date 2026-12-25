@@ -704,6 +704,32 @@ def test_a_run_for_two_apps_says_whose_each_thing_is() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("in_tasks", "release_check"), [(True, "Release"), (False, "Build")]
+)
+def test_documents_are_grouped_by_stage(in_tasks: bool, release_check: str) -> None:
+    state = RunState(
+        "0030-rates", "lucky1ravi", NOW.isoformat(), "a test", 40.0, 6.0, []
+    )
+    stages = {
+        "00-request.md": "Scope",
+        "02-prd.md": "Scope",
+        "sources/1.md": "Scope",
+        "04-prototype-notes.md": "Design",
+        "adr/1-one-container.md": "Design",
+        "08-tasks.yaml": "Build",
+        "10-verification.yaml": release_check,
+        "11-release-plan.md": "Release",
+        "12-handover.md": "Docs",
+    }
+    names = [*stages, *(["tasks/T-001/09-build-log.md"] if in_tasks else [])]
+    run = Run(state, {name: name for name in names}, "Rates")
+    groups = {one.name: one.group for one in documents(run)}
+    assert groups == stages | (
+        {"tasks/T-001/09-build-log.md": "Build"} if in_tasks else {}
+    )
+
+
 def test_an_app_that_the_factory_added_shows_before_an_update(
     service: Service, remote: FakeRemote
 ) -> None:

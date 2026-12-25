@@ -38,6 +38,22 @@ RULE_FILES = {
     "prices.yaml": "Price list",
     "standards.md": "Standards",
 }
+# The stage that wrote a file, by the number at the start of its name.
+STAGES = {
+    "00": "Scope",
+    "01": "Scope",
+    "02": "Scope",
+    "03": "Scope",
+    "15": "Scope",
+    "04": "Design",
+    "05": "Design",
+    "06": "Design",
+    "07": "Build",
+    "08": "Build",
+    "09": "Build",
+    "10": "Build",
+    "11": "Release",
+}
 # Patches, which are named for what is in them and not for the step that wrote them.
 CODE_TITLES = {
     "07-acceptance": "Acceptance tests (code)",
@@ -518,6 +534,7 @@ def documents(run: Run) -> list[Document]:
     new = state.new_files if state.status == "waiting" else set()
     before, now = _decided_on(state), state.versions
     apps = {folder_of(app): app for app in state.apps}
+    in_tasks = any(_of_app(path, apps)[1].startswith("tasks/") for path in run.files)
     found = []
     for path in sorted(run.files):
         if path == "state.json" or path.endswith("/pages.json"):
@@ -532,7 +549,7 @@ def documents(run: Run) -> list[Document]:
         elif name.startswith("comments/"):
             group = "What you sent back"
         else:
-            group = "Documents"
+            group = _stage(name, in_tasks)
         since = ""
         if path in new and before is not None:
             was = before.get(path)
@@ -540,6 +557,19 @@ def documents(run: Run) -> list[Document]:
         title = f"{app}: {title_of(name)}" if app else title_of(name)
         found.append(Document(path, title, group, path in new, since))
     return found
+
+
+def _stage(name: str, in_tasks: bool) -> str:
+    """Which stage of the work a document belongs to, as on the progress bar."""
+    folder = name.partition("/")[0]
+    if folder in ("tasks", "merged"):
+        return "Build"
+    if folder in ("sources", "adr"):
+        return "Scope" if folder == "sources" else "Design"
+    # Where the work is done task by task, what checks all of it is for the release.
+    if in_tasks and name.startswith(("06-security-review", "09-", "10-")):
+        return "Release"
+    return STAGES.get(name[:2], "Docs")
 
 
 def _of_app(path: str, apps: Mapping[str, str]) -> tuple[str, str]:
