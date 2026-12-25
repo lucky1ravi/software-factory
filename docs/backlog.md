@@ -38,6 +38,7 @@ for, and the old features and saved data are checked.
 Found while building them:
 - Fixed: the factory skipped the steps a person must do before the first task when the Task Planner had already asked a question of its own. The Verifier then sent the Builder back for files it may not change.
 - Fixed: setting up a full-stack app ran one sign-in test by name, so the task that removed that sign-in stopped the run.
+- Fixed: changing an existing app, an old comment that named a check of the first build stopped the Task Planner.
 - Open: when a person answers "go on without it" to such a step, the Verifier can still send the Builder back for it (lesson K33).
 
 ## Not yet tried for real
