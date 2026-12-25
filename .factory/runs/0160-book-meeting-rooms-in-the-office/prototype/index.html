@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room Booking</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "signin", "title": "Sign in", "role": "Staff member" },
+    { "id": "signin-wrong", "title": "Sign in: wrong password", "role": "Staff member" },
+    { "id": "day", "title": "Rooms for a day", "role": "Staff member" },
+    { "id": "day-empty", "title": "Rooms: no rooms yet", "role": "Staff member" },
+    { "id": "day-failed", "title": "Rooms: day not loaded", "role": "Staff member" },
+    { "id": "book", "title": "Book a room", "role": "Staff member" },
+    { "id": "book-taken", "title": "Book: time is taken", "role": "Staff member" },
+    { "id": "book-limit", "title": "Book: already 3 bookings", "role": "Staff member" },
+    { "id": "book-failed", "title": "Book: connection lost", "role": "Staff member" },
+    { "id": "book-removed", "title": "Book: room was removed", "role": "Staff member" },
+    { "id": "mine", "title": "My bookings", "role": "Staff member" },
+    { "id": "mine-empty", "title": "My bookings: none", "role": "Staff member" },
+    { "id": "no-access", "title": "Manager page: refused", "role": "Staff member" },
+    { "id": "mgr-day", "title": "Rooms for a day", "role": "Office manager" },
+    { "id": "mgr-mine", "title": "My bookings", "role": "Office manager" },
+    { "id": "rooms", "title": "Manage rooms", "role": "Office manager" },
+    { "id": "room-remove", "title": "Remove a room: confirm", "role": "Office manager" },
+    { "id": "people", "title": "People", "role": "Office manager" },
+    { "id": "people-error", "title": "Add person: email in use", "role": "Office manager" },
+    { "id": "person-off", "title": "Switch off: confirm", "role": "Office manager" }
+  ],
+  "paths": [
+    { "title": "Book a room", "start": "day",
+      "steps": ["choose: Day = Sat 26 Dec", "click: Book Neem", "type: Title = Team stand-up", "choose: Start = 09:00", "choose: End = 10:00", "click: Book room", "see: Booked Neem"] },
+    { "title": "Sign in", "start": "signin", "steps": ["click: Sign in", "see: It is now 10:15"] },
+    { "title": "Cancel your own booking", "start": "mine", "steps": ["click: Cancel Design review", "see: Design review is cancelled"] },
+    { "title": "Manager cancels a booking", "start": "mgr-day", "steps": ["click: Cancel Client demo rehearsal", "see: Client demo rehearsal is cancelled"] },
+    { "title": "Add a room", "start": "rooms", "steps": ["type: Room name = Peepal", "type: Number of people = 6", "click: Add room", "see: Peepal is added"] },
+    { "title": "Remove a room", "start": "rooms", "steps": ["click: Remove Neem", "click: Yes, remove Neem", "see: Neem is removed"] },
+    { "title": "Add a person", "start": "people",
+      "steps": ["type: Name = Meera Joshi", "type: Email = meera@example.com", "type: First password = monsoon8", "click: Add person", "see: Meera Joshi can now sign in"] },
+    { "title": "Switch off an account", "start": "people", "steps": ["click: Switch off Arjun Mehta", "click: Switch off account", "see: Arjun Mehta is switched off"] },
+    { "title": "Set a new password", "start": "people", "steps": ["click: Set password for Priya Nair", "type: New password = banyan-2027", "click: Save password", "see: New password saved"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #1d6b45; --soft: #e8f3ed; --line: #d9e1dd; --text: #17211d; --quiet: #4f5d57; --bad: #9d1c1c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--text); background: #f8faf9; overflow-wrap: anywhere; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  header { background: #fff; border-bottom: 1px solid var(--line); }
+  .head { max-width: 1040px; margin: 0 auto; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; }
+  .brand { display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 18px; color: var(--main); }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+  .who { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--quiet); font-size: 14px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; line-height: 1.25; }
+  h2 { font-size: 18px; margin: 0; }
+  p { margin: 0 0 8px; }
+  .quiet { color: var(--quiet); font-size: 14px; }
+  button { font: inherit; font-weight: 600; min-height: 40px; padding: 7px 14px; border-radius: 6px; cursor: pointer;
+           border: 1px solid var(--main); background: var(--main); color: #fff; }
+  button.plain { background: #fff; color: var(--main); }
+  button.nav { background: transparent; border-color: transparent; color: var(--text); }
+  button.nav[aria-current] { background: var(--soft); color: var(--main); cursor: default; }
+  button.danger { background: #fff; color: var(--bad); border-color: var(--bad); }
+  button.danger.full { background: var(--bad); color: #fff; }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  input, select { font: inherit; width: 100%; min-height: 42px; padding: 7px 10px; border: 1px solid #8b9a93; border-radius: 6px; background: #fff; color: var(--text); }
+  .field { margin-bottom: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin-top: 16px; }
+  .daybar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; margin-top: 12px; }
+  .daybar > div { min-width: 220px; }
+  .room-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+  .line { position: relative; height: 18px; margin: 12px 0 2px; background: var(--soft); border: 1px solid #b7cfc1; border-radius: 4px; overflow: hidden; }
+  .line i { position: absolute; top: 0; bottom: 0; background: var(--main); border-right: 2px solid #fff; }
+  .line i.gone { background: repeating-linear-gradient(45deg, #cdd4d1 0 4px, #e9edeb 4px 8px); border: 0; }
+  .scale { display: flex; justify-content: space-between; font-size: 14px; color: var(--quiet); }
+  ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  li { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+  .time { width: 116px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .what { flex: 1 1 200px; min-width: 0; }
+  .free { color: var(--main); }
+  .tag { display: inline-block; font-size: 14px; border-radius: 4px; padding: 0 8px; background: var(--soft); color: var(--main); font-weight: 600; }
+  .tag.off { background: #fbeaea; color: var(--bad); }
+  .struck { text-decoration: line-through; color: var(--quiet); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .msg { padding: 10px 14px; border-radius: 6px; margin: 12px 0; background: var(--soft); border: 1px solid #9cc4ad; animation: flash .6s; }
+  .msg.bad { background: #fdf0f0; border-color: #dc9a9a; color: var(--bad); }
+  @keyframes flash { from { box-shadow: 0 0 0 4px #e0b400; } to { box-shadow: 0 0 0 0 transparent; } }
+  .over { position: fixed; inset: 0; background: rgba(10, 20, 15, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .dialog { background: #fff; border-radius: 6px; padding: 20px; width: 100%; max-width: 440px; max-height: 100%; overflow: auto; }
+  .dialog h2 { margin-bottom: 12px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+  .signin { max-width: 380px; margin: 40px auto; padding: 0 16px; }
+  @media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } .time { width: 100%; } .what { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+  // Sample data. The sample "now" is Fri 25 Dec 2026, 10:15 India time. Days are counted from it, times are minutes.
+  const NOW = 615;
+  const DAYS = ['Today, Fri 25 Dec','Sat 26 Dec','Sun 27 Dec','Mon 28 Dec','Tue 29 Dec','Wed 30 Dec','Thu 31 Dec','Fri 1 Jan','Sat 2 Jan','Sun 3 Jan','Mon 4 Jan','Tue 5 Jan','Wed 6 Jan','Thu 7 Jan','Fri 8 Jan'];
+  const person = (id, name, email, password, manager) => ({ id, name, email, password, manager, off: false });
+  const booking = (id, day, room, start, end, who, title, cancelled) => ({ id, day, room, start: start * 60, end: end * 60, who, title, cancelled: cancelled || '' });
+  const data = {
+    me: null, day: 0, failed: false, offline: false, panel: null, said: null,
+    rooms: [{ name: 'Neem', size: 4 }, { name: 'Tulsi', size: 8 }, { name: 'Banyan', size: 20 }],
+    people: [
+      person('kavita', 'Kavita Rao', 'kavita@example.com', 'welcome-2026', true),
+      person('priya', 'Priya Nair', 'priya@example.com', 'welcome-2026'),
+      person('arjun', 'Arjun Mehta', 'arjun@example.com', 'welcome-2026'),
+      person('sana', 'Sana Sheikh', 'sana@example.com', 'welcome-2026'),
+      person('rohit', 'Rohit Kulkarni', 'rohit@example.com', 'welcome-2026'),
+      person('venkat', 'Venkataraghavan Subramanian-Iyengar', 'venkataraghavan.subramanian@example.com', 'welcome-2026'),
+    ],
+    bookings: [
+      booking(1, 0, 'Neem', 10, 11, 'priya', 'Sprint check-in'),
+      booking(2, 0, 'Tulsi', 11, 12, 'arjun', 'Client demo rehearsal'),
+      booking(3, 0, 'Banyan', 15, 17, 'venkat', 'Year-end all-hands: results, thank-yous and plans for the new financial year, with tea'),
+      booking(4, 0, 'Tulsi', 8, 9, 'sana', 'Payroll wrap-up'),
+      booking(5, 1, 'Neem', 15, 16, 'arjun', 'Interview: designer'),
+      booking(6, 3, 'Tulsi', 14, 15, 'priya', 'Design review'),
+      booking(7, 3, 'Neem', 9, 9.5, 'sana', '1:1 with Rohit'),
+      booking(8, 4, 'Neem', 11, 12, 'sana', 'Budget check'),
+      booking(9, 5, 'Banyan', 10, 12, 'sana', 'Training: fire safety'),
+      booking(10, 3, 'Banyan', 15, 16, 'priya', 'Quarterly planning', 'manager'),
+      booking(11, 4, 'Gulmohar', 11, 12, 'priya', 'Vendor call', 'room'),
+      booking(12, 4, 'Tulsi', 16, 17, 'kavita', 'Facilities review'),
+    ],
+  };
+
+  const here = () => screens.find((s) => '#' + s.id === location.hash) || screens[0];
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const hm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const who = (id) => data.people.find((p) => p.id === id);
+  const me = () => who(data.me);
+  const started = (b) => b.day === 0 && b.start <= NOW;
+  const toCome = (id) => data.bookings.filter((b) => b.who === id && !b.cancelled && (b.day > 0 || b.end > NOW));
+  const future = (list) => list.filter((b) => !b.cancelled && !started(b));
+  const plural = (n) => `${n} booking${n === 1 ? '' : 's'}`;
+  const say = (text, bad, on) => { data.said = { text, bad, on: on || here().id }; };
+  const saidNow = () => data.said && data.said.on === here().id
+    ? `<div class="msg${data.said.bad ? ' bad' : ''}" role="${data.said.bad ? 'alert' : 'status'}">${esc(data.said.text)}</div>` : '';
+  const logo = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="4" y="2" width="18" height="22" rx="2" fill="#1d6b45"/><path d="M8 5l10 2v15l-10-1z" fill="#e8f3ed"/><circle cx="15" cy="14" r="1.4" fill="#1d6b45"/></svg>';
+  const opt = (value, text, chosen) => `<option value="${esc(value)}"${chosen ? ' selected' : ''}>${esc(text)}</option>`;
+  const field = (id, label, value, type, req) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type || 'text'}" value="${esc(value || '')}" autocomplete="off"></div>`;
+
+  function frame(page, body, req) {
+    const m = me();
+    const items = [['rooms-day', 'Rooms'], ['mine', 'My bookings']].concat(m.manager ? [['manage', 'Manage rooms'], ['people', 'People']] : []);
+    return `<header><div class="head" data-req="REQ-1 REQ-19">
+        <span class="brand">${logo}Room Booking</span>
+        <nav aria-label="Main">${items.map(([k, t]) => `<button class="nav" data-do="nav" data-n="${k}"${k === page ? ' aria-current="page"' : ''}>${t}</button>`).join('')}</nav>
+        <span class="who">${esc(m.name)}${m.manager ? ' (office manager)' : ''} <button class="plain" data-do="signout">Sign out</button></span>
+      </div></header><div class="wrap"${req ? ` data-req="${req}"` : ''}>${body}</div>`;
+  }
+
+  function signin() {
+    const wrong = here().id === 'signin-wrong';
+    return `<div class="signin" data-req="REQ-1">
+      <div class="brand">${logo}Room Booking</div>
+      <div class="box"><h1>Sign in</h1>
+      ${saidNow()}
+      ${field('email', 'Email', 'priya@example.com', 'email')}
+      ${field('password', 'Password', wrong ? 'welcome-2025' : who('priya').password, 'password')}
+      <button data-do="signin" data-enter style="width:100%">Sign in</button></div>
+      <p class="quiet" data-req="REQ-2" style="margin-top:12px">No account yet? The office manager adds you and gives you your first password.</p></div>`;
+  }
+
+  function roomCard(room) {
+    const d = data.day, m = me();
+    const list = data.bookings.filter((b) => b.room === room.name && b.day === d && !b.cancelled).sort((a, b) => a.start - b.start);
+    const from = d === 0 ? 630 : 480;
+    const gaps = [];
+    let at = from;
+    list.forEach((b) => { if (b.start > at) gaps.push({ start: at, end: b.start }); at = Math.max(at, b.end); });
+    if (at < 1200) gaps.push({ start: at, end: 1200 });
+    const pos = (s, e) => `left:${(s - 480) / 7.2}%;width:${(e - s) / 7.2}%`;
+    const rows = list.map((b) => ({ start: b.start, html: `<li data-req="REQ-6"><span class="time">${hm(b.start)}–${hm(b.end)}</span>
+        <span class="what"><strong>${esc(b.title)}</strong><br><span class="quiet">Booked by ${esc(who(b.who).name)}${b.who === m.id ? ' (you)' : ''}</span></span>
+        ${m.manager ? `<button class="danger" data-req="REQ-15" data-do="cancel" data-n="${b.id}" aria-label="Cancel ${esc(b.title)}">Cancel</button>` : ''}</li>` }))
+      .concat(gaps.map((g) => ({ start: g.start, html: `<li class="free"><span class="time">${hm(g.start)}–${hm(g.end)}</span><span class="what">Free</span></li>` })))
+      .sort((a, b) => a.start - b.start);
+    return `<section class="box">
+      <div class="room-top"><div><h2>${esc(room.name)}</h2><span class="quiet">For ${room.size} ${room.size === 1 ? 'person' : 'people'}</span></div>
+      ${gaps.length ? `<button data-req="REQ-7" data-do="open" data-n="${esc(room.name)}">Book ${esc(room.name)}</button>` : '<span class="tag off">No free time left</span>'}</div>
+      <div class="line" aria-hidden="true">${d === 0 ? `<i class="gone" style="${pos(480, 630)}"></i>` : ''}${list.map((b) => `<i style="${pos(b.start, b.end)}"></i>`).join('')}</div>
+      <div class="scale" aria-hidden="true"><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>
+      <ul>${d === 0 ? '<li class="quiet"><span class="time">Before 10:30</span><span class="what">Already started, can\'t be booked</span></li>' : ''}${rows.map((r) => r.html).join('')}</ul></section>`;
+  }
+
+  function dayView() {
+    const id = here().id;
+    const rooms = id === 'day-empty' ? [] : data.rooms;
+    const failed = data.failed && id === 'day-failed';
+    const body = `<h1>Rooms</h1>
+      <p class="quiet" data-req="REQ-12">All times are India time (IST). It is now 10:15 on Fri 25 Dec.</p>
+      <div class="daybar" data-req="REQ-9 REQ-10 REQ-11"><div><label for="day">Day</label><select id="day">${DAYS.map((t, n) => opt(n, t, n === data.day)).join('')}</select></div>
+      <p class="quiet">You can book today and the next 14 days, up to Fri 8 Jan.<br>Up to 2 hours at a time, at most 3 bookings to come.</p></div>
+      ${saidNow()}
+      ${failed ? `<div class="msg bad" role="alert" data-req="REQ-5"><strong>${DAYS[data.day]} could not be loaded.</strong><br>Check your connection. We don't know which rooms are free.</div><button data-do="retry">Try again</button>`
+        : rooms.length ? `<div data-req="REQ-5 REQ-8">${rooms.map(roomCard).join('')}</div>`
+        : `<div class="box" data-req="REQ-5"><h2>No rooms yet</h2><p class="quiet">The office manager adds rooms. They will show here.</p></div>`}`;
+    return frame('rooms-day', body) + dialog();
+  }
+
+  function mineView() {
+    const m = me();
+    const list = data.bookings.filter((b) => b.who === m.id).sort((a, b) => a.day - b.day || a.start - b.start);
+    const why = { you: 'Cancelled by you', manager: 'Cancelled by the office manager', room: 'Cancelled: the room was removed' };
+    const n = toCome(m.id).length;
+    const body = `<h1>My bookings</h1><p class="quiet">${n} of 3 bookings still to come. Times are India time (IST). You can cancel until a booking starts.</p>
+      ${saidNow()}
+      <div class="box" data-req="REQ-13">${list.length ? `<ul style="margin:-9px 0">${list.map((b) => `<li${b.cancelled ? ' data-req="REQ-16"' : ''}>
+        <span class="time">${DAYS[b.day].replace('Today, ', 'Today<br>')}<br>${hm(b.start)}–${hm(b.end)}</span>
+        <span class="what"><strong class="${b.cancelled ? 'struck' : ''}">${esc(b.title)}</strong><br><span class="quiet">${esc(b.room)}</span>
+        ${b.cancelled ? `<br><span class="tag off">${why[b.cancelled]}</span>` : ''}</span>
+        ${b.cancelled ? '' : `<button class="danger" data-req="REQ-14" data-do="cancel" data-n="${b.id}" aria-label="Cancel ${esc(b.title)}">Cancel</button>`}</li>`).join('')}</ul>`
+        : '<h2>You have no bookings</h2><p class="quiet">Bookings for today and later days show here.</p><button data-do="nav" data-n="rooms-day">See free rooms</button>'}</div>`;
+    return frame('mine', body);
+  }
+
+  function manageView() {
+    const body = `<h1>Manage rooms</h1>${saidNow()}<div class="split">
+      <div class="box" data-req="REQ-18">${data.rooms.length ? `<ul style="margin:-9px 0">${data.rooms.map((r) => `<li><span class="what"><strong>${esc(r.name)}</strong><br>
+        <span class="quiet">For ${r.size} ${r.size === 1 ? 'person' : 'people'} · ${plural(future(data.bookings.filter((b) => b.room === r.name)).length)} to come</span></span>
+        <button class="danger" data-do="askroom" data-n="${esc(r.name)}" aria-label="Remove ${esc(r.name)}">Remove</button></li>`).join('')}</ul>` : '<h2>No rooms yet</h2>'}</div>
+      <div class="box" data-req="REQ-17"><h2 style="margin-bottom:12px">Add a room</h2>
+        ${field('rname', 'Room name')}${field('rsize', 'Number of people', '', 'number')}
+        <button data-do="addroom" data-enter>Add room</button></div></div>`;
+    return frame('manage', body) + dialog();
+  }
+
+  function peopleView() {
+    const bad = here().id === 'people-error';
+    const body = `<h1>People</h1>${saidNow()}<div class="split">
+      <div class="box"><ul style="margin:-9px 0">${data.people.map((p) => `<li><span class="what"><strong>${esc(p.name)}</strong> ${p.off ? '<span class="tag off">Switched off</span>' : ''}<br>
+        <span class="quiet">${esc(p.email)}${p.manager ? ' · Office manager' : ''}</span></span>
+        ${p.off ? '' : `<span class="actions"><button class="plain" data-req="REQ-4" data-do="askpass" data-n="${p.id}" aria-label="Set password for ${esc(p.name)}">Set password</button>
+        ${p.manager ? '<span class="quiet" data-req="REQ-3">You can\'t switch off your own account</span>' : `<button class="danger" data-req="REQ-3" data-do="askoff" data-n="${p.id}" aria-label="Switch off ${esc(p.name)}">Switch off</button>`}</span>`}</li>`).join('')}</ul></div>
+      <div class="box" data-req="REQ-2"><h2 style="margin-bottom:12px">Add a person</h2>
+        ${field('pname', 'Name', bad ? 'Arjun M.' : '')}${field('pemail', 'Email', bad ? 'arjun@example.com' : '', 'email')}${field('ppass', 'First password', bad ? 'monsoon8' : '')}
+        <p class="quiet">At least 8 characters. Give it to the person yourself; the app sends no email.</p>
+        <button data-do="addperson" data-enter>Add person</button></div></div>`;
+    return frame('people', body) + dialog();
+  }
+
+  function dialog() {
+    const p = data.panel;
+    if (!p || p.on !== here().id) return '';
+    const err = p.error ? `<div class="msg bad" role="alert">${esc(p.error)}</div>` : '';
+    let inner = '';
+    if (p.type === 'book') {
+      const names = data.rooms.map((r) => r.name);
+      if (!names.includes(p.room)) names.push(p.room);
+      const times = (a, b, mark) => { const out = []; for (let t = a; t <= b; t += 30) out.push([t, hm(t)]); return out; };
+      inner = `<h2>Book a room</h2>${err}
+        <div class="field"><label for="broom">Room</label><select id="broom">${names.map((n) => opt(n, n, n === p.room)).join('')}</select></div>
+        <div class="field"><label for="bday">Booking day</label><select id="bday">${DAYS.map((t, n) => opt(n, t, n === p.day)).join('')}</select></div>
+        <div class="two"><div class="field"><label for="bstart">Start</label><select id="bstart">${times(480, 1170).map(([v, t]) => opt(v, t, v === p.start)).join('')}</select></div>
+        <div class="field"><label for="bend">End</label><select id="bend">${times(510, 1200).map(([v, t]) => opt(v, t, v === p.end)).join('')}</select></div></div>
+        ${field('btitle', 'Title', p.title)}
+        <p class="quiet" data-req="REQ-9 REQ-10 REQ-11">At most 2 hours. You have ${toCome(data.me).length} of 3 bookings to come. India time (IST).</p>
+        <div class="actions"><button data-do="book" data-enter data-req="REQ-7 REQ-8">Book room</button><button class="plain" data-do="close">Close</button></div>`;
+    } else if (p.type === 'room') {
+      const list = data.bookings.filter((b) => b.room === p.room);
+      const n = future(list).length;
+      inner = `<h2>Remove ${esc(p.room)}?</h2><p><strong>${plural(n)} will be cancelled.</strong></p>
+        <p class="quiet">${list.some((b) => !b.cancelled && started(b) && b.end > NOW) ? 'The booking going on now is left to run. ' : ''}Past bookings are kept. This can't be undone.</p>
+        <div class="actions" data-req="REQ-18"><button class="danger full" data-do="removeroom">Yes, remove ${esc(p.room)}</button><button class="plain" data-do="close">Keep ${esc(p.room)}</button></div>`;
+    } else if (p.type === 'off') {
+      const u = who(p.id);
+      inner = `<h2>Switch off ${esc(u.name)}?</h2><p><strong>${plural(future(data.bookings.filter((b) => b.who === u.id)).length)} will be cancelled.</strong></p>
+        <p class="quiet">The person is signed out and can't sign in. Past and already started bookings are kept. This can't be undone.</p>
+        <div class="actions" data-req="REQ-3"><button class="danger full" data-do="switchoff">Switch off account</button><button class="plain" data-do="close">Keep account</button></div>`;
+    } else {
+      inner = `<h2>New password for ${esc(who(p.id).name)}</h2>${err}<div data-req="REQ-4">${field('newpass', 'New password')}
+        <p class="quiet">At least 8 characters. The person is signed out everywhere. Give them the password yourself.</p>
+        <div class="actions"><button data-do="setpass" data-enter>Save password</button><button class="plain" data-do="close">Close</button></div></div>`;
+    }
+    return `<div class="over"><div class="dialog" role="dialog" aria-modal="true">${inner}</div></div>`;
+  }
+
+  const bookPanel = (on, room, day, start, end, title, error) => ({ type: 'book', on, room, day, start, end, title: title || '', error: error || '' });
+  // What a screen needs when someone opens it directly.
+  function prepare(id) {
+    const screen = screens.find((s) => s.id === id) || screens[0];
+    Object.assign(data, { panel: null, said: null, failed: false, offline: false, day: 0 });
+    data.me = screen.role === 'Office manager' ? 'kavita' : 'priya';
+    if (id === 'signin') data.me = null;
+    if (id === 'signin-wrong') { data.me = null; say('Email or password is wrong', true, id); }
+    if (id === 'day-failed') { data.day = 1; data.failed = true; }
+    if (id === 'mine-empty') data.me = 'rohit';
+    if (id === 'book') { data.day = 1; data.panel = bookPanel(id, 'Neem', 1, 540, 600); }
+    if (id === 'book-taken') data.panel = bookPanel(id, 'Tulsi', 0, 690, 750, 'Hiring sync', 'That time is taken: Tulsi is booked 11:00–12:00. Nothing was booked.');
+    if (id === 'book-limit') { data.me = 'sana'; data.day = 1; data.panel = bookPanel(id, 'Tulsi', 1, 600, 660, 'Team lunch plan', 'You already have 3 bookings to come. The limit is 3, so nothing was booked.'); }
+    if (id === 'book-failed') { data.day = 1; data.panel = bookPanel(id, 'Neem', 1, 540, 600, 'Team stand-up', 'The connection was lost, so we can\'t say that this is booked. Check My bookings, then try again.'); }
+    if (id === 'book-removed') data.panel = bookPanel(id, 'Gulmohar', 1, 600, 660, 'Vendor call', 'Gulmohar was removed by the office manager. Nothing was booked.');
+    if (id === 'room-remove') data.panel = { type: 'room', on: id, room: 'Neem' };
+    if (id === 'people-error') say('That email address is already used. No account was made.', true, id);
+    if (id === 'person-off') data.panel = { type: 'off', on: id, id: 'arjun' };
+  }
+
+  const views = {
+    'signin': signin, 'signin-wrong': signin,
+    'day': dayView, 'day-empty': dayView, 'day-failed': dayView, 'book': dayView, 'book-taken': dayView,
+    'book-limit': dayView, 'book-failed': dayView, 'book-removed': dayView, 'mgr-day': dayView,
+    'mine': mineView, 'mine-empty': mineView, 'mgr-mine': mineView,
+    'no-access': () => frame('', `<div class="box" data-req="REQ-2 REQ-3 REQ-4 REQ-17 REQ-18"><h1>Only the office manager can use this page</h1>
+      <p>Adding people, switching off accounts, setting passwords, and adding or removing rooms are refused for staff. Nothing was changed.</p>
+      <button data-do="nav" data-n="rooms-day">Back to rooms</button></div>`),
+    'rooms': manageView, 'room-remove': manageView,
+    'people': peopleView, 'people-error': peopleView, 'person-off': peopleView,
+  };
+
+  // Where a menu item leads, for the person who is signed in.
+  function target(page) {
+    const m = me().manager;
+    return { 'rooms-day': m ? 'mgr-day' : 'day', mine: m ? 'mgr-mine' : 'mine', manage: 'rooms', people: 'people' }[page];
+  }
+  const val = (id) => document.getElementById(id).value;
+  // Changes the page and, if there is one, shows a message there.
+  function show(id, text, bad) {
+    data.panel = null;
+    data.said = text ? { text, bad, on: id } : null;
+    if (location.hash === '#' + id) draw(); else location.hash = id;
+  }
+
+  const actions = {
+    signin: () => {
+      const u = data.people.find((p) => !p.off && p.email === val('email').trim().toLowerCase() && p.password === val('password'));
+      if (!u) { say('Email or password is wrong', true); return; }
+      data.me = u.id; data.day = 0; data.failed = false;
+      show(u.manager ? 'mgr-day' : 'day');
+    },
+    signout: () => { data.me = null; show('signin', 'You are signed out.'); },
+    nav: (page) => { data.day = 0; data.failed = false; show(target(page)); },
+    retry: () => { data.failed = false; show('day'); },
+    open: (room) => {
+      const d = data.day;
+      let start = d === 0 ? 630 : 540;
+      const clash = () => data.bookings.some((b) => !b.cancelled && b.room === room && b.day === d && b.start < start + 30 && b.end > start);
+      while (start < 1170 && clash()) start += 30;
+      data.said = null;
+      data.panel = bookPanel(here().id, room, d, start, Math.min(start + 60, 1200));
+    },
+    close: () => { data.panel = null; data.said = null; },
+    book: () => {
+      const p = data.panel;
+      Object.assign(p, { room: val('broom'), day: +val('bday'), start: +val('bstart'), end: +val('bend'), title: val('btitle') });
+      const title = p.title.trim();
+      const clash = data.bookings.find((b) => !b.cancelled && b.room === p.room && b.day === p.day && b.start < p.end && b.end > p.start);
+      p.error = !data.rooms.some((r) => r.name === p.room) ? `${p.room} was removed by the office manager. Nothing was booked.`
+        : !title ? 'Give the booking a title. Nothing was booked.'
+        : title.length > 100 ? `The title can have at most 100 characters; this one has ${title.length}. Nothing was booked.`
+        : p.end <= p.start ? 'The end must be after the start. Nothing was booked.'
+        : p.end - p.start > 120 ? 'The limit is 2 hours for one booking. Nothing was booked.'
+        : p.day === 0 && p.start <= NOW ? `${hm(p.start)} today has already started. Pick 10:30 or later. Nothing was booked.`
+        : clash ? `That time is taken: ${p.room} is booked ${hm(clash.start)}–${hm(clash.end)}. Nothing was booked.`
+        : toCome(data.me).length >= 3 ? 'You already have 3 bookings to come. The limit is 3, so nothing was booked.' : '';
+      if (p.error) return;
+      data.bookings.push(booking(data.bookings.length + 1, p.day, p.room, p.start / 60, p.end / 60, data.me, title));
+      data.day = p.day;
+      show(me().manager ? 'mgr-day' : 'day', `Booked ${p.room}, ${DAYS[p.day]}, ${hm(p.start)}–${hm(p.end)}: ${title}`);
+    },
+    cancel: (n) => {
+      const b = data.bookings.find((x) => x.id === +n);
+      if (b.cancelled) return say(`${b.title} is cancelled already. Nothing else changed.`);
+      if (started(b)) return say(`${b.title} has already started, so it can't be cancelled.`, true);
+      b.cancelled = b.who === data.me ? 'you' : 'manager';
+      say(`${b.title} is cancelled. ${b.room} is free again from ${hm(b.start)} to ${hm(b.end)}.`);
+    },
+    askroom: (room) => { data.said = null; data.panel = { type: 'room', on: here().id, room }; },
+    removeroom: () => {
+      const room = data.panel.room;
+      const list = future(data.bookings.filter((b) => b.room === room));
+      list.forEach((b) => { b.cancelled = 'room'; });
+      data.rooms = data.rooms.filter((r) => r.name !== room);
+      show('rooms', `${room} is removed. ${plural(list.length)} cancelled.`);
+    },
+    addroom: () => {
+      const name = val('rname').trim(), size = Number(val('rsize'));
+      const error = !name ? 'Give the room a name.'
+        : data.rooms.some((r) => r.name.toLowerCase() === name.toLowerCase()) ? `There is already a room named ${name}.`
+        : !Number.isInteger(size) || size < 1 ? 'The number of people must be a whole number, 1 or more.' : '';
+      if (error) return say(error + ' No room was added.', true);
+      data.rooms.push({ name, size });
+      show('rooms', `${name} is added, for ${size} ${size === 1 ? 'person' : 'people'}. Everyone can book it now.`);
+    },
+    addperson: () => {
+      const name = val('pname').trim(), email = val('pemail').trim().toLowerCase(), pass = val('ppass');
+      const error = !name ? 'Enter a name.' : !email ? 'Enter an email address.'
+        : data.people.some((p) => !p.off && p.email === email) ? 'That email address is already used.'
+        : pass.length < 8 ? 'The password needs at least 8 characters.' : '';
+      if (error) return say(error + ' No account was made.', true);
+      data.people.push(person('p' + data.people.length, name, email, pass));
+      show('people', `${name} can now sign in with ${email} and the first password.`);
+    },
+    askoff: (id) => { data.said = null; data.panel = { type: 'off', on: here().id, id }; },
+    switchoff: () => {
+      const u = who(data.panel.id);
+      const list = future(data.bookings.filter((b) => b.who === u.id));
+      list.forEach((b) => { b.cancelled = 'manager'; });
+      u.off = true;
+      show('people', `${u.name} is switched off. ${plural(list.length)} cancelled.`);
+    },
+    askpass: (id) => { data.said = null; data.panel = { type: 'pass', on: here().id, id }; },
+    setpass: () => {
+      const u = who(data.panel.id), pass = val('newpass');
+      if (pass.length < 8) { data.panel.error = 'The password needs at least 8 characters. The old password still works.'; return; }
+      u.password = pass;
+      show('people', `New password saved for ${u.name}.`);
+    },
+  };
+
+  function draw() {
+    const now = here();
+    const signedOutPage = now.id.startsWith('signin');
+    // Nothing of the app shows without an active, signed-in account.
+    if (!signedOutPage && (!me() || me().off)) {
+      const off = me() && me().off;
+      data.me = null;
+      return show('signin', off ? 'This account is switched off. Nothing was changed.' : '');
+    }
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+    document.getElementById('role').innerHTML = [...new Set(screens.map((s) => s.role))].map((r) => opt(r, r, r === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((s) => s.role === now.role).map((s) => opt(s.id, s.title, s === now)).join('');
+  }
+  const open = (id) => { prepare(id); if (location.hash === '#' + id) draw(); else location.hash = id; };
+  document.getElementById('role').onchange = (e) => open(e.target.value === 'Office manager' ? 'mgr-day' : 'day');
+  document.getElementById('screen').onchange = (e) => open(e.target.value);
+  document.addEventListener('change', (e) => {
+    if (e.target.id !== 'day') return;
+    data.day = +e.target.value; data.said = null;
+    // On the "not loaded" screen the connection stays lost until "Try again".
+    draw();
+  });
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-do]');
+    if (!button || button.getAttribute('aria-current')) return;
+    if (me() && me().off) return draw();
+    actions[button.dataset.do](button.dataset.n);
+    draw();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    (document.querySelector('[role="dialog"] [data-enter]') || document.querySelector('[data-enter]'))?.click();
+  });
+  addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
+  prepare(here().id);
+  draw();
+</script>
+</body>
+</html>

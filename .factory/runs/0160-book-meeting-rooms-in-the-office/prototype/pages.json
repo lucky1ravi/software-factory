@@ -1,0 +1,308 @@
+{
+ "screens": [
+  {
+   "name": "signin",
+   "title": "Sign in",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-2"
+   ]
+  },
+  {
+   "name": "signin-wrong",
+   "title": "Sign in: wrong password",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-2"
+   ]
+  },
+  {
+   "name": "day",
+   "title": "Rooms for a day",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-19",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "day-empty",
+   "title": "Rooms: no rooms yet",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-19",
+    "REQ-5",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "day-failed",
+   "title": "Rooms: day not loaded",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-19",
+    "REQ-5",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "book",
+   "title": "Book a room",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-19",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "book-taken",
+   "title": "Book: time is taken",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-19",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "book-limit",
+   "title": "Book: already 3 bookings",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-19",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "book-failed",
+   "title": "Book: connection lost",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-19",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "book-removed",
+   "title": "Book: room was removed",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-19",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "mine",
+   "title": "My bookings",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-19"
+   ]
+  },
+  {
+   "name": "mine-empty",
+   "title": "My bookings: none",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-19"
+   ]
+  },
+  {
+   "name": "no-access",
+   "title": "Manager page: refused",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-17",
+    "REQ-18",
+    "REQ-19",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "mgr-day",
+   "title": "Rooms for a day",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-15",
+    "REQ-19",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "mgr-mine",
+   "title": "My bookings",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-13",
+    "REQ-14",
+    "REQ-19"
+   ]
+  },
+  {
+   "name": "rooms",
+   "title": "Manage rooms",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-17",
+    "REQ-18",
+    "REQ-19"
+   ]
+  },
+  {
+   "name": "room-remove",
+   "title": "Remove a room: confirm",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-17",
+    "REQ-18",
+    "REQ-19"
+   ]
+  },
+  {
+   "name": "people",
+   "title": "People",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-19",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "people-error",
+   "title": "Add person: email in use",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-19",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "person-off",
+   "title": "Switch off: confirm",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-19",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-10",
+  "REQ-11",
+  "REQ-12",
+  "REQ-13",
+  "REQ-14",
+  "REQ-15",
+  "REQ-16",
+  "REQ-17",
+  "REQ-18",
+  "REQ-19",
+  "REQ-2",
+  "REQ-3",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8",
+  "REQ-9"
+ ],
+ "paths": [
+  "Book a room: choose: Day = Sat 26 Dec; click: Book Neem; type: Title = Team stand-up; choose: Start = 09:00; choose: End = 10:00; click: Book room; see: Booked Neem",
+  "Sign in: click: Sign in; see: It is now 10:15",
+  "Cancel your own booking: click: Cancel Design review; see: Design review is cancelled",
+  "Manager cancels a booking: click: Cancel Client demo rehearsal; see: Client demo rehearsal is cancelled",
+  "Add a room: type: Room name = Peepal; type: Number of people = 6; click: Add room; see: Peepal is added",
+  "Remove a room: click: Remove Neem; click: Yes, remove Neem; see: Neem is removed",
+  "Add a person: type: Name = Meera Joshi; type: Email = meera@example.com; type: First password = monsoon8; click: Add person; see: Meera Joshi can now sign in",
+  "Switch off an account: click: Switch off Arjun Mehta; click: Switch off account; see: Arjun Mehta is switched off",
+  "Set a new password: click: Set password for Priya Nair; type: New password = banyan-2027; click: Save password; see: New password saved"
+ ],
+ "problems": []
+}
