@@ -44,3 +44,10 @@ Answer: 1: No, keep the lock after wrong passwords and its tests: the app alread
 
 Answer: Use your suggested answers.
 
+## 2026-12-25T12:28:56+00:00, lucky1ravi
+
+1. The two `first` changes in 08-tasks.yaml are in files I may not edit. Can you make them? (1) app/e2e/journey.spec.ts, line 36: change `test("the first admin signs in, adds a person and switches them off again", async ({ page }) => {` to `test.skip("the first admin signs in, adds a person and switches them off again", async ({ page }) => {`. (2) app/e2e/tour.mjs, in `signIn`: replace lines 32-44 (from the "Continue" click to the "I have saved them" click, both included) with the one line `await page.getByRole("button", { name: "Sign in" }).click();` and keep `await page.locator("header nav").waitFor();` after it. Note that with (2) the screen tour can't sign in until T-002 is in. If you choose to do them later, do so before T-002; the check of T-001 may report them again. (suggested: I made both changes)
+   - Choose one: I made both changes | Hand T-001 over without them; I will make them before T-002
+
+Answer: Use your suggested answers.
+

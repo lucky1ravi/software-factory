@@ -657,20 +657,13 @@
   }
  ],
  "position": 11,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 20,
- "waiting": {
-  "kind": "answer",
-  "what": "builder",
-  "since": "2026-12-25T12:16:53+00:00",
-  "note": "1. The two `first` changes in 08-tasks.yaml are in files I may not edit. Can you make them? (1) app/e2e/journey.spec.ts, line 36: change `test(\"the first admin signs in, adds a person and switches them off again\", async ({ page }) => {` to `test.skip(\"the first admin signs in, adds a person and switches them off again\", async ({ page }) => {`. (2) app/e2e/tour.mjs, in `signIn`: replace lines 32-44 (from the \"Continue\" click to the \"I have saved them\" click, both included) with the one line `await page.getByRole(\"button\", { name: \"Sign in\" }).click();` and keep `await page.locator(\"header nav\").waitFor();` after it. Note that with (2) the screen tour can't sign in until T-002 is in. If you choose to do them later, do so before T-002; the check of T-001 may report them again. (suggested: I made both changes)\n   - Choose one: I made both changes | Hand T-001 over without them; I will make them before T-002",
-  "back_to": 11,
-  "reminded": []
- },
+ "fresh_from": 25,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1407,6 +1400,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "484b2c3eae9bda53",
+   "started_at": "2026-12-25T12:28:56+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1511,21 +1524,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "builder and verifier T-001": 1
- },
- "failures": {
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/showcancellationstest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/managercancelstest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/signinruletest.java, which tests req-#.c, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/managercancelstest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/roomsforadaytest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/signinruletest.java, which tests req-#.d, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/signinruletest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/whobookedtest.java, which tests req-#.b, but not this check.": 1,
-  "verifier: app/e#e/tour.mjs: expected (#-tasks.yaml, `first`): in `signin`, everything from the \"continue\" click to the \"i have saved them\" click is replaced by one click on \"sign in\", keeping `header nav` wait.": 1,
-  "verifier: app/e#e/journey.spec.ts: expected (#-tasks.yaml, `first`): the starter's two-step journey is marked `test.skip(`. instead, line # is still `test(\"the first admin signs in, adds a person and switches t": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [
   "app/e2e/journey.spec.ts: Expected (08-tasks.yaml, `first`): the starter's two-step journey is marked `test.skip(`. Instead, line 36 is still `test(\"the first admin signs in, adds a person and switches them off again\", ...`. It clicks \"Continue\" and \"I have saved them\", which T-002 removes, so this journey will fail then, and the Builder may not change the file. This is outside T-001's own database work.",
   "app/e2e/tour.mjs: Expected (08-tasks.yaml, `first`): in `signIn`, everything from the \"Continue\" click to the \"I have saved them\" click is replaced by one click on \"Sign in\", keeping `header nav` wait. Instead, lines 32-44 still hold the two-step flow (\"Continue\", \"Or type this key\", six-digit code, \"I have saved them\"). After T-002 the screen tour cannot sign in. This is outside T-001's own database work."
@@ -1626,6 +1626,11 @@
    "at": "2026-12-25T12:16:53+00:00",
    "by": "control program",
    "what": "waits: answer builder"
+  },
+  {
+   "at": "2026-12-25T12:28:56+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
