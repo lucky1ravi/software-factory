@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 6,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -649,14 +649,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T10:17:53+00:00",
+   "usd": 0.21751979999999999,
+   "turns": 16,
+   "session": "ed8e9274-9cfa-46b3-ba34-d9e440e27aaa",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "06-threat-model.md": "9a87f98ff50f96456032206b5ee329ae4c30129daae97d977d05c9a1435aafb7"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -713,16 +715,22 @@
  "first_approvals": [],
  "rounds": {
   "product-analyst and spec-critic": 1,
-  "prototype-builder and spec-critic": 1
+  "prototype-builder and spec-critic": 1,
+  "architect and security-reviewer": 1
  },
  "failures": {
   "architect: #-architecture.md: \"flyway, which runs each database change exactly once: req...\" is new, so it needs a decision record. name its file in this line, such as (adr/#-short-name.md).": 1,
   "architect: #-architecture.md: \"btree_gist, an extension that comes with postgresql #: r...\" is new, so it needs a decision record. name its file in this line, such as (adr/#-short-name.md).": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "Threat 1: Unlimited sign-in tries each run a slow password check, so a bot can use up the half processor and stop the app. Before any password check, allow at most 30 tries a minute per caller address (the last entry in X-Forwarded-For, counted in memory) and answer 429 after that.",
+  "Threat 2: The go-live steps \"name\" the first manager password, so it may be written where others can read it and sign in as manager. Say that the steps only tell where to put a random password of 16 or more characters in Secrets Manager, never its value or in code or Terraform, and that the manager sets a new one as the last step."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L39"
+ ],
  "warned": [],
  "log": [
   {

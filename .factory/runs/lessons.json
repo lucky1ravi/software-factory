@@ -1025,6 +1025,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L39",
+   "agent": "architect",
+   "app": null,
+   "kind": "avoid",
+   "text": "Threat 1: Unlimited sign-in tries each run a slow password check, so a bot can use up the half processor and stop the app. Before any password check, allow at most 30 tries a minute per caller address (the last entry in X-Forwarded-For, counted in memory) and answer 429 after that.; Threat 2: The go-live steps \"name\" the first manager password, so it may be written where others can read it and sign in as manager. Say that the steps only tell where to put a random password of 16 or more characters in Secrets Manager, never its value or in code or Terraform, and that the manager sets a new one a",
+   "said": "Threat 1: Unlimited sign-in tries each run a slow password check, so a bot can use up the half processor and stop the app. Before any password check, allow at most 30 tries a minute per caller address (the last entry in X-Forwarded-For, counted in memory) and answer 429 after that.; Threat 2: The go-live steps \"name\" the first manager password, so it may be written where others can read it and sign in as manager. Say that the steps only tell where to put a random password of 16 or more characters in Secrets Manager, never its value or in code or Terraform, and that the manager sets a new one as the last step.",
+   "by": "security-reviewer",
+   "at": "2026-12-25T10:17:53+00:00",
+   "run_id": "0160-book-meeting-rooms-in-the-office",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "threat #: unlimited sign-in tries each run a slow password check, so a bot can use up the half processor and stop the app. before any password check, allow at most # tries a minute per caller address ",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L39",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
