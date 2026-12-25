@@ -37,3 +37,10 @@ Answer: Use your suggested answers.
 
 Answer: 1: No, keep the lock after wrong passwords and its tests: the app already has it, so it costs nothing and is safer. Remove the other extras (two-step codes, company sign-in, password reset, team page, history) and their tests, and keep the old database changes
 
+## 2026-12-25T11:56:49+00:00, lucky1ravi
+
+1. app/infra has CloudFront in front of the load balancer, so the last X-Forwarded-For entry should be CloudFront's address, not the caller's as the design says. Which entry should the limit of 30 sign-in tries a minute count? I suggest the second-to-last, which CloudFront adds (the last one if there is only one). (suggested: The second-to-last entry, which is the caller's address)
+   - Choose one: The second-to-last entry, which is the caller's address | The last entry as the design says, so callers share a limit per CloudFront server
+
+Answer: Use your suggested answers.
+

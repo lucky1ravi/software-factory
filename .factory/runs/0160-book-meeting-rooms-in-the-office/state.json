@@ -229,20 +229,13 @@
   }
  ],
  "position": 10,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 19,
- "waiting": {
-  "kind": "answer",
-  "what": "task-planner",
-  "since": "2026-12-25T11:43:46+00:00",
-  "note": "1. app/infra has CloudFront in front of the load balancer, so the last X-Forwarded-For entry should be CloudFront's address, not the caller's as the design says. Which entry should the limit of 30 sign-in tries a minute count? I suggest the second-to-last, which CloudFront adds (the last one if there is only one). (suggested: The second-to-last entry, which is the caller's address)\n   - Choose one: The second-to-last entry, which is the caller's address | The last entry as the design says, so callers share a limit per CloudFront server",
-  "back_to": 10,
-  "reminded": []
- },
+ "fresh_from": 20,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -825,6 +818,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 10,
+   "token": "18b77075bace15b6",
+   "started_at": "2026-12-25T11:56:49+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1018,6 +1031,11 @@
    "at": "2026-12-25T11:43:46+00:00",
    "by": "control program",
    "what": "waits: answer task-planner"
+  },
+  {
+   "at": "2026-12-25T11:56:49+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
