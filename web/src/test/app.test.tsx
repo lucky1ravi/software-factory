@@ -16,6 +16,7 @@ import AnswerForm from "../features/run/AnswerForm";
 import CreateAppForm from "../features/run/CreateAppForm";
 import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
+import Documents from "../features/run/Documents";
 import PrototypeCard from "../features/run/PrototypeCard";
 import RunHeader from "../features/run/RunHeader";
 import ScreensCard, { newestScreens } from "../features/run/ScreensCard";
@@ -149,7 +150,7 @@ test("what agents write can't run code or fetch pictures", () => {
 });
 
 test("links to this run's files open in the app, and no others", () => {
-  const link = inApp("0012-x", [{ name: "02-prd.md", title: "Requirements", group: "Documents", new: true }]);
+  const link = inApp("0012-x", [{ name: "02-prd.md", title: "Requirements", group: "Scope", new: true }]);
   const base = "https://github.com/o/r/blob/factory-runs/.factory/runs/";
   expect(link(`${base}0012-x/02-prd.md`)).toBe("#/run/0012-x/file/02-prd.md");
   expect(link(`${base}0013-y/02-prd.md`)).toBeNull();
@@ -165,9 +166,35 @@ test("addresses in the app", () => {
 });
 
 test("the newest document to check opens first", () => {
-  const doc = (name: string, isNew: boolean) => ({ name, title: name, group: "Documents", new: isNew });
+  const doc = (name: string, isNew: boolean) => ({ name, title: name, group: "Scope", new: isNew });
   expect(startFile([doc("00-request.md", false), doc("02-prd.md", true), doc("03-x.md", true)])).toBe("03-x.md");
   expect(startFile([doc("00-request.md", false)])).toBe("00-request.md");
+});
+
+test("documents are folded by stage and task, and only the shown file's section is open", async () => {
+  answerWith(200, { title: "Requirements", text: "x", kind: "text", details: [] });
+  const doc = (name: string, title: string, group: string, isNew = false) => ({ name, title, group, new: isNew });
+  show(
+    <Documents
+      id="0012-x"
+      file="02-prd.md"
+      seen="abc"
+      documents={[
+        doc("tasks/T-001/09-build-log.md", "T-001: Build log", "Build", true),
+        doc("02-prd.md", "Requirements", "Scope"),
+        doc("05-architecture.md", "Architecture", "Design"),
+      ]}
+    />,
+  );
+  const folds = () => [...screen.getByRole("navigation", { name: "Documents" }).querySelectorAll("summary")];
+  // A task's fold stands inside its stage, so it is listed also while the stage is shut.
+  expect(folds().map((one) => one.textContent)).toEqual(["›Scope1", "›Design1", "›BuildNew1", "›Task T-001New1"]);
+  expect(folds().map((one) => one.parentElement!.hasAttribute("open"))).toEqual([true, false, false, false]);
+  await userEvent.click(folds()[2]!);
+  await userEvent.click(screen.getByText("Task T-001"));
+  expect(screen.getByRole("link", { name: /Build log/ })).toBeInTheDocument();
+  await userEvent.click(folds()[0]!);
+  expect(folds()[0]!.parentElement!.hasAttribute("open")).toBe(false);
 });
 
 test("a lesson is approved with the wording on screen", async () => {
@@ -266,8 +293,8 @@ test("the track says in words which phase waits for you", () => {
 
 test("a gate lists what to read before the decision", () => {
   const documents = [
-    { name: "02-prd.md", title: "Requirements", group: "Documents", new: true },
-    { name: "00-request.md", title: "Your request", group: "Documents", new: false },
+    { name: "02-prd.md", title: "Requirements", group: "Scope", new: true },
+    { name: "00-request.md", title: "Your request", group: "Scope", new: false },
   ];
   show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents }} busy={false} />);
   expect(screen.getByRole("link", { name: "Requirements" })).toHaveAttribute("href", "#/run/0012-x/file/02-prd.md");
@@ -338,7 +365,7 @@ test("the estimate says plainly when there is too little history", async () => {
 });
 
 test("at a gate, the buttons are at the top, with risks and changes under them", () => {
-  const doc = { title: "Requirements", group: "Documents", new: true };
+  const doc = { title: "Requirements", group: "Scope", new: true };
   const detail: Detail = {
     ...DETAIL,
     steps: DETAIL.steps,
