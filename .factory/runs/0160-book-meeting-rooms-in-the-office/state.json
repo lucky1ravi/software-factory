@@ -657,7 +657,7 @@
   }
  ],
  "position": 16,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1567,6 +1567,26 @@
     "Bash: grep -v '^{' \"$TMPDIR/mvn.log\" | grep -A8 \"Expecting actual\" | head -12 | cut -c1-300",
     "Bash: tail -c 1500 \"$TMPDIR/mvn.log\""
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 16,
+   "token": "4079d168d8051028",
+   "started_at": "2026-12-25T13:03:14+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
