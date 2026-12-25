@@ -959,6 +959,11 @@
    "at": "2026-12-25T14:29:25+00:00",
    "by": "control program",
    "what": "opened https://github.com/lucky1ravi/bill-splitter/pull/8"
+  },
+  {
+   "at": "2026-12-25T14:29:46+00:00",
+   "by": "control program",
+   "what": "GitHub's tests on https://github.com/lucky1ravi/bill-splitter/pull/8: not-started"
   }
  ],
  "pulls": {
@@ -968,7 +973,7 @@
   "https://github.com/lucky1ravi/bill-splitter/pull/8": "fae29f452b73786c69049830c5517ac7713aed8e"
  },
  "app_tests": {
-  "https://github.com/lucky1ravi/bill-splitter/pull/8": "waiting"
+  "https://github.com/lucky1ravi/bill-splitter/pull/8": "not-started"
  },
  "to_merge": null,
  "apps": []
