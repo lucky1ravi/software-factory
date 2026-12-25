@@ -19,13 +19,20 @@
   }
  ],
  "position": 0,
- "status": "working",
+ "status": "waiting",
  "type": null,
  "size": "S",
  "app": null,
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "intake-router",
+  "since": "2026-12-25T08:50:25+00:00",
+  "note": "1. This needs a client's code, documents or data. Where is the client's written permission recorded?",
+  "back_to": 0,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -36,12 +43,14 @@
    "limit_usd": 0.25,
    "limit_seconds": 300,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T08:50:25+00:00",
+   "usd": 0.00138578,
+   "turns": 8,
+   "session": "efd4d018-e84e-4060-bea7-40c291019c88",
+   "outcome": "asked",
+   "problems": [
+    "This needs a client's code, documents or data. Where is the client's written permission recorded?"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -63,6 +72,11 @@
    "at": "2026-12-25T08:49:33+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/160"
+  },
+  {
+   "at": "2026-12-25T08:50:25+00:00",
+   "by": "control program",
+   "what": "waits: answer intake-router"
   }
  ],
  "pulls": {},
