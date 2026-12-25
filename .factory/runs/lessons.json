@@ -1160,6 +1160,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L44",
+   "agent": "builder",
+   "app": "Room Booking",
+   "kind": "avoid",
+   "text": "app/e2e/journey.spec.ts: Expected (08-tasks.yaml, `first`): the starter's two-step journey is marked `test.skip(`. Instead, line 36 is still `test(\"the first admin signs in, adds a person and switches them off again\", ...`. It clicks \"Continue\" and \"I have saved them\", which T-002 removes, so this journey will fail then, and the Builder may not change the file. This is outside T-001's own database work.; app/e2e/tour.mjs: Expected (08-tasks.yaml, `first`): in `signIn`, everything from the \"Continue\" click to the \"I have saved them\" click is replaced by one click on \"Sign in\", keeping `header n",
+   "said": "app/e2e/journey.spec.ts: Expected (08-tasks.yaml, `first`): the starter's two-step journey is marked `test.skip(`. Instead, line 36 is still `test(\"the first admin signs in, adds a person and switches them off again\", ...`. It clicks \"Continue\" and \"I have saved them\", which T-002 removes, so this journey will fail then, and the Builder may not change the file. This is outside T-001's own database work.; app/e2e/tour.mjs: Expected (08-tasks.yaml, `first`): in `signIn`, everything from the \"Continue\" click to the \"I have saved them\" click is replaced by one click on \"Sign in\", keeping `header nav` wait. Instead, lines 32-44 still hold the two-step flow (\"Continue\", \"Or type this key\", six-digit code, \"I have saved them\"). After T-002 the screen tour cannot sign in. This is outside T-001's own database work.",
+   "by": "verifier",
+   "at": "2026-12-25T12:12:19+00:00",
+   "run_id": "0160-book-meeting-rooms-in-the-office",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "app/e#e/journey.spec.ts: expected (#-tasks.yaml, `first`): the starter's two-step journey is marked `test.skip(`. instead, line # is still `test(\"the first admin signs in, adds a person and switches t",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

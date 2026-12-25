@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 12,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1351,14 +1351,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T12:12:19+00:00",
+   "usd": 0.2938065,
+   "turns": 27,
+   "session": "5676a3cb-7a48-451e-8a37-e3a52a734616",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/10-verification.yaml": "0297c823b1485a3683d6f31eef88989d4bd71260bf629535a39a43c190d8abc8"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1466,7 +1468,9 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "builder and verifier T-001": 1
+ },
  "failures": {
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/showcancellationstest.java, which tests req-#.a, but not this check.": 1,
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/managercancelstest.java, which tests req-#.b, but not this check.": 1,
@@ -1475,12 +1479,19 @@
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/roomsforadaytest.java, which tests req-#.a, but not this check.": 1,
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/signinruletest.java, which tests req-#.d, but not this check.": 1,
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/signinruletest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/whobookedtest.java, which tests req-#.b, but not this check.": 1
+  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/whobookedtest.java, which tests req-#.b, but not this check.": 1,
+  "verifier: app/e#e/tour.mjs: expected (#-tasks.yaml, `first`): in `signin`, everything from the \"continue\" click to the \"i have saved them\" click is replaced by one click on \"sign in\", keeping `header nav` wait.": 1,
+  "verifier: app/e#e/journey.spec.ts: expected (#-tasks.yaml, `first`): the starter's two-step journey is marked `test.skip(`. instead, line # is still `test(\"the first admin signs in, adds a person and switches t": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "app/e2e/journey.spec.ts: Expected (08-tasks.yaml, `first`): the starter's two-step journey is marked `test.skip(`. Instead, line 36 is still `test(\"the first admin signs in, adds a person and switches them off again\", ...`. It clicks \"Continue\" and \"I have saved them\", which T-002 removes, so this journey will fail then, and the Builder may not change the file. This is outside T-001's own database work.",
+  "app/e2e/tour.mjs: Expected (08-tasks.yaml, `first`): in `signIn`, everything from the \"Continue\" click to the \"I have saved them\" click is replaced by one click on \"Sign in\", keeping `header nav` wait. Instead, lines 32-44 still hold the two-step flow (\"Continue\", \"Or type this key\", six-digit code, \"I have saved them\"). After T-002 the screen tour cannot sign in. This is outside T-001's own database work."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L44"
+ ],
  "warned": [],
  "log": [
   {
