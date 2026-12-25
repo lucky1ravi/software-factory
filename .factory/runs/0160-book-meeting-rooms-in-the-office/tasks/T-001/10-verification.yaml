@@ -1,21 +1,11 @@
-summary: 'I read the T-001 change (V4, V5, sample rows, RoomTablesTest) against the
-  data model and the task''s done_when list and found no fault in it; 42 of 42 tests
-  passed. The verdict is fix only because the two changes listed under `first` in
-  08-tasks.yaml are not in app/e2e (lesson K33). Still open for the release: the before_release
-  items (stickiness, new e2e journey, first manager email and password, new password
-  after first start, backup restore, password-check cap and data retention).'
-verdict: fix
+summary: 'T-001 has no REQ checks, so I checked its five done_when lines against V4,
+  V5, the sample rows, the data model and UpgradeTest, and both `first` changes are
+  in app/e2e; I found no issue (42 of 42 tests passed; I ran nothing myself, and the
+  screen tour can''t sign in until T-002, as the answers accept). Still open for the
+  release, per before_release: load balancer stickiness, replacing the skipped journey
+  test, the first manager''s email and password settings and changing that password,
+  one restore drill, and deciding on password-check limits and data retention before
+  real data.'
+verdict: pass
 checks: []
-issues:
-- where: app/e2e/journey.spec.ts
-  what: 'Expected (08-tasks.yaml, `first`): the starter''s two-step journey is marked
-    `test.skip(`. Instead, line 36 is still `test("the first admin signs in, adds
-    a person and switches them off again", ...`. It clicks "Continue" and "I have
-    saved them", which T-002 removes, so this journey will fail then, and the Builder
-    may not change the file. This is outside T-001''s own database work.'
-- where: app/e2e/tour.mjs
-  what: 'Expected (08-tasks.yaml, `first`): in `signIn`, everything from the "Continue"
-    click to the "I have saved them" click is replaced by one click on "Sign in",
-    keeping `header nav` wait. Instead, lines 32-44 still hold the two-step flow ("Continue",
-    "Or type this key", six-digit code, "I have saved them"). After T-002 the screen
-    tour cannot sign in. This is outside T-001''s own database work.'
+issues: []
