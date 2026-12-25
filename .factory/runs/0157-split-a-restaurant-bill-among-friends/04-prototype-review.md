@@ -2,23 +2,7 @@
 
 ## Issues
 
-### 1. Should fix: The footer promises to keep a bill that can't be saved
-- About: REQ-13
-- Screen: no-save
-- Problem: The message at the top says the bill "will not be kept after you close the page", but the footer on the same screen still says "Your bill stays on this phone until you clear it." A client would see two opposite statements, and a bill keeper who reads the footer could close the page and lose the bill (REQ-13.b).
-- Fix: While the browser can't save, leave the first sentence out of the footer and keep only "Once open, this page works without internet."
-
-### 2. Suggestion: The shares are far down on a phone
-- About: REQ-11, REQ-17
-- Screen: bill, people-full, dishes-full
-- Problem: "Who pays what" comes after all the people, dishes, tax and tip, so with a long bill the bill keeper has to scroll a long way to see the result.
-- Fix: Nothing has to change; if wanted, move the result higher or keep the total in view on a phone.
-
-### 3. Suggestion: The counters were not asked for
-- About: REQ-1, REQ-4
-- Screen: bill
-- Problem: No requirement asks for "3 of 20" and "5 of 100"; the requirements only ask the page to say the limit when it is reached.
-- Fix: Nothing has to change; drop the counters if the client doesn't want them.
+None
 
 ## Screens
 
