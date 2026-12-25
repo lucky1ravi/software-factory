@@ -525,13 +525,20 @@
   }
  ],
  "position": 39,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 28,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "builder",
+  "since": "2026-12-25T03:55:10+00:00",
+  "note": "1. Who makes the pre-release changes, and when? I can't edit app/infra/. Someone with access to the repository and AWS account would need to: (1) in app/infra/web.tf set content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\"; (2) add lifecycle { prevent_destroy = true } to aws_cloudfront_distribution.page; (3) unless a budget alert exists, add the aws_budgets_budget block and budget_email variable from 08-tasks.yaml and set the email in each .tfvars; (4) in GitHub, limit staging and production to main with a required reviewer. (suggested: A person does all four before the first release; hand over T-008 as it is)\n   - Choose one: A person does all four before the first release; hand over T-008 as it is | They are already done or not needed; hand over T-008 as it is",
+  "back_to": 39,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1768,16 +1775,28 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T03:55:10+00:00",
+   "usd": 0.125805,
+   "turns": 10,
+   "session": "69c8b1e3-fb16-4503-ab23-8ff2fae1db15",
+   "outcome": "asked",
+   "problems": [
+    "Who makes the pre-release changes, and when? I can't edit app/infra/. Someone with access to the repository and AWS account would need to: (1) in app/infra/web.tf set content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\"; (2) add lifecycle { prevent_destroy = true } to aws_cloudfront_distribution.page; (3) unless a budget alert exists, add the aws_budgets_budget block and budget_email variable from 08-tasks.yaml and set the email in each .tfvars; (4) in GitHub, limit staging and production to main with a required reviewer. (suggested: A person does all four before the first release; hand over T-008 as it is)\n   - Choose one: A person does all four before the first release; hand over T-008 as it is | They are already done or not needed; hand over T-008 as it is"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-008/09-build-log.md": "59b8a8d0ec623428d214ec62d72a1b11c194b317e38600b3d5e93fdbf7653a98",
+    "tasks/T-008/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
+    "tasks/T-008/screens/phone.png": "47cb70809cdfc866319aecc1c26171e1aef0cb0cd9a4d988803380203eb6b11c",
+    "tasks/T-008/09-change.patch": "4b4c2f49962bd5c4feed9c9eb86bda941f650f8b1de4feeb8395ce09dac87ede",
+    "tasks/T-008/09-test-results.md": "0cacf6f1cb8d017969597df317ba7d63043edcea3a66ff06689d75138a3a8d34",
+    "tasks/T-008/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-008/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd_out=\"$TMPDIR/dist\"; npm --prefix app/frontend exec -- vite build app/frontend --outDir \"$cd_out\" --emptyOutDir 2>&1 | tail -12; ls -R \"$cd_out\"; cat \"$cd_out/index.html\" | cut -c1-120; grep -ohE \"fetch\\(|XMLHttpRequest|sendBeacon|WebSocket|eval\\(|new Function|<style|setAttribute\\(.style\" \"$"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -2659,6 +2678,11 @@
    "at": "2026-12-25T03:46:02+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/todo-list/pull/7"
+  },
+  {
+   "at": "2026-12-25T03:55:10+00:00",
+   "by": "control program",
+   "what": "waits: answer builder"
   }
  ],
  "pulls": {
