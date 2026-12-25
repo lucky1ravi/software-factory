@@ -393,7 +393,7 @@
   }
  ],
  "position": 13,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1073,6 +1073,26 @@
    "files": {
     "tasks/T-001/10-verification.yaml": "e2725714a4dbe045d5688b7e53caef5dd411e3cafa5e242d70b162a10789586a"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 13,
+   "token": "07f5346f4f911e60",
+   "started_at": "2026-12-25T09:51:29+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
