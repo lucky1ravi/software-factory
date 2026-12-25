@@ -1326,10 +1326,10 @@ index 0000000..729f57a
 +    }
 +}
 diff --git a/backend/src/main/java/com/wissen/product/auth/SignInService.java b/backend/src/main/java/com/wissen/product/auth/SignInService.java
-index 2260309..c8ada43 100644
+index 2260309..dcf1bd9 100644
 --- a/backend/src/main/java/com/wissen/product/auth/SignInService.java
 +++ b/backend/src/main/java/com/wissen/product/auth/SignInService.java
-@@ -2,184 +2,65 @@ package com.wissen.product.auth;
+@@ -2,184 +2,67 @@ package com.wissen.product.auth;
  
  import com.wissen.product.account.Account;
  import com.wissen.product.account.AccountRepository;
@@ -1377,6 +1377,7 @@ index 2260309..c8ada43 100644
      private static final Duration LOCKED_FOR = Duration.ofMinutes(15);
 -    private static final String REFUSED = "That is wrong, or the account is locked for a while.";
 +    private static final String REFUSED = "Email or password is wrong";
++    private static final String STAND_IN = "stand-in";
  
 -    private final CompanyScope scope;
      private final AccountRepository accounts;
@@ -1417,10 +1418,11 @@ index 2260309..c8ada43 100644
 +        Optional<Account> found = address.indexOf('\0') < 0
 +                ? accounts.activeByEmail(address)
 +                : Optional.empty();
-+        // The encoder refuses a longer password, and no stored one is longer.
-+        boolean fits = PasswordRules.fits(password);
-+        boolean right = passwords.matches(fits ? password : "",
-+                found.map(Account::passwordHash).orElse(nobody)) && fits;
++        // No stored password is empty or longer than BCrypt reads. The encoder answers an empty one
++        // without hashing, so a stand-in is hashed in place of both, and they are still refused.
++        boolean usable = !password.isEmpty() && PasswordRules.fits(password);
++        boolean right = passwords.matches(usable ? password : STAND_IN,
++                found.map(Account::passwordHash).orElse(nobody)) && usable;
 +        Account account = found.orElseThrow(() -> refused("an unknown or switched-off account"));
          if (account.isLocked(clock.instant())) {
              throw refused("a locked account " + account.id());
@@ -2834,19 +2836,21 @@ index 0000000..34a8df5
 +    }
 +}
 diff --git a/backend/src/test/java/com/wissen/product/auth/SignInTest.java b/backend/src/test/java/com/wissen/product/auth/SignInTest.java
-index be9a4f4..c528803 100644
+index be9a4f4..6adeb66 100644
 --- a/backend/src/test/java/com/wissen/product/auth/SignInTest.java
 +++ b/backend/src/test/java/com/wissen/product/auth/SignInTest.java
-@@ -9,182 +9,209 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
+@@ -9,182 +9,231 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
  
  import com.jayway.jsonpath.JsonPath;
 +import com.wissen.product.account.Account;
++import com.wissen.product.account.PasswordRules;
 +import com.wissen.product.account.Role;
  import com.wissen.product.support.ApiTest;
 -import java.time.Instant;
--import java.util.List;
+ import java.util.List;
 +import java.util.UUID;
++import java.util.concurrent.CopyOnWriteArrayList;
 +import java.util.concurrent.atomic.AtomicInteger;
  import org.junit.jupiter.api.Test;
 +import org.springframework.boot.test.context.TestConfiguration;
@@ -2862,11 +2866,9 @@ index be9a4f4..c528803 100644
  class SignInTest extends ApiTest {
  
 -    private static final String NEW_PASSWORD = "my own longer password";
--
--    private ResultActions send(MockHttpSession session, String path, String body) throws Exception {
--        return api.perform(post(path).session(session).with(csrf())
--                .contentType(MediaType.APPLICATION_JSON).content(body));
 +    private static final AtomicInteger CHECKS = new AtomicInteger();
++
++    private static final List<String> CHECKED = new CopyOnWriteArrayList<>();
 +
 +    @TestConfiguration
 +    static class CountedChecks {
@@ -2883,27 +2885,40 @@ index be9a4f4..c528803 100644
 +                @Override
 +                public boolean matches(CharSequence password, String hash) {
 +                    CHECKS.incrementAndGet();
++                    CHECKED.add(password.toString());
 +                    return real.matches(password, hash);
 +                }
 +            };
 +        }
-     }
- 
--    private ResultActions password(MockHttpSession session, String email, String password) throws Exception {
--        return send(session, "/api/sign-in",
--                "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password));
--    }
++    }
++
 +    /** Each test calls from an address of its own, so that the limit counts it alone. */
 +    private final String caller = UUID.randomUUID().toString();
  
--    private static String currentCode(String secret) {
--        return Totp.code(secret, Instant.now().getEpochSecond() / 30);
+-    private ResultActions send(MockHttpSession session, String path, String body) throws Exception {
+-        return api.perform(post(path).session(session).with(csrf())
+-                .contentType(MediaType.APPLICATION_JSON).content(body));
 +    private static MockHttpServletRequestBuilder signIn(String email, String password, String forwarded) {
 +        return post("/api/sign-in").with(csrf())
 +                .header("X-Forwarded-For", forwarded)
 +                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
 +                .param("email", email)
 +                .param("password", password);
+     }
+ 
+-    private ResultActions password(MockHttpSession session, String email, String password) throws Exception {
+-        return send(session, "/api/sign-in",
+-                "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password));
++    private ResultActions send(String email, String password) throws Exception {
++        return api.perform(signIn(email, password, caller));
+     }
+ 
+-    private static String currentCode(String secret) {
+-        return Totp.code(secret, Instant.now().getEpochSecond() / 30);
++    private MockHttpSession signedIn(String email) throws Exception {
++        return (MockHttpSession) send(email, PASSWORD)
++                .andExpect(status().isOk())
++                .andReturn().getRequest().getSession(false);
      }
  
 -    @Test
@@ -2925,8 +2940,17 @@ index be9a4f4..c528803 100644
 -        String secret = JsonPath.read(setup, "$.secret");
 -        send(session, "/api/sign-in/code", "{\"code\":\"" + currentCode(secret) + "\"}")
 -                .andExpect(status().isOk());
--
--        api.perform(get("/api/me").session(session))
++    private String refusal(String email, String password) throws Exception {
++        var answer = send(email, password).andExpect(status().isUnauthorized()).andReturn();
++        // No session before a successful sign-in.
++        assertThat(answer.getRequest().getSession(false)).isNull();
++        return JsonPath.read(answer.getResponse().getContentAsString(), "$.detail");
++    }
+ 
++    @Test
++    void theFirstManagerSignsInAndOut() throws Exception {
++        MockHttpSession session = signedIn(" Manager@Example.com ");
+         api.perform(get("/api/me").session(session))
 -                .andExpect(jsonPath("$.role").value("ADMIN"));
 -        // The secret is locked in the database.
 -        String stored = scope.call(admin.companyId(),
@@ -2938,44 +2962,6 @@ index be9a4f4..c528803 100644
 -                .andReturn().getRequest().getSession(false);
 -        send(again, "/api/sign-in/code", "{\"code\":\"" + currentCode(secret) + "\"}")
 -                .andExpect(status().isUnauthorized());
-+    private ResultActions send(String email, String password) throws Exception {
-+        return api.perform(signIn(email, password, caller));
-     }
- 
--    /** Sets up a new admin's phone, and returns the recovery codes shown once. */
--    private List<String> setUpPhone(String address) throws Exception {
--        MockHttpSession session = (MockHttpSession) password(new MockHttpSession(), address, PASSWORD)
-+    private MockHttpSession signedIn(String email) throws Exception {
-+        return (MockHttpSession) send(email, PASSWORD)
-+                .andExpect(status().isOk())
-                 .andReturn().getRequest().getSession(false);
--        send(session, "/api/sign-in/new-password", "{\"password\":\"" + NEW_PASSWORD + "\"}")
--                .andExpect(status().isOk());
--        String setup = api.perform(get("/api/sign-in/code-setup").session(session))
--                .andReturn().getResponse().getContentAsString();
--        String signedIn = send(session, "/api/sign-in/code",
--                "{\"code\":\"" + currentCode(JsonPath.read(setup, "$.secret")) + "\"}")
--                .andReturn().getResponse().getContentAsString();
--        return JsonPath.read(signedIn, "$.recoveryCodes");
-     }
- 
--    private MockHttpSession atTheCodeStep(String address) throws Exception {
--        return (MockHttpSession) password(new MockHttpSession(), address, NEW_PASSWORD)
--                .andExpect(jsonPath("$.next").value("CODE"))
--                .andReturn().getRequest().getSession(false);
-+    private String refusal(String email, String password) throws Exception {
-+        var answer = send(email, password).andExpect(status().isUnauthorized()).andReturn();
-+        // No session before a successful sign-in.
-+        assertThat(answer.getRequest().getSession(false)).isNull();
-+        return JsonPath.read(answer.getResponse().getContentAsString(), "$.detail");
-     }
- 
--    private ResultActions recover(MockHttpSession session, String code) throws Exception {
--        return send(session, "/api/sign-in/recovery", "{\"code\":\"" + code + "\"}");
-+    @Test
-+    void theFirstManagerSignsInAndOut() throws Exception {
-+        MockHttpSession session = signedIn(" Manager@Example.com ");
-+        api.perform(get("/api/me").session(session))
 +                .andExpect(jsonPath("$.name").value("Office manager"))
 +                .andExpect(jsonPath("$.role").value("manager"));
 +
@@ -2983,6 +2969,47 @@ index be9a4f4..c528803 100644
 +
 +        assertThat(session.isInvalid()).isTrue();
 +        api.perform(get("/api/me")).andExpect(status().isUnauthorized());
+     }
+ 
+-    /** Sets up a new admin's phone, and returns the recovery codes shown once. */
+-    private List<String> setUpPhone(String address) throws Exception {
+-        MockHttpSession session = (MockHttpSession) password(new MockHttpSession(), address, PASSWORD)
+-                .andReturn().getRequest().getSession(false);
+-        send(session, "/api/sign-in/new-password", "{\"password\":\"" + NEW_PASSWORD + "\"}")
++    @Test
++    void signingInGivesANewSessionNumber() throws Exception {
++        MockHttpSession planted = new MockHttpSession();
++        String before = planted.getId();
++
++        api.perform(signIn(person(Role.STAFF).email(), PASSWORD, caller).session(planted))
+                 .andExpect(status().isOk());
+-        String setup = api.perform(get("/api/sign-in/code-setup").session(session))
+-                .andReturn().getResponse().getContentAsString();
+-        String signedIn = send(session, "/api/sign-in/code",
+-                "{\"code\":\"" + currentCode(JsonPath.read(setup, "$.secret")) + "\"}")
+-                .andReturn().getResponse().getContentAsString();
+-        return JsonPath.read(signedIn, "$.recoveryCodes");
+-    }
+ 
+-    private MockHttpSession atTheCodeStep(String address) throws Exception {
+-        return (MockHttpSession) password(new MockHttpSession(), address, NEW_PASSWORD)
+-                .andExpect(jsonPath("$.next").value("CODE"))
+-                .andReturn().getRequest().getSession(false);
++        assertThat(planted.getId()).isNotEqualTo(before);
+     }
+ 
+-    private ResultActions recover(MockHttpSession session, String code) throws Exception {
+-        return send(session, "/api/sign-in/recovery", "{\"code\":\"" + code + "\"}");
++    @Test
++    void fiveWrongPasswordsLockTheAccountAndTellNothing() throws Exception {
++        Account person = person(Role.STAFF);
++        for (int attempt = 0; attempt < 5; attempt++) {
++            refusal(person.email(), "a wrong password");
++        }
++
++        assertThat(refusal(person.email(), PASSWORD))
++                .isEqualTo(refusal("nobody@example.com", PASSWORD))
++                .isEqualTo("Email or password is wrong");
      }
  
      @Test
@@ -3014,43 +3041,6 @@ index be9a4f4..c528803 100644
 -        // The used code and the other old ones are worth nothing now.
 -        recover(atTheCodeStep(address), codes.getFirst()).andExpect(status().isUnauthorized());
 -        recover(atTheCodeStep(address), codes.get(1)).andExpect(status().isUnauthorized());
-+    void signingInGivesANewSessionNumber() throws Exception {
-+        MockHttpSession planted = new MockHttpSession();
-+        String before = planted.getId();
-+
-+        api.perform(signIn(person(Role.STAFF).email(), PASSWORD, caller).session(planted))
-+                .andExpect(status().isOk());
-+
-+        assertThat(planted.getId()).isNotEqualTo(before);
-     }
- 
-     @Test
--    void wrongRecoveryCodesLockTheAccountToo() throws Exception {
--        SignedInUser admin = company("Guessing");
--        String address = email(admin);
--        List<String> codes = setUpPhone(address);
--        MockHttpSession session = atTheCodeStep(address);
-+    void fiveWrongPasswordsLockTheAccountAndTellNothing() throws Exception {
-+        Account person = person(Role.STAFF);
-         for (int attempt = 0; attempt < 5; attempt++) {
--            recover(session, "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
-+            refusal(person.email(), "a wrong password");
-         }
--        recover(session, codes.getFirst()).andExpect(status().isUnauthorized());
-+
-+        assertThat(refusal(person.email(), PASSWORD))
-+                .isEqualTo(refusal("nobody@example.com", PASSWORD))
-+                .isEqualTo("Email or password is wrong");
-     }
- 
-     @Test
--    void aPasswordAloneCanNotUseARecoveryCodeOrANewPhoneOnASetUpAccount() throws Exception {
--        SignedInUser admin = company("Skipping");
--        String address = email(admin);
--        setUpPhone(address);
--        MockHttpSession session = atTheCodeStep(address);
--        api.perform(get("/api/sign-in/code-setup").session(session)).andExpect(status().isUnauthorized());
--        recover(new MockHttpSession(), "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
 +    void aSuccessfulSignInStartsTheCountAgain() throws Exception {
 +        Account person = person(Role.STAFF);
 +        for (int attempt = 0; attempt < 4; attempt++) {
@@ -3063,13 +3053,13 @@ index be9a4f4..c528803 100644
      }
  
      @Test
--    void thePasswordAloneSignsNobodyIn() throws Exception {
--        SignedInUser admin = company("Half");
--        MockHttpSession session = (MockHttpSession) password(new MockHttpSession(), email(admin), PASSWORD)
--                .andReturn().getRequest().getSession(false);
--        api.perform(get("/api/team").session(session)).andExpect(status().isUnauthorized());
--        // The steps can't be skipped either.
--        send(session, "/api/sign-in/code", "{\"code\":\"000000\"}").andExpect(status().isUnauthorized());
+-    void wrongRecoveryCodesLockTheAccountToo() throws Exception {
+-        SignedInUser admin = company("Guessing");
+-        String address = email(admin);
+-        List<String> codes = setUpPhone(address);
+-        MockHttpSession session = atTheCodeStep(address);
+-        for (int attempt = 0; attempt < 5; attempt++) {
+-            recover(session, "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
 +    void everyTryRunsExactlyOnePasswordCheck() throws Exception {
 +        Account locked = person(Role.STAFF);
 +        database.sql("UPDATE app_user SET locked_until = now() + interval '1 hour' WHERE id = :id")
@@ -3089,15 +3079,41 @@ index be9a4f4..c528803 100644
 +            CHECKS.set(0);
 +            refusal(attempt[0], attempt[1]);
 +            assertThat(CHECKS).hasValue(1);
+         }
+-        recover(session, codes.getFirst()).andExpect(status().isUnauthorized());
+     }
+ 
++    /** The encoder answers an empty password at once, and BCrypt takes at most 72 bytes. */
+     @Test
+-    void aPasswordAloneCanNotUseARecoveryCodeOrANewPhoneOnASetUpAccount() throws Exception {
+-        SignedInUser admin = company("Skipping");
+-        String address = email(admin);
+-        setUpPhone(address);
+-        MockHttpSession session = atTheCodeStep(address);
+-        api.perform(get("/api/sign-in/code-setup").session(session)).andExpect(status().isUnauthorized());
+-        recover(new MockHttpSession(), "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
++    void anEmptyOrTooLongPasswordIsStillHashedAndRefused() throws Exception {
++        Account person = person(Role.STAFF);
++        for (String password : new String[] {"", "x".repeat(73), "é".repeat(37)}) {
++            for (String email : new String[] {person.email(), "nobody@example.com"}) {
++                CHECKED.clear();
++                refusal(email, password);
++                assertThat(CHECKED).singleElement().satisfies(checked -> {
++                    assertThat(checked).isNotEmpty();
++                    assertThat(PasswordRules.fits(checked)).isTrue();
++                });
++            }
 +        }
      }
  
      @Test
--    void fiveWrongPasswordsLockTheAccountAndTellNothing() throws Exception {
--        SignedInUser admin = company("Locked");
--        String address = email(admin);
--        for (int attempt = 0; attempt < 5; attempt++) {
--            password(new MockHttpSession(), address, "a wrong password").andExpect(status().isUnauthorized());
+-    void thePasswordAloneSignsNobodyIn() throws Exception {
+-        SignedInUser admin = company("Half");
+-        MockHttpSession session = (MockHttpSession) password(new MockHttpSession(), email(admin), PASSWORD)
+-                .andReturn().getRequest().getSession(false);
+-        api.perform(get("/api/team").session(session)).andExpect(status().isUnauthorized());
+-        // The steps can't be skipped either.
+-        send(session, "/api/sign-in/code", "{\"code\":\"000000\"}").andExpect(status().isUnauthorized());
 +    void aNewPasswordOrSwitchingOffEndsTheSession() throws Exception {
 +        Account first = person(Role.STAFF);
 +        Account second = person(Role.STAFF);
@@ -3111,9 +3127,14 @@ index be9a4f4..c528803 100644
 +
 +        api.perform(get("/api/me").session(firstSession)).andExpect(status().isUnauthorized());
 +        api.perform(get("/api/me").session(secondSession)).andExpect(status().isUnauthorized());
-+    }
-+
-+    @Test
+     }
+ 
+     @Test
+-    void fiveWrongPasswordsLockTheAccountAndTellNothing() throws Exception {
+-        SignedInUser admin = company("Locked");
+-        String address = email(admin);
+-        for (int attempt = 0; attempt < 5; attempt++) {
+-            password(new MockHttpSession(), address, "a wrong password").andExpect(status().isUnauthorized());
 +    void the31stTryInAMinuteIsRefusedWithoutAPasswordCheck() throws Exception {
 +        Account person = person(Role.STAFF);
 +        String viaCloudFront = caller + ", 10.0.0.1";
@@ -3372,10 +3393,10 @@ index df0d7a9..7e98d26 100644
 -<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1d4f91"/></svg>
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26"><rect x="4" y="2" width="18" height="22" rx="2" fill="#1d6b45"/><path d="M8 5l10 2v15l-10-1z" fill="#e8f3ed"/><circle cx="15" cy="14" r="1.4" fill="#1d6b45"/></svg>
 diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
-index 7282ca3..2debea0 100644
+index 7282ca3..f9a91d6 100644
 --- a/frontend/src/App.tsx
 +++ b/frontend/src/App.tsx
-@@ -1,34 +1,29 @@
+@@ -1,61 +1,57 @@
  import { useQuery, useQueryClient } from "@tanstack/react-query";
 -import { useState } from "react";
 -import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
@@ -3421,7 +3442,16 @@ index 7282ca3..2debea0 100644
    if (me.isPending) {
      return <p className="p-6">Loading…</p>;
    }
-@@ -39,23 +34,19 @@ export function App() {
+   if (me.error instanceof ApiError && me.error.status === 401) {
+-    return <SignInPage onDone={() => queries.resetQueries()} />;
++    const signedOut = new URLSearchParams(window.location.search).has("signed-out");
++    const signedIn = () => {
++      window.history.replaceState(null, "", "/");
++      return queries.resetQueries();
++    };
++    return <SignInPage signedOut={signedOut} onDone={signedIn} />;
+   }
+   if (!me.data) {
      return <Problem error={me.error} />;
    }
    const signOut = async () => {
@@ -3434,7 +3464,7 @@ index 7282ca3..2debea0 100644
 +      return;
 +    }
 +    // Loads the page anew, so that nothing of this person stays in it.
-+    window.location.assign("/");
++    window.location.assign("/?signed-out");
    };
    return (
 -    <HashRouter>
@@ -4016,14 +4046,16 @@ index 024cdc9..0000000
 -  );
 -}
 diff --git a/frontend/src/features/signin/SignInPage.test.tsx b/frontend/src/features/signin/SignInPage.test.tsx
-index 218c532..a156cb4 100644
+index 218c532..c689d7e 100644
 --- a/frontend/src/features/signin/SignInPage.test.tsx
 +++ b/frontend/src/features/signin/SignInPage.test.tsx
-@@ -2,100 +2,56 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+@@ -1,101 +1,95 @@
+ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
  import { render, screen } from "@testing-library/react";
  import userEvent from "@testing-library/user-event";
- import { describe, expect, it, vi } from "vitest";
+-import { describe, expect, it, vi } from "vitest";
 -import { SignInPage } from "./SignInPage";
++import { afterEach, describe, expect, it, vi } from "vitest";
 +import { App } from "../../App";
  
 -const PASSWORD_ONLY = { passwordReset: false, companySignIn: false, next: null };
@@ -4049,7 +4081,7 @@ index 218c532..a156cb4 100644
  }
  
 -function show(onDone: () => void = () => {}) {
-+async function signIn() {
++function open() {
    render(
      <QueryClientProvider client={new QueryClient()}>
 -      <SignInPage onDone={onDone} />
@@ -4057,11 +4089,13 @@ index 218c532..a156cb4 100644
      </QueryClientProvider>,
    );
 -  return userEvent.setup();
--}
--
+ }
+ 
 -async function signIn(onDone: () => void = () => {}) {
 -  const user = show(onDone);
 -  await user.type(screen.getByLabelText("Email"), "asha@example.com");
++async function signIn() {
++  open();
 +  const user = userEvent.setup();
 +  await user.type(await screen.findByLabelText("Email"), "asha@example.com");
    await user.type(screen.getByLabelText("Password"), "a long test password");
@@ -4075,17 +4109,21 @@ index 218c532..a156cb4 100644
  describe("signing in", () => {
 -  it("asks for the code after the password", async () => {
 -    server([200, { next: "CODE" }]);
-+  it("sends a form and then shows the signed-in page", async () => {
-+    const fetch = server([401, {}], [200, null], [200, ME]);
-     await signIn();
+-    await signIn();
 -    expect(await screen.findByLabelText("Six-digit code from your app")).toBeDefined();
--  });
--
++  afterEach(() => {
++    vi.unstubAllGlobals();
++    window.history.replaceState(null, "", "/");
+   });
+ 
 -  it("leads from a recovery code to setting up the new phone", async () => {
 -    server(
 -      [200, { next: "CODE" }],
 -      [200, { next: "SET_UP_CODE" }],
 -      [200, { secret: "ABC234", address: "otpauth://totp/x?secret=ABC234" }],
++  it("sends a form and then shows the signed-in page", async () => {
++    const fetch = server([401, {}], [200, null], [200, ME]);
++    await signIn();
 +    expect(await screen.findByText("Asha Rao (office manager)")).toBeDefined();
 +    expect(screen.getByRole("navigation", { name: "Main" })).toBeDefined();
 +    expect(String(fetch.mock.calls[1]?.[1]?.body)).toBe(
@@ -4108,16 +4146,25 @@ index 218c532..a156cb4 100644
 -    expect(done).not.toHaveBeenCalled();
 -    await user.click(screen.getByRole("button", { name: "I have saved them" }));
 -    expect(done).toHaveBeenCalled();
--  });
--
++  it("says when the email or password is wrong", async () => {
++    server([401, {}], [401, { detail: "Email or password is wrong" }]);
++    await signIn();
++    expect((await screen.findByRole("alert")).textContent).toBe("Email or password is wrong");
+   });
+ 
 -  it("offers no link or company sign-in unless the server has them", async () => {
 -    server();
 -    show();
 -    await screen.findByLabelText("Email");
 -    expect(screen.queryByRole("button", { name: "Forgot your password?" })).toBeNull();
 -    expect(screen.queryByRole("link", { name: "Sign in with your company account" })).toBeNull();
--  });
--
++  it("says who to ask for an account", async () => {
++    server([401, {}]);
++    open();
++    expect(await screen.findByText(/No account yet\? The office manager adds you/)).toBeDefined();
++    expect(screen.queryByRole("status")).toBeNull();
+   });
+ 
 -  it("sends a link for a forgotten password", async () => {
 -    serverOffering({ ...PASSWORD_ONLY, passwordReset: true }, [204, null]);
 -    const user = show();
@@ -4125,16 +4172,30 @@ index 218c532..a156cb4 100644
 -    await user.type(screen.getByLabelText("Email"), "asha@example.com");
 -    await user.click(screen.getByRole("button", { name: "Send the link" }));
 -    expect((await screen.findByRole("status")).textContent).toContain("a link is on its way");
--  });
--
++  it("loads the page anew after signing out, and says so", async () => {
++    const assign = vi.fn();
++    server([401, {}], [200, null], [200, ME], [200, null]);
++    const user = await signIn();
++    vi.stubGlobal("location", { search: "", assign });
++    await user.click(await screen.findByRole("button", { name: "Sign out" }));
++    expect(assign).toHaveBeenCalledWith("/?signed-out");
+   });
+ 
 -  it("goes on with the code after the company sign-in", async () => {
 -    serverOffering({ ...PASSWORD_ONLY, companySignIn: true, next: "CODE" });
 -    show();
 -    expect(await screen.findByLabelText("Six-digit code from your app")).toBeDefined();
-+  it("says when the email or password is wrong", async () => {
-+    server([401, {}], [401, { detail: "Email or password is wrong" }]);
-+    await signIn();
-+    expect((await screen.findByRole("alert")).textContent).toBe("Email or password is wrong");
++  it("confirms the sign-out until the next sign-in", async () => {
++    window.history.replaceState(null, "", "/?signed-out");
++    server([401, {}], [200, null], [200, ME]);
++    open();
++    expect((await screen.findByRole("status")).textContent).toBe("You are signed out.");
++    const user = userEvent.setup();
++    await user.type(screen.getByLabelText("Email"), "asha@example.com");
++    await user.type(screen.getByLabelText("Password"), "a long test password");
++    await user.click(screen.getByRole("button", { name: "Sign in" }));
++    expect(await screen.findByText("Asha Rao (office manager)")).toBeDefined();
++    expect(window.location.search).toBe("");
    });
  
 -  it("says when the password is wrong", async () => {
@@ -4151,10 +4212,10 @@ index 218c532..a156cb4 100644
    });
  });
 diff --git a/frontend/src/features/signin/SignInPage.tsx b/frontend/src/features/signin/SignInPage.tsx
-index 3675999..aa6b18f 100644
+index 3675999..4b51d81 100644
 --- a/frontend/src/features/signin/SignInPage.tsx
 +++ b/frontend/src/features/signin/SignInPage.tsx
-@@ -1,88 +1,44 @@
+@@ -1,88 +1,57 @@
 -import { useQuery } from "@tanstack/react-query";
 -import { useState } from "react";
 -import { get } from "../../api/client";
@@ -4166,8 +4227,6 @@ index 3675999..aa6b18f 100644
 -import { PasswordStep } from "./PasswordStep";
 -import { RecoveryCodes } from "./RecoveryCodes";
 -import { RecoveryStep } from "./RecoveryStep";
--
--type Step = NextStep | "PASSWORD" | "RECOVERY" | "FORGOT";
 +import { useMutation } from "@tanstack/react-query";
 +import type { FormEvent } from "react";
 +import { postForm } from "../../api/client";
@@ -4176,13 +4235,20 @@ index 3675999..aa6b18f 100644
 +import { Field } from "../../components/Field";
 +import { Problem } from "../../components/Problem";
  
- export function SignInPage({ onDone }: { onDone: () => void }) {
+-type Step = NextStep | "PASSWORD" | "RECOVERY" | "FORGOT";
++interface Props {
++  signedOut: boolean;
++  onDone: () => void;
++}
+ 
+-export function SignInPage({ onDone }: { onDone: () => void }) {
 -  const options = useQuery({
 -    queryKey: ["sign-in-options"],
 -    queryFn: () => get<SignInOptions>("/api/sign-in/options"),
 -    retry: false,
 -    staleTime: Infinity,
 -    gcTime: 0,
++export function SignInPage({ signedOut, onDone }: Props) {
 +  const signIn = useMutation({
 +    mutationFn: (form: URLSearchParams) => postForm("/api/sign-in", form),
 +    onSuccess: onDone,
@@ -4263,6 +4329,11 @@ index 3675999..aa6b18f 100644
 +      <Brand />
 +      <form onSubmit={submit} className="mt-4 grid gap-3 rounded-md border border-line bg-white p-4">
 +        <h1 className="text-2xl font-semibold">Sign in</h1>
++        {signedOut && signIn.isIdle && (
++          <p role="status" className="rounded-md border border-brand/40 bg-tint px-3 py-2">
++            You are signed out.
++          </p>
++        )}
 +        <Problem error={signIn.error} />
 +        <Field label="Email" name="email" type="email" autoComplete="username" required />
 +        <Field
@@ -4276,6 +4347,9 @@ index 3675999..aa6b18f 100644
 +          Sign in
 +        </Button>
 +      </form>
++      <p className="mt-3 text-sm text-soft">
++        No account yet? The office manager adds you and gives you your first password.
++      </p>
      </main>
    );
  }

@@ -9,6 +9,10 @@ The app was a starter with its own accounts (`users`, per company), two-step cod
 3. Add the limit of 30 tries a minute, `/health` and the design's cookie and session settings.
 4. Replace the screens with the sign-in page and an empty signed-in page. Write tests.
 
+## After review
+1. An empty password, or one over 72 bytes, was refused without hashing it, so the answer came at once. A stand-in is now hashed, and the try is still refused.
+2. The sign-in screen now has the "No account yet?" line and, after Sign out, "You are signed out." (the page loads anew as `/?signed-out`), as in the prototype.
+
 ## What changed
 | File | Change |
 | --- | --- |
@@ -21,8 +25,9 @@ The app was a starter with its own accounts (`users`, per company), two-step cod
 
 ## How it was tested
 - There are no acceptance tests for this task; they come with T-003.
-- Backend: all tests pass (17). New: `SignInTest` (10, including `fiveWrongPasswordsLockTheAccountAndTellNothing`), `SignInOverHttpTest` (real cookies and forgery token), `SignInLimitTest`, `FirstAdminTest`.
-- Frontend: the 5 tests pass and the type check and build succeed. In this box `npm test` in place exits 1 because of an empty placeholder `package.json` above `app/`; from a copy elsewhere it exits 0.
+- Backend: all 18 tests pass. New: `SignInTest` (11, including `anEmptyOrTooLongPasswordIsStillHashedAndRefused`, which failed before the fix), `SignInOverHttpTest` (real cookies and forgery token), `SignInLimitTest`, `FirstAdminTest`.
+- Frontend: the 8 tests pass (3 new in `SignInPage.test.tsx`) and the type check and build succeed, run from a copy of `frontend/`. In place, the empty placeholder `package.json` above `app/` gets in the way.
+- Timing was not measured. That the encoder skips hashing an empty password was checked in the bytecode of `spring-security-crypto` 7.2.1.
 - Not run: the screen tour and any browser check, so the look of the screens is unchecked.
 
 ## Risk
@@ -35,3 +40,4 @@ The app was a starter with its own accounts (`users`, per company), two-step cod
 Files I may not edit still describe the starter:
 - `README.md`, `.env.example` (says 12 characters; 8 are now enough), `compose.yaml` and `infra/` still name `APP_SECRET_KEY`, `FIRST_COMPANY`, mail or company sign-in. The app ignores them; `compose.yaml` still insists on `APP_SECRET_KEY`.
 - `pom.xml` and `package.json` still list the mail, OAuth2 and router packages, now unused.
+- `e2e/journey.spec.ts` still walks through the starter's screens. A new journey test is listed in `before_release`.
