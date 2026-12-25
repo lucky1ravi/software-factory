@@ -95,8 +95,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
@@ -240,16 +240,30 @@
    "limit_usd": 1.5,
    "limit_seconds": 2793,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T05:17:03+00:00",
+   "usd": 0.2389686,
+   "turns": 25,
+   "session": "1947a848-6e7f-45a7-ae5d-5099efa85240",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/tasks/tasks.test.tsx is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
+    "The Builder noticed this and left it as it is: `code-map.md` still says that the app has no features of its own."
+   ],
+   "files": {
+    "09-build-log.md": "8d2e639fa0e217202850462da398604e5b3484586670797a63d363f6f1c60d27",
+    "screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
+    "screens/phone.png": "47cb70809cdfc866319aecc1c26171e1aef0cb0cd9a4d988803380203eb6b11c",
+    "09-change.patch": "910e8e8058e3abb280a7f3fa412419b3884f57f0117f67bdb03b4ab0530abef6",
+    "09-test-results.md": "8d709e811ccc2d920af0c963d0ef6e06399d24865672a68de14d4d9bbfc1f071",
+    "09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmpe4c8_iph/work 2>/dev/null; cp -r app \"$TMPDIR/before\" 2>&1 | head -3; find app/frontend/src -type f | grep -v '/acceptance/req-0' | xargs wc -l; ls app/e2e",
+    "Bash: npm --prefix app/frontend test 2>&1 | tail -15; diff -ru \"$TMPDIR/before/src\" app/frontend/src"
+   ],
    "spare_seconds": 2700
   }
  ],
