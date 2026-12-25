@@ -229,7 +229,7 @@
   }
  ],
  "position": 6,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -592,12 +592,15 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T10:13:41+00:00",
+   "usd": 0.8910292,
+   "turns": 17,
+   "session": "c3d44866-25b5-4b39-8144-0856a38391ef",
+   "outcome": "failed",
+   "problems": [
+    "05-architecture.md: \"Flyway, which runs each database change exactly once: REQ...\" is new, so it needs a decision record. Name its file in this line, such as (adr/1-short-name.md).",
+    "05-architecture.md: \"btree_gist, an extension that comes with PostgreSQL 16: R...\" is new, so it needs a decision record. Name its file in this line, such as (adr/1-short-name.md)."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -658,8 +661,14 @@
   "product-analyst and spec-critic": 1,
   "prototype-builder and spec-critic": 1
  },
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "architect: #-architecture.md: \"flyway, which runs each database change exactly once: req...\" is new, so it needs a decision record. name its file in this line, such as (adr/#-short-name.md).": 1,
+  "architect: #-architecture.md: \"btree_gist, an extension that comes with postgresql #: r...\" is new, so it needs a decision record. name its file in this line, such as (adr/#-short-name.md).": 1
+ },
+ "to_fix": [
+  "05-architecture.md: \"Flyway, which runs each database change exactly once: REQ...\" is new, so it needs a decision record. Name its file in this line, such as (adr/1-short-name.md).",
+  "05-architecture.md: \"btree_gist, an extension that comes with PostgreSQL 16: R...\" is new, so it needs a decision record. Name its file in this line, such as (adr/1-short-name.md)."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
