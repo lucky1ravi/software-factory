@@ -1409,7 +1409,7 @@
    "agent": "builder",
    "app": "Bill Splitter",
    "kind": "avoid",
-   "text": "frontend/src/features/bill/Dishes.tsx: Expected: after \"Save dish\", focus returns to \"Change <dish>\", as before. But the wide and narrow rows put the buttons at different places in the tree, so React replaces them when a save switches layout; DishSheet then focuses the removed button and focus falls to the page. Steps: 7 people share Naan; open \"Change Naan\" by keyboard, give Asha 2, save. The same happens going back to equal numbers. Keep the buttons the same elements in both layouts.",
+   "text": "When a layout changes with the data, keep focusable elements at the same place in the component tree and change only what is around them or their styling; otherwise they are recreated and focus is lost. Test that focus returns after an action that switches the layout, in both directions.",
    "said": "frontend/src/features/bill/Dishes.tsx: Expected: after \"Save dish\", focus returns to \"Change <dish>\", as before. But the wide and narrow rows put the buttons at different places in the tree, so React replaces them when a save switches layout; DishSheet then focuses the removed button and focus falls to the page. Steps: 7 people share Naan; open \"Change Naan\" by keyboard, give Asha 2, save. The same happens going back to equal numbers. Keep the buttons the same elements in both layouts.",
    "by": "verifier",
    "at": "2026-12-25T16:51:42+00:00",

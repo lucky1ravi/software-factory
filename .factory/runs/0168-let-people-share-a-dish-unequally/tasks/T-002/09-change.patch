@@ -1,8 +1,24 @@
 diff --git a/frontend/src/features/bill/Dishes.test.tsx b/frontend/src/features/bill/Dishes.test.tsx
-index 5ae58bf..183b40c 100644
+index 5ae58bf..ccc9f07 100644
 --- a/frontend/src/features/bill/Dishes.test.tsx
 +++ b/frontend/src/features/bill/Dishes.test.tsx
-@@ -24,6 +24,24 @@ function List() {
+@@ -1,12 +1,15 @@
+ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
+ import { useState } from "react";
+ import { afterEach, expect, test, vi } from "vitest";
++import { App } from "../../App";
+ import type { Bill } from "./bill";
+ import { Dishes } from "./Dishes";
+ 
+ afterEach(() => {
+   cleanup();
+   vi.restoreAllMocks();
++  localStorage.clear();
+ });
+ 
+ const two: Bill = {
+@@ -24,6 +27,24 @@ function List() {
    return <Dishes bill={bill} onChange={setBill} onAdd={() => {}} onChangeDish={() => {}} />;
  }
  
@@ -27,8 +43,36 @@ index 5ae58bf..183b40c 100644
  test("a second Remove tap within 300 ms is ignored, a later one counts", () => {
    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
    render(<List />);
+@@ -35,3 +56,27 @@ test("a second Remove tap within 300 ms is ignored, a later one counts", () => {
+   fireEvent.click(screen.getByLabelText("Remove Naan"));
+   expect(screen.queryByLabelText("Remove Naan")).toBeNull();
+ });
++
++test("focus returns to Change when a save moves the list below the price and back", async () => {
++  const names = ["Asha", "Ravi", "Meena", "Imran", "Divya", "Karan", "Neha"];
++  const bill: Bill = {
++    people: names.map((name, i) => ({ id: i + 1, name })),
++    dishes: [{ name: "Naan", price: 28000, who: names.map((_, i) => i + 1) }],
++    tax: 0,
++    tip: 0,
++  };
++  localStorage.setItem("bill-splitter.bill", JSON.stringify(bill));
++  const user = userEvent.setup();
++  render(<App />);
++  const change = () => screen.getByRole("button", { name: "Change Naan" });
++  for (const shares of ["2", "1"]) {
++    change().focus();
++    await user.keyboard("{Enter}");
++    const field = screen.getByLabelText("Shares for Asha");
++    await user.clear(field);
++    await user.type(field, `${shares}{Enter}`);
++    expect(screen.queryByRole("dialog")).toBeNull();
++    expect(change().closest("li")?.textContent).toContain(shares === "2" ? "Asha ×2" : "All 7 people");
++    expect(document.activeElement).toBe(change());
++  }
++});
 diff --git a/frontend/src/features/bill/Dishes.tsx b/frontend/src/features/bill/Dishes.tsx
-index 768d035..fe3f2c1 100644
+index 768d035..f84d8c8 100644
 --- a/frontend/src/features/bill/Dishes.tsx
 +++ b/frontend/src/features/bill/Dishes.tsx
 @@ -1,5 +1,5 @@
@@ -38,7 +82,7 @@ index 768d035..fe3f2c1 100644
  import { Icon } from "./People";
  import { rupees } from "./sums";
  import { useRemovePause } from "./useRemovePause";
-@@ -29,17 +29,76 @@ export function Dishes({ bill, onChange, onAdd, onChangeDish, isCurrent = () =>
+@@ -29,17 +29,68 @@ export function Dishes({ bill, onChange, onAdd, onChangeDish, isCurrent = () =>
      if (isCurrent()) setRefused((n) => n + 1);
    }
  
@@ -93,23 +137,15 @@ index 768d035..fe3f2c1 100644
 +        key={at}
 +        className={`flex items-center gap-2 border-t border-line py-1.5 ${wide ? "flex-wrap" : ""}`}
 +      >
-+        {wide ? (
-+          <>
-+            <div className="min-w-0 flex-1">{dish.name}</div>
-+            {price}
-+            {who}
-+            <div className="ml-auto flex gap-2">{buttons}</div>
-+          </>
-+        ) : (
-+          <>
-+            <div className="min-w-0 flex-1">
-+              {dish.name}
-+              {who}
-+              {price}
-+            </div>
-+            {buttons}
-+          </>
-+        )}
++        <div className="min-w-0 flex-1">
++          {dish.name}
++          {!wide && who}
++          {!wide && price}
++        </div>
++        {wide && price}
++        {wide && who}
++        {/* In the same place in both layouts: new buttons would lose the focus that a save gives back. */}
++        <div className="ml-auto flex gap-2">{buttons}</div>
 +      </li>
 +    );
 +  }
@@ -117,7 +153,7 @@ index 768d035..fe3f2c1 100644
    return (
      <section className="card">
        <h2 className="card-title">
-@@ -61,37 +120,7 @@ export function Dishes({ bill, onChange, onAdd, onChangeDish, isCurrent = () =>
+@@ -61,37 +112,7 @@ export function Dishes({ bill, onChange, onAdd, onChangeDish, isCurrent = () =>
            A bill holds up to {MAX_DISHES} dishes. No dish was added.
          </p>
        )}
