@@ -22,8 +22,11 @@
         docs: [README.md, docs/**]
         infra: [infra/**]
       commands:
+        # Fetches everything the tests need and runs none, so it names no test that a
+        # task could remove.
         set_up: >-
-          mvn -q -B -f backend/pom.xml test -Dtest=TotpTest &&
+          mvn -q -B -f backend/pom.xml test "-Dtest=*Test#noSuchMethod"
+          -Dsurefire.failIfNoSpecifiedTests=false &&
           npm --prefix frontend ci --no-audit --no-fund &&
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm --prefix e2e ci --no-audit --no-fund
         test: >-
