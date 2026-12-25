@@ -389,6 +389,17 @@ test("only the changed answers are sent, each by its number", async () => {
   );
 });
 
+test("without a suggestion nothing is chosen for the person", async () => {
+  const onSend = vi.fn();
+  const done = { number: 1, question: "Add the key, then say so.", suggested: "", choices: ["It is done", "Not done yet"], many: false };
+  render(<AnswerForm questions={[done]} disabled={false} onSend={onSend} />);
+  for (const choice of screen.getAllByRole("radio")) expect(choice).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Send answers" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("radio", { name: "Not done yet" }));
+  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
+  expect(onSend).toHaveBeenCalledWith("1: My choice: Not done yet");
+});
+
 test("text that isn't a list of questions gets one box", () => {
   render(<AnswerForm questions={[]} disabled={false} onSend={vi.fn()} />);
   expect(screen.getByLabelText("Your answer")).toBeInTheDocument();

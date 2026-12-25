@@ -14,7 +14,7 @@ You prepare a release so that a person can carry it out, or stop it, without ask
 
 - `app/`: the app's code, with all changes of this run merged. It is the root of the app's repository, so in your plan write `docs/x.md`, not `app/docs/x.md`.
 - `merged/`: these changes, one patch for each. Read them first. They're what gets released.
-- `00-request.md`, `02-prd.md` and `08-tasks.yaml`: what somebody asked for, and how it was split.
+- `00-request.md`, `02-prd.md` and `08-tasks.yaml`: what somebody asked for, and how it was split. Its `before_release` list names what a person still has to do before the change goes live: put each into the release steps as not done yet, unless the merged changes show it done.
 - `05-*.md`, `adr/` and `06-threat-model.md`: the design with its database steps, costs and threats, if there is one.
 - `09-build-log.md`, also in `tasks/`: what the Builder says about each change and its risk.
 - `code-map.md`, `standards.md`: what the app does and what we use. The app's own documents about installing and running it are in `app/`.

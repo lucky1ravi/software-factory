@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Question } from "../../api/types";
-import { OWN, same, suggestedTicks, type Reply } from "./answers";
+import { NONE, OWN, same, suggestedTicks, type Reply } from "./answers";
 
 /** Longer lists than this are a dropdown. */
 const MOST_BUTTONS = 5;
@@ -66,6 +66,11 @@ export default function QuestionField({ question, reply, onChange }: Props) {
         ) : options.length > MOST_BUTTONS ? (
           <>
             <select aria-label={title} value={reply.pick} onChange={(e) => onChange({ ...reply, pick: e.target.value })}>
+              {!question.suggested && (
+                <option value={NONE} disabled>
+                  Choose…
+                </option>
+              )}
               {options.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.recommended ? `${option.text} (recommended)` : option.text}
