@@ -1,0 +1,66 @@
+summary: 'I read the T-004 change and its tests (I ran nothing): all eight checks
+  hold, and both `first` changes are in place. The verdict is fix because a stalled
+  connection delays the "check and try again" message to about 20 seconds, and a long
+  one-word room name should push the new Book button off a phone screen. The 2-hour
+  limit, past times, the 14-day range and the "taken" message are left to T-005 and
+  T-006.'
+verdict: fix
+checks:
+- check: REQ-5.a
+  holds: 'yes'
+  proof: test
+  where: 'RoomsForADayTest: req_5_a_the_three_rooms_are_there_with_their_sizes_and_free'
+  words: ''
+- check: REQ-5.b
+  holds: 'yes'
+  proof: test
+  where: 'RoomsForADayTest: req_5_b_a_booked_hour_shows_with_its_start_and_end'
+  words: ''
+- check: REQ-6.a
+  holds: 'yes'
+  proof: test
+  where: 'WhoBookedTest: req_6_a_a_colleagues_name_and_title_are_shown'
+  words: ''
+- check: REQ-6.b
+  holds: 'yes'
+  proof: test
+  where: 'WhoBookedTest: req_6_b_a_stranger_sees_no_names_or_titles'
+  words: ''
+- check: REQ-7.a
+  holds: 'yes'
+  proof: test
+  where: 'BookARoomTest: req_7_a_a_booking_appears_on_the_day_under_the_persons_name'
+  words: ''
+- check: REQ-7.b
+  holds: 'yes'
+  proof: test
+  where: 'BookARoomTest: req_7_b_a_bad_title_or_time_is_refused_with_a_reason'
+  words: ''
+- check: REQ-7.c
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/rooms/BookingDialog.tsx
+  words: return new Error(`${why}, so we can't say that this is booked. Check the
+    day's bookings, then try again.`);
+- check: REQ-12.a
+  holds: 'yes'
+  proof: test
+  where: 'OfficeTimeTest: req_12_a_10_00_is_india_time_even_on_a_machine_in_another_zone'
+  words: ''
+issues:
+- where: frontend/src/features/rooms/BookingDialog.tsx
+  what: 'Expected (T-004 done_when): on a lost connection, "check and try again" after
+    the 10 s limit. `onSettled` returns the `invalidateQueries` promise, and TanStack
+    Query shows the error only after it settles. To see it: open the dialog, stall
+    both POST /api/bookings and GET /api/days/*, press Book room. The POST gives up
+    at 10 s, the day reload at about 20 s, and only then does the message appear;
+    Book room, Close and Escape stay blocked. Don''t make the mutation wait for the
+    reload, e.g. `onSettled: () => { void queries.invalidateQueries(...) }`.'
+- where: frontend/src/features/rooms/RoomCard.tsx
+  what: 'Expected: long names wrap on a 360 px phone, as in the prototype (`overflow-wrap:
+    anywhere` on the whole page). The new "Book {room.name}" button is outside the
+    `wrap-anywhere` block, and `Button` has no wrapping class. To see it: add a room
+    through POST /api/rooms named with 50 letters and no spaces, then open the day
+    at 360 px. The name in the heading wraps, but the button should be as wide as
+    the whole word and make the page scroll sideways (worked out from the CSS, not
+    rendered).'

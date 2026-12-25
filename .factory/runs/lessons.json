@@ -1376,6 +1376,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L52",
+   "agent": "builder",
+   "app": "Room Booking",
+   "kind": "avoid",
+   "text": "frontend/src/features/rooms/BookingDialog.tsx: Expected (T-004 done_when): on a lost connection, \"check and try again\" after the 10 s limit. `onSettled` returns the `invalidateQueries` promise, and TanStack Query shows the error only after it settles. To see it: open the dialog, stall both POST /api/bookings and GET /api/days/*, press Book room. The POST gives up at 10 s, the day reload at about 20 s, and only then does the message appear; Book room, Close and Escape stay blocked. Don't make the mutation wait for the reload, e.g. `onSettled: () => { void queries.invalidateQueries(...) }`.; fro",
+   "said": "frontend/src/features/rooms/BookingDialog.tsx: Expected (T-004 done_when): on a lost connection, \"check and try again\" after the 10 s limit. `onSettled` returns the `invalidateQueries` promise, and TanStack Query shows the error only after it settles. To see it: open the dialog, stall both POST /api/bookings and GET /api/days/*, press Book room. The POST gives up at 10 s, the day reload at about 20 s, and only then does the message appear; Book room, Close and Escape stay blocked. Don't make the mutation wait for the reload, e.g. `onSettled: () => { void queries.invalidateQueries(...) }`.; frontend/src/features/rooms/RoomCard.tsx: Expected: long names wrap on a 360 px phone, as in the prototype (`overflow-wrap: anywhere` on the whole page). The new \"Book {room.name}\" button is outside the `wrap-anywhere` block, and `Button` has no wrapping class. To see it: add a room through POST /api/rooms named with 50 letters and no spaces, then open the day at 360 px. The name in the heading wraps, but the button should be as wide as the whole word and make the page scroll sideways (worked out from the CSS, not rendered).",
+   "by": "verifier",
+   "at": "2026-12-25T14:33:48+00:00",
+   "run_id": "0160-book-meeting-rooms-in-the-office",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "frontend/src/features/rooms/bookingdialog.tsx: expected (t-# done_when): on a lost connection, \"check and try again\" after the # s limit. `onsettled` returns the `invalidatequeries` promise, and tanst",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

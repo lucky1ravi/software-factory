@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 24,
- "status": "working",
+ "position": 23,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1975,14 +1975,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:33:48+00:00",
+   "usd": 0.5895066,
+   "turns": 36,
+   "session": "5d9cea51-5796-4176-975b-6a8eb73a1696",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-004/10-verification.yaml": "bd0a032123124c6b4053bc8147a22440c54857b6eeda4114abb0c264b79cf570"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2346,18 +2348,26 @@
  "first_approvals": [],
  "rounds": {
   "builder and verifier T-002": 1,
-  "builder and verifier T-003": 1
+  "builder and verifier T-003": 1,
+  "builder and verifier T-004": 1
  },
  "failures": {
   "verifier: backend/src/main/java/com/wissen/product/auth/signinservice.java: expected: every try within the limit does one real password check (done_when, threats # and #). an empty password, or one over # bytes": 1,
   "verifier: frontend/src/features/signin/signinpage.tsx: differs from the approved prototype. (#) under the sign-in box it shows \"no account yet? the office manager adds you and gives you your first password.\"; t": 1,
   "builder: a security check fails. e#e/tour-data.mjs line #: a password, key or token is written into the code. read it from the settings or a secrets store [password-in-code]. change the code or the package. a ": 1,
-  "verifier: frontend/src/features/people/peoplepage.tsx: expected: adding a person fits the screen on phone and laptop (req-#). the success message has no wrapping rule (only the list rows have wrap-anywhere). ad": 1
+  "verifier: frontend/src/features/people/peoplepage.tsx: expected: adding a person fits the screen on phone and laptop (req-#). the success message has no wrapping rule (only the list rows have wrap-anywhere). ad": 1,
+  "verifier: frontend/src/features/rooms/bookingdialog.tsx: expected (t-# done_when): on a lost connection, \"check and try again\" after the # s limit. `onsettled` returns the `invalidatequeries` promise, and tanst": 1,
+  "verifier: frontend/src/features/rooms/roomcard.tsx: expected: long names wrap on a # px phone, as in the prototype (`overflow-wrap: anywhere` on the whole page). the new \"book {room.name}\" button is outside the": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "frontend/src/features/rooms/BookingDialog.tsx: Expected (T-004 done_when): on a lost connection, \"check and try again\" after the 10 s limit. `onSettled` returns the `invalidateQueries` promise, and TanStack Query shows the error only after it settles. To see it: open the dialog, stall both POST /api/bookings and GET /api/days/*, press Book room. The POST gives up at 10 s, the day reload at about 20 s, and only then does the message appear; Book room, Close and Escape stay blocked. Don't make the mutation wait for the reload, e.g. `onSettled: () => { void queries.invalidateQueries(...) }`.",
+  "frontend/src/features/rooms/RoomCard.tsx: Expected: long names wrap on a 360 px phone, as in the prototype (`overflow-wrap: anywhere` on the whole page). The new \"Book {room.name}\" button is outside the `wrap-anywhere` block, and `Button` has no wrapping class. To see it: add a room through POST /api/rooms named with 50 letters and no spaces, then open the day at 360 px. The name in the heading wraps, but the button should be as wide as the whole word and make the page scroll sideways (worked out from the CSS, not rendered)."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L52"
+ ],
  "warned": [],
  "log": [
   {
