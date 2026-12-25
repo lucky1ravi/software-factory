@@ -524,14 +524,21 @@
    "app": null
   }
  ],
- "position": 13,
- "status": "working",
+ "position": 14,
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 14,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-25T02:15:38+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1045,14 +1052,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T02:15:38+00:00",
+   "usd": 0.0655492,
+   "turns": 6,
+   "session": "8523a96f-daa5-493b-b58a-d1e25260d261",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/06-security-review.md": "33f1399b7232a6444979c01f3a80afda6f196375c238b64ced70564fb676fdf9"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1137,9 +1146,7 @@
  "failures": {
   "security-reviewer: threat # isn't in the table under \"## changed files\".": 1
  },
- "to_fix": [
-  "Threat 1 isn't in the table under \"## Changed files\"."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
@@ -1219,10 +1226,24 @@
    "at": "2026-12-25T02:05:38+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-25T02:15:38+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-25T02:15:42+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/todo-list/pull/1"
   }
  ],
- "pulls": {},
- "tested": {},
+ "pulls": {
+  "T-001": "https://github.com/lucky1ravi/todo-list/pull/1"
+ },
+ "tested": {
+  "https://github.com/lucky1ravi/todo-list/pull/1": "9f4e4526f5b2b17dac9da917b2134df01293723a"
+ },
  "to_merge": null,
  "apps": []
 }

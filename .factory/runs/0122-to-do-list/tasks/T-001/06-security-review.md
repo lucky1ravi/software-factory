@@ -16,6 +16,7 @@ The change is safe: I found no High or Medium threat. Typed titles are shown onl
 | `frontend/src/features/tasks/store.ts` | New IndexedDB database `todo-list`, store `tasks`; reads and adds | None: stays in this browser, checks before writing and after reading, never deletes |
 | `frontend/src/features/welcome/Welcome.tsx` | Deleted placeholder | None: held no data or checks |
 | `frontend/src/index.css` | Plain styles replace Tailwind | None: no `url()` or import from another address |
+| `app/infra/web.tf` | Not changed by this task. Listed only for the old point about the header of the page | 1 |
 
 ## Threats
 
