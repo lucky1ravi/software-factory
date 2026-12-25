@@ -23,6 +23,17 @@ None
 | Sums | Doesn't exist | Plain functions without screen or storage: turn text into paise, work out totals and shares, write amounts in rupees |
 | Bill store | Doesn't exist | The only part that touches local storage. Opens, saves and clears the bill, and notices another tab's changes (adr/1-keep-the-bill-in-local-storage.md) |
 | Hosting | Doesn't exist | A private S3 bucket that only its own CloudFront distribution can read. Test and production each have their own bucket, distribution and delivery role |
+| Delivery and set-up | Doesn't exist | GitHub Actions uploads the page with a delivery role, and runs Terraform with a separate Terraform role. Test and production each have their own pair of roles |
+
+Rules for delivery and set-up. Whoever can change the published page could read the saved bills of everyone who opens it, so:
+
+1. **No stored AWS keys.** GitHub Actions gets into AWS only with short-lived OIDC logins: GitHub vouches for the run, and AWS gives it access that ends by itself, after at most 1 hour. There is no AWS key in the repository, in GitHub's secrets or in the workflow files.
+2. **Only the protected `main` branch.** All four roles accept only runs of this repository's `main` branch. The trust rule of each role compares the audience (`sts.amazonaws.com`) and the whole subject (this repository and `refs/heads/main`) exactly, without a wildcard. Other branches, tags, pull requests and other repositories are refused. Don't set a GitHub `environment` on these jobs: it replaces the branch in the subject, and AWS could no longer check it.
+3. **What "protected" means.** A change reaches `main` only through a pull request that another person approved and whose tests passed. Nobody can push to it directly, force a push or skip these rules, administrators included.
+4. **When they run.** The workflows with AWS access start only on a push to `main`, and never run code from an open pull request. Only the jobs that deliver or run Terraform may ask for an OIDC login; the jobs that build and test may not. Pull requests are built and tested without AWS.
+5. **The delivery role does two things:** list and upload files in its own bucket, and clear the cache of its own distribution. It can't delete files, change settings or rights, or reach the other environment.
+6. **The Terraform role** can change only its own environment's bucket, distribution with its browser policy, delivery role and Terraform state. The test role can't reach anything of production. Neither can change its own rights or trust rule, or the GitHub login set-up in AWS.
+7. **First set-up.** The AWS administrator creates the GitHub login set-up and the two Terraform roles once, with their own login. The repository's administrator protects `main` before the production roles exist.
 
 ## Main flow
 ```mermaid
@@ -79,11 +90,12 @@ None
 | May be down | At most 4 hours a month for opening; an open page isn't affected | Look at the CloudFront status after a report; there is no alarm, because no requirement asks for one |
 | Data that may be lost | No change that the page saved, as long as the browser keeps its data. There is no backup | Close and reopen after each kind of change |
 | Shares | Add up to the total in every case | Test at least 10,000 made-up bills, including the largest one |
+| Who can change production | No run from outside the protected `main` branch gets a production role: 0 of 4 test attempts succeed | Test before going live: a workflow on another branch and one from a pull request each ask for both production roles, which makes 4 attempts, and AWS must refuse every one. Then test the production delivery role from `main`: AWS must also refuse it when it writes to the test bucket or clears the test distribution's cache |
 
 ## What I assumed
 - It's a test app: about 1,000 openings a month, and anyone who knows the address may open the page. It contains no data.
 - The normal CloudFront address is enough, so there is no domain of our own. A bill belongs to one web address: if the address changes later, bills saved under the old one don't move along.
-- An AWS account, a GitHub repository and a place for the Terraform state exist already.
+- An AWS account, a GitHub repository and a place for the Terraform state exist already. Our GitHub plan can protect `main`, and a second person can approve changes. Without both, production doesn't go live.
 - One person uses the two tabs, one after the other. Two tabs that save in the same few milliseconds aren't handled.
 - "Characters" are counted as Unicode code points. Names are compared after removing spaces at the ends and ignoring capitals.
 - A price with commas, such as 1,000, is refused with the message, as in the prototype.

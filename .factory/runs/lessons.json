@@ -869,7 +869,7 @@
    "agent": "architect",
    "app": null,
    "kind": "avoid",
-   "text": "Threat 1: The design doesn't say which GitHub Actions runs may use the production roles, so someone who can push a branch could publish a page that reads saved bills. Require short-lived OIDC logins with no stored AWS keys, let production roles (delivery and Terraform) accept only this repository's protected `main` branch, and limit the delivery role to its own bucket and distribution.",
+   "text": "For every automated login that can change production, state in the design which pipeline runs may use it (only the protected release branch of that repository), that it is short-lived with no stored cloud keys, and which few resources it can reach. Add a test that a run from another branch or a pull request is refused.",
    "said": "Threat 1: The design doesn't say which GitHub Actions runs may use the production roles, so someone who can push a branch could publish a page that reads saved bills. Require short-lived OIDC logins with no stored AWS keys, let production roles (delivery and Terraform) accept only this repository's protected `main` branch, and limit the delivery role to its own bucket and distribution.",
    "by": "security-reviewer",
    "at": "2026-12-25T08:55:31+00:00",

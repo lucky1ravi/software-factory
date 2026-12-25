@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -683,14 +683,19 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T08:58:31+00:00",
+   "usd": 0.1936048,
+   "turns": 12,
+   "session": "512e48ad-dd7e-4cb9-93b9-8feeeb276bbf",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.03 more a month, or between US$0.00 and US$0.29.",
+    "Without a price: GitHub Actions minutes for tests and delivery. The person who manages our GitHub account can see whether they fit in our plan."
+   ],
+   "files": {
+    "05-architecture.md": "5c69e93b320c10b9ea5cca2de64f7bda154395567041ad42de043c6dd07e6f9e"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -754,14 +759,10 @@
   "architect: #-cost-estimate.md: file downloads (s#), high: # times #.# is #.#, not #.#.": 1,
   "architect: #-architecture.md: the target \"who can change production\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1
  },
- "to_fix": [
-  "05-architecture.md: the target \"Who can change production\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L33"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
