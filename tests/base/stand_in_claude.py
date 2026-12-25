@@ -392,7 +392,11 @@ CONTRACT = """# The agreement between the apps
 
 ## Calls
 ### {call}
-Offered by the first app, used by the others. Example: `{call}` answers `["list"]`.
+Offered by the first app, used by the others.
+
+```json
+{{"request": {{}}, "answer": ["list"]}}
+```
 
 ## Old callers keep working
 The call is new, so nothing old uses it.

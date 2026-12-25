@@ -66,8 +66,10 @@ Most useful first.
 - Pictures of built screens: every screen in the menu is photographed, and new apps with a
   server start it with made-up records. This has not run inside a factory run on GitHub yet.
   Apps made before 25 December that have a server still show their first page only.
-- Several apps in one request: run the built apps together and test them against each other.
-  Today each side is tested alone, with the contract's examples.
+- Several apps in one request: both sides are now tested against the same example of each
+  call, and a field spelled differently sends the tests back. Running the built apps live
+  against each other is not done: apps have no way to sign in to each other yet, and how they
+  should is your choice to make when a product first needs it.
 - Android: the empty starter builds on GitHub. No agent has added a feature to it yet.
   iPhone apps are not done: they need Mac machines, which cost more.
 

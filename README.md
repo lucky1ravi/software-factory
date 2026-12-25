@@ -144,7 +144,7 @@ Some work touches two apps at once, such as a new call on the server and the scr
 - Then each app is built by itself, to that contract: its own tests (with at least one for its side of the contract), tasks, pull requests, release plan and Gate 4. The next app starts when the one before is through.
 - Its files are under `apps/<app>/` in the run.
 
-What it doesn't do yet: the apps are not run together against each other. Each side is tested with the contract's examples.
+Each call of the contract has one example that both apps are tested against, so their field names can't drift apart. What it doesn't do yet: the apps are not run live against each other.
 
 ## Changed your mind?
 

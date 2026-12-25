@@ -12,7 +12,7 @@ import yaml
 
 from factory.checks import CheckInput, Finding
 from factory.documents import PRD, part, readable, requirements, table_rows
-from factory.several import CALL, CONTRACT, CONTRACT_PARTS, calls
+from factory.several import CONTRACT, CONTRACT_PARTS, calls, examples
 
 DESIGN, DATA, COST = "05-architecture.md", "05-data-model.md", "05-cost-estimate.md"
 RECORDS, STANDARDS, PRICES = "adr", "standards.md", "prices.yaml"
@@ -79,10 +79,12 @@ def _contract(given: CheckInput) -> Iterator[str]:
             yield f'{CONTRACT}: say under "## Apps" what {app} offers and uses.'
     if not calls(text):
         yield f'{CONTRACT} needs one "### name" under "## Calls" for each call.'
-    section = part(readable(text), "Calls") or ""
-    for name, body in zip(*[iter(CALL.split(section)[1:])] * 2, strict=True):
-        if "example" not in body.lower():
-            yield f"{CONTRACT}: {name} needs an example of a request and its answer."
+    for name, found in examples(path.read_text(encoding="utf-8")).items():
+        if not found or None in found:
+            yield (
+                f"{CONTRACT}: {name} needs an example of a request and its answer "
+                "in a ```json block that is valid JSON."
+            )
 
 
 def _problems(given: CheckInput) -> Iterator[str]:
