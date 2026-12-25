@@ -28,3 +28,12 @@ Answer: 1: There is no client. This is our own test app for our own office, and 
 
 Answer: Use your suggested answers.
 
+## 2026-12-25T10:46:47+00:00, lucky1ravi
+
+1. The design says nothing exists yet, but app/ is a starter app with two-step codes, company sign-in, password reset by email, a team page, history and a lock after wrong passwords. Should T-002 replace all of this with the design's email-and-password sign-in? (suggested: Yes, remove those features and their tests. Keep the old database changes and their unused tables, and add the new tables beside them. This is weaker sign-in, acceptable only with made-up data.)
+   - Choose one: Yes, remove them and keep the old tables unused | No, keep some of them (say which; the design and tests must then change)
+2. app/infra has CloudFront in front of the load balancer, so the last X-Forwarded-For entry is CloudFront's address, not the caller's as the design says. Which entry should the sign-in limit count? (suggested: The second-to-last entry, which CloudFront adds (the last one if there is only one). The load balancer already refuses calls that don't come through CloudFront.)
+   - Choose one: The second-to-last entry, which is the caller's address | The last entry as the design says, so callers share a limit per CloudFront server
+
+Answer: 1: No, keep the lock after wrong passwords and its tests: the app already has it, so it costs nothing and is safer. Remove the other extras (two-step codes, company sign-in, password reset, team page, history) and their tests, and keep the old database changes
+
