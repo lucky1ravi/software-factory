@@ -229,7 +229,7 @@
   }
  ],
  "position": 10,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -605,6 +605,26 @@
     "Bash: cd /tmp/tmp7d32lskv/work 2>/dev/null; cat app/frontend/src/App.tsx app/frontend/src/main.tsx app/frontend/src/ErrorBoundary.tsx app/frontend/src/test/setup.ts app/frontend/src/features/welcome/*.tsx app/frontend/src/index.css; ls app/frontend/node_modules app/frontend/node_modules/.bin | grep ",
     "Bash: npm --prefix \"$TMPDIR/ref/frontend\" test -- src/acceptance 2>&1 | grep -E \"\u00d7|Test Files|Tests |Error|FAIL|expected\" | head -60; /tmp/tmp7d32lskv/work/app/frontend/node_modules/.bin/tsc --noEmit -p \"$TMPDIR/ref/frontend/tsconfig.json\" 2>&1 | head -20"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 10,
+   "token": "9cb9ef4bcfc292e8",
+   "started_at": "2026-12-25T02:00:39+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
