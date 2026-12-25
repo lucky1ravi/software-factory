@@ -525,7 +525,7 @@
   }
  ],
  "position": 44,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1916,6 +1916,26 @@
    "files": {
     "11-release-plan.md": "664f82df61147d9b435454710372105b336005f80ed04c01bbde6c00ba65dc23"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 44,
+   "token": "fd5b7af150daa6fb",
+   "started_at": "2026-12-25T04:27:04+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
