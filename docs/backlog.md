@@ -7,10 +7,12 @@ Last updated: 25 December 2026.
 
 | What | Why it matters |
 | --- | --- |
-| Make the `todo-list` repository (empty, private) and add it to `APPS_TOKEN`, then press Create the app on request 122 | The to-do list is designed and approved, but has nowhere to put its code |
-| Make a new `APPS_TOKEN` that can set up new apps | Without it, you make each new app's repository yourself. See `running.md`, step 6 |
+| Sort out GitHub billing for private repositories | GitHub has not run `todo-list`'s own tests on any pull request: it says the account's payments failed or the spending limit is too low. Its releases can't run either. The factory's own tests of the app did run, because `software-factory` is public |
+| Merge or close pull request 9 of `todo-list` | The corrected documents of the to-do list |
+| Say yes or no to the proposed lessons (Lessons screen) | Agents use a lesson only after your yes. L26 to L28 come from the to-do list |
+| Before any release of the to-do list: a stricter content rule in `infra/web.tf`, `prevent_destroy` on the CloudFront distribution, a budget alert, and `main` only plus a reviewer for the GitHub environments | The release plan asks for them. Its release files also lack the newer staging mark |
+| Double tap "Delete" on a real phone | The tests have no real phone |
 | Run `publish-web.bat` again | The web app still shows old screens |
-| Give `APPS_TOKEN` read access to `smart-queue-pilot` | So its packages can be watched |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Approve or change the screen design | It was never confirmed |
 | Confirm the security findings proposed as accepted | They stay open until you do |
@@ -23,17 +25,11 @@ Last updated: 25 December 2026.
 
 ## Not yet tried for real
 
-- The whole route was run once, on one small change to a trial app.
+- The to-do list went through the whole route on 25 December (8 tasks, US$15.73), and then
+  one fix for a fault found by trying it in a browser (US$1.63). Nothing was released.
 - One request for two or more apps was tested only with a stand-in for Claude.
-- Request 92 is the first product being built on a starter kit (the one-page one). It found
-  three faults in the factory, all fixed. The third: a hidden test that needed a later task
-  stopped the run for good.
 - A "Something else" project was never made in a full run, and its npm package list was never
   made for real.
-- Making a new app from the run screen worked for run 92's loan calculator. For request 122 the
-  factory's key was not allowed to set up the repository (see above).
-- Pictures of built screens were tried with a real browser on test pages and with a stand-in
-  for Claude, not yet on GitHub with a real app.
 - The page starter's AWS files were not checked with Terraform.
 - The AWS setup of a product was never applied. No app is running, so alerts and the hourly health check are untried.
 - Uploading files was not tried against GitHub.
@@ -54,9 +50,10 @@ Run on 25 December: request sorting (30 of 30, sizes 3 of 3, attack requests 3 o
 project starter (2 of 2) passed. One request each of the architect, task planner, test designer
 and builder passed.
 
-- **The Product Analyst is not ready by its own mark.** Its requirements held 69 of 79 known
-  points (87%; it needs 90%), with no rule that nobody gave. Most misses are facts that its
-  questions did not ask about. Work on its questions, then run its test again.
+- **The Product Analyst is not ready by its own mark.** Its requirements held most known
+  points (the last run: 71 of 79, 89.9%; it needs 90%), with no rule that nobody gave. Most
+  misses are facts that its questions did not ask about. Work on its questions, then run its
+  test again.
 
 ## To build next
 
@@ -69,7 +66,11 @@ Most useful first.
   app to run with its server, and test data.
 - Several apps in one request: run the built apps together and test them against each other.
   Today each side is tested alone, with the contract's examples.
-- Mobile apps: Android first. iPhone apps need Mac machines, which cost more.
+- Android: the empty starter builds on GitHub. No agent has added a feature to it yet.
+  iPhone apps are not done: they need Mac machines, which cost more.
+- Show at Gate 3 what GitHub's own checks on the app's pull request say. Today the screen
+  is silent when they fail or never start.
+- A long question from an agent shows as one large bold paragraph, which is hard to read.
 
 1. Messages when something waits for you: the Teams message is built and stays off until you
    add the secret `TEAMS_WEBHOOK` (`running.md`, step 7). It was not tried with a real Teams
@@ -94,10 +95,12 @@ Most useful first.
 6. List of parts (SBOM) and attack scan: built for new apps' releases (`infra/README.md` in the
    app). Not tried on AWS. Apps made before 25 December don't have it. The scan does not log
    in, so pages behind the sign-in are not scanned.
-7. Independent tasks built at the same time.
+7. Independent tasks built at the same time. Not done: a large change to the engine, and
+   little gain while each task waits for you at Gate 3.
 8. Money by product and over time: built, on the Money page, with a warning when the day or a
    run has used 80% of its limit.
-9. Starter kits for mobile apps, other languages and other clouds.
+9. Starter kits. Android is done (above). Other languages are written by the Project
+   Starter. Other clouds can't be checked without accounts there.
 10. Size, speed and personal data for a new product: built, as three optional fields on New
     request, added to the request's text. Not yet tried with the real Claude.
 11. Penetration test by people before any client launch: the plan is in `penetration-test.md`.
