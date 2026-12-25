@@ -183,8 +183,10 @@ def _is(name: str, test: TestResult) -> bool:
     title = ROUND.split(title)[0].strip()
     if name == title:
         return True
-    # A table may put the file in front of the title, with a space between.
+    # A table may put the file in front of the title, with a space or a colon between. The
+    # second is how this check itself names a test that no table lists.
     file, _, rest = name.partition(" ")
+    file = file.rstrip(":")
     if group in (Path(file).name, Path(file).stem) and rest.strip() == title:
         return True
     own_group, _, own_title = name.rpartition(".")
