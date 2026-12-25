@@ -525,7 +525,7 @@
   }
  ],
  "position": 33,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1598,12 +1598,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T03:32:04+00:00",
+   "usd": 0.1570659,
+   "turns": 15,
+   "session": "5cffa323-4df0-48bf-9f5e-034eebff23ab",
+   "outcome": "failed",
+   "problems": [
+    "Threat 1 isn't in the table under \"## Changed files\"."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -2045,9 +2047,12 @@
   "builder and verifier T-006": 1
  },
  "failures": {
-  "verifier: frontend/src/features/tasks/deletedialog.tsx: expected, as in the approved prototype: \"delete task\" is a red button with white text (class \"danger\": background and border var(--bad), color #fff). inst": 1
+  "verifier: frontend/src/features/tasks/deletedialog.tsx: expected, as in the approved prototype: \"delete task\" is a red button with white text (class \"danger\": background and border var(--bad), color #fff). inst": 1,
+  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "Threat 1 isn't in the table under \"## Changed files\"."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
