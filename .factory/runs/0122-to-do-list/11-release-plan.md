@@ -61,9 +61,24 @@ The design says nothing is running on AWS yet. AWS and GitHub were not checked. 
    - A 200-character title without spaces wraps at 360 pixels, with no sideways scrolling.
    - By keyboard only: the focus frame is visible and the message at the top does not cover it. The red "Delete task" button looks different from "Cancel".
    - With site data blocked, the page says the tasks can't be shown.
-   - With 1,000 tasks and the processor slowed 4 times, each action shows within 1 second. The repository has no command that creates the tasks.
-9. Actions, **UAT sign-off**, Run workflow: the full commit, **passed**, and one line on what was tried.
-10. Actions, Release, Run workflow, `production`, the same full commit. It worked when the run is green and the production address shows "To-do list". Save that address as a bookmark, and add real tasks only there.
+   - Last, the timings with 1,000 tasks, in Chrome on the computer, on staging only. With the staging page open, open the developer tools' Console, put the `address` output of staging in place of `STAGING-ADDRESS` (no `/` at the end), and run this (if Chrome refuses the paste, type `allow pasting` first). It adds 1,000 test tasks and reloads the page. It was not run while writing this plan.
+     ```js
+     (() => {
+       if (location.origin !== "STAGING-ADDRESS") throw new Error("Not staging. Nothing written.");
+       const open = indexedDB.open("todo-list", 1);
+       open.onsuccess = () => {
+         const tx = open.result.transaction("tasks", "readwrite");
+         for (let i = 1; i <= 1000; i++) tx.objectStore("tasks").add({ title: `Load test ${i}`, due: "", done: false });
+         tx.oncomplete = () => { open.result.close(); location.reload(); };
+       };
+     })();
+     ```
+     It worked when the page shows at least 1,000 open tasks.
+   - Opening: in the developer tools, slow the processor 4 times (Performance panel), set the network to "Fast 4G" and tick "Disable cache" (Network panel), then reload. The list shows within 3 seconds.
+   - Actions: set the network back to "No throttling" and keep the processor slowed. Add, change, mark, filter and delete each show within 1 second.
+   - These timings are not checked on the phones.
+9. Actions, **UAT sign-off**, Run workflow: the full commit, **passed** (only if everything in step 8 held, both timings included), and one line on what was tried.
+10. Actions, Release, Run workflow, `production`, the same full commit. It worked when the run is green and the production address shows "To-do list". Save that address as a bookmark, and add real tasks only there. Add your first real task and reload: it is still listed.
 
 ## Database
 No server database. On first opening, each browser creates its own IndexedDB database `todo-list` (version 1), which takes no noticeable setup by you. There is no earlier data to move, and the placeholder page does not touch this database.
@@ -84,7 +99,7 @@ Nothing is sent from the page and there is no server log, so a person looks: rig
 | What | Normal | Go back when |
 | --- | --- | --- |
 | Release run | Green, within its 40-minute limit | It fails after "Put the new version online" started and the page does not open |
-| Opening the production address | "To-do list", with 1,000 tasks within 3 seconds on a normal mobile connection | It does not open, or shows "Something went wrong on this page" again after a reload |
+| Opening the production address (normal window, storage allowed) | The page opens with "To-do list", and a real task is still there after a reload | It does not open, shows "Something went wrong on this page" again after a reload, or the real task is gone after a reload |
 | Saved tasks after closing and reopening the same browser (not a private window) | All there | Even 1 task is missing and nobody deleted it or cleared browser data |
 | "Your saved tasks can't be read" | Never in a normal window. Expected if the browser blocks storage | It appears with storage allowed |
 | Security policy errors in the console | 0 | Any error that stops the page or its look from working |
