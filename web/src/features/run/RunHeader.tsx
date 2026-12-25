@@ -29,7 +29,10 @@ export default function RunHeader({ detail }: { detail: Detail }) {
         <span className={`rounded px-2 py-0.5 text-sm font-semibold ${look}`}>{word}</span>
         <span>{summary.headline}</span>
         {summary.app && <span>App <b className="text-ink">{summary.app}</b></span>}
-        <span><b className="text-ink">{usd(summary.spent_usd)}</b> used of {usd(summary.limit_usd)}</span>
+        <span>
+          <b className="text-ink">{usd(summary.spent_usd - summary.held_usd)}</b> used of {usd(summary.limit_usd)}
+          {summary.held_usd > 0 && `, and ${usd(summary.held_usd)} set aside for the step now running`}
+        </span>
         <span><b className="text-ink">{Math.round(detail.minutes_used)} min</b> of agent time</span>
       </p>
       <div className="mt-3"><Track marks={detail.steps} /></div>

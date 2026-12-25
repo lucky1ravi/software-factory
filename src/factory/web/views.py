@@ -116,6 +116,8 @@ class Summary:
     working_on: str
     headline: str
     spent_usd: float
+    # The part of spent_usd that is held for a try that hasn't ended.
+    held_usd: float
     limit_usd: float
     steps_done: int
     steps: int
@@ -307,6 +309,7 @@ def summary(run: Run, factory: Factory) -> Summary:
         working_on=working,
         headline=_headline(state, factory),
         spent_usd=round(state.spent_usd, 2),
+        held_usd=round(sum(a.counted_usd for a in state.attempts if not a.ended_at), 2),
         limit_usd=state.limit_usd,
         steps_done=min(state.position, len(state.route)),
         steps=len(state.route),

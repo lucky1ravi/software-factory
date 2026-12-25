@@ -24,6 +24,7 @@ export interface Summary {
   working_on: string;
   headline: string;
   spent_usd: number;
+  held_usd: number;
   limit_usd: number;
   steps_done: number;
   steps: number;
