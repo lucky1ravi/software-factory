@@ -229,7 +229,7 @@
   }
  ],
  "position": 2,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -398,12 +398,14 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T16:56:28+00:00",
+   "usd": 0.16308550000000002,
+   "turns": 9,
+   "session": "a8ef4c38-779e-4115-be46-cb7a7cd1f7e4",
+   "outcome": "failed",
+   "problems": [
+    "Issue 4: \"account locks and the initial setup show \\\"System\\\" as who\" isn't in 02-prd.md. Copy the words exactly."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -415,9 +417,12 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {
-  "product-analyst: req-# says \"several\". say how much, with a number.": 1
+  "product-analyst: req-# says \"several\". say how much, with a number.": 1,
+  "spec-critic: issue #: \"account locks and the initial setup show \\\"system\\\" as who\" isn't in #-prd.md. copy the words exactly.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "Issue 4: \"account locks and the initial setup show \\\"System\\\" as who\" isn't in 02-prd.md. Copy the words exactly."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
