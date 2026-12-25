@@ -2,37 +2,19 @@
 
 ## Issues
 
-### 1. Blocker: Started and finished bookings still have a "Cancel" button
-- About: REQ-14, REQ-15
-- Screen: mine, mgr-day
-- Problem: At 10:15, "Sprint check-in" (10:00–11:00) has "Cancel" on the owner's "My bookings", and the manager also gets it there and on "Payroll wrap-up" (08:00–09:00), which has ended. Both requirements allow cancelling only until a booking starts, and the page itself says so.
-- Fix: For a started or finished booking, replace the button by a short text such as "Started, can't be cancelled", for the owner and the manager.
+### 1. Suggestion: After a change of account, "Back" can show a manager page to staff
+- About: REQ-2, REQ-3, REQ-4
+- Screen: people, rooms
+- Problem: Found by reading the code, not by playing it: if the manager signs out, a staff member signs in and presses "Back" until the address is the manager's "People" or "Manage rooms", the page is drawn for them, because only the sign-in is checked and not the role.
+- Fix: Show the "no-access" screen when someone who isn't the manager reaches a manager screen this way.
 
-### 2. Should fix: On a phone, the answer to "Add person" and "Add room" appears out of view
-- About: REQ-2, REQ-17, REQ-19
-- Screen: people, people-error, rooms
-- Problem: The message stands at the top of the page, while the form stands below the whole list. On a phone, the message "That email address is already used" is more than a screen above the button, so pressing it seems to do nothing.
-- Fix: Show the error and success messages of these two forms right by their button, or bring the message into view.
+### 2. Suggestion: "Book Tulsi" today proposes a time that is partly taken
+- About: REQ-7, REQ-8
+- Screen: day, book
+- Problem: From the code, the dialog opens with 10:30 to 11:30, while Tulsi is booked from 11:00, so keeping the proposed times ends in "That time is taken".
+- Fix: Propose an end no later than the start of the next booking.
 
-### 3. Should fix: The menu on a phone is a tall, ragged column
-- About: REQ-19
-- Screen: day, mine, mgr-day, mgr-mine, rooms, people
-- Problem: The menu items stack one under another beside the app name, with uneven indents, and "Manage rooms" breaks in two. For the manager, the header takes about a third of the phone screen and looks unfinished.
-- Fix: On narrow screens, give the menu its own full-width row under the app name, with the items side by side.
-
-### 4. Should fix: After "Sign out", the email and password are filled in again
-- About: REQ-1
-- Screen: signin
-- Problem: After signing out, the form holds Priya's email and password, so one press on "Sign in" opens her account again. A client would ask about this, because signing out is there to protect a shared device.
-- Fix: Leave both fields empty after "Sign out", and fill in the sample sign-in only when the screen is opened from the screen list.
-
-### 5. Suggestion: "Before 10:30" overlaps the bookings listed under it
-- About: REQ-5
-- Screen: day, mgr-day
-- Problem: The row "Before 10:30, can't be booked" is followed by bookings at 08:00 and 10:00, which reads as a contradiction.
-- Fix: Word the row as "No new bookings before 10:30 today".
-
-### 6. Suggestion: A long email address breaks in the middle of its ending
+### 3. Suggestion: A long email address still breaks in the middle of its ending
 - About: REQ-19
 - Screen: people, people-error
 - Problem: On a phone, "example.com" is split into "example.c" and "om".
