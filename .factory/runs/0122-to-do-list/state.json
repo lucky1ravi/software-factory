@@ -3236,6 +3236,11 @@
    "at": "2026-12-25T05:45:05+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L27: \"Before writing 'Undo', read the release workflow and make sure the version you go back to passes every gate; a commit that never passed staging and UAT, as before a first release, needs a revert released as a new commit.\""
+  },
+  {
+   "at": "2026-12-25T05:46:16+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L28: \"When 00-answers.md or the task list already leaves a step to a person before release, don't ask about it again: list it as not done in your build log and hand over.\""
   }
  ],
  "pulls": {
