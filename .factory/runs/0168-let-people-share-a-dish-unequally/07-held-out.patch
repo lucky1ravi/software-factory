@@ -1,0 +1,84 @@
+diff --git a/frontend/src/acceptance/heldout/unequal-entry.test.tsx b/frontend/src/acceptance/heldout/unequal-entry.test.tsx
+new file mode 100644
+index 0000000..8abff92
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/unequal-entry.test.tsx
+@@ -0,0 +1,39 @@
++import { expect, test } from "vitest";
++import {
++  dishLine, expectShares, fillDish, freshBrowser, makeBill, openNewDish, openWith, saveDish, savedShare, sharesField,
++  stored, tap, typeShares,
++} from "../helpers";
++
++freshBrowser();
++
++test("[REQ-2.b] on a new dish, 100, 1.0, +2 and 2e1 are refused as typed", async () => {
++  openWith(makeBill(["Asha", "Ravi"]));
++  await openNewDish();
++  await fillDish("Kulfi", "50");
++  await tap("Asha");
++  await tap("Ravi");
++  for (const wrong of ["100", "1.0", "+2", "2e1"]) {
++    await typeShares("Ravi", wrong);
++    await saveDish();
++    expect(sharesField("Ravi").value).toBe(wrong);
++    expect(stored()?.dishes).toEqual([]);
++  }
++}, 30_000);
++
++test("[REQ-3.b] on a new dish, a typed number is forgotten by unticking", async () => {
++  openWith(makeBill(["Asha", "Ravi"]));
++  await openNewDish();
++  await fillDish("Kulfi", "90");
++  await tap("Ravi");
++  await tap("Asha");
++  await typeShares("Ravi", "25");
++  await tap("Ravi");
++  await tap("Ravi");
++  expect(sharesField("Ravi").value).toBe("1");
++  await typeShares("Asha", "2");
++  await saveDish();
++  expect(savedShare(0, 1)).toBe(2);
++  expect(savedShare(0, 2)).toBe(1);
++  expect(dishLine("Kulfi")).toContain("Asha ×2, Ravi ×1");
++  expectShares({ Asha: "60.00", Ravi: "30.00" });
++}, 30_000);
+diff --git a/frontend/src/acceptance/heldout/unequal-sums.test.tsx b/frontend/src/acceptance/heldout/unequal-sums.test.tsx
+new file mode 100644
+index 0000000..f4b1c02
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/unequal-sums.test.tsx
+@@ -0,0 +1,33 @@
++import { expect, test } from "vitest";
++import {
++  dishLine, expectShares, expectTotals, freshBrowser, makeBill, openWith, withShares,
++} from "../helpers";
++
++freshBrowser();
++
++test("[REQ-4.a] several dishes with different sums of numbers, with tax and tip", () => {
++  let bill = makeBill(["Asha", "Ravi", "Meena"], [["Feast", 230, [1, 2]], ["Thali", 100, [1, 3]]], 5, 10);
++  bill = withShares(bill, 0, { "1": 20, "2": 3 });
++  bill = withShares(bill, 1, { "3": 3 });
++  openWith(bill);
++  expectShares({ Asha: "258.75", Ravi: "34.50", Meena: "86.25" });
++  expectTotals({ total: "379.50" });
++});
++
++test("[REQ-4.b] parts of single dishes are not rounded before they are added", () => {
++  let bill = makeBill(["Asha", "Ravi"], [["Dosa", 1, [1, 2]], ["Idli", 1, [1, 2]], ["Vada", 1, [1, 2]]]);
++  for (const at of [0, 1, 2]) bill = withShares(bill, at, { "2": 2 });
++  openWith(bill);
++  expectShares({ Asha: "1.00", Ravi: "2.00" });
++});
++
++test("[REQ-5.a] names stand in the order of the people, and only ticked people count", () => {
++  let bill = makeBill(["Asha", "Ravi", "Meena"], [["Dosa", 90, [2, 1]], ["Idli", 90, [1, 2]]]);
++  bill = withShares(bill, 0, { "2": 3 });
++  // A tab with the old page can leave a number behind for a person it removed from a dish.
++  bill = withShares(bill, 1, { "3": 7 });
++  openWith(bill);
++  expect(dishLine("Dosa")).toContain("Asha ×1, Ravi ×3");
++  expect(dishLine("Idli")).toContain("Asha, Ravi");
++  expect(dishLine("Idli")).not.toContain("×");
++});

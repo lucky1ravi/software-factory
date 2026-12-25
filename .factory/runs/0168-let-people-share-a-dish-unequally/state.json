@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 9,
- "status": "working",
+ "position": 10,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -575,16 +575,23 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T13:44:54+00:00",
+   "usd": 0.5348748999999999,
+   "turns": 23,
+   "session": "db7fe2ea-36e8-4aff-ab09-bea6bbd0d356",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "07-held-out.md": "de6f2a9b9d05ddc405fea12f70a83877f4f79c7796902ac1cd9d0dd526d7ceb5",
+    "07-test-plan.md": "f9428981d6e35a0d618c6898f6328a93477e7523584793ef35a1cae6837083fb",
+    "07-acceptance.patch": "8c0a435d56ce9da57172d10a4bd3fed4ce05924f60e2130fcfc054785bcda014",
+    "07-held-out.patch": "e717a68141630f301d41d0e9081660609066872b6eb48ce4b6e405f1c64a65b1"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmpznr2yria/work 2>/dev/null; cat app/frontend/src/acceptance/helpers.tsx app/frontend/src/acceptance/req-09-shares.test.tsx app/frontend/src/acceptance/req-05-change-dish.test.tsx app/frontend/src/test/setup.ts"
+   ],
    "spare_seconds": 2700
   }
  ],
