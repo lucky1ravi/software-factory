@@ -2,16 +2,10 @@
 
 ## Issues
 
-### 1. Should fix: A long list of names is squeezed into a narrow column on a laptop
+### 1. Suggestion: A number can still be separated from its name
 - About: REQ-5
-- Screen: bill-long
-- Problem: In the dish "Family feast platter with extra rice", the 20 names and numbers run down a column less than half as wide as the box, often one word to a line. The rest of the row is blank and the price and buttons are pushed far down, so the row looks broken and it is hard to see which price belongs to the dish.
-- Fix: When the list of sharers is long, let it use the full width of the row, and keep the price beside the dish name at the top.
-
-### 2. Suggestion: A number can be separated from its name
-- About: REQ-5
-- Screen: bill
-- Problem: In "Gulab jamun", "Meena" ends one line and "×2" starts the next.
+- Screen: bill, bill-other-tab
+- Problem: On a laptop, in "Chicken biryani", "Karan" ends one line and "×1" starts the next.
 - Fix: Keep the last word of a name and its number on the same line.
 
 ## Screens
