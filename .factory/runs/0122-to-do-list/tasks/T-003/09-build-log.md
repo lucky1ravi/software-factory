@@ -17,12 +17,16 @@ There was no way to change a task, and the list showed tasks in the order they w
 | `features/tasks/TasksPage.tsx` | Change button, sorted list, "not saved" message shared with marking done. The keyboard goes to the title field, then back to Change |
 | `features/tasks/AddForm.tsx` | Uses the shared check |
 | `index.css` | The prototype's styles for the button and form |
-| `features/tasks/tasks.test.tsx` | 6 new tests |
+| `features/tasks/tasks.test.tsx` | 7 new tests |
+
+**After it came back** (a hidden test for REQ-8.a failed): `inListOrder` took a longer date text for a later year, so `02031-03-14` was listed after `9999-12-31`. Years are now compared as numbers.
 
 ## How it was tested
 - Before the change, the 5 tests in `req-03-change` and `req-08-order` failed.
-- After it, all tests except the `heldout` folder pass: 31 of 31 in 7 files. The TypeScript check passes.
-- New unit tests: long years and order, Escape and focus, half-typed date, full storage, done state kept, task deleted in another tab.
+- After it, all tests except the `heldout` folder pass: 32 of 32 in 7 files. The TypeScript check passes.
+- For the return: a temporary test compared the order of 28 tasks (saved, added and changed) with the rule. Only the year with a leading zero was wrong; after the fix all three pass.
+- **Not confirmed:** that this is what the hidden test checks. I did not open or run it.
+- New unit tests: long years and order, a year with a leading zero, Escape and focus, half-typed date, full storage, done state kept, task deleted in another tab.
 - Not checked: the look in a real browser, and the production build.
 - The test run prints "Invalid package config …/work/package.json". That file is empty, lies outside the app, and the tests still run.
 

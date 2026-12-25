@@ -234,10 +234,10 @@ index 4d28e42..45ebca5 100644
                );
              })}
 diff --git a/frontend/src/features/tasks/rules.ts b/frontend/src/features/tasks/rules.ts
-index 67a1397..ed8ecda 100644
+index 67a1397..5626370 100644
 --- a/frontend/src/features/tasks/rules.ts
 +++ b/frontend/src/features/tasks/rules.ts
-@@ -17,6 +17,31 @@ export function titleProblem(title: string): string {
+@@ -17,6 +17,34 @@ export function titleProblem(title: string): string {
    return length > 200 ? `This title has ${length} characters. The limit is 200.` : "";
  }
  
@@ -257,13 +257,16 @@ index 67a1397..ed8ecda 100644
 +
 +/**
 + * The order of the list: earliest due date first, tasks without a date last, then the newest.
-+ * A year can have more than 4 digits, so the longer date is the later one.
++ * A year can have more than 4 digits, also with leading zeros, so years are compared as numbers.
 + */
 +export function inListOrder(a: Task, b: Task): number {
 +  if (a.due === b.due) return b.id - a.id;
 +  if (!a.due) return 1;
 +  if (!b.due) return -1;
-+  return a.due.length - b.due.length || (a.due < b.due ? -1 : 1);
++  const year = (due: string) => Number(due.slice(0, -6));
++  const day = (due: string) => due.slice(-6);
++  // Two ways of writing one date are a tie, so the newer task comes first.
++  return year(a.due) - year(b.due) || day(a.due).localeCompare(day(b.due)) || b.id - a.id;
 +}
 +
  /** Whether a saved value keeps the rules of the data model (the id aside). */
@@ -291,7 +294,7 @@ index 1afde02..c387876 100644
  export const setDone = (id: number, done: boolean) =>
    inTurn((store, tasks) => {
 diff --git a/frontend/src/features/tasks/tasks.test.tsx b/frontend/src/features/tasks/tasks.test.tsx
-index 597b33f..f2ed4c9 100644
+index 597b33f..578fb6b 100644
 --- a/frontend/src/features/tasks/tasks.test.tsx
 +++ b/frontend/src/features/tasks/tasks.test.tsx
 @@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
@@ -303,7 +306,7 @@ index 597b33f..f2ed4c9 100644
  import * as store from "./store";
  
  test("the page opens with its heading", () => {
-@@ -95,3 +95,58 @@ test("when a mark can't be saved, the task stays open and the page says so", asy
+@@ -95,3 +95,63 @@ test("when a mark can't be saved, the task stays open and the page says so", asy
    expect(page.text()).toContain('"Pay rent" was not marked done');
    expect(page.isOpen("Pay rent")).toBe(true);
  });
@@ -311,6 +314,11 @@ index 597b33f..f2ed4c9 100644
 +test("a longer year is later, and tasks without a date come last, newest first", () => {
 +  const list = [task(1, "None"), task(2, "Far", "12031-01-01"), task(3, "Near", "9999-12-31"), task(4, "None, newer")];
 +  expect(list.sort(inListOrder).map(({ title }) => title)).toEqual(["Near", "Far", "None, newer", "None"]);
++});
++
++test("a year with a leading zero sorts by its value", () => {
++  const list = [task(1, "Next year", "2032-01-01"), task(2, "Padded", "02031-03-14"), task(3, "Same day", "2031-03-14")];
++  expect(list.sort(inListOrder).map(({ title }) => title)).toEqual(["Same day", "Padded", "Next year"]);
 +});
 +
 +test("Escape closes the change form without saving, and goes back to Change", async () => {
