@@ -260,8 +260,8 @@
    "app": null
   }
  ],
- "position": 15,
- "status": "working",
+ "position": 16,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -825,16 +825,27 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:38:56+00:00",
+   "usd": 0.3228841,
+   "turns": 20,
+   "session": "642aa677-7a51-450e-819f-3ebc18e308f9",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/09-build-log.md": "a5c939bbf88081f6536ca2005a663a58a317c7b6c8cd33ab2f8212444a82e855",
+    "tasks/T-002/screens/desktop.png": "1717f05fc012bbc68b5acc606f0a953bc63f765bc4149fd340eb297e925fd535",
+    "tasks/T-002/screens/phone.png": "91eed5564f41f842ee606d22a42cf73f08aeeca8c85e83f73f7c7989b1b754c3",
+    "tasks/T-002/09-change.patch": "e4c366696b7361d9fc105d371a23cefa87de6794092226e824f24e02d665a45a",
+    "tasks/T-002/09-test-results.md": "36b96112be52d174cc86815afdb189b0e99df1feafc5a4e74dd2073f01d6c5e5",
+    "tasks/T-002/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-002/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd app 2>/dev/null; true",
+    "Bash: npm --prefix app/frontend test 2>&1 | tail -15; diff -ru \"$TMPDIR/before-src\" app/frontend/src; cat app/frontend/package.json app/frontend/vite.config.ts; grep -n \"name\\b\\|bill-splitter\" app/frontend/src/features/bill/billStore.ts | head"
+   ],
    "spare_seconds": 2700
   }
  ],
