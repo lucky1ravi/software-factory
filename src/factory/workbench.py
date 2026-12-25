@@ -50,6 +50,11 @@ HISTORY = "history"
 LOCK_NPM = (
     "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --silent"
 )
+# Both only work out versions, and run nothing of the app or of its packages.
+LOCK_GO = "GOTOOLCHAIN=local GOENV=off go mod download all"
+LOCK_CARGO = "cargo generate-lockfile --quiet"
+# Files of a Rust project that could start a program of the project's own choice.
+CARGO_SETTINGS = (".cargo", "rust-toolchain", "rust-toolchain.toml")
 # Lists every Java package that an app uses, with its licence.
 MAVEN_LIST = "org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom"
 
@@ -179,7 +184,7 @@ def _try_first(folder: StepFolder, order: CodeOrder, copy: Path, history: Path) 
     # The files are checked before anything of the project runs.
     if start and order.scan and not problems:
         # Read before anything of the project runs, so that it can't change them.
-        locks = _list_npm_packages(copy, order)
+        locks = _list_packages(copy, order)
         scans = Scans(
             start.found, _look_again(copy, order.scan, start), order.scan.accepted
         )
@@ -196,21 +201,44 @@ def _try_first(folder: StepFolder, order: CodeOrder, copy: Path, history: Path) 
     folder.write_runs(runs, None, scans, locks=locks)
 
 
-def _list_npm_packages(copy: Path, order: CodeOrder) -> dict[str, str]:
-    """Note which npm packages would be installed, so that they can be checked.
+def _list_packages(copy: Path, order: CodeOrder) -> dict[str, str]:
+    """Note which packages would be installed, so that they can be checked.
 
     A first project has no lock file yet. This runs no script of any package.
     Returns the lock files that it made, to keep with the project, so that every
     later build installs the same versions.
     """
     made: dict[str, str] = {}
-    for manifest in own_files(copy, "package.json"):
-        lock = manifest.parent / "package-lock.json"
-        if not lock.is_file():
-            run_command(LOCK_NPM, manifest.parent, machine(order), SET_UP_SECONDS)
+    kinds = (
+        ("package.json", "package-lock.json", LOCK_NPM),
+        ("go.mod", "go.sum", LOCK_GO),
+        ("Cargo.toml", "Cargo.lock", LOCK_CARGO),
+    )
+    for wanted, locked, command in kinds:
+        for manifest in own_files(copy, wanted):
+            lock = manifest.parent / locked
+            if lock.is_file():
+                continue
+            if command == LOCK_CARGO:
+                _lock_cargo(copy, manifest.parent, order)
+            else:
+                run_command(command, manifest.parent, machine(order), SET_UP_SECONDS)
             if lock.is_file():
                 made[lock.relative_to(copy).as_posix()] = lock.read_text("utf-8")
     return made
+
+
+def _lock_cargo(copy: Path, project: Path, order: CodeOrder) -> None:
+    """Make a Cargo.lock in a spare copy that has none of the project's settings."""
+    with tempfile.TemporaryDirectory() as place:
+        spare = Path(place) / "app"
+        ignore = shutil.ignore_patterns(*CARGO_SETTINGS)
+        shutil.copytree(copy, spare, symlinks=True, ignore=ignore)
+        there = spare / project.relative_to(copy)
+        run_command(LOCK_CARGO, there, machine(order), SET_UP_SECONDS)
+        lock = there / "Cargo.lock"
+        if lock.is_file() and not lock.is_symlink():
+            shutil.copyfile(lock, project / "Cargo.lock")
 
 
 @dataclass(frozen=True)

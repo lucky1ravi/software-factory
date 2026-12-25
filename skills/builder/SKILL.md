@@ -49,7 +49,7 @@ If your work came back, correct only the points in your order.
 Stop and ask with the status `needs_answer` when:
 
 - a test is wrong, or contradicts the request or another test. Say which one, and why.
-- you need a new package. Give its name, version and licence, what it's for, and what you would do without it.
+- you need a new package. Give its name, version and licence, what it's for, and what you would do without it. Only a person adds a package: give the exact commands that add it to the app and its lock file, and offer the choice `I added it`.
 - the design can't work as it's written.
 
 Every question needs a suggested answer. When you give choices, the suggested answer is one of them, word for word.

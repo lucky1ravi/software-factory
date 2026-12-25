@@ -48,6 +48,7 @@ Later, nobody but you has changed the build files and the list of packages. So:
 Each one starts with `#!/usr/bin/env bash` and `set -euo pipefail`, and works from the top of the repository.
 
 - For npm, the factory adds a `package-lock.json` beside each `package.json` itself. Don't write one. Use `npm install` in set-up.sh, which follows it.
+- For Go and Rust, the factory adds `go.sum` and `Cargo.lock` the same way. Don't write them, and in set-up.sh use `go mod download` and `cargo fetch`, which follow them.
 - **set-up.sh** only gets packages and tools, with fixed versions. It is the one command that reaches the internet, so it never runs code from `src/` or `tests/`, and no package's own script points there.
 - **test.sh** and **acceptance.sh** run the tests without the internet. Each writes its report in the JUnit XML format under `reports/`, also when a test fails, and ends with an error then.
 - In a report, each test must show the file or class that it is in, and its own name. The Test Designer's tables are compared with these.

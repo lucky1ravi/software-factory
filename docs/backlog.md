@@ -61,8 +61,9 @@ and builder passed.
 Most useful first.
 
 - "Something else" projects, any language: its two test cases passed with the real Claude. No
-  full request has been run with it. Left to do for such projects: the factory adding a new package or test tool itself (today the run stops and
-  asks you to), lock files for languages other than npm, and putting them online.
+  full request has been run with it. Lock files and known-weakness checks now cover npm, Go and Rust (others: add them as such
+  a project needs them). A new third-party package is still added by a person, on purpose:
+  the Builder asks and gives the commands. Left to do for such projects: putting them online.
 - Pictures of built screens: every screen in the menu is photographed, and new apps with a
   server start it with made-up records. This has not run inside a factory run on GitHub yet.
   Apps made before 25 December that have a server still show their first page only.
