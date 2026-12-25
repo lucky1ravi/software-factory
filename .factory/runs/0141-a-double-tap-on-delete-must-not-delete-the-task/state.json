@@ -96,7 +96,7 @@
   }
  ],
  "position": 2,
- "status": "ready",
+ "status": "working",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
@@ -228,6 +228,26 @@
     "07-acceptance.patch": "8a0a77c16a31700ce04ad6a7ad26f07ceabe99a5834d98df06ce08be4f96dff3",
     "07-held-out.patch": "8d66b6b68dc9721baf5539ad63a43fa848f6713427402efaeb58a1edeb6bf071"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 2,
+   "token": "b6a977dca8246138",
+   "started_at": "2026-12-25T05:13:41+00:00",
+   "limit_usd": 1.5,
+   "limit_seconds": 2793,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
