@@ -261,13 +261,20 @@
   }
  ],
  "position": 19,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
  "fresh_from": 24,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "release-engineer",
+  "since": "2026-12-25T17:09:21+00:00",
+  "note": "You've hit your weekly limit \u00b7 resets 8am (UTC)",
+  "back_to": 19,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -976,12 +983,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T17:09:21+00:00",
+   "usd": 0.2154451,
+   "turns": 24,
+   "session": "5397073d-9e36-4ac3-b3d1-aa53ae88c154",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your weekly limit \u00b7 resets 8am (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -1284,6 +1293,11 @@
    "at": "2026-12-25T17:08:18+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/bill-splitter/pull/9"
+  },
+  {
+   "at": "2026-12-25T17:09:21+00:00",
+   "by": "control program",
+   "what": "waits: plan release-engineer"
   }
  ],
  "pulls": {
