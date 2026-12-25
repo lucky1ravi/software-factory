@@ -96,7 +96,7 @@
   }
  ],
  "position": 3,
- "status": "ready",
+ "status": "working",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
@@ -264,6 +264,26 @@
     "Bash: cd /tmp/tmpe4c8_iph/work 2>/dev/null; cp -r app \"$TMPDIR/before\" 2>&1 | head -3; find app/frontend/src -type f | grep -v '/acceptance/req-0' | xargs wc -l; ls app/e2e",
     "Bash: npm --prefix app/frontend test 2>&1 | tail -15; diff -ru \"$TMPDIR/before/src\" app/frontend/src"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 3,
+   "token": "81e7595040dc21b7",
+   "started_at": "2026-12-25T05:17:18+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
