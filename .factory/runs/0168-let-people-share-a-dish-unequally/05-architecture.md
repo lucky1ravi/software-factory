@@ -80,7 +80,7 @@ The page makes no calls and answers none. That stays so.
 | Work out the amounts of the largest bill | Under 100 ms for 100 dishes, 20 people and many different sums of numbers | Vitest: time `shares()` on such a bill on the build machine |
 | Exact sums | The amounts add up to the grand total in all of 10,000 made-up bills with numbers from 1 to 20 | Extend the existing test in `sums.test.ts` |
 | Equal numbers | The same amounts as with 1 each, in all of 1,000 made-up bills | Vitest: give everyone on a dish the same number and compare |
-| Bills from before | The same screen and amounts, and the saved text is unchanged after opening | Vitest with fixed saved texts and the amounts that today's version gives |
+| Bills from before | Every one of 5 bills saved by today's version opens with the same people, dish list, tax, tip and amounts as today. There is no message about unreadable data, and no character of the saved text changes on opening | Vitest: before `sums.ts` changes, store as fixed test data the saved text, dish list and amounts of 5 made-up bills: one dish for two people; tax and tip with leftover paise; a dish that all of 7 people share; a dish with nobody ticked; 20 people with 100 dishes. Then open each text in the new page and compare |
 | Dish sheet on a phone | At 360 × 640 px with 20 names of 30 characters: no sideways scrolling, every field can be reached, "Save dish" and "Cancel" are in view | Playwright, with the existing accessibility check on the open sheet |
 | Dish list on a phone | At 360 px with the same 20 people and different numbers: no sideways scrolling, nothing cut off | Playwright |
 

@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -526,14 +526,21 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T13:34:16+00:00",
+   "usd": 0.1201932,
+   "turns": 8,
+   "session": "29f53778-9587-4849-85ee-2076ca41a50f",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.00 more a month, or between US$0.00 and US$0.00."
+   ],
+   "files": {
+    "05-architecture.md": "18aaac687abee65441ef6d059e378af3a927bd64b48635fead3168b6bd1b74c6",
+    "05-cost-estimate.md": "9ff115512c3d84640d1f74b61a0b0b479298f45bee08c261fbbebbc8334943b4",
+    "05-data-model.md": "c6b0b1c5341df20d7350fcefd818aabb39efd98ff3697067ed824ce3f9c4750f",
+    "adr/1-keep-share-numbers-beside-the-ticked-people.md": "398b086714aa5a65de6719740cb191c4ebcb7eea5660d6e01a62f70caabf65e1"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -580,9 +587,7 @@
  "failures": {
   "architect: #-architecture.md: the target \"bills from before\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1
  },
- "to_fix": [
-  "05-architecture.md: the target \"Bills from before\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
