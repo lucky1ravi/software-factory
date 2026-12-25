@@ -116,6 +116,21 @@ def test_a_person_hears_about_weaker_tests_and_big_changes(folder: Path) -> None
     assert note.text == "This is a big change, with 401 lines."
 
 
+def test_a_person_hears_what_the_builder_left_alone(folder: Path) -> None:
+    assert found(folder, FACTS) == []
+    log = (folder / LOG).read_text()
+    seen = "A double click can delete a task."
+    (folder / LOG).write_text(log.replace("noticed\nNothing", f"noticed\n{seen}"))
+    (note,) = found(folder, FACTS)
+    assert note == Finding(
+        "note", f"The Builder noticed this and left it as it is: {seen}"
+    )
+    (folder / LOG).write_text(
+        log.replace("noticed\nNothing", "noticed\n" + "ab " * 300)
+    )
+    assert len(found(folder, FACTS)[0].text) < 460
+
+
 def test_red_tests_send_the_builder_back_until_they_are_green(bench: Bench) -> None:
     bench.play({AGENT_9: [{"words": "empty"}, {}]}, type="small_fix")
     bench.start()
