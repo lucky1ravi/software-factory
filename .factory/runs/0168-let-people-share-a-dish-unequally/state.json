@@ -229,7 +229,7 @@
   }
  ],
  "position": 6,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -512,6 +512,26 @@
    "problems": [
     "05-architecture.md: the target \"Bills from before\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "architect",
+   "position": 6,
+   "token": "7f63885233aaf4f7",
+   "started_at": "2026-12-25T13:33:20+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
