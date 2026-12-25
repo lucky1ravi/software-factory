@@ -1,0 +1,107 @@
+first: []
+before_release:
+  - >-
+    On staging, at 360 px wide and by hand on an iPhone and an Android phone, check with 20 people with names of 30
+    characters that the dish sheet and the dish list need no sideways scrolling, every number can be read and changed,
+    and "Save dish" and "Cancel" can be reached (REQ-1.e, REQ-5.d), also with the on-screen keyboard, and that the page
+    looks right under the CloudFront policy.
+  - |
+    Add the browser test that the design asks for to the end of e2e/journey.spec.ts, because the Builder may not change e2e/ (these lines have not been run):
+    test("shares of 20 long names fit on a narrow phone", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.goto("/");
+      const names = Array.from({ length: 20 }, (_, i) => "M".repeat(28) + String(i + 10));
+      for (const name of names) {
+        await page.getByLabel(/friend.s name/i).fill(name);
+        await page.getByRole("button", { name: "Add person", exact: true }).click();
+      }
+      await page.getByRole("button", { name: "Add dish", exact: true }).click();
+      const sheet = page.getByRole("dialog");
+      await sheet.getByLabel("Dish name").fill("Paneer");
+      await sheet.getByLabel("Price (₹)").fill("300");
+      for (const name of names) await sheet.getByRole("button", { name, exact: true }).click();
+      for (const name of names) {
+        const field = sheet.getByLabel(`Shares for ${name}`);
+        await field.scrollIntoViewIfNeeded();
+        await expect(field).toBeInViewport({ ratio: 1 });
+      }
+      await sheet.getByLabel(`Shares for ${names[0]}`).fill("2");
+      await expect(sheet.getByRole("button", { name: "Save dish" })).toBeInViewport({ ratio: 1 });
+      await expect(sheet.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
+      const sideways = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > 360.5).length,
+        );
+      expect(await sideways()).toBe(0);
+      await accessible(page, "the dish sheet");
+      await sheet.getByRole("button", { name: "Save dish" }).click();
+      await expect(page.getByText(`${names[0]} ×2`)).toBeVisible();
+      expect(await sideways()).toBe(0);
+    });
+tasks:
+  - id: T-001
+    title: Give people shares on a dish and split it by them
+    goal: >-
+      The bill keeper gives each ticked person 1 to 20 shares on the dish sheet, sees "Who pays what" follow those
+      numbers, and finds them again after reloading. Bills saved before open as they did.
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-1.e, REQ-2.a, REQ-2.b, REQ-3.a, REQ-3.b, REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d, REQ-4.e, REQ-6.a, REQ-6.b, REQ-6.c]
+    tests:
+      - frontend/src/acceptance/unequal-req-1-give-shares.test.tsx
+      - frontend/src/acceptance/unequal-req-2-allowed-numbers.test.tsx
+      - frontend/src/acceptance/unequal-req-3-start-at-one.test.tsx
+      - frontend/src/acceptance/unequal-req-4-split.test.tsx
+      - frontend/src/acceptance/unequal-req-6-saved-bills.test.tsx
+    depends_on: []
+    files:
+      - frontend/src/features/bill/bill.ts
+      - frontend/src/features/bill/sums.ts
+      - frontend/src/features/bill/billStore.ts
+      - frontend/src/features/bill/DishSheet.tsx
+      - frontend/src/features/bill/sums.test.ts
+      - frontend/src/features/bill/oldBills.test.tsx
+    lines: 190
+    done_when:
+      - >-
+        The five listed acceptance files and all earlier tests pass. Before sums.ts is changed, oldBills.test.tsx pins
+        the saved text, dish list and amounts that today's code gives for the 5 made-up bills under "Targets" in
+        05-architecture.md; afterwards they are the same and opening changes no character of the saved text.
+      - >-
+        sums.ts splits by number out of the sum of the numbers, with BigInt over the least common multiple of those sums
+        (dishes with nobody ticked skipped, no rounding per dish). Only `who` says who shares. sums.test.ts shows exact
+        totals for 10,000 bills with numbers 1 to 20, equal numbers giving the same amounts as 1 each in 1,000 bills,
+        and the largest bill worked out in under 100 ms.
+      - >-
+        The number field is a text field (inputMode="numeric", no maximum length, text not corrected) labelled
+        "Shares for <name>". Spaces at the ends are ignored; only digits with a value of 1 to 20 are saved. Otherwise the
+        sheet stays open, marks the field aria-invalid and says "Shares must be a whole number from 1 to 20." Every tick
+        sets "1".
+      - >-
+        billStore.ts calls a bill unreadable if `shares` is present and is not a plain object of whole numbers 1 to 20;
+        a number for an unticked id is ignored. A saved dish keeps only numbers other than 1 of ticked people, and no
+        `shares` if there are none. removePerson drops that person's number from every dish.
+      - >-
+        At 360 px long names wrap and the rows scroll, while all sheet messages (name, price, nobody ticked, shares, in
+        that order), "Cancel" and "Save dish" stay in view below them, in a part at most half the sheet high that scrolls
+        if needed. "Save dish" stays in the form, Escape still cancels, and a tick or untick clears the messages about
+        people and shares.
+      - No inline styles (CloudFront policy), and names and numbers are shown as ordinary text.
+  - id: T-002
+    title: Show the numbers of shares in the dish list
+    goal: >-
+      The bill keeper sees in the dish list who had how many shares, such as "Asha ×2, Ravi ×1", on every dish where the
+      numbers differ.
+    checks: [REQ-5.a, REQ-5.b, REQ-5.c, REQ-5.d]
+    tests: [frontend/src/acceptance/unequal-req-5-dish-list.test.tsx]
+    depends_on: [T-001]
+    files:
+      - frontend/src/features/bill/Dishes.tsx
+    lines: 35
+    done_when:
+      - The tests in unequal-req-5-dish-list.test.tsx and all earlier tests pass.
+      - >-
+        If the numbers of the ticked people differ, every sharer is named with their number in the order of the people,
+        also with more than 6. If all are the same, the line looks as it does now.
+      - >-
+        At 360 px a long list with different numbers wraps without sideways scrolling or cut-off text; above 40
+        characters it takes the full row below name and price, with the two buttons under it.
+      - No inline styles, and names are shown as ordinary text.

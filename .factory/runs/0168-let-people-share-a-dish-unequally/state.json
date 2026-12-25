@@ -229,7 +229,7 @@
   }
  ],
  "position": 10,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -602,12 +602,14 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T13:47:33+00:00",
+   "usd": 0.28190889999999996,
+   "turns": 31,
+   "session": "acf0c20c-c6d4-4ef3-8b50-482146a1eaca",
+   "outcome": "failed",
+   "problems": [
+    "frontend/src/acceptance/helpers.tsx belongs to no task."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -690,9 +692,12 @@
   "prototype-builder and spec-critic": 1
  },
  "failures": {
-  "architect: #-architecture.md: the target \"bills from before\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1
+  "architect: #-architecture.md: the target \"bills from before\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1,
+  "task-planner: frontend/src/acceptance/helpers.tsx belongs to no task.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "frontend/src/acceptance/helpers.tsx belongs to no task."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
