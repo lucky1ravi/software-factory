@@ -3,8 +3,8 @@
  "started_by": "lucky1ravi",
  "started_at": "2026-12-25T08:49:33+00:00",
  "source": "https://github.com/lucky1ravi/software-factory/issues/160",
- "limit_usd": 5,
- "limit_hours": 1,
+ "limit_usd": 250,
+ "limit_hours": 24,
  "route": [
   {
    "kind": "agent",
@@ -16,12 +16,222 @@
    "task": null,
    "steps": [],
    "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "product-analyst",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "spec-critic",
+   "reviews": "product-analyst",
+   "rounds": 2,
+   "after_rounds": "next_gate",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "prototype-builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "spec-critic",
+   "reviews": "prototype-builder",
+   "rounds": 2,
+   "after_rounds": "next_gate",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-1",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "architect",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "architect",
+   "rounds": 2,
+   "after_rounds": "next_gate",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-2",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "test-designer",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "task-planner",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "each_task",
+   "name": "each_task",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [
+    {
+     "kind": "agent",
+     "name": "builder",
+     "reviews": null,
+     "rounds": 0,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": [],
+     "app": null
+    },
+    {
+     "kind": "agent",
+     "name": "verifier",
+     "reviews": "builder",
+     "rounds": 3,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": [],
+     "app": null
+    },
+    {
+     "kind": "agent",
+     "name": "security-reviewer",
+     "reviews": "builder",
+     "rounds": 3,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": [],
+     "app": null
+    },
+    {
+     "kind": "gate",
+     "name": "gate-3",
+     "reviews": null,
+     "rounds": 0,
+     "after_rounds": "ask",
+     "when": null,
+     "task": null,
+     "steps": [],
+     "app": null
+    }
+   ],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "release-engineer",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "release-engineer",
+   "rounds": 2,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-4",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "handover-learning",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
   }
  ],
- "position": 0,
- "status": "working",
- "type": null,
- "size": "S",
+ "position": 1,
+ "status": "ready",
+ "type": "new_product",
+ "size": "L",
  "app": null,
  "client_work": false,
  "fresh_from": 1,
@@ -58,14 +268,16 @@
    "limit_usd": 0.25,
    "limit_seconds": 300,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T09:18:29+00:00",
+   "usd": 0.0011147000000000002,
+   "turns": 7,
+   "session": "f84805da-7c46-4a11-9e68-2f7817b42103",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "01-intake.yaml": "9217ea10791e4bda722b2b6df35d48d4a607ed82f951b848d71dbf1c9a6c0033"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -78,9 +290,7 @@
  "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L35"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
