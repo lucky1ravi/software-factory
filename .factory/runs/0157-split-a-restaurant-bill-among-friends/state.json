@@ -229,7 +229,7 @@
   }
  ],
  "position": 6,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -661,12 +661,14 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T08:57:17+00:00",
+   "usd": 0.27157980000000004,
+   "turns": 15,
+   "session": "b3dfd36a-657f-4a54-9093-026f5bdb8b2d",
+   "outcome": "failed",
+   "problems": [
+    "05-architecture.md: the target \"Who can change production\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -729,10 +731,11 @@
  },
  "failures": {
   "prototype-builder: the path \"split a new bill\": step #, \"see: \u20b9#.#\", doesn't work.": 1,
-  "architect: #-cost-estimate.md: file downloads (s#), high: # times #.# is #.#, not #.#.": 1
+  "architect: #-cost-estimate.md: file downloads (s#), high: # times #.# is #.#, not #.#.": 1,
+  "architect: #-architecture.md: the target \"who can change production\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1
  },
  "to_fix": [
-  "Threat 1: The design doesn't say which GitHub Actions runs may use the production roles, so someone who can push a branch could publish a page that reads saved bills. Require short-lived OIDC logins with no stored AWS keys, let production roles (delivery and Terraform) accept only this repository's protected `main` branch, and limit the delivery role to its own bucket and distribution."
+  "05-architecture.md: the target \"Who can change production\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
  ],
  "open_points": [],
  "broke": [],
