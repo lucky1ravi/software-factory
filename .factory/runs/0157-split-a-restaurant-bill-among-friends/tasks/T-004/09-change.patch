@@ -1,0 +1,576 @@
+diff --git a/frontend/src/features/bill/BillPage.tsx b/frontend/src/features/bill/BillPage.tsx
+index 74f1a9c..99b17f3 100644
+--- a/frontend/src/features/bill/BillPage.tsx
++++ b/frontend/src/features/bill/BillPage.tsx
+@@ -1,23 +1,57 @@
+-import { useState } from "react";
++import { Fragment, useEffect, useRef, useState } from "react";
+ import { type Bill, type Dish, saveDish } from "./bill";
+-import { openBill, saveBill } from "./billStore";
++import { openBill, saveBill, takeOver } from "./billStore";
+ import { Dishes } from "./Dishes";
+ import { DishSheet } from "./DishSheet";
+ import { People } from "./People";
++import { type Rate, Rates } from "./Rates";
+ import { Result } from "./Result";
+ 
++const NOTES = {
++  unreadable: "The saved bill could not be read. This is a new, empty bill.",
++  changed:
++    "The bill had changed in another tab, so your last change was not made. This is the saved bill.",
++  cleared: "The bill was cleared in another tab, so your last change was not made.",
++};
++
+ export function BillPage() {
+   const [opened] = useState(openBill);
+   const [bill, setBill] = useState(opened.bill);
+-  const [unreadable, setUnreadable] = useState(opened.unreadable);
++  const [note, setNote] = useState<keyof typeof NOTES | null>(
++    opened.unreadable ? "unreadable" : null,
++  );
++  // False while the browser refuses to read or save the bill.
++  const [kept, setKept] = useState(!opened.noRead);
++  // Percentages that are being typed. The result follows them before they are saved.
++  const [preview, setPreview] = useState<Partial<Record<Rate, number>>>({});
++  // Counts takeovers of another tab's bill. As a key, it builds the whole page anew.
++  const [takeovers, setTakeovers] = useState(0);
++  const noteLine = useRef<HTMLParagraphElement>(null);
++
++  // The message of a takeover must be in view, wherever the change was tried.
++  useEffect(() => {
++    if (takeovers > 0) noteLine.current?.scrollIntoView?.({ block: "nearest" });
++  }, [takeovers]);
+ 
+   // The open dish form: for a new dish, or for the dish at this place in the list.
+   const [sheet, setSheet] = useState<{ at?: number } | null>(null);
+ 
+   function change(next: Bill) {
+-    saveBill(next);
++    setKept(saveBill(next));
+     setBill(next);
+-    setUnreadable(false);
++    setNote(null);
++  }
++
++  /** Called before every change. Another tab's bill replaces this one, and the change is dropped. */
++  function isCurrent() {
++    const newer = takeOver();
++    if (!newer) return true;
++    setBill(newer.bill);
++    setNote(newer.unreadable ? "unreadable" : newer.cleared ? "cleared" : "changed");
++    setSheet(null);
++    setPreview({});
++    setTakeovers((n) => n + 1);
++    return false;
+   }
+ 
+   function keepDish(dish: Dish) {
+@@ -26,7 +60,7 @@ export function BillPage() {
+   }
+ 
+   return (
+-    <>
++    <Fragment key={takeovers}>
+       <header className="bg-brand text-white" inert={sheet !== null}>
+         <div className="mx-auto flex max-w-[960px] items-center gap-2.5 px-4 py-2.5">
+           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+@@ -36,28 +70,41 @@ export function BillPage() {
+         </div>
+       </header>
+       <main className="mx-auto max-w-[960px] px-4 pt-3.5 pb-8" inert={sheet !== null}>
+-        {unreadable && (
++        {!kept && (
+           <p role="status" className="note mb-3.5">
+-            The saved bill could not be read. This is a new, empty bill.
++            This browser can’t save the bill, so it will not be kept after you close the page. You
++            can still use it.
++          </p>
++        )}
++        {note && (
++          <p ref={noteLine} role="status" className="note mb-3.5">
++            {NOTES[note]}
+           </p>
+         )}
+         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 min-[800px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[800px]:gap-5">
+           <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
+-            <People bill={bill} onChange={change} />
++            <People bill={bill} onChange={change} isCurrent={isCurrent} />
+             <Dishes
+               bill={bill}
+               onChange={change}
+               onAdd={() => setSheet({})}
+               onChangeDish={(at) => setSheet({ at })}
++              isCurrent={isCurrent}
++            />
++            <Rates
++              bill={bill}
++              onPreview={(rate, value) => setPreview((typed) => ({ ...typed, [rate]: value }))}
++              onAccept={(rate, value) => change({ ...bill, [rate]: value })}
++              isCurrent={isCurrent}
+             />
+           </div>
+           <div className="min-[800px]:sticky min-[800px]:top-3">
+-            <Result bill={bill} />
++            <Result bill={{ ...bill, tax: preview.tax ?? bill.tax, tip: preview.tip ?? bill.tip }} />
+           </div>
+         </div>
+         <footer className="mt-4.5 text-center text-sm text-soft">
+-          Your bill stays on this phone until you clear it. Once open, this page works without
+-          internet.
++          {kept && "Your bill stays on this phone until you clear it. "}Once open, this page works
++          without internet.
+         </footer>
+       </main>
+       {sheet && (
+@@ -66,8 +113,9 @@ export function BillPage() {
+           dish={sheet.at === undefined ? undefined : bill.dishes[sheet.at]}
+           onSave={keepDish}
+           onCancel={() => setSheet(null)}
++          isCurrent={isCurrent}
+         />
+       )}
+-    </>
++    </Fragment>
+   );
+ }
+diff --git a/frontend/src/features/bill/DishSheet.tsx b/frontend/src/features/bill/DishSheet.tsx
+index 984173f..c0cfff0 100644
+--- a/frontend/src/features/bill/DishSheet.tsx
++++ b/frontend/src/features/bill/DishSheet.tsx
+@@ -8,9 +8,11 @@ type Props = {
+   dish?: Dish;
+   onSave: (dish: Dish) => void;
+   onCancel: () => void;
++  /** False if another tab changed the bill. The change that was tried is then dropped. */
++  isCurrent?: () => boolean;
+ };
+ 
+-export function DishSheet({ people, dish, onSave, onCancel }: Props) {
++export function DishSheet({ people, dish, onSave, onCancel, isCurrent = () => true }: Props) {
+   const [name, setName] = useState(dish?.name ?? "");
+   const [price, setPrice] = useState(dish ? String(dish.price / 100) : "");
+   const [who, setWho] = useState(dish?.who ?? []);
+@@ -32,6 +34,7 @@ export function DishSheet({ people, dish, onSave, onCancel }: Props) {
+ 
+   function save(event: FormEvent) {
+     event.preventDefault();
++    if (!isCurrent()) return;
+     const typedName = name.trim();
+     const paise = hundredths(price.trim());
+     const found = dishProblems(typedName, paise, who);
+diff --git a/frontend/src/features/bill/Dishes.tsx b/frontend/src/features/bill/Dishes.tsx
+index ac5397f..768d035 100644
+--- a/frontend/src/features/bill/Dishes.tsx
++++ b/frontend/src/features/bill/Dishes.tsx
+@@ -9,22 +9,24 @@ type Props = {
+   onChange: (next: Bill) => void;
+   onAdd: () => void;
+   onChangeDish: (at: number) => void;
++  /** False if another tab changed the bill. The change that was tried is then dropped. */
++  isCurrent?: () => boolean;
+ };
+ 
+-export function Dishes({ bill, onChange, onAdd, onChangeDish }: Props) {
++export function Dishes({ bill, onChange, onAdd, onChangeDish, isCurrent = () => true }: Props) {
+   // How often "Add dish" was refused. The key makes a repeated message flash again.
+   const [refused, setRefused] = useState(0);
+   const mayRemove = useRemovePause();
+ 
+   function remove(at: number) {
+-    if (!mayRemove()) return;
++    if (!mayRemove() || !isCurrent()) return;
+     setRefused(0);
+     onChange(removeDish(bill, at));
+   }
+ 
+   function add() {
+-    if (bill.dishes.length >= MAX_DISHES) return setRefused((n) => n + 1);
+-    onAdd();
++    if (bill.dishes.length < MAX_DISHES) return onAdd();
++    if (isCurrent()) setRefused((n) => n + 1);
+   }
+ 
+   function sharers(dish: Dish) {
+diff --git a/frontend/src/features/bill/People.tsx b/frontend/src/features/bill/People.tsx
+index 8faa7c3..d48c68f 100644
+--- a/frontend/src/features/bill/People.tsx
++++ b/frontend/src/features/bill/People.tsx
+@@ -4,7 +4,14 @@ import { useRemovePause } from "./useRemovePause";
+ 
+ type Refusal = { at: "add" | "rename"; text: string };
+ 
+-export function People({ bill, onChange }: { bill: Bill; onChange: (next: Bill) => void }) {
++type Props = {
++  bill: Bill;
++  onChange: (next: Bill) => void;
++  /** False if another tab changed the bill. The change that was tried is then dropped. */
++  isCurrent: () => boolean;
++};
++
++export function People({ bill, onChange, isCurrent }: Props) {
+   const [name, setName] = useState("");
+   const [renaming, setRenaming] = useState<{ id: number; value: string } | null>(null);
+   const [refusal, setRefusal] = useState<Refusal | null>(null);
+@@ -25,6 +32,7 @@ export function People({ bill, onChange }: { bill: Bill; onChange: (next: Bill)
+   function add(event: FormEvent) {
+     event.preventDefault();
+     nameField.current?.focus({ preventScroll: true });
++    if (!isCurrent()) return;
+     const value = name.trim();
+     const problem =
+       bill.people.length >= MAX_PEOPLE
+@@ -37,6 +45,7 @@ export function People({ bill, onChange }: { bill: Bill; onChange: (next: Bill)
+ 
+   function saveName(event: FormEvent, id: number, old: string, typed: string) {
+     event.preventDefault();
++    if (!isCurrent()) return;
+     const value = typed.trim();
+     const problem = nameProblem(bill.people, value, id);
+     if (problem) return refuse("rename", `${problem} The name stays ${old}.`);
+@@ -45,7 +54,7 @@ export function People({ bill, onChange }: { bill: Bill; onChange: (next: Bill)
+   }
+ 
+   function remove(id: number) {
+-    if (!mayRemove()) return;
++    if (!mayRemove() || !isCurrent()) return;
+     if (renaming?.id === id) setRenaming(null);
+     change(removePerson(bill, id));
+   }
+diff --git a/frontend/src/features/bill/Rates.test.tsx b/frontend/src/features/bill/Rates.test.tsx
+new file mode 100644
+index 0000000..d23ab78
+--- /dev/null
++++ b/frontend/src/features/bill/Rates.test.tsx
+@@ -0,0 +1,75 @@
++import { fireEvent, render, screen } from "@testing-library/react";
++import { beforeEach, expect, test } from "vitest";
++import { BillPage } from "./BillPage";
++import type { Bill } from "./bill";
++
++const KEY = "bill-splitter.bill";
++
++const bill: Bill = {
++  people: [{ id: 1, name: "Asha" }],
++  dishes: [{ name: "Thali", price: 50000, who: [1] }],
++  tax: 500,
++  tip: 0,
++};
++
++beforeEach(() => {
++  localStorage.clear();
++  localStorage.setItem(KEY, JSON.stringify(bill));
++  render(<BillPage />);
++});
++
++const tax = () => screen.getByLabelText("Tax (%)") as HTMLInputElement;
++const type = (value: string) => fireEvent.change(tax(), { target: { value } });
++const saved = () => (JSON.parse(localStorage.getItem(KEY)!) as Bill).tax;
++const shows = (text: string) => expect(document.body.textContent).toContain(text);
++
++test("the result follows a valid entry while typing, and a refused one keeps the earlier percent", () => {
++  type("10");
++  shows("₹550.00");
++  expect(saved()).toBe(500);
++  type("101");
++  shows("₹525.00");
++  fireEvent.blur(tax());
++  expect(saved()).toBe(500);
++  shows("Tax stays 5%.");
++});
++
++test.each([
++  ["pressing Enter", () => fireEvent.keyDown(tax(), { key: "Enter" })],
++  ["closing the page", () => fireEvent(window, new Event("pagehide"))],
++])("%s accepts the typed percent", (_, leave) => {
++  type("12.5");
++  leave();
++  expect(saved()).toBe(1250);
++});
++
++test("an emptied field counts as 0", () => {
++  type("");
++  fireEvent.blur(tax());
++  expect(saved()).toBe(0);
++  expect(tax().value).toBe("0");
++});
++
++test("leaving without a change saves nothing and takes over nothing", () => {
++  const newer = JSON.stringify({ ...bill, tax: 900 });
++  localStorage.setItem(KEY, newer);
++  fireEvent.blur(tax());
++  type("5");
++  fireEvent.blur(tax());
++  expect(localStorage.getItem(KEY)).toBe(newer);
++  expect(tax().value).toBe("5");
++});
++
++test("Add dish at the limit takes over a newer bill before it refuses", () => {
++  const full = { ...bill, dishes: Array(100).fill(bill.dishes[0]) };
++  localStorage.setItem(KEY, JSON.stringify(full));
++  // The first change finds the tab behind and takes the full bill over.
++  type("7");
++  fireEvent.blur(tax());
++  shows("changed in another tab");
++
++  localStorage.removeItem(KEY);
++  fireEvent.click(screen.getByRole("button", { name: "Add dish" }));
++  shows("cleared in another tab");
++  expect(screen.queryByRole("alert")).toBeNull();
++});
+diff --git a/frontend/src/features/bill/Rates.tsx b/frontend/src/features/bill/Rates.tsx
+new file mode 100644
+index 0000000..5875ee0
+--- /dev/null
++++ b/frontend/src/features/bill/Rates.tsx
+@@ -0,0 +1,101 @@
++import { useEffect, useRef, useState } from "react";
++import { type Bill, MAX_RATE } from "./bill";
++import { hundredths } from "./sums";
++
++export type Rate = "tax" | "tip";
++
++type Props = {
++  bill: Bill;
++  /** A valid percent that is being typed and not yet accepted, or nothing. */
++  onPreview: (rate: Rate, value?: number) => void;
++  onAccept: (rate: Rate, value: number) => void;
++  /** False if another tab changed the bill. The change that was tried is then dropped. */
++  isCurrent: () => boolean;
++};
++
++/** The typed percent in hundredths, or null if it can't be used. An emptied field counts as 0. */
++function percent(text: string) {
++  const value = text.trim() === "" ? 0 : hundredths(text.trim());
++  return value !== null && value <= MAX_RATE ? value : null;
++}
++
++export function Rates(props: Props) {
++  return (
++    <section className="card">
++      <h2 className="card-title">Tax and tip</h2>
++      <div className="grid grid-cols-2 items-start gap-3">
++        <RateField rate="tax" label="Tax" {...props} />
++        <RateField rate="tip" label="Tip" {...props} />
++      </div>
++      <p className="my-1.5 text-soft">Both are worked out on the food total.</p>
++    </section>
++  );
++}
++
++function RateField({ rate, label, bill, onPreview, onAccept, isCurrent }: Props & { rate: Rate; label: string }) {
++  // What is in the field while it differs from the saved percent: being typed, or refused.
++  const [typed, setTyped] = useState<string | null>(null);
++  const [refused, setRefused] = useState(false);
++  const [tries, setTries] = useState(0);
++  // The text that was typed and is not yet accepted or refused.
++  const pending = useRef<string | null>(null);
++  const saved = bill[rate];
++
++  function type(text: string) {
++    pending.current = text;
++    setTyped(text);
++    onPreview(rate, percent(text) ?? undefined);
++  }
++
++  function accept() {
++    const text = pending.current;
++    if (text === null) return;
++    pending.current = null;
++    onPreview(rate);
++    const value = percent(text);
++    if (value !== saved && !isCurrent()) return;
++    if (value === null) {
++      setRefused(true);
++      setTries((n) => n + 1);
++      return;
++    }
++    setTyped(null);
++    setRefused(false);
++    if (value !== saved) onAccept(rate, value);
++  }
++
++  // Closing or leaving the page counts as leaving the field. Added anew each time, to see the newest bill.
++  useEffect(() => {
++    const hidden = () => document.visibilityState === "hidden" && accept();
++    document.addEventListener("visibilitychange", hidden);
++    window.addEventListener("pagehide", accept);
++    return () => {
++      document.removeEventListener("visibilitychange", hidden);
++      window.removeEventListener("pagehide", accept);
++    };
++  });
++
++  return (
++    <div className="min-w-0">
++      <label htmlFor={rate} className="label">
++        {label} (%)
++      </label>
++      <input
++        id={rate}
++        inputMode="decimal"
++        autoComplete="off"
++        value={typed ?? String(saved / 100)}
++        aria-invalid={refused || undefined}
++        onChange={(e) => type(e.target.value)}
++        onBlur={accept}
++        onKeyDown={(e) => e.key === "Enter" && accept()}
++      />
++      {refused && (
++        // The key makes a repeated message flash again.
++        <p key={tries} role="alert" className="error">
++          Enter 0 to 100, up to 2 decimals. {label} stays {saved / 100}%.
++        </p>
++      )}
++    </div>
++  );
++}
+diff --git a/frontend/src/features/bill/billStore.test.ts b/frontend/src/features/bill/billStore.test.ts
+index 45ca747..68451ab 100644
+--- a/frontend/src/features/bill/billStore.test.ts
++++ b/frontend/src/features/bill/billStore.test.ts
+@@ -1,6 +1,6 @@
+-import { beforeEach, expect, test } from "vitest";
++import { afterEach, beforeEach, expect, test, vi } from "vitest";
+ import { type Bill, emptyBill } from "./bill";
+-import { openBill, saveBill } from "./billStore";
++import { openBill, saveBill, takeOver } from "./billStore";
+ 
+ const KEY = "bill-splitter.bill";
+ 
+@@ -18,6 +18,12 @@ const person = (id: unknown, name: unknown) => ({ ...good, people: [{ id, name }
+ const dish = (change: object) => ({ ...good, dishes: [{ ...good.dishes[0], ...change }] });
+ 
+ beforeEach(() => localStorage.clear());
++afterEach(() => vi.restoreAllMocks());
++
++const refuse = (method: "getItem" | "setItem") =>
++  vi.spyOn(Storage.prototype, method).mockImplementation(() => {
++    throw new DOMException("no", "SecurityError");
++  });
+ 
+ test("nothing saved is an empty bill", () => {
+   expect(openBill()).toEqual({ bill: emptyBill(), unreadable: false });
+@@ -53,3 +59,46 @@ test.each([
+   expect(openBill()).toEqual({ bill: emptyBill(), unreadable: true });
+   expect(localStorage.getItem(KEY)).toBe(text);
+ });
++
++test("a tab that is up to date has nothing to take over, also after its own save", () => {
++  openBill();
++  expect(takeOver()).toBeNull();
++  expect(saveBill(good)).toBe(true);
++  expect(takeOver()).toBeNull();
++});
++
++test("a bill that another tab changed or cleared is taken over once", () => {
++  saveBill(good);
++  openBill();
++  localStorage.setItem(KEY, JSON.stringify({ ...good, tax: 0 }));
++  expect(takeOver()).toEqual({ bill: { ...good, tax: 0 }, unreadable: false, cleared: false });
++  expect(takeOver()).toBeNull();
++  localStorage.removeItem(KEY);
++  expect(takeOver()).toEqual({ bill: emptyBill(), unreadable: false, cleared: true });
++});
++
++test("unreadable text from another tab is taken over as unreadable", () => {
++  openBill();
++  localStorage.setItem(KEY, "{");
++  expect(takeOver()).toEqual({ bill: emptyBill(), unreadable: true, cleared: false });
++});
++
++test("a refused save is reported, and the tab stays up to date for the next try", () => {
++  saveBill(good);
++  openBill();
++  refuse("setItem");
++  expect(saveBill({ ...good, tax: 0 })).toBe(false);
++  expect(takeOver()).toBeNull();
++  vi.restoreAllMocks();
++  expect(saveBill({ ...good, tax: 0 })).toBe(true);
++});
++
++test("while reading is refused, the bill is empty and nothing is written", () => {
++  saveBill(good);
++  refuse("getItem");
++  const write = vi.spyOn(Storage.prototype, "setItem");
++  expect(openBill()).toEqual({ bill: emptyBill(), unreadable: false, noRead: true });
++  expect(takeOver()).toBeNull();
++  expect(saveBill(emptyBill())).toBe(false);
++  expect(write).not.toHaveBeenCalled();
++});
+diff --git a/frontend/src/features/bill/billStore.ts b/frontend/src/features/bill/billStore.ts
+index efc00ee..0d0c786 100644
+--- a/frontend/src/features/bill/billStore.ts
++++ b/frontend/src/features/bill/billStore.ts
+@@ -14,6 +14,9 @@ import {
+ 
+ const KEY = "bill-splitter.bill";
+ 
++/** The text that this tab last read or wrote. Null means that nothing was saved. */
++let seen: string | null = null;
++
+ type Fields = Record<string, unknown>;
+ 
+ const isObject = (value: unknown): value is Fields => typeof value === "object" && value !== null;
+@@ -54,9 +57,23 @@ function isBill(value: unknown): value is Bill {
+   );
+ }
+ 
+-/** The saved bill. `unreadable` says that something is saved but it isn't a valid bill. */
+-export function openBill(): { bill: Bill; unreadable: boolean } {
+-  const text = localStorage.getItem(KEY);
++/** Reading and saving can be refused, for example when the browser blocks storage. */
++function refused(error: unknown) {
++  if (!(error instanceof DOMException)) throw error;
++}
++
++/** The saved text, null if nothing is saved, or undefined if the browser refuses to read. */
++function read() {
++  try {
++    return localStorage.getItem(KEY);
++  } catch (error) {
++    refused(error);
++    return undefined;
++  }
++}
++
++/** `unreadable` says that something is saved but it isn't a valid bill. */
++function parse(text: string | null): { bill: Bill; unreadable: boolean } {
+   if (text === null) return { bill: emptyBill(), unreadable: false };
+   let saved: unknown;
+   try {
+@@ -70,6 +87,34 @@ export function openBill(): { bill: Bill; unreadable: boolean } {
+     : { bill: emptyBill(), unreadable: true };
+ }
+ 
++/** The saved bill, when the page opens. `noRead` is set if the browser refuses to read. */
++export function openBill(): { bill: Bill; unreadable: boolean; noRead?: true } {
++  const text = read();
++  seen = text ?? null;
++  return text === undefined ? { ...parse(null), noRead: true } : parse(text);
++}
++
++/**
++ * To be called right before every change. Null if this tab is up to date. Otherwise another tab
++ * has saved or cleared the bill: this is what is there now, and the change must be dropped.
++ */
++export function takeOver() {
++  const text = read();
++  if (text === undefined || text === seen) return null;
++  seen = text;
++  return { ...parse(text), cleared: text === null };
++}
++
++/** Says whether the bill was saved. Nothing is written while the browser refuses to read. */
+ export function saveBill(bill: Bill) {
+-  localStorage.setItem(KEY, JSON.stringify(bill));
++  if (read() === undefined) return false;
++  const text = JSON.stringify(bill);
++  try {
++    localStorage.setItem(KEY, text);
++  } catch (error) {
++    refused(error);
++    return false;
++  }
++  seen = text;
++  return true;
+ }
