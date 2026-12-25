@@ -1,6 +1,6 @@
 diff --git a/frontend/src/features/tasks/DeleteDialog.tsx b/frontend/src/features/tasks/DeleteDialog.tsx
 new file mode 100644
-index 0000000..6cf40b3
+index 0000000..a3dac0a
 --- /dev/null
 +++ b/frontend/src/features/tasks/DeleteDialog.tsx
 @@ -0,0 +1,50 @@
@@ -46,7 +46,7 @@ index 0000000..6cf40b3
 +          <button type="button" ref={cancelButton} onClick={onCancel}>
 +            Cancel
 +          </button>
-+          <button type="button" ref={deleteButton} onClick={onDelete}>
++          <button type="button" className="danger" ref={deleteButton} onClick={onDelete}>
 +            Delete task
 +          </button>
 +        </div>
@@ -204,10 +204,18 @@ index 3705103..81e766f 100644
 +  expect(browser.saved()).toEqual([task(1, "Pay rent")]);
 +});
 diff --git a/frontend/src/index.css b/frontend/src/index.css
-index 0596fba..29a9f20 100644
+index 0596fba..4958cc1 100644
 --- a/frontend/src/index.css
 +++ b/frontend/src/index.css
-@@ -47,3 +47,7 @@ li.late { background: var(--bad-soft); border-left: 5px solid var(--bad); paddin
+@@ -18,6 +18,7 @@ input[aria-invalid="true"] { border: 2px solid var(--bad); }
+ button { min-height: 44px; min-width: 44px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer;
+          color: var(--main); background: #fff; border: 1px solid var(--main); border-radius: 8px; }
+ button.primary { background: var(--main); color: #fff; }
++button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+ :focus-visible { outline: 3px solid #d97706; outline-offset: 2px; }
+ .wide { width: 100%; }
+ .error { color: var(--bad); font-weight: 600; margin: -6px 0 12px; font-size: 15px; }
+@@ -47,3 +48,7 @@ li.late { background: var(--bad-soft); border-left: 5px solid var(--bad); paddin
  }
  li form { grid-column: 1 / -1; min-width: 0; }
  .row { display: flex; flex-wrap: wrap; gap: 10px; }

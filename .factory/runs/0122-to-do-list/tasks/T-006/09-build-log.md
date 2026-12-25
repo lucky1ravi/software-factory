@@ -17,10 +17,12 @@ This is task T-006. The page had no way to delete a task. The other checks of th
 | `index.css` | Dialog styles from the prototype |
 | `features/tasks/tasks.test.tsx` | Three tests |
 
-## How it was tested
-All tests (`npm --prefix frontend test`) and the type check (`tsc --noEmit`) pass. New: keyboard and Escape in the question; deleting a task already deleted elsewhere gives no message; a delete with full storage is reported and the task stays.
+**Correction after review:** "Delete task" now has the approved red style (`danger` class in `DeleteDialog.tsx`, `button.danger` rule in `index.css`), so it no longer looks like "Cancel".
 
-Not checked: a real browser, and touch use at 360 pixels without sideways scrolling (REQ-13.a; a person checks it on a phone).
+## How it was tested
+All tests and the type check passed before the correction. **After it, neither was run:** the session refused permission for the test commands. New tests of the first hand-over: keyboard and Escape in the question; deleting a task already deleted elsewhere gives no message; a delete with full storage is reported and the task stays.
+
+Not checked: the red button on screen; a real browser, and touch use at 360 pixels without sideways scrolling (REQ-13.a; a person checks it on a phone).
 
 ## Risk
 Low. A delete can't be undone, but it needs a second button press, and it removes one record by its id. After a confirmed delete the keyboard is not yet moved to a neighbouring task; that is part of T-008.

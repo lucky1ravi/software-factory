@@ -545,7 +545,7 @@
    "agent": "builder",
    "app": "Todo list",
    "kind": "avoid",
-   "text": "frontend/src/features/tasks/DeleteDialog.tsx: Expected, as in the approved prototype: \"Delete task\" is a red button with white text (class \"danger\": background and border var(--bad), color #fff). Instead the button has no class and index.css has no button.danger rule, so it looks the same as \"Cancel\" (white with blue text and border). To see it: add a task, press Delete, and compare the question with the prototype screen \"Delete: are you sure?\". The destructive choice is not marked.",
+   "text": "When building a screen from an approved mock-up, carry over each element's visual variant (such as primary or destructive) together with its style rule, and compare every new element with the mock-up before handing over; passing behaviour tests do not show how it looks.",
    "said": "frontend/src/features/tasks/DeleteDialog.tsx: Expected, as in the approved prototype: \"Delete task\" is a red button with white text (class \"danger\": background and border var(--bad), color #fff). Instead the button has no class and index.css has no button.danger rule, so it looks the same as \"Cancel\" (white with blue text and border). To see it: add a task, press Delete, and compare the question with the prototype screen \"Delete: are you sure?\". The destructive choice is not marked.",
    "by": "verifier",
    "at": "2026-12-25T03:25:56+00:00",

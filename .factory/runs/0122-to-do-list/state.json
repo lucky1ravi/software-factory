@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 31,
- "status": "working",
+ "position": 32,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1543,16 +1543,27 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T03:28:34+00:00",
+   "usd": 0.1245912,
+   "turns": 14,
+   "session": "23232a3c-8912-473d-8232-cf8811fb8dcc",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-006/09-build-log.md": "918130c1913231c3254453483091f19956fdbe85d702f24507a46989099b6ce1",
+    "tasks/T-006/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
+    "tasks/T-006/screens/phone.png": "47cb70809cdfc866319aecc1c26171e1aef0cb0cd9a4d988803380203eb6b11c",
+    "tasks/T-006/09-change.patch": "a3a781a0343968e823b17a6f19deb88c1e0a9f68ca443b64fe27873cac74ae0e",
+    "tasks/T-006/09-test-results.md": "c39e19a1d3a7f2c8273940bea2bec0d2ae063a60e52735c1c26066f30a876daf",
+    "tasks/T-006/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-006/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: npm --prefix app/frontend test 2>&1 | tail -30; app/frontend/node_modules/.bin/tsc --noEmit -p app/frontend && echo TSC-OK; diff -ru -x node_modules \"$TMPDIR/before\" app",
+    "Bash: cd app && npm --prefix frontend test"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -1992,14 +2003,10 @@
  "failures": {
   "verifier: frontend/src/features/tasks/deletedialog.tsx: expected, as in the approved prototype: \"delete task\" is a red button with white text (class \"danger\": background and border var(--bad), color #fff). inst": 1
  },
- "to_fix": [
-  "frontend/src/features/tasks/DeleteDialog.tsx: Expected, as in the approved prototype: \"Delete task\" is a red button with white text (class \"danger\": background and border var(--bad), color #fff). Instead the button has no class and index.css has no button.danger rule, so it looks the same as \"Cancel\" (white with blue text and border). To see it: add a task, press Delete, and compare the question with the prototype screen \"Delete: are you sure?\". The destructive choice is not marked."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L21"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
