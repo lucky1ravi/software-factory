@@ -17,10 +17,11 @@ T-003: after sign-in there was only an empty "Rooms" heading, and nobody but the
 | `account/PeoplePage.java`, `config/SecurityConfig.java` | `/people` opens the app. `/api/people` is for the manager only |
 | `frontend/src/features/rooms`, `features/people`, `App.tsx`, `Layout.tsx` | Rooms screen with a day picker, People screen, refusal page for staff, menu |
 | `frontend/src/api/client.ts`, `types.ts` | A 401 on any later call drops all data and shows sign-in |
-| `e2e/tour-data.mjs` | Two made-up people for the screen pictures |
+| `e2e/tour-data.mjs` | Two made-up people for the screen pictures. After the security check, each gets a random password at run time, so none is written in the code |
 
 ## How it was tested
-- All backend tests pass, `SignInRuleTest` and `AddPersonTest` included. The last edit after that run added one space in `SecurityConfig`.
+- All backend tests pass, `SignInRuleTest` and `AddPersonTest` included, run again after the password fix.
+- `addRecords`, run with a stand-in for the API, sends two calls with 24-character passwords. The screen tour itself could not run here (no browser installed). The security check was not run here.
 - Screen tests: 11 pass and the type-checked build works, run from a copy of `frontend`. In place, `npm test` also shows 11 passing but exits 1: it trips over an empty `package.json` that the build sandbox puts in the folder above `app`.
 - New unit tests: `DayControllerTest` (today in India), `RoomsPage.test.tsx` (today and 14 days, "No rooms yet", failed load).
 - `SignInPage.test.tsx`: its fake server now also answers the day call. Its checks are unchanged.

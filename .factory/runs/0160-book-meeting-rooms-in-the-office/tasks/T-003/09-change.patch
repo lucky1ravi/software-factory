@@ -240,10 +240,14 @@ index 0000000..2da0b33
 +    }
 +}
 diff --git a/e2e/tour-data.mjs b/e2e/tour-data.mjs
-index 9c99907..6e9e3ca 100644
+index 9c99907..45c1dac 100644
 --- a/e2e/tour-data.mjs
 +++ b/e2e/tour-data.mjs
-@@ -3,8 +3,13 @@
+@@ -1,10 +1,19 @@
++import { randomBytes } from "node:crypto";
++
+ /**
+  * Made-up records for the pictures of the screens, so that lists aren't empty. When you add
   * a screen, add two or three records for it here, through the app's own API. Never use real
   * people or real data: the pictures are kept with the change.
   */
@@ -254,7 +258,9 @@ index 9c99907..6e9e3ca 100644
 +    ["Priya Nair", "priya@example.com"],
 +    ["Arjun Mehta", "arjun@example.com"],
 +  ]) {
-+    await api("POST", "/api/people", { name, email, password: "welcome-2026" });
++    // Nobody signs in as these people, so each gets a random password that is thrown away.
++    const password = randomBytes(18).toString("base64url");
++    await api("POST", "/api/people", { name, email, password });
 +  }
  }
  

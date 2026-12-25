@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1775,14 +1775,38 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:04:33+00:00",
+   "usd": 0.1342365,
+   "turns": 14,
+   "session": "a4b2c86f-5e5d-45f8-a812-b6d79160e03d",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/api/client.ts has changed, but it isn't in the plan for this task.",
+    "frontend/src/api/types.ts has changed, but it isn't in the plan for this task.",
+    "frontend/src/components/Layout.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/people/NoAccess.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/people/PeoplePage.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/RoomsPage.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/days.ts has changed, but it isn't in the plan for this task.",
+    "e2e/tour-data.mjs is an old test, and 2 of its lines are gone or different. Is it still as strict as before?",
+    "frontend/src/features/signin/SignInPage.test.tsx is an old test, and 2 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 548 lines.",
+    "The Builder noticed this and left it as it is: Left for their tasks: the day call does not yet refuse days outside today to 14 days ahead, and does not mark times that have started (T-006)."
+   ],
+   "files": {
+    "tasks/T-003/09-build-log.md": "bc000648c3c0e6ea22758825d29afbe4e446dbd6306f20597963573427c3ce23",
+    "tasks/T-003/screens/desktop.png": "1b1e813e57c419c117094b308926c2a3a71bee456cc58f422155b75bafb50a56",
+    "tasks/T-003/screens/phone.png": "a92e691483962ad4db7399208c147172f69b674b7a5978c16119be6e782c3136",
+    "tasks/T-003/screens/people-desktop.png": "641f1c2ecae7852b5c85cb7fe5c335de392bcd80502a71174660b7bd5475b587",
+    "tasks/T-003/screens/people-phone.png": "0f4e75119438ee1cc7b0769125669bc242936dc931995d832bb582794223ead9",
+    "tasks/T-003/screens/rooms-desktop.png": "7b1f437f22b8934eecf6ec0e687e6586851ab30d3c8c81579b0c8dd13b1c58fd",
+    "tasks/T-003/screens/rooms-phone.png": "6934161a9317fa80c3fefe95bc95397a2c4090f5554da82ba1aa73b87728f52e",
+    "tasks/T-003/09-change.patch": "bbf2d86993bc3db5a03e13cc169c0e3f4c1958ba48bee2d1ddbebdbc22555d28",
+    "tasks/T-003/09-test-results.md": "80849220a5fb4411d48fa6c46cf8fec9721906826b50e9915ee0bc4a24604303",
+    "tasks/T-003/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-003/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2055,9 +2079,7 @@
   "verifier: frontend/src/features/signin/signinpage.tsx: differs from the approved prototype. (#) under the sign-in box it shows \"no account yet? the office manager adds you and gives you your first password.\"; t": 1,
   "builder: a security check fails. e#e/tour-data.mjs line #: a password, key or token is written into the code. read it from the settings or a secrets store [password-in-code]. change the code or the package. a ": 1
  },
- "to_fix": [
-  "A security check fails. e2e/tour-data.mjs line 11: A password, key or token is written into the code. Read it from the settings or a secrets store [password-in-code]. Change the code or the package. A comment that hides it has no effect."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
