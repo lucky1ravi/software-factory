@@ -22,9 +22,13 @@ The rooms screen showed every room as free, and there was no way to book or to a
 
 ## How it was tested
 - All backend tests pass, including `BookARoomTest`, `WhoBookedTest`, `RoomsForADayTest` and `OfficeTimeTest`.
-- All 14 screen tests pass, and the type check is clean. Three are new, in `RoomsPage.test.tsx`: "booked" only after the answer with the title as plain text, lost connection, and refusal. I added `bookings` to that file's sample room.
+- All 15 screen tests pass, and the type check is clean. Four are new, in `RoomsPage.test.tsx`: "booked" only after the answer with the title as plain text, lost connection, lost connection while the day reload stalls, and refusal. I added `bookings` to that file's sample room.
 - In this sandbox, `npm test` in `app/` exits with an error although the tests pass: an empty `package.json` lies above the app. From a copy elsewhere it exits cleanly.
 - Not checked: how the screens look. There is no browser here, so the screen tour could not run.
+
+## Corrected after review
+- A lost connection is now said when the booking call gives up, without waiting for the day to load again. The new test failed before the fix.
+- A long room name without spaces now wraps in the "Book" button too. Worked out from the CSS, not looked at in a browser.
 
 ## Risk
 Until the next tasks are in, this is not ready for use:

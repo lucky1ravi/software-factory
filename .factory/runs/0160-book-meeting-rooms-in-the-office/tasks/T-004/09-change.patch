@@ -460,10 +460,10 @@ index 94e9239..2afcc54 100644
  /** Days are "2026-12-26" and times "09:00", always in India time. */
 diff --git a/frontend/src/features/rooms/BookingDialog.tsx b/frontend/src/features/rooms/BookingDialog.tsx
 new file mode 100644
-index 0000000..fbf63fa
+index 0000000..c71563f
 --- /dev/null
 +++ b/frontend/src/features/rooms/BookingDialog.tsx
-@@ -0,0 +1,175 @@
+@@ -0,0 +1,178 @@
 +import { useMutation, useQueryClient } from "@tanstack/react-query";
 +import { useEffect, useRef, type FormEvent, type SelectHTMLAttributes } from "react";
 +import { ApiError, post } from "../../api/client";
@@ -562,7 +562,10 @@ index 0000000..fbf63fa
 +    onSuccess: (_answer, { room, day, start, end, title }) =>
 +      onBooked({ room, day, start, end, title }),
 +    // Loads the day again: it may show what is in the way, or that the booking is there.
-+    onSettled: () => queries.invalidateQueries({ queryKey: ["day"] }),
++    // Not waited for, so that a slow connection doesn't hold back the answer.
++    onSettled: () => {
++      void queries.invalidateQueries({ queryKey: ["day"] });
++    },
 +    networkMode: "always",
 +  });
 +  const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -641,10 +644,10 @@ index 0000000..fbf63fa
 +}
 diff --git a/frontend/src/features/rooms/RoomCard.tsx b/frontend/src/features/rooms/RoomCard.tsx
 new file mode 100644
-index 0000000..2ddb511
+index 0000000..8d49f33
 --- /dev/null
 +++ b/frontend/src/features/rooms/RoomCard.tsx
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,100 @@
 +import type { Booking, Room } from "../../api/types";
 +import { Button } from "../../components/Button";
 +import { clockTime, minutes } from "./days";
@@ -707,8 +710,9 @@ index 0000000..2ddb511
 +  ].sort((a, b) => a.start - b.start);
 +  return (
 +    <section aria-label={room.name} className="mt-4 rounded-md border border-line bg-white p-4">
-+      <div className="flex flex-wrap items-center justify-between gap-2">
-+        <div className="min-w-0 wrap-anywhere">
++      {/* A long name without spaces breaks, also in the button. */}
++      <div className="flex flex-wrap items-center justify-between gap-2 wrap-anywhere">
++        <div className="min-w-0">
 +          <h2 className="text-lg font-semibold">{room.name}</h2>
 +          <p className="text-sm text-soft">
 +            For {room.size} {room.size === 1 ? "person" : "people"}
@@ -745,7 +749,7 @@ index 0000000..2ddb511
 +  );
 +}
 diff --git a/frontend/src/features/rooms/RoomsPage.test.tsx b/frontend/src/features/rooms/RoomsPage.test.tsx
-index 89ed5b3..afd38d9 100644
+index 89ed5b3..1f56ed2 100644
 --- a/frontend/src/features/rooms/RoomsPage.test.tsx
 +++ b/frontend/src/features/rooms/RoomsPage.test.tsx
 @@ -1,7 +1,7 @@
@@ -779,7 +783,7 @@ index 89ed5b3..afd38d9 100644
  
    it("opens on the server's today and offers today and 14 days", async () => {
      const paths: string[] = [];
-@@ -51,4 +57,42 @@ describe("the rooms for a day", () => {
+@@ -51,4 +57,60 @@ describe("the rooms for a day", () => {
      expect(screen.queryByRole("heading", { name: "Neem" })).toBeNull();
      expect(screen.queryByText("Free")).toBeNull();
    });
@@ -811,6 +815,24 @@ index 89ed5b3..afd38d9 100644
 +      "The connection was lost, so we can't say that this is booked. Check the day's bookings, then try again.",
 +    );
 +    expect(screen.queryByRole("status")).toBeNull();
++  });
++
++  it("says so without waiting for the day to load again", async () => {
++    let loads = 0;
++    open((path) => {
++      if (path === "/api/bookings") {
++        return Promise.reject(new TypeError("offline"));
++      }
++      // Only the first load is answered, the one after the booking never is.
++      return ++loads === 1 ? ok(TODAY) : new Promise<Response>(() => {});
++    });
++    const user = userEvent.setup();
++    await user.click(await screen.findByRole("button", { name: "Book Neem" }));
++    await user.click(screen.getByRole("button", { name: "Book room" }));
++    expect((await screen.findByRole("alert")).textContent).toContain("The connection was lost");
++    expect(screen.getByRole("button", { name: "Book room" }).hasAttribute("disabled")).toBe(false);
++    expect(screen.getByRole("button", { name: "Close" }).hasAttribute("disabled")).toBe(false);
++    expect(loads).toBe(2);
 +  });
 +
 +  it("gives the server's reason for a refusal", async () => {

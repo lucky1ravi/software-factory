@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 23,
- "status": "working",
+ "position": 24,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1997,14 +1997,40 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:40:34+00:00",
+   "usd": 0.1637556,
+   "turns": 11,
+   "session": "78d055db-2a76-4d87-a812-79125e4e8876",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "backend/src/main/java/com/wissen/product/account/PeopleController.java has changed, but it isn't in the plan for this task.",
+    "backend/src/main/java/com/wissen/product/web/Input.java has changed, but it isn't in the plan for this task.",
+    "frontend/src/api/types.ts has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/BookingDialog.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/RoomCard.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/RoomsPage.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/days.ts has changed, but it isn't in the plan for this task.",
+    "backend/src/test/java/com/wissen/product/booking/DayControllerTest.java is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
+    "frontend/src/features/rooms/RoomsPage.test.tsx is an old test, and 2 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 725 lines.",
+    "The Builder noticed this and left it as it is: - The lost-connection message says to check the day's bookings. T-007 adds \"My bookings\", which the prototype names there. - The hints about 2 hours, 14 days and 3 bookings are left for the tasks that enforce them."
+   ],
+   "files": {
+    "tasks/T-004/09-build-log.md": "c1ae573ed836124bbeaef9856c49316e3979c80e85bbe9b1c88e41a716a5e114",
+    "tasks/T-004/screens/desktop.png": "1b1e813e57c419c117094b308926c2a3a71bee456cc58f422155b75bafb50a56",
+    "tasks/T-004/screens/phone.png": "a92e691483962ad4db7399208c147172f69b674b7a5978c16119be6e782c3136",
+    "tasks/T-004/screens/people-desktop.png": "641f1c2ecae7852b5c85cb7fe5c335de392bcd80502a71174660b7bd5475b587",
+    "tasks/T-004/screens/people-phone.png": "0f4e75119438ee1cc7b0769125669bc242936dc931995d832bb582794223ead9",
+    "tasks/T-004/screens/rooms-desktop.png": "ed64630ede9118037d4071042605d6729af5a0d02045fd61449fe6fe0791d6a8",
+    "tasks/T-004/screens/rooms-phone.png": "cc446947a8ffa40cacda9db7e96467f9f568485bac08865a59e4747ef57bf45a",
+    "tasks/T-004/screens/rooms-with-bookings-desktop.png": "99132734df3c33ff24d40420e90f4b1721e9ffd1c5a5106470c9e9fb61acbe2c",
+    "tasks/T-004/screens/rooms-with-bookings-phone.png": "ddcbcc0e474f14578961ef9ebe6c8a809fcf1c08139f506be0ae022b30223d4d",
+    "tasks/T-004/09-change.patch": "5b05823f94ea07d51551a3855991317d93ec3432a9d0756ff54b9b82688baa66",
+    "tasks/T-004/09-test-results.md": "80a954fb366615c253aef726f9939037338b140a215dcbf69adf75c38a13509f",
+    "tasks/T-004/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-004/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2379,15 +2405,10 @@
   "verifier: frontend/src/features/rooms/bookingdialog.tsx: expected (t-# done_when): on a lost connection, \"check and try again\" after the # s limit. `onsettled` returns the `invalidatequeries` promise, and tanst": 1,
   "verifier: frontend/src/features/rooms/roomcard.tsx: expected: long names wrap on a # px phone, as in the prototype (`overflow-wrap: anywhere` on the whole page). the new \"book {room.name}\" button is outside the": 1
  },
- "to_fix": [
-  "frontend/src/features/rooms/BookingDialog.tsx: Expected (T-004 done_when): on a lost connection, \"check and try again\" after the 10 s limit. `onSettled` returns the `invalidateQueries` promise, and TanStack Query shows the error only after it settles. To see it: open the dialog, stall both POST /api/bookings and GET /api/days/*, press Book room. The POST gives up at 10 s, the day reload at about 20 s, and only then does the message appear; Book room, Close and Escape stay blocked. Don't make the mutation wait for the reload, e.g. `onSettled: () => { void queries.invalidateQueries(...) }`.",
-  "frontend/src/features/rooms/RoomCard.tsx: Expected: long names wrap on a 360 px phone, as in the prototype (`overflow-wrap: anywhere` on the whole page). The new \"Book {room.name}\" button is outside the `wrap-anywhere` block, and `Button` has no wrapping class. To see it: add a room through POST /api/rooms named with 50 letters and no spaces, then open the day at 360 px. The name in the heading wraps, but the button should be as wide as the whole word and make the page scroll sideways (worked out from the CSS, not rendered)."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L52"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
