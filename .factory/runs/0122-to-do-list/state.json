@@ -229,20 +229,13 @@
   }
  ],
  "position": 9,
- "status": "waiting",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
- "app": null,
+ "app": "Todo list",
  "client_work": false,
- "fresh_from": 2,
- "waiting": {
-  "kind": "code",
-  "what": "test-designer",
-  "since": "2026-12-25T01:38:12+00:00",
-  "note": "**I couldn't set up the repository `lucky1ravi/todo-list`.** The factory's key for apps, `APPS_TOKEN`, isn't allowed to yet. Pick one way, then press **Create the app** again.\n\n- **Once for each app:** make an empty private repository at <https://github.com/new?name=todo-list&owner=lucky1ravi&visibility=private>, and add it to the repositories of `APPS_TOKEN`. The key needs Contents, Pull requests and Workflows set to Read and write.\n- **Once for all apps:** let `APPS_TOKEN` cover all your repositories, with Administration, Contents, Pull requests and Workflows set to Read and write. The factory then makes each repository by itself. Such a key can also delete repositories, so it belongs only in GitHub's secrets.\n\nA repository that has other files already is left alone: choose another name.",
-  "back_to": 9,
-  "reminded": []
- },
+ "fresh_from": 12,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -662,10 +655,7 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1,
-  "prototype-builder and spec-critic": 1
- },
+ "rounds": {},
  "failures": {},
  "to_fix": [],
  "open_points": [],
@@ -727,6 +717,16 @@
    "at": "2026-12-25T01:38:12+00:00",
    "by": "control program",
    "what": "could not make the app"
+  },
+  {
+   "at": "2026-12-25T01:51:04+00:00",
+   "by": "lucky1ravi",
+   "what": "new app Todo list"
+  },
+  {
+   "at": "2026-12-25T01:51:13+00:00",
+   "by": "control program",
+   "what": "made the app Todo list"
   }
  ],
  "pulls": {},
