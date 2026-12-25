@@ -18,6 +18,7 @@ from factory.new_app import NAME, new_app, slug_of
 KINDS = {
     "page": "One web page, no server",
     "web": "Web app with sign-in and a database",
+    "android": "Android app for phones",
     "any": "Something else: the factory writes the first project",
 }
 NAME_QUESTION = "New app name"

@@ -37,6 +37,8 @@ KEPT = (
     "NODE_EXTRA_CA_CERTS",
     "SSL_CERT_FILE",
     "JAVA_TOOL_OPTIONS",
+    # Where the Android tools are on the machine. A folder's name, never a login.
+    "ANDROID_HOME",
 )
 # {jar:net/bytebuddy/byte-buddy-agent} is the library's jar among the app's packages.
 JAR = re.compile(r"\{jar:([A-Za-z0-9._/-]+)\}")

@@ -1,0 +1,23 @@
+  - name: {name}
+    repo: {repo}
+    map: maps/{slug}.md
+    brand: brands/{slug}.md
+    rules:
+      - rules/every-language.md
+      - rules/kotlin-android.md
+    about: {about}
+    packs: [{packs}]
+    code:
+      branch: main
+      parts:
+        source: [app/src/main/**]
+        unit_tests: [app/src/test/java/com/**]
+        acceptance: [app/src/test/java/acceptance/**]
+        docs: [README.md, docs/**]
+      commands:
+        set_up: ./gradlew --no-daemon testDebugUnitTest
+        test: ./gradlew --no-daemon --offline testDebugUnitTest --rerun
+        acceptance: ./gradlew --no-daemon --offline testDebugUnitTest --rerun
+      results: app/build/test-results/**/*.xml
+      java: 21
+      cache: ["~/.gradle", "~/.m2", "~/.android"]

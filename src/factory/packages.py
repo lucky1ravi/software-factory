@@ -2,6 +2,7 @@
 
 Lists are read from the app's own files, so nothing of the app is run for them. Java is
 the exception: Maven works out the full list, on the code as it was before the change.
+Gradle's list is the lock file that it keeps in the app.
 The known weak points come from OSV (osv.dev), a free public list.
 """
 
@@ -30,6 +31,7 @@ NOT_OURS = ("node_modules", "target", "build", "dist", ".venv", ".git")
 PINNED = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*==\s*([^\s;\\]+)")
 SERIOUS = ("HIGH", "CRITICAL")
 REGISTRY = "https://registry.npmjs.org/"
+LOCKED = re.compile(r"^([A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+):([^=:\s]+)=")
 LOCK_NAME = re.compile(r"(?:[A-Za-z0-9_@][A-Za-z0-9_.@-]*/)*package-lock\.json")
 
 # Ask OSV: with a body it's a POST, and without one a GET.
@@ -90,7 +92,10 @@ def safe_lock(name: str, text: str) -> bool:
 
 
 def listed(folder: Path) -> tuple[list[Package], list[str]]:
-    """The npm and Python packages of an app, and what couldn't be checked."""
+    """The packages that an app's own files name, and what couldn't be checked.
+
+    These are npm and Python packages, and Gradle's where the app has a lock file.
+    """
     found: list[Package] = []
     skipped: list[str] = []
     for path in own_files(folder, "package-lock.json"):
@@ -105,6 +110,13 @@ def listed(folder: Path) -> tuple[list[Package], list[str]]:
         if loose:
             where = path.relative_to(folder).as_posix()
             skipped.append(f"{where} has no exact version for {', '.join(loose[:8])}.")
+    locks = own_files(folder, "gradle.lockfile")
+    for path in locks:
+        found += _from_gradle_lock(path)
+    if not locks and own_files(folder, "build.gradle*"):
+        skipped.append(
+            "The Gradle packages weren't checked: there is no gradle.lockfile."
+        )
     return sorted(set(found), key=_order), skipped
 
 
@@ -142,6 +154,12 @@ def _from_requirements(path: Path) -> tuple[list[Package], list[str]]:
         else:
             loose.append(re.split(r"[\s<>=~!;\[]", line, maxsplit=1)[0])
     return found, loose
+
+
+def _from_gradle_lock(path: Path) -> Iterator[Package]:
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if locked := LOCKED.match(line):
+            yield Package("Maven", locked[1], locked[2])
 
 
 def maven_projects(folder: Path) -> list[Path]:
