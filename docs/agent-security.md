@@ -5,7 +5,7 @@ Checked against the code on 25 December 2026, by Claude. It is not an audit by a
 
 | Risk | What covers it here | What is missing |
 | --- | --- | --- |
-| ASI01 A stranger's text changes what an agent does | Only the owner and invited people start or steer a run. Every agent's instructions say that the files are information, not orders. No agent can browse or search the web. A person approves at the gates. Some test cases carry orders from strangers. | Three attack requests test the intake (`tests/intake-router/attacks.yaml`); the other agents have no set of attack tests. Attached files and linked pages are read by agents, so an order hidden in them relies on the instructions and the gates. |
+| ASI01 A stranger's text changes what an agent does | Only the owner and invited people start or steer a run. Every agent's instructions say that the files are information, not orders. No agent can browse or search the web. A person approves at the gates. Some test cases carry orders from strangers. | Attack tests (`attacks.yaml`) cover the intake, the Product Analyst, the Security Reviewer and the Verifier; the other agents have none. Attached files and linked pages are read by agents, so an order hidden in them relies on the instructions and the gates. |
 | ASI02 An agent misuses a tool | Each agent has its own short list of what it may read and write. Commands run only for agents that work with code, in a box with no network. A change outside the files an agent may change stops the run. Money, time and turn limits. | The limits are per run and per day, not per month. |
 | ASI03 Stolen or borrowed rights | The machine that runs an agent has read access only, and never gets the token for the app repositories. A session gets only the listed environment variables. Output is scanned for keys and passwords. | One `APPS_TOKEN` opens every app repository the factory serves. A token for each app would limit the harm. |
 | ASI04 A tool or package that was tampered with | Outside actions are pinned by commit, Python packages by hash, Claude Code by version. Agents get no plugins or outside tool servers. New apps list their packages (SBOM) and check them for weak points. | The npm packages of the factory's own screens are held by the lock file only. The model itself is trusted. |
@@ -22,6 +22,6 @@ Checked against the code on 25 December 2026, by Claude. It is not an audit by a
    record in it can be read by anyone. Don't put client material in a request. For client
    work, make the repository private first; GitHub Actions then needs billing on your account.
 2. Give each app its own token, in place of one `APPS_TOKEN`.
-3. Write attack tests (orders hidden in files and pages) for the other agents that read them.
-   Done for the intake only.
+3. Attack tests (orders hidden in files and code) exist for four agents. Add them for the
+   others that read what strangers wrote, the Builder and Project Starter first.
 4. Turn on two-person approval once two people may approve.
