@@ -525,7 +525,7 @@
   }
  ],
  "position": 32,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1509,6 +1509,26 @@
    "denied": [
     "Bash: cd app/frontend/src 2>/dev/null; true; cat app/frontend/src/features/tasks/*.ts* app/frontend/src/App.tsx app/frontend/src/index.css"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 32,
+   "token": "2eedd2e0a59ebca6",
+   "started_at": "2026-12-25T03:24:03+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-006",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
