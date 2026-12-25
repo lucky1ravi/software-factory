@@ -1,0 +1,67 @@
+summary: 'I checked the ten T-003 checks against the code and tests, and both `first`
+  changes are in place; all checks hold, but the new success message on People overflows
+  with a long email address (worked out from the styles, not run in a browser). Still
+  for the release, per 08-tasks.yaml `before_release`: target group stickiness, the
+  Room Booking journey test, the first manager''s email and password, a restore trial,
+  and the decisions needed before real data.'
+verdict: fix
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'SignInRuleTest: req_1_a_email_and_password_sign_in_and_open_todays_rooms'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'SignInRuleTest: req_1_b_a_wrong_password_and_an_unknown_email_get_the_same_refusal'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'SignInRuleTest: req_1_c_nothing_is_shown_to_someone_not_signed_in'
+  words: ''
+- check: REQ-1.d
+  holds: 'yes'
+  proof: test
+  where: 'SignInRuleTest: req_1_d_after_signing_out_the_session_shows_nothing'
+  words: ''
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'AddPersonTest: req_2_a_a_person_added_with_8_characters_can_sign_in'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'AddPersonTest: req_2_b_an_email_address_in_use_is_refused'
+  words: ''
+- check: REQ-2.c
+  holds: 'yes'
+  proof: test
+  where: 'AddPersonTest: req_2_c_an_empty_name_or_email_or_7_characters_are_refused'
+  words: ''
+- check: REQ-2.d
+  holds: 'yes'
+  proof: test
+  where: 'AddPersonTest: req_2_d_staff_and_strangers_cannot_add_people'
+  words: ''
+- check: REQ-5.d
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/rooms/RoomsPage.tsx
+  words: <h2 className="text-lg font-semibold">No rooms yet</h2>
+- check: REQ-5.e
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/rooms/RoomsPage.tsx
+  words: 'const found = day.isError ? undefined : day.data;'
+issues:
+- where: frontend/src/features/people/PeoplePage.tsx
+  what: 'Expected: adding a person fits the screen on phone and laptop (REQ-19). The
+    success message has no wrapping rule (only the list rows have wrap-anywhere).
+    Add "venkataraghavan.subramanian@example.com" (a prototype sample) at 360 px:
+    the unbreakable address is wider than the roughly 270 px of text space, so the
+    page should scroll sideways. At 1366 px it spills out of the 20rem form box, and
+    a much longer address makes the page scroll. The prototype wraps it (body overflow-wrap:
+    anywhere). Worked out from the CSS, not run.'

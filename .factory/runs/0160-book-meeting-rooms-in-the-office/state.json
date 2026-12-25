@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 19,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1819,14 +1819,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:07:17+00:00",
+   "usd": 0.4860365,
+   "turns": 36,
+   "session": "f82d527b-21c9-4751-90f3-650135db33f0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-003/10-verification.yaml": "a13b0ed06580bc2b0c6e671b6703397543e2379823bf005e254adbe2e4dc97a2"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2092,17 +2094,23 @@
  ],
  "first_approvals": [],
  "rounds": {
-  "builder and verifier T-002": 1
+  "builder and verifier T-002": 1,
+  "builder and verifier T-003": 1
  },
  "failures": {
   "verifier: backend/src/main/java/com/wissen/product/auth/signinservice.java: expected: every try within the limit does one real password check (done_when, threats # and #). an empty password, or one over # bytes": 1,
   "verifier: frontend/src/features/signin/signinpage.tsx: differs from the approved prototype. (#) under the sign-in box it shows \"no account yet? the office manager adds you and gives you your first password.\"; t": 1,
-  "builder: a security check fails. e#e/tour-data.mjs line #: a password, key or token is written into the code. read it from the settings or a secrets store [password-in-code]. change the code or the package. a ": 1
+  "builder: a security check fails. e#e/tour-data.mjs line #: a password, key or token is written into the code. read it from the settings or a secrets store [password-in-code]. change the code or the package. a ": 1,
+  "verifier: frontend/src/features/people/peoplepage.tsx: expected: adding a person fits the screen on phone and laptop (req-#). the success message has no wrapping rule (only the list rows have wrap-anywhere). ad": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "frontend/src/features/people/PeoplePage.tsx: Expected: adding a person fits the screen on phone and laptop (REQ-19). The success message has no wrapping rule (only the list rows have wrap-anywhere). Add \"venkataraghavan.subramanian@example.com\" (a prototype sample) at 360 px: the unbreakable address is wider than the roughly 270 px of text space, so the page should scroll sideways. At 1366 px it spills out of the 20rem form box, and a much longer address makes the page scroll. The prototype wraps it (body overflow-wrap: anywhere). Worked out from the CSS, not run."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L49"
+ ],
  "warned": [],
  "log": [
   {

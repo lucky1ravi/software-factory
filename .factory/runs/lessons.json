@@ -1295,6 +1295,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L49",
+   "agent": "builder",
+   "app": "Room Booking",
+   "kind": "avoid",
+   "text": "frontend/src/features/people/PeoplePage.tsx: Expected: adding a person fits the screen on phone and laptop (REQ-19). The success message has no wrapping rule (only the list rows have wrap-anywhere). Add \"venkataraghavan.subramanian@example.com\" (a prototype sample) at 360 px: the unbreakable address is wider than the roughly 270 px of text space, so the page should scroll sideways. At 1366 px it spills out of the 20rem form box, and a much longer address makes the page scroll. The prototype wraps it (body overflow-wrap: anywhere). Worked out from the CSS, not run.",
+   "said": "frontend/src/features/people/PeoplePage.tsx: Expected: adding a person fits the screen on phone and laptop (REQ-19). The success message has no wrapping rule (only the list rows have wrap-anywhere). Add \"venkataraghavan.subramanian@example.com\" (a prototype sample) at 360 px: the unbreakable address is wider than the roughly 270 px of text space, so the page should scroll sideways. At 1366 px it spills out of the 20rem form box, and a much longer address makes the page scroll. The prototype wraps it (body overflow-wrap: anywhere). Worked out from the CSS, not run.",
+   "by": "verifier",
+   "at": "2026-12-25T14:07:17+00:00",
+   "run_id": "0160-book-meeting-rooms-in-the-office",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "frontend/src/features/people/peoplepage.tsx: expected: adding a person fits the screen on phone and laptop (req-#). the success message has no wrapping rule (only the list rows have wrap-anywhere). ad",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
