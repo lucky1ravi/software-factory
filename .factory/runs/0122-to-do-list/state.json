@@ -229,13 +229,20 @@
   }
  ],
  "position": 10,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 12,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "task-planner",
+  "since": "2026-12-25T02:03:07+00:00",
+  "note": "1. Do this before the first task, then say so: In app/infra/web.tf, replace the content_security_policy line with this one: content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\" (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on\n2. Do this before the first task, then say so: In app/infra/web.tf, add these lines inside resource \"aws_cloudfront_distribution\" \"page\", so that the address can't be deleted by Terraform (adr/2): lifecycle { prevent_destroy = true } (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on\n3. Do this before the first task, then say so: Unless the AWS account already has a budget alert, add these lines to app/infra/web.tf, add the variable to app/infra/variables.tf and give it the account manager's email address (threat 2; the 5 US$ limit is a suggestion): resource \"aws_budgets_budget\" \"monthly\" { name = \"${local.name}-monthly\" budget_type = \"COST\" limit_amount = \"5\" limit_unit = \"USD\" time_unit = \"MONTHLY\" notification { comparison_operator = \"GREATER_THAN\" threshold = 100 threshold_type = \"PERCENTAGE\" notification_type = \"ACTUAL\" subscriber_email_addresses = [var.budget_email] } } variable \"budget_email\" { type = string } (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on\n4. Do this before the first task, then say so: In GitHub under Settings, Environments, for staging and production, allow deployments from the branch main only and set a required reviewer, because AWS trusts the environment name. (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on\n5. Do this before the first task, then say so: Give the Builder the approved prototype (its style sheet, screen texts and focus rules), which the design relies on and which is not among the Task Planner's files or in app/. (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on",
+  "back_to": 10,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -615,14 +622,22 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T02:03:07+00:00",
+   "usd": 0.37264870000000005,
+   "turns": 43,
+   "session": "79f62eb3-f453-42f5-a0b3-bb9de17a6c18",
+   "outcome": "asked",
+   "problems": [
+    "Do this before the first task, then say so: In app/infra/web.tf, replace the content_security_policy line with this one: content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\" (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on",
+    "Do this before the first task, then say so: In app/infra/web.tf, add these lines inside resource \"aws_cloudfront_distribution\" \"page\", so that the address can't be deleted by Terraform (adr/2): lifecycle { prevent_destroy = true } (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on",
+    "Do this before the first task, then say so: Unless the AWS account already has a budget alert, add these lines to app/infra/web.tf, add the variable to app/infra/variables.tf and give it the account manager's email address (threat 2; the 5 US$ limit is a suggestion): resource \"aws_budgets_budget\" \"monthly\" { name = \"${local.name}-monthly\" budget_type = \"COST\" limit_amount = \"5\" limit_unit = \"USD\" time_unit = \"MONTHLY\" notification { comparison_operator = \"GREATER_THAN\" threshold = 100 threshold_type = \"PERCENTAGE\" notification_type = \"ACTUAL\" subscriber_email_addresses = [var.budget_email] } } variable \"budget_email\" { type = string } (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on",
+    "Do this before the first task, then say so: In GitHub under Settings, Environments, for staging and production, allow deployments from the branch main only and set a required reviewer, because AWS trusts the environment name. (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on",
+    "Do this before the first task, then say so: Give the Builder the approved prototype (its style sheet, screen texts and focus rules), which the design relies on and which is not among the Task Planner's files or in app/. (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "08-tasks.yaml": "0f2396d80cee1e3cbb95597b03dccd8ba47d308caa7936bc02d29e88b6c8122a"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -775,6 +790,11 @@
    "at": "2026-12-25T01:51:13+00:00",
    "by": "control program",
    "what": "made the app Todo list"
+  },
+  {
+   "at": "2026-12-25T02:03:07+00:00",
+   "by": "control program",
+   "what": "waits: answer task-planner"
   }
  ],
  "pulls": {},

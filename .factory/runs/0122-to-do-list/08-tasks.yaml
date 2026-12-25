@@ -1,0 +1,192 @@
+first:
+  - |-
+    In app/infra/web.tf, replace the content_security_policy line with this one:
+    content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+  - |-
+    In app/infra/web.tf, add these lines inside resource "aws_cloudfront_distribution" "page", so that the address can't be deleted by Terraform (adr/2):
+    lifecycle {
+      prevent_destroy = true
+    }
+  - |-
+    Unless the AWS account already has a budget alert, add these lines to app/infra/web.tf, add the variable to app/infra/variables.tf and give it the account manager's email address (threat 2; the 5 US$ limit is a suggestion):
+    resource "aws_budgets_budget" "monthly" {
+      name         = "${local.name}-monthly"
+      budget_type  = "COST"
+      limit_amount = "5"
+      limit_unit   = "USD"
+      time_unit    = "MONTHLY"
+      notification {
+        comparison_operator        = "GREATER_THAN"
+        threshold                  = 100
+        threshold_type             = "PERCENTAGE"
+        notification_type          = "ACTUAL"
+        subscriber_email_addresses = [var.budget_email]
+      }
+    }
+    variable "budget_email" {
+      type = string
+    }
+  - In GitHub under Settings, Environments, for staging and production, allow deployments from the branch main only and set a required reviewer, because AWS trusts the environment name.
+  - Give the Builder the approved prototype (its style sheet, screen texts and focus rules), which the design relies on and which is not among the Task Planner's files or in app/.
+
+tasks:
+  - id: T-001
+    title: Add a task and see it after a reload
+    goal: >-
+      A person opens "To-do list", adds a task with a title and, if they want, a due date,
+      and sees it in the list, also after closing and opening the page again.
+    checks: [REQ-12.a, REQ-12.b, REQ-13.b, REQ-16.a]
+    tests:
+      - frontend/src/acceptance/req-12-offline.test.tsx
+      - frontend/src/acceptance/req-16-many.test.tsx
+      - frontend/src/acceptance/support/page.tsx
+      - frontend/src/acceptance/support/fakeIndexedDB.ts
+    depends_on: []
+    files:
+      - frontend/index.html
+      - frontend/public/favicon.svg
+      - frontend/src/App.tsx
+      - frontend/src/index.css
+      - frontend/src/features/tasks/*
+      - frontend/src/features/welcome/Welcome.tsx
+      - frontend/src/features/welcome/Welcome.test.tsx
+    lines: 350
+    done_when:
+      - "The tests in req-12-offline and req-16-many pass. The welcome placeholder is gone, and the heading and tab title read \"To-do list\"."
+      - "A task store (database todo-list version 1, store tasks, as in 05-data-model.md) is the only code that touches IndexedDB. It opens and closes per call, runs calls one after another, never deletes or re-creates data, and the list and form change only when the transaction is complete."
+      - "An empty title, more than 200 characters ([...title].length after trimming, no maxlength) or a half-typed date is refused with a message and the text stays. The first task asks for navigator.storage.persist()."
+      - "No request is made after loading: one script file, no lazy parts, system fonts, a plain CSS file, no inline script or style, and the icon as a data: address in index.html."
+      - "A 200-character title without spaces wraps at 360 pixels without sideways scrolling (a person checks it)."
+  - id: T-002
+    title: Mark a task done or not done
+    goal: >-
+      A person marks an open task as done, or a done task as open again, and it stays so.
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-2.a, REQ-2.b]
+    tests:
+      - frontend/src/acceptance/req-01-add.test.tsx
+      - frontend/src/acceptance/req-02-done.test.tsx
+    depends_on: [T-001]
+    files:
+      - frontend/src/features/tasks/*
+      - frontend/src/index.css
+    lines: 90
+    done_when:
+      - "The tests in req-01-add and req-02-done pass."
+      - "setDone writes the wanted state instead of flipping what it finds, leaves title and date alone, and doesn't write a task that no longer exists."
+      - "A task without a date says that it has no due date, and dates show as in the prototype, also for years below 100 and above 9999."
+  - id: T-003
+    title: Change a task, with the list in due date order
+    goal: >-
+      A person changes the title and due date of a task, or cancels, and the list shows the
+      earliest due date first, then tasks without a date.
+    checks: [REQ-3.a, REQ-3.b, REQ-3.c, REQ-8.a, REQ-8.b]
+    tests:
+      - frontend/src/acceptance/req-03-change.test.tsx
+      - frontend/src/acceptance/req-08-order.test.tsx
+    depends_on: [T-002]
+    files:
+      - frontend/src/App.tsx
+      - frontend/src/features/tasks/*
+      - frontend/src/index.css
+    lines: 180
+    done_when:
+      - "The tests in req-03-change and req-08-order pass."
+      - "edit writes only title and due date, on the task as saved at that moment, and never writes a task that no longer exists."
+      - "The rules for a new title and a half-typed date apply to a change too. Cancel and Escape close the form without a call."
+      - "One sort rule: due date (a longer year is later), tasks without a date last by a separate rule, then the higher id first."
+  - id: T-004
+    title: Mark tasks that are past due
+    goal: >-
+      A person sees which open tasks are past their due date, also after the date changes
+      while the page is open.
+    checks: [REQ-7.a, REQ-7.b, REQ-7.c, REQ-7.d]
+    tests: [frontend/src/acceptance/req-07-past-due.test.tsx]
+    depends_on: [T-003]
+    files:
+      - frontend/src/App.tsx
+      - frontend/src/features/tasks/*
+      - frontend/src/index.css
+    lines: 110
+    done_when:
+      - "The tests in req-07-past-due pass."
+      - "The mark has a symbol and words, not colour alone."
+      - "Today is built from the device's local year, month and day, never with toISOString."
+      - "visibilitychange, focus and pageshow read the tasks again and renew today's date; every click and key press renews the date. Typed text and the keyboard's place stay."
+  - id: T-005
+    title: Show All, Open or Done, and the number of open tasks
+    goal: >-
+      A person chooses to see all, open or done tasks, and always sees how many are open.
+    checks: [REQ-5.a, REQ-5.b, REQ-5.c, REQ-6.a, REQ-6.b]
+    tests:
+      - frontend/src/acceptance/req-05-views.test.tsx
+      - frontend/src/acceptance/req-06-open-count.test.tsx
+    depends_on: [T-004]
+    files:
+      - frontend/src/App.tsx
+      - frontend/src/features/tasks/*
+      - frontend/src/index.css
+    lines: 90
+    done_when:
+      - "The tests in req-05-views and req-06-open-count pass."
+      - "The page starts on All each time it opens, and shows which view is chosen."
+      - "An empty view says that there are no tasks. The open count comes from the whole list."
+  - id: T-006
+    title: Delete a task after a question
+    goal: >-
+      A person deletes a task after confirming, or cancels and keeps it, and two open tabs
+      never bring a deleted task back.
+    checks: [REQ-4.a, REQ-4.b, REQ-9.a, REQ-9.b, REQ-9.c, REQ-9.d, REQ-9.e, REQ-11.a, REQ-11.b, REQ-13.a, REQ-13.c]
+    tests:
+      - frontend/src/acceptance/req-04-delete.test.tsx
+      - frontend/src/acceptance/req-09-kept.test.tsx
+      - frontend/src/acceptance/req-11-nothing-sent.test.tsx
+      - frontend/src/acceptance/req-13-mouse.test.tsx
+    depends_on: [T-005]
+    files:
+      - frontend/src/App.tsx
+      - frontend/src/features/tasks/*
+      - frontend/src/index.css
+    lines: 140
+    done_when:
+      - "The tests in req-04-delete, req-09-kept, req-11-nothing-sent and req-13-mouse pass."
+      - "The question is a dialog with \"Delete task\" and \"Cancel\"; Cancel and Escape make no call."
+      - "remove works on the one task as saved, and deleting a task already deleted in another tab gives no message."
+      - "All actions work by touch at 360 pixels without sideways scrolling (a person checks it on a phone)."
+  - id: T-007
+    title: Say when a change can't be saved or the tasks can't be read
+    goal: >-
+      A person is told when storage is full or blocked, saved tasks are damaged or a task was
+      deleted in another tab, and the list shows only what is really saved.
+    checks: [REQ-10.a, REQ-10.b, REQ-10.c, REQ-10.d, REQ-15.a, REQ-15.b]
+    tests:
+      - frontend/src/acceptance/req-10-not-saved.test.tsx
+      - frontend/src/acceptance/req-15-name.test.tsx
+    depends_on: [T-006]
+    files:
+      - frontend/src/App.tsx
+      - frontend/src/features/tasks/*
+      - frontend/src/index.css
+    lines: 150
+    done_when:
+      - "The tests in req-10-not-saved and req-15-name pass."
+      - "Each row of the table \"What the page does when a call fails\" in 05-architecture.md behaves as written there, with English messages."
+      - "A failed add, change, mark or delete keeps the typed text and shows the list read again, or the last list if that read fails too."
+      - "If one saved task breaks a rule of the data model, the whole list is unreadable, every change is refused and nothing is written, deleted or repaired."
+  - id: T-008
+    title: Use the whole page with the keyboard, without double actions
+    goal: >-
+      A person does everything by keyboard and always sees where they are, and a double click
+      or a held Enter never changes a second task.
+    checks: [REQ-14.a, REQ-14.b, REQ-16.b]
+    tests: [frontend/src/acceptance/req-14-keyboard.test.tsx]
+    depends_on: [T-007]
+    files:
+      - frontend/src/App.tsx
+      - frontend/src/features/tasks/*
+      - frontend/src/index.css
+    lines: 110
+    done_when:
+      - "The tests in req-14-keyboard pass."
+      - "After each action the focus goes where the prototype puts it, only after the new list is drawn, and the focus frame is visible."
+      - "\"Add task\" and \"Save\" ignore a second try while one is running, the round button ignores the second click of a double click, and all buttons ignore a repeating Enter."
+      - "With 1,000 tasks, add, change, mark, filter and delete each show within 1 second with the processor slowed 4 times (a person checks it), and typing in a form doesn't redraw the rows."
