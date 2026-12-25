@@ -1,0 +1,497 @@
+diff --git a/frontend/index.html b/frontend/index.html
+index 5f13d6f..ba76cb2 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -3,8 +3,11 @@
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+-    <title>Todo list</title>
+-    <link rel="icon" href="/favicon.svg" />
++    <title>To-do list</title>
++    <link
++      rel="icon"
++      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='2' y='2' width='26' height='26' rx='7' fill='%231d4e89'/%3E%3Cpath d='M8 15.5l5 5 9-10' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
++    />
+   </head>
+   <body>
+     <div id="root"></div>
+diff --git a/frontend/public/favicon.svg b/frontend/public/favicon.svg
+deleted file mode 100644
+index df0d7a9..0000000
+--- a/frontend/public/favicon.svg
++++ /dev/null
+@@ -1 +0,0 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1d4f91"/></svg>
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index f30ad97..431fe9b 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,12 +1,10 @@
+ import { ErrorBoundary } from "./ErrorBoundary";
+-import { Welcome } from "./features/welcome/Welcome";
++import { TasksPage } from "./features/tasks/TasksPage";
+ 
+ export function App() {
+   return (
+     <ErrorBoundary>
+-      <main className="mx-auto max-w-3xl px-4 py-10">
+-        <Welcome />
+-      </main>
++      <TasksPage />
+     </ErrorBoundary>
+   );
+ }
+diff --git a/frontend/src/ErrorBoundary.tsx b/frontend/src/ErrorBoundary.tsx
+index 6e0757f..0da7637 100644
+--- a/frontend/src/ErrorBoundary.tsx
++++ b/frontend/src/ErrorBoundary.tsx
+@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { broken:
+       return this.props.children;
+     }
+     return (
+-      <p role="alert" className="p-6 text-danger">
++      <p role="alert" className="alert">
+         Something went wrong on this page. Reload it to start again.
+       </p>
+     );
+diff --git a/frontend/src/features/tasks/AddForm.tsx b/frontend/src/features/tasks/AddForm.tsx
+new file mode 100644
+index 0000000..d0a7202
+--- /dev/null
++++ b/frontend/src/features/tasks/AddForm.tsx
+@@ -0,0 +1,58 @@
++import { useRef, useState, type FormEvent } from "react";
++import { titleProblem } from "./rules";
++
++interface Props {
++  /** Saves the task. False when it was not saved, so that the typed text stays. */
++  onAdd: (title: string, due: string) => Promise<boolean>;
++}
++
++/**
++ * The fields keep their own text, so typing redraws nothing, and a half-typed date is not
++ * cleared by a redraw.
++ */
++export function AddForm({ onAdd }: Props) {
++  const titleField = useRef<HTMLInputElement>(null);
++  const dueField = useRef<HTMLInputElement>(null);
++  const [problem, setProblem] = useState<{ field: "title" | "due"; text: string } | null>(null);
++
++  async function submit(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault();
++    const form = event.currentTarget;
++    const title = titleField.current!.value.trim();
++    const due = dueField.current!;
++    titleField.current!.focus();
++
++    const wrongTitle = titleProblem(title);
++    if (wrongTitle) {
++      setProblem({ field: "title", text: wrongTitle });
++    } else if (due.validity.badInput) {
++      // The browser reports a half-typed date as empty, so it would vanish silently.
++      setProblem({ field: "due", text: "The due date is not complete. Fill it in or clear it." });
++    } else {
++      setProblem(null);
++      if (await onAdd(title, due.value)) form.reset();
++    }
++  }
++
++  const error = (field: "title" | "due") =>
++    problem?.field === field && (
++      <p className="error" role="alert">
++        {problem.text}
++      </p>
++    );
++
++  return (
++    <form className="panel" onSubmit={submit} noValidate>
++      <h2>New task</h2>
++      <label htmlFor="title">Title</label>
++      <input id="title" ref={titleField} autoComplete="off" aria-invalid={problem?.field === "title"} />
++      {error("title")}
++      <label htmlFor="due">Due date (optional)</label>
++      <input id="due" type="date" ref={dueField} aria-invalid={problem?.field === "due"} />
++      {error("due")}
++      <button type="submit" className="primary wide">
++        Add task
++      </button>
++    </form>
++  );
++}
+diff --git a/frontend/src/features/tasks/TasksPage.tsx b/frontend/src/features/tasks/TasksPage.tsx
+new file mode 100644
+index 0000000..7e0ef89
+--- /dev/null
++++ b/frontend/src/features/tasks/TasksPage.tsx
+@@ -0,0 +1,70 @@
++import { useEffect, useState } from "react";
++import { AddForm } from "./AddForm";
++import { dueText, type Task } from "./rules";
++import * as store from "./store";
++
++export function TasksPage() {
++  const [tasks, setTasks] = useState<Task[]>([]);
++  const [alert, setAlert] = useState("");
++
++  useEffect(() => {
++    store.load().then(setTasks, () =>
++      setAlert("Your saved tasks can't be read. No changes can be made, and the saved data is left as it is."),
++    );
++  }, []);
++
++  async function add(title: string, due: string) {
++    let saved: Task[];
++    try {
++      saved = await store.add({ title, due, done: false });
++    } catch {
++      setAlert(`The change was not saved: "${title}" was not added. The browser's storage is full or blocked.`);
++      return false;
++    }
++    setTasks(saved);
++    setAlert("");
++    // After the first task, ask the browser to keep the data even when space is short.
++    // A "no" changes nothing.
++    if (saved.length === 1) void navigator.storage?.persist?.();
++    return true;
++  }
++
++  return (
++    <main>
++      <header>
++        <h1>
++          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
++            <rect x="2" y="2" width="26" height="26" rx="7" fill="#1d4e89" />
++            <path
++              d="M8 15.5l5 5 9-10"
++              fill="none"
++              stroke="#fff"
++              strokeWidth="3.5"
++              strokeLinecap="round"
++              strokeLinejoin="round"
++            />
++          </svg>
++          To-do list
++        </h1>
++      </header>
++      {alert && (
++        <p className="alert" role="alert">
++          ⚠ {alert}
++        </p>
++      )}
++      <div className="columns">
++        <AddForm onAdd={add} />
++        <section aria-label="Tasks">
++          <ul>
++            {tasks.map((task) => (
++              <li key={task.id}>
++                <div className="name">{task.title}</div>
++                <div className="meta">{dueText(task.due)}</div>
++              </li>
++            ))}
++          </ul>
++        </section>
++      </div>
++    </main>
++  );
++}
+diff --git a/frontend/src/features/tasks/rules.ts b/frontend/src/features/tasks/rules.ts
+new file mode 100644
+index 0000000..67a1397
+--- /dev/null
++++ b/frontend/src/features/tasks/rules.ts
+@@ -0,0 +1,43 @@
++export interface Task {
++  id: number;
++  title: string;
++  /** `YYYY-MM-DD`, or empty. The year can have more than 4 digits. */
++  due: string;
++  done: boolean;
++}
++
++export type NewTask = Omit<Task, "id">;
++
++const DUE = /^(\d{4,})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
++
++/** Why a title, without its outer spaces, can't be used. Empty when it can. */
++export function titleProblem(title: string): string {
++  if (!title) return "A title is needed.";
++  const length = [...title].length;
++  return length > 200 ? `This title has ${length} characters. The limit is 200.` : "";
++}
++
++/** Whether a saved value keeps the rules of the data model (the id aside). */
++export function followsRules(value: unknown): value is NewTask {
++  if (typeof value !== "object" || value === null) return false;
++  const { title, due, done } = value as Record<string, unknown>;
++  return (
++    typeof title === "string" &&
++    title === title.trim() &&
++    !titleProblem(title) &&
++    typeof due === "string" &&
++    (due === "" || DUE.test(due)) &&
++    typeof done === "boolean"
++  );
++}
++
++/** A due date in words, such as "Due Fri, 14 Mar 2031". */
++export function dueText(due: string): string {
++  const parts = DUE.exec(due);
++  if (!parts) return "No due date";
++  const date = new Date(2000, 0, 1, 12);
++  // Not `new Date(year, …)`, which reads the years 0 to 99 as 1900 to 1999.
++  date.setFullYear(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
++  const words = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
++  return `Due ${words}`;
++}
+diff --git a/frontend/src/features/tasks/store.ts b/frontend/src/features/tasks/store.ts
+new file mode 100644
+index 0000000..d03f53e
+--- /dev/null
++++ b/frontend/src/features/tasks/store.ts
+@@ -0,0 +1,77 @@
++/**
++ * The only code that touches IndexedDB. Each call gives back the saved list, or fails with the
++ * reason. Nothing here deletes or re-creates the database, or repairs a task.
++ */
++import { followsRules, type NewTask, type Task } from "./rules";
++
++const STORE = "tasks";
++
++function open(): Promise<IDBDatabase> {
++  return new Promise((resolve, reject) => {
++    const request = indexedDB.open("todo-list", 1);
++    // Runs only where the database doesn't exist yet, because there is one version.
++    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: "id", autoIncrement: true });
++    request.onsuccess = () => resolve(request.result);
++    request.onerror = () => reject(request.error);
++  });
++}
++
++/** One transaction: read and check all tasks, add the new one if given, and read again. */
++function transact(db: IDBDatabase, added?: NewTask): Promise<Task[]> {
++  return new Promise((resolve, reject) => {
++    const transaction = db.transaction(STORE, added ? "readwrite" : "readonly");
++    const store = transaction.objectStore(STORE);
++    let saved: Task[] = [];
++    let damaged: Error | undefined;
++
++    // The list counts only when the transaction is complete: full storage can show up that late.
++    transaction.oncomplete = () => resolve(saved);
++    transaction.onabort = () => reject(damaged ?? transaction.error);
++
++    function read(then: (tasks: Task[]) => void) {
++      const request = store.getAll();
++      request.onsuccess = () => {
++        const tasks: unknown[] = request.result;
++        if (tasks.every(followsRules)) {
++          then(tasks as Task[]);
++        } else {
++          damaged = new Error("A saved task can't be read.");
++          transaction.abort();
++        }
++      };
++    }
++
++    read((tasks) => {
++      if (!added) {
++        saved = tasks;
++        return;
++      }
++      store.add(added);
++      read((after) => (saved = after));
++    });
++  });
++}
++
++let queue: Promise<unknown> = Promise.resolve();
++
++/** Runs the calls one after another, so an older answer never replaces a newer list. */
++function inTurn(added?: NewTask): Promise<Task[]> {
++  const result = queue.then(async () => {
++    const db = await open();
++    try {
++      return await transact(db, added);
++    } finally {
++      db.close();
++    }
++  });
++  // The next call waits for this one, whether it succeeds or fails. The caller gets the failure.
++  queue = Promise.allSettled([result]);
++  return result;
++}
++
++export const load = () => inTurn();
++
++export async function add(task: NewTask): Promise<Task[]> {
++  if (!followsRules(task)) throw new Error("The task breaks the rules of the data model.");
++  return inTurn(task);
++}
+diff --git a/frontend/src/features/tasks/tasks.test.tsx b/frontend/src/features/tasks/tasks.test.tsx
+new file mode 100644
+index 0000000..4a13b76
+--- /dev/null
++++ b/frontend/src/features/tasks/tasks.test.tsx
+@@ -0,0 +1,72 @@
++import { render, screen } from "@testing-library/react";
++import { expect, test, vi } from "vitest";
++import { App } from "../../App";
++import { browser, openPage, task } from "../../acceptance/support/page";
++import { dueText } from "./rules";
++import * as store from "./store";
++
++test("the page opens with its heading", () => {
++  render(<App />);
++  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("To-do list");
++});
++
++test("a title is saved without outer spaces, and 200 characters are allowed", async () => {
++  const page = await openPage();
++  const title = "😀".repeat(200);
++  await page.add(`  ${title}  `, "2031-03-14");
++  expect(browser.saved()).toEqual([{ id: 1, title, due: "2031-03-14", done: false }]);
++  expect(page.field("Title").value).toBe("");
++});
++
++test.each([
++  ["   ", "A title is needed."],
++  ["x".repeat(201), "This title has 201 characters. The limit is 200."],
++])("a refused title stays in the form with the reason", async (typed, reason) => {
++  const page = await openPage();
++  await page.add(typed);
++  expect(page.text()).toContain(reason);
++  expect(page.field("Title").value).toBe(typed);
++  expect(browser.saved()).toEqual([]);
++});
++
++test("a half-typed date is refused", async () => {
++  const page = await openPage();
++  vi.spyOn(page.field("Due date (optional)"), "validity", "get").mockReturnValue({ badInput: true } as ValidityState);
++  await page.add("Pay rent");
++  expect(page.text()).toContain("The due date is not complete.");
++  expect(page.field("Title").value).toBe("Pay rent");
++  expect(browser.saved()).toEqual([]);
++});
++
++test("when storage is full, nothing is listed and the typed text stays", async () => {
++  const page = await openPage();
++  browser.full = true;
++  await page.add("Pay rent");
++  expect(page.text()).toContain("The change was not saved");
++  expect(page.listed("Pay rent")).toBe(false);
++  expect(page.field("Title").value).toBe("Pay rent");
++});
++
++test("only the first task asks the browser to keep the data", async () => {
++  const persist = vi.spyOn(navigator.storage, "persist");
++  const page = await openPage();
++  await page.add("First");
++  await page.add("Second");
++  expect(persist).toHaveBeenCalledTimes(1);
++  persist.mockRestore();
++});
++
++test("with a damaged task nothing is listed or written", async () => {
++  const damaged = [task(1, "")];
++  browser.seed(damaged);
++  await expect(store.load()).rejects.toThrow("can't be read");
++  await expect(store.add({ title: "New", due: "", done: false })).rejects.toThrow("can't be read");
++  expect(browser.saved()).toEqual(damaged);
++});
++
++test("due dates are written in words, also for unusual years", () => {
++  expect(dueText("")).toBe("No due date");
++  expect(dueText("2031-03-14")).toContain("14 Mar 2031");
++  expect(dueText("0099-03-14")).not.toContain("1999");
++  expect(dueText("12031-03-14")).toContain("12031");
++});
+diff --git a/frontend/src/features/welcome/Welcome.test.tsx b/frontend/src/features/welcome/Welcome.test.tsx
+deleted file mode 100644
+index f79fd74..0000000
+--- a/frontend/src/features/welcome/Welcome.test.tsx
++++ /dev/null
+@@ -1,8 +0,0 @@
+-import { render, screen } from "@testing-library/react";
+-import { expect, test } from "vitest";
+-import { App } from "../../App";
+-
+-test("the page opens with a heading", () => {
+-  render(<App />);
+-  expect(screen.getByRole("heading", { level: 1 })).toBeDefined();
+-});
+diff --git a/frontend/src/features/welcome/Welcome.tsx b/frontend/src/features/welcome/Welcome.tsx
+deleted file mode 100644
+index 115697f..0000000
+--- a/frontend/src/features/welcome/Welcome.tsx
++++ /dev/null
+@@ -1,9 +0,0 @@
+-/** A placeholder. The first feature replaces it. */
+-export function Welcome() {
+-  return (
+-    <>
+-      <h1 className="text-2xl font-semibold">Todo list</h1>
+-      <p className="mt-2 text-soft">This product is new. Its first feature comes next.</p>
+-    </>
+-  );
+-}
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 1694e23..0a915ed 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -1,25 +1,32 @@
+-@import "tailwindcss";
++/* The styles of the approved prototype. */
++:root { --main: #1d4e89; --soft: #eef4fb; --line: #d7dee6; --edge: #6d7a88; --text: #18212b; --quiet: #4d5a68; --bad: #a11d14; --bad-soft: #fdeeec; }
++* { box-sizing: border-box; }
++body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: #fbfcfd; }
+ 
+-/* The product's colours. Change them here to match a brand. */
+-@theme {
+-  --color-brand: #1d4f91;
+-  --color-brand-dark: #163c6e;
+-  --color-ink: #17202e;
+-  --color-soft: #586174;
+-  --color-line: #d5d9e2;
+-  --color-page: #f6f7f9;
+-  --color-danger: #a32020;
+-}
+-
+-body {
+-  @apply bg-page text-ink antialiased;
+-}
+-
+-:focus-visible {
+-  @apply outline-2 outline-offset-2 outline-brand;
+-}
+-
+-input,
+-select {
+-  @apply w-full rounded border border-line bg-white px-3 py-2;
+-}
++main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
++header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
++         padding-bottom: 14px; border-bottom: 3px solid var(--main); margin-bottom: 20px; }
++h1 { margin: 0; font-size: 28px; line-height: 1.2; color: var(--main); display: flex; align-items: center; gap: 10px; }
++.columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
++@media (min-width: 860px) { .columns { grid-template-columns: 320px minmax(0, 1fr); gap: 32px; } }
++.panel { background: var(--soft); border-radius: 8px; padding: 16px; }
++h2 { margin: 0 0 10px; font-size: 18px; }
++label { display: block; font-weight: 600; font-size: 14px; margin: 0 0 4px; }
++input { display: block; width: 100%; min-width: 0; height: 44px; padding: 8px 10px; margin: 0 0 12px; font: inherit;
++        color: var(--text); background: #fff; border: 1px solid var(--edge); border-radius: 8px; }
++input[aria-invalid="true"] { border: 2px solid var(--bad); }
++button { min-height: 44px; min-width: 44px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer;
++         color: var(--main); background: #fff; border: 1px solid var(--main); border-radius: 8px; }
++button.primary { background: var(--main); color: #fff; }
++:focus-visible { outline: 3px solid #d97706; outline-offset: 2px; }
++.wide { width: 100%; }
++.error { color: var(--bad); font-weight: 600; margin: -6px 0 12px; font-size: 15px; }
++.alert { background: var(--bad-soft); border: 2px solid var(--bad); color: var(--bad); border-radius: 8px; padding: 12px 14px; margin: 0 0 20px; font-weight: 600; overflow-wrap: anywhere; }
++/* The message stays at the top of the window, however far down the list the person is. */
++.alert { position: sticky; top: 8px; z-index: 5; max-height: 40vh; overflow: auto; box-shadow: 0 4px 14px rgba(15, 23, 32, .2); }
++.error, .alert { animation: flash .6s; }
++@keyframes flash { from { opacity: .2; } to { opacity: 1; } }
++ul { list-style: none; margin: 0; padding: 0; }
++li { padding: 12px 0; border-bottom: 1px solid var(--line); }
++.name { font-weight: 600; overflow-wrap: anywhere; }
++.meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--quiet); }

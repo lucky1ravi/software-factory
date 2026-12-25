@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -961,16 +961,33 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T02:10:42+00:00",
+   "usd": 0.44556609999999996,
+   "turns": 27,
+   "session": "839f4d83-e998-4e2c-9032-75b31c6def1e",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/ErrorBoundary.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/welcome/Welcome.test.tsx is an old test, and 8 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 408 lines.",
+    "Security, please look: frontend/index.html line 7: This tag is missing an 'integrity' subresource integrity attribute. The 'integrity' attribute allows for the browser to verify that externally hosted files (for example from a CDN) are delivered without unexpected manipu [missing-integrity]"
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "ea70b0457f113b482f3aa9d75324cfc7672645ce330803c73f1373acfa205f67",
+    "tasks/T-001/screens/desktop.png": "6700d4033284eba15c34d5fe57fff4a6edb16b1b15b78955953cfc0249e3daea",
+    "tasks/T-001/screens/phone.png": "c862395d6a5f9d5420802467bd8a39a88ba9d26299cad7225557cdf1bc8ee52b",
+    "tasks/T-001/09-change.patch": "4ed21f5e5b1df891aa4d79ec75b99a7cb3bc9ffa2c0db0e61aa772e4bba9ba88",
+    "tasks/T-001/09-test-results.md": "1d6fddddf6db125c2702be10efd48b5c1d74cf1581aebb73708fae800f4957b2",
+    "tasks/T-001/09-security-scan.md": "12940b236c59ba75b4e94b49e9843361240ace64b39004b94227def3fe46e1f2",
+    "tasks/T-001/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cat 05-data-model.md; sed -n '/Main flow/,$p' 05-architecture.md",
+    "Bash: cd app/frontend 2>/dev/null; cat src/acceptance/support/*.ts* src/test/setup.ts src/App.tsx src/main.tsx src/ErrorBoundary.tsx index.html src/index.css vite.config.ts package.json tsconfig.json; ls src/acceptance src/features/*",
+    "Bash: cat app/.gitignore; rm -r app/frontend/dist; diff -rq \"$TMPDIR/before/frontend/src\" app/frontend/src; diff -ru \"$TMPDIR/before/frontend/index.html\" app/frontend/index.html; ls -A app/frontend/public"
+   ],
    "spare_seconds": 2700
   }
  ],
