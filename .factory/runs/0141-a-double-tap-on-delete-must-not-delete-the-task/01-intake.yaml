@@ -1,0 +1,18 @@
+request: Fix the Todo list bug so that a fast double tap or double click on "Delete"
+  never confirms task deletion; deletion happens only when the person presses "Delete
+  task" on purpose.
+app: Todo list
+type: small_fix
+size: S
+reason: Existing app behaves wrongly (second tap of a double tap confirms deletion);
+  one correction fixes it and adds no feature. Deletion is a risk, but it is not a
+  login, payments or personal data touch, so nothing is marked.
+touches: []
+changes: []
+client_data: false
+missing:
+- Should the fix also cover desktop double click, or only the 360 px phone layout?
+- Should the confirmation question stay visible for a set time, or just ignore taps
+  that come right after it opens?
+- When is this needed (the 'When do you need it?' field is empty)?
+confidence: 0.85
