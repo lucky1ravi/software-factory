@@ -657,7 +657,7 @@
   }
  ],
  "position": 16,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1585,6 +1585,26 @@
    "problems": [
     "The app can't be set up: [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test (default-test) on project product: No tests matching pattern \"TotpTest\" were executed! (Set -Dsurefire.failIfNoSpecifiedTests=false to ignore this error.) -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException\n"
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 16,
+   "token": "b3c0a1e8c3fe425a",
+   "started_at": "2026-12-25T13:05:07+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
