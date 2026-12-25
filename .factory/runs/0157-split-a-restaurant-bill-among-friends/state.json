@@ -229,7 +229,7 @@
   }
  ],
  "position": 9,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -746,6 +746,26 @@
     "Read: /tmp/claude-1001/ref/src/App.tsx",
     "Write: /tmp/tmp28ohids1/work/refcheck-App.tsx"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "test-designer",
+   "position": 9,
+   "token": "614ff507ec8128cd",
+   "started_at": "2026-12-25T09:30:00+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
