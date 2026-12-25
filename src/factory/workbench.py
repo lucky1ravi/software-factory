@@ -39,11 +39,13 @@ from factory.packages import (
     with_changes,
 )
 from factory.scan import Scan, Scans, ScanSettings, scan
-from factory.screens import ScreenLook, photograph
+from factory.screens import ScreenLook, photograph, tour_browser
 from factory.stepfolder import APP, AgentResult, StepFolder
 
 SET_UP_SECONDS = 900
 TEST_SECONDS = 1200
+# Starting an app and photographing its screens.
+TOUR_SECONDS = 600
 HISTORY = "history"
 LOCK_NPM = (
     "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --silent"
@@ -146,13 +148,24 @@ def try_out(folder: StepFolder) -> None:
 
 
 def _look(folder: StepFolder, order: CodeOrder, copy: Path) -> ScreenLook | None:
-    """Build the app's web page and take pictures of it, if the settings say how."""
-    if not (order.build and order.screens and folder.patch.stat().st_size):
+    """Build the app and take pictures of its screens, if the settings say how."""
+    wanted = order.screens or order.tour
+    if not (order.build and wanted and folder.patch.stat().st_size):
         return None
     code, log = run_command(order.build, copy, environment(order), TEST_SECONDS)
     if code:
         return ScreenLook((f"The web page can't be built: {log[-600:]}",))
-    return photograph(copy / order.screens)
+    looked = photograph(copy / order.screens) if order.screens else ScreenLook()
+    if not order.tour:
+        return looked
+    with tempfile.TemporaryDirectory() as pictures:
+        offered = {
+            **environment(order),
+            "SCREENS_DIR": pictures,
+            "CHROMIUM_PATH": tour_browser(),
+        }
+        code, log = run_command(order.tour, copy, offered, TOUR_SECONDS)
+        return looked.and_tour(Path(pictures), code, log)
 
 
 def _try_first(folder: StepFolder, order: CodeOrder, copy: Path, history: Path) -> None:

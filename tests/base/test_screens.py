@@ -11,7 +11,7 @@ import pytest
 from conftest import TINY, Bench
 
 from factory import workbench
-from factory.screens import PNG, ScreenLook, photograph
+from factory.screens import LARGEST, PNG, ScreenLook, photograph
 from factory.web.views import title_of
 
 GOOD = base64.b64encode(PNG + b"a picture").decode()
@@ -38,6 +38,32 @@ def test_a_picture_has_a_plain_title() -> None:
     assert title_of("tasks/T2/screens/desktop.png") == "T2: On a computer"
 
 
+def test_the_apps_own_tour_adds_every_screen(tmp_path: Path) -> None:
+    (tmp_path / "team-phone.png").write_bytes(PNG + b"team")
+    (tmp_path / "team-desktop.png").write_bytes(PNG + b"team")
+    (tmp_path / "Not a screen.png").write_bytes(PNG)
+    (tmp_path / "words-phone.png").write_bytes(b"<script>")
+    (tmp_path / "huge-phone.png").write_bytes(PNG + bytes(LARGEST))
+    (tmp_path / "linked-phone.png").symlink_to("/etc/hostname")
+    (tmp_path / "problems.txt").write_text("Team: too wide.\n\n", encoding="utf-8")
+
+    looked = ScreenLook((), {"phone": GOOD}).and_tour(tmp_path, 0, "")
+
+    assert sorted(looked.pictures) == ["phone", "team-desktop", "team-phone"]
+    assert looked.problems == ("Team: too wide.",)
+    assert not looked.notes
+    assert title_of("screens/team-phone.png") == "Team: on a phone"
+    assert ScreenLook.from_data(looked.as_data()) == looked
+
+
+def test_a_tour_that_fails_is_told_to_the_person_not_the_agent(tmp_path: Path) -> None:
+    looked = ScreenLook().and_tour(tmp_path, 1, "BUILD FAILED\nno database")
+
+    assert not looked.problems
+    assert "couldn't be started" in looked.notes[0]
+    assert "no database" in looked.notes[0]
+
+
 def test_a_folder_with_no_first_page_is_a_problem(tmp_path: Path) -> None:
     assert photograph(tmp_path).problems
 
@@ -62,6 +88,26 @@ def test_a_page_that_fits_has_a_picture_for_each_size(tmp_path: Path) -> None:
     assert looked.write_pictures(tmp_path) == [
         "screens/desktop.png",
         "screens/phone.png",
+    ]
+
+
+@browser
+def test_each_screen_in_the_menu_is_photographed_too(tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text(
+        '<!doctype html><meta name="viewport" content="width=device-width">'
+        '<nav><a href="#/">Home</a><a href="#/past">Past bills</a>'
+        '<a href="https://example.com/">Elsewhere</a></nav><h1>Bills</h1>',
+        encoding="utf-8",
+    )
+
+    looked = photograph(tmp_path)
+
+    assert not looked.problems
+    assert sorted(looked.pictures) == [
+        "desktop",
+        "past-bills-desktop",
+        "past-bills-phone",
+        "phone",
     ]
 
 
@@ -106,3 +152,26 @@ def test_the_pictures_reach_the_person_and_a_fault_goes_to_the_builder(
     assert "screens/desktop.png" in kept
     # The next agent is not given the pictures of the work it checks.
     assert not [f for f in bench.last_seen("verifier")["files"] if "screens" in f]
+
+
+def test_the_tour_of_an_app_runs_after_its_build(
+    bench: Bench,
+) -> None:
+    """The app's command leaves pictures, and they are kept with the step."""
+    png = "bytes.fromhex('89504e470d0a1a0a')"
+    tour = (
+        'python3 -c "import os, pathlib; '
+        "(pathlib.Path(os.environ['SCREENS_DIR']) / 'team-phone.png')"
+        f'.write_bytes({png})"'
+    )
+    commands = {**TINY.commands, "build": "true", "tour": tour}
+    code = replace(TINY, commands=commands)
+    bench.apps = tuple(replace(a, code=code) if a.code else a for a in bench.apps)
+    bench.reload()
+    bench.play({}, type="small_fix")
+    bench.start()
+
+    state = bench.go()
+
+    kept = [name for a in state.attempts for name in a.files if name.endswith(".png")]
+    assert kept == ["screens/team-phone.png"]

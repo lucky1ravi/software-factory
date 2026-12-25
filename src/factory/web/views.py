@@ -568,8 +568,16 @@ def _decided_on(state: RunState) -> dict[str, str] | None:
     }
 
 
-# The pictures of the changed app, by their file names.
+# The pictures of the changed app, by the end of their file names.
 SCREEN_TITLES = {"desktop": "On a computer", "phone": "On a phone"}
+
+
+def _screen_title(stem: str) -> str:
+    screen, _, size = stem.rpartition("-")
+    shown = SCREEN_TITLES.get(size)
+    if not shown:
+        return stem
+    return f"{_as_words(screen)}: {shown.lower()}" if screen else shown
 
 
 def title_of(name: str) -> str:
@@ -590,7 +598,7 @@ def title_of(name: str) -> str:
     if folder == "sources":
         return f"Source {rest.rsplit('.', 1)[0]}"
     if "screens/" in name:
-        return SCREEN_TITLES.get(stem.rsplit("/", 1)[1], name)
+        return _screen_title(stem.rsplit("/", 1)[1])
     if folder == "lessons":
         return f"Lessons for the {_as_words(rest.rsplit('.', 1)[0])}"
     if name.startswith("prototype/pictures/"):

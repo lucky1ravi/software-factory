@@ -99,6 +99,7 @@ def code_order(
         cache=code.cache,
         build=code.commands.get("build") if use.changes == "source" else None,
         screens=code.screens if use.changes == "source" else None,
+        tour=code.commands.get("tour") if use.changes == "source" else None,
         # Only new code is checked. Tests and documents never reach the users.
         scan=scan if use.changes in ("source", "project") else None,
         fresh=use.changes == "project",

@@ -28,6 +28,7 @@ Follow what the team feature does (`account/` and `features/team/`).
 
 1. **A new migration** (the next free number, `V4__name.sql` or later). Every table of company data gets a `company_id`, row level security with the `own_company` policy, and only the grants that the app needs for `${appUser}`. Never change a migration that exists.
    - Add made-up rows for a new table to `backend/src/test/resources/db/sample/V4.sql` (the same number as the migration). `UpgradeTest` runs the migrations one at a time on a database with these rows, and fails when a later one can't run on them, or loses or alters one. A migration that means to do that says so in its file: `-- changes data: <table>`.
+   - For a new screen with a list, add two or three made-up records to `e2e/tour-data.mjs`, through the app's own API. The person who approves sees pictures of every screen in the menu; a screen that the menu doesn't lead to goes in `moreScreens` there.
 2. **All database work runs inside `CompanyScope`.** The company comes from who is signed in, never from the request.
 3. **Every change of data adds a line to `History`,** in the same `CompanyScope`.
 4. **Who may call it** is set in `SecurityConfig`. What isn't named there is refused.

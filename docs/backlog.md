@@ -63,8 +63,9 @@ Most useful first.
 - "Something else" projects, any language: its two test cases passed with the real Claude. No
   full request has been run with it. Left to do for such projects: the factory adding a new package or test tool itself (today the run stops and
   asks you to), lock files for languages other than npm, and putting them online.
-- Pictures of a built screen show its first page only. Other screens and filled lists need the
-  app to run with its server, and test data.
+- Pictures of built screens: every screen in the menu is photographed, and new apps with a
+  server start it with made-up records. This has not run inside a factory run on GitHub yet.
+  Apps made before 25 December that have a server still show their first page only.
 - Several apps in one request: run the built apps together and test them against each other.
   Today each side is tested alone, with the contract's examples.
 - Android: the empty starter builds on GitHub. No agent has added a feature to it yet.
