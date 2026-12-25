@@ -23,6 +23,18 @@ Last updated: 25 December 2026.
 | Say who uses the factory in the first 3 months | It decides roles, sign-in and support |
 | Later: a Wissen Claude API key, GitHub organisation and AWS account | Needed before team or client use |
 
+## Under way: three test apps
+
+Made-up data only, because this repository is public. After each app, one change is asked
+for, and the old features and saved data are checked.
+
+- Bill splitter (simple): 4 of 5 tasks merged; the last is being checked.
+- Meeting room booking (medium, with sign-in and a database): design approved, building.
+  Its design was made before the factory showed the Architect what a new app starts with, so
+  it left out protections the app already had; the Task Planner asked, and the lock after
+  wrong passwords was kept.
+- Hiring and bench tracker (complex): not started.
+
 ## Not yet tried for real
 
 - The to-do list went through the whole route on 25 December (8 tasks, US$15.73), and then
@@ -51,10 +63,10 @@ Run on 25 December: request sorting (30 of 30, sizes 3 of 3, attack requests 3 o
 project starter (2 of 2) passed. One request each of the architect, task planner, test designer
 and builder passed.
 
-- **The Product Analyst is not ready by its own mark.** Its requirements held most known
-  points (the last run: 71 of 79, 89.9%; it needs 90%), with no rule that nobody gave. Most
-  misses are facts that its questions did not ask about. Work on its questions, then run its
-  test again.
+- Product Analyst: 77 of 79 known points (97%) in its last full run, with one rule that
+  nobody gave. That fault is fixed and its case passed; the full set was not run again.
+- The Architect and Security Reviewer now see what a new app starts with. Their tests were
+  not run after that change.
 
 ## To build next
 
@@ -65,8 +77,7 @@ Most useful first.
   a project needs them). A new third-party package is still added by a person, on purpose:
   the Builder asks and gives the commands. Left to do for such projects: putting them online.
 - Pictures of built screens: every screen in the menu is photographed, and new apps with a
-  server start it with made-up records. This has not run inside a factory run on GitHub yet.
-  Apps made before 25 December that have a server still show their first page only.
+  server start it with made-up records. It ran on GitHub for a page-only app. Apps made before 25 December that have a server still show their first page only.
 - Several apps in one request: both sides are now tested against the same example of each
   call, and a field spelled differently sends the tests back. Running the built apps live
   against each other is not done: apps have no way to sign in to each other yet, and how they
