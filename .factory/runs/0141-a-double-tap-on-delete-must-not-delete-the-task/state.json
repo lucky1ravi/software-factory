@@ -96,7 +96,7 @@
   }
  ],
  "position": 1,
- "status": "ready",
+ "status": "working",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
@@ -126,6 +126,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "test-designer",
+   "position": 1,
+   "token": "07a024a9cfb6b065",
+   "started_at": "2026-12-25T04:45:31+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [],
