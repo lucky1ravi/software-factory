@@ -657,13 +657,20 @@
   }
  ],
  "position": 11,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 20,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "builder",
+  "since": "2026-12-25T12:16:53+00:00",
+  "note": "1. The two `first` changes in 08-tasks.yaml are in files I may not edit. Can you make them? (1) app/e2e/journey.spec.ts, line 36: change `test(\"the first admin signs in, adds a person and switches them off again\", async ({ page }) => {` to `test.skip(\"the first admin signs in, adds a person and switches them off again\", async ({ page }) => {`. (2) app/e2e/tour.mjs, in `signIn`: replace lines 32-44 (from the \"Continue\" click to the \"I have saved them\" click, both included) with the one line `await page.getByRole(\"button\", { name: \"Sign in\" }).click();` and keep `await page.locator(\"header nav\").waitFor();` after it. Note that with (2) the screen tour can't sign in until T-002 is in. If you choose to do them later, do so before T-002; the check of T-001 may report them again. (suggested: I made both changes)\n   - Choose one: I made both changes | Hand T-001 over without them; I will make them before T-002",
+  "back_to": 11,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1373,14 +1380,30 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T12:16:53+00:00",
+   "usd": 0.12101100000000001,
+   "turns": 5,
+   "session": "be0fe5ad-c875-4385-84e2-9eb7b1ee7054",
+   "outcome": "asked",
+   "problems": [
+    "The two `first` changes in 08-tasks.yaml are in files I may not edit. Can you make them? (1) app/e2e/journey.spec.ts, line 36: change `test(\"the first admin signs in, adds a person and switches them off again\", async ({ page }) => {` to `test.skip(\"the first admin signs in, adds a person and switches them off again\", async ({ page }) => {`. (2) app/e2e/tour.mjs, in `signIn`: replace lines 32-44 (from the \"Continue\" click to the \"I have saved them\" click, both included) with the one line `await page.getByRole(\"button\", { name: \"Sign in\" }).click();` and keep `await page.locator(\"header nav\").waitFor();` after it. Note that with (2) the screen tour can't sign in until T-002 is in. If you choose to do them later, do so before T-002; the check of T-001 may report them again. (suggested: I made both changes)\n   - Choose one: I made both changes | Hand T-001 over without them; I will make them before T-002"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/09-build-log.md": "cd0816bbb25a0945e01fb1745163ffd4f9be0fc09c10f1c11b2987e53616d9e5",
+    "tasks/T-001/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-001/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-001/screens/history-desktop.png": "d936cd0e82dfe05812320ff16561437552136ef611a7d82c58b5a0a76b3e754c",
+    "tasks/T-001/screens/history-phone.png": "0671d8f329a14dbf340acd1f894bd74a036d9f8ae2ca62441d1859714a4667d6",
+    "tasks/T-001/screens/home-desktop.png": "bcc83f0022fd98589492d414440045dfc782f359e1e546d2da8ad61d14fcc5cd",
+    "tasks/T-001/screens/home-phone.png": "a94187467dd8e93c104967a13c34ede92b8b64928c05ce013cc2d286c24fdafb",
+    "tasks/T-001/screens/team-desktop.png": "a6727df0de227f4912b9ec258421e35b18b8bbf00dea987ac3028c5917b24699",
+    "tasks/T-001/screens/team-phone.png": "f2e7316300afb907d605add49f5ae89308a7315b0c93101309082f9219d6cf80",
+    "tasks/T-001/09-change.patch": "e98ff0f00424bbbdb832f0b9a175961aad467d72b489c744bc5e7f83fd16c58c",
+    "tasks/T-001/09-test-results.md": "d07e03e289aa38815a56a8cecf8e1f1526e837981aa882992db93e7409ebe7d4",
+    "tasks/T-001/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1598,6 +1621,11 @@
    "at": "2026-12-25T11:56:49+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-25T12:16:53+00:00",
+   "by": "control program",
+   "what": "waits: answer builder"
   }
  ],
  "pulls": {},

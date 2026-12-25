@@ -27,5 +27,8 @@ V1 to V3 and the starter's tables are unchanged.
 ## Risk
 Low, as nothing reads the new tables yet. `btree_gist` has not been tried on Amazon RDS (ADR 3). If the database owner may not switch it on there, the app fails at its first start with an error naming the extension.
 
+## Came back: two changes still open
+The `first` list in `08-tasks.yaml` asks for changes in `app/e2e/journey.spec.ts` (skip the two-step journey) and `app/e2e/tour.mjs` (one "Sign in" click). **Neither is made.** I may not edit these two files, so a person has to; the exact lines are in my question. No file under `app/` changed in this round, and I did not run the tests again.
+
 ## What I noticed
 Nothing else.
