@@ -11,7 +11,7 @@ from conftest import PULL, RAVI, RUN, TINY, TINY_APP, Bench
 
 from factory.code import Code
 from factory.config import App
-from factory.several import asked, problem_with
+from factory.several import asked, examples, fields, problem_with
 from factory.state import RunState
 from factory.stepfolder import StepFolder
 
@@ -178,3 +178,57 @@ def test_the_apps_of_a_request_are_checked(
     found = problem_with(names, (SHOP, TILL, BARE))
     assert problem in found
     assert bool(found) == bool(problem)
+
+
+CONTRACT = """## Calls
+### `POST /api/ratings`
+Offered by Shop, used by Till.
+
+```json
+{"request": {"visitId": "v1", "stars": 4}, "answer": {"saved": {"ratingId": "r1"}}}
+```
+
+### GET /api/names
+No example yet.
+
+## Order of release
+Shop first.
+"""
+
+
+def test_the_fields_of_a_calls_example_are_read() -> None:
+    found = examples(CONTRACT)
+
+    assert list(found) == ["POST /api/ratings", "GET /api/names"]
+    assert fields(found["POST /api/ratings"]) == {
+        "visitId",
+        "stars",
+        "saved",
+        "ratingId",
+    }
+    assert found["GET /api/names"] == []
+    assert examples(CONTRACT.replace('"stars": 4', '"stars": '))[
+        "POST /api/ratings"
+    ] == [None]
+
+
+def test_a_side_that_spells_a_field_its_own_way_is_sent_back(two: TwoApps) -> None:
+    """The contract says `visitId`, and the tiny app's tests never mention it."""
+    wanted = (
+        "# Contract\n\n## Apps\n- Shop: the list.\n- Till: the list.\n\n## Calls\n"
+        "### GET /api/list\n"
+        '```json\n{"request": {"visitId": "v1"}, "answer": []}\n```\n'
+        "\n## Old callers keep working\nNew.\n\n## Order of release\nShop, Till.\n"
+    )
+    two.play({"architect": [{"contract": wanted}]}, type="change", app="Shop")
+    two.engine.start(RUN, REQUEST, RAVI, "a test")
+    for _ in range(6):
+        state = two.go()
+        if state.step.name == "test-designer" or not state.waiting:
+            break
+        two.approve(state.waiting.what)
+
+    problems = [
+        p for a in state.attempts if a.agent == "test-designer" for p in a.problems
+    ]
+    assert any("field visitId of the example" in problem for problem in problems)

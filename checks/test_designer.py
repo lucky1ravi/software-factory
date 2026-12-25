@@ -7,7 +7,7 @@ from collections.abc import Collection, Iterator, Mapping, Sequence
 from pathlib import Path
 
 from factory.checks import CheckInput, CodeFacts, Finding
-from factory.code import TestResult, TestRun
+from factory.code import TestResult, TestRun, lines_with
 from factory.documents import (
     PRD,
     checks_named,
@@ -17,7 +17,7 @@ from factory.documents import (
     table_rows,
 )
 from factory.pending import tests_from
-from factory.several import CONTRACT, calls
+from factory.several import CONTRACT, calls, examples, fields
 
 PLAN, HELD_OUT = "07-test-plan.md", "07-held-out.md"
 PLAN_PARTS = ("What must be true", "Tests", "Not tested")
@@ -59,7 +59,10 @@ def _problems(given: CheckInput) -> Iterator[str]:
     yield from _complete(texts, rows[PLAN] + rows[HELD_OUT])
     if given.run_apps:
         contract = _read(given.files / CONTRACT)
-        yield from _sides(texts[PLAN], contract, code.runs[0])
+        written = "\n".join(
+            line for patch in code.changed.values() for line in lines_with("+", patch)
+        )
+        yield from _sides(texts[PLAN], contract, code.runs[0], written)
     yield from _held_back(rows, texts[PLAN], code)
 
 
@@ -129,11 +132,12 @@ def _complete(texts: Mapping[str, str], rows: Sequence[Sequence[str]]) -> Iterat
         yield f"REQ-{number}.{letter} has a test, but there is no such check."
 
 
-def _sides(plan: str, contract: str, run: TestRun) -> Iterator[str]:
+def _sides(plan: str, contract: str, run: TestRun, written: str) -> Iterator[str]:
     """Each call of the contract is tested for this side, or isn't its business."""
     rows = table_rows(readable(part(plan, "Contract") or ""))
     said = {row[0].strip("`"): row[1].strip("`") for row in rows if len(row) == 2}
     tested = False
+    shown = examples(contract)
     for call in calls(contract):
         name = said.get(call)
         if name is None:
@@ -143,6 +147,13 @@ def _sides(plan: str, contract: str, run: TestRun) -> Iterator[str]:
                 tested = True
             else:
                 yield f"{PLAN} names {name} for {call}, but no such test ran."
+            # The same field names on both sides are what makes two apps fit together.
+            for field in sorted(fields(shown.get(call, []))):
+                if field not in written:
+                    yield (
+                        f"No test mentions the field {field} of the example of {call} "
+                        f"in {CONTRACT}. Use that example as it is written."
+                    )
     if calls(contract) and not tested:
         yield f"No call of {CONTRACT} has a test of this app's side."
 
