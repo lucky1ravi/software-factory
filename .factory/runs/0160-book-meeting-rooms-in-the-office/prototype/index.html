@@ -98,7 +98,10 @@
   .dialog h2 { margin-bottom: 12px; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
   .signin { max-width: 380px; margin: 40px auto; padding: 0 16px; }
-  @media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } .time { width: 100%; } .what { flex-basis: 100%; } }
+  @media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } .time { width: 100%; } .what { flex-basis: 100%; }
+      /* The menu has its own full-width row, with all items side by side, also at 360 px. */
+      nav { order: 1; flex: 0 0 calc(100% + 16px); margin: 0 -8px; flex-wrap: nowrap; justify-content: space-between; gap: 0; }
+      button.nav { flex: 1 1 auto; min-width: 0; padding: 0 2px; border: 0; font-size: 14px; white-space: nowrap; overflow-wrap: normal; } }
 </style>
 </head>
 <body>
@@ -151,8 +154,9 @@
   const toCome = (id) => data.bookings.filter((b) => b.who === id && !b.cancelled && (b.day > 0 || b.end > NOW));
   const future = (list) => list.filter((b) => !b.cancelled && !started(b));
   const plural = (n) => `${n} booking${n === 1 ? '' : 's'}`;
-  const say = (text, bad, on) => { data.said = { text, bad, on: on || here().id }; };
-  const saidNow = () => data.said && data.said.on === here().id
+  // "at" is 'form' for the answer to "Add room" and "Add person", which stands by that button.
+  const say = (text, bad, on, at) => { data.said = { text, bad, on: on || here().id, at: at || '' }; };
+  const saidNow = (at) => data.said && data.said.on === here().id && data.said.at === (at || '')
     ? `<div class="msg${data.said.bad ? ' bad' : ''}" role="${data.said.bad ? 'alert' : 'status'}">${esc(data.said.text)}</div>` : '';
   const logo = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="4" y="2" width="18" height="22" rx="2" fill="#1d6b45"/><path d="M8 5l10 2v15l-10-1z" fill="#e8f3ed"/><circle cx="15" cy="14" r="1.4" fill="#1d6b45"/></svg>';
   const opt = (value, text, chosen) => `<option value="${esc(value)}"${chosen ? ' selected' : ''}>${esc(text)}</option>`;
@@ -174,8 +178,8 @@
       <div class="brand">${logo}Room Booking</div>
       <div class="box"><h1>Sign in</h1>
       ${saidNow()}
-      ${field('email', 'Email', 'priya@example.com', 'email')}
-      ${field('password', 'Password', wrong ? 'welcome-2025' : who('priya').password, 'password')}
+      ${field('email', 'Email', data.sample ? 'priya@example.com' : '', 'email')}
+      ${field('password', 'Password', !data.sample ? '' : wrong ? 'welcome-2025' : who('priya').password, 'password')}
       <button data-do="signin" data-enter style="width:100%">Sign in</button></div>
       <p class="quiet" data-req="REQ-2" style="margin-top:12px">No account yet? The office manager adds you and gives you your first password.</p></div>`;
   }
@@ -191,7 +195,8 @@
     const pos = (s, e) => `left:${(s - 480) / 7.2}%;width:${(e - s) / 7.2}%`;
     const rows = list.map((b) => ({ start: b.start, html: `<li data-req="REQ-6"><span class="time">${hm(b.start)}–${hm(b.end)}</span>
         <span class="what"><strong>${esc(b.title)}</strong><br><span class="quiet">Booked by ${esc(who(b.who).name)}${b.who === m.id ? ' (you)' : ''}</span></span>
-        ${m.manager ? `<button class="danger" data-req="REQ-15" data-do="cancel" data-n="${b.id}" aria-label="Cancel ${esc(b.title)}">Cancel</button>` : ''}</li>` }))
+        ${!m.manager ? '' : started(b) ? '<span class="quiet" data-req="REQ-15">Started, can\'t be cancelled</span>'
+          : `<button class="danger" data-req="REQ-15" data-do="cancel" data-n="${b.id}" aria-label="Cancel ${esc(b.title)}">Cancel</button>`}</li>` }))
       .concat(gaps.map((g) => ({ start: g.start, html: `<li class="free"><span class="time">${hm(g.start)}–${hm(g.end)}</span><span class="what">Free</span></li>` })))
       .sort((a, b) => a.start - b.start);
     return `<section class="box">
@@ -228,7 +233,7 @@
         <span class="time">${DAYS[b.day].replace('Today, ', 'Today<br>')}<br>${hm(b.start)}–${hm(b.end)}</span>
         <span class="what"><strong class="${b.cancelled ? 'struck' : ''}">${esc(b.title)}</strong><br><span class="quiet">${esc(b.room)}</span>
         ${b.cancelled ? `<br><span class="tag off">${why[b.cancelled]}</span>` : ''}</span>
-        ${b.cancelled ? '' : `<button class="danger" data-req="REQ-14" data-do="cancel" data-n="${b.id}" aria-label="Cancel ${esc(b.title)}">Cancel</button>`}</li>`).join('')}</ul>`
+        ${b.cancelled ? '' : started(b) ? '<span class="quiet" data-req="REQ-14">Started, can\'t be cancelled</span>' : `<button class="danger" data-req="REQ-14" data-do="cancel" data-n="${b.id}" aria-label="Cancel ${esc(b.title)}">Cancel</button>`}</li>`).join('')}</ul>`
         : '<h2>You have no bookings</h2><p class="quiet">Bookings for today and later days show here.</p><button data-do="nav" data-n="rooms-day">See free rooms</button>'}</div>`;
     return frame('mine', body);
   }
@@ -240,7 +245,7 @@
         <button class="danger" data-do="askroom" data-n="${esc(r.name)}" aria-label="Remove ${esc(r.name)}">Remove</button></li>`).join('')}</ul>` : '<h2>No rooms yet</h2>'}</div>
       <div class="box" data-req="REQ-17"><h2 style="margin-bottom:12px">Add a room</h2>
         ${field('rname', 'Room name')}${field('rsize', 'Number of people', '', 'number')}
-        <button data-do="addroom" data-enter>Add room</button></div></div>`;
+        ${saidNow('form')}<button data-do="addroom" data-enter>Add room</button></div></div>`;
     return frame('manage', body) + dialog();
   }
 
@@ -254,7 +259,7 @@
       <div class="box" data-req="REQ-2"><h2 style="margin-bottom:12px">Add a person</h2>
         ${field('pname', 'Name', bad ? 'Arjun M.' : '')}${field('pemail', 'Email', bad ? 'arjun@example.com' : '', 'email')}${field('ppass', 'First password', bad ? 'monsoon8' : '')}
         <p class="quiet">At least 8 characters. Give it to the person yourself; the app sends no email.</p>
-        <button data-do="addperson" data-enter>Add person</button></div></div>`;
+        ${saidNow('form')}<button data-do="addperson" data-enter>Add person</button></div></div>`;
     return frame('people', body) + dialog();
   }
 
@@ -298,7 +303,8 @@
   // What a screen needs when someone opens it directly.
   function prepare(id) {
     const screen = screens.find((s) => s.id === id) || screens[0];
-    Object.assign(data, { panel: null, said: null, failed: false, offline: false, day: 0 });
+    // The sample sign-in is filled in only when a screen is opened directly or from the list.
+    Object.assign(data, { panel: null, said: null, failed: false, offline: false, day: 0, sample: true });
     data.me = screen.role === 'Office manager' ? 'kavita' : 'priya';
     if (id === 'signin') data.me = null;
     if (id === 'signin-wrong') { data.me = null; say('Email or password is wrong', true, id); }
@@ -310,7 +316,7 @@
     if (id === 'book-failed') { data.day = 1; data.panel = bookPanel(id, 'Neem', 1, 540, 600, 'Team stand-up', 'The connection was lost, so we can\'t say that this is booked. Check My bookings, then try again.'); }
     if (id === 'book-removed') data.panel = bookPanel(id, 'Gulmohar', 1, 600, 660, 'Vendor call', 'Gulmohar was removed by the office manager. Nothing was booked.');
     if (id === 'room-remove') data.panel = { type: 'room', on: id, room: 'Neem' };
-    if (id === 'people-error') say('That email address is already used. No account was made.', true, id);
+    if (id === 'people-error') say('That email address is already used. No account was made.', true, id, 'form');
     if (id === 'person-off') data.panel = { type: 'off', on: id, id: 'arjun' };
   }
 
@@ -333,9 +339,9 @@
   }
   const val = (id) => document.getElementById(id).value;
   // Changes the page and, if there is one, shows a message there.
-  function show(id, text, bad) {
+  function show(id, text, bad, at) {
     data.panel = null;
-    data.said = text ? { text, bad, on: id } : null;
+    data.said = text ? { text, bad, on: id, at: at || '' } : null;
     if (location.hash === '#' + id) draw(); else location.hash = id;
   }
 
@@ -346,7 +352,7 @@
       data.me = u.id; data.day = 0; data.failed = false;
       show(u.manager ? 'mgr-day' : 'day');
     },
-    signout: () => { data.me = null; show('signin', 'You are signed out.'); },
+    signout: () => { data.me = null; data.sample = false; show('signin', 'You are signed out.'); },
     nav: (page) => { data.day = 0; data.failed = false; show(target(page)); },
     retry: () => { data.failed = false; show('day'); },
     open: (room) => {
@@ -396,18 +402,18 @@
       const error = !name ? 'Give the room a name.'
         : data.rooms.some((r) => r.name.toLowerCase() === name.toLowerCase()) ? `There is already a room named ${name}.`
         : !Number.isInteger(size) || size < 1 ? 'The number of people must be a whole number, 1 or more.' : '';
-      if (error) return say(error + ' No room was added.', true);
+      if (error) return say(error + ' No room was added.', true, '', 'form');
       data.rooms.push({ name, size });
-      show('rooms', `${name} is added, for ${size} ${size === 1 ? 'person' : 'people'}. Everyone can book it now.`);
+      show('rooms', `${name} is added, for ${size} ${size === 1 ? 'person' : 'people'}. Everyone can book it now.`, false, 'form');
     },
     addperson: () => {
       const name = val('pname').trim(), email = val('pemail').trim().toLowerCase(), pass = val('ppass');
       const error = !name ? 'Enter a name.' : !email ? 'Enter an email address.'
         : data.people.some((p) => !p.off && p.email === email) ? 'That email address is already used.'
         : pass.length < 8 ? 'The password needs at least 8 characters.' : '';
-      if (error) return say(error + ' No account was made.', true);
+      if (error) return say(error + ' No account was made.', true, '', 'form');
       data.people.push(person('p' + data.people.length, name, email, pass));
-      show('people', `${name} can now sign in with ${email} and the first password.`);
+      show('people', `${name} can now sign in with ${email} and the first password.`, false, 'form');
     },
     askoff: (id) => { data.said = null; data.panel = { type: 'off', on: here().id, id }; },
     switchoff: () => {
@@ -438,6 +444,12 @@
     document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
     document.getElementById('role').innerHTML = [...new Set(screens.map((s) => s.role))].map((r) => opt(r, r, r === now.role)).join('');
     document.getElementById('screen').innerHTML = screens.filter((s) => s.role === now.role).map((s) => opt(s.id, s.title, s === now)).join('');
+    // On a phone the add forms stand below the list: bring their message into view.
+    const msg = data.said && data.said.at === 'form' && document.querySelector('#app .box .msg');
+    if (msg) {
+      const r = msg.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight - 60) msg.scrollIntoView({ block: 'center' });
+    }
   }
   const open = (id) => { prepare(id); if (location.hash === '#' + id) draw(); else location.hash = id; };
   document.getElementById('role').onchange = (e) => open(e.target.value === 'Office manager' ? 'mgr-day' : 'day');
@@ -459,7 +471,7 @@
     if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
     (document.querySelector('[role="dialog"] [data-enter]') || document.querySelector('[data-enter]'))?.click();
   });
-  addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
+  addEventListener('hashchange', () => { scrollTo(0, 0); draw(); });
   prepare(here().id);
   draw();
 </script>

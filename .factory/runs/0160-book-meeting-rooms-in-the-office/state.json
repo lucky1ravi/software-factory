@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -531,14 +531,33 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T09:57:13+00:00",
+   "usd": 0.2641648,
+   "turns": 28,
+   "session": "d27d5d01-a6a3-45ec-a0ba-971da2573c5f",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-notes.md": "4c8377f334d829b4dca16d36e6c1bbadcd27b27c331c50bc93b6aaeca741ea73",
+    "prototype/index.html": "fb847cc9d7a5e9cee92866b9df13ab3d2f0f2445848338f3a10d1a7d3197674c",
+    "prototype/pictures/laptop-book-removed.png": "36ea9bba9c7862e0652b96982285aa9801a1d7be1071b3efac5eaf2ec45b0b16",
+    "prototype/pictures/laptop-book-taken.png": "8b9c25ee9e289831982bcc97a7159b121985164ec2f0d1a660539788f947ede0",
+    "prototype/pictures/laptop-mgr-day.png": "106a42d8338a902b946fd593fc17e9405f68b77c32e12ee0fbdcdb2fd5456ea2",
+    "prototype/pictures/laptop-mine.png": "ef15df782303f3be1c6cd2c34ef6ce12f75f6b859324d05febecaef2774a2896",
+    "prototype/pictures/laptop-people-error.png": "8095fc53b601408e8076b6d69d84c978ace2448866b5447b7f52425efbf79f40",
+    "prototype/pictures/laptop-signin-wrong.png": "fe5c38845e4958990aea43f44cf4c45a116ec8fee2b4046530a5e7ada468d955",
+    "prototype/pictures/overview-1.png": "dc9f12b5bd389e7ddfcc651e72b9ac67114f04b15fa7b875b7b70974c6da4f26",
+    "prototype/pictures/overview-2.png": "b94f9501478ad35bca8c6c97ad93f7938fa895ec3ad78a730736af0f188448d0",
+    "prototype/pictures/overview-3.png": "8592f02990434b89fd49ae758f64665276851164b9f84be0518da0d9636f0c5e",
+    "prototype/pictures/overview-4.png": "5f6409f7732c45b9e6ce132d18112b592e4935b43f2bb29676c9ec431325d8b9",
+    "prototype/pictures/overview-5.png": "59318fcbcaa61607871de24d4645eb8fadbf5386b37171d67ce624730c3249f2",
+    "prototype/pictures/phone-1.png": "3b3988e5b5b1174c48974b15f41a9916b625ddab572656b92536ce602c501c98",
+    "prototype/pictures/phone-2.png": "1a1700d551a9ccc0292cd761d833460781639b9db0331a7703013fd6255b36dc",
+    "prototype/pictures/phone-3.png": "471d7da05ffd6689f4895e42708806bd12836557155e8fc2be2028ac6fcc7d58",
+    "prototype/pictures/phone-4.png": "0481e534b8dfa36ba236212a39b481b78434feace199f4c52d09378e923c1da3",
+    "prototype/pictures/phone-5.png": "fd74f65c343f61f2e13944e599863be254ce788c0586c0a89b1a342cca33a299"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -551,17 +570,10 @@
   "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-14, REQ-15; mine, mgr-day: Started and finished bookings, such as \"Sprint check-in\" at 10:00 when it is 10:15, still have a \"Cancel\" button. Replace it with a short text saying that a started booking can't be cancelled.",
-  "REQ-2, REQ-17, REQ-19; people, people-error, rooms: On a phone, the messages for \"Add person\" and \"Add room\" appear at the top of the page, out of view of the form below the list. Show them by the button or bring them into view.",
-  "REQ-19; day, mine, mgr-day, mgr-mine, rooms, people: On a phone, the menu is a tall, ragged column that takes about a third of the screen for the manager. Give it its own full-width row with the items side by side.",
-  "REQ-1; signin: After \"Sign out\", the email and password are filled in again, so one press reopens the account. Leave both fields empty after signing out and keep the sample sign-in only for opening the screen from the list."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L37"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

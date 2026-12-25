@@ -17,3 +17,7 @@
 
 ## Changes
 - First version.
+- A started or finished booking shows "Started, can't be cancelled" instead of "Cancel", for its owner and the manager.
+- The answers to "Add person" and "Add room" stand by their button and are scrolled into view if needed.
+- On a phone, the menu has its own row, with the items side by side.
+- After "Sign out", email and password are empty. The sample sign-in is filled in only when a screen is opened directly or from the list.
