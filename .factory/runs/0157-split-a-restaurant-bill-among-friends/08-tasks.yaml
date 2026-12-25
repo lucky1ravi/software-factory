@@ -9,8 +9,6 @@ before_release:
   - >-
     Protect `main` so that every change needs a pull request approved by another person with passing tests, with no direct or forced push, also for administrators.
   - >-
-    In app/infra/release-role.tf, change line 47 to `actions   = ["s3:PutObject"]`, and in app/.github/workflows/release.yml change line 122 to `aws s3 sync frontend/dist "s3://$BUCKET" --exclude "assets/*" \`, so that a release can't delete files (design rule 5).
-  - >-
     Keep running Terraform by hand as the AWS administrator, and give no pipeline role any right to create or change IAM roles or policies (threat 1).
   - >-
     Set `budget_email` for staging or production, unless the AWS account already has a budget alert, and check that the alert's email arrives (threat 2).
@@ -22,13 +20,17 @@ before_release:
     Open the released page with the browser's network view and check that nothing loads or is sent after opening and that the policy causes no errors (REQ-15).
 tasks:
   - id: T-001
-    title: Add, rename and remove friends, and keep them on the phone
+    title: Add friends, and see who pays what for a saved bill
     goal: >-
       The bill keeper adds friends by name, renames or removes them, and still sees them after
-      reloading the page. A tab that is behind takes over the newer bill instead of overwriting it.
-    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-2.b, REQ-13.b, REQ-13.c, REQ-13.d, REQ-18.a, REQ-18.b]
+      reloading the page. A bill that is already saved on the phone, with dishes, tax and tip,
+      shows what each friend pays, adding up exactly to the total.
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-9.a, REQ-9.b, REQ-10.a, REQ-10.b, REQ-10.c, REQ-18.a, REQ-18.b]
     tests:
+      - frontend/src/acceptance/helpers.tsx
       - frontend/src/acceptance/req-01-add-person.test.tsx
+      - frontend/src/acceptance/req-09-shares.test.tsx
+      - frontend/src/acceptance/req-10-exact-sum.test.tsx
       - frontend/src/acceptance/req-18-name.test.tsx
     depends_on: []
     files:
@@ -38,24 +40,32 @@ tasks:
       - frontend/src/features/bill/billStore.ts
       - frontend/src/features/bill/billStore.test.ts
       - frontend/src/features/bill/People.tsx
+      - frontend/src/features/bill/sums.ts
+      - frontend/src/features/bill/sums.test.ts
+      - frontend/src/features/bill/Result.tsx
       - frontend/src/features/welcome/Welcome.tsx
       - frontend/src/features/welcome/Welcome.test.tsx
       - frontend/src/index.css
-    lines: 320
+    lines: 380
     done_when:
-      - The tests in req-01 and req-18 pass, the Welcome placeholder and its test are gone, and the e2e accessibility check still passes.
+      - The tests in req-01, 09, 10 and 18 pass, the Welcome placeholder and its test are gone, and the e2e accessibility check still passes.
       - >-
-        billStore.ts is the only code that touches local storage and follows rules 1, 2, 4 and 5 of the design, with no `storage` listener. The other-tab check runs before the entry check.
-      - billStore.test.ts covers unreadable text (each rule of 05-data-model.md), refused saving and reading, and a bill that another tab changed or cleared.
-      - After a takeover the whole page is built anew (for example with a new key), and the message stays visible.
+        billStore.ts is the only code that touches local storage, checks saved text by the rules of 05-data-model.md (billStore.test.ts) and has no `storage` listener. Refused storage and other tabs are handled in T-004.
+      - Shares use BigInt and U = 232792560 as the design says, with tax and tip rounded separately and no decimal arithmetic.
+      - sums.test.ts shows that shares add up to the total for at least 10,000 made-up bills, including the largest one.
+      - The result shows each share and food, tax, tip and total, and says what to add while there is no person or no dish.
       - Further "Remove" taps are ignored for 300 ms after a removal, and names are shown only as text.
   - id: T-002
     title: Add and change dishes and tick who shared them
     goal: >-
       The bill keeper adds a dish with its price and the people who shared it, sees it in a list,
-      and can change it later.
-    checks: [REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d, REQ-5.b]
-    tests: [frontend/src/acceptance/req-04-add-dish.test.tsx]
+      can change it later, and sees the shares follow.
+    checks: [REQ-2.a, REQ-2.b, REQ-3.a, REQ-3.b, REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d, REQ-5.a, REQ-5.b]
+    tests:
+      - frontend/src/acceptance/req-02-rename-person.test.tsx
+      - frontend/src/acceptance/req-03-remove-person.test.tsx
+      - frontend/src/acceptance/req-04-add-dish.test.tsx
+      - frontend/src/acceptance/req-05-change-dish.test.tsx
     depends_on: [T-001]
     files:
       - frontend/src/features/bill/BillPage.tsx
@@ -64,51 +74,43 @@ tasks:
       - frontend/src/features/bill/sums.test.ts
       - frontend/src/features/bill/Dishes.tsx
       - frontend/src/features/bill/DishSheet.tsx
+      - frontend/src/features/bill/Result.tsx
       - frontend/src/index.css
     lines: 260
     done_when:
-      - The tests in req-04 pass.
+      - The tests in req-02, 03, 04 and 05 pass.
       - Changing a saved dish follows the same entry rules, and a refused change keeps the earlier values.
       - Prices are turned into whole paise digit by digit and shown with ₹, 2 decimals and Indian grouping.
-      - The limit of 100 dishes goes through the bill store's other-tab check, also on tapping "Add dish".
       - Removing a person also unticks them from every dish in the same save.
-      - Shares and removing a dish aren't handled yet. T-003 does them.
+      - No shares are shown while any dish has nobody ticked. T-003 names those dishes.
+      - Removing a dish isn't handled yet. T-003 does it.
   - id: T-003
-    title: Show who pays what, and remove dishes
+    title: Remove dishes, and name the dishes nobody shared
     goal: >-
-      The bill keeper sees what each friend pays, adding up exactly to the total, and can remove
-      a dish. While a dish has nobody ticked, the page names it instead of showing shares.
-    checks: [REQ-2.a, REQ-3.a, REQ-3.b, REQ-5.a, REQ-6.a, REQ-6.b, REQ-9.a, REQ-9.b, REQ-10.a, REQ-10.b, REQ-10.c, REQ-11.b, REQ-12.a, REQ-12.b]
+      The bill keeper can remove a dish. While a dish has nobody ticked, the page names it instead
+      of showing shares.
+    checks: [REQ-6.a, REQ-6.b, REQ-12.a, REQ-12.b]
     tests:
-      - frontend/src/acceptance/req-02-rename-person.test.tsx
-      - frontend/src/acceptance/req-03-remove-person.test.tsx
-      - frontend/src/acceptance/req-05-change-dish.test.tsx
       - frontend/src/acceptance/req-06-remove-dish.test.tsx
-      - frontend/src/acceptance/req-09-shares.test.tsx
-      - frontend/src/acceptance/req-10-exact-sum.test.tsx
       - frontend/src/acceptance/req-12-nobody.test.tsx
     depends_on: [T-002]
     files:
       - frontend/src/features/bill/BillPage.tsx
-      - frontend/src/features/bill/sums.ts
-      - frontend/src/features/bill/sums.test.ts
       - frontend/src/features/bill/Result.tsx
       - frontend/src/features/bill/Dishes.tsx
       - frontend/src/index.css
-    lines: 180
+    lines: 70
     done_when:
-      - The tests in req-02, 03, 05, 06, 09, 10 and 12 pass.
-      - Shares use BigInt and U = 232792560 as the design says, with tax and tip rounded separately and no decimal arithmetic.
-      - sums.test.ts shows that shares add up to the total for at least 10,000 made-up bills, including the largest one.
-      - The result shows food, tax, tip and total from the saved percentages, and says what to add while there is no person or no dish.
+      - The tests in req-06 and 12 pass.
       - Removing a dish follows the same 300 ms rule as removing a person.
       - Tax and tip can't be entered yet. T-004 does that.
   - id: T-004
-    title: Set tax and tip
+    title: Set tax and tip, and keep the bill safe on the phone
     goal: >-
       The bill keeper types tax and tip as percentages and sees the shares and totals follow,
-      also after reloading.
-    checks: [REQ-7.a, REQ-7.b, REQ-8.a, REQ-8.b, REQ-11.a, REQ-13.a]
+      also after reloading. The page says so when the bill can't be saved or read, and a tab that
+      is behind takes over the newer bill instead of overwriting it.
+    checks: [REQ-7.a, REQ-7.b, REQ-8.a, REQ-8.b, REQ-11.a, REQ-11.b, REQ-13.a, REQ-13.b, REQ-13.c, REQ-13.d]
     tests:
       - frontend/src/acceptance/req-07-tax.test.tsx
       - frontend/src/acceptance/req-08-tip.test.tsx
@@ -118,16 +120,22 @@ tasks:
     files:
       - frontend/src/features/bill/BillPage.tsx
       - frontend/src/features/bill/Rates.tsx
+      - frontend/src/features/bill/billStore.ts
+      - frontend/src/features/bill/billStore.test.ts
       - frontend/src/features/bill/sums.ts
       - frontend/src/features/bill/sums.test.ts
       - frontend/src/index.css
-    lines: 120
+    lines: 210
     done_when:
       - The tests in req-07, 08, 11 and 13 pass.
-      - The result follows a valid entry while typing, but it is accepted or refused only on leaving the field or pressing Enter.
-      - Leaving the page (`visibilitychange` to hidden, `pagehide`) counts as leaving the field.
-      - An emptied field counts as 0, a refused entry keeps the earlier percent, and leaving without a change saves nothing.
-      - Percentages are turned into whole hundredths digit by digit.
+      - >-
+        billStore.ts follows rules 1, 2, 4 and 5 of the design. The other-tab check runs before the entry check, also on tapping "Add dish" at the limit of 100.
+      - billStore.test.ts covers unreadable text, refused saving and reading, and a bill that another tab changed or cleared.
+      - After a takeover the whole page is built anew (for example with a new key), and the message stays visible.
+      - >-
+        The result follows a valid tax or tip while typing, but it is accepted or refused only on leaving the field, pressing Enter or leaving the page (`visibilitychange` to hidden, `pagehide`).
+      - >-
+        Percentages are turned into whole hundredths digit by digit. An emptied field counts as 0, a refused entry keeps the earlier percent, and leaving without a change saves nothing.
   - id: T-005
     title: Clear the bill
     goal: >-
@@ -135,6 +143,7 @@ tasks:
       bring it back.
     checks: [REQ-14.a, REQ-14.b, REQ-14.c, REQ-15.a, REQ-15.b, REQ-16.a, REQ-16.b, REQ-17.a, REQ-17.b]
     tests:
+      - frontend/src/acceptance/network.ts
       - frontend/src/acceptance/req-14-clear.test.tsx
       - frontend/src/acceptance/req-15-nothing-sent.test.tsx
       - frontend/src/acceptance/req-16-offline.test.tsx
