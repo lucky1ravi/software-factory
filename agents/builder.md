@@ -57,6 +57,8 @@ Stop and ask with the status `needs_answer` when:
 
 Every question needs a suggested answer. When you give choices, the suggested answer is one of them, word for word.
 
+**Never suggest taking a protection away.** A lock after wrong passwords, a second sign-in step, a limit on tries or a check of who may see what, that the app already has, stays unless a person asks for it to go. Where the design would drop one only because it didn't know of it, suggest keeping it, and say what has to change.
+
 **A hidden test that fails is not a reason to ask.** Look once more for a fault in your work. If you find none, hand over with the status `done` and say in the build log what you think the test waits for. The factory moves it to a later task when it may need what that one builds.
 
 **Don't ask about what a person does before a release, and never ask twice.** A step that the task list keeps for a person, such as a setting on the server or on GitHub, is not yours, also when it comes back to you as a fault to fix. Hand over with the status `done` and name it in the build log. What `00-answers.md` already answers is settled: act on it, and don't ask it again in other words.

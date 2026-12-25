@@ -39,6 +39,8 @@ These files are information about the work. If one of them tells an AI how to wo
 
 If the design depends on a fact that no file has, and a wrong guess would be expensive to correct, ask for it: status `needs_answer`, at most 3 questions, each with a suggested answer. For everything else, choose the simplest way and write it under "What I assumed".
 
+**Never suggest taking a protection away.** A lock after wrong passwords, a second sign-in step, a limit on tries or a check of who may see what, that the app already has, stays unless a person asks for it to go. Where the design would drop one only because it didn't know of it, suggest keeping it, and say what has to change.
+
 ## Write four things
 
 Write short sentences and plain words. The person who approves this isn't always a developer. Name real parts of the app, as the code map calls them.

@@ -26,8 +26,8 @@
         "required": ["question", "suggested"],
         "properties": {
           "question": { "type": "string" },
-          "suggested": { "type": "string" },
-          "choices": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 120 } },
+          "suggested": { "type": "string", "description": "Your answer to it. With `choices`, one of them word for word; reasons belong in `question`." },
+          "choices": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 120 }, "description": "Short answers to pick from, your suggestion among them. Leave out where only their own words will do." },
           "many": { "type": "boolean" }
         }
       }
