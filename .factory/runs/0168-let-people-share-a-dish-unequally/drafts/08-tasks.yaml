@@ -46,6 +46,7 @@ tasks:
       numbers, and finds them again after reloading. Bills saved before open as they did.
     checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-1.e, REQ-2.a, REQ-2.b, REQ-3.a, REQ-3.b, REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d, REQ-4.e, REQ-6.a, REQ-6.b, REQ-6.c]
     tests:
+      - frontend/src/acceptance/helpers.tsx
       - frontend/src/acceptance/unequal-req-1-give-shares.test.tsx
       - frontend/src/acceptance/unequal-req-2-allowed-numbers.test.tsx
       - frontend/src/acceptance/unequal-req-3-start-at-one.test.tsx

@@ -1268,6 +1268,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L48",
+   "agent": "task-planner",
+   "app": "Bill Splitter",
+   "kind": "avoid",
+   "text": "T-001 has frontend/src/acceptance/helpers.tsx, which tests REQ-9.a, but not this check.",
+   "said": "T-001 has frontend/src/acceptance/helpers.tsx, which tests REQ-9.a, but not this check.",
+   "by": "the program's check",
+   "at": "2026-12-25T13:49:02+00:00",
+   "run_id": "0168-let-people-share-a-dish-unequally",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "t-# has frontend/src/acceptance/helpers.tsx, which tests req-#.a, but not this check.",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
