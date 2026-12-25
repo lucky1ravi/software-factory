@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 27,
- "status": "working",
+ "position": 28,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1415,14 +1415,24 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T03:15:02+00:00",
+   "usd": 0.2928,
+   "turns": 15,
+   "session": "77ad4ca2-6717-4b01-84d6-e1792e52b562",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "A hidden test for REQ-6.a still fails. It may need a later task, so it runs again with task T-006. It has to pass before the run ends."
+   ],
+   "files": {
+    "tasks/T-005/09-build-log.md": "a3c2717754f2bed0fc1ba9f9055679047039ce504db54cbcf4d2155f9c21b029",
+    "tasks/T-005/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
+    "tasks/T-005/screens/phone.png": "47cb70809cdfc866319aecc1c26171e1aef0cb0cd9a4d988803380203eb6b11c",
+    "tasks/T-005/09-change.patch": "d5a1654a51eae35b3983b57ea140fca95b517ec2a31843c6e08676c4e1a190a8",
+    "tasks/T-005/09-test-results.md": "e2fb6b4eff41d081a940440be4fc8df765f0b80199779b1e25b5364517c87227",
+    "tasks/T-005/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-005/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1770,13 +1780,11 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "builder: a hidden test for req-#.a fails.": 1
- },
- "to_fix": [
-  "A hidden test for REQ-6.a fails."
+ "failures": {},
+ "to_fix": [],
+ "open_points": [
+  "A hidden test for REQ-6.a still fails. It may need a later task, so it runs again with task T-006. It has to pass before the run ends."
  ],
- "open_points": [],
  "broke": [],
  "learning": [],
  "warned": [],

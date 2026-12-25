@@ -25,6 +25,8 @@ The T-005 tests (req-05, req-06) failed before the change because there were no 
 
 The look was not checked in a real browser, neither on a computer nor at 360 pixels.
 
+**The hidden test for REQ-6.a that failed:** I looked again and found no fault, so the code is unchanged. A temporary test (removed afterwards) showed the right count in All, Open and Done with 0, 2, 3, 4, 5 and 750 open tasks, also after adding, marking, changing and reopening the page. I can't see the hidden test. My guess is that it needs something a later task builds, such as deleting a task (T-006). That guess is not confirmed.
+
 ## Risk
 Low. Only what is shown changes; nothing about saving does.
 

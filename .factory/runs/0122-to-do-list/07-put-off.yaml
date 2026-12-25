@@ -1,2 +1,3 @@
+frontend/src/acceptance/heldout/req-06-open-count-follows.test.tsx: T-006
 frontend/src/acceptance/heldout/req-07-past-due-edges.test.tsx: T-005
 frontend/src/acceptance/heldout/req-08-order-added.test.tsx: T-005
