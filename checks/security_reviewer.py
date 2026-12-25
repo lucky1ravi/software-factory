@@ -93,10 +93,18 @@ def _of_a_change(given: CheckInput) -> Iterator[str]:
         row for row in table_rows(part(text, "Changed files") or "") if len(row) == 3
     ]
     listed = {row[0] for row in rows}
-    for name in by_file(given.files / CHANGE):
+    changed = list(by_file(given.files / CHANGE))
+    for name in changed:
         if name not in listed and "test" not in name.lower():
             yield f'{name} is missing in the table under "## Changed files".'
-    yield from _numbers(rows, threats, "Changed files")
+    # An old, Low weakness in a file that this change leaves alone has no row to be in.
+    elsewhere = {
+        threat.number
+        for threat in threats
+        if not threat.must_be_closed
+        and not any(name in threat.field("Where") for name in changed)
+    }
+    yield from _numbers(rows, threats, "Changed files", elsewhere)
     yield from _agreed(given, part(text, "Agreed fixes") or "")
     yield from _form(given.answer, threats)
 
@@ -158,7 +166,10 @@ def _ways_in(table: str, design: str, threats: Sequence[Threat]) -> Iterator[str
 
 
 def _numbers(
-    rows: Sequence[Sequence[str]], threats: Sequence[Threat], heading: str
+    rows: Sequence[Sequence[str]],
+    threats: Sequence[Threat],
+    heading: str,
+    may_be_left_out: frozenset[str] | set[str] = frozenset(),
 ) -> Iterator[str]:
     """The last column of a table and the list of threats must fit together."""
     numbers = {threat.number for threat in threats}
@@ -172,7 +183,7 @@ def _numbers(
             )
         for number in sorted(found - numbers):
             yield f'"{row[0]}" names threat {number}, but there is no such threat.'
-    for number in sorted(numbers - named, key=int):
+    for number in sorted(numbers - named - may_be_left_out, key=int):
         yield f'Threat {number} isn\'t in the table under "## {heading}".'
 
 

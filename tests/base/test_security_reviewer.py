@@ -149,6 +149,21 @@ def test_each_rule_for_a_review_of_a_change(
     assert problem in "\n".join(finding.text for finding in problems)
 
 
+def test_an_old_low_point_elsewhere_needs_no_row(change: Path) -> None:
+    stand_in.attack_code([HOLE, SECOND], "Low")
+    (change / "app" / "src" / "other.txt").write_text("the open list\n")
+    text = (change / CODE_REPORT).read_text(encoding="utf-8")
+    text = text.replace("| 1, 2 |", "| 1 |")
+    head, second = text.split("### 2. Low", 1)
+    second = second.replace("`src/list.txt`", "`src/other.txt`", 1)
+    (change / CODE_REPORT).write_text(f"{head}### 2. Low{second}", encoding="utf-8")
+    assert found(change, PASS, BUILDER) == []
+    # In a file that the change does touch, it still needs its row.
+    (change / CODE_REPORT).write_text(text, encoding="utf-8")
+    problems = found(change, PASS, BUILDER)
+    assert "Threat 2 isn't in the table" in "\n".join(p.text for p in problems)
+
+
 def test_a_changed_test_needs_no_security_review(change: Path) -> None:
     more = CHANGE + CHANGE.replace("src/list.txt", "tests/list.test")
     (change / "09-change.patch").write_text(more)
