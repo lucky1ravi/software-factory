@@ -165,6 +165,19 @@ def test_a_question_about_a_test_reaches_a_person(bench: Bench) -> None:
     assert (waiting.kind, waiting.what) == ("answer", AGENT_9)
 
 
+def test_a_question_about_a_hidden_test_goes_back_to_the_builder(bench: Bench) -> None:
+    question = {
+        "question": "The hidden tests fail. May I build the next task's screen now?",
+        "suggested": "Yes",
+    }
+    asks = {"status": "needs_answer", "summary": "x", "questions": [question]}
+    bench.play({AGENT_9: [{"answer": asks, "writes": False}, {}]}, type="small_fix")
+    bench.start()
+    state = bench.go()
+    assert state.step.name == "gate-3"
+    assert "isn't a reason to ask" in bench.last_seen(AGENT_9)["prompt"]
+
+
 def test_the_rules_for_the_code_reach_the_builder(bench: Bench) -> None:
     rules = bench.home / "rules.md"
     rules.write_text("# Rules\n")
