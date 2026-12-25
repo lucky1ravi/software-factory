@@ -1,0 +1,33 @@
+summary: 'I checked T-004''s four checks against the change, the code around it, the
+  past-due tests and the approved prototype; all hold and I found no issue. Not checked:
+  how the mark looks in a real browser, since I ran nothing. Before any release, a
+  person still has to make the web.tf changes listed in 08-tasks.yaml (stricter security
+  policy, prevent_destroy, budget alert unless one exists); they aren''t there yet,
+  but the task list says code tasks don''t wait for them.'
+verdict: pass
+checks:
+- check: REQ-7.a
+  holds: 'yes'
+  proof: test
+  where: 'req-07-past-due.test.tsx: [REQ-7.a] an open task due yesterday is marked
+    as past due'
+  words: ''
+- check: REQ-7.b
+  holds: 'yes'
+  proof: test
+  where: 'req-07-past-due.test.tsx: [REQ-7.b] a task due today, one without a date
+    and a done old one are not marked'
+  words: ''
+- check: REQ-7.c
+  holds: 'yes'
+  proof: test
+  where: 'req-07-past-due.test.tsx: [REQ-7.c] the mark goes when the task is done
+    or its date moves to today'
+  words: ''
+- check: REQ-7.d
+  holds: 'yes'
+  proof: test
+  where: 'req-07-past-due.test.tsx: [REQ-7.d] after the date changes, returning to
+    the page marks the task'
+  words: ''
+issues: []
