@@ -369,7 +369,8 @@ def detail(
         actions=may,
         question=question,
         questions=asking.read(question) if _asks(waiting) else (),
-        notes=tuple(state.notes),
+        # A point that is already listed as open isn't listed a second time.
+        notes=tuple(n for n in state.notes if n not in state.open_points),
         open_points=tuple(state.open_points),
         pulls=state.pulls,
         minutes_used=round(state.seconds_worked / 60, 1),

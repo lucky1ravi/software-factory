@@ -44,7 +44,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
     <>
       {detail.open_points.length > 0 && (
         <div>
-          <h3>Nobody decided these points yet</h3>
+          <h3>Still open</h3>
           <ul className="list-disc pl-5">
             {detail.open_points.map((point) => <li key={point}>{point}</li>)}
           </ul>
