@@ -1,0 +1,956 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/PeopleController.java b/backend/src/main/java/com/wissen/product/account/PeopleController.java
+index d447685..0af5584 100644
+--- a/backend/src/main/java/com/wissen/product/account/PeopleController.java
++++ b/backend/src/main/java/com/wissen/product/account/PeopleController.java
+@@ -2,6 +2,7 @@ package com.wissen.product.account;
+ 
+ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.web.AppException;
++import com.wissen.product.web.Input;
+ import java.util.List;
+ import java.util.Locale;
+ import lombok.RequiredArgsConstructor;
+@@ -42,8 +43,8 @@ class PeopleController {
+     /** A new account is always a staff account. */
+     @PostMapping("/api/people")
+     Person add(@RequestBody NewPerson wanted, @AuthenticationPrincipal SignedInUser manager) {
+-        String name = text(wanted.name(), "name", LONGEST_NAME);
+-        String email = text(wanted.email() == null ? null : wanted.email().toLowerCase(Locale.ROOT),
++        String name = Input.text(wanted.name(), "name", LONGEST_NAME);
++        String email = Input.text(wanted.email() == null ? null : wanted.email().toLowerCase(Locale.ROOT),
+                 "email address", LONGEST_EMAIL);
+         PasswordRules.check(wanted.password());
+         long id;
+@@ -56,19 +57,6 @@ class PeopleController {
+         return new Person(id, name, email, Role.STAFF.value(), true);
+     }
+ 
+-    private static String text(String given, String what, int longest) {
+-        String text = given == null ? "" : given.strip();
+-        // The database can't take a zero byte.
+-        if (text.isEmpty() || text.indexOf('\0') >= 0) {
+-            throw new AppException(HttpStatus.BAD_REQUEST, "Enter the " + what + ".");
+-        }
+-        if (text.codePointCount(0, text.length()) > longest) {
+-            throw new AppException(HttpStatus.BAD_REQUEST,
+-                    "The " + what + " can have at most " + longest + " characters.");
+-        }
+-        return text;
+-    }
+-
+     private static Person person(Account account) {
+         return new Person(account.id(), account.name(), account.email(), account.role().value(),
+                 account.active());
+diff --git a/backend/src/main/java/com/wissen/product/booking/BookingController.java b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+new file mode 100644
+index 0000000..ba496c3
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+@@ -0,0 +1,105 @@
++package com.wissen.product.booking;
++
++import static com.wissen.product.config.TimeConfig.OFFICE;
++
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.web.AppException;
++import java.time.LocalDate;
++import java.time.LocalTime;
++import java.time.OffsetDateTime;
++import org.springframework.http.HttpStatus;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestBody;
++import org.springframework.web.bind.annotation.RestController;
++
++/** Booking a room. The office rules for a booking are checked here, on the server. */
++@RestController
++class BookingController {
++
++    private static final LocalTime OPENS = LocalTime.of(8, 0);
++    private static final LocalTime CLOSES = LocalTime.of(20, 0);
++    private static final int STEP_MINUTES = 30;
++    private static final int LONGEST_TITLE = 100;
++
++    record NewBooking(Long room, LocalDate day, LocalTime start, LocalTime end, String title) {
++    }
++
++    record Booked(long id) {
++    }
++
++    private final JdbcClient database;
++
++    BookingController(JdbcClient database) {
++        this.database = database;
++    }
++
++    @PostMapping("/api/bookings")
++    Booked book(@RequestBody NewBooking wanted, @AuthenticationPrincipal SignedInUser person) {
++        if (wanted.room() == null || wanted.day() == null || wanted.start() == null || wanted.end() == null) {
++            throw refused("Pick a room, a day, a start and an end.");
++        }
++        String title = title(wanted.title());
++        checkTimes(wanted.start(), wanted.end());
++        boolean inUse = database.sql("SELECT EXISTS (SELECT 1 FROM room WHERE id = :id AND removed_at IS NULL)")
++                .param("id", wanted.room())
++                .query(Boolean.class)
++                .single();
++        if (!inUse) {
++            throw new AppException(HttpStatus.CONFLICT, "That room was removed by the office manager.");
++        }
++        long id = database.sql("""
++                        INSERT INTO booking (room_id, user_id, title, starts_at, ends_at)
++                        VALUES (:room, :person, :title, :start, :end)
++                        RETURNING id
++                        """)
++                .param("room", wanted.room())
++                .param("person", person.id())
++                .param("title", title)
++                .param("start", moment(wanted.day(), wanted.start()))
++                .param("end", moment(wanted.day(), wanted.end()))
++                .query(Long.class)
++                .single();
++        return new Booked(id);
++    }
++
++    private static String title(String given) {
++        String title = given == null ? "" : given.strip();
++        // The database can't take a zero byte.
++        if (title.isEmpty() || title.indexOf('\0') >= 0) {
++            throw refused("Give the booking a title.");
++        }
++        int length = title.codePointCount(0, title.length());
++        if (length > LONGEST_TITLE) {
++            throw refused("The title can have at most " + LONGEST_TITLE + " characters; this one has "
++                    + length + ".");
++        }
++        return title;
++    }
++
++    private static void checkTimes(LocalTime start, LocalTime end) {
++        if (!onAStep(start) || !onAStep(end)) {
++            throw refused("Times go in steps of 30 minutes.");
++        }
++        if (start.isBefore(OPENS) || end.isAfter(CLOSES)) {
++            throw refused("Rooms can be booked between 08:00 and 20:00.");
++        }
++        if (!end.isAfter(start)) {
++            throw refused("The end must be after the start.");
++        }
++    }
++
++    private static boolean onAStep(LocalTime time) {
++        return time.getMinute() % STEP_MINUTES == 0 && time.getSecond() == 0 && time.getNano() == 0;
++    }
++
++    /** The exact moment of a time in the office. */
++    private static OffsetDateTime moment(LocalDate day, LocalTime time) {
++        return day.atTime(time).atZone(OFFICE).toOffsetDateTime();
++    }
++
++    private static AppException refused(String why) {
++        return new AppException(HttpStatus.BAD_REQUEST, why);
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/booking/DayController.java b/backend/src/main/java/com/wissen/product/booking/DayController.java
+index c0d1273..1550b94 100644
+--- a/backend/src/main/java/com/wissen/product/booking/DayController.java
++++ b/backend/src/main/java/com/wissen/product/booking/DayController.java
+@@ -1,14 +1,19 @@
+ package com.wissen.product.booking;
+ 
++import static com.wissen.product.config.TimeConfig.OFFICE;
++
++import com.wissen.product.auth.SignedInUser;
+ import java.time.Clock;
+ import java.time.LocalDate;
+ import java.time.LocalTime;
+-import java.time.ZoneId;
++import java.time.OffsetDateTime;
+ import java.time.format.DateTimeFormatter;
+ import java.util.List;
+-import org.springframework.beans.factory.annotation.Autowired;
++import java.util.Map;
++import java.util.stream.Collectors;
+ import org.springframework.format.annotation.DateTimeFormat;
+ import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.RestController;
+@@ -17,11 +22,14 @@ import org.springframework.web.bind.annotation.RestController;
+ @RestController
+ class DayController {
+ 
+-    private static final ZoneId OFFICE = ZoneId.of("Asia/Kolkata");
+     private static final int DAYS_AHEAD = 14;
+     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+ 
+-    record Room(long id, String name, int size) {
++    /** A booking that counts, as everyone signed in sees it. */
++    record Booking(long id, String start, String end, String title, String bookedBy, boolean mine) {
++    }
++
++    record Room(long id, String name, int size, List<Booking> bookings) {
+     }
+ 
+     record Day(LocalDate day, LocalDate today, LocalDate lastDay, String now, List<Room> rooms) {
+@@ -30,11 +38,6 @@ class DayController {
+     private final JdbcClient database;
+     private final Clock clock;
+ 
+-    @Autowired
+-    DayController(JdbcClient database) {
+-        this(database, Clock.systemUTC());
+-    }
+-
+     DayController(JdbcClient database, Clock clock) {
+         this.database = database;
+         this.clock = clock;
+@@ -42,17 +45,44 @@ class DayController {
+ 
+     /** The screens don't use the device's date, so they ask for "today" by that word. */
+     @GetMapping("/api/days/today")
+-    Day today() {
+-        return show(LocalDate.now(clock.withZone(OFFICE)));
++    Day today(@AuthenticationPrincipal SignedInUser person) {
++        return show(LocalDate.now(clock.withZone(OFFICE)), person);
+     }
+ 
+     @GetMapping("/api/days/{day}")
+-    Day show(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day) {
++    Day show(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day,
++            @AuthenticationPrincipal SignedInUser person) {
+         LocalDate today = LocalDate.now(clock.withZone(OFFICE));
++        Map<Long, List<Booking>> bookings = bookingsOn(day, person.id());
+         List<Room> rooms = database.sql("SELECT id, name, size FROM room WHERE removed_at IS NULL ORDER BY id")
+-                .query((row, number) -> new Room(row.getLong("id"), row.getString("name"), row.getInt("size")))
++                .query((row, number) -> new Room(row.getLong("id"), row.getString("name"), row.getInt("size"),
++                        bookings.getOrDefault(row.getLong("id"), List.of())))
+                 .list();
+         return new Day(day, today, today.plusDays(DAYS_AHEAD),
+                 LocalTime.now(clock.withZone(OFFICE)).format(TIME), rooms);
+     }
++
++    /** The day's bookings of each room, by the room's number, earliest first. */
++    private Map<Long, List<Booking>> bookingsOn(LocalDate day, long reader) {
++        return database.sql("""
++                        SELECT b.id, b.room_id, b.user_id, b.title, b.starts_at, b.ends_at, p.name
++                        FROM booking b JOIN app_user p ON p.id = b.user_id
++                        WHERE b.cancelled_at IS NULL AND b.starts_at >= :from AND b.starts_at < :to
++                        ORDER BY b.starts_at
++                        """)
++                .param("from", day.atStartOfDay(OFFICE).toOffsetDateTime())
++                .param("to", day.plusDays(1).atStartOfDay(OFFICE).toOffsetDateTime())
++                .query((row, number) -> Map.entry(row.getLong("room_id"), new Booking(row.getLong("id"),
++                        time(row.getObject("starts_at", OffsetDateTime.class)),
++                        time(row.getObject("ends_at", OffsetDateTime.class)),
++                        row.getString("title"), row.getString("name"), row.getLong("user_id") == reader)))
++                .list()
++                .stream()
++                .collect(Collectors.groupingBy(Map.Entry::getKey,
++                        Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
++    }
++
++    private static String time(OffsetDateTime moment) {
++        return moment.atZoneSameInstant(OFFICE).format(TIME);
++    }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 90e0dce..15557e3 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -35,7 +35,7 @@ public class SecurityConfig {
+                 .csrf(csrf -> csrf.spa().csrfTokenRepository(tokens))
+                 .authorizeHttpRequests(requests -> requests
+                         .requestMatchers("/api/sign-in").permitAll()
+-                        .requestMatchers("/api/people/**").hasRole("MANAGER")
++                        .requestMatchers("/api/people/**", "/api/rooms/**").hasRole("MANAGER")
+                         .requestMatchers("/api/**").hasAnyRole("MANAGER", "STAFF")
+                         .requestMatchers("/health", "/actuator/health/**").permitAll()
+                         .requestMatchers("/", "/people", "/index.html", "/assets/**", "/favicon.svg").permitAll()
+diff --git a/backend/src/main/java/com/wissen/product/config/TimeConfig.java b/backend/src/main/java/com/wissen/product/config/TimeConfig.java
+new file mode 100644
+index 0000000..06e6db4
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/config/TimeConfig.java
+@@ -0,0 +1,19 @@
++package com.wissen.product.config;
++
++import java.time.Clock;
++import java.time.ZoneId;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++
++/** The app's time. Rooms are booked in the office's time, wherever the app runs. */
++@Configuration
++public class TimeConfig {
++
++    public static final ZoneId OFFICE = ZoneId.of("Asia/Kolkata");
++
++    /** Asked for by whoever needs the time now, so that a test can set it. */
++    @Bean
++    Clock clock() {
++        return Clock.systemUTC();
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/room/RoomController.java b/backend/src/main/java/com/wissen/product/room/RoomController.java
+new file mode 100644
+index 0000000..f5a65c3
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/room/RoomController.java
+@@ -0,0 +1,57 @@
++package com.wissen.product.room;
++
++import com.wissen.product.web.AppException;
++import com.wissen.product.web.Input;
++import java.math.BigDecimal;
++import org.springframework.dao.DuplicateKeyException;
++import org.springframework.http.HttpStatus;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestBody;
++import org.springframework.web.bind.annotation.RestController;
++
++/** The meeting rooms. Only the office manager gets here (SecurityConfig). */
++@RestController
++class RoomController {
++
++    private static final int LONGEST_NAME = 50;
++    private static final BigDecimal LARGEST_SIZE = BigDecimal.valueOf(Integer.MAX_VALUE);
++
++    /** The size comes as sent, so that 2.5 is refused and not cut to 2. */
++    record NewRoom(String name, BigDecimal size) {
++    }
++
++    record Room(long id, String name, int size) {
++    }
++
++    private final JdbcClient database;
++
++    RoomController(JdbcClient database) {
++        this.database = database;
++    }
++
++    @PostMapping("/api/rooms")
++    Room add(@RequestBody NewRoom wanted) {
++        String name = Input.text(wanted.name(), "room name", LONGEST_NAME);
++        int size = size(wanted.size());
++        try {
++            long id = database.sql("INSERT INTO room (name, size) VALUES (:name, :size) RETURNING id")
++                    .param("name", name)
++                    .param("size", size)
++                    .query(Long.class)
++                    .single();
++            return new Room(id, name, size);
++        } catch (DuplicateKeyException taken) {
++            throw new AppException(HttpStatus.CONFLICT, "There is a room with that name already.");
++        }
++    }
++
++    private static int size(BigDecimal given) {
++        if (given == null || given.compareTo(BigDecimal.ONE) < 0 || given.compareTo(LARGEST_SIZE) > 0
++                || given.stripTrailingZeros().scale() > 0) {
++            throw new AppException(HttpStatus.BAD_REQUEST,
++                    "Enter the number of people as a whole number of 1 or more.");
++        }
++        return given.intValue();
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/web/Input.java b/backend/src/main/java/com/wissen/product/web/Input.java
+new file mode 100644
+index 0000000..6ae9fa5
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/web/Input.java
+@@ -0,0 +1,24 @@
++package com.wissen.product.web;
++
++import org.springframework.http.HttpStatus;
++
++/** Checks on what a person typed. */
++public final class Input {
++
++    private Input() {
++    }
++
++    /** A text that must be there, without the spaces around it. "what" names it in the refusal. */
++    public static String text(String given, String what, int longest) {
++        String text = given == null ? "" : given.strip();
++        // The database can't take a zero byte.
++        if (text.isEmpty() || text.indexOf('\0') >= 0) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "Enter the " + what + ".");
++        }
++        if (text.codePointCount(0, text.length()) > longest) {
++            throw new AppException(HttpStatus.BAD_REQUEST,
++                    "The " + what + " can have at most " + longest + " characters.");
++        }
++        return text;
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/booking/DayControllerTest.java b/backend/src/test/java/com/wissen/product/booking/DayControllerTest.java
+index 2da0b33..1a321e9 100644
+--- a/backend/src/test/java/com/wissen/product/booking/DayControllerTest.java
++++ b/backend/src/test/java/com/wissen/product/booking/DayControllerTest.java
+@@ -2,6 +2,8 @@ package com.wissen.product.booking;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
+ 
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.support.ApiTest;
+ import java.time.Clock;
+ import java.time.Instant;
+@@ -16,7 +18,8 @@ class DayControllerTest extends ApiTest {
+         // 19:00 UTC on 25 December is 00:30 on the 26th in India.
+         Clock late = Clock.fixed(Instant.parse("2026-12-25T19:00:00Z"), ZoneOffset.UTC);
+ 
+-        DayController.Day today = new DayController(database, late).today();
++        DayController.Day today = new DayController(database, late)
++                .today(new SignedInUser(0, Role.STAFF, 1));
+ 
+         assertThat(today.today()).isEqualTo(LocalDate.parse("2026-12-26"));
+         assertThat(today.day()).isEqualTo(today.today());
+diff --git a/e2e/tour-data.mjs b/e2e/tour-data.mjs
+index 45c1dac..e4e19f5 100644
+--- a/e2e/tour-data.mjs
++++ b/e2e/tour-data.mjs
+@@ -14,6 +14,18 @@ export async function addRecords(api) {
+     const password = randomBytes(18).toString("base64url");
+     await api("POST", "/api/people", { name, email, password });
+   }
++  // Bookings for tomorrow by the server's calendar: its times have not started at any hour.
++  const { today, rooms } = await api("GET", "/api/days/today");
++  const next = new Date(`${today}T00:00:00Z`);
++  next.setUTCDate(next.getUTCDate() + 1);
++  const day = next.toISOString().slice(0, 10);
++  for (const [room, start, end, title] of [
++    [rooms[0], "10:00", "11:00", "Sprint check-in"],
++    [rooms[1], "15:00", "17:00", "Year-end all-hands: results, thank-yous and plans for the new year"],
++  ]) {
++    await api("POST", "/api/bookings", { room: room.id, day, start, end, title });
++  }
++  moreScreens.push([`/?day=${day}`, "Rooms with bookings"]);
+ }
+ 
+ /** Screens that the menu doesn't lead to, such as one record's own page: [address, name]. */
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index 94e9239..2afcc54 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -5,10 +5,20 @@ export interface Me {
+   role: Role;
+ }
+ 
++export interface Booking {
++  id: number;
++  start: string;
++  end: string;
++  title: string;
++  bookedBy: string;
++  mine: boolean;
++}
++
+ export interface Room {
+   id: number;
+   name: string;
+   size: number;
++  bookings: Booking[];
+ }
+ 
+ /** Days are "2026-12-26" and times "09:00", always in India time. */
+diff --git a/frontend/src/features/rooms/BookingDialog.tsx b/frontend/src/features/rooms/BookingDialog.tsx
+new file mode 100644
+index 0000000..fbf63fa
+--- /dev/null
++++ b/frontend/src/features/rooms/BookingDialog.tsx
+@@ -0,0 +1,175 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { useEffect, useRef, type FormEvent, type SelectHTMLAttributes } from "react";
++import { ApiError, post } from "../../api/client";
++import type { Room } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++import { Problem } from "../../components/Problem";
++import { clockTime, dayName, daysFrom, minutes } from "./days";
++import { CLOSES, OPENS } from "./RoomCard";
++
++const STEP = 30;
++
++/** What was booked, to say so on the screen. */
++export interface Made {
++  room: string;
++  day: string;
++  start: string;
++  end: string;
++  title: string;
++}
++
++interface Props {
++  rooms: Room[];
++  room: number;
++  day: string;
++  calendar: { today: string; lastDay: string };
++  /** The server's time now, never the device's. */
++  now: string;
++  onBooked: (made: Made) => void;
++  onClose: () => void;
++}
++
++/** Only a refusal tells that nothing was saved. After any other failure it may have been. */
++function problem(error: Error | null): Error | null {
++  if (!error) {
++    return null;
++  }
++  if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
++    return new Error(`${error.message} Nothing was booked.`);
++  }
++  const why = error instanceof ApiError && error.status === 0 ? "The connection was lost" : "Something went wrong";
++  return new Error(`${why}, so we can't say that this is booked. Check the day's bookings, then try again.`);
++}
++
++/** The start that the form opens with: 09:00, or later today, and past what is booked. */
++function firstStart(room: Room | undefined, today: boolean, now: string): number {
++  let start = today ? Math.max(OPENS, (Math.floor(minutes(now) / STEP) + 1) * STEP) : OPENS + 60;
++  start = Math.min(start, CLOSES - STEP);
++  const taken = () =>
++    room?.bookings.some((b) => minutes(b.start) < start + STEP && minutes(b.end) > start);
++  while (start < CLOSES - STEP && taken()) {
++    start += STEP;
++  }
++  return start;
++}
++
++function Choice({
++  label,
++  name,
++  children,
++  ...select
++}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; name: string }) {
++  return (
++    <div className="space-y-1">
++      <label htmlFor={`booking-${name}`} className="block font-medium">
++        {label}
++      </label>
++      <select id={`booking-${name}`} name={name} {...select}>
++        {children}
++      </select>
++    </div>
++  );
++}
++
++function times(first: number, last: number) {
++  const all = [];
++  for (let time = first; time <= last; time += STEP) {
++    all.push(<option key={time}>{clockTime(time)}</option>);
++  }
++  return all;
++}
++
++export function BookingDialog({ rooms, room, day, calendar, now, onBooked, onClose }: Props) {
++  const dialog = useRef<HTMLDialogElement>(null);
++  useEffect(() => dialog.current?.showModal(), []);
++  const queries = useQueryClient();
++  const book = useMutation({
++    mutationFn: (wanted: Made & { roomId: number }) =>
++      post("/api/bookings", {
++        room: wanted.roomId,
++        day: wanted.day,
++        start: wanted.start,
++        end: wanted.end,
++        title: wanted.title,
++      }),
++    onSuccess: (_answer, { room, day, start, end, title }) =>
++      onBooked({ room, day, start, end, title }),
++    // Loads the day again: it may show what is in the way, or that the booking is there.
++    onSettled: () => queries.invalidateQueries({ queryKey: ["day"] }),
++    networkMode: "always",
++  });
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    const form = new FormData(event.currentTarget);
++    const roomId = Number(form.get("room"));
++    book.mutate({
++      roomId,
++      room: rooms.find((one) => one.id === roomId)?.name ?? "",
++      day: String(form.get("day")),
++      start: String(form.get("start")),
++      end: String(form.get("end")),
++      title: String(form.get("title")).trim(),
++    });
++  };
++  const start = firstStart(
++    rooms.find((one) => one.id === room),
++    day === calendar.today,
++    now,
++  );
++  return (
++    <dialog
++      ref={dialog}
++      aria-labelledby="booking-heading"
++      onClose={onClose}
++      // The answer of a running call must not get lost.
++      onCancel={(event) => book.isPending && event.preventDefault()}
++      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-md bg-white p-5 text-ink backdrop:bg-ink/55"
++    >
++      {/* The server says what is wrong, so the browser's own checks are off. */}
++      <form noValidate onSubmit={submit} className="grid gap-3">
++        <h2 id="booking-heading" className="text-lg font-semibold">
++          Book a room
++        </h2>
++        <Problem error={problem(book.error)} />
++        <Choice label="Room" name="room" defaultValue={room}>
++          {rooms.map((one) => (
++            <option key={one.id} value={one.id}>
++              {one.name}
++            </option>
++          ))}
++        </Choice>
++        <Choice label="Booking day" name="day" defaultValue={day}>
++          {daysFrom(calendar.today, calendar.lastDay).map((one) => (
++            <option key={one} value={one}>
++              {one === calendar.today ? `Today, ${dayName(one)}` : dayName(one)}
++            </option>
++          ))}
++        </Choice>
++        <div className="grid grid-cols-2 gap-3">
++          <Choice label="Start" name="start" defaultValue={clockTime(start)}>
++            {times(OPENS, CLOSES - STEP)}
++          </Choice>
++          <Choice label="End" name="end" defaultValue={clockTime(Math.min(start + 60, CLOSES))}>
++            {times(OPENS + STEP, CLOSES)}
++          </Choice>
++        </div>
++        <Field label="Title" name="title" autoComplete="off" />
++        <p className="text-sm text-soft">All times are India time (IST).</p>
++        <div className="flex flex-wrap gap-2">
++          <Button type="submit" disabled={book.isPending}>
++            Book room
++          </Button>
++          <button
++            type="button"
++            onClick={onClose}
++            disabled={book.isPending}
++            className="rounded border border-brand bg-white px-4 py-2 font-medium text-brand disabled:opacity-60"
++          >
++            Close
++          </button>
++        </div>
++      </form>
++    </dialog>
++  );
++}
+diff --git a/frontend/src/features/rooms/RoomCard.tsx b/frontend/src/features/rooms/RoomCard.tsx
+new file mode 100644
+index 0000000..2ddb511
+--- /dev/null
++++ b/frontend/src/features/rooms/RoomCard.tsx
+@@ -0,0 +1,99 @@
++import type { Booking, Room } from "../../api/types";
++import { Button } from "../../components/Button";
++import { clockTime, minutes } from "./days";
++
++/** Rooms are booked between 08:00 and 20:00, in minutes after midnight. */
++export const OPENS = 8 * 60;
++export const CLOSES = 20 * 60;
++
++/** The free times between the bookings, which come earliest first. */
++function freeTimes(bookings: Booking[]) {
++  const free: { start: number; end: number }[] = [];
++  let from = OPENS;
++  for (const booking of bookings) {
++    if (minutes(booking.start) > from) {
++      free.push({ start: from, end: minutes(booking.start) });
++    }
++    from = Math.max(from, minutes(booking.end));
++  }
++  if (from < CLOSES) {
++    free.push({ start: from, end: CLOSES });
++  }
++  return free;
++}
++
++/** Where a time sits on the room's bar, in percent. */
++const share = (time: number) => ((time - OPENS) / (CLOSES - OPENS)) * 100;
++
++export function RoomCard({ room, onBook }: { room: Room; onBook: () => void }) {
++  const free = freeTimes(room.bookings);
++  const rows = [
++    ...room.bookings.map((booking) => ({
++      start: minutes(booking.start),
++      row: (
++        <li key={booking.id} className="flex flex-wrap gap-x-4 border-t border-line py-2">
++          <span className="w-full font-semibold md:w-28">
++            {booking.start}–{booking.end}
++          </span>
++          <span className="min-w-0 flex-1 wrap-anywhere">
++            <strong>{booking.title}</strong>
++            <br />
++            <span className="text-sm text-soft">
++              Booked by {booking.bookedBy}
++              {booking.mine && " (you)"}
++            </span>
++          </span>
++        </li>
++      ),
++    })),
++    ...free.map((time) => ({
++      start: time.start,
++      row: (
++        <li key={`free-${time.start}`} className="flex flex-wrap gap-x-4 border-t border-line py-2 text-brand">
++          <span className="w-full font-semibold md:w-28">
++            {clockTime(time.start)}–{clockTime(time.end)}
++          </span>
++          <span>Free</span>
++        </li>
++      ),
++    })),
++  ].sort((a, b) => a.start - b.start);
++  return (
++    <section aria-label={room.name} className="mt-4 rounded-md border border-line bg-white p-4">
++      <div className="flex flex-wrap items-center justify-between gap-2">
++        <div className="min-w-0 wrap-anywhere">
++          <h2 className="text-lg font-semibold">{room.name}</h2>
++          <p className="text-sm text-soft">
++            For {room.size} {room.size === 1 ? "person" : "people"}
++          </p>
++        </div>
++        {free.length > 0 ? (
++          <Button type="button" onClick={onBook}>
++            Book {room.name}
++          </Button>
++        ) : (
++          <span className="rounded bg-tint px-2 text-sm font-semibold text-danger">No free time left</span>
++        )}
++      </div>
++      <div aria-hidden="true" className="relative mt-3 h-4 overflow-hidden rounded border border-brand/30 bg-tint">
++        {room.bookings.map((booking) => (
++          <i
++            key={booking.id}
++            className="absolute inset-y-0 border-r-2 border-white bg-brand"
++            style={{
++              left: `${share(minutes(booking.start))}%`,
++              width: `${share(minutes(booking.end)) - share(minutes(booking.start))}%`,
++            }}
++          />
++        ))}
++      </div>
++      <div aria-hidden="true" className="flex justify-between text-sm text-soft">
++        <span>08:00</span>
++        <span>12:00</span>
++        <span>16:00</span>
++        <span>20:00</span>
++      </div>
++      <ul className="mt-2">{rows.map((row) => row.row)}</ul>
++    </section>
++  );
++}
+diff --git a/frontend/src/features/rooms/RoomsPage.test.tsx b/frontend/src/features/rooms/RoomsPage.test.tsx
+index 89ed5b3..afd38d9 100644
+--- a/frontend/src/features/rooms/RoomsPage.test.tsx
++++ b/frontend/src/features/rooms/RoomsPage.test.tsx
+@@ -1,7 +1,7 @@
+ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+ import { render, screen } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+-import { afterEach, describe, expect, it, vi } from "vitest";
++import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+ import { RoomsPage } from "./RoomsPage";
+ 
+ const TODAY = {
+@@ -9,7 +9,7 @@ const TODAY = {
+   today: "2026-12-25",
+   lastDay: "2027-01-08",
+   now: "10:15",
+-  rooms: [{ id: 1, name: "Neem", size: 4 }],
++  rooms: [{ id: 1, name: "Neem", size: 4, bookings: [] }],
+ };
+ 
+ function open(answer: (path: string) => Promise<Response>) {
+@@ -25,6 +25,12 @@ const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body))
+ 
+ describe("the rooms for a day", () => {
+   afterEach(() => window.history.replaceState(null, "", "/"));
++  // The test browser has no dialogs of its own.
++  beforeAll(() => {
++    HTMLDialogElement.prototype.showModal = function () {
++      this.open = true;
++    };
++  });
+ 
+   it("opens on the server's today and offers today and 14 days", async () => {
+     const paths: string[] = [];
+@@ -51,4 +57,42 @@ describe("the rooms for a day", () => {
+     expect(screen.queryByRole("heading", { name: "Neem" })).toBeNull();
+     expect(screen.queryByText("Free")).toBeNull();
+   });
++
++  async function fillIn(post: () => Promise<Response>) {
++    open((path) => (path === "/api/bookings" ? post() : ok(TODAY)));
++    const user = userEvent.setup();
++    await user.click(await screen.findByRole("button", { name: "Book Neem" }));
++    // The first half hour after the server's 10:15.
++    expect((screen.getByLabelText("Start") as HTMLSelectElement).value).toBe("10:30");
++    await user.type(screen.getByLabelText("Title"), "<b>Stand-up</b>");
++    await user.click(screen.getByRole("button", { name: "Book room" }));
++  }
++
++  it("says booked only after the server's answer, with the title as plain text", async () => {
++    let answer: (response: Response) => void = () => {};
++    await fillIn(() => new Promise((resolve) => (answer = resolve)));
++    expect(screen.queryByRole("status")).toBeNull();
++    answer(new Response('{"id":7}'));
++    expect((await screen.findByRole("status")).textContent).toBe(
++      "Booked Neem, Fri 25 Dec, 10:30–11:30: <b>Stand-up</b>",
++    );
++    expect(screen.queryByRole("button", { name: "Book room" })).toBeNull();
++  });
++
++  it("says to check and try again when the connection is lost", async () => {
++    await fillIn(() => Promise.reject(new TypeError("offline")));
++    expect((await screen.findByRole("alert")).textContent).toBe(
++      "The connection was lost, so we can't say that this is booked. Check the day's bookings, then try again.",
++    );
++    expect(screen.queryByRole("status")).toBeNull();
++  });
++
++  it("gives the server's reason for a refusal", async () => {
++    await fillIn(() =>
++      Promise.resolve(new Response('{"detail":"Give the booking a title."}', { status: 400 })),
++    );
++    expect((await screen.findByRole("alert")).textContent).toBe(
++      "Give the booking a title. Nothing was booked.",
++    );
++  });
+ });
+diff --git a/frontend/src/features/rooms/RoomsPage.tsx b/frontend/src/features/rooms/RoomsPage.tsx
+index ddb5c53..234159a 100644
+--- a/frontend/src/features/rooms/RoomsPage.tsx
++++ b/frontend/src/features/rooms/RoomsPage.tsx
+@@ -1,9 +1,11 @@
+ import { useQuery } from "@tanstack/react-query";
+ import { useState } from "react";
+ import { get } from "../../api/client";
+-import type { Day, Room } from "../../api/types";
++import type { Day } from "../../api/types";
+ import { Button } from "../../components/Button";
++import { BookingDialog, type Made } from "./BookingDialog";
+ import { dayName, daysFrom } from "./days";
++import { RoomCard } from "./RoomCard";
+ 
+ /** The day in the page's address, such as /?day=2026-12-26, or today. */
+ function dayInAddress(): string {
+@@ -11,34 +13,13 @@ function dayInAddress(): string {
+   return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "today";
+ }
+ 
+-function RoomCard({ room }: { room: Room }) {
+-  return (
+-    <section aria-label={room.name} className="mt-4 rounded-md border border-line bg-white p-4">
+-      <h2 className="text-lg font-semibold">{room.name}</h2>
+-      <p className="text-sm text-soft">
+-        For {room.size} {room.size === 1 ? "person" : "people"}
+-      </p>
+-      <div aria-hidden="true" className="mt-3 h-4 rounded border border-brand/30 bg-tint" />
+-      <div aria-hidden="true" className="flex justify-between text-sm text-soft">
+-        <span>08:00</span>
+-        <span>12:00</span>
+-        <span>16:00</span>
+-        <span>20:00</span>
+-      </div>
+-      <ul className="mt-2">
+-        <li className="flex gap-4 border-t border-line py-2 text-brand">
+-          <span className="w-28 font-semibold">08:00–20:00</span>
+-          <span>Free</span>
+-        </li>
+-      </ul>
+-    </section>
+-  );
+-}
+-
+ export function RoomsPage() {
+   const [picked, setPicked] = useState(dayInAddress);
+   // Kept while another day loads or fails, so that a day can still be picked.
+   const [calendar, setCalendar] = useState<{ today: string; lastDay: string }>();
++  // The room that the booking dialog was opened for, and the last booking made there.
++  const [booking, setBooking] = useState<number>();
++  const [made, setMade] = useState<Made>();
+   const day = useQuery({
+     queryKey: ["day", picked],
+     queryFn: async () => {
+@@ -58,6 +39,18 @@ export function RoomsPage() {
+   const pick = (next: string) => {
+     window.history.replaceState(null, "", `/?day=${next}`);
+     setPicked(next);
++    setMade(undefined);
++  };
++  const open = (room: number) => {
++    setMade(undefined);
++    setBooking(room);
++  };
++  const booked = (done: Made) => {
++    setBooking(undefined);
++    if (done.day !== shown) {
++      pick(done.day);
++    }
++    setMade(done);
+   };
+   const shown = picked === "today" ? calendar?.today : picked;
+   // After a failure nothing is shown as free, also when an earlier answer is still there.
+@@ -83,6 +76,11 @@ export function RoomsPage() {
+           </select>
+         </div>
+       )}
++      {made && (
++        <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
++          Booked {made.room}, {dayName(made.day)}, {made.start}–{made.end}: {made.title}
++        </p>
++      )}
+       {day.isPending && <p className="mt-4">Loading…</p>}
+       {day.isError && (
+         <div className="mt-4 space-y-3">
+@@ -96,13 +94,25 @@ export function RoomsPage() {
+           </Button>
+         </div>
+       )}
+-      {found?.rooms.map((room) => <RoomCard key={room.id} room={room} />)}
++      {found?.rooms.map((room) => <RoomCard key={room.id} room={room} onBook={() => open(room.id)} />)}
+       {found?.rooms.length === 0 && (
+         <div className="mt-4 rounded-md border border-line bg-white p-4">
+           <h2 className="text-lg font-semibold">No rooms yet</h2>
+           <p className="text-sm text-soft">The office manager adds rooms. They will show here.</p>
+         </div>
+       )}
++      {/* Stays open also when the day can't be loaded, so that its message can be read. */}
++      {booking !== undefined && day.data && calendar && shown && (
++        <BookingDialog
++          rooms={day.data.rooms}
++          room={booking}
++          day={shown}
++          calendar={calendar}
++          now={day.data.now}
++          onBooked={booked}
++          onClose={() => setBooking(undefined)}
++        />
++      )}
+     </>
+   );
+ }
+diff --git a/frontend/src/features/rooms/days.ts b/frontend/src/features/rooms/days.ts
+index 887385c..ec27afe 100644
+--- a/frontend/src/features/rooms/days.ts
++++ b/frontend/src/features/rooms/days.ts
+@@ -21,3 +21,14 @@ export function daysFrom(first: string, last: string): string[] {
+   }
+   return days;
+ }
++
++/** "09:30" as minutes after midnight. */
++export function minutes(time: string): number {
++  return Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
++}
++
++/** 570 as "09:30". */
++export function clockTime(total: number): string {
++  const two = (part: number) => String(part).padStart(2, "0");
++  return `${two(Math.floor(total / 60))}:${two(total % 60)}`;
++}
