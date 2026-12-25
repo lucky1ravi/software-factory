@@ -229,13 +229,20 @@
   }
  ],
  "position": 10,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 16,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "task-planner",
+  "since": "2026-12-25T10:44:57+00:00",
+  "note": "1. The design says nothing exists yet, but app/ is a starter app with two-step codes, company sign-in, password reset by email, a team page, history and a lock after wrong passwords. Should T-002 replace all of this with the design's email-and-password sign-in? (suggested: Yes, remove those features and their tests. Keep the old database changes and their unused tables, and add the new tables beside them. This is weaker sign-in, acceptable only with made-up data.)\n   - Choose one: Yes, remove them and keep the old tables unused | No, keep some of them (say which; the design and tests must then change)\n2. app/infra has CloudFront in front of the load balancer, so the last X-Forwarded-For entry is CloudFront's address, not the caller's as the design says. Which entry should the sign-in limit count? (suggested: The second-to-last entry, which CloudFront adds (the last one if there is only one). The load balancer already refuses calls that don't come through CloudFront.)\n   - Choose one: The second-to-last entry, which is the caller's address | The last entry as the design says, so callers share a limit per CloudFront server",
+  "back_to": 10,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -756,14 +763,19 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T10:44:57+00:00",
+   "usd": 0.5824898,
+   "turns": 40,
+   "session": "164c2353-4f43-4d9f-b8e5-6df41d07e1c2",
+   "outcome": "asked",
+   "problems": [
+    "The design says nothing exists yet, but app/ is a starter app with two-step codes, company sign-in, password reset by email, a team page, history and a lock after wrong passwords. Should T-002 replace all of this with the design's email-and-password sign-in? (suggested: Yes, remove those features and their tests. Keep the old database changes and their unused tables, and add the new tables beside them. This is weaker sign-in, acceptable only with made-up data.)\n   - Choose one: Yes, remove them and keep the old tables unused | No, keep some of them (say which; the design and tests must then change)",
+    "app/infra has CloudFront in front of the load balancer, so the last X-Forwarded-For entry is CloudFront's address, not the caller's as the design says. Which entry should the sign-in limit count? (suggested: The second-to-last entry, which CloudFront adds (the last one if there is only one). The load balancer already refuses calls that don't come through CloudFront.)\n   - Choose one: The second-to-last entry, which is the caller's address | The last entry as the design says, so callers share a limit per CloudFront server"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "08-tasks.yaml": "dedc252bd66c7529dcced82d48122784a9e88d9452ff90b8d33937386d33fd1a"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -933,6 +945,11 @@
    "at": "2026-12-25T10:30:19+00:00",
    "by": "control program",
    "what": "made the app Room Booking"
+  },
+  {
+   "at": "2026-12-25T10:44:57+00:00",
+   "by": "control program",
+   "what": "waits: answer task-planner"
   }
  ],
  "pulls": {},
