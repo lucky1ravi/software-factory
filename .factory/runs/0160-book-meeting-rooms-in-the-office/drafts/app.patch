@@ -1,0 +1,709 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/AccountRepository.java b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+index ffd4297..a156dbb 100644
+--- a/backend/src/main/java/com/wissen/product/account/AccountRepository.java
++++ b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+@@ -4,6 +4,7 @@ import java.sql.ResultSet;
+ import java.sql.SQLException;
+ import java.sql.Timestamp;
+ import java.time.Instant;
++import java.util.List;
+ import java.util.Optional;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.jdbc.core.simple.JdbcClient;
+@@ -37,6 +38,12 @@ public class AccountRepository {
+                 .optional();
+     }
+ 
++    public List<Account> all() {
++        return database.sql(COLUMNS + "ORDER BY lower(name), id")
++                .query(this::account)
++                .list();
++    }
++
+     public boolean hasManager() {
+         return database.sql("SELECT EXISTS (SELECT 1 FROM app_user WHERE role = :role)")
+                 .param("role", Role.MANAGER.value())
+diff --git a/backend/src/main/java/com/wissen/product/account/PeopleController.java b/backend/src/main/java/com/wissen/product/account/PeopleController.java
+new file mode 100644
+index 0000000..d447685
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/account/PeopleController.java
+@@ -0,0 +1,76 @@
++package com.wissen.product.account;
++
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.web.AppException;
++import java.util.List;
++import java.util.Locale;
++import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.dao.DuplicateKeyException;
++import org.springframework.http.HttpStatus;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.security.crypto.password.PasswordEncoder;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestBody;
++import org.springframework.web.bind.annotation.RestController;
++
++/** The people who can sign in. Only the office manager gets here (SecurityConfig). */
++@Slf4j
++@RestController
++@RequiredArgsConstructor
++class PeopleController {
++
++    private static final int LONGEST_NAME = 100;
++    private static final int LONGEST_EMAIL = 254;
++
++    /** What the screen gets of an account. Never the hash. */
++    record Person(long id, String name, String email, String role, boolean active) {
++    }
++
++    record NewPerson(String name, String email, String password) {
++    }
++
++    private final AccountRepository accounts;
++    private final PasswordEncoder passwords;
++
++    @GetMapping("/api/people")
++    List<Person> everyone() {
++        return accounts.all().stream().map(PeopleController::person).toList();
++    }
++
++    /** A new account is always a staff account. */
++    @PostMapping("/api/people")
++    Person add(@RequestBody NewPerson wanted, @AuthenticationPrincipal SignedInUser manager) {
++        String name = text(wanted.name(), "name", LONGEST_NAME);
++        String email = text(wanted.email() == null ? null : wanted.email().toLowerCase(Locale.ROOT),
++                "email address", LONGEST_EMAIL);
++        PasswordRules.check(wanted.password());
++        long id;
++        try {
++            id = accounts.add(name, email, Role.STAFF, passwords.encode(wanted.password()));
++        } catch (DuplicateKeyException taken) {
++            throw new AppException(HttpStatus.CONFLICT, "That email address is already used.");
++        }
++        log.info("Account {} was added by account {}", id, manager.id());
++        return new Person(id, name, email, Role.STAFF.value(), true);
++    }
++
++    private static String text(String given, String what, int longest) {
++        String text = given == null ? "" : given.strip();
++        // The database can't take a zero byte.
++        if (text.isEmpty() || text.indexOf('\0') >= 0) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "Enter the " + what + ".");
++        }
++        if (text.codePointCount(0, text.length()) > longest) {
++            throw new AppException(HttpStatus.BAD_REQUEST,
++                    "The " + what + " can have at most " + longest + " characters.");
++        }
++        return text;
++    }
++
++    private static Person person(Account account) {
++        return new Person(account.id(), account.name(), account.email(), account.role().value(),
++                account.active());
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/account/PeoplePage.java b/backend/src/main/java/com/wissen/product/account/PeoplePage.java
+new file mode 100644
+index 0000000..884569e
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/account/PeoplePage.java
+@@ -0,0 +1,14 @@
++package com.wissen.product.account;
++
++import org.springframework.stereotype.Controller;
++import org.springframework.web.bind.annotation.GetMapping;
++
++/** The People screen's own address answers with the app's one page, which holds no data. */
++@Controller
++class PeoplePage {
++
++    @GetMapping("/people")
++    String page() {
++        return "forward:/index.html";
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/booking/DayController.java b/backend/src/main/java/com/wissen/product/booking/DayController.java
+new file mode 100644
+index 0000000..c0d1273
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/booking/DayController.java
+@@ -0,0 +1,58 @@
++package com.wissen.product.booking;
++
++import java.time.Clock;
++import java.time.LocalDate;
++import java.time.LocalTime;
++import java.time.ZoneId;
++import java.time.format.DateTimeFormatter;
++import java.util.List;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.format.annotation.DateTimeFormat;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PathVariable;
++import org.springframework.web.bind.annotation.RestController;
++
++/** The rooms for a day. All days and times are the office's, in India. */
++@RestController
++class DayController {
++
++    private static final ZoneId OFFICE = ZoneId.of("Asia/Kolkata");
++    private static final int DAYS_AHEAD = 14;
++    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
++
++    record Room(long id, String name, int size) {
++    }
++
++    record Day(LocalDate day, LocalDate today, LocalDate lastDay, String now, List<Room> rooms) {
++    }
++
++    private final JdbcClient database;
++    private final Clock clock;
++
++    @Autowired
++    DayController(JdbcClient database) {
++        this(database, Clock.systemUTC());
++    }
++
++    DayController(JdbcClient database, Clock clock) {
++        this.database = database;
++        this.clock = clock;
++    }
++
++    /** The screens don't use the device's date, so they ask for "today" by that word. */
++    @GetMapping("/api/days/today")
++    Day today() {
++        return show(LocalDate.now(clock.withZone(OFFICE)));
++    }
++
++    @GetMapping("/api/days/{day}")
++    Day show(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day) {
++        LocalDate today = LocalDate.now(clock.withZone(OFFICE));
++        List<Room> rooms = database.sql("SELECT id, name, size FROM room WHERE removed_at IS NULL ORDER BY id")
++                .query((row, number) -> new Room(row.getLong("id"), row.getString("name"), row.getInt("size")))
++                .list();
++        return new Day(day, today, today.plusDays(DAYS_AHEAD),
++                LocalTime.now(clock.withZone(OFFICE)).format(TIME), rooms);
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index c3d8167..90e0dce 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -35,9 +35,10 @@ public class SecurityConfig {
+                 .csrf(csrf -> csrf.spa().csrfTokenRepository(tokens))
+                 .authorizeHttpRequests(requests -> requests
+                         .requestMatchers("/api/sign-in").permitAll()
++                        .requestMatchers("/api/people/**").hasRole("MANAGER")
+                         .requestMatchers("/api/**").hasAnyRole("MANAGER", "STAFF")
+                         .requestMatchers("/health", "/actuator/health/**").permitAll()
+-                        .requestMatchers("/", "/index.html", "/assets/**", "/favicon.svg").permitAll()
++                        .requestMatchers("/", "/people", "/index.html", "/assets/**", "/favicon.svg").permitAll()
+                         .anyRequest().denyAll())
+                 // Nothing is kept for someone who isn't signed in.
+                 .requestCache(cache -> cache.disable())
+diff --git a/backend/src/test/java/com/wissen/product/booking/DayControllerTest.java b/backend/src/test/java/com/wissen/product/booking/DayControllerTest.java
+new file mode 100644
+index 0000000..2da0b33
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/booking/DayControllerTest.java
+@@ -0,0 +1,28 @@
++package com.wissen.product.booking;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.support.ApiTest;
++import java.time.Clock;
++import java.time.Instant;
++import java.time.LocalDate;
++import java.time.ZoneOffset;
++import org.junit.jupiter.api.Test;
++
++class DayControllerTest extends ApiTest {
++
++    @Test
++    void todayIsTheDayInIndiaAlsoWhenItIsStillYesterdayElsewhere() {
++        // 19:00 UTC on 25 December is 00:30 on the 26th in India.
++        Clock late = Clock.fixed(Instant.parse("2026-12-25T19:00:00Z"), ZoneOffset.UTC);
++
++        DayController.Day today = new DayController(database, late).today();
++
++        assertThat(today.today()).isEqualTo(LocalDate.parse("2026-12-26"));
++        assertThat(today.day()).isEqualTo(today.today());
++        assertThat(today.lastDay()).isEqualTo(LocalDate.parse("2027-01-09"));
++        assertThat(today.now()).isEqualTo("00:30");
++        assertThat(today.rooms()).extracting(DayController.Room::name)
++                .containsSubsequence("Neem", "Tulsi", "Banyan");
++    }
++}
+diff --git a/e2e/tour-data.mjs b/e2e/tour-data.mjs
+index 9c99907..6e9e3ca 100644
+--- a/e2e/tour-data.mjs
++++ b/e2e/tour-data.mjs
+@@ -3,8 +3,13 @@
+  * a screen, add two or three records for it here, through the app's own API. Never use real
+  * people or real data: the pictures are kept with the change.
+  */
+-export async function addRecords() {
+-  // No screen shows records yet.
++export async function addRecords(api) {
++  for (const [name, email] of [
++    ["Priya Nair", "priya@example.com"],
++    ["Arjun Mehta", "arjun@example.com"],
++  ]) {
++    await api("POST", "/api/people", { name, email, password: "welcome-2026" });
++  }
+ }
+ 
+ /** Screens that the menu doesn't lead to, such as one record's own page: [address, name]. */
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index f9a91d6..01d3e8b 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,11 +1,22 @@
+ import { useQuery, useQueryClient } from "@tanstack/react-query";
+ import { useEffect, useState } from "react";
+ import { ApiError, get, post } from "./api/client";
+-import type { Me } from "./api/types";
++import type { Me, Role } from "./api/types";
+ import { Layout } from "./components/Layout";
+ import { Problem } from "./components/Problem";
++import { NoAccess } from "./features/people/NoAccess";
++import { PeoplePage } from "./features/people/PeoplePage";
++import { RoomsPage } from "./features/rooms/RoomsPage";
+ import { SignInPage } from "./features/signin/SignInPage";
+ 
++/** The screen for the page's address. */
++function Screen({ role }: { role: Role }) {
++  if (window.location.pathname === "/people") {
++    return role === "manager" ? <PeoplePage /> : <NoAccess />;
++  }
++  return <RoomsPage />;
++}
++
+ export function App() {
+   const queries = useQueryClient();
+   const [signOutProblem, setSignOutProblem] = useState<Error | null>(null);
+@@ -51,7 +62,7 @@ export function App() {
+   return (
+     <Layout me={me.data} onSignOut={signOut}>
+       <Problem error={signOutProblem} />
+-      <h1 className="text-2xl font-semibold">Rooms</h1>
++      <Screen role={me.data.role} />
+     </Layout>
+   );
+ }
+diff --git a/frontend/src/api/client.ts b/frontend/src/api/client.ts
+index 839d7ec..88f98bb 100644
+--- a/frontend/src/api/client.ts
++++ b/frontend/src/api/client.ts
+@@ -29,6 +29,10 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
+     throw new ApiError(0, "The connection was lost. Try again.");
+   }
+   const body: unknown = text ? JSON.parse(text) : null;
++  // The session ended: load the page anew, which drops all data and shows the sign-in page.
++  if (response.status === 401 && path !== "/api/me" && path !== "/api/sign-in") {
++    window.location.assign("/");
++  }
+   if (!response.ok) {
+     const detail = (body as { detail?: string } | null)?.detail;
+     throw new ApiError(response.status, detail ?? "That didn't work. Try again.");
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index 7b0fe63..94e9239 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -4,3 +4,26 @@ export interface Me {
+   name: string;
+   role: Role;
+ }
++
++export interface Room {
++  id: number;
++  name: string;
++  size: number;
++}
++
++/** Days are "2026-12-26" and times "09:00", always in India time. */
++export interface Day {
++  day: string;
++  today: string;
++  lastDay: string;
++  now: string;
++  rooms: Room[];
++}
++
++export interface Person {
++  id: number;
++  name: string;
++  email: string;
++  role: Role;
++  active: boolean;
++}
+diff --git a/frontend/src/components/Layout.tsx b/frontend/src/components/Layout.tsx
+index 60cf856..1aa53bf 100644
+--- a/frontend/src/components/Layout.tsx
++++ b/frontend/src/components/Layout.tsx
+@@ -10,15 +10,29 @@ interface Props {
+ }
+ 
+ export function Layout({ me, onSignOut, children }: Props) {
++  const pages = [["/", "Rooms"]];
++  if (me.role === "manager") {
++    pages.push(["/people", "People"]);
++  }
+   return (
+     <>
+       <header className="border-b border-line bg-white">
+         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
+           <Brand />
+           <nav aria-label="Main" className="flex flex-1 gap-1">
+-            <a href="/" aria-current="page" className="rounded-md bg-tint px-3 py-2 font-semibold text-brand">
+-              Rooms
+-            </a>
++            {pages.map(([address, name]) => {
++              const current = address === (window.location.pathname === "/people" ? "/people" : "/");
++              return (
++                <a
++                  key={address}
++                  href={address}
++                  aria-current={current ? "page" : undefined}
++                  className={`rounded-md px-3 py-2 ${current ? "bg-tint font-semibold text-brand" : ""}`}
++                >
++                  {name}
++                </a>
++              );
++            })}
+           </nav>
+           <span className="flex flex-wrap items-center gap-2 text-sm text-soft">
+             <span>
+diff --git a/frontend/src/features/people/NoAccess.tsx b/frontend/src/features/people/NoAccess.tsx
+new file mode 100644
+index 0000000..7178c2a
+--- /dev/null
++++ b/frontend/src/features/people/NoAccess.tsx
+@@ -0,0 +1,11 @@
++export function NoAccess() {
++  return (
++    <div className="rounded-md border border-line bg-white p-4">
++      <h1 className="text-2xl font-semibold">Only the office manager can use this page</h1>
++      <p className="my-2">Adding people is refused for staff. Nothing was changed.</p>
++      <a href="/" className="font-medium text-brand underline">
++        Back to rooms
++      </a>
++    </div>
++  );
++}
+diff --git a/frontend/src/features/people/PeoplePage.tsx b/frontend/src/features/people/PeoplePage.tsx
+new file mode 100644
+index 0000000..566505f
+--- /dev/null
++++ b/frontend/src/features/people/PeoplePage.tsx
+@@ -0,0 +1,85 @@
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import type { FormEvent } from "react";
++import { ApiError, get, post } from "../../api/client";
++import type { Person } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++import { Problem } from "../../components/Problem";
++
++/** A refusal means that nothing was saved. Any other failure doesn't tell. */
++function refusal(error: Error | null): Error | null {
++  if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
++    return new Error(`${error.message} No account was made.`);
++  }
++  return error;
++}
++
++function AddPerson() {
++  const queries = useQueryClient();
++  const add = useMutation({
++    mutationFn: (form: HTMLFormElement) =>
++      post<Person>("/api/people", Object.fromEntries(new FormData(form))),
++    onSuccess: (_person, form) => form.reset(),
++    onSettled: () => queries.invalidateQueries({ queryKey: ["people"] }),
++    networkMode: "always",
++  });
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    add.mutate(event.currentTarget);
++  };
++  return (
++    // The server says what is wrong, so the browser's own checks are off.
++    <form noValidate onSubmit={submit} className="grid gap-3 rounded-md border border-line bg-white p-4">
++      <h2 className="text-lg font-semibold">Add a person</h2>
++      <Field label="Name" name="name" autoComplete="off" />
++      <Field label="Email" name="email" type="email" autoComplete="off" />
++      <Field label="First password" name="password" autoComplete="off" />
++      <p className="text-sm text-soft">
++        At least 8 characters. Give it to the person yourself; the app sends no email.
++      </p>
++      <Problem error={refusal(add.error)} />
++      {add.data && (
++        <p role="status" className="rounded-md border border-brand/40 bg-tint px-3 py-2">
++          {add.data.name} can now sign in with {add.data.email} and the first password.
++        </p>
++      )}
++      <Button type="submit" disabled={add.isPending}>
++        Add person
++      </Button>
++    </form>
++  );
++}
++
++export function PeoplePage() {
++  const people = useQuery({
++    queryKey: ["people"],
++    queryFn: () => get<Person[]>("/api/people"),
++    retry: false,
++    networkMode: "always",
++  });
++  return (
++    <>
++      <h1 className="text-2xl font-semibold">People</h1>
++      <div className="mt-4 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_20rem]">
++        <div className="rounded-md border border-line bg-white px-4 py-2">
++          {people.isPending && <p>Loading…</p>}
++          <Problem error={people.error} />
++          <ul className="divide-y divide-line">
++            {people.data?.map((person) => (
++              <li key={person.id} className="py-2 wrap-anywhere">
++                <strong>{person.name}</strong>
++                {!person.active && <span className="ml-2 text-sm text-danger">Switched off</span>}
++                <br />
++                <span className="text-sm text-soft">
++                  {person.email}
++                  {person.role === "manager" && " · Office manager"}
++                </span>
++              </li>
++            ))}
++          </ul>
++        </div>
++        <AddPerson />
++      </div>
++    </>
++  );
++}
+diff --git a/frontend/src/features/rooms/RoomsPage.test.tsx b/frontend/src/features/rooms/RoomsPage.test.tsx
+new file mode 100644
+index 0000000..89ed5b3
+--- /dev/null
++++ b/frontend/src/features/rooms/RoomsPage.test.tsx
+@@ -0,0 +1,54 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { render, screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { RoomsPage } from "./RoomsPage";
++
++const TODAY = {
++  day: "2026-12-25",
++  today: "2026-12-25",
++  lastDay: "2027-01-08",
++  now: "10:15",
++  rooms: [{ id: 1, name: "Neem", size: 4 }],
++};
++
++function open(answer: (path: string) => Promise<Response>) {
++  vi.stubGlobal("fetch", vi.fn(answer));
++  render(
++    <QueryClientProvider client={new QueryClient()}>
++      <RoomsPage />
++    </QueryClientProvider>,
++  );
++}
++
++const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body)));
++
++describe("the rooms for a day", () => {
++  afterEach(() => window.history.replaceState(null, "", "/"));
++
++  it("opens on the server's today and offers today and 14 days", async () => {
++    const paths: string[] = [];
++    open((path) => {
++      paths.push(path);
++      return ok(TODAY);
++    });
++    expect(await screen.findByRole("heading", { name: "Neem" })).toBeDefined();
++    expect(paths).toEqual(["/api/days/today"]);
++    expect(screen.getAllByRole("option")).toHaveLength(15);
++    expect(screen.getByRole("option", { name: "Today, Fri 25 Dec" })).toBeDefined();
++  });
++
++  it("says when there are no rooms", async () => {
++    open(() => ok({ ...TODAY, rooms: [] }));
++    expect(await screen.findByRole("heading", { name: "No rooms yet" })).toBeDefined();
++  });
++
++  it("clears the rooms when another day can't be loaded", async () => {
++    open((path) => (path.endsWith("today") ? ok(TODAY) : Promise.reject(new TypeError("offline"))));
++    await screen.findByRole("heading", { name: "Neem" });
++    await userEvent.setup().selectOptions(screen.getByLabelText("Day"), "2026-12-26");
++    expect((await screen.findByRole("alert")).textContent).toContain("Sat 26 Dec could not be loaded.");
++    expect(screen.queryByRole("heading", { name: "Neem" })).toBeNull();
++    expect(screen.queryByText("Free")).toBeNull();
++  });
++});
+diff --git a/frontend/src/features/rooms/RoomsPage.tsx b/frontend/src/features/rooms/RoomsPage.tsx
+new file mode 100644
+index 0000000..ddb5c53
+--- /dev/null
++++ b/frontend/src/features/rooms/RoomsPage.tsx
+@@ -0,0 +1,108 @@
++import { useQuery } from "@tanstack/react-query";
++import { useState } from "react";
++import { get } from "../../api/client";
++import type { Day, Room } from "../../api/types";
++import { Button } from "../../components/Button";
++import { dayName, daysFrom } from "./days";
++
++/** The day in the page's address, such as /?day=2026-12-26, or today. */
++function dayInAddress(): string {
++  const day = new URLSearchParams(window.location.search).get("day") ?? "";
++  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "today";
++}
++
++function RoomCard({ room }: { room: Room }) {
++  return (
++    <section aria-label={room.name} className="mt-4 rounded-md border border-line bg-white p-4">
++      <h2 className="text-lg font-semibold">{room.name}</h2>
++      <p className="text-sm text-soft">
++        For {room.size} {room.size === 1 ? "person" : "people"}
++      </p>
++      <div aria-hidden="true" className="mt-3 h-4 rounded border border-brand/30 bg-tint" />
++      <div aria-hidden="true" className="flex justify-between text-sm text-soft">
++        <span>08:00</span>
++        <span>12:00</span>
++        <span>16:00</span>
++        <span>20:00</span>
++      </div>
++      <ul className="mt-2">
++        <li className="flex gap-4 border-t border-line py-2 text-brand">
++          <span className="w-28 font-semibold">08:00–20:00</span>
++          <span>Free</span>
++        </li>
++      </ul>
++    </section>
++  );
++}
++
++export function RoomsPage() {
++  const [picked, setPicked] = useState(dayInAddress);
++  // Kept while another day loads or fails, so that a day can still be picked.
++  const [calendar, setCalendar] = useState<{ today: string; lastDay: string }>();
++  const day = useQuery({
++    queryKey: ["day", picked],
++    queryFn: async () => {
++      const found = await get<Day>(`/api/days/${picked}`);
++      setCalendar({ today: found.today, lastDay: found.lastDay });
++      // An old address may name a day that can't be picked any more.
++      if (found.day < found.today || found.day > found.lastDay) {
++        setPicked("today");
++      }
++      return found;
++    },
++    retry: false,
++    // Nothing old is shown for a day, and a lost connection is an error, not a long wait.
++    gcTime: 0,
++    networkMode: "always",
++  });
++  const pick = (next: string) => {
++    window.history.replaceState(null, "", `/?day=${next}`);
++    setPicked(next);
++  };
++  const shown = picked === "today" ? calendar?.today : picked;
++  // After a failure nothing is shown as free, also when an earlier answer is still there.
++  const found = day.isError ? undefined : day.data;
++  return (
++    <>
++      <h1 className="text-2xl font-semibold">Rooms</h1>
++      <p className="text-sm text-soft">
++        All times are India time (IST).
++        {found && ` It is now ${found.now} on ${dayName(found.today)}.`}
++      </p>
++      {calendar && (
++        <div className="mt-3 max-w-xs space-y-1">
++          <label htmlFor="day" className="block font-medium">
++            Day
++          </label>
++          <select id="day" value={shown} onChange={(event) => pick(event.target.value)}>
++            {daysFrom(calendar.today, calendar.lastDay).map((option) => (
++              <option key={option} value={option}>
++                {option === calendar.today ? `Today, ${dayName(option)}` : dayName(option)}
++              </option>
++            ))}
++          </select>
++        </div>
++      )}
++      {day.isPending && <p className="mt-4">Loading…</p>}
++      {day.isError && (
++        <div className="mt-4 space-y-3">
++          <p role="alert" className="text-danger">
++            <strong>{shown ? dayName(shown) : "The day"} could not be loaded.</strong>
++            <br />
++            Check your connection. We don't know which rooms are free.
++          </p>
++          <Button type="button" onClick={() => day.refetch()}>
++            Try again
++          </Button>
++        </div>
++      )}
++      {found?.rooms.map((room) => <RoomCard key={room.id} room={room} />)}
++      {found?.rooms.length === 0 && (
++        <div className="mt-4 rounded-md border border-line bg-white p-4">
++          <h2 className="text-lg font-semibold">No rooms yet</h2>
++          <p className="text-sm text-soft">The office manager adds rooms. They will show here.</p>
++        </div>
++      )}
++    </>
++  );
++}
+diff --git a/frontend/src/features/rooms/days.ts b/frontend/src/features/rooms/days.ts
+new file mode 100644
+index 0000000..887385c
+--- /dev/null
++++ b/frontend/src/features/rooms/days.ts
+@@ -0,0 +1,23 @@
++/** Days are counted and named in UTC, so that the device's time zone plays no part. */
++const NAME = new Intl.DateTimeFormat("en-GB", {
++  weekday: "short",
++  day: "numeric",
++  month: "short",
++  timeZone: "UTC",
++});
++
++/** "2026-12-25" as "Fri 25 Dec". */
++export function dayName(day: string): string {
++  return NAME.format(new Date(`${day}T00:00:00Z`)).replace(",", "");
++}
++
++/** Every day from the first to the last, both included. */
++export function daysFrom(first: string, last: string): string[] {
++  const days: string[] = [];
++  const next = new Date(`${first}T00:00:00Z`);
++  for (let day = first; day <= last; day = next.toISOString().slice(0, 10)) {
++    days.push(day);
++    next.setUTCDate(next.getUTCDate() + 1);
++  }
++  return days;
++}
+diff --git a/frontend/src/features/signin/SignInPage.test.tsx b/frontend/src/features/signin/SignInPage.test.tsx
+index c689d7e..61a7233 100644
+--- a/frontend/src/features/signin/SignInPage.test.tsx
++++ b/frontend/src/features/signin/SignInPage.test.tsx
+@@ -6,8 +6,10 @@ import { App } from "../../App";
+ 
+ /** Answers in order, and remembers the calls. */
+ function server(...answers: [number, unknown][]) {
+-  const fetch = vi.fn((_path: string, _init?: RequestInit) => {
+-    const [status, body] = answers.shift() ?? [500, {}];
++  const fetch = vi.fn((path: string, _init?: RequestInit) => {
++    // The rooms page behind the sign-in asks for its day; that is not what is tested here.
++    const day = { today: "2026-12-25", lastDay: "2027-01-08", now: "10:15", rooms: [] };
++    const [status, body] = path.startsWith("/api/days/") ? [200, day] : (answers.shift() ?? [500, {}]);
+     return Promise.resolve(new Response(JSON.stringify(body), { status }));
+   });
+   vi.stubGlobal("fetch", fetch);

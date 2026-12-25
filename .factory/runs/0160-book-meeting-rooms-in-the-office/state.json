@@ -657,7 +657,7 @@
   }
  ],
  "position": 19,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1753,12 +1753,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T13:58:55+00:00",
+   "usd": 0.8177948,
+   "turns": 43,
+   "session": "6c794dfa-1827-49b1-9a43-ab733dc76fa0",
+   "outcome": "failed",
+   "problems": [
+    "A security check fails. e2e/tour-data.mjs line 11: A password, key or token is written into the code. Read it from the settings or a secrets store [password-in-code]. Change the code or the package. A comment that hides it has no effect."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -2030,9 +2032,12 @@
  },
  "failures": {
   "verifier: backend/src/main/java/com/wissen/product/auth/signinservice.java: expected: every try within the limit does one real password check (done_when, threats # and #). an empty password, or one over # bytes": 1,
-  "verifier: frontend/src/features/signin/signinpage.tsx: differs from the approved prototype. (#) under the sign-in box it shows \"no account yet? the office manager adds you and gives you your first password.\"; t": 1
+  "verifier: frontend/src/features/signin/signinpage.tsx: differs from the approved prototype. (#) under the sign-in box it shows \"no account yet? the office manager adds you and gives you your first password.\"; t": 1,
+  "builder: a security check fails. e#e/tour-data.mjs line #: a password, key or token is written into the code. read it from the settings or a secrets store [password-in-code]. change the code or the package. a ": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "A security check fails. e2e/tour-data.mjs line 11: A password, key or token is written into the code. Read it from the settings or a secrets store [password-in-code]. Change the code or the package. A comment that hides it has no effect."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
