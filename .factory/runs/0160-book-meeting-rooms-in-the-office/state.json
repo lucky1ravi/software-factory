@@ -229,7 +229,7 @@
   }
  ],
  "position": 7,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -689,6 +689,26 @@
     "05-architecture.md": "40a1c43189ca40f84b995fdcf9a1199bf74bb7941dec4758669f13ae5264262f",
     "05-data-model.md": "f7201815d7af95c624082d043118cdaef2b097e6b2fd4fac65a5a0e3fcab4ef0"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 7,
+   "token": "f90d8a292d884482",
+   "started_at": "2026-12-25T10:20:25+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
