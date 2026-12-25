@@ -229,20 +229,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
- "fresh_from": 0,
- "waiting": {
-  "kind": "answer",
-  "what": "product-analyst",
-  "since": "2026-12-25T12:32:56+00:00",
-  "note": "1. Which numbers of shares are allowed? To leave someone out, you untick them, as now. (suggested: whole numbers from 1 to 20)\n   - Choose one: whole numbers from 1 to 20 | whole numbers from 1 to 99 | from 0.5 to 20, in steps of 0.5\n2. What should a dish in the list show when its people have different shares? My suggestion: every sharer's name with their number, such as \"Asha \u00d72, Ravi \u00d71\", even with more than 6 people. Dishes with equal shares look as they do now. (suggested: Every sharer's name with their number)\n   - Choose one: Every sharer's name with their number | Names only, as now\n3. Should \"Who pays what\" change, apart from the amounts following the shares? (suggested: No, only the amounts change)\n   - Choose one: No, only the amounts change\n4. You untick a person who had 2 shares and tick them again before saving. What is their number? (suggested: 1)\n   - Choose one: 1 | The number they had before (2)",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 2,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -293,6 +286,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "daa2170ad7d20c4f",
+   "started_at": "2026-12-25T12:50:11+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -314,6 +327,11 @@
    "at": "2026-12-25T12:32:56+00:00",
    "by": "control program",
    "what": "waits: answer product-analyst"
+  },
+  {
+   "at": "2026-12-25T12:50:11+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
