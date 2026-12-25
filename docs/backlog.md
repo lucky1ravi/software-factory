@@ -40,6 +40,7 @@ Found while building them:
 - Fixed: setting up a full-stack app ran one sign-in test by name, so the task that removed that sign-in stopped the run.
 - Fixed: changing an existing app, an old comment that named a check of the first build stopped the Task Planner.
 - Fixed: the approved plan of a brand-new product was not saved, so the runs for its modules could not read it.
+- Fixed: after the Claude limit reset, runs could stay asleep for hours, because GitHub ran the wake-up timer late. A job now sleeps until the reset.
 - Open: when a person answers "go on without it" to such a step, the Verifier can still send the Builder back for it (lesson K33).
 
 ## Not yet tried for real

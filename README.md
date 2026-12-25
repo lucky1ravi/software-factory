@@ -226,7 +226,7 @@ Every morning the workflow **Watch the apps** checks each app's packages against
 ## The rules it keeps
 
 - **Money and time:** a small run gets US$5 and 1 hour, a medium one US$40 and 6 hours, and a large one US$250 and 24 hours. All runs together get US$150 a day. You get a warning at 80%, and at the limit the run stops.
-- **Your Claude plan:** when it's used up, the run waits and goes on by itself soon after the limit resets, day or night. A look takes place every half hour (`wake.yml`). `/again` tries sooner.
+- **Your Claude plan:** when it's used up, the run waits and goes on by itself soon after the limit resets, day or night. In a public repository a job sleeps until then (`wake.yml`). A timer looks too, but GitHub often runs it hours late, so in a private repository the wait can be longer. `/again` tries sooner.
 - **Tries:** an agent gets three tries. When the same failure comes back, a person decides.
 - **Files:** an agent sees only its own input files, and can hand over only the files on its list.
 - **Sources:** every requirement quotes what a person said or accepted, and the program looks the words up. If the team needs a rule that nobody gave, you get it to check. A reviewer has to quote the line that it finds wrong, too.

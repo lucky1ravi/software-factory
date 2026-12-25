@@ -493,6 +493,9 @@ def save(options: argparse.Namespace) -> None:
     if tickets:
         options.tickets.mkdir(parents=True, exist_ok=True)
         values["tickets"] = str(len(tickets))
+    minutes = desk.people.minutes_to_reset(options.run_id)
+    if minutes:
+        values["sleep"] = str(minutes)
     for number, ticket in enumerate(tickets, 1):
         (options.tickets / f"{number}.txt").write_text(ticket.title, encoding="utf-8")
         (options.tickets / f"{number}.md").write_text(ticket.text, encoding="utf-8")
