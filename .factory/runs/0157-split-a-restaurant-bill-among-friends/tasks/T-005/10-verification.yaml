@@ -1,0 +1,66 @@
+summary: 'I read the T-005 change and the code around it, followed Clear and each
+  save path for a tab that is behind, and opened the acceptance tests; I found no
+  issue, but REQ-17.a and REQ-17.b still need a person on real phones, and I ran no
+  browser or build myself. Outside this task, the `before_release` items are still
+  open: for one, app/infra/web.tf keeps the looser content security policy (REQ-15),
+  and vite.config.ts has no preview header. Minor: if the browser refuses to read
+  storage, Clear says the saved bill could not be erased and may come back, even though
+  there may never have been one.'
+verdict: pass
+checks:
+- check: REQ-14.a
+  holds: 'yes'
+  proof: test
+  where: 'req-14-clear.test.tsx: [REQ-14.a] Clear and confirm erases everything, also
+    after reopening'
+  words: ''
+- check: REQ-14.b
+  holds: 'yes'
+  proof: test
+  where: 'req-14-clear.test.tsx: [REQ-14.b] Clear and cancel changes nothing'
+  words: ''
+- check: REQ-14.c
+  holds: 'yes'
+  proof: test
+  where: 'req-14-clear.test.tsx: [REQ-14.c] after a clear in another tab, a change
+    shows the empty bill and nothing returns'
+  words: ''
+- check: REQ-15.a
+  holds: 'yes'
+  proof: test
+  where: 'req-15-nothing-sent.test.tsx: [REQ-15.a] entering, changing and clearing
+    a bill makes no network request'
+  words: ''
+- check: REQ-15.b
+  holds: 'yes'
+  proof: test
+  where: 'req-15-nothing-sent.test.tsx: [REQ-15.b] opening a saved bill makes no network
+    request'
+  words: ''
+- check: REQ-16.a
+  holds: 'yes'
+  proof: test
+  where: 'req-16-offline.test.tsx: [REQ-16.a] without a connection, adding, removing,
+    working out shares and clearing still work'
+  words: ''
+- check: REQ-16.b
+  holds: 'yes'
+  proof: test
+  where: 'req-16-offline.test.tsx: [REQ-16.b] a change made without a connection is
+    still there when the connection returns'
+  words: ''
+- check: REQ-17.a
+  holds: a person must look
+  proof: none
+  where: ''
+  words: On a 360 px phone in current Chrome and Safari, enter a bill, open the dish
+    form and the Clear dialog, and read the result. Check that nothing needs sideways
+    scrolling, including the header with the new Clear button.
+- check: REQ-17.b
+  holds: a person must look
+  proof: none
+  where: ''
+  words: At 360 px, use 20 people with 30-character names and amounts in lakhs or
+    more. Check the people list, dish chips, rename row, shares, totals box and dialogs
+    for overlapping or cut-off text.
+issues: []

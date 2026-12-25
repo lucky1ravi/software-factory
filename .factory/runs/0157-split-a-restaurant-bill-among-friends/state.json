@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 28,
- "status": "working",
+ "position": 29,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1453,14 +1453,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T11:43:27+00:00",
+   "usd": 0.35546350000000004,
+   "turns": 38,
+   "session": "aa4a56a0-8f9b-4239-a893-2cd617d603eb",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-17.a yourself: On a 360 px phone in current Chrome and Safari, enter a bill, open the dish form and the Clear dialog, and read the result. Check that nothing needs sideways scrolling, including the header with the new Clear button.",
+    "Please look at REQ-17.b yourself: At 360 px, use 20 people with 30-character names and amounts in lakhs or more. Check the people list, dish chips, rename row, shares, totals box and dialogs for overlapping or cut-off text."
+   ],
+   "files": {
+    "tasks/T-005/10-verification.yaml": "0eb82f53f4a51aeda0426b5e160f9503f3df514a7ddc1887b2e871464fe4acb1"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
