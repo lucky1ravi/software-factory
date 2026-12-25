@@ -50,22 +50,28 @@ def check(given: CheckInput) -> list[Finding]:
         ]
     if problems:
         return [Finding("fix", text) for text in problems]
+    later = [
+        Finding("note", f"Before a release: {text}")
+        for text in plan.get("before_release", [])
+    ]
     if given.asked_before:
         return [
-            Finding("note", f"Before the first task: {text}") for text in plan["first"]
+            *(Finding("note", f"Before the first task: {t}") for t in plan["first"]),
+            *later,
         ]
     # Stop here, so that no money goes into a task that can't work yet.
-    return [Finding("ask", _is_it_done(text)) for text in plan["first"]]
+    return [*(Finding("ask", _is_it_done(text)) for text in plan["first"]), *later]
 
 
 def _is_it_done(text: str) -> str:
-    """A question about one thing that only a person can do."""
-    done = "Yes, it is done"
+    """A question about one thing that only a person can do.
+
+    It has no suggested answer: only the person knows whether it is done.
+    """
     return asking.line(
         {
             "question": f"Do this before the first task, then say so: {text}",
-            "suggested": done,
-            "choices": [done, "It isn't needed, so go on"],
+            "choices": ["It is done", "Not done yet: go on without it"],
         }
     )
 

@@ -30,7 +30,10 @@ class Asked:
 
 def line(question: Mapping[str, Any]) -> str:
     """One question from an agent's form, as text for a numbered list."""
-    text = f"{_flat(question['question'])} (suggested: {_flat(question['suggested'])})"
+    text = _flat(question["question"])
+    # Without a suggestion, nothing is chosen for the person.
+    if suggested := _flat(question.get("suggested") or ""):
+        text += f" (suggested: {suggested})"
     offered = (_flat(one).replace("|", "/") for one in question.get("choices") or [])
     choices = [one for one in offered if one]
     if not choices:

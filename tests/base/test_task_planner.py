@@ -107,10 +107,20 @@ def test_a_person_hears_what_has_to_be_done_first(folder: Path) -> None:
     (folder / FILE).write_text(text)
     (asked,) = found(folder)
     assert asked.kind == "ask"
-    assert "then say so: Add a key (suggested: Yes, it is done)" in asked.text
+    assert "then say so: Add a key\n" in asked.text
+    assert "Choose one: It is done | Not done yet: go on without it" in asked.text
+    # Only the person knows whether it is done, so nothing is chosen for them.
+    assert "suggested" not in asked.text
     assert found(folder, asked_before=True) == [
         Finding("note", "Before the first task: Add a key")
     ]
+
+
+def test_what_only_a_release_needs_stops_nothing(folder: Path) -> None:
+    text = (folder / FILE).read_text()
+    text = text.replace("first: []", "first: []\nbefore_release: [Set a budget alert]")
+    (folder / FILE).write_text(text)
+    assert found(folder) == [Finding("note", "Before a release: Set a budget alert")]
 
 
 def test_a_list_with_a_fault_goes_back_to_its_agent(bench: Bench) -> None:
@@ -145,5 +155,5 @@ def test_the_run_waits_once_for_what_a_person_has_to_do(bench: Bench) -> None:
 
     assert state.waiting and state.waiting.kind == "answer"
     assert "Add the package left-pad" in state.waiting.note
-    bench.people.answer(RUN, RAVI, "Yes, it is done")
+    bench.people.answer(RUN, RAVI, "My choice: It is done")
     assert bench.go().step.name == "gate-3"

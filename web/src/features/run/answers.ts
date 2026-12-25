@@ -3,8 +3,11 @@ import type { Question } from "../../api/types";
 /** The person writes their own answer. */
 export const OWN = "\u0000own";
 
+/** Nothing is chosen yet. */
+export const NONE = "\u0000none";
+
 export interface Reply {
-  /** "" takes the suggestion. Otherwise a choice, or OWN. */
+  /** "" takes the suggestion. Otherwise a choice, OWN or NONE. */
   pick: string;
   /** For questions where several choices can be true. */
   ticked: string[];
@@ -23,7 +26,8 @@ export function suggestedTicks(question: Question): string[] | null {
 }
 
 export function start(question: Question): Reply {
-  return { pick: question.suggested ? "" : OWN, ticked: suggestedTicks(question) ?? [], own: "" };
+  const unchosen = question.choices.length > 0 ? NONE : OWN;
+  return { pick: question.suggested ? "" : unchosen, ticked: suggestedTicks(question) ?? [], own: "" };
 }
 
 /** One line, without a full stop: "at most 5." before "2:" would read as a question's number. */
@@ -41,6 +45,7 @@ export function answerTo(question: Question, reply: Reply): string | null {
     return `My choice: ${all.join("; ") || "none of these"}`;
   }
   if (reply.pick === "") return null;
+  if (reply.pick === NONE) return "";
   if (reply.pick === OWN) return tidy(reply.own);
   // "Yes" alone would read as "yes to your suggestion".
   return `My choice: ${tidy(reply.pick)}`;
