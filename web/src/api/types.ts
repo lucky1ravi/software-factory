@@ -83,6 +83,7 @@ export interface Actions {
   send_back_to: { agent: string; label: string }[];
   answer: boolean;
   again: boolean;
+  advice_needed: boolean;
   resume: boolean;
   needs_app_name: boolean;
   create_app: boolean;

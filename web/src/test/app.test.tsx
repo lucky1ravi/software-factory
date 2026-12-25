@@ -48,7 +48,7 @@ const DETAIL: Detail = {
   actions: {
     approve: "gate-1", send_back: "gate-1",
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
-    answer: false, again: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
+    answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
   },
   question: "", questions: [], notes: [], open_points: [], pulls: {}, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
@@ -114,6 +114,21 @@ test("sending back needs a reason and names who changes it", async () => {
   expect(JSON.parse(String(fetcher.mock.calls[0]![1]?.body))).toMatchObject({
     command: "send-back", agent: "product-analyst", text: "Make it 3 places",
   });
+});
+
+test("trying again needs advice when the work was turned down, not after a crash", async () => {
+  const stopped = (advice_needed: boolean): Detail => ({
+    ...DETAIL,
+    summary: { ...DETAIL.summary, waiting: "decision" },
+    actions: { ...DETAIL.actions, approve: null, send_back: null, again: true, advice_needed },
+  });
+  const { unmount } = show(<DecisionPanel id="0012-x" detail={stopped(true)} busy={false} />);
+  expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
+  await userEvent.type(screen.getByLabelText("What should the agent do differently?"), "Use the list");
+  expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  unmount();
+  show(<DecisionPanel id="0012-x" detail={stopped(false)} busy={false} />);
+  expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
 });
 
 test("a refusal by the server is shown", async () => {
