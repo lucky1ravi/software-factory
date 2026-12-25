@@ -842,7 +842,7 @@
    "agent": "prototype-builder",
    "app": null,
    "kind": "avoid",
-   "text": "REQ-13; no-save: The footer says \"Your bill stays on this phone until you clear it\" although the message above says it will not be kept, so the bill keeper could close the page and lose it. While the browser can't save, leave that sentence out of the footer.",
+   "text": "When a screen shows a failure or limited state, check every standing text on it, such as footers and hints, and hide or reword any promise that is not true in that state, for as long as the state lasts.",
    "said": "REQ-13; no-save: The footer says \"Your bill stays on this phone until you clear it\" although the message above says it will not be kept, so the bill keeper could close the page and lose it. While the browser can't save, leave that sentence out of the footer.",
    "by": "spec-critic",
    "at": "2026-12-25T08:42:02+00:00",

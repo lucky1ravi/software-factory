@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -529,14 +529,32 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T08:45:44+00:00",
+   "usd": 0.13917729999999998,
+   "turns": 13,
+   "session": "38bb537e-04b8-4b8e-9c6a-6fec3b952bf7",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-notes.md": "30e1dee77e8ecb1e56d93e8d96ac5c5394cd3f55d8f385e4c9feb182e6208915",
+    "prototype/index.html": "521ac11d8a29a0e82e5e68f5419906698be224af8f4a132a7fef83aeea4a20de",
+    "prototype/pictures/laptop-dish-change.png": "3312d37fb10d1b96b64c8dc874a1cb59ea8ede435b1b4e7e8c125727c0856428",
+    "prototype/pictures/laptop-dish-nobody.png": "046d18bec2931d2974644012c1e69abc5a07fe5907304d59ef2d298b2c1d34c0",
+    "prototype/pictures/laptop-dish-price.png": "726ab3b68a22ce71756e06401e00e0a2c9232ae6f0f3e655ef5a943103d9972b",
+    "prototype/pictures/laptop-dishes-full.png": "b71caca6e104fc9de8b54f3f8dc463bb7d4d117b2b0f257e255e0c6ef7b4cf6d",
+    "prototype/pictures/laptop-name-refused.png": "d7a4f9becd2a46567dda4e8449080933d3bd1825d313e781ebad01f19dfc1093",
+    "prototype/pictures/laptop-no-save.png": "60e2e3e5dd50832ecc24b85e8bafd815f12ca68bc6923e775d63c3160c45ffb0",
+    "prototype/pictures/laptop-rate-refused.png": "ce6afa902d6e5c3fadafe5824d07a56f98f6ced7b7d246b19efb9902256c81b9",
+    "prototype/pictures/overview-1.png": "694ff85fe6b39a498d71a60061fb5e784bbaa74d838b93593b638987961b3d12",
+    "prototype/pictures/overview-2.png": "c986c61dc7800fae2b5015077988bdb3343f610af764b2436c4737d1b274e919",
+    "prototype/pictures/overview-3.png": "d890a336626f6a7b3c0206d90940c8701a6fc874177b5be0bad37c7453e7e3b4",
+    "prototype/pictures/overview-4.png": "264ebd0c438db90b7b3821af8f00b1629fefb54fec4cd7518d6e1fef467b6fc3",
+    "prototype/pictures/phone-1.png": "7750ce01d495fa940aaef8a5df245126d33e391d7c8279896e160b74a734d6ad",
+    "prototype/pictures/phone-2.png": "083f03975fff291366404776b43ff3280b6c66fef9739e8584cf379b054887c3",
+    "prototype/pictures/phone-3.png": "8b2ac4bb69c1dcd63c898abd3800ee196ce407f2e1dee3ce8f697916ae5814d4",
+    "prototype/pictures/phone-4.png": "87ea3c49a1d157886aae2d9f0882ec83c91cca5c88ee93784f6deb7d504254f9"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -551,14 +569,10 @@
  "failures": {
   "prototype-builder: the path \"split a new bill\": step #, \"see: \u20b9#.#\", doesn't work.": 1
  },
- "to_fix": [
-  "REQ-13; no-save: The footer says \"Your bill stays on this phone until you clear it\" although the message above says it will not be kept, so the bill keeper could close the page and lose it. While the browser can't save, leave that sentence out of the footer."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L32"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

@@ -312,7 +312,7 @@
         </div>
         <div class="side"><section id="result" data-req="REQ-11" aria-live="polite">${result()}</section></div>
       </div>
-      <footer data-req="REQ-13 REQ-16">Your bill stays on this phone until you clear it. Once open, this page works without internet.</footer>
+      <footer data-req="${data.note === 'nosave' ? 'REQ-16' : 'REQ-13 REQ-16'}">${data.note === 'nosave' ? '' : 'Your bill stays on this phone until you clear it. '}Once open, this page works without internet.</footer>
     </div>
     ${dialog()}`;
 
@@ -349,7 +349,7 @@
     formCancel: () => { data.errors = {}; data.form = null; },
     clearAsk: () => { data.confirm = true; },
     clearCancel: () => { data.confirm = false; },
-    clearYes: () => { data = { ...fresh(blank()), note: 'The bill is cleared.' }; scrollTo(0, 0); },
+    clearYes: () => { data = { ...fresh(blank()), note: data.note === 'nosave' ? 'nosave' : 'The bill is cleared.' }; scrollTo(0, 0); },
   };
 
   const forms = {
