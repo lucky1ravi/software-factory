@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 31,
- "status": "working",
+ "position": 32,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1489,16 +1489,26 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T03:23:42+00:00",
+   "usd": 0.3328561,
+   "turns": 14,
+   "session": "30f5d2ab-d185-4138-b5d1-a7814dd96515",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-006/09-build-log.md": "6d230fe63f0a3184961bcfcb202078fe484ae736f54a21c14beed6e28a7ce910",
+    "tasks/T-006/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
+    "tasks/T-006/screens/phone.png": "47cb70809cdfc866319aecc1c26171e1aef0cb0cd9a4d988803380203eb6b11c",
+    "tasks/T-006/09-change.patch": "6ec219e3e4ebc1f168de87d018b4aa19f4ffdbc942a720f17ee0307745e1ef13",
+    "tasks/T-006/09-test-results.md": "c39e19a1d3a7f2c8273940bea2bec0d2ae063a60e52735c1c26066f30a876daf",
+    "tasks/T-006/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-006/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd app/frontend/src 2>/dev/null; true; cat app/frontend/src/features/tasks/*.ts* app/frontend/src/App.tsx app/frontend/src/index.css"
+   ],
    "spare_seconds": 2700
   }
  ],
