@@ -1,0 +1,4493 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/Account.java b/backend/src/main/java/com/wissen/product/account/Account.java
+index 19bfc5d..4579c29 100644
+--- a/backend/src/main/java/com/wissen/product/account/Account.java
++++ b/backend/src/main/java/com/wissen/product/account/Account.java
+@@ -1,24 +1,18 @@
+ package com.wissen.product.account;
+ 
+ import java.time.Instant;
+-import java.util.UUID;
+ 
+-/** A user as the database holds it. It holds secrets, so it never leaves the server. */
++/** A person as the database holds them. It holds the password hash, so it never leaves the server. */
+ public record Account(
+-        UUID id,
+-        UUID companyId,
+-        String email,
++        long id,
+         String name,
++        String email,
+         Role role,
+         String passwordHash,
+-        boolean mustChangePassword,
+-        String secondFactorSecret,
+-        boolean secondFactorConfirmed,
+-        long secondFactorLastStep,
++        int passwordVersion,
+         int failedSignIns,
+         Instant lockedUntil,
+-        boolean active,
+-        int signInResets) {
++        boolean active) {
+ 
+     public boolean isLocked(Instant now) {
+         return lockedUntil != null && lockedUntil.isAfter(now);
+diff --git a/backend/src/main/java/com/wissen/product/account/AccountRepository.java b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+index 4403a06..ffd4297 100644
+--- a/backend/src/main/java/com/wissen/product/account/AccountRepository.java
++++ b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+@@ -4,157 +4,97 @@ import java.sql.ResultSet;
+ import java.sql.SQLException;
+ import java.sql.Timestamp;
+ import java.time.Instant;
+-import java.util.List;
+ import java.util.Optional;
+-import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.stereotype.Repository;
+ 
+-/** Reads and writes users. Call it inside a CompanyScope. */
++/** Reads and writes the accounts in app_user. */
+ @Repository
+ @RequiredArgsConstructor
+ public class AccountRepository {
+ 
+     private static final String COLUMNS = """
+-            SELECT id, company_id, email, name, role, password_hash, must_change_password,
+-                   second_factor_secret, second_factor_confirmed, second_factor_last_step,
+-                   failed_sign_ins, locked_until, active, sign_in_resets
+-            FROM users
++            SELECT id, name, email, role, password_hash, password_version,
++                   failed_sign_ins, locked_until, switched_off_at
++            FROM app_user
+             """;
+ 
+     private final JdbcClient database;
+ 
+-    /** The only read that works before the company is known. */
+-    public Optional<UUID> companyOfEmail(String email) {
+-        return database.sql("SELECT company_of_email(:email)")
+-                .param("email", email)
+-                .query((row, number) -> Optional.ofNullable(row.getObject(1, UUID.class)))
+-                .single();
+-    }
+-
+-    public Optional<Account> byEmail(String email) {
+-        return database.sql(COLUMNS + "WHERE email = :email")
++    /** An email address is unique only among the accounts that aren't switched off. */
++    public Optional<Account> activeByEmail(String email) {
++        return database.sql(COLUMNS + "WHERE email = :email AND switched_off_at IS NULL")
+                 .param("email", email)
+                 .query(this::account)
+                 .optional();
+     }
+ 
+-    public Optional<Account> byId(UUID id) {
++    public Optional<Account> byId(long id) {
+         return database.sql(COLUMNS + "WHERE id = :id")
+                 .param("id", id)
+                 .query(this::account)
+                 .optional();
+     }
+ 
+-    public List<Account> all() {
+-        return database.sql(COLUMNS + "ORDER BY name, email").query(this::account).list();
++    public boolean hasManager() {
++        return database.sql("SELECT EXISTS (SELECT 1 FROM app_user WHERE role = :role)")
++                .param("role", Role.MANAGER.value())
++                .query(Boolean.class)
++                .single();
+     }
+ 
+-    public void add(UUID id, UUID company, String email, String name, Role role, String passwordHash) {
+-        database.sql("""
+-                        INSERT INTO users (id, company_id, email, name, role, password_hash)
+-                        VALUES (:id, :company, :email, :name, :role, :hash)
++    public long add(String name, String email, Role role, String passwordHash) {
++        return database.sql("""
++                        INSERT INTO app_user (name, email, password_hash, role)
++                        VALUES (:name, :email, :hash, :role)
++                        RETURNING id
+                         """)
+-                .param("id", id)
+-                .param("company", company)
+-                .param("email", email)
+                 .param("name", name)
+-                .param("role", role.name())
+-                .param("hash", passwordHash)
+-                .update();
+-    }
+-
+-    public void setPassword(UUID id, String passwordHash) {
+-        database.sql("""
+-                        UPDATE users SET password_hash = :hash, must_change_password = false
+-                        WHERE id = :id
+-                        """)
+-                .param("hash", passwordHash)
+-                .param("id", id)
+-                .update();
+-    }
+-
+-    /** A new password that the person chose themselves. Every session ends. */
+-    public void replaceForgottenPassword(UUID id, String passwordHash) {
+-        database.sql("""
+-                        UPDATE users SET password_hash = :hash, must_change_password = false,
+-                               sign_in_resets = sign_in_resets + 1
+-                        WHERE id = :id
+-                        """)
+-                .param("hash", passwordHash)
+-                .param("id", id)
+-                .update();
+-    }
+-
+-    public void setSecondFactorSecret(UUID id, String lockedSecret) {
+-        database.sql("UPDATE users SET second_factor_secret = :secret WHERE id = :id")
+-                .param("secret", lockedSecret)
+-                .param("id", id)
+-                .update();
+-    }
+-
+-    public void clearFailures(UUID id) {
+-        database.sql("UPDATE users SET failed_sign_ins = 0, locked_until = NULL WHERE id = :id")
+-                .param("id", id)
+-                .update();
+-    }
+-
+-    /** As new: a temporary password, no second factor, and every session over. */
+-    public void resetSignIn(UUID id, String passwordHash) {
+-        database.sql("""
+-                        UPDATE users SET password_hash = :hash, must_change_password = true,
+-                               second_factor_secret = NULL, second_factor_confirmed = false,
+-                               second_factor_last_step = 0, failed_sign_ins = 0,
+-                               locked_until = NULL, sign_in_resets = sign_in_resets + 1
+-                        WHERE id = :id
+-                        """)
++                .param("email", email)
+                 .param("hash", passwordHash)
+-                .param("id", id)
+-                .update();
++                .param("role", role.value())
++                .query(Long.class)
++                .single();
+     }
+ 
+-    /** Also remembers the code's time step, so that no code works twice. */
+-    public void acceptSecondFactor(UUID id, long step) {
++    /**
++     * Counts a wrong password, and locks the account at the last try allowed. It is one
++     * statement, so that tries at the same moment are all counted.
++     */
++    public void recordFailure(long id, int tries, Instant lockUntil) {
++        // After a lock, counting starts again.
+         database.sql("""
+-                        UPDATE users SET second_factor_confirmed = true,
+-                               second_factor_last_step = :step,
+-                               failed_sign_ins = 0, locked_until = NULL
++                        UPDATE app_user SET
++                            failed_sign_ins = CASE WHEN failed_sign_ins + 1 >= :tries
++                                                   THEN 0 ELSE failed_sign_ins + 1 END,
++                            locked_until = CASE WHEN failed_sign_ins + 1 >= :tries
++                                                THEN :until ELSE locked_until END
+                         WHERE id = :id
+                         """)
+-                .param("step", step)
++                .param("tries", tries)
++                .param("until", Timestamp.from(lockUntil))
+                 .param("id", id)
+                 .update();
+     }
+ 
+-    public void recordFailure(UUID id, int failures, Instant lockedUntil) {
+-        database.sql("UPDATE users SET failed_sign_ins = :failures, locked_until = :until WHERE id = :id")
+-                .param("failures", failures)
+-                .param("until", lockedUntil == null ? null : Timestamp.from(lockedUntil))
++    public void clearFailures(long id) {
++        database.sql("UPDATE app_user SET failed_sign_ins = 0, locked_until = NULL WHERE id = :id")
+                 .param("id", id)
+                 .update();
+     }
+ 
+-    public void deactivate(UUID id) {
+-        database.sql("UPDATE users SET active = false WHERE id = :id").param("id", id).update();
+-    }
+-
+     private Account account(ResultSet row, int number) throws SQLException {
+         Timestamp locked = row.getTimestamp("locked_until");
+         return new Account(
+-                row.getObject("id", UUID.class),
+-                row.getObject("company_id", UUID.class),
+-                row.getString("email"),
++                row.getLong("id"),
+                 row.getString("name"),
+-                Role.valueOf(row.getString("role")),
++                row.getString("email"),
++                Role.of(row.getString("role")),
+                 row.getString("password_hash"),
+-                row.getBoolean("must_change_password"),
+-                row.getString("second_factor_secret"),
+-                row.getBoolean("second_factor_confirmed"),
+-                row.getLong("second_factor_last_step"),
++                row.getInt("password_version"),
+                 row.getInt("failed_sign_ins"),
+                 locked == null ? null : locked.toInstant(),
+-                row.getBoolean("active"),
+-                row.getInt("sign_in_resets"));
++                row.getTimestamp("switched_off_at") == null);
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/account/PasswordResetRepository.java b/backend/src/main/java/com/wissen/product/account/PasswordResetRepository.java
+deleted file mode 100644
+index 3b9c850..0000000
+--- a/backend/src/main/java/com/wissen/product/account/PasswordResetRepository.java
++++ /dev/null
+@@ -1,65 +0,0 @@
+-package com.wissen.product.account;
+-
+-import java.sql.Timestamp;
+-import java.time.Instant;
+-import java.util.Optional;
+-import java.util.UUID;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.jdbc.core.simple.JdbcClient;
+-import org.springframework.stereotype.Repository;
+-
+-/** The links for forgotten passwords. Call it inside a CompanyScope. */
+-@Repository
+-@RequiredArgsConstructor
+-public class PasswordResetRepository {
+-
+-    private final JdbcClient database;
+-
+-    /** Works before the company is known. */
+-    public Optional<UUID> companyOfReset(String tokenHash) {
+-        return database.sql("SELECT company_of_reset(:hash)")
+-                .param("hash", tokenHash)
+-                .query((row, number) -> Optional.ofNullable(row.getObject(1, UUID.class)))
+-                .single();
+-    }
+-
+-    public boolean askedSince(UUID user, Instant since) {
+-        return database.sql("""
+-                        SELECT count(*) FROM password_resets
+-                        WHERE user_id = :user AND created_at > :since
+-                        """)
+-                .param("user", user)
+-                .param("since", Timestamp.from(since))
+-                .query(Long.class)
+-                .single() > 0;
+-    }
+-
+-    public void add(UUID company, UUID user, String tokenHash, Instant expires) {
+-        database.sql("""
+-                        INSERT INTO password_resets (token_hash, user_id, company_id, expires_at)
+-                        VALUES (:hash, :user, :company, :expires)
+-                        """)
+-                .param("hash", tokenHash)
+-                .param("user", user)
+-                .param("company", company)
+-                .param("expires", Timestamp.from(expires))
+-                .update();
+-    }
+-
+-    public void deleteFor(UUID user) {
+-        database.sql("DELETE FROM password_resets WHERE user_id = :user").param("user", user).update();
+-    }
+-
+-    /** Uses a link up. Returns whose it was, or nothing when it is unknown or too old. */
+-    public Optional<UUID> take(String tokenHash, Instant now) {
+-        return database.sql("""
+-                        DELETE FROM password_resets
+-                        WHERE token_hash = :hash AND expires_at > :now
+-                        RETURNING user_id
+-                        """)
+-                .param("hash", tokenHash)
+-                .param("now", Timestamp.from(now))
+-                .query(UUID.class)
+-                .optional();
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/account/PasswordRules.java b/backend/src/main/java/com/wissen/product/account/PasswordRules.java
+index 26238c1..a96d614 100644
+--- a/backend/src/main/java/com/wissen/product/account/PasswordRules.java
++++ b/backend/src/main/java/com/wissen/product/account/PasswordRules.java
+@@ -4,22 +4,27 @@ import com.wissen.product.web.AppException;
+ import java.nio.charset.StandardCharsets;
+ import org.springframework.http.HttpStatus;
+ 
+-/** Long passwords, without rules about which signs they need (NIST SP 800-63B). */
++/** A length, without rules about which signs a password needs (NIST SP 800-63B). */
+ public final class PasswordRules {
+ 
+-    private static final int SHORTEST = 12;
++    private static final int SHORTEST = 8;
+     // BCrypt reads no further than this.
+     private static final int MOST_BYTES = 72;
+ 
+     private PasswordRules() {
+     }
+ 
++    /** Whether all of it can be checked. */
++    public static boolean fits(String password) {
++        return password.getBytes(StandardCharsets.UTF_8).length <= MOST_BYTES;
++    }
++
+     public static void check(String password) {
+         if (password == null
+                 || password.codePointCount(0, password.length()) < SHORTEST
+-                || password.getBytes(StandardCharsets.UTF_8).length > MOST_BYTES) {
++                || !fits(password)) {
+             throw new AppException(HttpStatus.BAD_REQUEST,
+-                    "Use a password of at least 12 characters and at most 72 bytes.");
++                    "Use a password of at least 8 characters and at most 72 bytes.");
+         }
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/account/RecoveryCodeRepository.java b/backend/src/main/java/com/wissen/product/account/RecoveryCodeRepository.java
+deleted file mode 100644
+index b9780bd..0000000
+--- a/backend/src/main/java/com/wissen/product/account/RecoveryCodeRepository.java
++++ /dev/null
+@@ -1,41 +0,0 @@
+-package com.wissen.product.account;
+-
+-import java.util.List;
+-import java.util.UUID;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.jdbc.core.simple.JdbcClient;
+-import org.springframework.stereotype.Repository;
+-
+-/** The hashes of people's recovery codes. Call it inside a CompanyScope. */
+-@Repository
+-@RequiredArgsConstructor
+-public class RecoveryCodeRepository {
+-
+-    private final JdbcClient database;
+-
+-    public void replace(UUID company, UUID user, List<String> hashes) {
+-        removeAll(user);
+-        for (String hash : hashes) {
+-            database.sql("""
+-                            INSERT INTO recovery_codes (user_id, company_id, code_hash)
+-                            VALUES (:user, :company, :hash)
+-                            """)
+-                    .param("user", user)
+-                    .param("company", company)
+-                    .param("hash", hash)
+-                    .update();
+-        }
+-    }
+-
+-    /** True when the code was there. It is gone afterwards, so that no code works twice. */
+-    public boolean use(UUID user, String hash) {
+-        return database.sql("DELETE FROM recovery_codes WHERE user_id = :user AND code_hash = :hash")
+-                .param("user", user)
+-                .param("hash", hash)
+-                .update() == 1;
+-    }
+-
+-    public void removeAll(UUID user) {
+-        database.sql("DELETE FROM recovery_codes WHERE user_id = :user").param("user", user).update();
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/account/Role.java b/backend/src/main/java/com/wissen/product/account/Role.java
+index 5fe62c3..77c268c 100644
+--- a/backend/src/main/java/com/wissen/product/account/Role.java
++++ b/backend/src/main/java/com/wissen/product/account/Role.java
+@@ -1,6 +1,17 @@
+ package com.wissen.product.account;
+ 
++import java.util.Locale;
++
+ public enum Role {
+-    ADMIN,
+-    MEMBER
++    STAFF,
++    MANAGER;
++
++    /** The word that the database and the screens use. */
++    public String value() {
++        return name().toLowerCase(Locale.ROOT);
++    }
++
++    static Role of(String value) {
++        return valueOf(value.toUpperCase(Locale.ROOT));
++    }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamController.java b/backend/src/main/java/com/wissen/product/account/TeamController.java
+deleted file mode 100644
+index fa74142..0000000
+--- a/backend/src/main/java/com/wissen/product/account/TeamController.java
++++ /dev/null
+@@ -1,72 +0,0 @@
+-package com.wissen.product.account;
+-
+-import com.wissen.product.auth.SignedInUser;
+-import jakarta.validation.Valid;
+-import jakarta.validation.constraints.Email;
+-import jakarta.validation.constraints.NotBlank;
+-import jakarta.validation.constraints.NotNull;
+-import jakarta.validation.constraints.Size;
+-import java.util.List;
+-import java.util.UUID;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.http.HttpStatus;
+-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+-import org.springframework.web.bind.annotation.GetMapping;
+-import org.springframework.web.bind.annotation.PathVariable;
+-import org.springframework.web.bind.annotation.PostMapping;
+-import org.springframework.web.bind.annotation.RequestBody;
+-import org.springframework.web.bind.annotation.RequestMapping;
+-import org.springframework.web.bind.annotation.ResponseStatus;
+-import org.springframework.web.bind.annotation.RestController;
+-
+-/** For admins only (see SecurityConfig). The company always comes from who is signed in. */
+-@RestController
+-@RequestMapping("/api/team")
+-@RequiredArgsConstructor
+-public class TeamController {
+-
+-    record Member(UUID id, String email, String name, Role role, boolean active) {
+-    }
+-
+-    record NewMember(
+-            @NotBlank @Email @Size(max = 200) String email,
+-            @NotBlank @Size(max = 200) String name,
+-            @NotNull Role role,
+-            @NotNull String temporaryPassword) {
+-    }
+-
+-    record Added(UUID id) {
+-    }
+-
+-    record Reset(@NotNull String temporaryPassword) {
+-    }
+-
+-    private final TeamService team;
+-
+-    @GetMapping
+-    List<Member> members(@AuthenticationPrincipal SignedInUser user) {
+-        return team.members(user.companyId()).stream()
+-                .map(a -> new Member(a.id(), a.email(), a.name(), a.role(), a.active()))
+-                .toList();
+-    }
+-
+-    @PostMapping
+-    @ResponseStatus(HttpStatus.CREATED)
+-    Added add(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody NewMember member) {
+-        return new Added(team.add(user.companyId(), user.id(), member.email(), member.name(),
+-                member.role(), member.temporaryPassword()));
+-    }
+-
+-    @PostMapping("/{id}/reset-sign-in")
+-    @ResponseStatus(HttpStatus.NO_CONTENT)
+-    void resetSignIn(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+-            @Valid @RequestBody Reset reset) {
+-        team.resetSignIn(user.companyId(), user.id(), id, reset.temporaryPassword());
+-    }
+-
+-    @PostMapping("/{id}/deactivate")
+-    @ResponseStatus(HttpStatus.NO_CONTENT)
+-    void deactivate(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
+-        team.deactivate(user.companyId(), user.id(), id);
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamService.java b/backend/src/main/java/com/wissen/product/account/TeamService.java
+deleted file mode 100644
+index 71e72c1..0000000
+--- a/backend/src/main/java/com/wissen/product/account/TeamService.java
++++ /dev/null
+@@ -1,74 +0,0 @@
+-package com.wissen.product.account;
+-
+-import com.wissen.product.data.CompanyScope;
+-import com.wissen.product.history.History;
+-import com.wissen.product.web.AppException;
+-import java.util.List;
+-import java.util.Locale;
+-import java.util.UUID;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.dao.DuplicateKeyException;
+-import org.springframework.http.HttpStatus;
+-import org.springframework.security.crypto.password.PasswordEncoder;
+-import org.springframework.stereotype.Service;
+-
+-/** The users of one company, as its admins look after them. */
+-@Service
+-@RequiredArgsConstructor
+-public class TeamService {
+-
+-    private final CompanyScope scope;
+-    private final AccountRepository accounts;
+-    private final RecoveryCodeRepository recoveryCodes;
+-    private final History history;
+-    private final PasswordEncoder passwords;
+-
+-    public List<Account> members(UUID company) {
+-        return scope.call(company, accounts::all);
+-    }
+-
+-    public UUID add(UUID company, UUID actor, String email, String name, Role role, String temporary) {
+-        PasswordRules.check(temporary);
+-        UUID id = UUID.randomUUID();
+-        String address = email.strip().toLowerCase(Locale.ROOT);
+-        String hash = passwords.encode(temporary);
+-        try {
+-            scope.run(company, () -> {
+-                accounts.add(id, company, address, name.strip(), role, hash);
+-                history.add(company, actor, "added a user", address + " as " + role);
+-            });
+-        } catch (DuplicateKeyException duplicate) {
+-            throw new AppException(HttpStatus.CONFLICT, "This email address is taken.");
+-        }
+-        return id;
+-    }
+-
+-    /** For a forgotten password or a lost phone without recovery codes. */
+-    public void resetSignIn(UUID company, UUID actor, UUID user, String temporary) {
+-        if (actor.equals(user)) {
+-            throw new AppException(HttpStatus.BAD_REQUEST,
+-                    "Another admin has to reset your own sign-in.");
+-        }
+-        PasswordRules.check(temporary);
+-        String hash = passwords.encode(temporary);
+-        scope.run(company, () -> {
+-            Account account = accounts.byId(user).orElseThrow(
+-                    () -> new AppException(HttpStatus.NOT_FOUND, "There is no such user."));
+-            accounts.resetSignIn(user, hash);
+-            recoveryCodes.removeAll(user);
+-            history.add(company, actor, "reset a user's sign-in", account.email());
+-        });
+-    }
+-
+-    public void deactivate(UUID company, UUID actor, UUID user) {
+-        if (actor.equals(user)) {
+-            throw new AppException(HttpStatus.BAD_REQUEST, "You can't switch off your own account.");
+-        }
+-        scope.run(company, () -> {
+-            Account account = accounts.byId(user).orElseThrow(
+-                    () -> new AppException(HttpStatus.NOT_FOUND, "There is no such user."));
+-            accounts.deactivate(user);
+-            history.add(company, actor, "switched off a user", account.email());
+-        });
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/auth/ActiveAccountFilter.java b/backend/src/main/java/com/wissen/product/auth/ActiveAccountFilter.java
+index c7eb5c8..b2e1402 100644
+--- a/backend/src/main/java/com/wissen/product/auth/ActiveAccountFilter.java
++++ b/backend/src/main/java/com/wissen/product/auth/ActiveAccountFilter.java
+@@ -1,7 +1,5 @@
+ package com.wissen.product.auth;
+ 
+-import com.wissen.product.account.AccountRepository;
+-import com.wissen.product.data.CompanyScope;
+ import jakarta.servlet.FilterChain;
+ import jakarta.servlet.ServletException;
+ import jakarta.servlet.http.HttpServletRequest;
+@@ -14,13 +12,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
+ import org.springframework.stereotype.Component;
+ import org.springframework.web.filter.OncePerRequestFilter;
+ 
+-/** Ends a session at once when the account was switched off, reset, or given another role. */
++/** Ends a session at once when the account was switched off, or given a new password or role. */
+ @Component
+ @RequiredArgsConstructor
+ public class ActiveAccountFilter extends OncePerRequestFilter {
+ 
+-    private final CompanyScope scope;
+-    private final AccountRepository accounts;
++    private final SignInService signIn;
+ 
+     @Override
+     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+@@ -37,9 +34,9 @@ public class ActiveAccountFilter extends OncePerRequestFilter {
+     }
+ 
+     private boolean stillValid(SignedInUser user) {
+-        return scope.call(user.companyId(), () -> accounts.byId(user.id())
+-                .filter(account -> account.active() && account.role() == user.role()
+-                        && account.signInResets() == user.signInResets())
+-                .isPresent());
++        return signIn.current(user.id())
++                .filter(account -> account.role() == user.role()
++                        && account.passwordVersion() == user.passwordVersion())
++                .isPresent();
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java b/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
+deleted file mode 100644
+index 3ac3896..0000000
+--- a/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
++++ /dev/null
+@@ -1,83 +0,0 @@
+-package com.wissen.product.auth;
+-
+-import com.wissen.product.account.Account;
+-import com.wissen.product.account.AccountRepository;
+-import com.wissen.product.config.ProductProperties;
+-import com.wissen.product.data.CompanyScope;
+-import com.wissen.product.history.History;
+-import jakarta.servlet.http.HttpServletRequest;
+-import jakarta.servlet.http.HttpServletResponse;
+-import jakarta.servlet.http.HttpSession;
+-import java.io.IOException;
+-import java.util.Locale;
+-import java.util.Optional;
+-import lombok.RequiredArgsConstructor;
+-import lombok.extern.slf4j.Slf4j;
+-import org.springframework.security.core.Authentication;
+-import org.springframework.security.core.context.SecurityContextHolder;
+-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+-import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+-import org.springframework.stereotype.Component;
+-
+-/**
+- * After the company's own login said who someone is. That alone signs nobody in: the
+- * person must already have an account here, with an address of the company's domain.
+- */
+-@Slf4j
+-@Component
+-@RequiredArgsConstructor
+-public class CompanySignIn implements AuthenticationSuccessHandler {
+-
+-    public static final String FAILED = "/#signin-failed";
+-
+-    private final CompanyScope scope;
+-    private final AccountRepository accounts;
+-    private final History history;
+-    private final SignedInSessions sessions;
+-    private final ProductProperties settings;
+-
+-    @Override
+-    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
+-            Authentication login) throws IOException {
+-        // What the other login handed over is not a session of this product.
+-        SecurityContextHolder.clearContext();
+-        HttpSession old = request.getSession(false);
+-        if (old != null) {
+-            old.invalidate();
+-        }
+-        Optional<Account> found = login.getPrincipal() instanceof OidcUser person
+-                ? accountOf(person)
+-                : Optional.empty();
+-        if (found.isEmpty()) {
+-            response.sendRedirect(request.getContextPath() + FAILED);
+-            return;
+-        }
+-        Account account = found.get();
+-        request.getSession(true);
+-        if (settings.sso().trustSecondFactor()) {
+-            sessions.open(account, request, response);
+-            scope.run(account.companyId(), () -> history.add(account.companyId(), account.id(),
+-                    "signed in with the company login", account.email()));
+-        } else {
+-            SignInController.keep(request.getSession(), account, SignInController.codeStep(account));
+-        }
+-        response.sendRedirect(request.getContextPath() + "/");
+-    }
+-
+-    private Optional<Account> accountOf(OidcUser person) {
+-        String email = person.getEmail() == null ? "" : person.getEmail().strip().toLowerCase(Locale.ROOT);
+-        String domain = "@" + settings.sso().emailDomain().strip().toLowerCase(Locale.ROOT);
+-        boolean checked = settings.sso().trustEmail() || Boolean.TRUE.equals(person.getEmailVerified());
+-        if (!checked || !email.endsWith(domain)) {
+-            log.warn("Company sign-in refused: the address is unchecked or from another domain");
+-            return Optional.empty();
+-        }
+-        Optional<Account> account = accounts.companyOfEmail(email)
+-                .flatMap(company -> scope.call(company, () -> accounts.byEmail(email)))
+-                .filter(Account::active);
+-        if (account.isEmpty()) {
+-            log.warn("Company sign-in refused: no active account for that address");
+-        }
+-        return account;
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/auth/MeController.java b/backend/src/main/java/com/wissen/product/auth/MeController.java
+index 11ba9d2..0bde4b1 100644
+--- a/backend/src/main/java/com/wissen/product/auth/MeController.java
++++ b/backend/src/main/java/com/wissen/product/auth/MeController.java
+@@ -1,7 +1,6 @@
+ package com.wissen.product.auth;
+ 
+ import com.wissen.product.account.Account;
+-import com.wissen.product.account.Role;
+ import com.wissen.product.web.AppException;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.http.HttpStatus;
+@@ -13,15 +12,15 @@ import org.springframework.web.bind.annotation.RestController;
+ @RequiredArgsConstructor
+ public class MeController {
+ 
+-    record Me(String name, String email, Role role) {
++    record Me(String name, String role) {
+     }
+ 
+     private final SignInService signIn;
+ 
+     @GetMapping("/api/me")
+     Me me(@AuthenticationPrincipal SignedInUser user) {
+-        Account account = signIn.current(user.companyId(), user.id())
++        Account account = signIn.current(user.id())
+                 .orElseThrow(() -> new AppException(HttpStatus.UNAUTHORIZED, "Sign in again."));
+-        return new Me(account.name(), account.email(), account.role());
++        return new Me(account.name(), account.role().value());
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/auth/PasswordReset.java b/backend/src/main/java/com/wissen/product/auth/PasswordReset.java
+deleted file mode 100644
+index c0b3a72..0000000
+--- a/backend/src/main/java/com/wissen/product/auth/PasswordReset.java
++++ /dev/null
+@@ -1,162 +0,0 @@
+-package com.wissen.product.auth;
+-
+-import com.wissen.product.account.Account;
+-import com.wissen.product.account.AccountRepository;
+-import com.wissen.product.account.PasswordResetRepository;
+-import com.wissen.product.account.PasswordRules;
+-import com.wissen.product.config.ProductProperties;
+-import com.wissen.product.data.CompanyScope;
+-import com.wissen.product.history.History;
+-import com.wissen.product.web.AppException;
+-import jakarta.annotation.PreDestroy;
+-import java.nio.charset.StandardCharsets;
+-import java.security.MessageDigest;
+-import java.security.NoSuchAlgorithmException;
+-import java.security.SecureRandom;
+-import java.time.Duration;
+-import java.time.Instant;
+-import java.util.Base64;
+-import java.util.HexFormat;
+-import java.util.Locale;
+-import java.util.UUID;
+-import java.util.concurrent.ArrayBlockingQueue;
+-import java.util.concurrent.ExecutorService;
+-import java.util.concurrent.ThreadPoolExecutor;
+-import java.util.concurrent.TimeUnit;
+-import lombok.extern.slf4j.Slf4j;
+-import org.springframework.beans.factory.ObjectProvider;
+-import org.springframework.http.HttpStatus;
+-import org.springframework.mail.MailException;
+-import org.springframework.mail.SimpleMailMessage;
+-import org.springframework.mail.javamail.JavaMailSender;
+-import org.springframework.security.crypto.password.PasswordEncoder;
+-import org.springframework.stereotype.Service;
+-import org.springframework.util.StringUtils;
+-
+-/**
+- * A forgotten password: a link by email, good once and for half an hour. The second
+- * factor is still asked for afterwards, so the mailbox alone opens nothing.
+- */
+-@Slf4j
+-@Service
+-public class PasswordReset {
+-
+-    private static final Duration GOOD_FOR = Duration.ofMinutes(30);
+-    // Stops someone from filling a person's mailbox.
+-    private static final Duration BETWEEN_MAILS = Duration.ofMinutes(5);
+-    private static final int WAITING = 100;
+-
+-    private final CompanyScope scope;
+-    private final AccountRepository accounts;
+-    private final PasswordResetRepository resets;
+-    private final History history;
+-    private final PasswordEncoder passwords;
+-    private final ProductProperties settings;
+-    private final JavaMailSender mail;
+-    private final SecureRandom random = new SecureRandom();
+-    // Done aside, so that the time taken doesn't tell whether an address is known.
+-    private final ExecutorService aside = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
+-            new ArrayBlockingQueue<>(WAITING), new ThreadPoolExecutor.DiscardPolicy());
+-
+-    public PasswordReset(CompanyScope scope, AccountRepository accounts, PasswordResetRepository resets,
+-            History history, PasswordEncoder passwords, ProductProperties settings,
+-            ObjectProvider<JavaMailSender> mail) {
+-        this.scope = scope;
+-        this.accounts = accounts;
+-        this.resets = resets;
+-        this.history = history;
+-        this.passwords = passwords;
+-        this.settings = settings;
+-        this.mail = mail.getIfAvailable();
+-    }
+-
+-    public boolean isSetUp() {
+-        return mail != null && StringUtils.hasText(settings.mailFrom())
+-                && StringUtils.hasText(settings.publicAddress());
+-    }
+-
+-    /** Says nothing about whether the address belongs to anyone. */
+-    public void ask(String email) {
+-        requireSetUp();
+-        String address = email.strip().toLowerCase(Locale.ROOT);
+-        aside.execute(() -> accounts.companyOfEmail(address)
+-                .flatMap(company -> scope.call(company, () -> accounts.byEmail(address)))
+-                .filter(Account::active)
+-                .ifPresent(this::sendLink));
+-    }
+-
+-    public void use(String token, String newPassword) {
+-        requireSetUp();
+-        PasswordRules.check(newPassword);
+-        String hash = hash(token);
+-        UUID company = resets.companyOfReset(hash).orElseThrow(PasswordReset::tooOld);
+-        String password = passwords.encode(newPassword);
+-        scope.run(company, () -> {
+-            UUID user = resets.take(hash, Instant.now()).orElseThrow(PasswordReset::tooOld);
+-            Account account = accounts.byId(user).filter(Account::active)
+-                    .orElseThrow(PasswordReset::tooOld);
+-            accounts.replaceForgottenPassword(account.id(), password);
+-            history.add(company, account.id(), "set a new password from an email link", account.email());
+-        });
+-    }
+-
+-    private void sendLink(Account account) {
+-        byte[] bytes = new byte[32];
+-        random.nextBytes(bytes);
+-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+-        boolean send = scope.call(account.companyId(), () -> {
+-            if (resets.askedSince(account.id(), Instant.now().minus(BETWEEN_MAILS))) {
+-                return false;
+-            }
+-            resets.deleteFor(account.id());
+-            resets.add(account.companyId(), account.id(), hash(token), Instant.now().plus(GOOD_FOR));
+-            history.add(account.companyId(), account.id(), "asked for a password link", account.email());
+-            return true;
+-        });
+-        if (!send) {
+-            return;
+-        }
+-        SimpleMailMessage message = new SimpleMailMessage();
+-        message.setFrom(settings.mailFrom());
+-        message.setTo(account.email());
+-        message.setSubject("Choose a new password");
+-        // After "#", the secret never reaches the server's logs.
+-        message.setText("""
+-                Open this link to choose a new password. It works once, for 30 minutes.
+-
+-                %s/#reset=%s
+-
+-                If you didn't ask for it, do nothing: your password stays as it is.
+-                """.formatted(settings.publicAddress(), token));
+-        try {
+-            mail.send(message);
+-        } catch (MailException problem) {
+-            log.error("A password link couldn't be sent to account {}", account.id(), problem);
+-        }
+-    }
+-
+-    private void requireSetUp() {
+-        if (!isSetUp()) {
+-            throw new AppException(HttpStatus.NOT_FOUND, "Passwords can't be reset by email here.");
+-        }
+-    }
+-
+-    private static AppException tooOld() {
+-        return new AppException(HttpStatus.BAD_REQUEST, "This link doesn't work any more. Ask for a new one.");
+-    }
+-
+-    private static String hash(String token) {
+-        try {
+-            byte[] digest = MessageDigest.getInstance("SHA-256")
+-                    .digest(token.getBytes(StandardCharsets.UTF_8));
+-            return HexFormat.of().formatHex(digest);
+-        } catch (NoSuchAlgorithmException impossible) {
+-            throw new IllegalStateException("This Java has no SHA-256.", impossible);
+-        }
+-    }
+-
+-    @PreDestroy
+-    void stop() {
+-        aside.shutdown();
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/auth/PasswordResetController.java b/backend/src/main/java/com/wissen/product/auth/PasswordResetController.java
+deleted file mode 100644
+index 134b743..0000000
+--- a/backend/src/main/java/com/wissen/product/auth/PasswordResetController.java
++++ /dev/null
+@@ -1,38 +0,0 @@
+-package com.wissen.product.auth;
+-
+-import jakarta.validation.Valid;
+-import jakarta.validation.constraints.NotBlank;
+-import jakarta.validation.constraints.Size;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.http.HttpStatus;
+-import org.springframework.web.bind.annotation.PostMapping;
+-import org.springframework.web.bind.annotation.RequestBody;
+-import org.springframework.web.bind.annotation.RequestMapping;
+-import org.springframework.web.bind.annotation.ResponseStatus;
+-import org.springframework.web.bind.annotation.RestController;
+-
+-@RestController
+-@RequestMapping("/api/sign-in")
+-@RequiredArgsConstructor
+-public class PasswordResetController {
+-
+-    record Forgot(@NotBlank @Size(max = 200) String email) {
+-    }
+-
+-    record Reset(@NotBlank @Size(max = 100) String token, @NotBlank @Size(max = 200) String password) {
+-    }
+-
+-    private final PasswordReset reset;
+-
+-    @PostMapping("/forgot")
+-    @ResponseStatus(HttpStatus.NO_CONTENT)
+-    void forgot(@Valid @RequestBody Forgot body) {
+-        reset.ask(body.email());
+-    }
+-
+-    @PostMapping("/reset")
+-    @ResponseStatus(HttpStatus.NO_CONTENT)
+-    void reset(@Valid @RequestBody Reset body) {
+-        reset.use(body.token(), body.password());
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/auth/RecoveryCodes.java b/backend/src/main/java/com/wissen/product/auth/RecoveryCodes.java
+deleted file mode 100644
+index 6a8279f..0000000
+--- a/backend/src/main/java/com/wissen/product/auth/RecoveryCodes.java
++++ /dev/null
+@@ -1,53 +0,0 @@
+-package com.wissen.product.auth;
+-
+-import java.nio.charset.StandardCharsets;
+-import java.security.MessageDigest;
+-import java.security.NoSuchAlgorithmException;
+-import java.security.SecureRandom;
+-import java.util.HexFormat;
+-import java.util.List;
+-import java.util.Locale;
+-import java.util.stream.Stream;
+-
+-/**
+- * Codes that stand in for the authenticator app when the phone is lost. Each has 80
+- * random bits, far too many to guess, so a plain SHA-256 of it is safe to keep.
+- */
+-final class RecoveryCodes {
+-
+-    private static final int HOW_MANY = 10;
+-    private static final int LENGTH = 16;
+-    private static final int GROUP = 4;
+-    // No 0, 1, 8 or 9: they are easily taken for O, I and B.
+-    private static final String SIGNS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+-    private static final SecureRandom RANDOM = new SecureRandom();
+-
+-    private RecoveryCodes() {
+-    }
+-
+-    static List<String> fresh() {
+-        return Stream.generate(RecoveryCodes::one).limit(HOW_MANY).toList();
+-    }
+-
+-    /** The same for a code however it was typed: spaces, dashes and small letters. */
+-    static String hash(String typed) {
+-        String plain = typed.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
+-        try {
+-            MessageDigest sha = MessageDigest.getInstance("SHA-256");
+-            return HexFormat.of().formatHex(sha.digest(plain.getBytes(StandardCharsets.UTF_8)));
+-        } catch (NoSuchAlgorithmException impossible) {
+-            throw new IllegalStateException("Every Java has SHA-256.", impossible);
+-        }
+-    }
+-
+-    private static String one() {
+-        StringBuilder code = new StringBuilder();
+-        for (int place = 0; place < LENGTH; place++) {
+-            if (place > 0 && place % GROUP == 0) {
+-                code.append('-');
+-            }
+-            code.append(SIGNS.charAt(RANDOM.nextInt(SIGNS.length())));
+-        }
+-        return code.toString();
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/auth/SecretCipher.java b/backend/src/main/java/com/wissen/product/auth/SecretCipher.java
+deleted file mode 100644
+index 76f7b2c..0000000
+--- a/backend/src/main/java/com/wissen/product/auth/SecretCipher.java
++++ /dev/null
+@@ -1,59 +0,0 @@
+-package com.wissen.product.auth;
+-
+-import com.wissen.product.config.ProductProperties;
+-import java.nio.ByteBuffer;
+-import java.nio.charset.StandardCharsets;
+-import java.security.GeneralSecurityException;
+-import java.security.SecureRandom;
+-import java.util.Base64;
+-import javax.crypto.Cipher;
+-import javax.crypto.spec.GCMParameterSpec;
+-import javax.crypto.spec.SecretKeySpec;
+-import org.springframework.stereotype.Component;
+-
+-/** Locks small secrets before they go into the database (AES-256-GCM). */
+-@Component
+-public class SecretCipher {
+-
+-    private static final int KEY_BYTES = 32;
+-    private static final int IV_BYTES = 12;
+-    private static final int TAG_BITS = 128;
+-
+-    private final SecretKeySpec key;
+-    private final SecureRandom random = new SecureRandom();
+-
+-    public SecretCipher(ProductProperties properties) {
+-        byte[] bytes = Base64.getDecoder().decode(properties.secretKey());
+-        if (bytes.length != KEY_BYTES) {
+-            throw new IllegalStateException("APP_SECRET_KEY must be 32 bytes in Base64.");
+-        }
+-        this.key = new SecretKeySpec(bytes, "AES");
+-    }
+-
+-    public String lock(String text) {
+-        byte[] iv = new byte[IV_BYTES];
+-        random.nextBytes(iv);
+-        byte[] locked = apply(Cipher.ENCRYPT_MODE, iv, text.getBytes(StandardCharsets.UTF_8));
+-        byte[] both = ByteBuffer.allocate(IV_BYTES + locked.length).put(iv).put(locked).array();
+-        return Base64.getEncoder().encodeToString(both);
+-    }
+-
+-    public String open(String stored) {
+-        ByteBuffer both = ByteBuffer.wrap(Base64.getDecoder().decode(stored));
+-        byte[] iv = new byte[IV_BYTES];
+-        both.get(iv);
+-        byte[] locked = new byte[both.remaining()];
+-        both.get(locked);
+-        return new String(apply(Cipher.DECRYPT_MODE, iv, locked), StandardCharsets.UTF_8);
+-    }
+-
+-    private byte[] apply(int mode, byte[] iv, byte[] input) {
+-        try {
+-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+-            cipher.init(mode, key, new GCMParameterSpec(TAG_BITS, iv));
+-            return cipher.doFinal(input);
+-        } catch (GeneralSecurityException problem) {
+-            throw new IllegalStateException("A stored secret can't be locked or opened.", problem);
+-        }
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInController.java b/backend/src/main/java/com/wissen/product/auth/SignInController.java
+index cdcfbec..eab71b6 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignInController.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignInController.java
+@@ -1,163 +1,29 @@
+ package com.wissen.product.auth;
+ 
+ import com.wissen.product.account.Account;
+-import com.wissen.product.config.ProductProperties;
+-import com.wissen.product.web.AppException;
+ import jakarta.servlet.http.HttpServletRequest;
+ import jakarta.servlet.http.HttpServletResponse;
+-import jakarta.servlet.http.HttpSession;
+-import jakarta.validation.Valid;
+-import jakarta.validation.constraints.NotBlank;
+-import jakarta.validation.constraints.Pattern;
+-import jakarta.validation.constraints.Size;
+-import java.io.Serializable;
+-import java.time.Instant;
+-import java.util.List;
+-import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+-import org.springframework.http.HttpStatus;
+-import org.springframework.util.StringUtils;
+-import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.http.MediaType;
+ import org.springframework.web.bind.annotation.PostMapping;
+-import org.springframework.web.bind.annotation.RequestBody;
+-import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
+ import org.springframework.web.bind.annotation.RestController;
+ 
+ @RestController
+-@RequestMapping("/api/sign-in")
+ @RequiredArgsConstructor
+-public class SignInController {
+-
+-    /**
+-     * Between the password and the code, a person isn't signed in yet. A new key waits
+-     * here until it has given a right code.
+-     */
+-    record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until, String newSecret)
+-            implements Serializable {
+-    }
+-
+-    record Credentials(@NotBlank @Size(max = 200) String email, @NotBlank @Size(max = 200) String password) {
+-    }
+-
+-    record NewPassword(@NotBlank @Size(max = 200) String password) {
+-    }
+-
+-    record Code(@NotBlank @Pattern(regexp = "[0-9]{6}") String code) {
+-    }
+-
+-    record Recovery(@NotBlank @Size(max = 100) String code) {
+-    }
+-
+-    record Step(SignInService.Next next) {
+-    }
+-
+-    /** What the sign-in screen offers, and the step that a company sign-in left open. */
+-    record Options(boolean passwordReset, boolean companySignIn, SignInService.Next next) {
+-    }
+-
+-    /** New recovery codes are shown once, right after a phone was set up. */
+-    record SignedIn(List<String> recoveryCodes) {
+-    }
+-
+-    private static final String PENDING = "pending-sign-in";
+-    private static final long MINUTES_TO_FINISH = 10;
++class SignInController {
+ 
++    private final SignInLimit limit;
+     private final SignInService signIn;
+     private final SignedInSessions sessions;
+-    private final PasswordReset passwordReset;
+-    private final ProductProperties settings;
+ 
+-    @GetMapping("/options")
+-    Options options(HttpServletRequest request) {
+-        HttpSession session = request.getSession(false);
+-        Object stored = session == null ? null : session.getAttribute(PENDING);
+-        SignInService.Next next = stored instanceof Pending pending && pending.until().isAfter(Instant.now())
+-                ? pending.next()
+-                : null;
+-        return new Options(passwordReset.isSetUp(), StringUtils.hasText(settings.sso().issuer()), next);
+-    }
+-
+-    @PostMapping
+-    Step password(@Valid @RequestBody Credentials credentials, HttpServletRequest request) {
+-        Account account = signIn.checkPassword(credentials.email(), credentials.password());
+-        HttpSession old = request.getSession(false);
+-        if (old != null) {
+-            old.invalidate();
+-        }
+-        SignInService.Next next = account.mustChangePassword()
+-                ? SignInService.Next.NEW_PASSWORD
+-                : codeStep(account);
+-        keep(request.getSession(true), account, next);
+-        return new Step(next);
+-    }
+-
+-    @PostMapping("/new-password")
+-    Step newPassword(@Valid @RequestBody NewPassword body, HttpSession session) {
+-        Account account = waiting(session, SignInService.Next.NEW_PASSWORD);
+-        signIn.changePassword(account, body.password());
+-        SignInService.Next next = codeStep(account);
+-        keep(session, account, next);
+-        return new Step(next);
+-    }
+-
+-    @GetMapping("/code-setup")
+-    SignInService.Setup codeSetup(HttpSession session) {
+-        Account account = waiting(session, SignInService.Next.SET_UP_CODE);
+-        SignInService.Setup setup = signIn.newSecondFactor(account);
+-        Pending pending = (Pending) session.getAttribute(PENDING);
+-        session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.next(),
+-                pending.until(), setup.secret()));
+-        return setup;
+-    }
+-
+-    @PostMapping("/code")
+-    SignedIn code(@Valid @RequestBody Code body, HttpServletRequest request,
+-            HttpServletResponse response) {
+-        HttpSession session = request.getSession(false);
+-        Account account = waiting(session, SignInService.Next.SET_UP_CODE, SignInService.Next.CODE);
+-        Pending pending = (Pending) session.getAttribute(PENDING);
+-        List<String> recoveryCodes = List.of();
+-        if (pending.next() == SignInService.Next.CODE) {
+-            signIn.checkCode(account, body.code());
+-        } else if (pending.newSecret() != null) {
+-            recoveryCodes = signIn.confirmSecondFactor(account, pending.newSecret(), body.code());
+-        } else {
+-            throw startAgain();
+-        }
+-        session.removeAttribute(PENDING);
++    /** Takes a form. A missing field is a wrong one. */
++    @PostMapping(path = "/api/sign-in", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
++    void signIn(@RequestParam(defaultValue = "") String email,
++            @RequestParam(defaultValue = "") String password,
++            HttpServletRequest request, HttpServletResponse response) {
++        limit.count(request);
++        Account account = signIn.checkPassword(email, password);
+         sessions.open(account, request, response);
+-        return new SignedIn(recoveryCodes);
+-    }
+-
+-    @PostMapping("/recovery")
+-    Step recovery(@Valid @RequestBody Recovery body, HttpSession session) {
+-        Account account = waiting(session, SignInService.Next.CODE);
+-        signIn.useRecoveryCode(account, body.code());
+-        keep(session, account, SignInService.Next.SET_UP_CODE);
+-        return new Step(SignInService.Next.SET_UP_CODE);
+-    }
+-
+-    static SignInService.Next codeStep(Account account) {
+-        return account.secondFactorConfirmed() ? SignInService.Next.CODE : SignInService.Next.SET_UP_CODE;
+-    }
+-
+-    static void keep(HttpSession session, Account account, SignInService.Next next) {
+-        Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
+-        session.setAttribute(PENDING, new Pending(account.companyId(), account.id(), next, until, null));
+-    }
+-
+-    private Account waiting(HttpSession session, SignInService.Next... allowed) {
+-        Object stored = session == null ? null : session.getAttribute(PENDING);
+-        if (stored instanceof Pending pending
+-                && pending.until().isAfter(Instant.now())
+-                && List.of(allowed).contains(pending.next())) {
+-            return signIn.current(pending.companyId(), pending.id())
+-                    .orElseThrow(SignInController::startAgain);
+-        }
+-        throw startAgain();
+-    }
+-
+-    private static AppException startAgain() {
+-        return new AppException(HttpStatus.UNAUTHORIZED, "Sign in with your password again.");
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInLimit.java b/backend/src/main/java/com/wissen/product/auth/SignInLimit.java
+new file mode 100644
+index 0000000..729f57a
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/auth/SignInLimit.java
+@@ -0,0 +1,70 @@
++package com.wissen.product.auth;
++
++import com.wissen.product.web.AppException;
++import jakarta.servlet.http.HttpServletRequest;
++import java.time.Clock;
++import java.time.Duration;
++import java.time.Instant;
++import java.util.ArrayDeque;
++import java.util.Collections;
++import java.util.Deque;
++import java.util.HashMap;
++import java.util.Map;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.http.HttpStatus;
++import org.springframework.stereotype.Component;
++
++/**
++ * At most 30 sign-in tries in any minute from one caller address, right or wrong, because
++ * each password check is slow on purpose. The counts are in memory only.
++ */
++@Component
++class SignInLimit {
++
++    private static final int TRIES = 30;
++    private static final Duration WINDOW = Duration.ofMinutes(1);
++
++    private final Map<String, Deque<Instant>> tries = new HashMap<>();
++    private final Clock clock;
++
++    @Autowired
++    SignInLimit() {
++        this(Clock.systemUTC());
++    }
++
++    SignInLimit(Clock clock) {
++        this.clock = clock;
++    }
++
++    /** Counts this try, or refuses it. Refused tries don't count. */
++    synchronized void count(HttpServletRequest request) {
++        Instant now = clock.instant();
++        Instant old = now.minus(WINDOW);
++        tries.values().removeIf(times -> {
++            while (!times.isEmpty() && !times.getFirst().isAfter(old)) {
++                times.removeFirst();
++            }
++            return times.isEmpty();
++        });
++        Deque<Instant> times = tries.computeIfAbsent(caller(request), address -> new ArrayDeque<>());
++        if (times.size() >= TRIES) {
++            throw new AppException(HttpStatus.TOO_MANY_REQUESTS, "Too many tries. Wait a minute.");
++        }
++        times.addLast(now);
++    }
++
++    /**
++     * CloudFront adds the caller's address to X-Forwarded-For, and the load balancer adds
++     * CloudFront's after it. So the second-to-last entry is the caller. Entries before it
++     * can be made up.
++     */
++    private static String caller(HttpServletRequest request) {
++        String forwarded = String.join(",",
++                Collections.list(request.getHeaders("X-Forwarded-For")));
++        if (forwarded.isBlank()) {
++            return request.getRemoteAddr();
++        }
++        String[] entries = forwarded.split(",", -1);
++        return entries[Math.max(0, entries.length - 2)].strip();
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInService.java b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+index 2260309..c8ada43 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignInService.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+@@ -2,184 +2,65 @@ package com.wissen.product.auth;
+ 
+ import com.wissen.product.account.Account;
+ import com.wissen.product.account.AccountRepository;
+-import com.wissen.product.account.RecoveryCodeRepository;
+ import com.wissen.product.account.PasswordRules;
+-import com.wissen.product.data.CompanyScope;
+-import com.wissen.product.history.History;
+ import com.wissen.product.web.AppException;
+-import java.net.URLEncoder;
+-import java.nio.charset.StandardCharsets;
+ import java.time.Clock;
+ import java.time.Duration;
+-import java.time.Instant;
+-import java.util.List;
+ import java.util.Locale;
+ import java.util.Optional;
+-import java.util.OptionalLong;
+ import java.util.UUID;
+ import lombok.extern.slf4j.Slf4j;
+-import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.security.crypto.password.PasswordEncoder;
+ import org.springframework.stereotype.Service;
+ 
+-/**
+- * Signing in: password, then a new password if it was set by someone else, then the
+- * code from an authenticator app, or a recovery code when the phone is lost. Too many
+- * wrong tries lock the account for a while.
+- */
++/** Signing in with email and password. Too many wrong tries lock the account for a while. */
+ @Slf4j
+ @Service
+ public class SignInService {
+ 
+-    public enum Next {
+-        NEW_PASSWORD,
+-        SET_UP_CODE,
+-        CODE
+-    }
+-
+-    public record Setup(String secret, String address) {
+-    }
+-
+     private static final int TRIES = 5;
+     private static final Duration LOCKED_FOR = Duration.ofMinutes(15);
+-    private static final String REFUSED = "That is wrong, or the account is locked for a while.";
++    private static final String REFUSED = "Email or password is wrong";
+ 
+-    private final CompanyScope scope;
+     private final AccountRepository accounts;
+-    private final RecoveryCodeRepository recoveryCodes;
+-    private final History history;
+     private final PasswordEncoder passwords;
+-    private final SecretCipher cipher;
+     private final Clock clock = Clock.systemUTC();
+-    // What the authenticator app shows next to the code.
+-    private final String product;
+     // Checked for unknown addresses too, so that the time taken tells nothing.
+     private final String nobody;
+ 
+-    public SignInService(CompanyScope scope, AccountRepository accounts,
+-            RecoveryCodeRepository recoveryCodes, History history,
+-            PasswordEncoder passwords, SecretCipher cipher,
+-            @Value("${spring.application.name}") String product) {
+-        this.scope = scope;
++    public SignInService(AccountRepository accounts, PasswordEncoder passwords) {
+         this.accounts = accounts;
+-        this.recoveryCodes = recoveryCodes;
+-        this.history = history;
+         this.passwords = passwords;
+-        this.cipher = cipher;
+-        this.product = URLEncoder.encode(product, StandardCharsets.UTF_8).replace("+", "%20");
+         this.nobody = passwords.encode(UUID.randomUUID().toString());
+     }
+ 
++    /** Every call runs exactly one password check, whatever the outcome. */
+     public Account checkPassword(String email, String password) {
+         String address = email.strip().toLowerCase(Locale.ROOT);
+-        Optional<Account> found = accounts.companyOfEmail(address)
+-                .flatMap(company -> scope.call(company, () -> accounts.byEmail(address)));
+-        boolean right = passwords.matches(password, found.map(Account::passwordHash).orElse(nobody));
+-        Account account = found.filter(Account::active)
+-                .orElseThrow(() -> refused("an unknown or switched-off account"));
++        // The database can't take a zero byte, and no address has one.
++        Optional<Account> found = address.indexOf('\0') < 0
++                ? accounts.activeByEmail(address)
++                : Optional.empty();
++        // The encoder refuses a longer password, and no stored one is longer.
++        boolean fits = PasswordRules.fits(password);
++        boolean right = passwords.matches(fits ? password : "",
++                found.map(Account::passwordHash).orElse(nobody)) && fits;
++        Account account = found.orElseThrow(() -> refused("an unknown or switched-off account"));
+         if (account.isLocked(clock.instant())) {
+             throw refused("a locked account " + account.id());
+         }
+         if (!right) {
+-            countFailure(account);
++            accounts.recordFailure(account.id(), TRIES, clock.instant().plus(LOCKED_FOR));
+             throw refused("a wrong password for " + account.id());
+         }
++        accounts.clearFailures(account.id());
+         return account;
+     }
+ 
+-    public void changePassword(Account account, String newPassword) {
+-        PasswordRules.check(newPassword);
+-        if (passwords.matches(newPassword, account.passwordHash())) {
+-            throw new AppException(HttpStatus.BAD_REQUEST, "Choose a different password.");
+-        }
+-        String hash = passwords.encode(newPassword);
+-        scope.run(account.companyId(), () -> {
+-            accounts.setPassword(account.id(), hash);
+-            history.add(account.companyId(), account.id(), "changed their password", account.email());
+-        });
+-    }
+-
+-    /** A new key for an authenticator app. Nothing is saved until a code from it arrives. */
+-    public Setup newSecondFactor(Account account) {
+-        String secret = Totp.newSecret();
+-        String address = "otpauth://totp/%s:%s?secret=%s&issuer=%s"
+-                .formatted(product, account.email(), secret, product);
+-        return new Setup(secret, address);
+-    }
+-
+-    /** Saves the new key once it has given a right code, and returns new recovery codes. */
+-    public List<String> confirmSecondFactor(Account account, String secret, String code) {
+-        // A new key has no used time step yet.
+-        long step = accept(account, secret, code, 0);
+-        List<String> codes = RecoveryCodes.fresh();
+-        scope.run(account.companyId(), () -> {
+-            accounts.setSecondFactorSecret(account.id(), cipher.lock(secret));
+-            accounts.acceptSecondFactor(account.id(), step);
+-            recoveryCodes.replace(account.companyId(), account.id(),
+-                    codes.stream().map(RecoveryCodes::hash).toList());
+-            history.add(account.companyId(), account.id(), "set up a second factor", account.email());
+-            history.add(account.companyId(), account.id(), "signed in", account.email());
+-        });
+-        return codes;
+-    }
+-
+-    public void checkCode(Account account, String code) {
+-        if (account.secondFactorSecret() == null) {
+-            throw refused("a code for account " + account.id());
+-        }
+-        long step = accept(account, cipher.open(account.secondFactorSecret()), code,
+-                account.secondFactorLastStep());
+-        scope.run(account.companyId(), () -> {
+-            accounts.acceptSecondFactor(account.id(), step);
+-            history.add(account.companyId(), account.id(), "signed in", account.email());
+-        });
+-    }
+-
+-    /** Uses up one recovery code. The person then sets up a new phone. */
+-    public void useRecoveryCode(Account account, String code) {
+-        refuseIfLocked(account);
+-        boolean right = scope.call(account.companyId(), () -> {
+-            boolean found = recoveryCodes.use(account.id(), RecoveryCodes.hash(code));
+-            if (found) {
+-                accounts.clearFailures(account.id());
+-                history.add(account.companyId(), account.id(), "used a recovery code", account.email());
+-            }
+-            return found;
+-        });
+-        if (!right) {
+-            countFailure(account);
+-            throw refused("a wrong recovery code for " + account.id());
+-        }
+-    }
+-
+     /** The account as it is now, or nothing when it was switched off in the meantime. */
+-    public Optional<Account> current(UUID company, UUID id) {
+-        return scope.call(company, () -> accounts.byId(id).filter(Account::active));
+-    }
+-
+-    private long accept(Account account, String secret, String code, long lastStep) {
+-        refuseIfLocked(account);
+-        OptionalLong step = Totp.accept(secret, code, clock.instant(), lastStep);
+-        if (step.isEmpty()) {
+-            countFailure(account);
+-            throw refused("a wrong code for " + account.id());
+-        }
+-        return step.getAsLong();
+-    }
+-
+-    private void refuseIfLocked(Account account) {
+-        if (account.isLocked(clock.instant())) {
+-            throw refused("a locked account " + account.id());
+-        }
+-    }
+-
+-    private void countFailure(Account account) {
+-        int failures = account.failedSignIns() + 1;
+-        Instant until = failures >= TRIES ? clock.instant().plus(LOCKED_FOR) : null;
+-        // After a lock, counting starts again.
+-        scope.run(account.companyId(),
+-                () -> accounts.recordFailure(account.id(), until == null ? failures : 0, until));
++    public Optional<Account> current(long id) {
++        return accounts.byId(id).filter(Account::active);
+     }
+ 
+     private AppException refused(String what) {
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignedInSessions.java b/backend/src/main/java/com/wissen/product/auth/SignedInSessions.java
+index b169248..a89d8ef 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignedInSessions.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignedInSessions.java
+@@ -20,9 +20,9 @@ class SignedInSessions {
+ 
+     void open(Account account, HttpServletRequest request, HttpServletResponse response) {
+         // A new session number, so that one that was planted before is worth nothing.
++        request.getSession(true);
+         request.changeSessionId();
+-        SignedInUser user = new SignedInUser(account.id(), account.companyId(), account.role(),
+-                account.signInResets());
++        SignedInUser user = new SignedInUser(account.id(), account.role(), account.passwordVersion());
+         SecurityContext context = SecurityContextHolder.createEmptyContext();
+         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null,
+                 List.of(new SimpleGrantedAuthority("ROLE_" + account.role().name()))));
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignedInUser.java b/backend/src/main/java/com/wissen/product/auth/SignedInUser.java
+index b19c23d..ab6eb4e 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignedInUser.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignedInUser.java
+@@ -3,17 +3,16 @@ package com.wissen.product.auth;
+ import com.wissen.product.account.Role;
+ import java.io.Serializable;
+ import java.security.Principal;
+-import java.util.UUID;
+ 
+ /**
+- * Who is signed in. Controllers get it with @AuthenticationPrincipal. The count of
+- * resets is the one at sign-in: a later reset ends the session.
++ * Who is signed in. Controllers get it with @AuthenticationPrincipal. The password
++ * version is the one at sign-in: a new password ends the session.
+  */
+-public record SignedInUser(UUID id, UUID companyId, Role role, int signInResets)
++public record SignedInUser(long id, Role role, int passwordVersion)
+         implements Principal, Serializable {
+ 
+     @Override
+     public String getName() {
+-        return id.toString();
++        return Long.toString(id);
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/auth/Totp.java b/backend/src/main/java/com/wissen/product/auth/Totp.java
+deleted file mode 100644
+index b512969..0000000
+--- a/backend/src/main/java/com/wissen/product/auth/Totp.java
++++ /dev/null
+@@ -1,91 +0,0 @@
+-package com.wissen.product.auth;
+-
+-import java.nio.ByteBuffer;
+-import java.security.GeneralSecurityException;
+-import java.security.MessageDigest;
+-import java.security.SecureRandom;
+-import java.time.Instant;
+-import java.util.OptionalLong;
+-import javax.crypto.Mac;
+-import javax.crypto.spec.SecretKeySpec;
+-
+-/**
+- * The six-digit codes of authenticator apps (RFC 6238). These apps expect SHA-1
+- * inside an HMAC, which is still safe in this use.
+- */
+-public final class Totp {
+-
+-    private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+-    private static final int STEP_SECONDS = 30;
+-    private static final int SECRET_BYTES = 20;
+-    private static final int DIGITS = 1_000_000;
+-    private static final SecureRandom RANDOM = new SecureRandom();
+-
+-    private Totp() {
+-    }
+-
+-    public static String newSecret() {
+-        byte[] bytes = new byte[SECRET_BYTES];
+-        RANDOM.nextBytes(bytes);
+-        return base32(bytes);
+-    }
+-
+-    /** The time step that this code belongs to, if it is right and newer than the last one used. */
+-    public static OptionalLong accept(String secret, String code, Instant now, long lastStep) {
+-        long current = now.getEpochSecond() / STEP_SECONDS;
+-        // One step either way, because clocks differ a little.
+-        for (long step = current - 1; step <= current + 1; step++) {
+-            boolean right = MessageDigest.isEqual(code(secret, step).getBytes(), code.getBytes());
+-            if (right && step > lastStep) {
+-                return OptionalLong.of(step);
+-            }
+-        }
+-        return OptionalLong.empty();
+-    }
+-
+-    static String code(String secret, long step) {
+-        try {
+-            Mac mac = Mac.getInstance("HmacSHA1");
+-            mac.init(new SecretKeySpec(bytes(secret), "HmacSHA1"));
+-            byte[] hash = mac.doFinal(ByteBuffer.allocate(Long.BYTES).putLong(step).array());
+-            int start = hash[hash.length - 1] & 0x0f;
+-            int number = ByteBuffer.wrap(hash, start, Integer.BYTES).getInt() & 0x7fffffff;
+-            return "%06d".formatted(number % DIGITS);
+-        } catch (GeneralSecurityException problem) {
+-            throw new IllegalStateException("This Java has no HmacSHA1.", problem);
+-        }
+-    }
+-
+-    static String base32(byte[] bytes) {
+-        StringBuilder text = new StringBuilder();
+-        int buffer = 0;
+-        int bits = 0;
+-        for (byte next : bytes) {
+-            buffer = buffer << 8 | next & 0xff;
+-            bits += 8;
+-            while (bits >= 5) {
+-                text.append(ALPHABET.charAt(buffer >> (bits - 5) & 31));
+-                bits -= 5;
+-            }
+-        }
+-        if (bits > 0) {
+-            text.append(ALPHABET.charAt(buffer << (5 - bits) & 31));
+-        }
+-        return text.toString();
+-    }
+-
+-    private static byte[] bytes(String base32) {
+-        ByteBuffer out = ByteBuffer.allocate(base32.length() * 5 / 8);
+-        int buffer = 0;
+-        int bits = 0;
+-        for (char next : base32.toCharArray()) {
+-            buffer = buffer << 5 | ALPHABET.indexOf(next);
+-            bits += 5;
+-            if (bits >= 8) {
+-                out.put((byte) (buffer >> (bits - 8)));
+-                bits -= 8;
+-            }
+-        }
+-        return out.array();
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/config/CompanyLoginConfig.java b/backend/src/main/java/com/wissen/product/config/CompanyLoginConfig.java
+deleted file mode 100644
+index 9c83c8a..0000000
+--- a/backend/src/main/java/com/wissen/product/config/CompanyLoginConfig.java
++++ /dev/null
+@@ -1,44 +0,0 @@
+-package com.wissen.product.config;
+-
+-import org.springframework.beans.factory.annotation.Value;
+-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+-import org.springframework.context.annotation.Bean;
+-import org.springframework.context.annotation.Configuration;
+-import org.springframework.security.oauth2.client.registration.ClientRegistration;
+-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+-import org.springframework.security.oauth2.client.registration.ClientRegistrations;
+-import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+-import org.springframework.util.StringUtils;
+-
+-/** The company's own login, when SSO_ISSUER is set. Half-set settings stop the start. */
+-@Configuration
+-@ConditionalOnExpression("'${product.sso.issuer:}' != ''")
+-public class CompanyLoginConfig {
+-
+-    public static final String NAME = "company";
+-
+-    @Bean
+-    public ClientRegistrationRepository companyLogin(ProductProperties settings,
+-            @Value("${server.servlet.session.cookie.same-site:}") String sameSite) {
+-        ProductProperties.Sso sso = settings.sso();
+-        require(StringUtils.hasText(sso.clientId()), "SSO_CLIENT_ID");
+-        require(StringUtils.hasText(sso.clientSecret()), "SSO_CLIENT_SECRET");
+-        require(StringUtils.hasText(sso.emailDomain()), "SSO_EMAIL_DOMAIN");
+-        require(StringUtils.hasText(settings.publicAddress()), "PUBLIC_ADDRESS");
+-        require(!"strict".equalsIgnoreCase(sameSite), "COOKIE_SAME_SITE=lax");
+-        ClientRegistration registration = ClientRegistrations.fromIssuerLocation(sso.issuer())
+-                .registrationId(NAME)
+-                .clientId(sso.clientId())
+-                .clientSecret(sso.clientSecret())
+-                .scope("openid", "email", "profile")
+-                .redirectUri(settings.publicAddress() + "/login/oauth2/code/" + NAME)
+-                .build();
+-        return new InMemoryClientRegistrationRepository(registration);
+-    }
+-
+-    private static void require(boolean there, String setting) {
+-        if (!there) {
+-            throw new IllegalStateException("Company sign-in needs " + setting + ".");
+-        }
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/config/ProductProperties.java b/backend/src/main/java/com/wissen/product/config/ProductProperties.java
+index 377fe7a..521eac5 100644
+--- a/backend/src/main/java/com/wissen/product/config/ProductProperties.java
++++ b/backend/src/main/java/com/wissen/product/config/ProductProperties.java
+@@ -1,26 +1,8 @@
+ package com.wissen.product.config;
+ 
+-import jakarta.validation.constraints.NotBlank;
+ import org.springframework.boot.context.properties.ConfigurationProperties;
+-import org.springframework.validation.annotation.Validated;
+ 
+-@Validated
++/** Used once, to make the first office manager. */
+ @ConfigurationProperties("product")
+-public record ProductProperties(
+-        @NotBlank String secretKey,
+-        String firstCompany,
+-        String firstAdminEmail,
+-        String firstAdminPassword,
+-        String publicAddress,
+-        String mailFrom,
+-        Sso sso) {
+-
+-    public ProductProperties {
+-        // Paths are added to it.
+-        publicAddress = publicAddress == null ? "" : publicAddress.replaceAll("/+$", "");
+-    }
+-
+-    public record Sso(String issuer, String clientId, String clientSecret, String emailDomain,
+-            boolean trustEmail, boolean trustSecondFactor) {
+-    }
++public record ProductProperties(String firstAdminEmail, String firstAdminPassword) {
+ }
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 61ec40b..c3d8167 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -1,8 +1,7 @@
+ package com.wissen.product.config;
+ 
+ import com.wissen.product.auth.ActiveAccountFilter;
+-import com.wissen.product.auth.CompanySignIn;
+-import org.springframework.beans.factory.ObjectProvider;
++import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
+ import org.springframework.http.HttpStatus;
+@@ -10,16 +9,12 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+ import org.springframework.security.core.userdetails.UserDetailsService;
+ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+ import org.springframework.security.crypto.password.PasswordEncoder;
+-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+-import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+-import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
+ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+ import org.springframework.security.web.SecurityFilterChain;
+ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+-import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
+ import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+-import org.springframework.security.web.context.NullSecurityContextRepository;
+ import org.springframework.security.web.context.SecurityContextHolderFilter;
++import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+ 
+ /** Who may call what. Anything that isn't named here is refused. */
+@@ -32,48 +27,35 @@ public class SecurityConfig {
+ 
+     @Bean
+     SecurityFilterChain api(HttpSecurity http, ActiveAccountFilter activeAccount,
+-            ObjectProvider<ClientRegistrationRepository> companyLogin, CompanySignIn companySignIn)
+-            throws Exception {
+-        ClientRegistrationRepository logins = companyLogin.getIfAvailable();
+-        if (logins != null) {
+-            companyLogin(http, logins, companySignIn);
+-        }
++            @Value("${server.servlet.session.cookie.secure}") boolean httpsOnly) throws Exception {
++        // HTTPS ends before the app, so the app can't tell it from the request.
++        CookieCsrfTokenRepository tokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
++        tokens.setCookieCustomizer(cookie -> cookie.secure(httpsOnly).sameSite("Strict"));
+         http
+-                .csrf(csrf -> csrf.spa())
++                .csrf(csrf -> csrf.spa().csrfTokenRepository(tokens))
+                 .authorizeHttpRequests(requests -> requests
+-                        .requestMatchers("/api/sign-in/**").permitAll()
+-                        .requestMatchers("/api/team/**", "/api/history/**").hasRole("ADMIN")
+-                        // Only this product's own sign-in gives these roles.
+-                        .requestMatchers("/api/**").hasAnyRole("ADMIN", "MEMBER")
+-                        .requestMatchers("/actuator/health/**").permitAll()
++                        .requestMatchers("/api/sign-in").permitAll()
++                        .requestMatchers("/api/**").hasAnyRole("MANAGER", "STAFF")
++                        .requestMatchers("/health", "/actuator/health/**").permitAll()
+                         .requestMatchers("/", "/index.html", "/assets/**", "/favicon.svg").permitAll()
+                         .anyRequest().denyAll())
++                // Nothing is kept for someone who isn't signed in.
++                .requestCache(cache -> cache.disable())
+                 .exceptionHandling(errors -> errors
+                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
++                // Spring Security also sends "Cache-Control: no-store" by itself.
+                 .headers(headers -> headers
+                         .contentSecurityPolicy(policy -> policy.policyDirectives(PAGE_RULES))
+-                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
++                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
++                        .httpStrictTransportSecurity(hsts -> hsts.requestMatcher(request -> httpsOnly)))
+                 .logout(logout -> logout
+                         .logoutUrl("/api/sign-out")
++                        .deleteCookies("JSESSIONID")
+                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()))
+                 .addFilterAfter(activeAccount, SecurityContextHolderFilter.class);
+         return http.build();
+     }
+ 
+-    private static void companyLogin(HttpSecurity http, ClientRegistrationRepository logins,
+-            CompanySignIn companySignIn) throws Exception {
+-        DefaultOAuth2AuthorizationRequestResolver requests = new DefaultOAuth2AuthorizationRequestResolver(
+-                logins, "/oauth2/authorization");
+-        requests.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+-        http.oauth2Login(login -> login
+-                .clientRegistrationRepository(logins)
+-                .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(requests))
+-                // The other login's answer is never kept as a session: CompanySignIn decides.
+-                .securityContextRepository(new NullSecurityContextRepository())
+-                .successHandler(companySignIn)
+-                .failureHandler(new SimpleUrlAuthenticationFailureHandler(CompanySignIn.FAILED)));
+-    }
+-
+     @Bean
+     PasswordEncoder passwordEncoder() {
+         return new BCryptPasswordEncoder(12);
+diff --git a/backend/src/main/java/com/wissen/product/data/CompanyScope.java b/backend/src/main/java/com/wissen/product/data/CompanyScope.java
+deleted file mode 100644
+index 35e2871..0000000
+--- a/backend/src/main/java/com/wissen/product/data/CompanyScope.java
++++ /dev/null
+@@ -1,37 +0,0 @@
+-package com.wissen.product.data;
+-
+-import java.util.UUID;
+-import java.util.function.Supplier;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.jdbc.core.simple.JdbcClient;
+-import org.springframework.stereotype.Component;
+-import org.springframework.transaction.support.TransactionTemplate;
+-
+-/**
+- * Runs database work for one company. All work on company data goes through here:
+- * without it, the database shows no rows at all.
+- */
+-@Component
+-@RequiredArgsConstructor
+-public class CompanyScope {
+-
+-    private final TransactionTemplate transaction;
+-    private final JdbcClient database;
+-
+-    public <T> T call(UUID company, Supplier<T> work) {
+-        return transaction.execute(status -> {
+-            database.sql("SELECT set_config('app.company_id', :company, true)")
+-                    .param("company", company.toString())
+-                    .query(String.class)
+-                    .single();
+-            return work.get();
+-        });
+-    }
+-
+-    public void run(UUID company, Runnable work) {
+-        call(company, () -> {
+-            work.run();
+-            return company;
+-        });
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/data/DatabaseGuard.java b/backend/src/main/java/com/wissen/product/data/DatabaseGuard.java
+index 6aeb3e0..31a3975 100644
+--- a/backend/src/main/java/com/wissen/product/data/DatabaseGuard.java
++++ b/backend/src/main/java/com/wissen/product/data/DatabaseGuard.java
+@@ -8,8 +8,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.stereotype.Component;
+ 
+ /**
+- * Stops the app when its database login could see every company's rows, for example
+- * because someone gave it the owner's login.
++ * Stops the app when its database login could do more than it should, such as delete
++ * bookings, for example because someone gave it the owner's login.
+  */
+ @Component
+ @Order(1)
+@@ -23,15 +23,14 @@ public class DatabaseGuard implements ApplicationRunner {
+         boolean tooStrong = database.sql("""
+                         SELECT rolsuper OR rolbypassrls OR EXISTS (
+                                  SELECT 1 FROM pg_tables
+-                                 WHERE tablename = 'users' AND tableowner = current_user)
++                                 WHERE tablename IN ('users', 'app_user') AND tableowner = current_user)
+                         FROM pg_roles WHERE rolname = current_user
+                         """)
+                 .query(Boolean.class)
+                 .single();
+         if (tooStrong) {
+             throw new IllegalStateException(
+-                    "DB_APP_USER must not be a superuser or own the tables. "
+-                            + "Companies would not be kept apart.");
++                    "DB_APP_USER must not be a superuser or own the tables.");
+         }
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/history/History.java b/backend/src/main/java/com/wissen/product/history/History.java
+deleted file mode 100644
+index f6eba2f..0000000
+--- a/backend/src/main/java/com/wissen/product/history/History.java
++++ /dev/null
+@@ -1,49 +0,0 @@
+-package com.wissen.product.history;
+-
+-import java.time.Instant;
+-import java.util.List;
+-import java.util.UUID;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.jdbc.core.simple.JdbcClient;
+-import org.springframework.stereotype.Repository;
+-
+-/**
+- * Who did what, and when. Lines are only ever added: the database refuses anything
+- * else. Record every change of data here, inside the same CompanyScope as the change.
+- */
+-@Repository
+-@RequiredArgsConstructor
+-public class History {
+-
+-    public record Line(long id, String who, String action, String subject, Instant when) {
+-    }
+-
+-    private static final int PAGE = 50;
+-
+-    private final JdbcClient database;
+-
+-    public void add(UUID company, UUID actor, String action, String subject) {
+-        database.sql("""
+-                        INSERT INTO history (company_id, actor_id, action, subject)
+-                        VALUES (:company, :actor, :action, :subject)
+-                        """)
+-                .param("company", company)
+-                .param("actor", actor)
+-                .param("action", action)
+-                .param("subject", subject)
+-                .update();
+-    }
+-
+-    public List<Line> before(long id) {
+-        return database.sql("""
+-                        SELECT h.id, u.name, h.action, h.subject, h.happened_at
+-                        FROM history h JOIN users u ON u.id = h.actor_id
+-                        WHERE h.id < :before ORDER BY h.id DESC LIMIT :page
+-                        """)
+-                .param("before", id)
+-                .param("page", PAGE)
+-                .query((row, number) -> new Line(row.getLong(1), row.getString(2), row.getString(3),
+-                        row.getString(4), row.getTimestamp(5).toInstant()))
+-                .list();
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/history/HistoryController.java b/backend/src/main/java/com/wissen/product/history/HistoryController.java
+deleted file mode 100644
+index 5a2126e..0000000
+--- a/backend/src/main/java/com/wissen/product/history/HistoryController.java
++++ /dev/null
+@@ -1,25 +0,0 @@
+-package com.wissen.product.history;
+-
+-import com.wissen.product.auth.SignedInUser;
+-import com.wissen.product.data.CompanyScope;
+-import java.util.List;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+-import org.springframework.web.bind.annotation.GetMapping;
+-import org.springframework.web.bind.annotation.RequestParam;
+-import org.springframework.web.bind.annotation.RestController;
+-
+-@RestController
+-@RequiredArgsConstructor
+-public class HistoryController {
+-
+-    private final CompanyScope scope;
+-    private final History history;
+-
+-    @GetMapping("/api/history")
+-    List<History.Line> history(@AuthenticationPrincipal SignedInUser user,
+-            @RequestParam(required = false) Long before) {
+-        long from = before == null ? Long.MAX_VALUE : before;
+-        return scope.call(user.companyId(), () -> history.before(from));
+-    }
+-}
+diff --git a/backend/src/main/java/com/wissen/product/setup/FirstAdmin.java b/backend/src/main/java/com/wissen/product/setup/FirstAdmin.java
+index 3b267e5..6a3b5f6 100644
+--- a/backend/src/main/java/com/wissen/product/setup/FirstAdmin.java
++++ b/backend/src/main/java/com/wissen/product/setup/FirstAdmin.java
+@@ -4,22 +4,19 @@ import com.wissen.product.account.AccountRepository;
+ import com.wissen.product.account.PasswordRules;
+ import com.wissen.product.account.Role;
+ import com.wissen.product.config.ProductProperties;
+-import com.wissen.product.data.CompanyScope;
+ import java.util.Locale;
+-import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.boot.ApplicationArguments;
+ import org.springframework.boot.ApplicationRunner;
+ import org.springframework.core.annotation.Order;
+-import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.security.crypto.password.PasswordEncoder;
+ import org.springframework.stereotype.Component;
+ import org.springframework.util.StringUtils;
+ 
+ /**
+- * Makes the first company and its admin from the settings, once. There is no default
+- * password, and the admin has to change the given one at the first sign-in.
++ * Makes the first office manager from the settings, once. There is no default password:
++ * without a manager and without these settings, the app doesn't start.
+  */
+ @Slf4j
+ @Component
+@@ -28,28 +25,23 @@ import org.springframework.util.StringUtils;
+ public class FirstAdmin implements ApplicationRunner {
+ 
+     private final ProductProperties properties;
+-    private final JdbcClient database;
+-    private final CompanyScope scope;
+     private final AccountRepository accounts;
+     private final PasswordEncoder passwords;
+ 
+     @Override
+     public void run(ApplicationArguments arguments) {
+-        boolean exists = database.sql("SELECT has_any_company()").query(Boolean.class).single();
+-        if (exists || !StringUtils.hasText(properties.firstAdminEmail())) {
++        if (accounts.hasManager()) {
+             return;
+         }
++        if (!StringUtils.hasText(properties.firstAdminEmail())
++                || !StringUtils.hasText(properties.firstAdminPassword())) {
++            throw new IllegalStateException("There is no office manager yet. Set "
++                    + "FIRST_ADMIN_EMAIL and FIRST_ADMIN_PASSWORD.");
++        }
+         PasswordRules.check(properties.firstAdminPassword());
+-        UUID company = UUID.randomUUID();
+         String email = properties.firstAdminEmail().strip().toLowerCase(Locale.ROOT);
+-        scope.run(company, () -> {
+-            database.sql("INSERT INTO companies (id, name) VALUES (:id, :name)")
+-                    .param("id", company)
+-                    .param("name", properties.firstCompany())
+-                    .update();
+-            accounts.add(UUID.randomUUID(), company, email, "Admin", Role.ADMIN,
+-                    passwords.encode(properties.firstAdminPassword()));
+-        });
+-        log.info("Made the first company and its admin.");
++        accounts.add("Office manager", email, Role.MANAGER,
++                passwords.encode(properties.firstAdminPassword()));
++        log.info("Made the first office manager.");
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/web/HealthController.java b/backend/src/main/java/com/wissen/product/web/HealthController.java
+new file mode 100644
+index 0000000..a694a35
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/web/HealthController.java
+@@ -0,0 +1,15 @@
++package com.wissen.product.web;
++
++import java.util.Map;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++/** For the load balancer. It says that the app runs, and nothing else. */
++@RestController
++class HealthController {
++
++    @GetMapping("/health")
++    Map<String, String> health() {
++        return Map.of("status", "UP");
++    }
++}
+diff --git a/backend/src/main/resources/application.yml b/backend/src/main/resources/application.yml
+index e24c45f..285d8ca 100644
+--- a/backend/src/main/resources/application.yml
++++ b/backend/src/main/resources/application.yml
+@@ -3,7 +3,7 @@ spring:
+     name: Room Booking
+   datasource:
+     url: ${DB_URL:jdbc:postgresql://localhost:5432/product}
+-    # The app's own login. It can't see another company's rows, and can't change history.
++    # The app's own login. It can't delete people, rooms or bookings.
+     username: ${DB_APP_USER:app}
+     password: ${DB_APP_PASSWORD}
+   flyway:
+@@ -13,39 +13,23 @@ spring:
+     password: ${DB_OWNER_PASSWORD}
+     placeholders:
+       appUser: ${spring.datasource.username}
+-  # A mail server is given by SPRING_MAIL_HOST, _PORT, _USERNAME and _PASSWORD.
+-  # Without one, nobody can reset a password by email.
+-  mail:
+-    properties:
+-      mail:
+-        smtp:
+-          auth: true
+-          starttls:
+-            required: true
+-          connectiontimeout: 10000
+-          timeout: 10000
+-          writetimeout: 10000
+   mvc:
+     problemdetails:
+       enabled: true
+ 
+ server:
+-  forward-headers-strategy: framework
++  # X-Forwarded-For must reach the sign-in limit as it was sent.
++  forward-headers-strategy: none
+   servlet:
+     session:
+-      timeout: 30m
++      timeout: 8h
+       cookie:
+         http-only: true
+         # Only switch off to try the app on your own computer without HTTPS.
+         secure: ${COOKIE_SECURE:true}
+-        # Company sign-in comes back from another site, so it needs "lax".
+-        same-site: ${COOKIE_SAME_SITE:strict}
++        same-site: strict
+ 
+ management:
+-  health:
+-    # A mail server that is down must not make the app look down.
+-    mail:
+-      enabled: false
+   endpoints:
+     web:
+       exposure:
+@@ -61,24 +45,6 @@ logging:
+       console: ecs
+ 
+ product:
+-  # 32 random bytes in Base64. It locks the second-factor secrets in the database.
+-  secret-key: ${APP_SECRET_KEY}
+-  # Used once, while there is no user yet.
+-  first-company: ${FIRST_COMPANY:}
++  # Used once, while there is no office manager yet.
+   first-admin-email: ${FIRST_ADMIN_EMAIL:}
+   first-admin-password: ${FIRST_ADMIN_PASSWORD:}
+-  # Where people open the product, such as https://app.example.com. Links in emails and
+-  # the company sign-in use it, never what a request claims.
+-  public-address: ${PUBLIC_ADDRESS:}
+-  mail-from: ${MAIL_FROM:}
+-  # Sign-in with a company's own login (OpenID Connect). Empty means off.
+-  sso:
+-    issuer: ${SSO_ISSUER:}
+-    client-id: ${SSO_CLIENT_ID:}
+-    client-secret: ${SSO_CLIENT_SECRET:}
+-    # Only addresses of this domain may sign in that way.
+-    email-domain: ${SSO_EMAIL_DOMAIN:}
+-    # For a login that doesn't say whether it checked the address, such as Entra ID.
+-    trust-email: ${SSO_TRUST_EMAIL:false}
+-    # "true" only if the company's login always asks for a second factor itself.
+-    trust-second-factor: ${SSO_TRUST_SECOND_FACTOR:false}
+diff --git a/backend/src/test/java/com/wissen/product/account/CompanySeparationTest.java b/backend/src/test/java/com/wissen/product/account/CompanySeparationTest.java
+deleted file mode 100644
+index d92e421..0000000
+--- a/backend/src/test/java/com/wissen/product/account/CompanySeparationTest.java
++++ /dev/null
+@@ -1,93 +0,0 @@
+-package com.wissen.product.account;
+-
+-import static org.assertj.core.api.Assertions.assertThat;
+-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+-
+-import com.wissen.product.auth.SignedInUser;
+-import com.wissen.product.support.ApiTest;
+-import java.util.List;
+-import org.junit.jupiter.api.Test;
+-import org.springframework.beans.factory.annotation.Autowired;
+-import org.springframework.dao.DataAccessException;
+-
+-/**
+- * One company must never see or change another's data. Every new kind of data needs a
+- * test like these.
+- */
+-class CompanySeparationTest extends ApiTest {
+-
+-    @Autowired
+-    private RecoveryCodeRepository recoveryCodes;
+-
+-    @Test
+-    void anAdminSeesOnlyTheirOwnPeople() throws Exception {
+-        SignedInUser ours = company("Ours");
+-        company("Theirs");
+-        api.perform(get("/api/team").with(as(ours)))
+-                .andExpect(jsonPath("$.length()").value(1))
+-                .andExpect(jsonPath("$[0].id").value(ours.id().toString()));
+-    }
+-
+-    @Test
+-    void anotherCompanysUserDoesNotExist() throws Exception {
+-        SignedInUser ours = company("Ours");
+-        SignedInUser theirs = company("Theirs");
+-        api.perform(post("/api/team/" + theirs.id() + "/deactivate").with(as(ours)).with(csrf()))
+-                .andExpect(status().isNotFound());
+-        assertThat(scope.call(theirs.companyId(), () -> accounts.byId(theirs.id()).orElseThrow().active()))
+-                .isTrue();
+-    }
+-
+-    @Test
+-    void anotherCompanysSignInCannotBeReset() throws Exception {
+-        SignedInUser ours = company("Ours");
+-        SignedInUser theirs = company("Theirs");
+-        api.perform(post("/api/team/" + theirs.id() + "/reset-sign-in").with(as(ours)).with(csrf())
+-                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+-                        .content("{\"temporaryPassword\":\"temporary-words-4\"}"))
+-                .andExpect(status().isNotFound());
+-        api.perform(get("/api/me").with(as(theirs))).andExpect(status().isOk());
+-    }
+-
+-    @Test
+-    void anotherCompanysRecoveryCodesAreInvisible() {
+-        SignedInUser ours = company("Ours");
+-        SignedInUser theirs = company("Theirs");
+-        scope.run(theirs.companyId(),
+-                () -> recoveryCodes.replace(theirs.companyId(), theirs.id(), List.of("a hash")));
+-        boolean used = scope.call(ours.companyId(), () -> recoveryCodes.use(theirs.id(), "a hash"));
+-        assertThat(used).isFalse();
+-    }
+-
+-    @Test
+-    void aQueryWithoutACompanySeesNothing() {
+-        company("Hidden");
+-        assertThat(database.sql("SELECT count(*) FROM users").query(Long.class).single()).isZero();
+-        assertThat(database.sql("SELECT count(*) FROM companies").query(Long.class).single()).isZero();
+-    }
+-
+-    @Test
+-    void aRowCannotBeWrittenIntoAnotherCompany() {
+-        SignedInUser ours = company("Ours");
+-        SignedInUser theirs = company("Theirs");
+-        assertThatThrownBy(() -> scope.run(ours.companyId(), () -> accounts.add(java.util.UUID.randomUUID(),
+-                theirs.companyId(), "planted@example.com", "Planted", Role.ADMIN, "x")))
+-                .isInstanceOf(DataAccessException.class);
+-    }
+-
+-    @Test
+-    void historyCannotBeChanged() {
+-        SignedInUser ours = company("Ours");
+-        assertThatThrownBy(() -> scope.run(ours.companyId(),
+-                () -> database.sql("DELETE FROM history").update()))
+-                .isInstanceOf(DataAccessException.class);
+-        assertThatThrownBy(() -> scope.run(ours.companyId(),
+-                () -> database.sql("UPDATE history SET action = 'nothing'").update()))
+-                .isInstanceOf(DataAccessException.class);
+-    }
+-}
+diff --git a/backend/src/test/java/com/wissen/product/account/TeamTest.java b/backend/src/test/java/com/wissen/product/account/TeamTest.java
+deleted file mode 100644
+index 9edad33..0000000
+--- a/backend/src/test/java/com/wissen/product/account/TeamTest.java
++++ /dev/null
+@@ -1,88 +0,0 @@
+-package com.wissen.product.account;
+-
+-import static org.assertj.core.api.Assertions.assertThat;
+-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+-
+-import com.wissen.product.auth.SignedInUser;
+-import com.wissen.product.support.ApiTest;
+-import java.util.UUID;
+-import org.junit.jupiter.api.Test;
+-import org.springframework.http.MediaType;
+-import org.springframework.test.web.servlet.ResultActions;
+-
+-class TeamTest extends ApiTest {
+-
+-    private ResultActions add(SignedInUser admin, String email) throws Exception {
+-        String body = """
+-                {"email":"%s","name":"Asha","role":"MEMBER","temporaryPassword":"temporary-words-1"}
+-                """.formatted(email);
+-        return api.perform(post("/api/team").with(as(admin)).with(csrf())
+-                .contentType(MediaType.APPLICATION_JSON).content(body));
+-    }
+-
+-    @Test
+-    void anAdminAddsAPersonAndItIsRecorded() throws Exception {
+-        SignedInUser admin = company("Team");
+-        String email = "asha-" + UUID.randomUUID() + "@example.com";
+-        add(admin, email).andExpect(status().isCreated());
+-        add(admin, email).andExpect(status().isConflict());
+-        api.perform(get("/api/team").with(as(admin))).andExpect(jsonPath("$.length()").value(2));
+-        api.perform(get("/api/history").with(as(admin)))
+-                .andExpect(jsonPath("$.length()").value(1))
+-                .andExpect(jsonPath("$[0].action").value("added a user"));
+-    }
+-
+-    @Test
+-    void aMemberCannotManagePeopleOrReadTheHistory() throws Exception {
+-        SignedInUser member = user(company("Members").companyId(), Role.MEMBER);
+-        api.perform(get("/api/team").with(as(member))).andExpect(status().isForbidden());
+-        api.perform(get("/api/history").with(as(member))).andExpect(status().isForbidden());
+-        api.perform(get("/api/me").with(as(member))).andExpect(status().isOk());
+-    }
+-
+-    private ResultActions reset(SignedInUser admin, UUID user, String temporary) throws Exception {
+-        return api.perform(post("/api/team/" + user + "/reset-sign-in").with(as(admin)).with(csrf())
+-                .contentType(MediaType.APPLICATION_JSON)
+-                .content("{\"temporaryPassword\":\"" + temporary + "\"}"));
+-    }
+-
+-    @Test
+-    void anAdminResetsSomeonesSignInAndTheirSessionEnds() throws Exception {
+-        SignedInUser admin = company("Reset");
+-        SignedInUser member = user(admin.companyId(), Role.MEMBER);
+-        api.perform(get("/api/me").with(as(member))).andExpect(status().isOk());
+-        reset(admin, member.id(), "short").andExpect(status().isBadRequest());
+-        reset(admin, member.id(), "temporary-words-2").andExpect(status().isNoContent());
+-
+-        api.perform(get("/api/me").with(as(member))).andExpect(status().isUnauthorized());
+-        Account after = scope.call(admin.companyId(), () -> accounts.byId(member.id()).orElseThrow());
+-        assertThat(after.mustChangePassword()).isTrue();
+-        assertThat(after.secondFactorConfirmed()).isFalse();
+-        assertThat(passwords.matches("temporary-words-2", after.passwordHash())).isTrue();
+-        api.perform(get("/api/history").with(as(admin)))
+-                .andExpect(jsonPath("$[0].action").value("reset a user's sign-in"));
+-    }
+-
+-    @Test
+-    void nobodyResetsTheirOwnSignInAndAMemberResetsNobody() throws Exception {
+-        SignedInUser admin = company("Own");
+-        SignedInUser member = user(admin.companyId(), Role.MEMBER);
+-        reset(admin, admin.id(), "temporary-words-3").andExpect(status().isBadRequest());
+-        reset(member, admin.id(), "temporary-words-3").andExpect(status().isForbidden());
+-    }
+-
+-    @Test
+-    void aSwitchedOffPersonIsOutAtOnce() throws Exception {
+-        SignedInUser admin = company("Off");
+-        SignedInUser member = user(admin.companyId(), Role.MEMBER);
+-        api.perform(post("/api/team/" + member.id() + "/deactivate").with(as(admin)).with(csrf()))
+-                .andExpect(status().isNoContent());
+-        api.perform(get("/api/me").with(as(member))).andExpect(status().isUnauthorized());
+-        api.perform(post("/api/team/" + admin.id() + "/deactivate").with(as(admin)).with(csrf()))
+-                .andExpect(status().isBadRequest());
+-    }
+-}
+diff --git a/backend/src/test/java/com/wissen/product/auth/CompanySignInTest.java b/backend/src/test/java/com/wissen/product/auth/CompanySignInTest.java
+deleted file mode 100644
+index 729d0fe..0000000
+--- a/backend/src/test/java/com/wissen/product/auth/CompanySignInTest.java
++++ /dev/null
+@@ -1,188 +0,0 @@
+-package com.wissen.product.auth;
+-
+-import static org.assertj.core.api.Assertions.assertThat;
+-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+-
+-import com.jayway.jsonpath.JsonPath;
+-import com.nimbusds.jose.JOSEException;
+-import com.nimbusds.jose.JWSAlgorithm;
+-import com.nimbusds.jose.JWSHeader;
+-import com.nimbusds.jose.crypto.RSASSASigner;
+-import com.nimbusds.jose.jwk.JWKSet;
+-import com.nimbusds.jose.jwk.RSAKey;
+-import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+-import com.nimbusds.jwt.JWTClaimsSet;
+-import com.nimbusds.jwt.SignedJWT;
+-import com.sun.net.httpserver.HttpServer;
+-import com.wissen.product.config.CompanyLoginConfig;
+-import com.wissen.product.config.ProductProperties;
+-import com.wissen.product.support.ApiTest;
+-import java.io.IOException;
+-import java.io.OutputStream;
+-import java.net.InetSocketAddress;
+-import java.net.URI;
+-import java.net.URLDecoder;
+-import java.nio.charset.StandardCharsets;
+-import java.time.Instant;
+-import java.util.Arrays;
+-import java.util.Date;
+-import java.util.Map;
+-import java.util.stream.Collectors;
+-import org.junit.jupiter.api.Test;
+-import org.springframework.http.MediaType;
+-import org.springframework.mock.web.MockHttpSession;
+-import org.springframework.test.context.DynamicPropertyRegistry;
+-import org.springframework.test.context.DynamicPropertySource;
+-import org.springframework.test.web.servlet.MvcResult;
+-
+-/** Sign-in through a company login, against a small stand-in for one. */
+-class CompanySignInTest extends ApiTest {
+-
+-    private static final RSAKey KEY = newKey();
+-    private static final HttpServer LOGIN = startLogin();
+-    private static final String ISSUER = "http://localhost:" + LOGIN.getAddress().getPort();
+-    // What the stand-in says about the person at the next sign-in.
+-    private static volatile Map<String, Object> person = Map.of();
+-
+-    @DynamicPropertySource
+-    static void companyLogin(DynamicPropertyRegistry settings) {
+-        settings.add("product.sso.issuer", () -> ISSUER);
+-        settings.add("product.sso.client-id", () -> "product");
+-        settings.add("product.sso.client-secret", () -> "only-for-tests");
+-        settings.add("product.sso.email-domain", () -> "example.com");
+-        settings.add("product.public-address", () -> "http://localhost");
+-        settings.add("server.servlet.session.cookie.same-site", () -> "lax");
+-    }
+-
+-    /** Goes to the company login and comes back. Returns the answer to the way back. */
+-    private MvcResult comeBackAs(String email, boolean checked) throws Exception {
+-        MvcResult start = api.perform(get("/oauth2/authorization/company"))
+-                .andExpect(status().is3xxRedirection())
+-                .andReturn();
+-        String there = start.getResponse().getRedirectedUrl();
+-        Map<String, String> asked = Arrays.stream(URI.create(there).getRawQuery().split("&"))
+-                .map(part -> part.split("=", 2))
+-                .collect(Collectors.toMap(part -> part[0],
+-                        part -> URLDecoder.decode(part[1], StandardCharsets.UTF_8)));
+-        assertThat(asked).containsKeys("code_challenge", "nonce", "state");
+-        person = Map.of("email", email, "email_verified", checked, "nonce", asked.get("nonce"));
+-        return api.perform(get("/login/oauth2/code/company")
+-                        .session((MockHttpSession) start.getRequest().getSession(false))
+-                        .param("code", "one-code")
+-                        .param("state", asked.get("state")))
+-                .andReturn();
+-    }
+-
+-    private static MockHttpSession session(MvcResult result) {
+-        MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
+-        return session == null ? new MockHttpSession() : session;
+-    }
+-
+-    @Test
+-    void aKnownPersonStillGivesTheSecondFactor() throws Exception {
+-        SignedInUser admin = company("Single");
+-        MvcResult back = comeBackAs(email(admin), true);
+-        assertThat(back.getResponse().getRedirectedUrl()).isEqualTo("/");
+-        MockHttpSession session = session(back);
+-
+-        api.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+-        api.perform(get("/api/sign-in/options").session(session))
+-                .andExpect(jsonPath("$.companySignIn").value(true))
+-                .andExpect(jsonPath("$.next").value("SET_UP_CODE"));
+-        String setup = api.perform(get("/api/sign-in/code-setup").session(session))
+-                .andReturn().getResponse().getContentAsString();
+-        String code = Totp.code(JsonPath.read(setup, "$.secret"), Instant.now().getEpochSecond() / 30);
+-        api.perform(post("/api/sign-in/code").session(session).with(csrf())
+-                        .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\"}"))
+-                .andExpect(status().isOk());
+-        api.perform(get("/api/me").session(session)).andExpect(jsonPath("$.role").value("ADMIN"));
+-    }
+-
+-    @Test
+-    void nobodyElseGetsIn() throws Exception {
+-        String known = email(company("Strict"));
+-        for (MvcResult back : new MvcResult[] {
+-                comeBackAs("stranger@example.com", true),
+-                comeBackAs(known, false),
+-                comeBackAs("someone@other.example", true)}) {
+-            assertThat(back.getResponse().getRedirectedUrl()).isEqualTo(CompanySignIn.FAILED);
+-            MockHttpSession session = session(back);
+-            api.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+-            api.perform(get("/api/sign-in/options").session(session))
+-                    .andExpect(jsonPath("$.next").doesNotExist());
+-        }
+-    }
+-
+-    @Test
+-    void halfSetSettingsStopTheStart() {
+-        ProductProperties settings = new ProductProperties("key", "", "", "", "https://app.example.com",
+-                "", new ProductProperties.Sso(ISSUER, "product", "secret", "example.com", false, false));
+-        assertThatThrownBy(() -> new CompanyLoginConfig().companyLogin(settings, "strict"))
+-                .isInstanceOf(IllegalStateException.class)
+-                .hasMessageContaining("COOKIE_SAME_SITE");
+-    }
+-
+-    private static RSAKey newKey() {
+-        try {
+-            return new RSAKeyGenerator(2048).keyID("test").generate();
+-        } catch (JOSEException problem) {
+-            throw new IllegalStateException(problem);
+-        }
+-    }
+-
+-    private static String idToken() {
+-        Instant now = Instant.now();
+-        JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
+-                .issuer(ISSUER)
+-                .audience("product")
+-                .subject("person-1")
+-                .issueTime(Date.from(now))
+-                .expirationTime(Date.from(now.plusSeconds(300)));
+-        person.forEach(claims::claim);
+-        SignedJWT token = new SignedJWT(
+-                new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(KEY.getKeyID()).build(), claims.build());
+-        try {
+-            token.sign(new RSASSASigner(KEY));
+-        } catch (JOSEException problem) {
+-            throw new IllegalStateException(problem);
+-        }
+-        return token.serialize();
+-    }
+-
+-    private static HttpServer startLogin() {
+-        try {
+-            HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+-            String base = "http://localhost:" + server.getAddress().getPort();
+-            server.createContext("/.well-known/openid-configuration", exchange -> answer(exchange, """
+-                    {"issuer":"%1$s","authorization_endpoint":"%1$s/authorize",
+-                     "token_endpoint":"%1$s/token","jwks_uri":"%1$s/keys",
+-                     "response_types_supported":["code"],"subject_types_supported":["public"],
+-                     "id_token_signing_alg_values_supported":["RS256"]}
+-                    """.formatted(base)));
+-            server.createContext("/keys",
+-                    exchange -> answer(exchange, new JWKSet(KEY.toPublicJWK()).toString()));
+-            server.createContext("/token", exchange -> answer(exchange, """
+-                    {"access_token":"a","token_type":"Bearer","expires_in":300,"id_token":"%s"}
+-                    """.formatted(idToken())));
+-            server.start();
+-            return server;
+-        } catch (IOException problem) {
+-            throw new IllegalStateException(problem);
+-        }
+-    }
+-
+-    private static void answer(com.sun.net.httpserver.HttpExchange exchange, String json)
+-            throws IOException {
+-        byte[] body = json.getBytes(StandardCharsets.UTF_8);
+-        exchange.getResponseHeaders().add("Content-Type", "application/json");
+-        exchange.sendResponseHeaders(200, body.length);
+-        try (OutputStream out = exchange.getResponseBody()) {
+-            out.write(body);
+-        }
+-    }
+-}
+diff --git a/backend/src/test/java/com/wissen/product/auth/PasswordResetTest.java b/backend/src/test/java/com/wissen/product/auth/PasswordResetTest.java
+deleted file mode 100644
+index bfa1fff..0000000
+--- a/backend/src/test/java/com/wissen/product/auth/PasswordResetTest.java
++++ /dev/null
+@@ -1,118 +0,0 @@
+-package com.wissen.product.auth;
+-
+-import static org.assertj.core.api.Assertions.assertThat;
+-import static org.mockito.ArgumentMatchers.any;
+-import static org.mockito.Mockito.after;
+-import static org.mockito.Mockito.timeout;
+-import static org.mockito.Mockito.verify;
+-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+-
+-import com.wissen.product.account.PasswordResetRepository;
+-import com.wissen.product.support.ApiTest;
+-import java.nio.charset.StandardCharsets;
+-import java.security.MessageDigest;
+-import java.security.NoSuchAlgorithmException;
+-import java.time.Instant;
+-import java.util.HexFormat;
+-import org.junit.jupiter.api.Test;
+-import org.mockito.ArgumentCaptor;
+-import org.springframework.beans.factory.annotation.Autowired;
+-import org.springframework.http.MediaType;
+-import org.springframework.mail.SimpleMailMessage;
+-import org.springframework.mail.javamail.JavaMailSender;
+-import org.springframework.test.context.TestPropertySource;
+-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+-import org.springframework.test.web.servlet.ResultActions;
+-
+-@TestPropertySource(properties = {
+-        "product.mail-from=no-reply@example.com",
+-        "product.public-address=https://app.example.com"})
+-class PasswordResetTest extends ApiTest {
+-
+-    private static final String NEW_PASSWORD = "a brand new long password";
+-
+-    @MockitoBean
+-    private JavaMailSender mail;
+-    @Autowired
+-    private PasswordResetRepository resets;
+-
+-    private ResultActions send(String path, String body) throws Exception {
+-        return api.perform(post(path).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
+-    }
+-
+-    private ResultActions forgot(String email) throws Exception {
+-        return send("/api/sign-in/forgot", "{\"email\":\"" + email + "\"}");
+-    }
+-
+-    private ResultActions reset(String token, String password) throws Exception {
+-        return send("/api/sign-in/reset",
+-                "{\"token\":\"%s\",\"password\":\"%s\"}".formatted(token, password));
+-    }
+-
+-    private ResultActions signIn(String email, String password) throws Exception {
+-        return send("/api/sign-in", "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password));
+-    }
+-
+-    private String mailedToken() {
+-        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+-        verify(mail, timeout(5000)).send(sent.capture());
+-        String text = sent.getValue().getText();
+-        assertThat(text).contains("https://app.example.com/#reset=");
+-        return text.split("#reset=")[1].split("\\s")[0];
+-    }
+-
+-    @Test
+-    void theLinkSetsANewPasswordOnceAndEndsOpenSessions() throws Exception {
+-        SignedInUser admin = company("Forgetful");
+-        String address = email(admin);
+-        api.perform(get("/api/sign-in/options")).andExpect(jsonPath("$.passwordReset").value(true));
+-
+-        forgot(address.toUpperCase()).andExpect(status().isNoContent());
+-        String token = mailedToken();
+-        reset(token, "short").andExpect(status().isBadRequest());
+-        reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
+-        reset(token, "yet another long password").andExpect(status().isBadRequest());
+-
+-        signIn(address, PASSWORD).andExpect(status().isUnauthorized());
+-        // The second factor is still asked for.
+-        signIn(address, NEW_PASSWORD).andExpect(jsonPath("$.next").value("SET_UP_CODE"));
+-        api.perform(get("/api/me").with(as(admin))).andExpect(status().isUnauthorized());
+-    }
+-
+-    @Test
+-    void anUnknownAddressGetsTheSameAnswerAndNoMail() throws Exception {
+-        forgot("nobody@example.com").andExpect(status().isNoContent());
+-        verify(mail, after(500).never()).send(any(SimpleMailMessage.class));
+-    }
+-
+-    @Test
+-    void askingAgainAtOnceSendsNoSecondMail() throws Exception {
+-        String address = email(company("Impatient"));
+-        forgot(address).andExpect(status().isNoContent());
+-        mailedToken();
+-        forgot(address).andExpect(status().isNoContent());
+-        verify(mail, after(500).times(1)).send(any(SimpleMailMessage.class));
+-    }
+-
+-    @Test
+-    void anOldLinkDoesNotWork() throws Exception {
+-        SignedInUser admin = company("Slow");
+-        String token = "made-up-for-this-test";
+-        scope.run(admin.companyId(), () -> resets.add(admin.companyId(), admin.id(), sha256(token),
+-                Instant.now().minusSeconds(1)));
+-        reset(token, NEW_PASSWORD).andExpect(status().isBadRequest());
+-    }
+-
+-    private static String sha256(String value) {
+-        try {
+-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+-                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+-        } catch (NoSuchAlgorithmException impossible) {
+-            throw new IllegalStateException(impossible);
+-        }
+-    }
+-}
+diff --git a/backend/src/test/java/com/wissen/product/auth/SignInLimitTest.java b/backend/src/test/java/com/wissen/product/auth/SignInLimitTest.java
+new file mode 100644
+index 0000000..e50e705
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/auth/SignInLimitTest.java
+@@ -0,0 +1,55 @@
++package com.wissen.product.auth;
++
++import static org.assertj.core.api.Assertions.assertThatCode;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.wissen.product.web.AppException;
++import java.time.Clock;
++import java.time.Instant;
++import java.time.ZoneId;
++import java.time.ZoneOffset;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpServletRequest;
++
++class SignInLimitTest {
++
++    private static final Instant START = Instant.parse("2026-01-05T10:00:00Z");
++
++    private Instant now = START;
++    private final Clock clock = new Clock() {
++        @Override
++        public Instant instant() {
++            return now;
++        }
++
++        @Override
++        public ZoneId getZone() {
++            return ZoneOffset.UTC;
++        }
++
++        @Override
++        public Clock withZone(ZoneId zone) {
++            return this;
++        }
++    };
++    private final SignInLimit limit = new SignInLimit(clock);
++    private final MockHttpServletRequest request = new MockHttpServletRequest();
++
++    private void at(int second) {
++        now = START.plusSeconds(second);
++    }
++
++    @Test
++    void peopleGetInAgainAMinuteLaterAndRefusedTriesDoNotCount() {
++        at(0);
++        for (int attempt = 0; attempt < 30; attempt++) {
++            limit.count(request);
++        }
++        at(59);
++        for (int attempt = 0; attempt < 40; attempt++) {
++            assertThatThrownBy(() -> limit.count(request)).isInstanceOf(AppException.class);
++        }
++        at(60);
++        assertThatCode(() -> limit.count(request)).doesNotThrowAnyException();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/auth/SignInOverHttpTest.java b/backend/src/test/java/com/wissen/product/auth/SignInOverHttpTest.java
+new file mode 100644
+index 0000000..34a8df5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/auth/SignInOverHttpTest.java
+@@ -0,0 +1,74 @@
++package com.wissen.product.auth;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.support.ApiTest;
++import java.io.IOException;
++import java.net.URI;
++import java.net.URLEncoder;
++import java.net.http.HttpClient;
++import java.net.http.HttpRequest;
++import java.net.http.HttpResponse;
++import java.nio.charset.StandardCharsets;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.boot.test.web.server.LocalServerPort;
++
++/** A real server, so that the real cookies and the anti-forgery value are used. */
++@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
++class SignInOverHttpTest extends ApiTest {
++
++    @LocalServerPort
++    private int port;
++
++    private HttpResponse<String> send(HttpRequest.Builder request, String path)
++            throws IOException, InterruptedException {
++        try (HttpClient client = HttpClient.newHttpClient()) {
++            return client.send(request.uri(URI.create("http://localhost:" + port + path)).build(),
++                    HttpResponse.BodyHandlers.ofString());
++        }
++    }
++
++    private static String cookie(HttpResponse<String> answer, String name) {
++        List<String> set = answer.headers().allValues("Set-Cookie");
++        return set.stream().filter(line -> line.startsWith(name + "=")).findFirst().orElseThrow();
++    }
++
++    private static String pair(String cookie) {
++        return cookie.substring(0, cookie.indexOf(';'));
++    }
++
++    @Test
++    void theCookiesAreForHttpsOnlyAndTheFormSignsIn() throws IOException, InterruptedException {
++        HttpResponse<String> first = send(HttpRequest.newBuilder(), "/api/me");
++        assertThat(first.statusCode()).isEqualTo(401);
++        String token = cookie(first, "XSRF-TOKEN");
++        assertThat(token).contains("Secure", "SameSite=Strict");
++        String value = pair(token).substring("XSRF-TOKEN=".length());
++
++        String form = "email=" + URLEncoder.encode(MANAGER_EMAIL, StandardCharsets.UTF_8)
++                + "&password=" + URLEncoder.encode(PASSWORD, StandardCharsets.UTF_8);
++        HttpResponse<String> signedIn = send(HttpRequest.newBuilder()
++                .header("Content-Type", "application/x-www-form-urlencoded")
++                .header("Cookie", pair(token))
++                .header("X-XSRF-TOKEN", value)
++                .POST(HttpRequest.BodyPublishers.ofString(form)), "/api/sign-in");
++        assertThat(signedIn.statusCode()).isEqualTo(200);
++        String session = cookie(signedIn, "JSESSIONID");
++        assertThat(session).contains("Secure", "HttpOnly", "SameSite=Strict");
++
++        String both = pair(session) + "; " + pair(token);
++        assertThat(send(HttpRequest.newBuilder().header("Cookie", both), "/api/me").body())
++                .contains("\"manager\"");
++
++        HttpResponse<String> signedOut = send(HttpRequest.newBuilder()
++                .header("Cookie", both)
++                .header("X-XSRF-TOKEN", value)
++                .POST(HttpRequest.BodyPublishers.noBody()), "/api/sign-out");
++        assertThat(signedOut.statusCode()).isEqualTo(200);
++        assertThat(cookie(signedOut, "JSESSIONID")).startsWith("JSESSIONID=;");
++        assertThat(send(HttpRequest.newBuilder().header("Cookie", both), "/api/me").statusCode())
++                .isEqualTo(401);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/auth/SignInTest.java b/backend/src/test/java/com/wissen/product/auth/SignInTest.java
+index be9a4f4..c528803 100644
+--- a/backend/src/test/java/com/wissen/product/auth/SignInTest.java
++++ b/backend/src/test/java/com/wissen/product/auth/SignInTest.java
+@@ -9,182 +9,209 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
+ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+ 
+ import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.account.Account;
++import com.wissen.product.account.Role;
+ import com.wissen.product.support.ApiTest;
+-import java.time.Instant;
+-import java.util.List;
++import java.util.UUID;
++import java.util.concurrent.atomic.AtomicInteger;
+ import org.junit.jupiter.api.Test;
++import org.springframework.boot.test.context.TestConfiguration;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Primary;
+ import org.springframework.http.MediaType;
+ import org.springframework.mock.web.MockHttpSession;
++import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
++import org.springframework.security.crypto.password.PasswordEncoder;
+ import org.springframework.test.web.servlet.ResultActions;
++import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+ 
+ class SignInTest extends ApiTest {
+ 
+-    private static final String NEW_PASSWORD = "my own longer password";
+-
+-    private ResultActions send(MockHttpSession session, String path, String body) throws Exception {
+-        return api.perform(post(path).session(session).with(csrf())
+-                .contentType(MediaType.APPLICATION_JSON).content(body));
++    private static final AtomicInteger CHECKS = new AtomicInteger();
++
++    @TestConfiguration
++    static class CountedChecks {
++        @Bean
++        @Primary
++        PasswordEncoder counted() {
++            PasswordEncoder real = new BCryptPasswordEncoder(12);
++            return new PasswordEncoder() {
++                @Override
++                public String encode(CharSequence password) {
++                    return real.encode(password);
++                }
++
++                @Override
++                public boolean matches(CharSequence password, String hash) {
++                    CHECKS.incrementAndGet();
++                    return real.matches(password, hash);
++                }
++            };
++        }
+     }
+ 
+-    private ResultActions password(MockHttpSession session, String email, String password) throws Exception {
+-        return send(session, "/api/sign-in",
+-                "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password));
+-    }
++    /** Each test calls from an address of its own, so that the limit counts it alone. */
++    private final String caller = UUID.randomUUID().toString();
+ 
+-    private static String currentCode(String secret) {
+-        return Totp.code(secret, Instant.now().getEpochSecond() / 30);
++    private static MockHttpServletRequestBuilder signIn(String email, String password, String forwarded) {
++        return post("/api/sign-in").with(csrf())
++                .header("X-Forwarded-For", forwarded)
++                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
++                .param("email", email)
++                .param("password", password);
+     }
+ 
+-    @Test
+-    void theFirstSignInAsksForANewPasswordAndASecondFactor() throws Exception {
+-        SignedInUser admin = company("First");
+-        MockHttpSession start = new MockHttpSession();
+-        var first = password(start, email(admin), PASSWORD)
+-                .andExpect(jsonPath("$.next").value("NEW_PASSWORD"))
+-                .andReturn();
+-        MockHttpSession session = (MockHttpSession) first.getRequest().getSession(false);
+-
+-        api.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+-        send(session, "/api/sign-in/new-password", "{\"password\":\"short\"}")
+-                .andExpect(status().isBadRequest());
+-        send(session, "/api/sign-in/new-password", "{\"password\":\"" + NEW_PASSWORD + "\"}")
+-                .andExpect(jsonPath("$.next").value("SET_UP_CODE"));
+-        String setup = api.perform(get("/api/sign-in/code-setup").session(session))
+-                .andReturn().getResponse().getContentAsString();
+-        String secret = JsonPath.read(setup, "$.secret");
+-        send(session, "/api/sign-in/code", "{\"code\":\"" + currentCode(secret) + "\"}")
+-                .andExpect(status().isOk());
+-
+-        api.perform(get("/api/me").session(session))
+-                .andExpect(jsonPath("$.role").value("ADMIN"));
+-        // The secret is locked in the database.
+-        String stored = scope.call(admin.companyId(),
+-                () -> accounts.byId(admin.id()).orElseThrow().secondFactorSecret());
+-        assertThat(stored).isNotBlank().doesNotContain(secret);
+-        // The same code can't be used again.
+-        MockHttpSession again = (MockHttpSession) password(new MockHttpSession(), email(admin), NEW_PASSWORD)
+-                .andExpect(jsonPath("$.next").value("CODE"))
+-                .andReturn().getRequest().getSession(false);
+-        send(again, "/api/sign-in/code", "{\"code\":\"" + currentCode(secret) + "\"}")
+-                .andExpect(status().isUnauthorized());
++    private ResultActions send(String email, String password) throws Exception {
++        return api.perform(signIn(email, password, caller));
+     }
+ 
+-    /** Sets up a new admin's phone, and returns the recovery codes shown once. */
+-    private List<String> setUpPhone(String address) throws Exception {
+-        MockHttpSession session = (MockHttpSession) password(new MockHttpSession(), address, PASSWORD)
++    private MockHttpSession signedIn(String email) throws Exception {
++        return (MockHttpSession) send(email, PASSWORD)
++                .andExpect(status().isOk())
+                 .andReturn().getRequest().getSession(false);
+-        send(session, "/api/sign-in/new-password", "{\"password\":\"" + NEW_PASSWORD + "\"}")
+-                .andExpect(status().isOk());
+-        String setup = api.perform(get("/api/sign-in/code-setup").session(session))
+-                .andReturn().getResponse().getContentAsString();
+-        String signedIn = send(session, "/api/sign-in/code",
+-                "{\"code\":\"" + currentCode(JsonPath.read(setup, "$.secret")) + "\"}")
+-                .andReturn().getResponse().getContentAsString();
+-        return JsonPath.read(signedIn, "$.recoveryCodes");
+     }
+ 
+-    private MockHttpSession atTheCodeStep(String address) throws Exception {
+-        return (MockHttpSession) password(new MockHttpSession(), address, NEW_PASSWORD)
+-                .andExpect(jsonPath("$.next").value("CODE"))
+-                .andReturn().getRequest().getSession(false);
++    private String refusal(String email, String password) throws Exception {
++        var answer = send(email, password).andExpect(status().isUnauthorized()).andReturn();
++        // No session before a successful sign-in.
++        assertThat(answer.getRequest().getSession(false)).isNull();
++        return JsonPath.read(answer.getResponse().getContentAsString(), "$.detail");
+     }
+ 
+-    private ResultActions recover(MockHttpSession session, String code) throws Exception {
+-        return send(session, "/api/sign-in/recovery", "{\"code\":\"" + code + "\"}");
++    @Test
++    void theFirstManagerSignsInAndOut() throws Exception {
++        MockHttpSession session = signedIn(" Manager@Example.com ");
++        api.perform(get("/api/me").session(session))
++                .andExpect(jsonPath("$.name").value("Office manager"))
++                .andExpect(jsonPath("$.role").value("manager"));
++
++        api.perform(post("/api/sign-out").session(session).with(csrf())).andExpect(status().isOk());
++
++        assertThat(session.isInvalid()).isTrue();
++        api.perform(get("/api/me")).andExpect(status().isUnauthorized());
+     }
+ 
+     @Test
+-    void aRecoveryCodeWorksOnceAndLeadsToANewPhone() throws Exception {
+-        SignedInUser admin = company("Lost phone");
+-        String address = email(admin);
+-        List<String> codes = setUpPhone(address);
+-        assertThat(codes).hasSize(10).doesNotHaveDuplicates();
+-        // Only hashes are kept.
+-        List<String> stored = scope.call(admin.companyId(), () -> database
+-                .sql("SELECT code_hash FROM recovery_codes WHERE user_id = :user")
+-                .param("user", admin.id())
+-                .query(String.class)
+-                .list());
+-        assertThat(stored).hasSize(10).doesNotContainAnyElementsOf(codes);
+-
+-        MockHttpSession session = atTheCodeStep(address);
+-        recover(session, codes.getFirst().toLowerCase().replace("-", " "))
+-                .andExpect(jsonPath("$.next").value("SET_UP_CODE"));
+-        // Not signed in yet: the new phone comes first.
+-        api.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+-        String setup = api.perform(get("/api/sign-in/code-setup").session(session))
+-                .andReturn().getResponse().getContentAsString();
+-        send(session, "/api/sign-in/code",
+-                "{\"code\":\"" + currentCode(JsonPath.read(setup, "$.secret")) + "\"}")
+-                .andExpect(jsonPath("$.recoveryCodes.length()").value(10));
+-        api.perform(get("/api/me").session(session)).andExpect(status().isOk());
+-
+-        // The used code and the other old ones are worth nothing now.
+-        recover(atTheCodeStep(address), codes.getFirst()).andExpect(status().isUnauthorized());
+-        recover(atTheCodeStep(address), codes.get(1)).andExpect(status().isUnauthorized());
++    void signingInGivesANewSessionNumber() throws Exception {
++        MockHttpSession planted = new MockHttpSession();
++        String before = planted.getId();
++
++        api.perform(signIn(person(Role.STAFF).email(), PASSWORD, caller).session(planted))
++                .andExpect(status().isOk());
++
++        assertThat(planted.getId()).isNotEqualTo(before);
+     }
+ 
+     @Test
+-    void wrongRecoveryCodesLockTheAccountToo() throws Exception {
+-        SignedInUser admin = company("Guessing");
+-        String address = email(admin);
+-        List<String> codes = setUpPhone(address);
+-        MockHttpSession session = atTheCodeStep(address);
++    void fiveWrongPasswordsLockTheAccountAndTellNothing() throws Exception {
++        Account person = person(Role.STAFF);
+         for (int attempt = 0; attempt < 5; attempt++) {
+-            recover(session, "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
++            refusal(person.email(), "a wrong password");
+         }
+-        recover(session, codes.getFirst()).andExpect(status().isUnauthorized());
++
++        assertThat(refusal(person.email(), PASSWORD))
++                .isEqualTo(refusal("nobody@example.com", PASSWORD))
++                .isEqualTo("Email or password is wrong");
+     }
+ 
+     @Test
+-    void aPasswordAloneCanNotUseARecoveryCodeOrANewPhoneOnASetUpAccount() throws Exception {
+-        SignedInUser admin = company("Skipping");
+-        String address = email(admin);
+-        setUpPhone(address);
+-        MockHttpSession session = atTheCodeStep(address);
+-        api.perform(get("/api/sign-in/code-setup").session(session)).andExpect(status().isUnauthorized());
+-        recover(new MockHttpSession(), "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
++    void aSuccessfulSignInStartsTheCountAgain() throws Exception {
++        Account person = person(Role.STAFF);
++        for (int attempt = 0; attempt < 4; attempt++) {
++            refusal(person.email(), "a wrong password");
++        }
++
++        signedIn(person.email());
++
++        assertThat(accounts.byId(person.id()).orElseThrow().failedSignIns()).isZero();
+     }
+ 
+     @Test
+-    void thePasswordAloneSignsNobodyIn() throws Exception {
+-        SignedInUser admin = company("Half");
+-        MockHttpSession session = (MockHttpSession) password(new MockHttpSession(), email(admin), PASSWORD)
+-                .andReturn().getRequest().getSession(false);
+-        api.perform(get("/api/team").session(session)).andExpect(status().isUnauthorized());
+-        // The steps can't be skipped either.
+-        send(session, "/api/sign-in/code", "{\"code\":\"000000\"}").andExpect(status().isUnauthorized());
++    void everyTryRunsExactlyOnePasswordCheck() throws Exception {
++        Account locked = person(Role.STAFF);
++        database.sql("UPDATE app_user SET locked_until = now() + interval '1 hour' WHERE id = :id")
++                .param("id", locked.id())
++                .update();
++        Account off = person(Role.STAFF);
++        switchOff(off);
++        String[][] tries = {
++                {locked.email(), PASSWORD},
++                {off.email(), PASSWORD},
++                {"nobody@example.com", PASSWORD},
++                {"nobody\0@example.com", PASSWORD},
++                {person(Role.STAFF).email(), "x".repeat(73)},
++                {"", ""},
++        };
++        for (String[] attempt : tries) {
++            CHECKS.set(0);
++            refusal(attempt[0], attempt[1]);
++            assertThat(CHECKS).hasValue(1);
++        }
+     }
+ 
+     @Test
+-    void fiveWrongPasswordsLockTheAccountAndTellNothing() throws Exception {
+-        SignedInUser admin = company("Locked");
+-        String address = email(admin);
+-        for (int attempt = 0; attempt < 5; attempt++) {
+-            password(new MockHttpSession(), address, "a wrong password").andExpect(status().isUnauthorized());
++    void aNewPasswordOrSwitchingOffEndsTheSession() throws Exception {
++        Account first = person(Role.STAFF);
++        Account second = person(Role.STAFF);
++        MockHttpSession firstSession = signedIn(first.email());
++        MockHttpSession secondSession = signedIn(second.email());
++
++        database.sql("UPDATE app_user SET password_version = password_version + 1 WHERE id = :id")
++                .param("id", first.id())
++                .update();
++        switchOff(second);
++
++        api.perform(get("/api/me").session(firstSession)).andExpect(status().isUnauthorized());
++        api.perform(get("/api/me").session(secondSession)).andExpect(status().isUnauthorized());
++    }
++
++    @Test
++    void the31stTryInAMinuteIsRefusedWithoutAPasswordCheck() throws Exception {
++        Account person = person(Role.STAFF);
++        String viaCloudFront = caller + ", 10.0.0.1";
++        for (int attempt = 0; attempt < 30; attempt++) {
++            api.perform(signIn("nobody@example.com", PASSWORD, viaCloudFront))
++                    .andExpect(status().isUnauthorized());
+         }
+-        String locked = password(new MockHttpSession(), address, PASSWORD)
+-                .andExpect(status().isUnauthorized())
+-                .andReturn().getResponse().getContentAsString();
+-        String unknown = password(new MockHttpSession(), "nobody@example.com", PASSWORD)
+-                .andExpect(status().isUnauthorized())
+-                .andReturn().getResponse().getContentAsString();
+-        assertThat(JsonPath.<String>read(locked, "$.detail"))
+-                .isEqualTo(JsonPath.<String>read(unknown, "$.detail"));
++        CHECKS.set(0);
++
++        // A made-up entry in front, and another CloudFront server, change nothing.
++        api.perform(signIn(person.email(), PASSWORD, "made-up, " + caller + ", 10.0.0.2"))
++                .andExpect(status().isTooManyRequests())
++                .andExpect(jsonPath("$.detail").value("Too many tries. Wait a minute."));
++
++        assertThat(CHECKS).hasValue(0);
++        api.perform(signIn(person.email(), PASSWORD, "another-" + caller + ", 10.0.0.1"))
++                .andExpect(status().isOk());
+     }
+ 
+     @Test
+     void aRequestFromAnotherSiteIsRefused() throws Exception {
+-        api.perform(post("/api/sign-in").contentType(MediaType.APPLICATION_JSON).content("{}"))
++        api.perform(post("/api/sign-in").contentType(MediaType.APPLICATION_FORM_URLENCODED))
+                 .andExpect(status().isForbidden());
+     }
+ 
+     @Test
+-    void thePageRulesAreSent() throws Exception {
+-        api.perform(get("/api/me"))
++    void thePageRulesAreSentAndNothingIsKeptByTheBrowser() throws Exception {
++        api.perform(get("/api/me").secure(false))
+                 .andExpect(status().isUnauthorized())
++                .andExpect(header().string("Cache-Control", "no-cache, no-store, max-age=0, must-revalidate"))
+                 .andExpect(header().string("X-Frame-Options", "DENY"))
+                 .andExpect(header().exists("Content-Security-Policy"))
++                .andExpect(header().exists("Strict-Transport-Security"))
+                 .andExpect(header().string("Referrer-Policy", "no-referrer"));
+     }
++
++    @Test
++    void healthSaysOnlyThatTheAppRuns() throws Exception {
++        api.perform(get("/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
++        api.perform(get("/actuator/health")).andExpect(status().isOk());
++        api.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
++    }
++
++    private void switchOff(Account person) {
++        database.sql("UPDATE app_user SET switched_off_at = now() WHERE id = :id")
++                .param("id", person.id())
++                .update();
++    }
+ }
+diff --git a/backend/src/test/java/com/wissen/product/auth/TotpTest.java b/backend/src/test/java/com/wissen/product/auth/TotpTest.java
+deleted file mode 100644
+index 422bad2..0000000
+--- a/backend/src/test/java/com/wissen/product/auth/TotpTest.java
++++ /dev/null
+@@ -1,28 +0,0 @@
+-package com.wissen.product.auth;
+-
+-import static org.assertj.core.api.Assertions.assertThat;
+-
+-import java.nio.charset.StandardCharsets;
+-import java.time.Instant;
+-import org.junit.jupiter.api.Test;
+-
+-class TotpTest {
+-
+-    // The secret and the expected codes are the examples in RFC 6238.
+-    private static final String SECRET =
+-            Totp.base32("12345678901234567890".getBytes(StandardCharsets.US_ASCII));
+-
+-    @Test
+-    void makesTheCodesOfTheStandard() {
+-        assertThat(Totp.code(SECRET, 59 / 30)).isEqualTo("287082");
+-        assertThat(Totp.code(SECRET, 1111111109L / 30)).isEqualTo("081804");
+-    }
+-
+-    @Test
+-    void takesACodeOnceAndOnlyNearItsTime() {
+-        Instant now = Instant.ofEpochSecond(59);
+-        assertThat(Totp.accept(SECRET, "287082", now, 0)).hasValue(1);
+-        assertThat(Totp.accept(SECRET, "287082", now, 1)).isEmpty();
+-        assertThat(Totp.accept(SECRET, "287082", now.plusSeconds(90), 0)).isEmpty();
+-    }
+-}
+diff --git a/backend/src/test/java/com/wissen/product/setup/FirstAdminTest.java b/backend/src/test/java/com/wissen/product/setup/FirstAdminTest.java
+new file mode 100644
+index 0000000..310f0d8
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/setup/FirstAdminTest.java
+@@ -0,0 +1,23 @@
++package com.wissen.product.setup;
++
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.wissen.product.account.AccountRepository;
++import com.wissen.product.config.ProductProperties;
++import org.junit.jupiter.api.Test;
++
++class FirstAdminTest {
++
++    @Test
++    void theAppDoesNotStartWithoutAManagerAndWithoutThePassword() {
++        FirstAdmin first = new FirstAdmin(new ProductProperties("manager@example.com", ""),
++                new AccountRepository(null) {
++                    @Override
++                    public boolean hasManager() {
++                        return false;
++                    }
++                }, null);
++
++        assertThatThrownBy(() -> first.run(null)).isInstanceOf(IllegalStateException.class);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/support/ApiTest.java b/backend/src/test/java/com/wissen/product/support/ApiTest.java
+index b8d363e..f4ec8f4 100644
+--- a/backend/src/test/java/com/wissen/product/support/ApiTest.java
++++ b/backend/src/test/java/com/wissen/product/support/ApiTest.java
+@@ -1,9 +1,8 @@
+ package com.wissen.product.support;
+ 
++import com.wissen.product.account.Account;
+ import com.wissen.product.account.AccountRepository;
+ import com.wissen.product.account.Role;
+-import com.wissen.product.auth.SignedInUser;
+-import com.wissen.product.data.CompanyScope;
+ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+ import java.io.IOException;
+ import java.nio.file.Files;
+@@ -11,20 +10,15 @@ import java.nio.file.Path;
+ import java.sql.Connection;
+ import java.sql.SQLException;
+ import java.sql.Statement;
+-import java.util.List;
+ import java.util.UUID;
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.boot.test.context.SpringBootTest;
+ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+ import org.springframework.jdbc.core.simple.JdbcClient;
+-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+ import org.springframework.security.crypto.password.PasswordEncoder;
+-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+ import org.springframework.test.context.DynamicPropertyRegistry;
+ import org.springframework.test.context.DynamicPropertySource;
+ import org.springframework.test.web.servlet.MockMvc;
+-import org.springframework.test.web.servlet.request.RequestPostProcessor;
+ 
+ /**
+  * The whole app against a real PostgreSQL that the tests start themselves. It needs no
+@@ -35,13 +29,12 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
+ public abstract class ApiTest {
+ 
+     protected static final String PASSWORD = "a long test password";
++    protected static final String MANAGER_EMAIL = "manager@example.com";
+     private static final EmbeddedPostgres DATABASE = start();
+ 
+     @Autowired
+     protected MockMvc api;
+     @Autowired
+-    protected CompanyScope scope;
+-    @Autowired
+     protected AccountRepository accounts;
+     @Autowired
+     protected JdbcClient database;
+@@ -55,35 +48,15 @@ public abstract class ApiTest {
+         settings.add("spring.datasource.password", () -> "only-for-tests");
+         settings.add("spring.flyway.user", () -> "postgres");
+         settings.add("spring.flyway.password", () -> "postgres");
+-        settings.add("product.secret-key", () -> "dGVzdC1vbmx5LWtleS10aGlydHktdHdvLWJ5dGVzISE=");
+-    }
+-
+-    /** A new company with one admin who has a set password. */
+-    protected SignedInUser company(String name) {
+-        UUID company = UUID.randomUUID();
+-        scope.run(company, () -> database.sql("INSERT INTO companies (id, name) VALUES (:id, :name)")
+-                .param("id", company)
+-                .param("name", name)
+-                .update());
+-        return user(company, Role.ADMIN);
+-    }
+-
+-    protected SignedInUser user(UUID company, Role role) {
+-        UUID id = UUID.randomUUID();
+-        String email = role.name().toLowerCase() + "-" + id + "@example.com";
+-        scope.run(company, () -> accounts.add(id, company, email, role.name(), role,
+-                passwords.encode(PASSWORD)));
+-        return new SignedInUser(id, company, role, 0);
+-    }
+-
+-    protected String email(SignedInUser user) {
+-        return scope.call(user.companyId(), () -> accounts.byId(user.id()).orElseThrow().email());
++        settings.add("product.first-admin-email", () -> MANAGER_EMAIL);
++        settings.add("product.first-admin-password", () -> PASSWORD);
+     }
+ 
+-    protected static RequestPostProcessor as(SignedInUser user) {
+-        return SecurityMockMvcRequestPostProcessors.authentication(
+-                UsernamePasswordAuthenticationToken.authenticated(user, null,
+-                        List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name()))));
++    /** A new account with its own email address and the test password. */
++    protected Account person(Role role) {
++        long id = accounts.add("Test " + role.value(), UUID.randomUUID() + "@example.com", role,
++                passwords.encode(PASSWORD));
++        return accounts.byId(id).orElseThrow();
+     }
+ 
+     protected static int databasePort() {
+diff --git a/backend/src/test/java/com/wissen/product/tour/ScreenTour.java b/backend/src/test/java/com/wissen/product/tour/ScreenTour.java
+index c1f1c07..4d018cd 100644
+--- a/backend/src/test/java/com/wissen/product/tour/ScreenTour.java
++++ b/backend/src/test/java/com/wissen/product/tour/ScreenTour.java
+@@ -36,7 +36,7 @@ class ScreenTour extends ApiTest {
+                 .directory(Path.of("..", "e2e").toFile())
+                 .inheritIO();
+         node.environment().put("BASE_URL", "http://localhost:" + port);
+-        node.environment().put("E2E_EMAIL", email(company("Example company")));
++        node.environment().put("E2E_EMAIL", MANAGER_EMAIL);
+         node.environment().put("E2E_PASSWORD", PASSWORD);
+ 
+         Process tour = node.start();
+diff --git a/e2e/tour-data.mjs b/e2e/tour-data.mjs
+index b97010c..9c99907 100644
+--- a/e2e/tour-data.mjs
++++ b/e2e/tour-data.mjs
+@@ -3,13 +3,8 @@
+  * a screen, add two or three records for it here, through the app's own API. Never use real
+  * people or real data: the pictures are kept with the change.
+  */
+-export async function addRecords(call) {
+-  await call("POST", "/api/team", {
+-    name: "Asha Rao",
+-    email: "asha@example.com",
+-    temporaryPassword: "temporary words 1",
+-    role: "MEMBER",
+-  });
++export async function addRecords() {
++  // No screen shows records yet.
+ }
+ 
+ /** Screens that the menu doesn't lead to, such as one record's own page: [address, name]. */
+diff --git a/frontend/public/favicon.svg b/frontend/public/favicon.svg
+index df0d7a9..7e98d26 100644
+--- a/frontend/public/favicon.svg
++++ b/frontend/public/favicon.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1d4f91"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26"><rect x="4" y="2" width="18" height="22" rx="2" fill="#1d6b45"/><path d="M8 5l10 2v15l-10-1z" fill="#e8f3ed"/><circle cx="15" cy="14" r="1.4" fill="#1d6b45"/></svg>
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 7282ca3..2debea0 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,34 +1,29 @@
+ import { useQuery, useQueryClient } from "@tanstack/react-query";
+-import { useState } from "react";
+-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
++import { useEffect, useState } from "react";
+ import { ApiError, get, post } from "./api/client";
+ import type { Me } from "./api/types";
+ import { Layout } from "./components/Layout";
+ import { Problem } from "./components/Problem";
+-import { HistoryPage } from "./features/history/HistoryPage";
+-import { HomePage } from "./features/home/HomePage";
+-import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
+ import { SignInPage } from "./features/signin/SignInPage";
+-import { TeamPage } from "./features/team/TeamPage";
+ 
+ export function App() {
+   const queries = useQueryClient();
+-  const [resetToken, setResetToken] = useState(
+-    () => window.location.hash.match(/^#reset=(.+)$/)?.[1],
+-  );
++  const [signOutProblem, setSignOutProblem] = useState<Error | null>(null);
+   const me = useQuery({
+     queryKey: ["me"],
+     queryFn: () => get<Me>("/api/me"),
+     retry: false,
+   });
+-  if (resetToken) {
+-    const leave = () => {
+-      window.history.replaceState(null, "", window.location.pathname);
+-      setResetToken(undefined);
+-      void queries.resetQueries();
++  // A page that comes back from the browser's memory starts again, and asks who it is.
++  useEffect(() => {
++    const restored = (event: PageTransitionEvent) => {
++      if (event.persisted) {
++        window.location.reload();
++      }
+     };
+-    return <ResetPasswordPage token={resetToken} onDone={leave} />;
+-  }
++    window.addEventListener("pageshow", restored);
++    return () => window.removeEventListener("pageshow", restored);
++  }, []);
+   if (me.isPending) {
+     return <p className="p-6">Loading…</p>;
+   }
+@@ -39,23 +34,19 @@ export function App() {
+     return <Problem error={me.error} />;
+   }
+   const signOut = async () => {
+-    await post("/api/sign-out");
+-    await queries.resetQueries();
++    try {
++      await post("/api/sign-out");
++    } catch {
++      setSignOutProblem(new Error("You may still be signed in. Try again."));
++      return;
++    }
++    // Loads the page anew, so that nothing of this person stays in it.
++    window.location.assign("/");
+   };
+   return (
+-    <HashRouter>
+-      <Routes>
+-        <Route element={<Layout me={me.data} onSignOut={signOut} />}>
+-          <Route index element={<HomePage name={me.data.name} />} />
+-          {me.data.role === "ADMIN" && (
+-            <>
+-              <Route path="team" element={<TeamPage myEmail={me.data.email} />} />
+-              <Route path="history" element={<HistoryPage />} />
+-            </>
+-          )}
+-          <Route path="*" element={<Navigate to="/" replace />} />
+-        </Route>
+-      </Routes>
+-    </HashRouter>
++    <Layout me={me.data} onSignOut={signOut}>
++      <Problem error={signOutProblem} />
++      <h1 className="text-2xl font-semibold">Rooms</h1>
++    </Layout>
+   );
+ }
+diff --git a/frontend/src/api/client.ts b/frontend/src/api/client.ts
+index 39ebfab..839d7ec 100644
+--- a/frontend/src/api/client.ts
++++ b/frontend/src/api/client.ts
+@@ -16,8 +16,18 @@ function antiForgeryToken(): string {
+ }
+ 
+ async function call(path: string, init: RequestInit): Promise<unknown> {
+-  const response = await fetch(path, { credentials: "same-origin", ...init });
+-  const text = await response.text();
++  let response: Response;
++  let text: string;
++  try {
++    response = await fetch(path, {
++      credentials: "same-origin",
++      signal: AbortSignal.timeout(10_000),
++      ...init,
++    });
++    text = await response.text();
++  } catch {
++    throw new ApiError(0, "The connection was lost. Try again.");
++  }
+   const body: unknown = text ? JSON.parse(text) : null;
+   if (!response.ok) {
+     const detail = (body as { detail?: string } | null)?.detail;
+@@ -40,3 +50,12 @@ export async function post<T>(path: string, data?: unknown): Promise<T> {
+     body: data === undefined ? undefined : JSON.stringify(data),
+   })) as T;
+ }
++
++/** The sign-in call takes a form, not JSON. */
++export async function postForm(path: string, form: URLSearchParams): Promise<void> {
++  await call(path, {
++    method: "POST",
++    headers: { "X-XSRF-TOKEN": antiForgeryToken() },
++    body: form,
++  });
++}
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index ebff345..7b0fe63 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -1,37 +1,6 @@
+-export type Role = "ADMIN" | "MEMBER";
+-
+-export type NextStep = "NEW_PASSWORD" | "SET_UP_CODE" | "CODE";
+-
+-/** What the sign-in screen offers. `next` is the step that a company sign-in left open. */
+-export interface SignInOptions {
+-  passwordReset: boolean;
+-  companySignIn: boolean;
+-  next: NextStep | null;
+-}
+-
+-/** Recovery codes come only when a phone was just set up. */
+-export interface SignedIn {
+-  recoveryCodes: string[];
+-}
++export type Role = "staff" | "manager";
+ 
+ export interface Me {
+   name: string;
+-  email: string;
+   role: Role;
+ }
+-
+-export interface Member {
+-  id: string;
+-  email: string;
+-  name: string;
+-  role: Role;
+-  active: boolean;
+-}
+-
+-export interface HistoryLine {
+-  id: number;
+-  who: string;
+-  action: string;
+-  subject: string;
+-  when: string;
+-}
+diff --git a/frontend/src/components/Brand.tsx b/frontend/src/components/Brand.tsx
+new file mode 100644
+index 0000000..3af2a53
+--- /dev/null
++++ b/frontend/src/components/Brand.tsx
+@@ -0,0 +1,13 @@
++/** The product's mark and name. */
++export function Brand() {
++  return (
++    <span className="flex items-center gap-2 text-lg font-bold text-brand">
++      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
++        <rect x="4" y="2" width="18" height="22" rx="2" className="fill-brand" />
++        <path d="M8 5l10 2v15l-10-1z" fill="#e8f3ed" />
++        <circle cx="15" cy="14" r="1.4" className="fill-brand" />
++      </svg>
++      Room Booking
++    </span>
++  );
++}
+diff --git a/frontend/src/components/Layout.tsx b/frontend/src/components/Layout.tsx
+index 47a4c82..60cf856 100644
+--- a/frontend/src/components/Layout.tsx
++++ b/frontend/src/components/Layout.tsx
+@@ -1,42 +1,38 @@
+-import { NavLink, Outlet } from "react-router-dom";
++import type { ReactNode } from "react";
+ import type { Me } from "../api/types";
++import { Brand } from "./Brand";
+ import { ErrorBoundary } from "./ErrorBoundary";
+ 
+ interface Props {
+   me: Me;
+   onSignOut: () => void;
++  children: ReactNode;
+ }
+ 
+-export function Layout({ me, onSignOut }: Props) {
+-  const link = ({ isActive }: { isActive: boolean }) =>
+-    isActive ? "font-semibold text-brand underline underline-offset-8" : "text-soft";
++export function Layout({ me, onSignOut, children }: Props) {
+   return (
+     <>
+       <header className="border-b border-line bg-white">
+-        <nav className="mx-auto flex max-w-4xl flex-wrap items-center gap-6 px-4 py-3">
+-          <NavLink to="/" end className={link}>
+-            Home
+-          </NavLink>
+-          {me.role === "ADMIN" && (
+-            <>
+-              <NavLink to="/team" className={link}>
+-                Team
+-              </NavLink>
+-              <NavLink to="/history" className={link}>
+-                History
+-              </NavLink>
+-            </>
+-          )}
+-          <span className="ml-auto text-soft">{me.email}</span>
+-          <button type="button" onClick={onSignOut} className="underline">
+-            Sign out
+-          </button>
+-        </nav>
++        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
++          <Brand />
++          <nav aria-label="Main" className="flex flex-1 gap-1">
++            <a href="/" aria-current="page" className="rounded-md bg-tint px-3 py-2 font-semibold text-brand">
++              Rooms
++            </a>
++          </nav>
++          <span className="flex flex-wrap items-center gap-2 text-sm text-soft">
++            <span>
++              {me.name}
++              {me.role === "manager" && " (office manager)"}
++            </span>
++            <button type="button" onClick={onSignOut} className="underline">
++              Sign out
++            </button>
++          </span>
++        </div>
+       </header>
+-      <main className="mx-auto max-w-4xl px-4 py-8">
+-        <ErrorBoundary>
+-          <Outlet />
+-        </ErrorBoundary>
++      <main className="mx-auto max-w-5xl px-4 py-5">
++        <ErrorBoundary>{children}</ErrorBoundary>
+       </main>
+     </>
+   );
+diff --git a/frontend/src/features/history/HistoryPage.tsx b/frontend/src/features/history/HistoryPage.tsx
+deleted file mode 100644
+index ef0ba64..0000000
+--- a/frontend/src/features/history/HistoryPage.tsx
++++ /dev/null
+@@ -1,38 +0,0 @@
+-import { useQuery } from "@tanstack/react-query";
+-import { get } from "../../api/client";
+-import type { HistoryLine } from "../../api/types";
+-import { Problem } from "../../components/Problem";
+-
+-export function HistoryPage() {
+-  const history = useQuery({
+-    queryKey: ["history"],
+-    queryFn: () => get<HistoryLine[]>("/api/history"),
+-  });
+-  return (
+-    <div className="space-y-4">
+-      <h1 className="text-2xl font-semibold">History</h1>
+-      <Problem error={history.error} />
+-      <table className="w-full border border-line bg-white text-left">
+-        <thead>
+-          <tr className="border-b border-line">
+-            <th className="p-3">When</th>
+-            <th className="p-3">Who</th>
+-            <th className="p-3">What</th>
+-          </tr>
+-        </thead>
+-        <tbody>
+-          {history.data?.map((line) => (
+-            <tr key={line.id} className="border-b border-line">
+-              <td className="p-3">{new Date(line.when).toLocaleString()}</td>
+-              <td className="p-3">{line.who}</td>
+-              {/* E-mail addresses are long words: they break instead of widening a phone's screen. */}
+-              <td className="p-3 [overflow-wrap:anywhere]">
+-                {line.action}: {line.subject}
+-              </td>
+-            </tr>
+-          ))}
+-        </tbody>
+-      </table>
+-    </div>
+-  );
+-}
+diff --git a/frontend/src/features/home/HomePage.tsx b/frontend/src/features/home/HomePage.tsx
+deleted file mode 100644
+index e93081c..0000000
+--- a/frontend/src/features/home/HomePage.tsx
++++ /dev/null
+@@ -1,8 +0,0 @@
+-export function HomePage({ name }: { name: string }) {
+-  return (
+-    <div className="space-y-2">
+-      <h1 className="text-2xl font-semibold">Welcome, {name}</h1>
+-      <p className="text-soft">The product's first screens go here.</p>
+-    </div>
+-  );
+-}
+diff --git a/frontend/src/features/signin/CodeSetup.tsx b/frontend/src/features/signin/CodeSetup.tsx
+deleted file mode 100644
+index 8685588..0000000
+--- a/frontend/src/features/signin/CodeSetup.tsx
++++ /dev/null
+@@ -1,38 +0,0 @@
+-import { useQuery } from "@tanstack/react-query";
+-import QRCode from "qrcode";
+-import { get } from "../../api/client";
+-import { Problem } from "../../components/Problem";
+-
+-interface Setup {
+-  secret: string;
+-  address: string;
+-}
+-
+-/** Shows the picture that an authenticator app scans, once. */
+-export function CodeSetup() {
+-  const setup = useQuery({
+-    queryKey: ["code-setup"],
+-    queryFn: async () => {
+-      const found = await get<Setup>("/api/sign-in/code-setup");
+-      return { ...found, picture: await QRCode.toDataURL(found.address) };
+-    },
+-    // Every call makes a new secret, so it must be asked for only once.
+-    staleTime: Infinity,
+-    gcTime: 0,
+-    retry: false,
+-  });
+-  return (
+-    <div className="space-y-3">
+-      <p>Scan this with an authenticator app on your phone.</p>
+-      {setup.data && (
+-        <>
+-          <img src={setup.data.picture} alt="Code to scan with the authenticator app" />
+-          <p className="text-sm break-all text-soft">
+-            Or type this key into the app: {setup.data.secret}
+-          </p>
+-        </>
+-      )}
+-      <Problem error={setup.error} />
+-    </div>
+-  );
+-}
+diff --git a/frontend/src/features/signin/CodeStep.tsx b/frontend/src/features/signin/CodeStep.tsx
+deleted file mode 100644
+index f1e47d2..0000000
+--- a/frontend/src/features/signin/CodeStep.tsx
++++ /dev/null
+@@ -1,34 +0,0 @@
+-import { useMutation } from "@tanstack/react-query";
+-import type { FormEvent } from "react";
+-import { post } from "../../api/client";
+-import type { SignedIn } from "../../api/types";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { Problem } from "../../components/Problem";
+-
+-export function CodeStep({ onDone }: { onDone: (answer: SignedIn) => void }) {
+-  const check = useMutation({
+-    mutationFn: (code: string) => post<SignedIn>("/api/sign-in/code", { code }),
+-    onSuccess: onDone,
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    check.mutate(String(new FormData(event.currentTarget).get("code")).trim());
+-  };
+-  return (
+-    <form onSubmit={submit} className="space-y-4">
+-      <Field
+-        label="Six-digit code from your app"
+-        name="code"
+-        inputMode="numeric"
+-        autoComplete="one-time-code"
+-        pattern="[0-9]{6}"
+-        required
+-      />
+-      <Problem error={check.error} />
+-      <Button type="submit" disabled={check.isPending}>
+-        Sign in
+-      </Button>
+-    </form>
+-  );
+-}
+diff --git a/frontend/src/features/signin/ForgotStep.tsx b/frontend/src/features/signin/ForgotStep.tsx
+deleted file mode 100644
+index c5fb64f..0000000
+--- a/frontend/src/features/signin/ForgotStep.tsx
++++ /dev/null
+@@ -1,33 +0,0 @@
+-import { useMutation } from "@tanstack/react-query";
+-import type { FormEvent } from "react";
+-import { post } from "../../api/client";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { Problem } from "../../components/Problem";
+-
+-export function ForgotStep() {
+-  const ask = useMutation({
+-    mutationFn: (email: string) => post("/api/sign-in/forgot", { email }),
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    ask.mutate(String(new FormData(event.currentTarget).get("email")));
+-  };
+-  if (ask.isSuccess) {
+-    return (
+-      <p role="status">
+-        If that address has an account, a link is on its way. It works for 30 minutes.
+-      </p>
+-    );
+-  }
+-  return (
+-    <form onSubmit={submit} className="space-y-4">
+-      <p>We send a link to choose a new password.</p>
+-      <Field label="Email" name="email" type="email" autoComplete="username" required />
+-      <Problem error={ask.error} />
+-      <Button type="submit" disabled={ask.isPending}>
+-        Send the link
+-      </Button>
+-    </form>
+-  );
+-}
+diff --git a/frontend/src/features/signin/NewPasswordStep.tsx b/frontend/src/features/signin/NewPasswordStep.tsx
+deleted file mode 100644
+index 3c50395..0000000
+--- a/frontend/src/features/signin/NewPasswordStep.tsx
++++ /dev/null
+@@ -1,37 +0,0 @@
+-import { useMutation } from "@tanstack/react-query";
+-import type { FormEvent } from "react";
+-import { post } from "../../api/client";
+-import type { NextStep } from "../../api/types";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { Problem } from "../../components/Problem";
+-
+-export function NewPasswordStep({ onNext }: { onNext: (next: NextStep) => void }) {
+-  const change = useMutation({
+-    mutationFn: (password: string) =>
+-      post<{ next: NextStep }>("/api/sign-in/new-password", { password }),
+-    onSuccess: (answer) => onNext(answer.next),
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    change.mutate(String(new FormData(event.currentTarget).get("password")));
+-  };
+-  return (
+-    <form onSubmit={submit} className="space-y-4">
+-      <p>Your password was set by someone else. Choose your own.</p>
+-      <Field
+-        label="New password"
+-        name="password"
+-        type="password"
+-        autoComplete="new-password"
+-        minLength={12}
+-        hint="At least 12 characters. A few words together work well."
+-        required
+-      />
+-      <Problem error={change.error} />
+-      <Button type="submit" disabled={change.isPending}>
+-        Save password
+-      </Button>
+-    </form>
+-  );
+-}
+diff --git a/frontend/src/features/signin/PasswordStep.tsx b/frontend/src/features/signin/PasswordStep.tsx
+deleted file mode 100644
+index 7b2e129..0000000
+--- a/frontend/src/features/signin/PasswordStep.tsx
++++ /dev/null
+@@ -1,35 +0,0 @@
+-import { useMutation } from "@tanstack/react-query";
+-import type { FormEvent } from "react";
+-import { post } from "../../api/client";
+-import type { NextStep } from "../../api/types";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { Problem } from "../../components/Problem";
+-
+-export function PasswordStep({ onNext }: { onNext: (next: NextStep) => void }) {
+-  const signIn = useMutation({
+-    mutationFn: (form: FormData) =>
+-      post<{ next: NextStep }>("/api/sign-in", Object.fromEntries(form)),
+-    onSuccess: (answer) => onNext(answer.next),
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    signIn.mutate(new FormData(event.currentTarget));
+-  };
+-  return (
+-    <form onSubmit={submit} className="space-y-4">
+-      <Field label="Email" name="email" type="email" autoComplete="username" required />
+-      <Field
+-        label="Password"
+-        name="password"
+-        type="password"
+-        autoComplete="current-password"
+-        required
+-      />
+-      <Problem error={signIn.error} />
+-      <Button type="submit" disabled={signIn.isPending}>
+-        Continue
+-      </Button>
+-    </form>
+-  );
+-}
+diff --git a/frontend/src/features/signin/RecoveryCodes.tsx b/frontend/src/features/signin/RecoveryCodes.tsx
+deleted file mode 100644
+index 01852a3..0000000
+--- a/frontend/src/features/signin/RecoveryCodes.tsx
++++ /dev/null
+@@ -1,22 +0,0 @@
+-import { Button } from "../../components/Button";
+-
+-/** Shown once, right after the phone was set up. */
+-export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+-  return (
+-    <div className="space-y-4">
+-      <h2 className="text-lg font-semibold">Save your recovery codes</h2>
+-      <p>
+-        If you lose your phone, one of these codes lets you in. Keep them somewhere safe, apart
+-        from your password. They are not shown again.
+-      </p>
+-      <ul className="space-y-1 rounded border border-line p-3 font-mono text-sm">
+-        {codes.map((code) => (
+-          <li key={code}>{code}</li>
+-        ))}
+-      </ul>
+-      <Button type="button" onClick={onDone}>
+-        I have saved them
+-      </Button>
+-    </div>
+-  );
+-}
+diff --git a/frontend/src/features/signin/RecoveryStep.tsx b/frontend/src/features/signin/RecoveryStep.tsx
+deleted file mode 100644
+index e0c65dd..0000000
+--- a/frontend/src/features/signin/RecoveryStep.tsx
++++ /dev/null
+@@ -1,34 +0,0 @@
+-import { useMutation } from "@tanstack/react-query";
+-import type { FormEvent } from "react";
+-import { post } from "../../api/client";
+-import type { NextStep } from "../../api/types";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { Problem } from "../../components/Problem";
+-
+-/** For a lost phone: one saved code, and then the new phone is set up. */
+-export function RecoveryStep({ onNext }: { onNext: (next: NextStep) => void }) {
+-  const recover = useMutation({
+-    mutationFn: (code: string) => post<{ next: NextStep }>("/api/sign-in/recovery", { code }),
+-    onSuccess: (answer) => onNext(answer.next),
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    recover.mutate(String(new FormData(event.currentTarget).get("code")).trim());
+-  };
+-  return (
+-    <form onSubmit={submit} className="space-y-4">
+-      <Field
+-        label="Recovery code"
+-        name="code"
+-        autoComplete="off"
+-        hint="One of the codes you saved when you set up your phone. Each works once."
+-        required
+-      />
+-      <Problem error={recover.error} />
+-      <Button type="submit" disabled={recover.isPending}>
+-        Use this code
+-      </Button>
+-    </form>
+-  );
+-}
+diff --git a/frontend/src/features/signin/ResetPasswordPage.tsx b/frontend/src/features/signin/ResetPasswordPage.tsx
+deleted file mode 100644
+index 024cdc9..0000000
+--- a/frontend/src/features/signin/ResetPasswordPage.tsx
++++ /dev/null
+@@ -1,49 +0,0 @@
+-import { useMutation } from "@tanstack/react-query";
+-import type { FormEvent } from "react";
+-import { post } from "../../api/client";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { Problem } from "../../components/Problem";
+-
+-/** Opened from the link in the email. */
+-export function ResetPasswordPage({ token, onDone }: { token: string; onDone: () => void }) {
+-  const reset = useMutation({
+-    mutationFn: (password: string) => post("/api/sign-in/reset", { token, password }),
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    reset.mutate(String(new FormData(event.currentTarget).get("password")));
+-  };
+-  return (
+-    <main className="mx-auto mt-16 max-w-sm space-y-6 rounded border border-line bg-white p-8">
+-      <h1 className="text-2xl font-semibold">Choose a new password</h1>
+-      {reset.isSuccess ? (
+-        <>
+-          <p role="status">Your password is saved. Sign in with it.</p>
+-          <Button type="button" onClick={onDone}>
+-            Go to sign in
+-          </Button>
+-        </>
+-      ) : (
+-        <form onSubmit={submit} className="space-y-4">
+-          <Field
+-            label="New password"
+-            name="password"
+-            type="password"
+-            autoComplete="new-password"
+-            minLength={12}
+-            hint="At least 12 characters. A few words together work well."
+-            required
+-          />
+-          <Problem error={reset.error} />
+-          <Button type="submit" disabled={reset.isPending}>
+-            Save password
+-          </Button>
+-          <button type="button" className="block underline" onClick={onDone}>
+-            Back to sign in
+-          </button>
+-        </form>
+-      )}
+-    </main>
+-  );
+-}
+diff --git a/frontend/src/features/signin/SignInPage.test.tsx b/frontend/src/features/signin/SignInPage.test.tsx
+index 218c532..a156cb4 100644
+--- a/frontend/src/features/signin/SignInPage.test.tsx
++++ b/frontend/src/features/signin/SignInPage.test.tsx
+@@ -2,100 +2,56 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+ import { render, screen } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+ import { describe, expect, it, vi } from "vitest";
+-import { SignInPage } from "./SignInPage";
++import { App } from "../../App";
+ 
+-const PASSWORD_ONLY = { passwordReset: false, companySignIn: false, next: null };
+-
+-/** Answers in order. What the sign-in screen offers is asked for apart from these. */
++/** Answers in order, and remembers the calls. */
+ function server(...answers: [number, unknown][]) {
+-  serverOffering(PASSWORD_ONLY, ...answers);
+-}
+-
+-function serverOffering(offered: object, ...answers: [number, unknown][]) {
+-  const waiting = [...answers];
+-  const fetch = vi.fn((path: string) => {
+-    const [status, body] =
+-      path === "/api/sign-in/options" ? [200, offered] : (waiting.shift() ?? [500, {}]);
+-    return Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status }));
++  const fetch = vi.fn((_path: string, _init?: RequestInit) => {
++    const [status, body] = answers.shift() ?? [500, {}];
++    return Promise.resolve(new Response(JSON.stringify(body), { status }));
+   });
+   vi.stubGlobal("fetch", fetch);
++  return fetch;
+ }
+ 
+-function show(onDone: () => void = () => {}) {
++async function signIn() {
+   render(
+     <QueryClientProvider client={new QueryClient()}>
+-      <SignInPage onDone={onDone} />
++      <App />
+     </QueryClientProvider>,
+   );
+-  return userEvent.setup();
+-}
+-
+-async function signIn(onDone: () => void = () => {}) {
+-  const user = show(onDone);
+-  await user.type(screen.getByLabelText("Email"), "asha@example.com");
++  const user = userEvent.setup();
++  await user.type(await screen.findByLabelText("Email"), "asha@example.com");
+   await user.type(screen.getByLabelText("Password"), "a long test password");
+-  await user.click(screen.getByRole("button", { name: "Continue" }));
++  await user.click(screen.getByRole("button", { name: "Sign in" }));
+   return user;
+ }
+ 
++const ME = { name: "Asha Rao", role: "manager" };
++
+ describe("signing in", () => {
+-  it("asks for the code after the password", async () => {
+-    server([200, { next: "CODE" }]);
++  it("sends a form and then shows the signed-in page", async () => {
++    const fetch = server([401, {}], [200, null], [200, ME]);
+     await signIn();
+-    expect(await screen.findByLabelText("Six-digit code from your app")).toBeDefined();
+-  });
+-
+-  it("leads from a recovery code to setting up the new phone", async () => {
+-    server(
+-      [200, { next: "CODE" }],
+-      [200, { next: "SET_UP_CODE" }],
+-      [200, { secret: "ABC234", address: "otpauth://totp/x?secret=ABC234" }],
++    expect(await screen.findByText("Asha Rao (office manager)")).toBeDefined();
++    expect(screen.getByRole("navigation", { name: "Main" })).toBeDefined();
++    expect(String(fetch.mock.calls[1]?.[1]?.body)).toBe(
++      "email=asha%40example.com&password=a+long+test+password",
+     );
+-    const user = await signIn();
+-    await user.click(await screen.findByRole("button", { name: "I don't have my phone" }));
+-    await user.type(screen.getByLabelText("Recovery code"), "AAAA-BBBB-CCCC-DDDD");
+-    await user.click(screen.getByRole("button", { name: "Use this code" }));
+-    expect(await screen.findByText(/Or type this key/)).toBeDefined();
+   });
+ 
+-  it("shows new recovery codes once, before going on", async () => {
+-    const done = vi.fn();
+-    server([200, { next: "CODE" }], [200, { recoveryCodes: ["AAAA-BBBB-CCCC-DDDD"] }]);
+-    const user = await signIn(done);
+-    await user.type(await screen.findByLabelText("Six-digit code from your app"), "123456");
+-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+-    expect(await screen.findByText("AAAA-BBBB-CCCC-DDDD")).toBeDefined();
+-    expect(done).not.toHaveBeenCalled();
+-    await user.click(screen.getByRole("button", { name: "I have saved them" }));
+-    expect(done).toHaveBeenCalled();
+-  });
+-
+-  it("offers no link or company sign-in unless the server has them", async () => {
+-    server();
+-    show();
+-    await screen.findByLabelText("Email");
+-    expect(screen.queryByRole("button", { name: "Forgot your password?" })).toBeNull();
+-    expect(screen.queryByRole("link", { name: "Sign in with your company account" })).toBeNull();
+-  });
+-
+-  it("sends a link for a forgotten password", async () => {
+-    serverOffering({ ...PASSWORD_ONLY, passwordReset: true }, [204, null]);
+-    const user = show();
+-    await user.click(await screen.findByRole("button", { name: "Forgot your password?" }));
+-    await user.type(screen.getByLabelText("Email"), "asha@example.com");
+-    await user.click(screen.getByRole("button", { name: "Send the link" }));
+-    expect((await screen.findByRole("status")).textContent).toContain("a link is on its way");
+-  });
+-
+-  it("goes on with the code after the company sign-in", async () => {
+-    serverOffering({ ...PASSWORD_ONLY, companySignIn: true, next: "CODE" });
+-    show();
+-    expect(await screen.findByLabelText("Six-digit code from your app")).toBeDefined();
++  it("says when the email or password is wrong", async () => {
++    server([401, {}], [401, { detail: "Email or password is wrong" }]);
++    await signIn();
++    expect((await screen.findByRole("alert")).textContent).toBe("Email or password is wrong");
+   });
+ 
+-  it("says when the password is wrong", async () => {
+-    server([401, { detail: "That is wrong, or the account is locked for a while." }]);
+-    await signIn();
+-    expect((await screen.findByRole("alert")).textContent).toContain("That is wrong");
++  it("warns when signing out fails", async () => {
++    server([401, {}], [200, null], [200, ME], [500, {}]);
++    const user = await signIn();
++    await user.click(await screen.findByRole("button", { name: "Sign out" }));
++    expect((await screen.findByRole("alert")).textContent).toBe(
++      "You may still be signed in. Try again.",
++    );
+   });
+ });
+diff --git a/frontend/src/features/signin/SignInPage.tsx b/frontend/src/features/signin/SignInPage.tsx
+index 3675999..aa6b18f 100644
+--- a/frontend/src/features/signin/SignInPage.tsx
++++ b/frontend/src/features/signin/SignInPage.tsx
+@@ -1,88 +1,44 @@
+-import { useQuery } from "@tanstack/react-query";
+-import { useState } from "react";
+-import { get } from "../../api/client";
+-import type { NextStep, SignedIn, SignInOptions } from "../../api/types";
+-import { CodeSetup } from "./CodeSetup";
+-import { CodeStep } from "./CodeStep";
+-import { ForgotStep } from "./ForgotStep";
+-import { NewPasswordStep } from "./NewPasswordStep";
+-import { PasswordStep } from "./PasswordStep";
+-import { RecoveryCodes } from "./RecoveryCodes";
+-import { RecoveryStep } from "./RecoveryStep";
+-
+-type Step = NextStep | "PASSWORD" | "RECOVERY" | "FORGOT";
++import { useMutation } from "@tanstack/react-query";
++import type { FormEvent } from "react";
++import { postForm } from "../../api/client";
++import { Brand } from "../../components/Brand";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++import { Problem } from "../../components/Problem";
+ 
+ export function SignInPage({ onDone }: { onDone: () => void }) {
+-  const options = useQuery({
+-    queryKey: ["sign-in-options"],
+-    queryFn: () => get<SignInOptions>("/api/sign-in/options"),
+-    retry: false,
+-    staleTime: Infinity,
+-    gcTime: 0,
++  const signIn = useMutation({
++    mutationFn: (form: URLSearchParams) => postForm("/api/sign-in", form),
++    onSuccess: onDone,
+   });
+-  const [chosen, setStep] = useState<Step | null>(null);
+-  // Back from the company's login, the next step is already waiting.
+-  const step: Step = chosen ?? options.data?.next ?? "PASSWORD";
+-  const companyRefused = window.location.hash === "#signin-failed";
+-  const [codes, setCodes] = useState<string[]>([]);
+-  const signedIn = (answer: SignedIn) => {
+-    if (answer.recoveryCodes.length > 0) {
+-      setCodes(answer.recoveryCodes);
+-    } else {
+-      onDone();
+-    }
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    const form = new FormData(event.currentTarget);
++    signIn.mutate(
++      new URLSearchParams({
++        email: String(form.get("email")),
++        password: String(form.get("password")),
++      }),
++    );
+   };
+   return (
+-    <main className="mx-auto mt-16 max-w-sm space-y-6 rounded border border-line bg-white p-8">
+-      <h1 className="text-2xl font-semibold">Sign in</h1>
+-      {codes.length > 0 ? (
+-        <RecoveryCodes codes={codes} onDone={onDone} />
+-      ) : (
+-        <>
+-          {step === "PASSWORD" && (
+-            <>
+-              {companyRefused && (
+-                <p role="alert" className="text-danger">
+-                  Your company sign-in didn't work. Ask an admin to add you.
+-                </p>
+-              )}
+-              <PasswordStep onNext={setStep} />
+-              {options.data?.passwordReset && (
+-                <button type="button" className="underline" onClick={() => setStep("FORGOT")}>
+-                  Forgot your password?
+-                </button>
+-              )}
+-              {options.data?.companySignIn && (
+-                <a className="block underline" href="/oauth2/authorization/company">
+-                  Sign in with your company account
+-                </a>
+-              )}
+-            </>
+-          )}
+-          {step === "FORGOT" && (
+-            <>
+-              <ForgotStep />
+-              <button type="button" className="underline" onClick={() => setStep("PASSWORD")}>
+-                Back to sign in
+-              </button>
+-            </>
+-          )}
+-          {step === "NEW_PASSWORD" && <NewPasswordStep onNext={setStep} />}
+-          {step === "SET_UP_CODE" && <CodeSetup />}
+-          {(step === "SET_UP_CODE" || step === "CODE") && <CodeStep onDone={signedIn} />}
+-          {step === "CODE" && (
+-            <button type="button" className="underline" onClick={() => setStep("RECOVERY")}>
+-              I don't have my phone
+-            </button>
+-          )}
+-          {step === "RECOVERY" && (
+-            <>
+-              <RecoveryStep onNext={setStep} />
+-              <p className="text-sm text-soft">No codes either? Ask an admin to reset your sign-in.</p>
+-            </>
+-          )}
+-        </>
+-      )}
++    <main className="mx-auto mt-10 max-w-sm px-4">
++      <Brand />
++      <form onSubmit={submit} className="mt-4 grid gap-3 rounded-md border border-line bg-white p-4">
++        <h1 className="text-2xl font-semibold">Sign in</h1>
++        <Problem error={signIn.error} />
++        <Field label="Email" name="email" type="email" autoComplete="username" required />
++        <Field
++          label="Password"
++          name="password"
++          type="password"
++          autoComplete="current-password"
++          required
++        />
++        <Button type="submit" disabled={signIn.isPending}>
++          Sign in
++        </Button>
++      </form>
+     </main>
+   );
+ }
+diff --git a/frontend/src/features/team/AddMemberForm.tsx b/frontend/src/features/team/AddMemberForm.tsx
+deleted file mode 100644
+index a021c7d..0000000
+--- a/frontend/src/features/team/AddMemberForm.tsx
++++ /dev/null
+@@ -1,50 +0,0 @@
+-import { useMutation, useQueryClient } from "@tanstack/react-query";
+-import type { FormEvent } from "react";
+-import { post } from "../../api/client";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { Problem } from "../../components/Problem";
+-
+-export function AddMemberForm() {
+-  const queries = useQueryClient();
+-  const add = useMutation({
+-    mutationFn: (form: HTMLFormElement) =>
+-      post("/api/team", Object.fromEntries(new FormData(form))),
+-    onSuccess: async (_, form) => {
+-      form.reset();
+-      await queries.invalidateQueries({ queryKey: ["team"] });
+-    },
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    add.mutate(event.currentTarget);
+-  };
+-  return (
+-    <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+-      <Field label="Name" name="name" required />
+-      <Field label="Email" name="email" type="email" required />
+-      <label className="space-y-1 font-medium">
+-        Role
+-        <select name="role" defaultValue="MEMBER">
+-          <option value="MEMBER">Member</option>
+-          <option value="ADMIN">Admin</option>
+-        </select>
+-      </label>
+-      <Field
+-        label="Temporary password"
+-        name="temporaryPassword"
+-        type="password"
+-        autoComplete="new-password"
+-        minLength={12}
+-        hint="The person changes it at the first sign-in."
+-        required
+-      />
+-      <div className="space-y-2 sm:col-span-2">
+-        <Problem error={add.error} />
+-        <Button type="submit" disabled={add.isPending}>
+-          Add person
+-        </Button>
+-      </div>
+-    </form>
+-  );
+-}
+diff --git a/frontend/src/features/team/MemberList.tsx b/frontend/src/features/team/MemberList.tsx
+deleted file mode 100644
+index c2d571e..0000000
+--- a/frontend/src/features/team/MemberList.tsx
++++ /dev/null
+@@ -1,44 +0,0 @@
+-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+-import { get, post } from "../../api/client";
+-import type { Member } from "../../api/types";
+-import { Problem } from "../../components/Problem";
+-import { ResetSignIn } from "./ResetSignIn";
+-
+-export function MemberList({ myEmail }: { myEmail: string }) {
+-  const queries = useQueryClient();
+-  const team = useQuery({ queryKey: ["team"], queryFn: () => get<Member[]>("/api/team") });
+-  const switchOff = useMutation({
+-    mutationFn: (id: string) => post(`/api/team/${id}/deactivate`),
+-    onSuccess: () => queries.invalidateQueries({ queryKey: ["team"] }),
+-  });
+-  if (team.isPending) {
+-    return <p>Loading…</p>;
+-  }
+-  return (
+-    <>
+-      <Problem error={team.error ?? switchOff.error} />
+-      <ul className="divide-y divide-line rounded border border-line bg-white">
+-        {team.data?.map((member) => (
+-          <li key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+-            <span className="font-medium">{member.name}</span>
+-            <span className="text-soft">{member.email}</span>
+-            <span className="text-soft">{member.role === "ADMIN" ? "Admin" : "Member"}</span>
+-            {!member.active && <span className="text-danger">Switched off</span>}
+-            {member.active && member.email !== myEmail && (
+-              <>
+-                <button
+-                  type="button"
+-                  className="ml-auto underline"
+-                  onClick={() => switchOff.mutate(member.id)}
+-                >
+-                  Switch off {member.name}
+-                </button>
+-                <ResetSignIn member={member} />
+-              </>
+-            )}
+-          </li>
+-        ))}
+-      </ul>
+-    </>
+-  );
+-}
+diff --git a/frontend/src/features/team/ResetSignIn.tsx b/frontend/src/features/team/ResetSignIn.tsx
+deleted file mode 100644
+index 1d58fd5..0000000
+--- a/frontend/src/features/team/ResetSignIn.tsx
++++ /dev/null
+@@ -1,53 +0,0 @@
+-import { useMutation } from "@tanstack/react-query";
+-import { useState, type FormEvent } from "react";
+-import { post } from "../../api/client";
+-import type { Member } from "../../api/types";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { Problem } from "../../components/Problem";
+-
+-/** For a forgotten password or a lost phone: the person starts again. */
+-export function ResetSignIn({ member }: { member: Member }) {
+-  const [open, setOpen] = useState(false);
+-  const reset = useMutation({
+-    mutationFn: (temporaryPassword: string) =>
+-      post(`/api/team/${member.id}/reset-sign-in`, { temporaryPassword }),
+-    onSuccess: () => setOpen(false),
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    reset.mutate(String(new FormData(event.currentTarget).get("temporaryPassword")));
+-  };
+-  if (!open) {
+-    return (
+-      <>
+-        <button type="button" className="underline" onClick={() => setOpen(true)}>
+-          Reset sign-in of {member.name}
+-        </button>
+-        {reset.isSuccess && <span role="status">Sign-in reset</span>}
+-      </>
+-    );
+-  }
+-  return (
+-    <form onSubmit={submit} className="w-full space-y-3">
+-      <Field
+-        label={`Temporary password for ${member.name}`}
+-        name="temporaryPassword"
+-        type="password"
+-        autoComplete="new-password"
+-        minLength={12}
+-        hint="They choose their own password and set up their phone again at the next sign-in."
+-        required
+-      />
+-      <Problem error={reset.error} />
+-      <div className="flex gap-3">
+-        <Button type="submit" disabled={reset.isPending}>
+-          Reset
+-        </Button>
+-        <button type="button" className="underline" onClick={() => setOpen(false)}>
+-          Cancel
+-        </button>
+-      </div>
+-    </form>
+-  );
+-}
+diff --git a/frontend/src/features/team/TeamPage.tsx b/frontend/src/features/team/TeamPage.tsx
+deleted file mode 100644
+index 8a7fa28..0000000
+--- a/frontend/src/features/team/TeamPage.tsx
++++ /dev/null
+@@ -1,15 +0,0 @@
+-import { AddMemberForm } from "./AddMemberForm";
+-import { MemberList } from "./MemberList";
+-
+-export function TeamPage({ myEmail }: { myEmail: string }) {
+-  return (
+-    <div className="space-y-8">
+-      <h1 className="text-2xl font-semibold">Team</h1>
+-      <MemberList myEmail={myEmail} />
+-      <section className="space-y-4">
+-        <h2 className="text-lg font-semibold">Add a person</h2>
+-        <AddMemberForm />
+-      </section>
+-    </div>
+-  );
+-}
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 1694e23..247997f 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -2,13 +2,14 @@
+ 
+ /* The product's colours. Change them here to match a brand. */
+ @theme {
+-  --color-brand: #1d4f91;
+-  --color-brand-dark: #163c6e;
+-  --color-ink: #17202e;
+-  --color-soft: #586174;
+-  --color-line: #d5d9e2;
+-  --color-page: #f6f7f9;
+-  --color-danger: #a32020;
++  --color-brand: #1d6b45;
++  --color-brand-dark: #155234;
++  --color-ink: #17211d;
++  --color-soft: #4f5d57;
++  --color-line: #d9e1dd;
++  --color-page: #f8faf9;
++  --color-danger: #9d1c1c;
++  --color-tint: #e8f3ed;
+ }
+ 
+ body {
