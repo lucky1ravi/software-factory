@@ -19,20 +19,13 @@
   }
  ],
  "position": 0,
- "status": "waiting",
+ "status": "working",
  "type": null,
  "size": "S",
  "app": null,
  "client_work": false,
- "fresh_from": 0,
- "waiting": {
-  "kind": "answer",
-  "what": "intake-router",
-  "since": "2026-12-25T08:50:25+00:00",
-  "note": "1. This needs a client's code, documents or data. Where is the client's written permission recorded?",
-  "back_to": 0,
-  "reminded": []
- },
+ "fresh_from": 1,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -56,6 +49,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "intake-router",
+   "position": 0,
+   "token": "defc38d13612b73a",
+   "started_at": "2026-12-25T09:17:10+00:00",
+   "limit_usd": 0.25,
+   "limit_seconds": 300,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -65,7 +78,9 @@
  "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L35"
+ ],
  "warned": [],
  "log": [
   {
@@ -77,6 +92,11 @@
    "at": "2026-12-25T08:50:25+00:00",
    "by": "control program",
    "what": "waits: answer intake-router"
+  },
+  {
+   "at": "2026-12-25T09:17:10+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},

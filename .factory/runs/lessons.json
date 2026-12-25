@@ -917,6 +917,33 @@
    "case": "lesson-tests/L34",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L35",
+   "agent": "intake-router",
+   "app": null,
+   "kind": "avoid",
+   "text": "Asked: 1. This needs a client's code, documents or data. Where is the client's written permission recorded? Answer: 1: There is no client. This is our own test app for our own office, and the attached office rules are made-up test data",
+   "said": "Asked: 1. This needs a client's code, documents or data. Where is the client's written permission recorded? Answer: 1: There is no client. This is our own test app for our own office, and the attached office rules are made-up test data",
+   "by": "lucky1ravi",
+   "at": "2026-12-25T09:17:10+00:00",
+   "run_id": "0160-book-meeting-rooms-in-the-office",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": true,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L35",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
