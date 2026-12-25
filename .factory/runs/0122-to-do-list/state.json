@@ -525,7 +525,7 @@
   }
  ],
  "position": 27,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1393,12 +1393,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T03:11:44+00:00",
+   "usd": 0.3131641,
+   "turns": 12,
+   "session": "aecba21b-1585-458b-9b67-df048f5d1df7",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-6.a fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -1748,8 +1750,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "builder: a hidden test for req-#.a fails.": 1
+ },
+ "to_fix": [
+  "A hidden test for REQ-6.a fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],

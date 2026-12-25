@@ -1,0 +1,142 @@
+diff --git a/frontend/src/features/tasks/TasksPage.tsx b/frontend/src/features/tasks/TasksPage.tsx
+index d4e3aac..04ecfbe 100644
+--- a/frontend/src/features/tasks/TasksPage.tsx
++++ b/frontend/src/features/tasks/TasksPage.tsx
+@@ -1,13 +1,15 @@
+ import { useCallback, useEffect, useRef, useState } from "react";
+ import { AddForm } from "./AddForm";
+ import { EditForm } from "./EditForm";
+-import { dueText, inListOrder, isPastDue, todayText, type Task } from "./rules";
++import { dueText, inListOrder, inView, isPastDue, todayText, VIEWS, type Task, type View } from "./rules";
+ import * as store from "./store";
+ 
+ const UNREADABLE = "Your saved tasks can't be read. No changes can be made, and the saved data is left as it is.";
+ 
+ export function TasksPage() {
+-  const [tasks, setTasks] = useState<Task[]>([]);
++  /** Null until the saved tasks have been read: no count or "no tasks" before that. */
++  const [tasks, setTasks] = useState<Task[] | null>(null);
++  const [view, setView] = useState<View>("All");
+   const [alert, setAlert] = useState("");
+   /** The id of the task being changed. */
+   const [editing, setEditing] = useState<number | null>(null);
+@@ -107,6 +109,9 @@ export function TasksPage() {
+     focusNext.current = null;
+   });
+ 
++  // The task being changed stays in sight, so that another tab can't take away the typed text.
++  const shown = tasks?.filter((task) => task.id === editing || inView(task, view)).sort(inListOrder);
++
+   return (
+     <main>
+       <header>
+@@ -124,6 +129,11 @@ export function TasksPage() {
+           </svg>
+           To-do list
+         </h1>
++        {tasks && (
++          <div className="count" role="status">
++            {tasks.filter((task) => !task.done).length} open
++          </div>
++        )}
+       </header>
+       {alert && (
+         <p className="alert" role="alert">
+@@ -133,8 +143,24 @@ export function TasksPage() {
+       <div className="columns">
+         <AddForm onAdd={add} />
+         <section aria-label="Tasks">
++          <div className="filters">
++            {VIEWS.map((name) => (
++              <button
++                key={name}
++                type="button"
++                aria-current={name === view ? "page" : undefined}
++                onClick={() => {
++                  setView(name);
++                  setEditing(null);
++                }}
++              >
++                {name}
++              </button>
++            ))}
++          </div>
++          {shown?.length === 0 && <p className="none">There are no tasks to show.</p>}
+           <ul>
+-            {[...tasks].sort(inListOrder).map((task) => {
++            {shown?.map((task) => {
+               if (task.id === editing) {
+                 return (
+                   <li key={task.id} className="editing">
+diff --git a/frontend/src/features/tasks/rules.ts b/frontend/src/features/tasks/rules.ts
+index f58e67d..a5e0691 100644
+--- a/frontend/src/features/tasks/rules.ts
++++ b/frontend/src/features/tasks/rules.ts
+@@ -8,6 +8,13 @@ export interface Task {
+ 
+ export type NewTask = Omit<Task, "id">;
+ 
++export const VIEWS = ["All", "Open", "Done"] as const;
++export type View = (typeof VIEWS)[number];
++
++export function inView({ done }: Task, view: View): boolean {
++  return view === "All" || done === (view === "Done");
++}
++
+ const DUE = /^(\d{4,})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+ 
+ /** Why a title, without its outer spaces, can't be used. Empty when it can. */
+diff --git a/frontend/src/features/tasks/tasks.test.tsx b/frontend/src/features/tasks/tasks.test.tsx
+index eae19b6..3705103 100644
+--- a/frontend/src/features/tasks/tasks.test.tsx
++++ b/frontend/src/features/tasks/tasks.test.tsx
+@@ -189,3 +189,34 @@ test("returning reads the tasks again, and keeps typed text and the keyboard's p
+   expect(document.activeElement).toBe(button);
+   expect(page.field("Title").value).toBe("Half typed");
+ });
++
++test("the page starts on All, and shows which view is chosen", async () => {
++  browser.seed([task(1, "Pay rent")]);
++  const page = await openPage();
++  expect(page.button("All").getAttribute("aria-current")).toBe("page");
++  await page.show("Done");
++  expect(page.button("Done").getAttribute("aria-current")).toBe("page");
++  expect(page.button("All").getAttribute("aria-current")).toBeNull();
++  page.close();
++  expect((await openPage()).button("All").getAttribute("aria-current")).toBe("page");
++});
++
++test("tasks that can't be read give no count, and are not called none", async () => {
++  browser.seed([task(1, "")]);
++  const page = await openPage();
++  expect(page.text()).toContain("can't be read");
++  expect(page.text()).not.toMatch(/\d open|no tasks/);
++});
++
++test("a task being changed stays in sight when another tab marks it done", async () => {
++  browser.seed([task(1, "Pay rent")]);
++  const page = await openPage();
++  await page.show("Open");
++  await page.startChange("Pay rent");
++  page.type("New title", "Half typed");
++  browser.seed([task(1, "Pay rent", "", true)]);
++  window.dispatchEvent(new Event("focus"));
++  await settle();
++  expect(page.field("New title").value).toBe("Half typed");
++  expect(page.text()).toContain("0 open");
++});
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 33eed4a..0596fba 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -26,6 +26,10 @@ button.primary { background: var(--main); color: #fff; }
+ .alert { position: sticky; top: 8px; z-index: 5; max-height: 40vh; overflow: auto; box-shadow: 0 4px 14px rgba(15, 23, 32, .2); }
+ .error, .alert { animation: flash .6s; }
+ @keyframes flash { from { opacity: .2; } to { opacity: 1; } }
++.count { font-weight: 700; background: var(--soft); border: 1px solid var(--main); color: var(--main); border-radius: 8px; padding: 4px 14px; }
++.filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; max-width: 360px; }
++.filters button[aria-current="page"] { background: var(--main); color: #fff; cursor: default; }
++.none { padding: 28px 12px; text-align: center; color: var(--quiet); border: 1px dashed var(--edge); border-radius: 8px; }
+ ul { list-style: none; margin: 0; padding: 0; }
+ li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+ li.late { background: var(--bad-soft); border-left: 5px solid var(--bad); padding-left: 8px; padding-right: 8px; }
