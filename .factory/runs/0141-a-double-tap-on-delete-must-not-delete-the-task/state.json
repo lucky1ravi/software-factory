@@ -96,7 +96,7 @@
   }
  ],
  "position": 1,
- "status": "ready",
+ "status": "working",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
@@ -164,6 +164,26 @@
    "denied": [
     "Bash: cd /tmp/tmppo2lc0oi/work 2>/dev/null; true; cat app/frontend/src/features/tasks/DeleteDialog.tsx app/frontend/src/features/tasks/TasksPage.tsx app/frontend/src/acceptance/req-04-delete.test.tsx app/frontend/src/acceptance/req-13-mouse.test.tsx app/frontend/src/acceptance/support/page.tsx app/f"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "test-designer",
+   "position": 1,
+   "token": "e5f23422b639c026",
+   "started_at": "2026-12-25T04:52:13+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
