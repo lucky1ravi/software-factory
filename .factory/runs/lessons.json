@@ -620,6 +620,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L24",
+   "agent": "release-engineer",
+   "app": "Todo list",
+   "kind": "avoid",
+   "text": "Undo: Steps 2 and 3 will fail. GitHub records an environment deployment under the run's own commit (main's head), not the `version` input that release.yml checks out. The placeholder was never released as head, so after step 1 UAT sign-off stops with \"This version isn't on staging\" and production with \"Release this commit to staging first\". Expected a working way back, e.g. revert the app on main (keep the infra changes) and release that new commit, or set SKIP_STAGING and SKIP_UAT in `production` for this run and remove them after. \"In short\" promises the same broken path.",
+   "said": "Undo: Steps 2 and 3 will fail. GitHub records an environment deployment under the run's own commit (main's head), not the `version` input that release.yml checks out. The placeholder was never released as head, so after step 1 UAT sign-off stops with \"This version isn't on staging\" and production with \"Release this commit to staging first\". Expected a working way back, e.g. revert the app on main (keep the infra changes) and release that new commit, or set SKIP_STAGING and SKIP_UAT in `production` for this run and remove them after. \"In short\" promises the same broken path.",
+   "by": "verifier",
+   "at": "2026-12-25T04:33:03+00:00",
+   "run_id": "0122-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "undo: steps # and # will fail. github records an environment deployment under the run's own commit (main's head), not the `version` input that release.yml checks out. the placeholder was never release",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
