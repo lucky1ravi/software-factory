@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, post } from "./client";
 import type {
   AppInfo,
+  AppReleases,
   Decision,
   FactorySettings,
   Home,
@@ -62,6 +63,10 @@ export const useConnectOptions = () =>
 
 export const useReports = () =>
   useQuery({ queryKey: ["reports"], queryFn: () => get<Report[]>("/api/reports") });
+
+/** Asked of GitHub for each app, so less often than the runs. */
+export const useReleases = () =>
+  useQuery({ queryKey: ["releases"], queryFn: () => get<AppReleases[]>("/api/releases"), staleTime: 300_000 });
 
 export const useTickets = () =>
   useQuery({ queryKey: ["tickets"], queryFn: () => get<Ticket[]>("/api/tickets") });

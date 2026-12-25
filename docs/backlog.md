@@ -82,8 +82,10 @@ Most useful first.
    would cost money for each, so it was not built. The sign-off was not tried on AWS, and apps
    made before 25 December don't have it.
 3. Releases on the Today page. Built: "By product" shows each app's open faults, what needs
-   you, finished changes and cost. Releases to staging and production are not shown, because
-   they happen in the app's own repository and the factory keeps no record of them.
+   you, finished changes, cost, and what runs on staging and production with the UAT answer.
+   It is read from the app's own release runs. No app has been released, so it was tried with
+   a stand-in only. Apps made before 25 December don't name their releases, so theirs aren't
+   shown.
 4. Agent tests by themselves when instructions change: built, and off. To switch it on, set the
    repository variable `TEST_CHANGED_AGENTS` to `true`. A change to an agent's instructions on
    `master` then runs its tests 3 times (`TEST_TIMES`), with at most 2 US dollars for each run

@@ -1,13 +1,15 @@
-import { useTickets } from "../../api/queries";
+import { useReleases, useTickets } from "../../api/queries";
 import type { Summary } from "../../api/types";
 import Card from "../../components/Card";
 import { usd, when } from "../../format";
 import { runLink } from "../../router";
 import { byProduct } from "./products";
+import Releases from "./Releases";
 
 /** One line for each app: what needs you, how it is, what changed and what it cost. */
 export default function Products({ runs }: { runs: Summary[] }) {
   const tickets = useTickets();
+  const releases = useReleases();
   const products = byProduct(runs, tickets.data ?? []);
   if (!products.length) return null;
   return (
@@ -26,6 +28,7 @@ export default function Products({ runs }: { runs: Summary[] }) {
                   <span className="text-mute">{tickets.data ? "No open fault" : "Faults not read yet"}</span>
                 )}
               </p>
+              <Releases of={releases.data?.find((one) => one.name === product.name)} />
             </div>
             <div className="min-w-0">
               <p>
