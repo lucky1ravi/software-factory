@@ -22,9 +22,9 @@ See 02-prd.md.
 | REQ-6.a | `[REQ-6.a] a removed dish is gone and only the other one is counted` | fails: dishes can't be removed |
 | REQ-6.b | `[REQ-6.b] after the last dish is removed no shares are shown and the page asks for a dish` | fails: dishes can't be removed |
 | REQ-7.a | `[REQ-7.a] tax of 5 percent on 500 shows 25.00` | fails: there is no tax field |
-| REQ-7.b | `[REQ-7.b] a tax entry out of range or with letters is refused and tax stays 5` | fails: there is no tax field |
+| REQ-7.b | `[REQ-7.b] a tax value out of range or with letters is refused and tax stays 5` | fails: there is no tax field |
 | REQ-8.a | `[REQ-8.a] a tip of 10 percent on 500 shows 50.00` | fails: there is no tip field |
-| REQ-8.b | `[REQ-8.b] a tip entry out of range or with letters is refused and the tip stays 10` | fails: there is no tip field |
+| REQ-8.b | `[REQ-8.b] a tip value out of range or with letters is refused and the tip stays 10` | fails: there is no tip field |
 | REQ-9.a | `[REQ-9.a] dishes are divided equally and tax and tip follow each person's food` | fails: no shares are shown |
 | REQ-9.b | `[REQ-9.b] a person ticked for no dish pays 0.00 and the others do not change` | fails: no shares are shown |
 | REQ-10.a | `[REQ-10.a] 100 shared by three gives 33.34, 33.33 and 33.33` | fails: no shares are shown |

@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 9,
- "status": "working",
+ "position": 10,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -756,14 +756,19 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T09:32:34+00:00",
+   "usd": 0.0818148,
+   "turns": 12,
+   "session": "a76611d5-0a51-4578-a29d-d189375d8075",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "07-held-out.md": "d843e805ba77826b94a9a4bac24b6c1aa6cf4072d8c197d4aeda08add77f0b24",
+    "07-test-plan.md": "d7b9f86cc9ff6225917bfb21cc1b3b3b47c30ac7db8fbacdcb3ea57b06dcc6c1",
+    "07-acceptance.patch": "55d9df7320e83b3a45f8ff731bfdd4aea12ee442d107797041eb9305165a5c18",
+    "07-held-out.patch": "cfcb59dcc82e8bb6e515fe8da0c6c576ec0aa0246fbd4f80d9861d650ff0a33a"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -871,9 +876,7 @@
  "failures": {
   "test-designer: #-test-plan.md mentions entry.test.tsx. take it out, because the builder reads that file.": 1
  },
- "to_fix": [
-  "07-test-plan.md mentions entry.test.tsx. Take it out, because the Builder reads that file."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],

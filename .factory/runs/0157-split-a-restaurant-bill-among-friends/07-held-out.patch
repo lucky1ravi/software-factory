@@ -1,0 +1,169 @@
+diff --git a/frontend/src/acceptance/heldout/entry.test.tsx b/frontend/src/acceptance/heldout/entry.test.tsx
+new file mode 100644
+index 0000000..032deca
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/entry.test.tsx
+@@ -0,0 +1,57 @@
++import { expect, test } from "vitest";
++import {
++  addDish, addPerson, cancelDialog, dishLine, expectTotals, fillDish, freshBrowser, hasPerson, makeBill, openDish,
++  openWith, peopleCount, rename, saveDish, says, setRate, stored,
++} from "../helpers";
++
++freshBrowser();
++
++test("[REQ-1.c] the 20th person is still added, and a name of 31 characters is not", async () => {
++  openWith(makeBill(Array.from({ length: 19 }, (_, i) => `Friend ${i + 1}`)));
++  await addPerson("Abcdefghijklmnopqrstuvwxyzabcde");
++  expect(peopleCount()).toBe(19);
++  await addPerson("Abcdefghijklmnopqrstuvwxyzabcd");
++  expect(hasPerson("Abcdefghijklmnopqrstuvwxyzabcd")).toBe(true);
++  expect(peopleCount()).toBe(20);
++}, 60_000);
++
++test("[REQ-2.b] renaming to another person's name in capitals, or to only spaces, is refused", async () => {
++  openWith(makeBill(["Asha", "Ravi"]));
++  await rename("Ravi", "  ASHA ");
++  says(/already|different|same name|taken/i);
++  expect(stored()?.people.map((p) => p.name)).toEqual(["Asha", "Ravi"]);
++});
++
++test("[REQ-4.b] the lowest and highest price are accepted and written in rupees with lakh grouping", async () => {
++  openWith(makeBill(["Asha"]));
++  await addDish("Hall", "100000", ["Asha"]);
++  await addDish("Mint", "0.01", ["Asha"]);
++  expect(dishLine("Hall")).toContain("₹1,00,000.00");
++  expect(dishLine("Mint")).toContain("₹0.01");
++  expectTotals({ total: "1,00,000.01" });
++}, 30_000);
++
++test("[REQ-5.b] a change to a price with 3 decimals or to an empty name keeps the earlier dish", async () => {
++  const bill = makeBill(["Asha"], [["Paneer", 300, [1]]]);
++  openWith(bill);
++  await openDish("Paneer");
++  await fillDish(null, "10.005");
++  await saveDish();
++  expect(stored()?.dishes).toEqual(bill.dishes);
++  await cancelDialog();
++  await openDish("Paneer");
++  await fillDish("", "250");
++  await saveDish();
++  expect(stored()?.dishes).toEqual(bill.dishes);
++});
++
++test("[REQ-7.b] an emptied tax field counts as 0 and 100 is accepted", async () => {
++  openWith(makeBill(["Asha"], [["Thali", 500, [1]]], 5));
++  await setRate("Tax", "");
++  expectTotals({ tax: "0.00", total: "500.00" });
++  expect(stored()?.tax).toBe(0);
++  await setRate("Tax", "100");
++  expectTotals({ tax: "500.00", total: "1,000.00" });
++  await setRate("Tax", "101");
++  expectTotals({ tax: "500.00", total: "1,000.00" });
++});
+diff --git a/frontend/src/acceptance/heldout/storage.test.tsx b/frontend/src/acceptance/heldout/storage.test.tsx
+new file mode 100644
+index 0000000..1c38729
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/storage.test.tsx
+@@ -0,0 +1,66 @@
++import { expect, test } from "vitest";
++import {
++  KEY, addPerson, clearBill, dishCount, fillDish, freshBrowser, hasDish, hasPerson, makeBill, openNewDish, openWith,
++  peopleCount, remove, reopen, saveDish, says, setRate, stored, tickExactly, usualBill,
++} from "../helpers";
++
++freshBrowser();
++
++test("[REQ-13.c] saved data that breaks the bill's rules counts as unreadable", () => {
++  const broken = [
++    { ...makeBill(["Asha"]), tax: 20000 },
++    makeBill(["Asha"], [["Dosa", 200, [7]]]),
++    makeBill(["Asha", "asha"]),
++  ];
++  for (const bill of broken) {
++    localStorage.setItem(KEY, JSON.stringify(bill));
++    reopen();
++    expect(peopleCount()).toBe(0);
++    expect(dishCount()).toBe(0);
++    says(/(could not|couldn.t|can.t|cannot|can not) (be )?read/i);
++  }
++});
++
++test("[REQ-13.d] removing a person in a tab that is behind is dropped", async () => {
++  openWith(makeBill(["Asha", "Ravi"]));
++  const newer = JSON.stringify(makeBill(["Asha", "Ravi"], [["Dosa", 200, [2]]]));
++  localStorage.setItem(KEY, newer);
++  await remove("Ravi");
++  expect(hasPerson("Ravi")).toBe(true);
++  expect(hasDish("Dosa")).toBe(true);
++  says(/(another|other) tab/i);
++  expect(localStorage.getItem(KEY)).toBe(newer);
++});
++
++test("[REQ-14.c] a dish form left open in the other tab does not bring a cleared bill back", async () => {
++  openWith(usualBill());
++  await openNewDish();
++  await fillDish("Kulfi", "50");
++  await tickExactly(["Asha"]);
++  localStorage.removeItem(KEY);
++  await saveDish();
++  expect(peopleCount()).toBe(0);
++  expect(dishCount()).toBe(0);
++  says(/(another|other) tab/i);
++  expect(localStorage.getItem(KEY) ?? "").not.toMatch(/Asha|Ravi|Dosa|Paneer|Kulfi/);
++});
++
++test("[REQ-14.c] a tax change in a tab that is behind does not bring a cleared bill back", async () => {
++  openWith(usualBill());
++  localStorage.removeItem(KEY);
++  await setRate("Tax", "18");
++  expect(peopleCount()).toBe(0);
++  says(/(another|other) tab/i);
++  expect(localStorage.getItem(KEY) ?? "").not.toMatch(/Asha|Ravi|Dosa|Paneer|1800/);
++});
++
++test("[REQ-14.a] people added after a clear get no dishes from the erased bill", async () => {
++  openWith(usualBill());
++  await clearBill();
++  await addPerson("Meena");
++  expect(peopleCount()).toBe(1);
++  reopen();
++  expect(peopleCount()).toBe(1);
++  expect(dishCount()).toBe(0);
++  expect(stored()).toEqual(makeBill(["Meena"]));
++});
+diff --git a/frontend/src/acceptance/heldout/sums.test.tsx b/frontend/src/acceptance/heldout/sums.test.tsx
+new file mode 100644
+index 0000000..7d33d79
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/sums.test.tsx
+@@ -0,0 +1,28 @@
++import { test } from "vitest";
++import { expectShares, expectTotals, freshBrowser, makeBill, openWith } from "../helpers";
++
++freshBrowser();
++
++test("[REQ-9.a] tax and tip are rounded each on its own, half a paisa going up", () => {
++  openWith(makeBill(["Asha"], [["Mint", 0.1, [1]]], 5, 5));
++  expectTotals({ food: "0.10", tax: "0.01", tip: "0.01", total: "0.12" });
++  expectShares({ Asha: "0.12" });
++});
++
++test("[REQ-10.a] a share of a dish is not rounded before the final share", () => {
++  openWith(makeBill(["Asha", "Ravi"], [["Mint", 0.01, [1, 2]], ["Clove", 0.01, [1, 2]]]));
++  expectShares({ Asha: "0.01", Ravi: "0.01" });
++});
++
++test("[REQ-10.a] among equal losses the leftover paisa goes to the person added first", () => {
++  openWith(makeBill(["Asha", "Ravi", "Meena"], [["Thali", 10, [1, 2, 3]], ["Mint", 0.01, [3]]]));
++  expectShares({ Asha: "3.34", Ravi: "3.33", Meena: "3.34" });
++});
++
++test("[REQ-10.a] the largest bill adds up exactly", () => {
++  const names = Array.from({ length: 20 }, (_, i) => `Friend${String.fromCharCode(65 + i)}`);
++  const all = names.map((_, i) => i + 1);
++  openWith(makeBill(names, Array.from({ length: 100 }, (_, i): [string, number, number[]] => [`Dish ${i + 1}`, 100000, all]), 100, 100));
++  expectTotals({ food: "1,00,00,000.00", total: "3,00,00,000.00" });
++  expectShares({ FriendA: "15,00,000.00", FriendT: "15,00,000.00" });
++}, 30_000);
