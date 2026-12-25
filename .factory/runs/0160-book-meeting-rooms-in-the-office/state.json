@@ -2368,6 +2368,11 @@
    "at": "2026-12-25T14:17:37+00:00",
    "by": "control program",
    "what": "opened https://github.com/lucky1ravi/room-booking/pull/4"
+  },
+  {
+   "at": "2026-12-25T14:17:59+00:00",
+   "by": "control program",
+   "what": "GitHub's tests on https://github.com/lucky1ravi/room-booking/pull/4: not-started"
   }
  ],
  "pulls": {
@@ -2383,7 +2388,7 @@
  "app_tests": {
   "https://github.com/lucky1ravi/room-booking/pull/2": "unreadable",
   "https://github.com/lucky1ravi/room-booking/pull/3": "unreadable",
-  "https://github.com/lucky1ravi/room-booking/pull/4": "waiting"
+  "https://github.com/lucky1ravi/room-booking/pull/4": "not-started"
  },
  "to_merge": null,
  "apps": []
