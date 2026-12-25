@@ -21,7 +21,7 @@ from factory.state import (
 )
 from factory.web.connect import APPS_PATH
 from factory.web.reading import REQUEST_FILE, ROOT, Reader
-from factory.web.remote import Comment, Issue
+from factory.web.remote import AppRun, Comment, Issue
 from factory.web.service import FACTORY_LOGIN, Service, Settings
 
 BRANCH = "factory-runs"
@@ -45,6 +45,8 @@ class FakeRemote:
     # The files of the other branches, such as the factory's own code.
     branches: dict[str, dict[str, bytes]] = field(default_factory=dict)
     is_private: bool = True
+    # The runs of the apps' own workflows, by repository and workflow file.
+    released: dict[tuple[str, str], list[AppRun]] = field(default_factory=dict)
 
     def viewer(self) -> str:
         return self.login
@@ -59,6 +61,9 @@ class FakeRemote:
     def blob(self, sha: str) -> bytes:
         kept = [self.files, *self.branches.values()]
         return next(d for files in kept for d in files.values() if _sha(d) == sha)
+
+    def app_runs(self, repo: str, workflow: str) -> list[AppRun] | None:
+        return self.released.get((repo, workflow))
 
     def private(self) -> bool:
         return self.is_private

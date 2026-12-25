@@ -20,7 +20,7 @@ from factory.new_app import slug_of
 from factory.scores import score_cards
 from factory.state import Clock, utc_now
 from factory.uploads import BRANCH, Fetch, mark, pack
-from factory.web import connect, views
+from factory.web import connect, releases, views
 from factory.web.decide import (
     Decision,
     DecisionError,
@@ -468,6 +468,29 @@ class Service:
             return [e for e in listed if isinstance(e, dict) and "name" in e]
         except (RemoteError, yaml.YAMLError, KeyError, TypeError):
             return []
+
+    def releases(self) -> list[dict[str, Any]]:
+        """What each app runs where. An app with no release workflow is left out."""
+        repos = {
+            a.name: a.repo for a in self.settings.apps if a.code is not None and a.repo
+        }
+        for entry in self._listed_apps():
+            if "code" in entry and entry.get("repo"):
+                repos.setdefault(str(entry["name"]), str(entry["repo"]))
+        found: list[dict[str, Any]] = []
+        for name, repo in repos.items():
+            try:
+                runs = self.remote.app_runs(repo, releases.RELEASE_WORKFLOW)
+                if runs is None:
+                    continue
+                signed = self.remote.app_runs(repo, releases.UAT_WORKFLOW) or []
+            except RemoteError:
+                found.append({"name": name, "readable": False})
+                continue
+            found.append(
+                {"name": name, "readable": True, **releases.released(runs, signed)}
+            )
+        return found
 
     def factory_settings(self) -> dict[str, Any]:
         """The agents, gates and limits, to read. Changing them is a code change."""

@@ -25,6 +25,7 @@ import Estimate from "../features/request/Estimate";
 import NewRequestPage from "../features/request/NewRequestPage";
 import PastRuns from "../features/today/PastRuns";
 import { byProduct } from "../features/today/products";
+import Releases from "../features/today/Releases";
 import { inApp } from "../features/run/inApp";
 import { startFile } from "../features/run/startFile";
 import { readRoute, runLink } from "../router";
@@ -649,4 +650,15 @@ test("the pictures of every screen are grouped, the first page first", () => {
   show(<ScreensCard id="0001-x" documents={all} seen="1" />);
   const headings = screen.getAllByRole("heading", { level: 3 }).map((one) => one.textContent);
   expect(headings).toEqual(["First page", "Team"]);
+});
+
+test("each app says what runs where", () => {
+  const release = { version: "1a2b3c4", at: "2026-12-24T10:00:00Z", uat: "passed" as const, newer: "failed" as const };
+  const { rerender } = render(<Releases of={{ name: "Shop", readable: true, where: { staging: release } }} />);
+  expect(screen.getByRole("listitem")).toHaveTextContent(/Staging: 1a2b3c4, .*, UAT passed\. A newer release failed/);
+
+  rerender(<Releases of={{ name: "Shop", readable: true, where: {} }} />);
+  expect(screen.getByText("Not released yet")).toBeInTheDocument();
+  rerender(<Releases of={{ name: "Shop", readable: false }} />);
+  expect(screen.getByText("Releases can't be read")).toBeInTheDocument();
 });

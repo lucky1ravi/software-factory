@@ -32,7 +32,7 @@ from factory.web.decide import Decision, DecisionError, command_line, stop_all_l
 from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
 from factory.web.known import settings
 from factory.web.reading import ROOT, Reader, Run
-from factory.web.remote import Remote, _why
+from factory.web.remote import AppRun, Remote, RemoteError, _why
 from factory.web.service import Conflict, NotFound, Service
 from factory.web.views import documents, task_names, title_of
 
@@ -762,3 +762,29 @@ def test_a_run_without_an_app_brings_what_the_form_asked_for(
     detail = service.run(SCOPE)["detail"]
     assert detail.actions.create_app
     assert (detail.new_app.name, detail.new_app.kind) == ("Todo list", "page")
+
+
+def test_releases_are_read_from_each_app_that_can_release(
+    service: Service, remote: FakeRemote, client: TestClient
+) -> None:
+    repo = next(a.repo for a in service.settings.apps if a.name == "Todo list") or ""
+    title = f"Release {'a' * 40} to staging"
+    remote.released[repo, "release.yml"] = [AppRun(title, "success", "2026-12-24")]
+
+    found = client.get("/api/releases").json()
+
+    # Apps with no release workflow are left out.
+    assert [one["name"] for one in found] == ["Todo list"]
+    assert found[0]["where"]["staging"]["version"] == "a" * 7
+
+
+def test_releases_the_key_may_not_read_say_so(
+    service: Service, remote: FakeRemote, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_: str) -> None:
+        raise RemoteError(403, "no")
+
+    monkeypatch.setattr(remote, "app_runs", refuse)
+
+    assert {one["readable"] for one in service.releases()} == {False}
+    assert service.releases()

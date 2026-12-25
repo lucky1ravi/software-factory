@@ -233,6 +233,22 @@ export interface Report {
   body: string;
 }
 
+export interface Release {
+  /** Empty when no release of this app to this place has succeeded. */
+  version: string;
+  at: string;
+  uat: "passed" | "failed" | "";
+  newer: "under way" | "failed" | "";
+}
+
+export interface AppReleases {
+  name: string;
+  readable: boolean;
+  where?: { staging?: Release; production?: Release };
+  /** It has releases, made before their names said what they did. */
+  unknown?: boolean;
+}
+
 export interface Ticket {
   issue: number;
   title: string;

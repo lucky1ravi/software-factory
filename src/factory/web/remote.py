@@ -47,6 +47,16 @@ class Comment:
     body: str
 
 
+@dataclass(frozen=True)
+class AppRun:
+    """One run of a workflow in an app's own repository."""
+
+    title: str
+    # Empty while it runs.
+    conclusion: str
+    at: str
+
+
 class Remote(Protocol):
     """Everything the app needs from the place that keeps the runs."""
 
@@ -76,6 +86,10 @@ class Remote(Protocol):
     ) -> None:
         """Add files to a branch in one change. The branch is made if it isn't there,
         from the branch `start` if one is named."""
+
+    def app_runs(self, repo: str, workflow: str) -> list[AppRun] | None:
+        """The runs of a workflow in an app's repository, newest first. None if the app
+        has no such workflow."""
 
     def private(self) -> bool:
         """Whether only invited people can read the repository."""
@@ -181,6 +195,23 @@ class GitHub:
             if run["status"] != "completed" and len(words) == 2 and words[1].isdigit():
                 busy.add(int(words[1]))
         return busy
+
+    def app_runs(self, repo: str, workflow: str) -> list[AppRun] | None:
+        path = f"{quote(repo, safe='/')}/actions/workflows/{quote(workflow, safe='')}"
+        try:
+            found = self._call("GET", f"{API}/repos/{path}/runs?per_page=30")
+        except RemoteError as error:
+            if error.status != 404:
+                raise
+            return None
+        return [
+            AppRun(
+                title=str(run.get("display_title", "")),
+                conclusion=str(run.get("conclusion") or ""),
+                at=str(run.get("updated_at", "")),
+            )
+            for run in found["workflow_runs"]
+        ]
 
     def private(self) -> bool:
         return bool(self._get("")["private"])
