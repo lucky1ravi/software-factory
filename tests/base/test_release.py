@@ -31,7 +31,7 @@ def test_it_releases_only_a_tested_commit_of_main_and_staging_first() -> None:
     check = step("Check that this version may be released")
     assert "refs/heads/main" in check
     assert "for check in tests journey" in check
-    assert "environment=staging" in check
+    assert 'select(.context == "staging")' in check
 
 
 def test_no_step_puts_what_a_person_typed_into_the_shell() -> None:
@@ -71,3 +71,18 @@ def test_each_release_lists_its_parts_and_staging_is_scanned(kit: str) -> None:
     assert 'select(.riskcode == "3")' in scan["run"]
     # A scan that fails must fail the release, or production would take the version.
     assert "continue-on-error" not in scan
+
+
+@pytest.mark.parametrize("kit", ["starter", "starter-page"])
+def test_staging_is_noted_on_the_commit_that_was_released(kit: str) -> None:
+    """A deployment names the newest commit, also when an older one was released."""
+    folder = REPO / kit / ".github" / "workflows"
+    release = yaml.safe_load((folder / "release.yml").read_text(encoding="utf-8"))
+    job = release["jobs"]["release"]
+    last = job["steps"][-1]
+    # Last, so that a failed step, the scan among them, leaves no note.
+    assert last["if"] == "env.TARGET == 'staging'"
+    assert "statuses/$VERSION" in last["run"] and "context=staging" in last["run"]
+    assert job["permissions"]["statuses"] == "write"
+    for name in ("release.yml", "uat.yml"):
+        assert "deployments?sha=" not in (folder / name).read_text(encoding="utf-8")

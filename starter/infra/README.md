@@ -92,6 +92,10 @@ Production takes only a version that ran on staging and passed UAT:
 
 To release without it, set the variable `SKIP_UAT` to `true` in the `production` environment.
 
+A staging release that succeeds marks its commit `staging`, and both checks look for that
+mark. To go back, release an earlier commit that has it, or revert the change on `main` and
+release the new commit the same way.
+
 ## What every release also does
 
 - **List of parts (SBOM):** the run keeps `parts-<commit>` for 90 days, a CycloneDX list of the
