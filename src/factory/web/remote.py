@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import urllib.error
 import urllib.request
 from collections.abc import Mapping
@@ -13,6 +14,15 @@ from urllib.parse import quote, urlencode
 
 API = "https://api.github.com"
 TIMEOUT_SECONDS = 30
+# What to say when no answer came. Keyed by whether it was only a read.
+NO_ANSWER = {
+    True: "GitHub didn't answer. Check the internet connection, then try again.",
+    False: (
+        "GitHub didn't answer. Check the internet connection. "
+        "Before you send again, look whether it already arrived."
+    ),
+}
+_LOG = logging.getLogger(__name__)
 PAGE_SIZE = 100
 
 
@@ -306,21 +316,36 @@ class GitHub:
         body = None if data is None else json.dumps(data).encode()
         request = urllib.request.Request(url, data=body, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as answer:
-                raw = answer.read()
-                tag = answer.headers.get("ETag")
+            raw, tag = _send(request)
         except urllib.error.HTTPError as error:
             if error.code == 304 and remembered:
                 return remembered[1]
             raise RemoteError(error.code, _why(error)) from error
-        except (urllib.error.URLError, TimeoutError) as error:
-            raise RemoteError(502, f"GitHub can't be reached: {error}") from error
+        except OSError as error:
+            _LOG.warning("GitHub didn't answer %s %s: %s", method, url, error)
+            raise RemoteError(502, NO_ANSWER[method == "GET"]) from error
         if not parse:
             return raw
         found = json.loads(raw) if raw else None
         if method == "GET" and tag:
             self._seen[url] = (tag, found)
         return found
+
+
+def _send(request: urllib.request.Request) -> tuple[bytes, str | None]:
+    """The answer and its ETag. A read is tried twice, so a short break
+    in the network isn't shown. A write is never repeated by itself."""
+    attempts = 2 if request.get_method() == "GET" else 1
+    while True:
+        attempts -= 1
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as answer:
+                return answer.read(), answer.headers.get("ETag")
+        except urllib.error.HTTPError:
+            raise
+        except OSError:
+            if not attempts:
+                raise
 
 
 def _why(error: urllib.error.HTTPError) -> str:
