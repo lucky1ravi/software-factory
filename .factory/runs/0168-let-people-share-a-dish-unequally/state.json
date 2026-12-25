@@ -128,59 +128,91 @@
    "app": null
   },
   {
-   "kind": "each_task",
-   "name": "each_task",
+   "kind": "agent",
+   "name": "builder",
    "reviews": null,
    "rounds": 0,
    "after_rounds": "ask",
    "when": null,
-   "task": null,
-   "steps": [
-    {
-     "kind": "agent",
-     "name": "builder",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": null
-    },
-    {
-     "kind": "agent",
-     "name": "verifier",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": null
-    },
-    {
-     "kind": "agent",
-     "name": "security-reviewer",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": "risk",
-     "task": null,
-     "steps": [],
-     "app": null
-    },
-    {
-     "kind": "gate",
-     "name": "gate-3",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": null
-    }
-   ],
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
    "app": null
   },
   {
@@ -228,8 +260,8 @@
    "app": null
   }
  ],
- "position": 10,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -668,14 +700,19 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:16:14+00:00",
+   "usd": 0.057562,
+   "turns": 9,
+   "session": "1b9be3ea-a329-4be3-9054-426eb9d69a47",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Before a release: On staging, at 360 px wide and by hand on an iPhone and an Android phone, check with 20 people with names of 30 characters that the dish sheet and the dish list need no sideways scrolling, every number can be read and changed, and \"Save dish\" and \"Cancel\" can be reached (REQ-1.e, REQ-5.d), also with the on-screen keyboard, and that the page looks right under the CloudFront policy.",
+    "Before a release: Add the browser test that the design asks for to the end of e2e/journey.spec.ts, because the Builder may not change e2e/ (these lines have not been run):\ntest(\"shares of 20 long names fit on a narrow phone\", async ({ page }) => {\n  await page.setViewportSize({ width: 360, height: 640 });\n  await page.goto(\"/\");\n  const names = Array.from({ length: 20 }, (_, i) => \"M\".repeat(28) + String(i + 10));\n  for (const name of names) {\n    await page.getByLabel(/friend.s name/i).fill(name);\n    await page.getByRole(\"button\", { name: \"Add person\", exact: true }).click();\n  }\n  await page.getByRole(\"button\", { name: \"Add dish\", exact: true }).click();\n  const sheet = page.getByRole(\"dialog\");\n  await sheet.getByLabel(\"Dish name\").fill(\"Paneer\");\n  await sheet.getByLabel(\"Price (\u20b9)\").fill(\"300\");\n  for (const name of names) await sheet.getByRole(\"button\", { name, exact: true }).click();\n  for (const name of names) {\n    const field = sheet.getByLabel(`Shares for ${name}`);\n    await field.scrollIntoViewIfNeeded();\n    await expect(field).toBeInViewport({ ratio: 1 });\n  }\n  await sheet.getByLabel(`Shares for ${names[0]}`).fill(\"2\");\n  await expect(sheet.getByRole(\"button\", { name: \"Save dish\" })).toBeInViewport({ ratio: 1 });\n  await expect(sheet.getByRole(\"button\", { name: \"Cancel\" })).toBeInViewport({ ratio: 1 });\n  const sideways = () =>\n    page.evaluate(() =>\n      [...document.querySelectorAll(\"*\")].filter((e) => e.getBoundingClientRect().right > 360.5).length,\n    );\n  expect(await sideways()).toBe(0);\n  await accessible(page, \"the dish sheet\");\n  await sheet.getByRole(\"button\", { name: \"Save dish\" }).click();\n  await expect(page.getByText(`${names[0]} \u00d72`)).toBeVisible();\n  expect(await sideways()).toBe(0);\n});\n"
+   ],
+   "files": {
+    "08-tasks.yaml": "7b4bbd210ba487bf953efe175138325c7570673252dbcb5e54d9ab671eacce4c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -753,14 +790,10 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "Follow the comment in comments/again-1.md."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L50"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

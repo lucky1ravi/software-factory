@@ -1328,7 +1328,7 @@
    "agent": "task-planner",
    "app": "Bill Splitter",
    "kind": "avoid",
-   "text": "Put frontend/src/acceptance/helpers.tsx in the first task that uses it. Its old comment about REQ-9.a is from the first build and no longer counts.",
+   "text": "Give every test helper file that the change adds or alters to the first task whose tests use it. Don't let requirement numbers in comments left from an earlier build decide where a file belongs.",
    "said": "Put frontend/src/acceptance/helpers.tsx in the first task that uses it. Its old comment about REQ-9.a is from the first build and no longer counts.",
    "by": "lucky1ravi",
    "at": "2026-12-25T14:14:56+00:00",
