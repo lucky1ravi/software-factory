@@ -322,6 +322,14 @@ def test_a_design_for_agent_7_is_complete_and_gives_it_more_money(known: Bench) 
     assert entry["attempts"][0]["limit_usd"] == factory.agents[AGENT_7].usd["M"]
 
 
+def test_a_table_may_put_the_file_in_front_of_the_title(folder: Path) -> None:
+    plan = folder / PLAN
+    text = plan.read_text(encoding="utf-8")
+    spaced = text.replace("`list.req_1_a", "`list.test` `req_1_a")
+    plan.write_text(spaced, encoding="utf-8")
+    assert problems(folder) == ""
+
+
 def test_a_table_may_name_the_test_file_with_its_folders(folder: Path) -> None:
     plan = folder / PLAN
     text = plan.read_text(encoding="utf-8")
