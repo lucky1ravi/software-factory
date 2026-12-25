@@ -1301,7 +1301,7 @@
    "agent": "builder",
    "app": "Room Booking",
    "kind": "avoid",
-   "text": "frontend/src/features/people/PeoplePage.tsx: Expected: adding a person fits the screen on phone and laptop (REQ-19). The success message has no wrapping rule (only the list rows have wrap-anywhere). Add \"venkataraghavan.subramanian@example.com\" (a prototype sample) at 360 px: the unbreakable address is wider than the roughly 270 px of text space, so the page should scroll sideways. At 1366 px it spills out of the 20rem form box, and a much longer address makes the page scroll. The prototype wraps it (body overflow-wrap: anywhere). Worked out from the CSS, not run.",
+   "text": "Every place that shows text a user typed, including success and error messages and not only lists, needs a rule that lets long unbroken strings wrap. Check each such place with a long value at the narrowest supported width.",
    "said": "frontend/src/features/people/PeoplePage.tsx: Expected: adding a person fits the screen on phone and laptop (REQ-19). The success message has no wrapping rule (only the list rows have wrap-anywhere). Add \"venkataraghavan.subramanian@example.com\" (a prototype sample) at 360 px: the unbreakable address is wider than the roughly 270 px of text space, so the page should scroll sideways. At 1366 px it spills out of the 20rem form box, and a much longer address makes the page scroll. The prototype wraps it (body overflow-wrap: anywhere). Worked out from the CSS, not run.",
    "by": "verifier",
    "at": "2026-12-25T14:07:17+00:00",

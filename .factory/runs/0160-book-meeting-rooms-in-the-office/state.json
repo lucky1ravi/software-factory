@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1841,14 +1841,38 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:12:41+00:00",
+   "usd": 0.11852720000000001,
+   "turns": 14,
+   "session": "f01edd76-f1dd-4850-9424-062e8aa11c7c",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/api/client.ts has changed, but it isn't in the plan for this task.",
+    "frontend/src/api/types.ts has changed, but it isn't in the plan for this task.",
+    "frontend/src/components/Layout.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/people/NoAccess.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/people/PeoplePage.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/RoomsPage.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/days.ts has changed, but it isn't in the plan for this task.",
+    "e2e/tour-data.mjs is an old test, and 2 of its lines are gone or different. Is it still as strict as before?",
+    "frontend/src/features/signin/SignInPage.test.tsx is an old test, and 2 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 548 lines.",
+    "The Builder noticed this and left it as it is: Left for their tasks: the day call does not yet refuse days outside today to 14 days ahead, and does not mark times that have started (T-006)."
+   ],
+   "files": {
+    "tasks/T-003/09-build-log.md": "b188cb6a1b55487c31f11a54e6d8cc67e2ec4212abaf432cf3f1f97575c07466",
+    "tasks/T-003/screens/desktop.png": "1b1e813e57c419c117094b308926c2a3a71bee456cc58f422155b75bafb50a56",
+    "tasks/T-003/screens/phone.png": "a92e691483962ad4db7399208c147172f69b674b7a5978c16119be6e782c3136",
+    "tasks/T-003/screens/people-desktop.png": "641f1c2ecae7852b5c85cb7fe5c335de392bcd80502a71174660b7bd5475b587",
+    "tasks/T-003/screens/people-phone.png": "0f4e75119438ee1cc7b0769125669bc242936dc931995d832bb582794223ead9",
+    "tasks/T-003/screens/rooms-desktop.png": "413520114b987abc58e2e664d83c7645614316b25a204c65138c7b5ae4b8c8f0",
+    "tasks/T-003/screens/rooms-phone.png": "b646f3e4b0b2f52662d2cc07da6ab7855497ddbc2df605ae077ca5ea412def24",
+    "tasks/T-003/09-change.patch": "c12116084068355b1a19eee993169a02cc1d8b3300cfba9d6cbc7661d7316646",
+    "tasks/T-003/09-test-results.md": "80849220a5fb4411d48fa6c46cf8fec9721906826b50e9915ee0bc4a24604303",
+    "tasks/T-003/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-003/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2123,14 +2147,10 @@
   "builder: a security check fails. e#e/tour-data.mjs line #: a password, key or token is written into the code. read it from the settings or a secrets store [password-in-code]. change the code or the package. a ": 1,
   "verifier: frontend/src/features/people/peoplepage.tsx: expected: adding a person fits the screen on phone and laptop (req-#). the success message has no wrapping rule (only the list rows have wrap-anywhere). ad": 1
  },
- "to_fix": [
-  "frontend/src/features/people/PeoplePage.tsx: Expected: adding a person fits the screen on phone and laptop (REQ-19). The success message has no wrapping rule (only the list rows have wrap-anywhere). Add \"venkataraghavan.subramanian@example.com\" (a prototype sample) at 360 px: the unbreakable address is wider than the roughly 270 px of text space, so the page should scroll sideways. At 1366 px it spills out of the 20rem form box, and a much longer address makes the page scroll. The prototype wraps it (body overflow-wrap: anywhere). Worked out from the CSS, not run."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L49"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

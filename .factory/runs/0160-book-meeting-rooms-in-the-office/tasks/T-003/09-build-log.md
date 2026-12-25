@@ -27,6 +27,8 @@ T-003: after sign-in there was only an empty "Rooms" heading, and nobody but the
 - `SignInPage.test.tsx`: its fake server now also answers the day call. Its checks are unchanged.
 - Not checked: the screens in a real browser, so neither their look nor phone and laptop widths.
 
+**After it came back:** the "can now sign in" message on People now wraps a long email address (`wrap-anywhere`, as the list rows do), so it should stay inside the form (REQ-19). Run again: backend tests pass; the 11 screen tests and the build pass from a copy of `frontend`, and the built CSS holds the rule. The width is not measured: the headless browser crashed in the build sandbox.
+
 ## Risk
 Low. Until T-004 every room shows as free from 08:00 to 20:00, which is true only because nothing can be booked yet.
 

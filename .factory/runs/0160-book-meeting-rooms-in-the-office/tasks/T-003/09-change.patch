@@ -404,7 +404,7 @@ index 0000000..7178c2a
 +}
 diff --git a/frontend/src/features/people/PeoplePage.tsx b/frontend/src/features/people/PeoplePage.tsx
 new file mode 100644
-index 0000000..566505f
+index 0000000..f2e5227
 --- /dev/null
 +++ b/frontend/src/features/people/PeoplePage.tsx
 @@ -0,0 +1,85 @@
@@ -449,7 +449,7 @@ index 0000000..566505f
 +      </p>
 +      <Problem error={refusal(add.error)} />
 +      {add.data && (
-+        <p role="status" className="rounded-md border border-brand/40 bg-tint px-3 py-2">
++        <p role="status" className="rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
 +          {add.data.name} can now sign in with {add.data.email} and the first password.
 +        </p>
 +      )}
