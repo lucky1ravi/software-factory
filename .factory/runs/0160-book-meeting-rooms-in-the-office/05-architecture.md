@@ -66,7 +66,7 @@ All calls exchange JSON, except the sign-in form. Days are `2026-12-26` and time
 
 | Call | Who may use it | What it does | When it refuses | For |
 | --- | --- | --- | --- | --- |
-| `POST /api/sign-in` | Everyone | Takes email and password, and starts a session with a new number | 401 "Email or password is wrong": the same answer for a wrong password, an unknown email and a switched-off account | REQ-1, REQ-3, REQ-4 |
+| `POST /api/sign-in` | Everyone | Takes email and password, and starts a session with a new number | 401 "Email or password is wrong": the same answer for a wrong password, an unknown email and a switched-off account. 429 "Too many tries. Wait a minute." after 30 tries in a minute from one caller address, before any password check | REQ-1, REQ-3, REQ-4 |
 | `POST /api/sign-out` | Everyone | Ends the session on the server and deletes the cookie | Never | REQ-1 |
 | `GET /api/me` | Signed in | Name and role | 401 | REQ-1 |
 | `GET /api/days/{day}` | Signed in | Rooms in use with size and bookings (id, start, end, title, name of the person, mine or not, started or not). Also today's date, the time now, the last day that can be booked, the first start still open, and how many bookings I have to come | 400 for a day before today or more than 14 days ahead | REQ-5, REQ-6, REQ-11, REQ-12 |
@@ -91,6 +91,7 @@ All calls exchange JSON, except the sign-in form. Days are `2026-12-26` and time
 - **The clock:** "started", "ended" and "14 days ahead" come from the server's clock in the zone `Asia/Kolkata`, read after the locks. A booking has started when its start is now or earlier. It has ended when its end is now or earlier. The screens never use the device's date, and tests can set the clock.
 - **Cancelling many bookings at once:** only the manager can do it, after confirming the exact number. It can't be undone in the app. The rows stay, with the time and the reason, so a developer can see what was cancelled. The daily backups are kept for 7 days.
 - **A session that should have ended:** each call reads the account again. It refuses when the account is off, or when the password changed after the sign-in. If the manager changes their own password, they are signed out too, and sign in with the new one.
+- **A bot that keeps trying to sign in:** each password check is slow on purpose, so many of them could stop the small container. Before any password check, the app counts the tries of each caller address, right or wrong. It checks at most 30 in any 60 seconds, and answers the rest with 429. The address is the last entry in `X-Forwarded-For`, which the load balancer adds. The entries before it can be made up by the caller, so they are never used. The counts are in the container's memory, and each is dropped after a minute. Refused tries don't count, so people get in again after a minute at most, unless a bot shares their address.
 - **Going back after signing out:** no page or answer may be kept by the browser (`Cache-Control: no-store`). Signing out loads the sign-in page anew, and a page that comes back from the browser's memory first asks `/api/me`. If the call to sign out fails, the screen says "You may still be signed in. Try again."
 - **Lost connection:** each call gives up after 10 seconds. When a person picks another day, the old day goes away at once, and a late answer for it is ignored. A failed booking says to check My bookings and try again, and never "booked".
 - **Safe settings are on by default:** HTTPS only, a session cookie that scripts can't read, Spring Security's protection against forged calls, and titles and names shown as plain text. A developer switches off "HTTPS only" on purpose, on their own computer. There is no built-in password: without a manager account and without the secret, the app refuses to start.
@@ -101,7 +102,8 @@ All calls exchange JSON, except the sign-in form. Days are `2026-12-26` and time
 | --- | --- | --- |
 | Open a day | 95% of calls in under 500 ms | Load test with 50 people at once, 10 rooms and full days |
 | Book or cancel | 95% of calls in under 500 ms | Load test with 50 people at once in different rooms |
-| Sign in | 95% of calls in under 2 seconds, because checking a password is slow on purpose | Load test with 5 sign-ins at once |
+| Sign in | 95% of calls in under 2 seconds, because checking a password is slow on purpose | Load test with 5 sign-ins at once, and at most 30 a minute. The other load tests spread their sign-ins in the same way, with the limit left on |
+| Limit on sign-in tries | The 31st try in a minute from one address gets 429 without a password check | JUnit test: the 31st try has another made-up entry in front in `X-Forwarded-For` and is still refused. A try from another address is still checked |
 | No overlap | Exactly 1 booking out of 20 calls at the same moment | JUnit test against a real PostgreSQL 16, repeated 50 times. Also with one person who has 2 bookings and sends 2 more |
 | Screens | No sideways scrolling at 360 and 1366 pixels | Playwright runs the paths of the prototype at both widths |
 | How long it may be down | At most 4 hours on a working day | Restore a backup into a new database once before go-live, and measure the time |
@@ -109,14 +111,16 @@ All calls exchange JSON, except the sign-in form. Days are `2026-12-26` and time
 
 ## What I assumed
 - A small company: 50 people, 10 rooms at most, and about 100 bookings a week.
-- The company has a domain name, and this app gets an address under it. The load balancer needs that for HTTPS. The go-live steps name the address, and the manager's name, email and first password.
+- The company has a domain name, and this app gets an address under it. The load balancer needs that for HTTPS. The go-live steps name the address, and the manager's name and email.
 - One hosted installation is enough. Development and automatic tests use a throwaway PostgreSQL on the developer's computer or in GitHub Actions. They have their own passwords and no access to the hosted database.
-- The first office manager is made at the first start. The password comes from Secrets Manager, and is ignored once a manager exists. The manager then sets a new one under People.
+- The first office manager is made at the first start. The password comes from Secrets Manager, and is ignored once a manager exists.
+- The go-live steps say only where in Secrets Manager to put that first password, never its value. It is made at random, with 16 or more characters, and put there by hand before the first start. Its value is never in the code, the Terraform files or the steps. As the last go-live step, the manager signs in and sets a new one under People. After that, the first password is refused.
+- People in the office may share one caller address. So after a release, when everyone signs in again, some of them may have to wait a minute.
 - A password has 8 characters to 72 bytes, which is the most that the usual method (bcrypt) can check. Only its hash is stored. A longer one is refused with a clear message.
 - A name has at most 100 characters, a room name 50 and an email address 254. Spaces around them are cut off. Capital letters make no difference when two emails or room names are compared.
 - A person is signed out after 8 hours without a click.
 - The container has a public address, because that avoids a paid gateway. It accepts calls only from the load balancer. The database has no public address, accepts calls only from the container, and is encrypted.
-- `02-prd.md` leaves the pause after wrong passwords for "Later". That is fine for made-up data. Build it before real people's data goes in.
+- `02-prd.md` leaves the pause after wrong passwords for "Later". That is fine for made-up data. The limit of 30 tries a minute protects the container, but only slows down guessing. Build the pause before real people's data goes in.
 
 ## Not needed now
 - Redis, or a table for sessions: one container keeps them, and signing in again after a release does no harm.

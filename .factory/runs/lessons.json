@@ -1031,7 +1031,7 @@
    "agent": "architect",
    "app": null,
    "kind": "avoid",
-   "text": "Threat 1: Unlimited sign-in tries each run a slow password check, so a bot can use up the half processor and stop the app. Before any password check, allow at most 30 tries a minute per caller address (the last entry in X-Forwarded-For, counted in memory) and answer 429 after that.; Threat 2: The go-live steps \"name\" the first manager password, so it may be written where others can read it and sign in as manager. Say that the steps only tell where to put a random password of 16 or more characters in Secrets Manager, never its value or in code or Terraform, and that the manager sets a new one a",
+   "text": "Give every call that works without signing in and does costly work, such as a password check, a limit per caller that is checked before that work, using a caller address that can't be faked. For every first password or key, write only where its random value is stored, never the value in steps, code or set-up files, and make replacing a first password the last go-live step.",
    "said": "Threat 1: Unlimited sign-in tries each run a slow password check, so a bot can use up the half processor and stop the app. Before any password check, allow at most 30 tries a minute per caller address (the last entry in X-Forwarded-For, counted in memory) and answer 429 after that.; Threat 2: The go-live steps \"name\" the first manager password, so it may be written where others can read it and sign in as manager. Say that the steps only tell where to put a random password of 16 or more characters in Secrets Manager, never its value or in code or Terraform, and that the manager sets a new one as the last step.",
    "by": "security-reviewer",
    "at": "2026-12-25T10:17:53+00:00",

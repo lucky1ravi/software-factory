@@ -55,5 +55,6 @@ There is no older version to go back to. If the first version fails, it's switch
 ## Personal data
 - Name, email address and password hash of each person. Only the manager sees email addresses. Nobody sees a hash.
 - Who booked which room, when, and with which title. Everyone who is signed in sees this for today and the next 14 days.
+- The caller address of each sign-in try, to limit the tries. It's only in the app's memory, for a minute, and never in the database.
 - Passwords, email addresses and booking titles are never written to the logs.
 - Everything is kept until the app is switched off for good, because the requirements keep past bookings and name no end. The data is made up. Before real people use the app, someone must decide how long it is kept.

@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -671,14 +671,24 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T10:19:39+00:00",
+   "usd": 0.35529639999999996,
+   "turns": 20,
+   "session": "c9809e6d-b74c-4e8b-b092-9087c231f011",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$68.15 more a month, or between US$66.92 and US$111.13.",
+    "New in the stack: Flyway, which runs each database change exactly once: REQ-18.a fails without it. If the app put in the three first rooms at every start, a removed room would come back (adr/2-run-database-changes-with-flyway.md).",
+    "New in the stack: btree_gist, an extension that comes with PostgreSQL 16: REQ-8 says \"never\". Without it, one later piece of code that forgets the lock could store an overlap. With it, the database refuses (adr/3-let-the-database-refuse-overlaps.md).",
+    "Without a price: The certificate for HTTPS on the load balancer. Whoever looks after our AWS account can confirm the price.",
+    "Without a price: Build minutes in GitHub Actions. Whoever looks after our GitHub account can see whether our plan covers them.",
+    "Without a price: A domain name, if the company has none to use. Whoever manages our domains can find out the price."
+   ],
+   "files": {
+    "05-architecture.md": "40a1c43189ca40f84b995fdcf9a1199bf74bb7941dec4758669f13ae5264262f",
+    "05-data-model.md": "f7201815d7af95c624082d043118cdaef2b097e6b2fd4fac65a5a0e3fcab4ef0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -742,15 +752,10 @@
   "architect: #-architecture.md: \"flyway, which runs each database change exactly once: req...\" is new, so it needs a decision record. name its file in this line, such as (adr/#-short-name.md).": 1,
   "architect: #-architecture.md: \"btree_gist, an extension that comes with postgresql #: r...\" is new, so it needs a decision record. name its file in this line, such as (adr/#-short-name.md).": 1
  },
- "to_fix": [
-  "Threat 1: Unlimited sign-in tries each run a slow password check, so a bot can use up the half processor and stop the app. Before any password check, allow at most 30 tries a minute per caller address (the last entry in X-Forwarded-For, counted in memory) and answer 429 after that.",
-  "Threat 2: The go-live steps \"name\" the first manager password, so it may be written where others can read it and sign in as manager. Say that the steps only tell where to put a random password of 16 or more characters in Secrets Manager, never its value or in code or Terraform, and that the manager sets a new one as the last step."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L39"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
