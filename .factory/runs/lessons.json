@@ -647,6 +647,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L25",
+   "agent": "release-engineer",
+   "app": "Todo list",
+   "kind": "avoid",
+   "text": "Only the \"Undo\" part and the sentence about going back in \"In short\" need work. Do not go back by releasing the placeholder: the pipeline stops it, because it never passed staging and UAT. Write instead: revert the app change on main (keep the infra changes), wait for the tests, then release that new commit to staging, sign off UAT and release to production. In later releases the same.",
+   "said": "Only the \"Undo\" part and the sentence about going back in \"In short\" need work. Do not go back by releasing the placeholder: the pipeline stops it, because it never passed staging and UAT. Write instead: revert the app change on main (keep the infra changes), wait for the tests, then release that new commit to staging, sign off UAT and release to production. In later releases the same.",
+   "by": "lucky1ravi",
+   "at": "2026-12-25T04:34:26+00:00",
+   "run_id": "0122-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "L24",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

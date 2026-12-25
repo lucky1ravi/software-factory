@@ -524,21 +524,14 @@
    "app": null
   }
  ],
- "position": 44,
- "status": "waiting",
+ "position": 43,
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
- "fresh_from": 49,
- "waiting": {
-  "kind": "decision",
-  "what": "release-engineer",
-  "since": "2026-12-25T04:33:03+00:00",
-  "note": "All rounds are used:\n- Undo: Steps 2 and 3 will fail. GitHub records an environment deployment under the run's own commit (main's head), not the `version` input that release.yml checks out. The placeholder was never released as head, so after step 1 UAT sign-off stops with \"This version isn't on staging\" and production with \"Release this commit to staging first\". Expected a working way back, e.g. revert the app on main (keep the infra changes) and release that new commit, or set SKIP_STAGING and SKIP_UAT in `production` for this run and remove them after. \"In short\" promises the same broken path.",
-  "back_to": 43,
-  "reminded": []
- },
+ "fresh_from": 56,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1992,6 +1985,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "release-engineer",
+   "position": 43,
+   "token": "eb9ee117cf4b73ea",
+   "started_at": "2026-12-25T04:34:26+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -2745,20 +2758,16 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "release-engineer and verifier": 2
- },
- "failures": {
-  "verifier: steps: step #, last bullet, asks for actions with #,# tasks to show within # second, then says the repository has no command that creates them. the person can't do this before signing 'passed' in step": 1,
-  "verifier: watch: row 'opening the production address' expects #,# tasks to show within # seconds, right after release and the next day. production is a new address with an empty list, and step # says to add onl": 1,
-  "verifier: undo: steps # and # will fail. github records an environment deployment under the run's own commit (main's head), not the `version` input that release.yml checks out. the placeholder was never release": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [
-  "Undo: Steps 2 and 3 will fail. GitHub records an environment deployment under the run's own commit (main's head), not the `version` input that release.yml checks out. The placeholder was never released as head, so after step 1 UAT sign-off stops with \"This version isn't on staging\" and production with \"Release this commit to staging first\". Expected a working way back, e.g. revert the app on main (keep the infra changes) and release that new commit, or set SKIP_STAGING and SKIP_UAT in `production` for this run and remove them after. \"In short\" promises the same broken path."
+  "Follow the comment in comments/again-1.md."
  ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L25"
+ ],
  "warned": [],
  "log": [
   {
@@ -3030,6 +3039,11 @@
    "at": "2026-12-25T04:33:03+00:00",
    "by": "control program",
    "what": "waits: decision release-engineer"
+  },
+  {
+   "at": "2026-12-25T04:34:26+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {
