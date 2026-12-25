@@ -1,0 +1,115 @@
+{
+ "screens": [
+  {
+   "name": "bill",
+   "title": "The bill",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "bill-empty",
+   "title": "The bill: no dishes yet",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "sheet-new",
+   "title": "Add a dish",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "sheet-change",
+   "title": "Change a dish",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "sheet-refused",
+   "title": "Change a dish: number refused",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "bill-other-tab",
+   "title": "The bill: saved in another tab",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "bill-old",
+   "title": "The bill: saved before this change",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-4",
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "bill-long",
+   "title": "The bill: 20 long names",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "sheet-long",
+   "title": "Change a dish: 20 long names",
+   "role": "Bill keeper",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-2",
+  "REQ-3",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6"
+ ],
+ "paths": [
+  "Give someone a bigger share: click: Change Paneer tikka; type: Shares for Asha = 2; click: Save dish; see: Asha ×2, Ravi ×1; see: ₹565.68",
+  "Add a dish and split it 2 to 1: click: Add dish; type: Dish name = Butter chicken; type: Price (₹) = 300; click: Asha; click: Ravi; type: Shares for Asha = 2; click: Save dish; see: ₹230.00",
+  "A number that is not allowed: type: Shares for Asha = 1.5; click: Save dish; see: Shares must be a whole number from 1 to 20.",
+  "Untick and tick again: back to 1: click: Asha; click: Asha; click: Save dish; see: Asha ×1, Imran ×2, Karan ×1",
+  "Use a bill saved before the change: click: Change Paneer tikka; type: Shares for Asha = 2; click: Save dish; see: Asha ×2, Ravi ×1"
+ ],
+ "problems": []
+}

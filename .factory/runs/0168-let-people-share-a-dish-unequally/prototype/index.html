@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Bill Splitter, unequal shares</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "bill", "title": "The bill", "role": "Bill keeper" },
+    { "id": "bill-empty", "title": "The bill: no dishes yet", "role": "Bill keeper" },
+    { "id": "sheet-new", "title": "Add a dish", "role": "Bill keeper" },
+    { "id": "sheet-change", "title": "Change a dish", "role": "Bill keeper" },
+    { "id": "sheet-refused", "title": "Change a dish: number refused", "role": "Bill keeper" },
+    { "id": "bill-other-tab", "title": "The bill: saved in another tab", "role": "Bill keeper" },
+    { "id": "bill-old", "title": "The bill: saved before this change", "role": "Bill keeper" },
+    { "id": "bill-long", "title": "The bill: 20 long names", "role": "Bill keeper" },
+    { "id": "sheet-long", "title": "Change a dish: 20 long names", "role": "Bill keeper" }
+  ],
+  "paths": [
+    { "title": "Give someone a bigger share", "start": "bill",
+      "steps": ["click: Change Paneer tikka", "type: Shares for Asha = 2", "click: Save dish", "see: Asha ×2, Ravi ×1", "see: ₹565.68"] },
+    { "title": "Add a dish and split it 2 to 1", "start": "bill-empty",
+      "steps": ["click: Add dish", "type: Dish name = Butter chicken", "type: Price (₹) = 300", "click: Asha", "click: Ravi", "type: Shares for Asha = 2", "click: Save dish", "see: ₹230.00"] },
+    { "title": "A number that is not allowed", "start": "sheet-change",
+      "steps": ["type: Shares for Asha = 1.5", "click: Save dish", "see: Shares must be a whole number from 1 to 20."] },
+    { "title": "Untick and tick again: back to 1", "start": "sheet-change",
+      "steps": ["click: Asha", "click: Asha", "click: Save dish", "see: Asha ×1, Imran ×2, Karan ×1"] },
+    { "title": "Use a bill saved before the change", "start": "bill-old",
+      "steps": ["click: Change Paneer tikka", "type: Shares for Asha = 2", "click: Save dish", "see: Asha ×2, Ravi ×1"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #1D4F91; --hover: #163C6E; --line: #D5D9E2; --text: #17202E; --quiet: #586174; --bad: #A32020; --page: #F6F7F9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--page); }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+
+  main { max-width: 832px; margin: 0 auto; padding: 16px; overflow-wrap: anywhere; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 18px; margin: 0; }
+  .cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 800px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 320px); } }
+  .stack { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 14px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .quiet { color: var(--quiet); font-size: 14px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .grow { flex: 1 1 150px; min-width: 0; }
+  .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tools { display: flex; gap: 6px; margin-left: auto; }
+
+  button { font: inherit; min-height: 44px; min-width: 44px; padding: 6px 14px; border-radius: 4px; cursor: pointer;
+           border: 1px solid var(--main); background: var(--main); color: #fff; }
+  button:hover { background: var(--hover); }
+  button.plain { background: #fff; color: var(--main); }
+  button.plain:hover { background: var(--page); color: var(--hover); }
+  button.small { font-size: 14px; padding: 6px 10px; }
+  :focus-visible { outline: 3px solid #E08A00; outline-offset: 2px; }
+  label { display: block; font-size: 14px; margin-bottom: 4px; }
+  input { font: inherit; color: var(--text); width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid #8A93A6; border-radius: 4px; background: #fff; }
+  input[aria-invalid="true"] { border: 2px solid var(--bad); }
+  .add { display: flex; gap: 8px; align-items: end; margin-top: 8px; }
+  .add div { flex: 1; min-width: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bad { color: var(--bad); margin: 8px 0 0; }
+  .note { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--main); border-radius: 4px; padding: 10px 14px; margin: 0 0 16px; }
+  .note.problem { border-left-color: var(--bad); color: var(--bad); }
+  dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 0; }
+  dt { min-width: 0; }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .totals { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+  .total { font-weight: 700; }
+  footer { margin-top: 20px; color: var(--quiet); font-size: 14px; }
+
+  .veil { position: fixed; left: 0; right: 0; bottom: 0; top: var(--bar, 36px); background: rgba(23, 32, 46, .5); display: flex; justify-content: center; align-items: flex-end; }
+  .sheet { background: #fff; width: 100%; max-width: 520px; max-height: 100%; display: flex; flex-direction: column; border-radius: 4px 4px 0 0; }
+  @media (min-width: 600px) { .veil { align-items: center; padding: 16px; } .sheet { border-radius: 4px; } }
+  .sheet-body { overflow-y: auto; overflow-x: hidden; padding: 16px; min-height: 0; }
+  .sheet-foot { border-top: 1px solid var(--line); padding: 10px 16px; }
+  .sheet-foot .bad { margin: 0 0 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  .field { margin-top: 12px; }
+  .who-head { display: flex; justify-content: space-between; align-items: end; gap: 8px; margin: 16px 0 6px; font-weight: 600; }
+  .who-head span:last-child { font-weight: 400; font-size: 14px; color: var(--quiet); text-align: right; }
+  .who { display: grid; grid-template-columns: minmax(0, 1fr) 68px; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .who button { display: flex; align-items: center; gap: 10px; text-align: left; background: #fff; color: var(--text); border-color: var(--line); overflow-wrap: anywhere; min-width: 0; }
+  .who button[aria-pressed="true"] { border: 2px solid var(--main); }
+  .tick { flex: none; width: 20px; height: 20px; border: 2px solid #8A93A6; border-radius: 3px; position: relative; }
+  [aria-pressed="true"] .tick { background: var(--main); border-color: var(--main); }
+  [aria-pressed="true"] .tick::after { content: ""; position: absolute; left: 5px; top: 1px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .who input { text-align: center; padding: 6px 4px; }
+  .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+  // ---------- sample data: invented people only ----------
+  const people = (names) => names.map((name, i) => ({ id: i + 1, name }));
+  // A dish: name, price in paise, shares by person id.
+  const dish = (name, price, ids, more = {}) => ({ name, price, who: Object.fromEntries(ids.map((id) => [id, more[id] || 1])) });
+  const everyone = (n) => Array.from({ length: n }, (_, i) => i + 1);
+
+  const dinner = () => ({
+    people: people(['Asha', 'Ravi', 'Meena', 'Imran', 'Divya', 'Karan', 'Neha']),
+    dishes: [
+      dish('Chicken biryani', 62000, [1, 4, 6], { 1: 2, 4: 2 }),
+      dish('Paneer tikka', 30000, [1, 2]),
+      dish('Garlic naan basket', 28000, everyone(7)),
+      dish('Gulab jamun', 21000, everyone(7), { 3: 2 }),
+      dish('Masala dosa', 18000, [3]),
+      dish('Sweet lassi', 24000, [5, 7]),
+    ],
+    tax: '5', tip: '5',
+  });
+  const two = () => ({ people: people(['Asha', 'Ravi']), dishes: [], tax: '10', tip: '5' });
+  const oldBill = () => ({
+    people: people(['Asha', 'Ravi', 'Meena']),
+    dishes: [dish('Paneer tikka', 30000, [1, 2]), dish('Veg thali', 45000, [1, 2, 3]), dish('Sweet lassi', 12000, [3])],
+    tax: '5', tip: '0',
+  });
+  const longNames = ['Aishwarya', 'Balakrishnan', 'Chandrika', 'Devendra', 'Eshwari', 'Farhan', 'Gayathri', 'Harpreet', 'Indumathi', 'Jaskirat',
+    'Kamalakshi', 'Lokeshwar', 'Madhumita', 'Nageswara', 'Omprakash', 'Padmavathi', 'Raghunandan', 'Saraswathi', 'Thirumalai', 'Urmila']
+    .map((first) => `${first} Venkatanarasimharajuvaripeta`.slice(0, 30));
+  const longBill = () => ({
+    people: people(longNames),
+    dishes: [
+      dish('Family feast platter with extra rice', 480000, everyone(20), { 1: 3, 2: 2, 7: 20 }),
+      dish('Mineral water', 40000, everyone(20)),
+    ],
+    tax: '5', tip: '5',
+  });
+
+  let data;
+  function start(bill) { data = { bill, sheet: null, clearing: false, renaming: null, said: '', problem: false, errors: {}, newName: '' }; }
+
+  const draftFor = (index) => {
+    if (index === null) return { index, name: '', price: '', who: {}, error: '', field: '' };
+    const d = data.bill.dishes[index];
+    return { index, name: d.name, price: String(d.price / 100), who: Object.fromEntries(Object.entries(d.who).map(([id, n]) => [id, String(n)])), error: '', field: '' };
+  };
+  const SHARES_RULE = 'Shares must be a whole number from 1 to 20.';
+  const allowed = (text) => /^\d+$/.test(text.trim()) && Number(text) >= 1 && Number(text) <= 20;
+
+  const prepare = {
+    'bill': () => start(dinner()),
+    'bill-empty': () => start(two()),
+    'sheet-new': () => { start(dinner()); data.sheet = draftFor(null); },
+    'sheet-change': () => { start(dinner()); data.sheet = draftFor(0); },
+    'sheet-refused': () => { start(dinner()); data.sheet = draftFor(0); data.sheet.who[1] = '21'; data.sheet.error = SHARES_RULE; },
+    'bill-other-tab': () => {
+      const bill = dinner();
+      bill.dishes.push(dish('Masala chai', 9000, [2, 7]));
+      start(bill);
+      data.said = 'The bill was changed in another tab. The newer bill is shown and your new numbers were not saved.';
+      data.problem = true;
+    },
+    'bill-old': () => start(oldBill()),
+    'bill-long': () => start(longBill()),
+    'sheet-long': () => { start(longBill()); data.sheet = draftFor(0); },
+  };
+
+  // ---------- sums ----------
+  const rupees = (paise) => '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const hundredths = (text) => Math.round(Number(text || 0) * 100);
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  function totals() {
+    const { bill } = data;
+    const food = bill.dishes.reduce((sum, d) => sum + d.price, 0);
+    const part = (rate) => Math.floor((food * hundredths(rate) + 5000) / 10000);
+    const tax = part(bill.tax), tip = part(bill.tip), total = food + tax + tip;
+    const sumOf = (d) => Object.values(d.who).reduce((a, b) => a + b, 0);
+    let lcm = 1n;
+    bill.dishes.forEach((d) => { const s = BigInt(sumOf(d) || 1); lcm = lcm / gcd(lcm, s) * s; });
+    const eaten = bill.people.map((p) => bill.dishes.reduce((sum, d) =>
+      d.who[p.id] ? sum + BigInt(d.price) * BigInt(d.who[p.id]) * (lcm / BigInt(sumOf(d))) : sum, 0n));
+    const below = BigInt(food) * lcm || 1n;
+    const shares = eaten.map((e) => Number(BigInt(total) * e / below));
+    const rest = eaten.map((e) => BigInt(total) * e % below);
+    let left = total - shares.reduce((a, b) => a + b, 0);
+    rest.map((r, i) => [r, i]).sort((a, b) => (a[0] === b[0] ? a[1] - b[1] : a[0] > b[0] ? -1 : 1))
+      .forEach(([, i]) => { if (left > 0) { shares[i] += 1; left -= 1; } });
+    return { food, tax, tip, total, shares };
+  }
+
+  // ---------- views ----------
+  const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function sharers(d) {
+    const on = data.bill.people.filter((p) => d.who[p.id]);
+    if (!on.length) return 'Nobody ticked';
+    if (new Set(on.map((p) => d.who[p.id])).size > 1) return on.map((p) => `${esc(p.name)} ×${d.who[p.id]}`).join(', ');
+    if (on.length > 6 && on.length === data.bill.people.length) return `All ${on.length} people`;
+    return on.map((p) => esc(p.name)).join(', ');
+  }
+
+  function result() {
+    const { bill } = data;
+    const t = totals();
+    const empty = bill.dishes.filter((d) => !Object.keys(d.who).length);
+    let top;
+    if (!bill.people.length) top = '<p>Add friends to see who pays what.</p>';
+    else if (!bill.dishes.length) top = '<p>Add a dish to see who pays what.</p>';
+    else if (empty.length) top = `<p class="bad">Nobody is ticked on: ${empty.map((d) => esc(d.name)).join(', ')}.</p>`;
+    else top = `<dl>${bill.people.map((p, i) => `<dt>${esc(p.name)}</dt><dd>${rupees(t.shares[i])}</dd>`).join('')}</dl>`;
+    return `<div class="head"><h2>Who pays what</h2></div>${top}
+      <dl class="totals"><dt>Food</dt><dd>${rupees(t.food)}</dd><dt>Tax</dt><dd>${rupees(t.tax)}</dd><dt>Tip</dt><dd>${rupees(t.tip)}</dd>
+      <dt class="total">Total</dt><dd class="total">${rupees(t.total)}</dd></dl>`;
+  }
+
+  function page(id) {
+    const { bill } = data;
+    const old = id === 'bill-old';
+    return `
+      <header><h1>Bill Splitter</h1><button class="plain" data-do="askClear">Clear</button></header>
+      ${data.said ? `<p class="note${data.problem ? ' problem' : ''}" role="status"${data.problem ? ' data-req="REQ-1"' : ''}>${data.said}</p>` : ''}
+      <div class="cols"><div class="stack">
+        <section class="box">
+          <div class="head"><h2>People</h2><span class="quiet">${bill.people.length} of 20</span></div>
+          <ul>${bill.people.map((p) => data.renaming === p.id ? `
+            <li class="row"><div class="grow"><label for="rename">New name for ${esc(p.name)}</label><input id="rename" value="${esc(p.name)}"></div>
+              <span class="tools"><button class="small" data-do="saveName">Save name</button><button class="plain small" data-do="stopName">Cancel</button></span></li>` : `
+            <li class="row"><span class="grow">${esc(p.name)}</span>
+              <span class="tools"><button class="plain small" data-do="rename" data-n="${p.id}" aria-label="Rename ${esc(p.name)}">Rename</button>
+              <button class="plain small" data-do="removePerson" data-n="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></span></li>`).join('')}</ul>
+          <div class="add"><div><label for="friend">Friend's name</label><input id="friend" value="${esc(data.newName)}"></div>
+            <button class="plain" data-do="addPerson">Add friend</button></div>
+          ${data.errors.people ? `<p class="bad" role="alert">${data.errors.people}</p>` : ''}
+        </section>
+        <section class="box" data-req="REQ-5${old ? ' REQ-6' : ''}">
+          <div class="head"><h2>Dishes</h2><span class="quiet">${bill.dishes.length} of 100</span></div>
+          <ul>${bill.dishes.map((d, i) => `
+            <li class="row"><span class="grow"><strong>${esc(d.name)}</strong><br><span class="quiet">${sharers(d)}</span></span>
+              <span class="tools"><span class="price">${rupees(d.price)}</span></span>
+              <span class="tools"><button class="plain small" data-do="change" data-n="${i}" aria-label="Change ${esc(d.name)}">Change</button>
+              <button class="plain small" data-do="removeDish" data-n="${i}" aria-label="Remove ${esc(d.name)}">Remove</button></span></li>`).join('')}</ul>
+          ${bill.dishes.length ? '' : '<p class="quiet">No dishes yet.</p>'}
+          <p style="margin:10px 0 0"><button data-do="addDish">Add dish</button></p>
+        </section>
+        <section class="box">
+          <div class="head"><h2>Tax and tip</h2></div>
+          <div class="two">
+            <div><label for="tax">Tax (%)</label><input id="tax" inputmode="decimal" value="${esc(bill.tax)}"></div>
+            <div><label for="tip">Tip (%)</label><input id="tip" inputmode="decimal" value="${esc(bill.tip)}"></div>
+          </div>
+          <p class="bad" id="rate-error" role="alert">${data.errors.rate || ''}</p>
+        </section>
+      </div>
+      <section class="box" id="result" data-req="REQ-4${old ? ' REQ-6' : ''}">${result()}</section></div>
+      <footer>The bill stays on this phone until you clear it. The open page works without internet.</footer>
+      ${data.sheet ? sheet() : ''}${data.clearing ? clearSheet() : ''}`;
+  }
+
+  function sheet() {
+    const s = data.sheet;
+    const title = s.index === null ? 'Add dish' : 'Change dish';
+    return `<div class="veil"><div class="sheet" role="dialog" aria-modal="true" aria-label="${title}" data-req="REQ-1">
+      <div class="sheet-body">
+        <h2>${title}</h2>
+        <div class="field"><label for="dish-name">Dish name</label><input id="dish-name" value="${esc(s.name)}" autocomplete="off"></div>
+        <div class="field"><label for="dish-price">Price (₹)</label><input id="dish-price" inputmode="decimal" value="${esc(s.price)}" autocomplete="off"></div>
+        <div class="who-head"><span>Who shared it</span><span>Shares (1 to 20)</span></div>
+        <div data-req="REQ-2 REQ-3">${data.bill.people.map((p) => {
+          const on = s.who[p.id] !== undefined;
+          return `<div class="who"><button data-do="tick" data-n="${p.id}" aria-pressed="${on}"><span class="tick" aria-hidden="true"></span><span>${esc(p.name)}</span></button>
+            ${on ? `<div><label class="hidden-label" for="share-${p.id}">Shares for ${esc(p.name)}</label>
+              <input id="share-${p.id}" data-share="${p.id}" inputmode="numeric" autocomplete="off" value="${esc(s.who[p.id])}"${s.error === SHARES_RULE && !allowed(s.who[p.id]) ? ' aria-invalid="true"' : ''}></div>` : ''}</div>`;
+        }).join('')}</div>
+      </div>
+      <div class="sheet-foot">
+        ${s.error ? `<p class="bad" role="alert" data-req="REQ-2">${s.error}</p>` : ''}
+        <div class="actions"><button class="plain" data-do="closeSheet">Cancel</button><button data-do="saveDish">Save dish</button></div>
+      </div></div></div>`;
+  }
+
+  const clearSheet = () => `<div class="veil"><div class="sheet" role="dialog" aria-modal="true" aria-label="Clear the bill?">
+    <div class="sheet-body"><h2>Clear the bill?</h2><p>Names, dishes, tax and tip are erased for good.</p></div>
+    <div class="sheet-foot"><div class="actions"><button class="plain" data-do="stopClear">Cancel</button><button data-do="clear">Yes, clear the bill</button></div></div></div></div>`;
+
+  // ---------- actions ----------
+  const say = (text) => { data.said = text; data.problem = false; };
+  const badName = (name, self) => {
+    if (![...name].length || [...name].length > 30) return 'A name has 1 to 30 characters.';
+    if (data.bill.people.some((p) => p.id !== self && p.name.toLowerCase() === name.toLowerCase())) return 'That name is already on the bill.';
+    return '';
+  };
+  const actions = {
+    askClear: () => { data.clearing = true; },
+    stopClear: () => { data.clearing = false; },
+    clear: () => { start({ people: [], dishes: [], tax: '0', tip: '0' }); say('The bill is cleared.'); },
+    addPerson: () => {
+      const name = data.newName.trim();
+      const { people: list } = data.bill;
+      data.errors.people = list.length >= 20 ? 'A bill has at most 20 people.' : badName(name);
+      if (!data.errors.people) { list.push({ id: Math.max(0, ...list.map((p) => p.id)) + 1, name }); data.newName = ''; say(''); }
+    },
+    rename: (n) => { data.renaming = Number(n); },
+    stopName: () => { data.renaming = null; data.errors.people = ''; },
+    saveName: () => {
+      const name = document.getElementById('rename').value.trim();
+      data.errors.people = badName(name, data.renaming);
+      if (!data.errors.people) { data.bill.people.find((p) => p.id === data.renaming).name = name; data.renaming = null; say(''); }
+    },
+    removePerson: (n) => {
+      data.bill.people = data.bill.people.filter((p) => p.id !== Number(n));
+      data.bill.dishes.forEach((d) => { delete d.who[n]; });
+      data.errors.people = ''; say('');
+    },
+    removeDish: (n) => { data.bill.dishes.splice(Number(n), 1); say(''); },
+    addDish: () => {
+      if (data.bill.dishes.length >= 100) return say('A bill has at most 100 dishes.');
+      data.sheet = draftFor(null); say('');
+    },
+    change: (n) => { data.sheet = draftFor(Number(n)); say(''); },
+    closeSheet: () => { data.sheet = null; },
+    tick: (n) => {
+      const { who } = data.sheet;
+      if (who[n] === undefined) who[n] = '1'; else delete who[n];
+    },
+    saveDish: () => {
+      const s = data.sheet;
+      const name = s.name.trim(), price = s.price.trim();
+      if (![...name].length || [...name].length > 40) s.error = 'Enter a dish name of 1 to 40 characters.';
+      else if (!/^\d+(\.\d{1,2})?$/.test(price) || Number(price) < 0.01 || Number(price) > 100000) s.error = 'Enter a price from ₹0.01 to ₹1,00,000, with no commas.';
+      else if (!Object.keys(s.who).length) s.error = 'Tick at least one person.';
+      else if (!Object.values(s.who).every(allowed)) s.error = SHARES_RULE;
+      else {
+        const saved = { name, price: hundredths(price), who: Object.fromEntries(Object.entries(s.who).map(([id, n]) => [id, Number(n)])) };
+        if (s.index === null) data.bill.dishes.push(saved); else data.bill.dishes[s.index] = saved;
+        data.sheet = null;
+      }
+    },
+  };
+
+  // ---------- frame ----------
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  function draw() {
+    const now = here();
+    const scrolled = document.querySelector('.sheet-body')?.scrollTop;
+    document.documentElement.style.setProperty('--bar', document.querySelector('.bar').offsetHeight + 'px');
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${page(now.id)}</main>`;
+    if (scrolled && document.querySelector('.sheet-body')) document.querySelector('.sheet-body').scrollTop = scrolled;
+    document.body.style.overflow = data.sheet || data.clearing ? 'hidden' : '';
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+    document.documentElement.style.setProperty('--bar', document.querySelector('.bar').offsetHeight + 'px');
+  }
+  const go = (id) => { location.hash = id; };
+  document.getElementById('role').onchange = (event) => go(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => go(event.target.value);
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (button) { actions[button.dataset.do](button.dataset.n); draw(); }
+  });
+  // Typing is kept in the data without drawing the page again.
+  document.addEventListener('input', (event) => {
+    const { id, value, dataset } = event.target;
+    if (id === 'friend') data.newName = value;
+    if (id === 'dish-name') data.sheet.name = value;
+    if (id === 'dish-price') data.sheet.price = value;
+    if (dataset.share) data.sheet.who[dataset.share] = value;
+    if ((id === 'tax' || id === 'tip') && /^\d*(\.\d{0,2})?$/.test(value) && Number(value) <= 100) {
+      data.bill[id] = value;
+      document.getElementById('result').innerHTML = result();
+    }
+  });
+  document.addEventListener('change', (event) => {
+    const { id, value } = event.target;
+    if (id !== 'tax' && id !== 'tip') return;
+    const ok = /^\d*(\.\d{0,2})?$/.test(value) && Number(value) <= 100;
+    data.errors.rate = ok ? '' : 'Tax and tip are 0 to 100%, with at most 2 decimals.';
+    if (!ok) event.target.value = data.bill[id];
+    document.getElementById('rate-error').textContent = data.errors.rate;
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && (data.sheet || data.clearing)) { data.sheet = null; data.clearing = false; draw(); }
+    if (event.key === 'Enter' && event.target.id === 'friend') { actions.addPerson(); draw(); document.getElementById('friend').focus(); }
+  });
+  addEventListener('hashchange', () => { prepare[here().id](); draw(); scrollTo(0, 0); });
+  addEventListener('resize', () => document.documentElement.style.setProperty('--bar', document.querySelector('.bar').offsetHeight + 'px'));
+  prepare[here().id]();
+  draw();
+</script>
+</body>
+</html>
