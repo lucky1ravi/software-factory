@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -25,6 +26,9 @@ from factory.state import Approval, RunState, WaitKind
 
 ACCEPT_ALL = {"", "ok", "okay", "yes"}
 APPROVER, BACKUP = "approver", "backup"
+
+# A job on GitHub lasts six hours at most. The five-hour limit always fits.
+LONGEST_SLEEP = 330
 
 
 @dataclass(frozen=True)
@@ -597,6 +601,22 @@ class People:
                 self.records.save(state)
                 woken.append(state.run_id)
         return woken
+
+    def minutes_to_reset(self, run_id: str) -> int | None:
+        """How long until a run that waits for the Claude plan can be woken.
+
+        Nothing for a run that doesn't wait for it, or that waits longer than one job
+        on GitHub can sleep. The timer looks at those.
+        """
+        waiting = self.records.load(run_id).waiting
+        if not waiting or waiting.kind != "plan" or waiting.back_to is None:
+            return None
+        since = datetime.fromisoformat(waiting.since)
+        due = limits.plan_works_at(waiting.note, since)
+        if due is None:
+            return None
+        minutes = math.ceil((due - self.flow.clock()).total_seconds() / 60)
+        return minutes if 0 < minutes <= LONGEST_SLEEP else None
 
     def reminders(self) -> list[Reminder]:
         """Decisions that have waited too long, and agents that went silent."""

@@ -148,6 +148,21 @@ def test_a_run_goes_on_by_itself_when_the_plan_works_again(bench: Bench) -> None
     assert bench.people.go_on() == []
 
 
+def test_a_job_is_told_how_long_to_sleep_for_the_plan(bench: Bench) -> None:
+    bench.play({"intake-router": [refused(429, "You've hit your limit, resets 3pm")]})
+    bench.start()
+    assert bench.people.minutes_to_reset(RUN) is None
+    bench.one_step()
+    # From 9:00 to two minutes after 15:00 is more than one job can sleep.
+    assert bench.people.minutes_to_reset(RUN) is None
+    bench.clock.forward(hours=2)
+    minutes = bench.people.minutes_to_reset(RUN)
+    assert minutes is not None and 238 <= minutes <= 242
+    bench.clock.forward(minutes=minutes)
+    assert bench.people.minutes_to_reset(RUN) is None
+    assert bench.people.go_on() == [RUN]
+
+
 def test_nothing_goes_on_while_everything_is_stopped(bench: Bench) -> None:
     bench.play({"intake-router": [refused(429, "resets 3pm")]})
     bench.start()

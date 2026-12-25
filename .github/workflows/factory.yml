@@ -308,6 +308,12 @@ jobs:
         env:
           TEAMS_WEBHOOK: ${{ secrets.TEAMS_WEBHOOK }}
           LINK: ${{ github.server_url }}/${{ github.repository }}/issues/${{ needs.event.outputs.issue }}
+      # GitHub runs timers hours late, so a job sleeps until the Claude limit resets.
+      # Only in a public repository, where the minutes cost nothing.
+      - name: Wake the run when the Claude plan works again
+        if: steps.save.outputs.sleep != '' && github.event.repository.private == false
+        run: gh workflow run wake.yml -f minutes="$MINUTES"
+        env: { MINUTES: "${{ steps.save.outputs.sleep }}" }
       - name: Go on with the next step
         if: steps.save.outputs.more == 'true'
         run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"
