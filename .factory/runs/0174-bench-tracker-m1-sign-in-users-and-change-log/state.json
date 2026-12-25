@@ -229,7 +229,7 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -323,12 +323,14 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T16:53:06+00:00",
+   "usd": 0.2698745,
+   "turns": 11,
+   "session": "02ea5754-ed25-419d-ab32-fffa4e8ebf4a",
+   "outcome": "failed",
+   "problems": [
+    "REQ-23 says \"several\". Say how much, with a number."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -339,8 +341,12 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "product-analyst: req-# says \"several\". say how much, with a number.": 1
+ },
+ "to_fix": [
+  "REQ-23 says \"several\". Say how much, with a number."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
