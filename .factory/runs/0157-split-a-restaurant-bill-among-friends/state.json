@@ -393,20 +393,13 @@
   }
  ],
  "position": 28,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
- "fresh_from": 20,
- "waiting": {
-  "kind": "plan",
-  "what": "verifier",
-  "since": "2026-12-25T10:46:17+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 11:30am (UTC)",
-  "back_to": 28,
-  "reminded": []
- },
+ "fresh_from": 38,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1451,6 +1444,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 28,
+   "token": "b35b5fde1a519447",
+   "started_at": "2026-12-25T11:41:18+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-005",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1861,19 +1874,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "builder and verifier T-002": 1
- },
- "failures": {
-  "task-planner: t-# has frontend/src/acceptance/req-#-keep.test.tsx, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has frontend/src/acceptance/req-#-change-dish.test.tsx, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has frontend/src/acceptance/req-#-keep.test.tsx, which tests req-#.c, but not this check.": 1,
-  "task-planner: t-# has frontend/src/acceptance/req-#-rename-person.test.tsx, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has frontend/src/acceptance/req-#-keep.test.tsx, which tests req-#.d, but not this check.": 1,
-  "task-planner: t-# has frontend/src/acceptance/req-#-result.test.tsx, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has frontend/src/acceptance/helpers.tsx, which tests req-#.a, but not this check.": 1,
-  "verifier: req-#.b: expected only the current reasons. steps: add dish, tap save dish with all empty, type the name \"naan\", tap save dish again. \"enter a dish name\u2026\" stays although the name is now valid. tapping": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [],
@@ -2039,6 +2041,11 @@
    "at": "2026-12-25T10:46:17+00:00",
    "by": "control program",
    "what": "waits: plan verifier"
+  },
+  {
+   "at": "2026-12-25T11:41:18+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {
