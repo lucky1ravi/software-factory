@@ -229,7 +229,7 @@
   }
  ],
  "position": 4,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -418,6 +418,26 @@
     "prototype/pictures/phone-2.png": "34dcdd645f76b21509624e5f4d75d5e3bec4e56c49ba0d15c7736276ff552e9a",
     "prototype/pictures/phone-3.png": "b32c3fe95faf7fabb5514c954acd8d91bcbfa5795d9cd98715d061654ac2a134"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 4,
+   "token": "efb139301e92d321",
+   "started_at": "2026-12-25T13:01:59+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
