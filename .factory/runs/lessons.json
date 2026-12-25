@@ -813,7 +813,7 @@
   {
    "id": "L31",
    "agent": "product-analyst",
-   "app": null,
+   "app": "Bill Splitter",
    "kind": "avoid",
    "text": "When the same stored data can be open in several places at once, require each copy to take over newer changes and deletions before it saves, and check that an outdated copy can't bring deleted data back. \"Last save wins\" is not enough.",
    "said": "REQ-13, REQ-14: With two tabs open, a change in an older tab after \"Clear\" saves its copy last and brings the erased names and dishes back, against the accepted answer that they are erased for good. Make an open tab take over the saved or cleared bill before it saves anything, and add a check for this.",
@@ -840,7 +840,7 @@
   {
    "id": "L32",
    "agent": "prototype-builder",
-   "app": null,
+   "app": "Bill Splitter",
    "kind": "avoid",
    "text": "When a screen shows a failure or limited state, check every standing text on it, such as footers and hints, and hide or reword any promise that is not true in that state, for as long as the state lasts.",
    "said": "REQ-13; no-save: The footer says \"Your bill stays on this phone until you clear it\" although the message above says it will not be kept, so the bill keeper could close the page and lose it. While the browser can't save, leave that sentence out of the footer.",
@@ -867,7 +867,7 @@
   {
    "id": "L33",
    "agent": "architect",
-   "app": null,
+   "app": "Bill Splitter",
    "kind": "avoid",
    "text": "For every automated login that can change production, state in the design which pipeline runs may use it (only the protected release branch of that repository), that it is short-lived with no stored cloud keys, and which few resources it can reach. Add a test that a run from another branch or a pull request is refused.",
    "said": "Threat 1: The design doesn't say which GitHub Actions runs may use the production roles, so someone who can push a branch could publish a page that reads saved bills. Require short-lived OIDC logins with no stored AWS keys, let production roles (delivery and Terraform) accept only this repository's protected `main` branch, and limit the delivery role to its own bucket and distribution.",
@@ -894,7 +894,7 @@
   {
    "id": "L34",
    "agent": "architect",
-   "app": null,
+   "app": "Bill Splitter",
    "kind": "avoid",
    "text": "Threat 1: Rule 6 lets a Terraform role change its delivery role's rights and trust rule, so a bad provider or action in the test Terraform job could give it administrator rights for an outside AWS account and reach production. Give the Terraform roles no IAM write rights and have the AWS administrator create both delivery roles after the first Terraform run (change rules 6 and 7 and the \"Delivery and set-up\" row).",
    "said": "Threat 1: Rule 6 lets a Terraform role change its delivery role's rights and trust rule, so a bad provider or action in the test Terraform job could give it administrator rights for an outside AWS account and reach production. Give the Terraform roles no IAM write rights and have the AWS administrator create both delivery roles after the first Terraform run (change rules 6 and 7 and the \"Delivery and set-up\" row).",
