@@ -74,6 +74,7 @@ TITLES = {
     "15-modules": "Modules",
     "product-plan": "The product's plan",
     "12-facts": "Facts for the handover",
+    "12-code-map": "The app's description, brought up to date",
     "12-handover": "Handover",
     "12-lessons": "Lessons",
     "prototype/index": "Prototype you can click",

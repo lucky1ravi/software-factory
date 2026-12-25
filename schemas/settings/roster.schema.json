@@ -31,7 +31,8 @@
           "plans": {
             "enum": ["source"]
           },
-          "reviews": { "type": "string" }
+          "reviews": { "type": "string" },
+          "optional": { "type": "boolean" }
         }
       }
     }

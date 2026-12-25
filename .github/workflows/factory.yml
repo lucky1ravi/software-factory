@@ -279,6 +279,11 @@ jobs:
               --label operations
           done
       - run: scripts/records.sh keep "$RUN"
+      - name: Keep the app's new description
+        if: steps.save.outputs.map != ''
+        continue-on-error: true
+        run: scripts/settings.sh keep "Update the description of $APP"
+        env: { APP: "${{ steps.save.outputs.map }}" }
       # Apart from this run, so that nobody waits for the app's tests to decide.
       - name: Look at GitHub's tests on the change
         if: steps.propose.outputs.pull != ''

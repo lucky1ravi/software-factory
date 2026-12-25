@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts a new app into the factory's settings on the main branch.
+# Puts a new app, or an app's new description, into the settings on the main branch.
 #
 #   scripts/settings.sh keep "message"
 set -euo pipefail
@@ -19,6 +19,9 @@ bot() {
 case "$1" in
   keep)
     git add .factory/apps.yaml .factory/maps .factory/brands
+    if git diff --cached --quiet; then
+      exit 0
+    fi
     bot commit --quiet --message "$2"
     # Somebody may have changed the branch in the meantime.
     for _ in 1 2 3; do

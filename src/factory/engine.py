@@ -74,6 +74,8 @@ KINDS = {
 INTAKE_FORM = "01-intake"
 TICKETS = "13-tickets.yaml"
 LESSONS_DOC = "12-lessons.md"
+# The app's description as the last agent rewrote it.
+NEW_MAP = "12-code-map.md"
 REPORT_FORM = "14-report"
 HAND_OVER_FORM = "hand-over"
 # Where a hand-over that failed a check waits for its correction.
@@ -225,6 +227,9 @@ class Engine:
         self._put_the_project_first(state, app)
         spec = self.factory.agents[state.step.name]
         with_code = uses_code(spec, state.step)
+        if with_code and spec.code and spec.code.optional:
+            # One app's code would mislead about a run that changes several.
+            with_code = bool(app and app.code and app.repo) and not state.apps
         if with_code and (app is None or app.code is None):
             self.flow.wait(state, "code", spec.name, back_to=state.position)
             self.records.save(state)
@@ -357,6 +362,22 @@ class Engine:
             body=self._body(state, maker),
             patch=patch,
         )
+
+    def new_map(self, run_id: str, token: str) -> tuple[App, str] | None:
+        """The app's new description, if this try wrote one and the app changed."""
+        state, run = self.records.load(run_id), self.records.folder(run_id)
+        for attempt in state.attempts:
+            if attempt.token != token:
+                continue
+            name = state.route[attempt.position].app or state.app
+            app = next((app for app in self.apps if app.name == name), None)
+            for file in attempt.files:
+                written = run / file
+                if written.name != NEW_MAP or not app or not app.map:
+                    continue
+                if any((written.parent / MERGED).glob("*.patch")):
+                    return app, written.read_text(encoding="utf-8")
+        return None
 
     def tickets(self, run_id: str) -> list[Ticket]:
         """What agent 13 wants people to look at, once its run is over."""
@@ -1149,7 +1170,8 @@ def _about_code(code: CodeOrder) -> list[str]:
     """What an agent has to know about the app's code, from the app's settings."""
     may = ", ".join(code.may_change)
     lines = [
-        "The app's code is in the folder app/. "
+        "The app's code is in the folder app/"
+        + (", if it could be read. " if code.optional else ". ")
         + (f"There, you may change only: {may}" if may else "Don't change it.")
     ]
     if code.planned:

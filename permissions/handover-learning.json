@@ -1,6 +1,6 @@
 {
   "permissions": {
-    "allow": ["Read(./**)", "Grep", "Glob", "Edit(./12-handover.md)", "Edit(./12-lessons.md)"],
+    "allow": ["Read(./**)", "Grep", "Glob", "Edit(./12-handover.md)", "Edit(./12-lessons.md)", "Edit(./12-code-map.md)"],
     "deny": ["Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "mcp__*"],
     "blockReadsOutsideWorkingDirectories": true
   }

@@ -93,7 +93,7 @@ def run_agent(claude: ClaudeCode, folder: StepFolder) -> AgentResult:
     if earlier:
         return earlier
     order = folder.order().code
-    if order is None:
+    if order is None or (order.optional and not folder.archive.is_file()):
         result = claude.run(folder)
     else:
         try:

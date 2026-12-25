@@ -588,6 +588,17 @@ def build(order: str, words: str | None) -> None:
     write("09-build-log.md", BUILD_LOG)
 
 
+def describe(text: str | None) -> None:
+    """Rewrite the app's description, when this run merged code."""
+    if not any(Path("merged").glob("*.patch")):
+        return
+    old = Path("code-map.md")
+    described = old.read_text(encoding="utf-8") if old.is_file() else ""
+    headings = ["People", "What it does", *re.findall(r"^## +(.+)$", described, re.M)]
+    made = "".join(f"## {one}\nA word.\n\n" for one in dict.fromkeys(headings))
+    write("12-code-map.md", made if text is None else text)
+
+
 def hand_over(documents: dict[str, str], proposed: str = "None") -> None:
     """Write what the last agent's checks expect, and correct some documents."""
     facts = Path("12-facts.md").read_text(encoding="utf-8")
@@ -703,6 +714,7 @@ def main() -> int:
         build(option("-p"), move.get("words"))
     if agent == "handover-learning":
         hand_over(move.get("documents", {}), move.get("proposed", "None"))
+        describe(move.get("map"))
     if agent == "release-engineer":
         servers = move.get("servers", {})
         text = "The new ones" if servers else "No change"

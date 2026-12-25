@@ -65,10 +65,11 @@ architect:
   turns: 50
   usd: { S: 4, M: 4, L: 4 }
   minutes: 45
-  tools: [Read, Write, Edit]
+  tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, standards.md, prices.yaml]
   also: [industry.md, product-plan.md, 00-sources.md, sources/*, contract.md, code-map.md, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
   hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, 05-contract.md, adr/*.md]
+  code: { changes: nothing, optional: true }
 
 security-reviewer:
   number: 6
@@ -208,7 +209,7 @@ handover-learning:
   tools: [Read, Write, Edit]
   needs: [01-intake.yaml, 12-facts.md]
   also: ["*.md", "*.yaml", adr/**, comments/*.md, tasks/*/*.md, tasks/*/*.yaml, merged/*.patch]
-  hands_over: [12-handover.md, 12-lessons.md]
+  hands_over: [12-handover.md, 12-lessons.md, 12-code-map.md]
   code: { changes: docs }
 
 operate-maintain:

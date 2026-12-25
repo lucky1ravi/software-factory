@@ -1,6 +1,6 @@
 # Loan Calculator today
 
-Loan Calculator is new. It was made from the factory's page-only starter kit and has a first, empty page. None of its own features exist yet.
+Calculators for loans in rupees, on one web page.
 
 ## People
 
@@ -8,7 +8,22 @@ Loan Calculator is new. It was made from the factory's page-only starter kit and
 
 ## What it does
 
-Nothing yet.
+- **Four calculators**, each with its own address (`#home`, `#car`, `#personal`, `#afford`): Home loan, Car loan, Personal loan and Affordability. Each keeps its entries while another is shown.
+- **Entries:** a box and a slider for each. Money takes commas and is shown the Indian way. A wrong entry shows a message with the limits, and no results until it is right.
+- **Limits:**
+  - Home loan: amount ₹1,00,000 to ₹2,00,00,000; rate 5% to 20%; 1 to 30 years. Opens with ₹25,00,000 at 8.5% for 20 years.
+  - Car loan: ₹1,00,000 to ₹50,00,000; 5% to 20%; 1 to 7 years. Opens with ₹8,00,000 at 9.5% for 5 years.
+  - Personal loan: ₹50,000 to ₹40,00,000; 8% to 30%; 1 to 5 years. Opens with ₹5,00,000 at 14% for 3 years.
+  - Affordability: monthly instalment ₹1,000 to ₹5,00,000; 5% to 20%; 1 to 30 years. Opens with ₹25,000 at 8.5% for 20 years.
+  - A rate has up to 2 decimals. Years and rupees are whole numbers.
+- **Results of the three loans:** monthly instalment, total interest, total payment, a pie of principal against interest, and a table year by year. Affordability shows only the loan amount that the instalment pays for.
+- **Download:** each of the three loans as a PDF or an Excel file, made in the browser. No file is made while an entry is wrong.
+- Every result says that it is an estimate, not a loan offer.
+- **Not there:** no sign-in, nothing is saved (a reload brings back the opening values), no sharing and no comparison of loans side by side.
+
+## The data it keeps
+
+None. The entries live only in the page's memory.
 
 ## How it is built
 

@@ -92,7 +92,7 @@ def save_case(
     An agent that works with code can't be replayed, because the app isn't kept.
     """
     tried = [one for one in state.attempts if one.agent == spec.name]
-    if spec.code or not tried:
+    if (spec.code and not spec.code.optional) or not tried:
         return ""
     task = tried[-1].task
     run_folder = records_root / state.run_id
