@@ -1,3 +1,107 @@
+diff --git a/frontend/src/acceptance/req-10-not-saved.test.tsx b/frontend/src/acceptance/req-10-not-saved.test.tsx
+new file mode 100644
+index 0000000..91c7ee2
+--- /dev/null
++++ b/frontend/src/acceptance/req-10-not-saved.test.tsx
+@@ -0,0 +1,41 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW } from "./support/page";
++
++const damaged = [task(1, "Fine"), { id: 2, due: "", done: false }];
++
++test("[REQ-10.a] with full storage, adding says it was not saved and keeps the typed text", async () => {
++  browser.seed([task(1, "Saved before")]);
++  const page = await openPage();
++  browser.full = true;
++  await page.add("Buy stamps");
++  await page.says(/not saved/i);
++  expect(page.listed("Buy stamps")).toBe(false);
++  expect(page.listed("Saved before")).toBe(true);
++  expect(page.field("Title").value).toBe("Buy stamps");
++});
++
++test("[REQ-10.b] with blocked storage, the message shows and title and date stay in the form", async () => {
++  browser.blocked = true;
++  const page = await openPage();
++  await page.add("Buy stamps", TOMORROW);
++  await page.says(/not saved/i);
++  expect(page.listed("Buy stamps")).toBe(false);
++  expect(page.field("Title").value).toBe("Buy stamps");
++  expect(page.field("Due date (optional)").value).toBe(TOMORROW);
++});
++
++test("[REQ-10.c] tasks that can't be read: the page says so and leaves the data", async () => {
++  browser.seed(damaged);
++  const page = await openPage();
++  await page.says(/can[’']t be (read|shown)/i);
++  expect(browser.saved()).toEqual(damaged);
++});
++
++test("[REQ-10.d] tasks that can't be read: adding is refused and the data stays", async () => {
++  browser.seed(damaged);
++  const page = await openPage();
++  await page.add("Buy stamps");
++  await page.says(/refused|not saved/i);
++  expect(page.listed("Buy stamps")).toBe(false);
++  expect(browser.saved()).toEqual(damaged);
++});
+diff --git a/frontend/src/acceptance/req-15-name.test.tsx b/frontend/src/acceptance/req-15-name.test.tsx
+new file mode 100644
+index 0000000..4f2264c
+--- /dev/null
++++ b/frontend/src/acceptance/req-15-name.test.tsx
+@@ -0,0 +1,21 @@
++import { within } from "@testing-library/react";
++import { expect, test } from "vitest";
++import indexHtml from "../../index.html?raw";
++import { browser, openPage } from "./support/page";
++
++test('[REQ-15.a] the heading and the browser tab read "To-do list"', async () => {
++  document.title = new DOMParser().parseFromString(indexHtml, "text/html").title;
++  const page = await openPage();
++  const heading = within(page.root).getByRole("heading", { level: 1 });
++  expect(heading.textContent?.trim()).toBe("To-do list");
++  expect(document.title).toBe("To-do list");
++});
++
++test("[REQ-15.b] a refused title and a failed save are told in English", async () => {
++  const page = await openPage();
++  await page.add("");
++  await page.says(/title is needed/i);
++  browser.full = true;
++  await page.add("Buy stamps");
++  await page.says(/the change was not saved/i);
++});
+diff --git a/frontend/src/acceptance/heldout/req-10-full-other-changes.test.tsx b/frontend/src/acceptance/heldout/req-10-full-other-changes.test.tsx
+new file mode 100644
+index 0000000..5a99109
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-10-full-other-changes.test.tsx
+@@ -0,0 +1,24 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW } from "../support/page";
++
++test("[REQ-10.a] with full storage, a change, a mark and a delete are not shown as done", async () => {
++  browser.seed([task(1, "Pay rent", TOMORROW)]);
++  const page = await openPage();
++  browser.full = true;
++
++  await page.markDone("Pay rent");
++  await page.says(/not saved/i);
++  expect(page.isOpen("Pay rent")).toBe(true);
++
++  await page.change("Pay rent", "Changed");
++  await page.says(/not saved/i);
++  expect(page.field("New title").value).toBe("Changed");
++  await page.click(page.button("Cancel"));
++  expect(page.listed("Pay rent")).toBe(true);
++  expect(page.listed("Changed")).toBe(false);
++
++  await page.remove("Pay rent");
++  await page.says(/not saved/i);
++  expect(page.listed("Pay rent")).toBe(true);
++  expect(browser.saved()).toEqual([task(1, "Pay rent", TOMORROW)]);
++});
 diff --git a/frontend/src/features/tasks/TasksPage.tsx b/frontend/src/features/tasks/TasksPage.tsx
 index a6dd7a3..7199251 100644
 --- a/frontend/src/features/tasks/TasksPage.tsx
