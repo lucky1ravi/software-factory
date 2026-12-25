@@ -320,3 +320,11 @@ def test_the_design_is_told_what_a_new_app_starts_as(
     assert told.is_file() == given
     if given:
         assert told.read_text("utf-8").startswith("# Bill Splitter today")
+
+
+def test_setting_up_names_no_test_that_a_task_could_remove() -> None:
+    """Setup once ran one test by name, and broke when a task removed that sign-in."""
+    for file in (REPO / "starter" / "FACTORY.yaml", REPO / ".factory" / "apps.yaml"):
+        text = file.read_text(encoding="utf-8")
+        assert "-Dtest=TotpTest" not in text, file
+        assert '"-Dtest=*Test#noSuchMethod"' in text, file
