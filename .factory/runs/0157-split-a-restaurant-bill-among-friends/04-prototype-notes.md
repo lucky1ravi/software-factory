@@ -17,3 +17,4 @@
 
 ## Changes
 - First version.
+- Tax and tip: the result now follows while you type, not only after you leave the field. A refused entry still keeps the earlier percent.

@@ -144,7 +144,7 @@
     tax: 500, tip: 1000,
   });
   const blank = () => ({ people: [], dishes: [], tax: 0, tip: 0 });
-  const fresh = (bill) => ({ ...bill, nextId: bill.people.length + 1, name: '', errors: {}, typed: {}, note: '',
+  const fresh = (bill) => ({ ...bill, nextId: bill.people.length + 1, name: '', errors: {}, typed: {}, before: {}, note: '',
     form: null, rename: null, confirm: false });
 
   const longNames = ['Venkatanarasimha Subramaniam R', 'Priyadarshini Chattopadhyaya K', 'Harpreet Singh Ahluwalia Bedi',
@@ -388,11 +388,21 @@
   };
 
   // Tax and tip update only the result, so a tap on another button is not lost.
+  const rateOk = (value) => value === '' || (number.test(value) && Number(value) <= 100);
+  // While someone types, the result follows. The entry is accepted or refused when they leave the field.
+  function previewRate(key, text) {
+    const value = text.trim();
+    data.before[key] ??= data[key];
+    data[key] = rateOk(value) ? Math.round(Number(value) * 100) : data.before[key];
+    document.getElementById('result').innerHTML = result();
+  }
   function setRate(key, text) {
     const value = text.trim();
     const label = key === 'tax' ? 'Tax' : 'Tip';
     const input = document.getElementById(key);
-    if (value === '' || (number.test(value) && Number(value) <= 100)) {
+    data[key] = data.before[key] ?? data[key];
+    delete data.before[key];
+    if (rateOk(value)) {
       data[key] = Math.round(Number(value) * 100);
       delete data.typed[key];
       delete data.errors[key];
@@ -445,6 +455,7 @@
     if (field === 'rename') data.rename.value = event.target.value;
     if (field === 'dishName') data.form.name = event.target.value;
     if (field === 'price') data.form.price = event.target.value;
+    if (field === 'tax' || field === 'tip') previewRate(field, event.target.value);
   });
   document.addEventListener('change', (event) => {
     const field = event.target.dataset.field;

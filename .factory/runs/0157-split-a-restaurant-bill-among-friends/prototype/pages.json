@@ -410,7 +410,5 @@
   "Tick someone for a dish again: click: Change Butter naan; click: Asha; click: Save dish; see: ₹391.00",
   "Clear the bill: click: Clear; click: Yes, clear the bill; see: The bill is cleared"
  ],
- "problems": [
-  "The path \"Split a new bill\": step 18, \"see: ₹402.50\", doesn't work."
- ]
+ "problems": []
 }
