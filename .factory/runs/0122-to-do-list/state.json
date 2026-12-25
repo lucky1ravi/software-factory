@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 12,
- "status": "working",
+ "position": 13,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -998,14 +998,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T02:12:44+00:00",
+   "usd": 0.378815,
+   "turns": 28,
+   "session": "c6075b92-e0cb-42cb-968c-6ef3959831df",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-12.a yourself: After the release, open the real CloudFront web address with an internet connection and check that the to-do list appears, with its heading, styles and tab icon.",
+    "Please look at REQ-13.b yourself: On a 360 pixel wide phone, add a 200-character title without spaces. Check that the whole title wraps in the list and the page does not scroll sideways (.name has overflow-wrap: anywhere in frontend/src/index.css). Also check that the date field fits."
+   ],
+   "files": {
+    "tasks/T-001/10-verification.yaml": "e26851fef4aa375727d134746f2688be45f825c7bdb12f48488266ac0d9024b2"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

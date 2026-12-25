@@ -1,0 +1,37 @@
+summary: 'I read the T-001 change (add, store, list after reload), its two acceptance
+  tests, the build and release settings, and found nothing that fails T-001; I ran
+  nothing myself. REQ-12.a and REQ-13.b still need a person; the "before any release"
+  steps (CSP, prevent_destroy, budget alert) are not yet in app/infra and must be
+  done before releasing. Left to later tasks: with unreadable data a refused add says
+  "storage is full or blocked" (T-007), and a double click on "Add task" can add twice
+  (T-008).'
+verdict: pass
+checks:
+- check: REQ-12.a
+  holds: a person must look
+  proof: none
+  words: After the release, open the real CloudFront web address with an internet
+    connection and check that the to-do list appears, with its heading, styles and
+    tab icon.
+  where: ''
+- check: REQ-12.b
+  holds: 'yes'
+  proof: test
+  where: 'req-12-offline.test.tsx: [REQ-12.b] a task added after the connection is
+    lost is saved'
+  words: ''
+- check: REQ-13.b
+  holds: a person must look
+  proof: none
+  words: 'On a 360 pixel wide phone, add a 200-character title without spaces. Check
+    that the whole title wraps in the list and the page does not scroll sideways (.name
+    has overflow-wrap: anywhere in frontend/src/index.css). Also check that the date
+    field fits.'
+  where: frontend/src/index.css
+- check: REQ-16.a
+  holds: 'yes'
+  proof: test
+  where: 'req-16-many.test.tsx: [REQ-16.a] 999 saved tasks and one added: all 1,000
+    are listed after a reload'
+  words: ''
+issues: []
