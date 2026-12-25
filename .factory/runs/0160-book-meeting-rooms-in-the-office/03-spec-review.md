@@ -2,31 +2,13 @@
 
 ## Issues
 
-### 1. Should fix: Nobody can sign out
-- About: REQ-1, Later
-- Line: 02-prd.md, "A sign-out button, useful on a shared computer."
-- Line: 00-request.md, "Staff sign in"
-- Problem: Sign-out is put off to later, so on a shared laptop or a borrowed phone the next person can book and cancel as the one before, and as the manager this includes cancelling any booking and managing accounts.
-- Fix: Move sign-out from "Later" into REQ-1 on a "Suggested" line, with a check that after signing out the person sees only the sign-in page, also after going back.
-
-### 2. Suggestion: A room that is removed and added again can be double-used
-- About: REQ-18, REQ-8
-- Line: 02-prd.md, "a booking that is going on when its room is removed is left to run and is not cancelled"
-- Line: 02-prd.md, "the manager adds the room again and people book again"
-- Problem: If the room is added again while that booking still runs, the new entry shows the same real room as free for the rest of that time.
-- Fix: Say on a "Suggested" line that a room name can't be used again until the old room's running booking has ended.
-
-### 3. Suggestion: No check that staff can't see the list of accounts
-- About: REQ-2
-- Line: 02-prd.md, "when they try to add a person, then it is refused."
-- Problem: Staff are refused the actions on accounts, but nothing says that they can't open a list of people and their email addresses.
-- Fix: Add to REQ-2.d that staff can't open the screen that lists the accounts.
+None
 
 ## Scope
 
 | Requirement | Scope | Why |
 | --- | --- | --- |
-| REQ-1 | in | The request asks for sign-in and gives the app's name |
+| REQ-1 | in | The request asks for sign-in and gives the app's name; sign-out is a "Suggested" line that protects the sign-in |
 | REQ-2 | in | Accepted answer on how people get accounts |
 | REQ-3 | in | Accepted answer on people who leave |
 | REQ-4 | in | Accepted answer on forgotten passwords |
