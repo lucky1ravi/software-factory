@@ -261,7 +261,7 @@
   }
  ],
  "position": 16,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -846,6 +846,26 @@
     "Bash: cd app 2>/dev/null; true",
     "Bash: npm --prefix app/frontend test 2>&1 | tail -15; diff -ru \"$TMPDIR/before-src\" app/frontend/src; cat app/frontend/package.json app/frontend/vite.config.ts; grep -n \"name\\b\\|bill-splitter\" app/frontend/src/features/bill/billStore.ts | head"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 16,
+   "token": "08610f9ff34293c9",
+   "started_at": "2026-12-25T14:39:13+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
