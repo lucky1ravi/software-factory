@@ -30,6 +30,22 @@ export function start(question: Question): Reply {
   return { pick: question.suggested ? "" : unchosen, ticked: suggestedTicks(question) ?? [], own: "" };
 }
 
+/** Longer questions than this show only the question itself in bold. */
+const LONG = 140;
+
+/**
+ * Splits a long question into what comes before the question, the question, and what follows.
+ * The question is the last sentence with a question mark, or else the first sentence.
+ */
+export function parts(text: string): [string, string, string] {
+  if (text.length <= LONG) return ["", text, ""];
+  // A new sentence starts with a capital, so that "e.g. this" and "2.5" stay together.
+  const sentences = text.split(/(?<=[.?!])\s+(?=[A-Z"'(])/);
+  const asked = sentences.map((one) => one.endsWith("?")).lastIndexOf(true);
+  const at = Math.max(asked, 0);
+  return [sentences.slice(0, at).join(" "), sentences[at]!, sentences.slice(at + 1).join(" ")];
+}
+
 /** One line, without a full stop: "at most 5." before "2:" would read as a question's number. */
 const tidy = (text: string) => text.replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "");
 

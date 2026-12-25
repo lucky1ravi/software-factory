@@ -11,6 +11,8 @@ With little traffic, close to nothing: you pay for the stored files and for what
 - HTTPS only, with AWS's free address, and safety headers.
 - A bucket that nobody can read but CloudFront, encrypted, with older versions kept.
 - Releases from GitHub without any stored AWS key.
+- A mail to `budget_email` when a month's AWS cost passes 5 US$. The limit counts the whole
+  account, so give the address for staging or production, and leave the other empty (`""`).
 
 ## Set it up (once for each of staging and production)
 
