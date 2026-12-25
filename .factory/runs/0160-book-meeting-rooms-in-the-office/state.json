@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 16,
- "status": "working",
+ "position": 15,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1621,16 +1621,20 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T13:32:12+00:00",
+   "usd": 0.8421228000000002,
+   "turns": 37,
+   "session": "0de66ed4-a5f0-464a-9c96-545384f89742",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/10-verification.yaml": "555969fdfdbbb25ac403d8bdc7ea99acc12b16e8c6237253ca119a86b0880431"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Glob: /"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -1809,12 +1813,22 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "builder and verifier T-002": 1
+ },
+ "failures": {
+  "verifier: backend/src/main/java/com/wissen/product/auth/signinservice.java: expected: every try within the limit does one real password check (done_when, threats # and #). an empty password, or one over # bytes": 1,
+  "verifier: frontend/src/features/signin/signinpage.tsx: differs from the approved prototype. (#) under the sign-in box it shows \"no account yet? the office manager adds you and gives you your first password.\"; t": 1
+ },
+ "to_fix": [
+  "backend/src/main/java/com/wissen/product/auth/SignInService.java: Expected: every try within the limit does one real password check (done_when, threats 4 and 5). An empty password, or one over 72 bytes, is passed to matches() as \"\". As I know Spring Security 7 (not run or checked here), BCrypt then returns false without hashing. POST /api/sign-in with 73 x's answers at once, and only a known, unlocked email adds a database write, so timing can reveal accounts. SignInTest counts calls to matches(), not hashing. Pass a non-empty stand-in and still refuse.",
+  "frontend/src/features/signin/SignInPage.tsx: Differs from the approved prototype. (1) Under the sign-in box it shows \"No account yet? The office manager adds you and gives you your first password.\"; the built page has no such line. (2) After Sign out it shows \"You are signed out.\"; the app reloads \"/\" (App.tsx) and shows a bare sign-in form. To see it: open the app signed out, then sign in and press Sign out."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L47"
+ ],
  "warned": [],
  "log": [
   {
