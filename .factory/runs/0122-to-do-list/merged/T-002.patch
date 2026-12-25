@@ -1,3 +1,89 @@
+diff --git a/frontend/src/acceptance/req-01-add.test.tsx b/frontend/src/acceptance/req-01-add.test.tsx
+new file mode 100644
+index 0000000..e6f978f
+--- /dev/null
++++ b/frontend/src/acceptance/req-01-add.test.tsx
+@@ -0,0 +1,32 @@
++import { expect, test } from "vitest";
++import { openPage } from "./support/page";
++
++test("[REQ-1.a] a task without a date is listed as not done, with no date", async () => {
++  const page = await openPage();
++  await page.add("Pay rent");
++  expect(page.isOpen("Pay rent")).toBe(true);
++  expect(page.row("Pay rent").textContent).toMatch(/no due date/i);
++  expect(page.field("Title").value).toBe("");
++});
++
++test("[REQ-1.b] a date in the past is accepted and listed", async () => {
++  const page = await openPage();
++  await page.add("File the return", "2020-01-05");
++  expect(page.row("File the return").textContent).toMatch(/5 Jan(uary)? 2020/);
++});
++
++test("[REQ-1.c] an empty title is refused with a message", async () => {
++  const page = await openPage();
++  await page.add("");
++  await page.says(/title is needed/i);
++  expect(page.rows()).toHaveLength(0);
++});
++
++test("[REQ-1.d] 201 characters are refused, and the typed text stays", async () => {
++  const page = await openPage();
++  const long = "a".repeat(201);
++  await page.add(long);
++  await page.says(/(?<!\d)200(?!\d)/);
++  expect(page.rows()).toHaveLength(0);
++  expect(page.field("Title").value).toBe(long);
++});
+diff --git a/frontend/src/acceptance/req-02-done.test.tsx b/frontend/src/acceptance/req-02-done.test.tsx
+new file mode 100644
+index 0000000..f2e81e3
+--- /dev/null
++++ b/frontend/src/acceptance/req-02-done.test.tsx
+@@ -0,0 +1,18 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW } from "./support/page";
++
++test("[REQ-2.a] an open task marked done shows as done", async () => {
++  browser.seed([task(1, "Pay rent"), task(2, "Buy stamps")]);
++  const page = await openPage();
++  await page.markDone("Pay rent");
++  expect(page.isDone("Pay rent")).toBe(true);
++  expect(page.isOpen("Buy stamps")).toBe(true);
++});
++
++test("[REQ-2.b] a done task marked not done is open again with the same title and date", async () => {
++  browser.seed([task(1, "Renew the pass", TOMORROW, true)]);
++  const page = await openPage();
++  await page.markNotDone("Renew the pass");
++  expect(page.isOpen("Renew the pass")).toBe(true);
++  expect(browser.saved()).toEqual([task(1, "Renew the pass", TOMORROW, false)]);
++});
+diff --git a/frontend/src/acceptance/heldout/req-01-add-limits.test.tsx b/frontend/src/acceptance/heldout/req-01-add-limits.test.tsx
+new file mode 100644
+index 0000000..c9e3007
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-01-add-limits.test.tsx
+@@ -0,0 +1,18 @@
++import { expect, test } from "vitest";
++import { browser, openPage } from "../support/page";
++
++test("[REQ-1.c] a title of only spaces is refused", async () => {
++  const page = await openPage();
++  await page.add("    ");
++  await page.says(/title is needed/i);
++  expect(page.rows()).toHaveLength(0);
++  expect(browser.saved()).toHaveLength(0);
++});
++
++test("[REQ-1.d] 200 characters with spaces around them are accepted and saved without the spaces", async () => {
++  const page = await openPage();
++  const title = "😀".repeat(200);
++  await page.add(`  ${title}  `);
++  expect(page.listed(title)).toBe(true);
++  expect(browser.saved().map((t) => t.title)).toEqual([title]);
++});
 diff --git a/frontend/src/features/tasks/TasksPage.tsx b/frontend/src/features/tasks/TasksPage.tsx
 index 7e0ef89..4d28e42 100644
 --- a/frontend/src/features/tasks/TasksPage.tsx
