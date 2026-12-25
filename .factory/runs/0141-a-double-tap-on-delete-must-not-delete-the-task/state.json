@@ -95,8 +95,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 5,
+ "status": "ready",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
@@ -318,14 +318,16 @@
    "limit_usd": 1,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T05:29:00+00:00",
+   "usd": 0.17718089999999997,
+   "turns": 20,
+   "session": "c37f81c8-a658-42bc-bad5-c39176fb45b1",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "cd4a2c135dea34ce4bd0e21766b0ee15f79d464b081800275eb0e8f45237991f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -355,12 +357,24 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "release-engineer and verifier": 1
+ },
+ "failures": {
+  "verifier: steps: nothing says new must still be the head of main, or that nothing may be merged until production is released. if another commit lands before step #, staging is recorded under that newer commit, ": 1,
+  "verifier: before: old can come out wrong. a release run shows the commit of main it was started from, not the 'version' typed in. if the last run released an older commit (for example a rollback, with main at b": 1,
+  "verifier: undo: step # (no old) can't reach production. releasing the commit before new from main records the staging deployment under main's head (new), not the typed version: release.yml only uses version for": 1
+ },
+ "to_fix": [
+  "Undo: Step 3 (no OLD) can't reach production. Releasing the commit before NEW from main records the staging deployment under main's head (NEW), not the typed version: release.yml only uses VERSION for checkout. So 'UAT sign-off' fails with \"This version isn't on staging\", and production refuses it too. Expected a way that works, e.g. revert on main and release that new head through steps 1-5.",
+  "Before: OLD can come out wrong. A Release run shows the commit of main it was started from, not the 'version' typed in. If the last run released an older commit (for example a rollback, with main at B and version A), the person notes B, and Undo then releases a version that was not running. Say to read OLD from that run's artifact name, parts-<commit> (kept 90 days), and to check the environment of the run.",
+  "Steps: Nothing says NEW must still be the head of main, or that nothing may be merged until production is released. If another commit lands before step 1, staging is recorded under that newer commit, so step 3 fails with \"This version isn't on staging\" and step 4 is refused. The person is left not knowing why. Add the condition, and say to take the new head as NEW if main has moved."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L30"
+ ],
  "warned": [],
  "log": [
   {

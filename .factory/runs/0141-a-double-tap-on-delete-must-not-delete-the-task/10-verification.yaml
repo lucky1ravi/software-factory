@@ -1,55 +1,28 @@
-summary: 'I checked the whole plan against the change, the delete dialog and its callers,
-  and the tests (by reading them; I ran nothing): the 500 ms wait plus the click-count
-  check covers both kinds of second tap, keyboard deletion still works, and I found
-  no issue. Still for a person, as the plan says: double tap "Delete" on a real phone
-  at 360 px, because the tests have no layout.'
-verdict: pass
-checks:
-- check: REQ-1.a
-  holds: 'yes'
-  proof: test
-  where: 'req-17-double-tap.test.tsx: [REQ-1.a] the second click of a double click
-    does not delete the task'
-  words: ''
-- check: REQ-1.b
-  holds: 'yes'
-  proof: test
-  where: 'req-17-double-tap.test.tsx: [REQ-1.b] a second tap that the phone counts
-    as a single one does not delete the task'
-  words: ''
-- check: REQ-2.a
-  holds: 'yes'
-  proof: test
-  where: 'req-18-delete-on-purpose.test.tsx: [REQ-2.a] after a double tap, a press
-    on purpose still deletes the task'
-  words: ''
-- check: REQ-2.b
-  holds: 'yes'
-  proof: test
-  where: 'req-18-delete-on-purpose.test.tsx: [REQ-2.b] one press on Delete task, after
-    reading the question, deletes the task'
-  words: ''
-- check: REQ-4.a
-  holds: 'yes'
-  proof: test
-  where: 'req-04-delete.test.tsx: [REQ-4.a] a confirmed delete removes the task from
-    every view, also after a reload'
-  words: ''
-- check: REQ-4.b
-  holds: 'yes'
-  proof: test
-  where: 'req-04-delete.test.tsx: [REQ-4.b] a cancelled delete leaves the task unchanged'
-  words: ''
-- check: REQ-14.a
-  holds: 'yes'
-  proof: test
-  where: 'req-14-keyboard.test.tsx: [REQ-14.a] add, change, mark, filter and delete
-    can all be done by keyboard'
-  words: ''
-- check: REQ-14.b
-  holds: 'yes'
-  proof: test
-  where: 'req-14-keyboard.test.tsx: [REQ-14.b] after cancelling the delete question,
-    the keyboard is still on that task'
-  words: ''
-issues: []
+summary: I checked the plan against release.yml, uat.yml, infra/README.md and the
+  merged change. The commands, inputs and "no database or server change" hold, but
+  the first-release way back to production would be refused, and the way of finding
+  OLD can give the wrong commit. Both rest on how GitHub records a manual run (under
+  main's head, not the typed version), which I know but could not run here.
+verdict: fix
+checks: []
+issues:
+- where: Undo
+  what: 'Step 3 (no OLD) can''t reach production. Releasing the commit before NEW
+    from main records the staging deployment under main''s head (NEW), not the typed
+    version: release.yml only uses VERSION for checkout. So ''UAT sign-off'' fails
+    with "This version isn''t on staging", and production refuses it too. Expected
+    a way that works, e.g. revert on main and release that new head through steps
+    1-5.'
+- where: Before
+  what: OLD can come out wrong. A Release run shows the commit of main it was started
+    from, not the 'version' typed in. If the last run released an older commit (for
+    example a rollback, with main at B and version A), the person notes B, and Undo
+    then releases a version that was not running. Say to read OLD from that run's
+    artifact name, parts-<commit> (kept 90 days), and to check the environment of
+    the run.
+- where: Steps
+  what: Nothing says NEW must still be the head of main, or that nothing may be merged
+    until production is released. If another commit lands before step 1, staging is
+    recorded under that newer commit, so step 3 fails with "This version isn't on
+    staging" and step 4 is refused. The person is left not knowing why. Add the condition,
+    and say to take the new head as NEW if main has moved.

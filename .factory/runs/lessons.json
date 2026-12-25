@@ -782,6 +782,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L30",
+   "agent": "release-engineer",
+   "app": "Todo list",
+   "kind": "avoid",
+   "text": "Undo: Step 3 (no OLD) can't reach production. Releasing the commit before NEW from main records the staging deployment under main's head (NEW), not the typed version: release.yml only uses VERSION for checkout. So 'UAT sign-off' fails with \"This version isn't on staging\", and production refuses it too. Expected a way that works, e.g. revert on main and release that new head through steps 1-5.; Before: OLD can come out wrong. A Release run shows the commit of main it was started from, not the 'version' typed in. If the last run released an older commit (for example a rollback, with main at B an",
+   "said": "Undo: Step 3 (no OLD) can't reach production. Releasing the commit before NEW from main records the staging deployment under main's head (NEW), not the typed version: release.yml only uses VERSION for checkout. So 'UAT sign-off' fails with \"This version isn't on staging\", and production refuses it too. Expected a way that works, e.g. revert on main and release that new head through steps 1-5.; Before: OLD can come out wrong. A Release run shows the commit of main it was started from, not the 'version' typed in. If the last run released an older commit (for example a rollback, with main at B and version A), the person notes B, and Undo then releases a version that was not running. Say to read OLD from that run's artifact name, parts-<commit> (kept 90 days), and to check the environment of the run.; Steps: Nothing says NEW must still be the head of main, or that nothing may be merged until production is released. If another commit lands before step 1, staging is recorded under that newer commit, so step 3 fails with \"This version isn't on staging\" and step 4 is refused. The person is left not knowing why. Add the condition, and say to take the new head as NEW if main has moved.",
+   "by": "verifier",
+   "at": "2026-12-25T05:29:00+00:00",
+   "run_id": "0141-a-double-tap-on-delete-must-not-delete-the-task",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "undo: step # (no old) can't reach production. releasing the commit before new from main records the staging deployment under main's head (new), not the typed version: release.yml only uses version for",
+   "never": "",
+   "always": "",
+   "like": "L24",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
