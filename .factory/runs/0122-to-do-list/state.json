@@ -525,7 +525,7 @@
   }
  ],
  "position": 13,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1023,12 +1023,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T02:14:26+00:00",
+   "usd": 0.2598939,
+   "turns": 22,
+   "session": "e4435073-b887-4167-a9cf-10bd2821625e",
+   "outcome": "failed",
+   "problems": [
+    "Threat 1 isn't in the table under \"## Changed files\"."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -1112,8 +1114,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1
+ },
+ "to_fix": [
+  "Threat 1 isn't in the table under \"## Changed files\"."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
