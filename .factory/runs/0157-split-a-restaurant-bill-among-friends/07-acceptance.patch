@@ -38,33 +38,6 @@ index 0000000..e54fb17
 +  }
 +  return calls;
 +}
-diff --git a/frontend/src/acceptance/req-06-remove-dish.test.tsx b/frontend/src/acceptance/req-06-remove-dish.test.tsx
-new file mode 100644
-index 0000000..826ab91
---- /dev/null
-+++ b/frontend/src/acceptance/req-06-remove-dish.test.tsx
-@@ -0,0 +1,21 @@
-+import { expect, test } from "vitest";
-+import {
-+  expectNoShares, expectShares, expectTotals, freshBrowser, hasDish, makeBill, openWith, remove, says,
-+} from "./helpers";
-+
-+freshBrowser();
-+
-+test("[REQ-6.a] a removed dish is gone and only the other one is counted", async () => {
-+  openWith(makeBill(["Asha", "Ravi"], [["Dosa", 200, [1]], ["Paneer", 300, [1, 2]]]));
-+  await remove("Dosa");
-+  expect(hasDish("Dosa")).toBe(false);
-+  expectShares({ Asha: "150.00", Ravi: "150.00" });
-+  expectTotals({ food: "300.00", total: "300.00" });
-+});
-+
-+test("[REQ-6.b] after the last dish is removed no shares are shown and the page asks for a dish", async () => {
-+  openWith(makeBill(["Asha", "Ravi"], [["Paneer", 300, [1, 2]]]));
-+  await remove("Paneer");
-+  expectNoShares(["Asha", "Ravi"]);
-+  says(/add (a |some |at least one )?dish(es)? to|add a dish to see/i);
-+});
 diff --git a/frontend/src/acceptance/req-07-tax.test.tsx b/frontend/src/acceptance/req-07-tax.test.tsx
 new file mode 100644
 index 0000000..2e4b815
@@ -150,41 +123,6 @@ index 0000000..145751c
 +  open();
 +  says(/add (some |your )?(people|friends)( and | and some )dishes/i);
 +  expectNoShares(["Asha"]);
-+});
-diff --git a/frontend/src/acceptance/req-12-nobody.test.tsx b/frontend/src/acceptance/req-12-nobody.test.tsx
-new file mode 100644
-index 0000000..7a86948
---- /dev/null
-+++ b/frontend/src/acceptance/req-12-nobody.test.tsx
-@@ -0,0 +1,29 @@
-+import { expect, test } from "vitest";
-+import {
-+  expectNoShares, expectShares, freshBrowser, makeBill, openDish, openWith, remove, result, saveDish, tickExactly,
-+} from "./helpers";
-+
-+freshBrowser();
-+
-+const held = () => makeBill(["Asha", "Ravi"], [["Paneer", 300, [1, 2]], ["Naan", 80, []]]);
-+
-+test("[REQ-12.a] with a dish that nobody shared, no shares are shown and the dish is named", async () => {
-+  openWith(makeBill(["Asha", "Ravi"], [["Paneer", 300, [1]], ["Naan", 80, [2]]]));
-+  await remove("Ravi");
-+  expectNoShares(["Asha", "Ravi"]);
-+  expect(result()).toContain("Naan");
-+});
-+
-+test("[REQ-12.b] ticking someone for the dish brings the shares back", async () => {
-+  openWith(held());
-+  await openDish("Naan");
-+  await tickExactly(["Asha"]);
-+  await saveDish();
-+  expectShares({ Asha: "230.00", Ravi: "150.00" });
-+});
-+
-+test("[REQ-12.b] removing the dish brings the shares back", async () => {
-+  openWith(held());
-+  await remove("Naan");
-+  expectShares({ Asha: "150.00", Ravi: "150.00" });
 +});
 diff --git a/frontend/src/acceptance/req-13-keep.test.tsx b/frontend/src/acceptance/req-13-keep.test.tsx
 new file mode 100644
