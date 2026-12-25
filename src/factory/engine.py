@@ -15,7 +15,7 @@ from typing import Any
 
 import yaml
 
-from factory import asking, limits, several
+from factory import asking, creating, limits, several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import Code, CodeOrder, by_file, new_file
 from factory.config import AgentSpec, App, form_problems, read_yaml
@@ -38,6 +38,7 @@ from factory.lessons import (
     read_as,
 )
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
+from factory.new_app import KITS
 from factory.pending import MERGED, Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, folder_of, for_form
@@ -76,6 +77,10 @@ TICKETS = "13-tickets.yaml"
 LESSONS_DOC = "12-lessons.md"
 # The app's description as the last agent rewrote it.
 NEW_MAP = "12-code-map.md"
+STARTER_MAP = "starter.md"
+# Starters that are a working app already. The others get their first project from
+# an agent, so there is nothing to design on yet.
+STARTERS_WITH_A_MAP = ("page", "web", "android")
 REPORT_FORM = "14-report"
 HAND_OVER_FORM = "hand-over"
 # Where a hand-over that failed a check waits for its correction.
@@ -924,6 +929,8 @@ class Engine:
         state.client_work = form["client_data"] or any(a.client for a in chosen)
         if not names:
             self._give_guides(run_folder, app.guides if app else {}, app)
+            if not app:
+                self._give_starter(run_folder, request)
             return problem
         self._give_guides(run_folder, several.joined_guides(apps), None)
         plans = [
@@ -948,6 +955,19 @@ class Engine:
         if app and self.records.memory(app.name).is_file():
             plan = self.records.memory(app.name).read_text(encoding="utf-8")
             (folder / PRODUCT_PLAN).write_text(plan, encoding="utf-8")
+
+    def _give_starter(self, folder: Path, request: str) -> None:
+        """A new app doesn't exist while it is designed. What it will start as
+        is said here, so that the design is made for it."""
+        wanted = creating.in_request(request)
+        kit = KITS.get(wanted.kind) if wanted else None
+        if not wanted or not kit or wanted.kind not in STARTERS_WITH_A_MAP:
+            return
+        found = self.factory.home / kit.folder / "MAP.md"
+        # A factory without this starter can't create the app either.
+        if found.is_file():
+            text = found.read_text("utf-8").replace("Product", wanted.name)
+            (folder / STARTER_MAP).write_text(text, encoding="utf-8")
 
     def _send_to_maker(self, state: RunState, answer: Mapping[str, Any]) -> str:
         step = state.step

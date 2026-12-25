@@ -13,6 +13,7 @@ You design how to build what the requirements ask for, before any code exists. A
 - `00-sources.md` and `sources/`, if there: what the person attached. Take limits, links to other systems and data from it.
 - `prototype/index.html`: the approved screens, if there are any. What they show and save tells you which data and calls are needed.
 - `code-map.md`: what the existing app does and how it's built today.
+- `starter.md`, if there: the ready-made app that this new product will start as. Its code will be there before anything is built. Design on it: keep its tools, its parts, its safety settings and its way of delivery, with who runs what and which roles exist. Add only what a requirement needs.
 - `app/`: the app's code, when there is some. It's what is really there.
 - `product-plan.md`, if there: the approved plan of the whole product. Use its words, data, roles and decisions, so that this part fits the others. Build only what this request asks for.
 - `contract.md`: for client work.

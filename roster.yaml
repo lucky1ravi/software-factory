@@ -31,7 +31,7 @@ product-analyst:
   minutes: 30
   tools: [Read, Write, Edit]
   needs: [00-request.md, 01-intake.yaml]
-  also: [industry.md, product-plan.md, 00-sources.md, sources/*, 00-answers.md, contract.md, code-map.md, 02-*.md, 03-spec-review.md, comments/*.md]
+  also: [industry.md, product-plan.md, 00-sources.md, sources/*, 00-answers.md, contract.md, code-map.md, starter.md, 02-*.md, 03-spec-review.md, comments/*.md]
   hands_over: [02-brief.md, 02-prd.md]
 
 spec-critic:
@@ -67,7 +67,7 @@ architect:
   minutes: 45
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, standards.md, prices.yaml]
-  also: [industry.md, product-plan.md, 00-sources.md, sources/*, contract.md, code-map.md, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
+  also: [industry.md, product-plan.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
   hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, 05-contract.md, adr/*.md]
   code: { changes: nothing, optional: true }
 
@@ -80,7 +80,7 @@ security-reviewer:
   minutes: 30
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [00-request.md]
-  also: [02-prd.md, industry.md, 00-sources.md, sources/*, contract.md, code-map.md, 05-*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, 09-security-scan.md, comments/*.md]
+  also: [02-prd.md, industry.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, 05-*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, 09-security-scan.md, comments/*.md]
   hands_over: [06-threat-model.md, 06-security-review.md]
   code: { reviews: builder }
 
