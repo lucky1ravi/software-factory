@@ -1,0 +1,22 @@
+request: Let each person on a dish have a number of shares (starting at 1) in Bill
+  Splitter, so unequal sharing is possible while saved bills still open with the same
+  amounts.
+app: Bill Splitter
+type: change
+size: M
+reason: Existing app gets new behaviour (per-person shares on a dish), one feature;
+  not a fix or new product.
+touches:
+- payments
+- personal_data
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- How are amounts rounded when shares don't divide the dish price evenly?
+- Can a share be 0 or a fraction, and is there an upper limit?
+- Where on the dish screen do shares get entered?
+- Must bills saved before this change get a default share of 1 stored in their data,
+  or is a fallback enough?
+confidence: 0.9

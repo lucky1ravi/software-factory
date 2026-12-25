@@ -1187,6 +1187,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L45",
+   "agent": "product-analyst",
+   "app": "Bill Splitter",
+   "kind": "avoid",
+   "text": "REQ-1: Only the dish list has a 360 px rule, so the dish sheet with numbers next to up to 20 long names could be cut off and still pass. Add a \"Suggested\" line and a check that names and numbers can be read and changed without sideways scrolling, and that \"Save dish\" and \"Cancel\" can be reached.; REQ-2: REQ-2.b does not check the message the \"Suggested\" line promises, and testers could disagree on an input that simply cannot go past 1 or 20. State which behaviour it is in both places, the simplest being that saving is refused, the sheet stays open and a message says 1 to 20 is allowed.",
+   "said": "REQ-1: Only the dish list has a 360 px rule, so the dish sheet with numbers next to up to 20 long names could be cut off and still pass. Add a \"Suggested\" line and a check that names and numbers can be read and changed without sideways scrolling, and that \"Save dish\" and \"Cancel\" can be reached.; REQ-2: REQ-2.b does not check the message the \"Suggested\" line promises, and testers could disagree on an input that simply cannot go past 1 or 20. State which behaviour it is in both places, the simplest being that saving is refused, the sheet stays open and a message says 1 to 20 is allowed.",
+   "by": "spec-critic",
+   "at": "2026-12-25T12:53:55+00:00",
+   "run_id": "0168-let-people-share-a-dish-unequally",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#: only the dish list has a # px rule, so the dish sheet with numbers next to up to # long names could be cut off and still pass. add a \"suggested\" line and a check that names and numbers can be r",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L45",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

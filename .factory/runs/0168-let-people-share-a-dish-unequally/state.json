@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -321,14 +321,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T12:53:55+00:00",
+   "usd": 0.1268255,
+   "turns": 10,
+   "session": "34f9598d-b4c4-4a73-8ca5-55e6e88a1a71",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "ecfc087741e487c8119f63cadd41aac9466141d1ebdd00389e9bc15236c5a092"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -336,12 +338,19 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-1: Only the dish list has a 360 px rule, so the dish sheet with numbers next to up to 20 long names could be cut off and still pass. Add a \"Suggested\" line and a check that names and numbers can be read and changed without sideways scrolling, and that \"Save dish\" and \"Cancel\" can be reached.",
+  "REQ-2: REQ-2.b does not check the message the \"Suggested\" line promises, and testers could disagree on an input that simply cannot go past 1 or 20. State which behaviour it is in both places, the simplest being that saving is refused, the sheet stays open and a message says 1 to 20 is allowed."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L45"
+ ],
  "warned": [],
  "log": [
   {
