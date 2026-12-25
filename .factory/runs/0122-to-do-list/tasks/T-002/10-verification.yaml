@@ -1,0 +1,43 @@
+summary: I read the T-002 change against the request, plan, design and prototype,
+  and opened the tests for REQ-1 and REQ-2 (I ran nothing myself); all six checks
+  hold and I found no fault in this task's scope. Before any release a person still
+  has to do the steps at the top of 08-tasks.yaml (app/infra/web.tf still has the
+  old security policy, no prevent_destroy and no budget alert), which I did not count
+  as an issue because `first` is empty and code tasks don't wait for them. Double
+  clicks (T-008) and the remaining failure messages (T-007) belong to later tasks.
+verdict: pass
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'req-01-add.test.tsx: [REQ-1.a] a task without a date is listed as not done,
+    with no date'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'req-01-add.test.tsx: [REQ-1.b] a date in the past is accepted and listed'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/tasks/AddForm.tsx
+  words: const title = titleField.current!.value.trim();
+- check: REQ-1.d
+  holds: 'yes'
+  proof: test
+  where: 'req-01-add.test.tsx: [REQ-1.d] 201 characters are refused, and the typed
+    text stays'
+  words: ''
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'req-02-done.test.tsx: [REQ-2.a] an open task marked done shows as done'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'req-02-done.test.tsx: [REQ-2.b] a done task marked not done is open again
+    with the same title and date'
+  words: ''
+issues: []
