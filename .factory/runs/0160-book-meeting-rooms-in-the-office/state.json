@@ -229,13 +229,20 @@
   }
  ],
  "position": 10,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 18,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "task-planner",
+  "since": "2026-12-25T10:48:03+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 11:30am (UTC)",
+  "back_to": 10,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -781,12 +788,14 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
+   "ended_at": "2026-12-25T10:48:03+00:00",
    "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "turns": 1,
+   "session": "e5275699-488f-4abf-90bc-1466247339e1",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 11:30am (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -970,6 +979,11 @@
    "at": "2026-12-25T10:46:47+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-25T10:48:03+00:00",
+   "by": "control program",
+   "what": "waits: plan task-planner"
   }
  ],
  "pulls": {},
