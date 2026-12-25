@@ -98,6 +98,12 @@ OFFER_WHAT_CAN_HAPPEN = (
     "Offer only choices that you can carry out yourself once one is picked. Nobody "
     "can change or skip a test from your question, or judge it after a later task."
 )
+HIDDEN_TEST = re.compile(r"\b(hidden|held-back|held-out) tests?\b", re.IGNORECASE)
+NO_QUESTION_ABOUT_HIDDEN = (
+    "A hidden test that fails isn't a reason to ask. Look once more for a fault in "
+    "your work. If you find none, hand over as done and say in the build log what you "
+    "think the test waits for. The factory moves it to a later task when it can."
+)
 
 
 @dataclass(frozen=True)
@@ -1061,6 +1067,10 @@ def _hand_over_findings(
             questions = answer.get("questions") or []
             if spec.name == BUILDER and any(map(_cant_happen, questions)):
                 return [Finding("fix", OFFER_WHAT_CAN_HAPPEN)]
+            if spec.name == BUILDER and any(
+                HIDDEN_TEST.search(str(q.get("question", ""))) for q in questions
+            ):
+                return [Finding("fix", NO_QUESTION_ABOUT_HIDDEN)]
             return [Finding("ask", asking.line(q)) for q in questions] or [
                 Finding("fix", "It asks for an answer, but gives no question.")
             ]

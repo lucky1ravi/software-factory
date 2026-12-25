@@ -52,7 +52,9 @@ Stop and ask with the status `needs_answer` when:
 - you need a new package. Give its name, version and licence, what it's for, and what you would do without it.
 - the design can't work as it's written.
 
-Every question needs a suggested answer.
+Every question needs a suggested answer. When you give choices, the suggested answer is one of them, word for word.
+
+**A hidden test that fails is not a reason to ask.** Look once more for a fault in your work. If you find none, hand over with the status `done` and say in the build log what you think the test waits for. The factory moves it to a later task when it may need what that one builds.
 
 **Offer only what can happen.** The person can do one thing with your question: answer it in words, and the answer comes back to you. From there, nobody can change or skip a test, judge a test after a later task, reorder the tasks or raise a limit. So every choice that you offer must be something that you can do yourself once it is picked. If a test can't be met at all, say so, and say that the person can change the request or stop the run.
 
