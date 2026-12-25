@@ -434,9 +434,10 @@ def merged(options: argparse.Namespace) -> None:
 def lay_out_code(options: argparse.Namespace) -> None:
     """Put a run's earlier changes on the app's code, and pack it for the agent."""
     folder = StepFolder(options.folder)
+    order = folder.order().code
     if options.code.is_dir():
         lay_out(folder, options.code)
-    else:
+    elif not (order and order.optional):
         problem = AgentResult(ok=False, problem=NO_CODE, worth_a_retry=False)
         folder.write_result(problem)
 
@@ -480,6 +481,14 @@ def save(options: argparse.Namespace) -> None:
         (options.pull / "body.md").write_text(pull.body, encoding="utf-8")
         (options.pull / "title.txt").write_text(pull.title, encoding="utf-8")
         values |= {"repo": pull.repo, "base": pull.base, "branch": pull.branch}
+    described = desk.engine.new_map(
+        options.run_id, StepFolder(options.folder).order().token
+    )
+    if described:
+        app, text = described
+        assert app.map is not None
+        app.map.write_text(text.strip() + "\n", encoding="utf-8")
+        values["map"] = app.name
     tickets = desk.engine.tickets(options.run_id)
     if tickets:
         options.tickets.mkdir(parents=True, exist_ok=True)

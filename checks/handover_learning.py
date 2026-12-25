@@ -11,6 +11,10 @@ from factory.documents import part, proposals
 from factory.facts import FACTS
 
 HANDOVER, LESSONS = "12-handover.md", "12-lessons.md"
+# The app's description after this work. Every later run reads it, so it must be true.
+MAP, OLD_MAP = "12-code-map.md", "code-map.md"
+MAP_PARTS = ("People", "What it does")
+MOST_MAP_CHARS = 12_000
 PARTS = {
     HANDOVER: (
         "For users",
@@ -37,7 +41,31 @@ def check(given: CheckInput) -> list[Finding]:
     if given.answer["status"] != "done":
         return []
     texts = {name: _read(given.files / name) for name in (*PARTS, FACTS)}
-    return [Finding("fix", text) for text in _problems(texts, given.code)]
+    found = [*_problems(texts, given.code), *_map(given.files, given.run_apps)]
+    return [Finding("fix", text) for text in found]
+
+
+def _map(files: Path, run_apps: tuple[str, ...]) -> Iterator[str]:
+    """The description of an app whose code this run changed is brought up to date."""
+    if not any((files / "merged").glob("*.patch")):
+        return
+    text = _read(files / MAP)
+    if not text.strip():
+        yield f"Write {MAP}: {OLD_MAP}, brought up to date with what was merged."
+        return
+    # With several apps, the old description also has the other apps' headings.
+    old = "" if run_apps else _read(files / OLD_MAP)
+    headings = dict.fromkeys([*MAP_PARTS, *re.findall(r"^## +(.+?) *$", old, re.M)])
+    for heading in headings:
+        if not part(text, heading):
+            yield f'{MAP} needs text under "## {heading}".'
+    if "Nothing yet" in (part(text, "What it does") or ""):
+        yield f"{MAP} still says that the app does nothing yet. Describe what it does."
+    if len(text) > MOST_MAP_CHARS:
+        yield (
+            f"{MAP} has {len(text)} characters. Keep it under {MOST_MAP_CHARS}: every "
+            "later run reads it."
+        )
 
 
 def _problems(texts: dict[str, str], code: CodeFacts | None) -> Iterator[str]:

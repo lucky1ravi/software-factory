@@ -85,7 +85,8 @@ def code_order(
         may_change=tuple(path for part in parts for path in code.parts.get(part, ())),
         planned=tuple(path for part in planned for path in code.parts.get(part, ())),
         locked=locked,
-        set_up=code.commands["set_up"],
+        # Reading needs no packages, and nothing of the app runs.
+        set_up="" if use.optional else code.commands["set_up"],
         test=code.commands["test"],
         acceptance=code.commands["acceptance"],
         results=code.results,
@@ -101,7 +102,8 @@ def code_order(
         # Only new code is checked. Tests and documents never reach the users.
         scan=scan if use.changes in ("source", "project") else None,
         fresh=use.changes == "project",
-        merged_set_up="project" in code.parts,
+        merged_set_up="project" in code.parts and not use.optional,
+        optional=use.optional,
     )
 
 
@@ -120,7 +122,8 @@ class Pending:
 
     def give(self, spec: AgentSpec, step: RouteStep, target: StepFolder) -> None:
         """Put into a step what its agent starts from, and what it did last time."""
-        if spec.code is None:
+        # An agent that only reads the code starts from what is merged.
+        if spec.code is None or spec.code.optional:
             return
         makes_tests = spec.code.changes == "acceptance"
         earlier = {} if makes_tests else {"1-tests": self._text(ACCEPTANCE)}

@@ -87,6 +87,8 @@ class CodeOrder:
     planned: tuple[str, ...] = ()
     fresh: bool = False
     merged_set_up: bool = False
+    # The agent can do its work without the code, if it can't be read.
+    optional: bool = False
 
     @staticmethod
     def from_json(data: Mapping[str, Any]) -> CodeOrder:
@@ -314,6 +316,8 @@ def _version(jar: Path) -> list[tuple[int, str]]:
 def set_up(folder: Path, order: CodeOrder, seconds: int) -> None:
     """Get the app's packages. This is the only command that reaches the internet."""
     # The app's settings may name a file that comes with the packages, so they wait.
+    if not order.set_up:
+        return
     code, log = run_command(order.set_up, folder, machine(order), seconds)
     if code:
         raise RecordError(f"The app can't be set up: {log[-800:]}")

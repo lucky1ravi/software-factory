@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -11,8 +13,10 @@ from conftest import RAVI, REPO, RUN, Bench
 
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, load_checks
+from factory.cli import lay_out_code
 from factory.config import load_factory
 from factory.facts import facts
+from factory.workbench import run_agent
 
 FACTORY = load_factory(REPO)
 AGENT_12 = "handover-learning"
@@ -166,3 +170,79 @@ def test_every_test_change_makes_documents_untrue(
     for case in cases:
         # The builder didn't correct any document, so that is left for agent 12.
         assert "diff --git a/docs/" not in case.files["merged/gate-3.patch"]
+
+
+DESCRIPTION = "## People\nStaff.\n\n## What it does\nStaff keep a list.\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        (None, "Write 12-code-map.md"),
+        ("## People\nStaff.\n", 'needs text under "## What it does"'),
+        (DESCRIPTION.replace("Staff keep a list.", "Nothing yet."), "does nothing yet"),
+        (DESCRIPTION + "x" * 12_000, "Keep it under 12000"),
+        (DESCRIPTION, 'needs text under "## Known gaps"'),
+    ],
+)
+def test_the_description_must_follow_merged_code(
+    folder: Path, text: str | None, problem: str
+) -> None:
+    (folder / "code-map.md").write_text(f"{DESCRIPTION}\n## Known gaps\nNone.\n")
+    assert found(folder) == []  # nothing was merged, so nothing has changed
+    (folder / "merged").mkdir()
+    (folder / "merged" / "gate-3.patch").write_text("diff --git a/x b/x\n")
+    if text is not None:
+        (folder / "12-code-map.md").write_text(text)
+    assert problem in "\n".join(found(folder))
+    (folder / "12-code-map.md").write_text(f"{DESCRIPTION}\n## Known gaps\nNone.\n")
+    assert found(folder) == []
+
+
+def finished(bench: Bench) -> str:
+    """Play a whole change with a design, and say which try saved the last step."""
+    described = bench.home / ".factory" / "maps" / "PropertyOS.md"
+    described.parent.mkdir(exist_ok=True)
+    described.write_text("## People\nStaff.\n\n## What it does\nNothing yet.\n")
+    bench.apps = (replace(bench.apps[0], map=described), *bench.apps[1:])
+    bench.reload()
+    bench.play({}, type="migration")
+    bench.start()
+    for gate in ("gate-1", "gate-2", "gate-3", "gate-3", "gate-4"):
+        bench.go()
+        bench.approve(gate)
+    assert bench.go().status == "done"
+    return bench.state().attempts[-1].token
+
+
+def test_the_new_description_is_the_next_runs_map(bench: Bench) -> None:
+    token = finished(bench)
+    assert "12-code-map.md" in bench.files()
+    described = bench.engine.new_map(RUN, token)
+    assert described is not None
+    app, text = described
+    assert app.name == "PropertyOS"
+    assert text.startswith("## People\nA word.")
+    assert bench.engine.new_map(RUN, "another try") is None
+
+
+def test_the_design_is_made_from_the_code(bench: Bench) -> None:
+    finished(bench)
+    designer = next(seen for seen in bench.seen() if seen["agent"] == "architect")
+    assert "app/src/words.txt" in designer["files"]
+    order = designer["prompt"]
+    assert "The app's code is in the folder app/, if it could be read." in order
+
+
+def test_an_app_whose_code_cannot_be_read_is_still_designed(bench: Bench) -> None:
+    bench.play({}, type="migration")
+    bench.start()
+    bench.go()
+    bench.approve("gate-1")
+    folder = bench.plan().folder
+    assert folder is not None
+    order = folder.order().code
+    assert order is not None and order.optional and order.set_up == ""
+    lay_out_code(argparse.Namespace(folder=folder.path, code=Path("/no/code")))
+    assert folder.result() is None
+    assert run_agent(bench.claude, folder).ok

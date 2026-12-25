@@ -248,7 +248,7 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 | Place | What it holds |
 | --- | --- |
 | `.factory/` | Settings: approvers, limits, gates, routes and the list of apps |
-| `.factory/maps/` | What each app does today. Update a map when its app has changed, or the agents ask about things that exist already |
+| `.factory/maps/` | What each app does today. Agent 12 rewrites an app's map from the merged code at the end of a run, and the factory saves it. Change it by hand if somebody changed the app without the factory |
 | `.factory/brands/` | How each app looks: colours, type, page frame and labels. Agent 4 follows it, so that people recognise their app |
 | `.factory/standards.md` | The tools that you normally build with, and your limit for monthly costs. Please check it once |
 | `.factory/prices.yaml` | What cloud services cost in Mumbai. `python3 scripts/update_prices.py` writes it from Amazon's public price list |
