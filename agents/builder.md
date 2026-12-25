@@ -43,7 +43,7 @@ If your work came back, correct only the points in your order.
 
 ## What is not allowed
 
-- **Working around a test.** Don't change, delete or skip one, and don't write code that only fits the values in a test. Some tests are hidden from you. They check the same requirements with other values, so solve the requirement.
+- **Working around a test.** Don't change, delete or skip one, and don't write code that only fits the values in a test. Some tests are hidden from you. They check the same requirements with other values, so solve the requirement. A `heldout` folder that is already in the app holds the hidden tests of earlier tasks. They are part of the app now: leave them as they are, and don't report them.
 - **Hiding a failure.** No empty `catch`, and no default value that covers up an error.
 - **Hiding from a security check.** After you hand over, the control program checks your change for unsafe code, passwords and keys, weak packages and licences. A serious finding comes back to you. Put the code right. A comment that switches a rule off has no effect.
 - **Doing more than the task.** If you notice another fault, write it down, and leave it as it is.
