@@ -229,13 +229,20 @@
   }
  ],
  "position": 4,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": null,
  "client_work": false,
  "fresh_from": 3,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "spec-critic",
+  "since": "2026-12-25T17:09:39+00:00",
+  "note": "You've hit your weekly limit \u00b7 resets 8am (UTC)",
+  "back_to": 4,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -571,12 +578,14 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
+   "ended_at": "2026-12-25T17:09:39+00:00",
    "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "turns": 1,
+   "session": "a6fdc24c-e71d-4085-bd41-a331d31b9a87",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your weekly limit \u00b7 resets 8am (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -623,6 +632,11 @@
    "at": "2026-12-25T16:49:45+00:00",
    "by": "control program",
    "what": "looks whether the plan works again"
+  },
+  {
+   "at": "2026-12-25T17:09:39+00:00",
+   "by": "control program",
+   "what": "waits: plan spec-critic"
   }
  ],
  "pulls": {},
