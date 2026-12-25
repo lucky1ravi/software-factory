@@ -229,7 +229,7 @@
   }
  ],
  "position": 6,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -597,6 +597,26 @@
    "problems": [
     "05-cost-estimate.md: File downloads (S3), high: 4 times 0.004 is 0.02, not 0.002."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "architect",
+   "position": 6,
+   "token": "5c932a6e4aad7a5f",
+   "started_at": "2026-12-25T08:52:26+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
