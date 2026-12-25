@@ -393,7 +393,7 @@
   }
  ],
  "position": 16,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1185,6 +1185,26 @@
    "denied": [
     "Bash: cd /tmp/tmp3i_mtc85/work; cat app/frontend/src/test/setup.ts app/frontend/vite.config.ts app/frontend/src/features/bill/sums.test.ts | head -60; grep -n \"\" app/frontend/src/features/bill/bill.ts | grep -A25 dishProblems"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 16,
+   "token": "d753e1ad205bb7e1",
+   "started_at": "2026-12-25T10:09:00+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
