@@ -1,33 +1,40 @@
-first:
-  - |-
-    In app/infra/web.tf, replace the content_security_policy line with this one:
-    content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
-  - |-
-    In app/infra/web.tf, add these lines inside resource "aws_cloudfront_distribution" "page", so that the address can't be deleted by Terraform (adr/2):
-    lifecycle {
-      prevent_destroy = true
-    }
-  - |-
-    Unless the AWS account already has a budget alert, add these lines to app/infra/web.tf, add the variable to app/infra/variables.tf and give it the account manager's email address (threat 2; the 5 US$ limit is a suggestion):
-    resource "aws_budgets_budget" "monthly" {
-      name         = "${local.name}-monthly"
-      budget_type  = "COST"
-      limit_amount = "5"
-      limit_unit   = "USD"
-      time_unit    = "MONTHLY"
-      notification {
-        comparison_operator        = "GREATER_THAN"
-        threshold                  = 100
-        threshold_type             = "PERCENTAGE"
-        notification_type          = "ACTUAL"
-        subscriber_email_addresses = [var.budget_email]
-      }
-    }
-    variable "budget_email" {
-      type = string
-    }
-  - In GitHub under Settings, Environments, for staging and production, allow deployments from the branch main only and set a required reviewer, because AWS trusts the environment name.
-  - Give the Builder the approved prototype (its style sheet, screen texts and focus rules), which the design relies on and which is not among the Task Planner's files or in app/.
+# Nothing has to be done before T-001.
+#
+# BEFORE ANY RELEASE (a person does these; not done yet, and the code tasks don't wait for them):
+#
+# 1. In app/infra/web.tf, replace the content_security_policy line with this one:
+#    content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+#
+# 2. In app/infra/web.tf, add these lines inside resource "aws_cloudfront_distribution" "page",
+#    so that the address can't be deleted by Terraform (adr/2):
+#    lifecycle {
+#      prevent_destroy = true
+#    }
+#
+# 3. Unless the AWS account already has a budget alert, add these lines to app/infra/web.tf, add the
+#    variable to app/infra/variables.tf and give it the account manager's email address
+#    (threat 2; the 5 US$ limit is a suggestion):
+#    resource "aws_budgets_budget" "monthly" {
+#      name         = "${local.name}-monthly"
+#      budget_type  = "COST"
+#      limit_amount = "5"
+#      limit_unit   = "USD"
+#      time_unit    = "MONTHLY"
+#      notification {
+#        comparison_operator        = "GREATER_THAN"
+#        threshold                  = 100
+#        threshold_type             = "PERCENTAGE"
+#        notification_type          = "ACTUAL"
+#        subscriber_email_addresses = [var.budget_email]
+#      }
+#    }
+#    variable "budget_email" {
+#      type = string
+#    }
+#
+# 4. In GitHub under Settings, Environments, for staging and production, allow deployments from the
+#    branch main only and set a required reviewer, because AWS trusts the environment name.
+first: []
 
 tasks:
   - id: T-001
@@ -73,7 +80,7 @@ tasks:
     done_when:
       - "The tests in req-01-add and req-02-done pass."
       - "setDone writes the wanted state instead of flipping what it finds, leaves title and date alone, and doesn't write a task that no longer exists."
-      - "A task without a date says that it has no due date, and dates show as in the prototype, also for years below 100 and above 9999."
+      - "A task without a date says that it has no due date, and dates show as readable \"Due …\" text, also for years below 100 and above 9999."
   - id: T-003
     title: Change a task, with the list in due date order
     goal: >-
@@ -187,6 +194,6 @@ tasks:
     lines: 110
     done_when:
       - "The tests in req-14-keyboard pass."
-      - "After each action the focus goes where the prototype puts it, only after the new list is drawn, and the focus frame is visible."
+      - "After each action the focus stays on the task concerned, or goes to the next one if that task left the list, only after the new list is drawn, and the focus frame is visible."
       - "\"Add task\" and \"Save\" ignore a second try while one is running, the round button ignores the second click of a double click, and all buttons ignore a repeating Enter."
       - "With 1,000 tasks, add, change, mark, filter and delete each show within 1 second with the processor slowed 4 times (a person checks it), and typing in a form doesn't redraw the rows."
