@@ -1,3 +1,360 @@
+diff --git a/frontend/src/acceptance/helpers.tsx b/frontend/src/acceptance/helpers.tsx
+new file mode 100644
+index 0000000..6f899f1
+--- /dev/null
++++ b/frontend/src/acceptance/helpers.tsx
+@@ -0,0 +1,208 @@
++/**
++ * How the acceptance tests use the page: by the labels and button names of the approved screens,
++ * and by the saved entry that the design describes (05-data-model.md).
++ */
++import { cleanup, render, screen, within } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { afterEach, beforeEach, expect, vi } from "vitest";
++import { App } from "../App";
++
++export const KEY = "bill-splitter.bill";
++
++export type Bill = {
++  people: { id: number; name: string }[];
++  dishes: { name: string; price: number; who: number[] }[];
++  tax: number;
++  tip: number;
++};
++
++export let user = userEvent.setup();
++
++/** Every test starts with an empty browser. */
++export function freshBrowser() {
++  beforeEach(() => {
++    localStorage.clear();
++    user = userEvent.setup();
++  });
++  afterEach(() => {
++    vi.restoreAllMocks();
++    localStorage.clear();
++  });
++}
++
++export function makeBill(
++  names: string[],
++  dishes: [string, number, number[]][] = [],
++  tax = 0,
++  tip = 0,
++): Bill {
++  return {
++    people: names.map((name, i) => ({ id: i + 1, name })),
++    dishes: dishes.map(([name, rupees, who]) => ({ name, price: Math.round(rupees * 100), who })),
++    tax: Math.round(tax * 100),
++    tip: Math.round(tip * 100),
++  };
++}
++
++/** Asha had a 200 dish alone, Asha and Ravi shared a 300 dish, tax 5, tip 10 (REQ-9.a). */
++export const usualBill = () =>
++  makeBill(["Asha", "Ravi"], [["Dosa", 200, [1]], ["Paneer", 300, [1, 2]]], 5, 10);
++
++export const open = () => render(<App />);
++
++export function openWith(bill: Bill) {
++  localStorage.setItem(KEY, JSON.stringify(bill));
++  return open();
++}
++
++export function reopen() {
++  cleanup();
++  return open();
++}
++
++export const stored = (): Bill | null => {
++  const text = localStorage.getItem(KEY);
++  return text === null ? null : (JSON.parse(text) as Bill);
++};
++
++export const pageText = () => document.body.textContent ?? "";
++
++export function says(pattern: RegExp) {
++  expect(pageText()).toMatch(pattern);
++}
++
++const button = (name: string | RegExp) => screen.getByRole("button", { name });
++
++export async function addPerson(name: string) {
++  const field = screen.getByLabelText(/friend.s name/i);
++  await user.clear(field);
++  if (name !== "") await user.type(field, name);
++  await user.click(button(/^add person$/i));
++}
++
++export const hasPerson = (name: string) => screen.queryByLabelText(`Remove ${name}`) !== null;
++
++export const peopleCount = () => screen.queryAllByLabelText(/^Rename /).length;
++
++export async function rename(from: string, to: string) {
++  // After a refused name the field may still be open.
++  const start = screen.queryByLabelText(`Rename ${from}`);
++  if (start) await user.click(start);
++  const field = screen.getByLabelText(new RegExp(`new name for ${from}`, "i"));
++  await user.clear(field);
++  if (to !== "") await user.type(field, to);
++  await user.click(button(/^save name$/i));
++}
++
++/** Waits a moment first: the design ignores a "Remove" tap right after another removal. */
++export async function remove(name: string) {
++  await new Promise((done) => setTimeout(done, 350));
++  await user.click(screen.getByLabelText(`Remove ${name}`));
++}
++
++export const dialog = () => screen.getByRole("dialog");
++
++export async function openNewDish() {
++  await user.click(button(/^add dish$/i));
++}
++
++export async function openDish(name: string) {
++  await user.click(screen.getByLabelText(`Change ${name}`));
++}
++
++/** Ticks exactly these people in the open dish form. */
++export async function tickExactly(names: string[]) {
++  const form = within(dialog());
++  for (const person of stored()?.people.map((p) => p.name) ?? names) {
++    const box =
++      form.queryByRole("checkbox", { name: person }) ?? form.getByRole("button", { name: person });
++    const ticked =
++      box instanceof HTMLInputElement ? box.checked : box.getAttribute("aria-pressed") === "true";
++    if (ticked !== names.includes(person)) await user.click(box);
++  }
++}
++
++export async function fillDish(name: string | null, price: string | null) {
++  const form = within(dialog());
++  if (name !== null) {
++    const field = form.getByLabelText(/dish name/i);
++    await user.clear(field);
++    if (name !== "") await user.type(field, name);
++  }
++  if (price !== null) {
++    const field = form.getByLabelText(/^price/i);
++    await user.clear(field);
++    if (price !== "") await user.type(field, price);
++  }
++}
++
++export async function saveDish() {
++  await user.click(within(dialog()).getByRole("button", { name: /^save dish$/i }));
++}
++
++export async function cancelDialog() {
++  await user.click(within(dialog()).getByRole("button", { name: /^cancel$/i }));
++}
++
++export async function addDish(name: string, price: string, who: string[]) {
++  await openNewDish();
++  await fillDish(name, price);
++  await tickExactly(who);
++  await saveDish();
++}
++
++export const hasDish = (name: string) => screen.queryByLabelText(`Change ${name}`) !== null;
++
++export const dishCount = () => screen.queryAllByLabelText(/^Change /).length;
++
++/** The text of a dish's line in the list: the smallest block around its button that has a price. */
++export function dishLine(name: string) {
++  let at: HTMLElement | null = screen.getByLabelText(`Change ${name}`);
++  while (at && !at.textContent?.includes("₹")) at = at.parentElement;
++  return at?.textContent ?? "";
++}
++
++export const rateField = (which: "Tax" | "Tip") =>
++  screen.getByLabelText(new RegExp(`^${which} \\(%\\)`, "i")) as HTMLInputElement;
++
++/** Types a percent and leaves the field. */
++export async function setRate(which: "Tax" | "Tip", value: string) {
++  const field = rateField(which);
++  await user.clear(field);
++  if (value !== "") await user.type(field, value);
++  await user.tab();
++}
++
++export async function clearBill() {
++  await user.click(button(/^clear$/i));
++  await user.click(within(dialog()).getByRole("button", { name: /yes.*clear/i }));
++}
++
++/** The "Who pays what" block, with the shares and the totals. */
++export function result() {
++  let at: HTMLElement | null = screen.getByRole("heading", { name: /who pays what/i });
++  while (at && !/Total[^₹]*₹/.test(at.textContent ?? "")) at = at.parentElement;
++  return at?.textContent ?? "";
++}
++
++const exactly = (amount: string) => `₹${amount.replace(/\./g, "\\.")}(?!\\d)`;
++
++export function expectShares(shares: Record<string, string>) {
++  const text = result();
++  for (const [name, amount] of Object.entries(shares)) {
++    expect(text).toMatch(new RegExp(`${name}[^₹]*${exactly(amount)}`));
++  }
++}
++
++export function expectTotals(totals: { food?: string; tax?: string; tip?: string; total?: string }) {
++  const text = result();
++  const labels = { food: "Food", tax: "Tax", tip: "Tip", total: "Total" } as const;
++  for (const [key, amount] of Object.entries(totals)) {
++    expect(text).toMatch(new RegExp(`${labels[key as keyof typeof labels]}[^₹]*${exactly(amount)}`));
++  }
++}
++
++export function expectNoShares(names: string[]) {
++  const text = result();
++  for (const name of names) expect(text).not.toContain(name);
++}
+diff --git a/frontend/src/acceptance/req-01-add-person.test.tsx b/frontend/src/acceptance/req-01-add-person.test.tsx
+new file mode 100644
+index 0000000..39953ee
+--- /dev/null
++++ b/frontend/src/acceptance/req-01-add-person.test.tsx
+@@ -0,0 +1,32 @@
++import { expect, test } from "vitest";
++import { addPerson, freshBrowser, hasPerson, makeBill, open, openWith, peopleCount, says, stored } from "./helpers";
++
++freshBrowser();
++
++test("[REQ-1.a] an added friend appears in the list of people", async () => {
++  open();
++  await addPerson("Asha");
++  expect(hasPerson("Asha")).toBe(true);
++  expect(peopleCount()).toBe(1);
++});
++
++test("[REQ-1.b] the same name in other capitals and spaces, or an empty name, is refused with a reason", async () => {
++  open();
++  await addPerson("Asha");
++  await addPerson(" asha ");
++  expect(peopleCount()).toBe(1);
++  says(/already|different|same name|taken/i);
++  await addPerson("");
++  expect(peopleCount()).toBe(1);
++  says(/enter a name|enter the name|type a name|needs? a name|name is required|empty/i);
++  expect(stored()?.people.map((p) => p.name)).toEqual(["Asha"]);
++});
++
++test("[REQ-1.c] a 21st person is refused and the page says the limit is 20", async () => {
++  openWith(makeBill(Array.from({ length: 20 }, (_, i) => `Friend ${i + 1}`)));
++  await addPerson("Zoya");
++  expect(hasPerson("Zoya")).toBe(false);
++  expect(peopleCount()).toBe(20);
++  says(/(up to|limit|at most|maximum)[^.]{0,20}\b20\b|\b20\b[^.]{0,20}(limit|maximum)/i);
++  expect(stored()?.people).toHaveLength(20);
++}, 30_000);
+diff --git a/frontend/src/acceptance/req-09-shares.test.tsx b/frontend/src/acceptance/req-09-shares.test.tsx
+new file mode 100644
+index 0000000..9013101
+--- /dev/null
++++ b/frontend/src/acceptance/req-09-shares.test.tsx
+@@ -0,0 +1,14 @@
++import { test } from "vitest";
++import { expectShares, freshBrowser, makeBill, openWith, usualBill } from "./helpers";
++
++freshBrowser();
++
++test("[REQ-9.a] dishes are divided equally and tax and tip follow each person's food", () => {
++  openWith(usualBill());
++  expectShares({ Asha: "402.50", Ravi: "172.50" });
++});
++
++test("[REQ-9.b] a person ticked for no dish pays 0.00 and the others do not change", () => {
++  openWith(makeBill(["Asha", "Ravi", "Meena"], [["Dosa", 200, [1]], ["Paneer", 300, [1, 2]]], 5, 10));
++  expectShares({ Asha: "402.50", Ravi: "172.50", Meena: "0.00" });
++});
+diff --git a/frontend/src/acceptance/req-10-exact-sum.test.tsx b/frontend/src/acceptance/req-10-exact-sum.test.tsx
+new file mode 100644
+index 0000000..71e330a
+--- /dev/null
++++ b/frontend/src/acceptance/req-10-exact-sum.test.tsx
+@@ -0,0 +1,21 @@
++import { test } from "vitest";
++import { expectShares, expectTotals, freshBrowser, makeBill, openWith } from "./helpers";
++
++freshBrowser();
++
++test("[REQ-10.a] 100 shared by three gives 33.34, 33.33 and 33.33", () => {
++  openWith(makeBill(["Asha", "Ravi", "Meena"], [["Thali", 100, [1, 2, 3]]]));
++  expectShares({ Asha: "33.34", Ravi: "33.33", Meena: "33.33" });
++  expectTotals({ total: "100.00" });
++});
++
++test("[REQ-10.b] the leftover paisa goes to who lost most in rounding, not to who was added first", () => {
++  openWith(makeBill(["Ravi", "Asha"], [["Sweet", 0.2, [1]], ["Mint", 0.1, [2]]], 5));
++  expectTotals({ total: "0.32" });
++  expectShares({ Ravi: "0.21", Asha: "0.11" });
++});
++
++test("[REQ-10.c] 0.02 shared by three gives a paisa to the first two added", () => {
++  openWith(makeBill(["Asha", "Ravi", "Meena"], [["Mint", 0.02, [1, 2, 3]]]));
++  expectShares({ Asha: "0.01", Ravi: "0.01", Meena: "0.00" });
++});
+diff --git a/frontend/src/acceptance/req-18-name.test.tsx b/frontend/src/acceptance/req-18-name.test.tsx
+new file mode 100644
+index 0000000..cfe0cae
+--- /dev/null
++++ b/frontend/src/acceptance/req-18-name.test.tsx
+@@ -0,0 +1,18 @@
++import { screen } from "@testing-library/react";
++import { expect, test } from "vitest";
++import pageSource from "../../index.html?raw";
++import { freshBrowser, open } from "./helpers";
++
++freshBrowser();
++
++test("[REQ-18.a] the heading and the browser tab read Bill Splitter", () => {
++  open();
++  expect(screen.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("Bill Splitter");
++  const page = new DOMParser().parseFromString(pageSource, "text/html");
++  expect(document.title || page.title).toBe("Bill Splitter");
++});
++
++test("[REQ-18.b] an empty bill still shows the name at the top", () => {
++  open();
++  expect(screen.getByRole("heading", { level: 1, name: "Bill Splitter" })).toBeDefined();
++});
+diff --git a/frontend/src/acceptance/heldout/sums.test.tsx b/frontend/src/acceptance/heldout/sums.test.tsx
+new file mode 100644
+index 0000000..7d33d79
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/sums.test.tsx
+@@ -0,0 +1,28 @@
++import { test } from "vitest";
++import { expectShares, expectTotals, freshBrowser, makeBill, openWith } from "../helpers";
++
++freshBrowser();
++
++test("[REQ-9.a] tax and tip are rounded each on its own, half a paisa going up", () => {
++  openWith(makeBill(["Asha"], [["Mint", 0.1, [1]]], 5, 5));
++  expectTotals({ food: "0.10", tax: "0.01", tip: "0.01", total: "0.12" });
++  expectShares({ Asha: "0.12" });
++});
++
++test("[REQ-10.a] a share of a dish is not rounded before the final share", () => {
++  openWith(makeBill(["Asha", "Ravi"], [["Mint", 0.01, [1, 2]], ["Clove", 0.01, [1, 2]]]));
++  expectShares({ Asha: "0.01", Ravi: "0.01" });
++});
++
++test("[REQ-10.a] among equal losses the leftover paisa goes to the person added first", () => {
++  openWith(makeBill(["Asha", "Ravi", "Meena"], [["Thali", 10, [1, 2, 3]], ["Mint", 0.01, [3]]]));
++  expectShares({ Asha: "3.34", Ravi: "3.33", Meena: "3.34" });
++});
++
++test("[REQ-10.a] the largest bill adds up exactly", () => {
++  const names = Array.from({ length: 20 }, (_, i) => `Friend${String.fromCharCode(65 + i)}`);
++  const all = names.map((_, i) => i + 1);
++  openWith(makeBill(names, Array.from({ length: 100 }, (_, i): [string, number, number[]] => [`Dish ${i + 1}`, 100000, all]), 100, 100));
++  expectTotals({ food: "1,00,00,000.00", total: "3,00,00,000.00" });
++  expectShares({ FriendA: "15,00,000.00", FriendT: "15,00,000.00" });
++}, 30_000);
 diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
 index f30ad97..1868669 100644
 --- a/frontend/src/App.tsx
