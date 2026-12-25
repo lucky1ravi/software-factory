@@ -41,3 +41,10 @@ Answer: 1: Not done yet. Go on with the code: this run releases nothing. This mu
 
 Answer: 1: My choice: Build nothing more; hand over the code as it is to be tested again
 
+## 2026-12-25T04:01:38+00:00, lucky1ravi
+
+1. Who makes the pre-release changes, and when? I can't edit app/infra/. Someone with access to the repository and AWS account would need to: (1) in app/infra/web.tf set content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"; (2) add lifecycle { prevent_destroy = true } to aws_cloudfront_distribution.page; (3) unless a budget alert exists, add the aws_budgets_budget block and budget_email variable from 08-tasks.yaml and set the email in each .tfvars; (4) in GitHub, limit staging and production to main with a required reviewer. (suggested: A person does all four before the first release; hand over T-008 as it is)
+   - Choose one: A person does all four before the first release; hand over T-008 as it is | They are already done or not needed; hand over T-008 as it is
+
+Answer: Use your suggested answers.
+

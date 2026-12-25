@@ -525,20 +525,13 @@
   }
  ],
  "position": 39,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
- "fresh_from": 28,
- "waiting": {
-  "kind": "answer",
-  "what": "builder",
-  "since": "2026-12-25T03:55:10+00:00",
-  "note": "1. Who makes the pre-release changes, and when? I can't edit app/infra/. Someone with access to the repository and AWS account would need to: (1) in app/infra/web.tf set content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\"; (2) add lifecycle { prevent_destroy = true } to aws_cloudfront_distribution.page; (3) unless a budget alert exists, add the aws_budgets_budget block and budget_email variable from 08-tasks.yaml and set the email in each .tfvars; (4) in GitHub, limit staging and production to main with a required reviewer. (suggested: A person does all four before the first release; hand over T-008 as it is)\n   - Choose one: A person does all four before the first release; hand over T-008 as it is | They are already done or not needed; hand over T-008 as it is",
-  "back_to": 39,
-  "reminded": []
- },
+ "fresh_from": 48,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1798,6 +1791,26 @@
     "Bash: cd_out=\"$TMPDIR/dist\"; npm --prefix app/frontend exec -- vite build app/frontend --outDir \"$cd_out\" --emptyOutDir 2>&1 | tail -12; ls -R \"$cd_out\"; cat \"$cd_out/index.html\" | cut -c1-120; grep -ohE \"fetch\\(|XMLHttpRequest|sendBeacon|WebSocket|eval\\(|new Function|<style|setAttribute\\(.style\" \"$"
    ],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 39,
+   "token": "8d4ac54a876c710e",
+   "started_at": "2026-12-25T04:01:38+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-008",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -2435,15 +2448,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "builder and verifier T-006": 1,
-  "builder and verifier T-008": 1
- },
- "failures": {
-  "verifier: frontend/src/features/tasks/deletedialog.tsx: expected, as in the approved prototype: \"delete task\" is a red button with white text (class \"danger\": background and border var(--bad), color #fff). inst": 1,
-  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1,
-  "verifier: app/infra/web.tf: for a person, not a t-# code fault (k#). #-tasks.yaml wants these before any release. expected the csp with default-src 'none' and connect-src 'none'; line # still has \"default-src '": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [
   "app/infra/web.tf: For a person, not a T-008 code fault (K33). 08-tasks.yaml wants these before any release. Expected the CSP with default-src 'none' and connect-src 'none'; line 53 still has \"default-src 'self'; ... form-action 'self'\". Expected lifecycle { prevent_destroy = true } on aws_cloudfront_distribution.page; it is absent. No aws_budgets_budget is there either (needed unless the account already has a budget alert). The GitHub environment rules (item 4) I could not check."
  ],
@@ -2683,6 +2689,11 @@
    "at": "2026-12-25T03:55:10+00:00",
    "by": "control program",
    "what": "waits: answer builder"
+  },
+  {
+   "at": "2026-12-25T04:01:38+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {
