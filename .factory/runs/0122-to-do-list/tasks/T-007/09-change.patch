@@ -1,0 +1,174 @@
+diff --git a/frontend/src/features/tasks/TasksPage.tsx b/frontend/src/features/tasks/TasksPage.tsx
+index a6dd7a3..7199251 100644
+--- a/frontend/src/features/tasks/TasksPage.tsx
++++ b/frontend/src/features/tasks/TasksPage.tsx
+@@ -7,6 +7,9 @@ import * as store from "./store";
+ 
+ const UNREADABLE = "Your saved tasks can't be read. No changes can be made, and the saved data is left as it is.";
+ 
++const refused = (what: string) =>
++  `Change refused: ${what}. Your saved tasks can't be read, so the saved data is left as it is.`;
++
+ export function TasksPage() {
+   /** Null until the saved tasks have been read: no count or "no tasks" before that. */
+   const [tasks, setTasks] = useState<Task[] | null>(null);
+@@ -20,17 +23,21 @@ export function TasksPage() {
+   const focusNext = useRef<string | null>(null);
+ 
+   const [today, setToday] = useState(() => todayText(new Date()));
+-  const read = useCallback(
+-    () =>
+-      store.load().then(
+-        (saved) => {
+-          setTasks(saved);
+-          setAlert((shown) => (shown === UNREADABLE ? "" : shown));
+-        },
+-        () => setAlert(UNREADABLE),
+-      ),
+-    [],
+-  );
++  const listRead = useRef(false);
++  /** Why the tasks couldn't be read when the page opened. It holds until a reload. */
++  const failedAtOpen = useRef<"blocked" | "unreadable" | null>(null);
++  const read = useCallback(async () => {
++    if (failedAtOpen.current) return;
++    try {
++      const saved = await store.load();
++      listRead.current = true;
++      setTasks(saved);
++      setAlert((shown) => (shown === UNREADABLE ? "" : shown));
++    } catch (error) {
++      if (!listRead.current) failedAtOpen.current = store.isBlocked(error) ? "blocked" : "unreadable";
++      setAlert(UNREADABLE);
++    }
++  }, []);
+ 
+   useEffect(() => void read(), [read]);
+ 
+@@ -53,11 +60,17 @@ export function TasksPage() {
+   }, [read]);
+ 
+   async function add(title: string, due: string) {
++    const what = `"${title}" was not added`;
++    // Nothing is written until a reload reads the tasks well.
++    if (failedAtOpen.current === "unreadable") {
++      setAlert(refused(what));
++      return false;
++    }
+     let saved: Task[];
+     try {
+       saved = await store.add({ title, due, done: false });
+-    } catch {
+-      setAlert(`The change was not saved: "${title}" was not added. The browser's storage is full or blocked.`);
++    } catch (error) {
++      await notSaved(error, what);
+       return false;
+     }
+     setTasks(saved);
+@@ -70,14 +83,17 @@ export function TasksPage() {
+ 
+   /** Shows what is saved after a change to a task failed, and says why. */
+   async function notSaved(error: unknown, what: string) {
+-    // The message below tells of the failure. If reading fails too, the last list stays.
++    // The messages below tell of the failure. If reading fails too, the last list stays.
+     const saved = await store.load().catch(() => null);
+     if (saved) setTasks(saved);
+-    const reason =
+-      error instanceof store.DeletedTask
+-        ? "this task was deleted in another tab."
+-        : `${what}. The browser's storage is full or blocked.`;
+-    setAlert(`The change was not saved: ${reason}${saved ? " The list shows what is really saved." : ""}`);
++    if (error instanceof store.DeletedTask) {
++      setAlert("The change was not saved: this task was deleted in another tab.");
++    } else if (error instanceof store.Unreadable) {
++      setAlert(refused(what));
++    } else {
++      const list = saved ? " The list shows what is really saved." : "";
++      setAlert(`The change was not saved: ${what}. The browser's storage is full or blocked.${list}`);
++    }
+   }
+ 
+   async function setDone({ id, title }: Task, done: boolean) {
+@@ -183,6 +199,8 @@ export function TasksPage() {
+               </button>
+             ))}
+           </div>
++          {/* No list was ever read, and there is a message: the tasks can't be read. */}
++          {!tasks && alert && <p className="none">Your saved tasks can't be shown.</p>}
+           {shown?.length === 0 && <p className="none">There are no tasks to show.</p>}
+           <ul>
+             {shown?.map((task) => {
+diff --git a/frontend/src/features/tasks/store.ts b/frontend/src/features/tasks/store.ts
+index 3fe0dcb..eb99a97 100644
+--- a/frontend/src/features/tasks/store.ts
++++ b/frontend/src/features/tasks/store.ts
+@@ -43,7 +43,7 @@ function transact(db: IDBDatabase, change?: Change): Promise<Task[]> {
+         if (tasks.every(followsRules)) {
+           then(tasks as Task[]);
+         } else {
+-          refuse(new Error("A saved task can't be read."));
++          refuse(new Unreadable("A saved task can't be read."));
+         }
+       };
+     }
+@@ -85,6 +85,11 @@ export async function add(task: NewTask): Promise<Task[]> {
+ }
+ 
+ export class DeletedTask extends Error {}
++/** A saved task breaks a rule, so the whole list counts as unreadable and nothing is written. */
++export class Unreadable extends Error {}
++
++/** Whether the browser gives the page no storage at all: IndexedDB is missing or refused. */
++export const isBlocked = (error: unknown) => !globalThis.indexedDB || (error as Error | null)?.name === "SecurityError";
+ 
+ /** Writes title and due date only, on the task as saved now. A task that is gone is not written again. */
+ export const edit = (id: number, title: string, due: string) =>
+diff --git a/frontend/src/features/tasks/tasks.test.tsx b/frontend/src/features/tasks/tasks.test.tsx
+index 81e766f..bd9008d 100644
+--- a/frontend/src/features/tasks/tasks.test.tsx
++++ b/frontend/src/features/tasks/tasks.test.tsx
+@@ -256,3 +256,44 @@ test("when a delete can't be saved, the task stays and the page says so", async
+   expect(page.listed("Pay rent")).toBe(true);
+   expect(browser.saved()).toEqual([task(1, "Pay rent")]);
+ });
++
++test("with blocked storage the page says the tasks can't be shown, and a try is not saved", async () => {
++  browser.blocked = true;
++  const page = await openPage();
++  expect(page.text()).toContain("Your saved tasks can't be shown.");
++  await page.add("Pay rent");
++  expect(page.text()).toContain('The change was not saved: "Pay rent" was not added.');
++  expect(page.text()).not.toContain("The list shows what is really saved.");
++});
++
++test("tasks unreadable at opening refuse changes until a reload, even if they read well again", async () => {
++  browser.seed([task(1, "")]);
++  const page = await openPage();
++  browser.seed([]);
++  window.dispatchEvent(new Event("focus"));
++  await settle();
++  await page.add("Pay rent");
++  expect(page.text()).toContain('Change refused: "Pay rent" was not added.');
++  expect(page.field("Title").value).toBe("Pay rent");
++  expect(browser.saved()).toEqual([]);
++});
++
++test("a task damaged while the page is open refuses the change and keeps the last list", async () => {
++  browser.seed([task(1, "Pay rent")]);
++  const page = await openPage();
++  const damaged = [task(1, "Pay rent"), task(2, "")];
++  browser.seed(damaged);
++  await page.markDone("Pay rent");
++  expect(page.text()).toContain('Change refused: "Pay rent" was not marked done.');
++  expect(page.isOpen("Pay rent")).toBe(true);
++  expect(browser.saved()).toEqual(damaged);
++});
++
++test("a failed add shows the list as it is saved now", async () => {
++  const page = await openPage();
++  browser.seed([task(1, "From another tab")]);
++  browser.full = true;
++  await page.add("Pay rent");
++  expect(page.listed("From another tab")).toBe(true);
++  expect(page.text()).toContain("The list shows what is really saved.");
++});
