@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import urllib.error
+import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -13,7 +15,7 @@ from factory.web import cloud
 from factory.web.api import GUARD_HEADER, create_app
 from factory.web.demo import demo_service
 from factory.web.known import HOME, settings
-from factory.web.remote import RemoteError
+from factory.web.remote import GitHub, RemoteError
 from factory.web.service import Service
 from factory.web.version import VERSION_FILE, version
 from factory.web.websign import COOKIE, WebSession
@@ -234,3 +236,23 @@ def test_lambda_serves_the_screens_and_the_fonts(
     answer: Any = cloud.handler(event(path), None)
     assert answer["statusCode"] == 200
     assert answer["isBase64Encoded"] is True
+
+
+@pytest.mark.parametrize(("method", "tries"), [("GET", 2), ("POST", 1)])
+def test_no_answer_from_github_is_said_plainly(
+    monkeypatch: pytest.MonkeyPatch, method: str, tries: int
+) -> None:
+    asked: list[str] = []
+
+    def unreachable(request: urllib.request.Request, **_: object) -> None:
+        asked.append(request.get_method())
+        raise urllib.error.URLError("[WinError 10060] no response")
+
+    monkeypatch.setattr(urllib.request, "urlopen", unreachable)
+    with pytest.raises(RemoteError) as failed:
+        GitHub("owner/repo", "token")._call(method, "https://api.github.com/x")
+
+    assert str(failed.value).startswith("GitHub didn't answer.")
+    assert "WinError" not in str(failed.value)
+    # A write is never sent twice by itself.
+    assert asked == [method] * tries
