@@ -1,0 +1,179 @@
+modules:
+  - id: M1
+    name: Sign-in, users and change record
+    release: 1
+    size: M
+    depends_on: []
+    request: |
+      Start a new web app with a database, called Bench Tracker, for about 30 staff of one
+      made-up services company. It will later keep open positions, candidates and the bench
+      (employees between projects). This first part builds only what all of that rests on.
+      All names and data are made up.
+
+      Who: every User signs in; an admin manages accounts.
+
+      Sign-in: email and password, sign-out, change own password. Passwords are stored only
+      as a safe hash. Repeated wrong attempts are slowed or locked for a while. The error
+      does not tell whether the email exists.
+
+      Users: name, work email (unique), role (recruiter, delivery manager or admin), active
+      or not. Only an admin creates users, changes roles, deactivates, reactivates and sets a
+      temporary password, which must be changed at next sign-in. No email is sent. Users are
+      never deleted. Deactivating ends that user's sessions. The last active admin cannot be
+      deactivated or given another role. The first admin is created at setup from a secret
+      that is not in the code.
+
+      Change record: every change to any data is recorded with who, when, which record,
+      what action, old and new value. Passwords are never written into it. Nobody can edit
+      or delete it. Build it so that later parts use the same mechanism with no extra work
+      per screen, and can show the history of one record to anyone who may see that record.
+      Only an admin sees the whole change record, newest first, filtered by user, kind of
+      record and date.
+
+      Rights are checked on the server for every action.
+  - id: M2
+    name: Positions
+    release: 1
+    size: M
+    depends_on: [M1]
+    request: |
+      Bench Tracker already has sign-in, Users with the roles recruiter, delivery manager and
+      admin, and a Change record (who, what, when) that every change must go into.
+      All data is made up.
+
+      Who: recruiters keep open Positions. Delivery managers only view them. Admins can do
+      what recruiters can.
+
+      Position: project code name, required Skills, location, status (open, on hold, filled,
+      cancelled), date opened (today by default), date filled or cancelled (set when the
+      status changes to either, cleared if it is reopened). Position age is the days from
+      date opened to today, or to the date filled or cancelled.
+
+      Skill: one shared list of names, which candidates and bench people will use later.
+      Recruiters, delivery managers and admins can add a skill while picking; no two skills
+      may differ only in capitals or spaces. Only an admin renames a skill.
+
+      What must happen: list positions with filters for status, skill and location, sorted
+      by age; add, edit and view one with its history. No deleting: a position made by
+      mistake is archived after a confirmation, and whoever may edit it can show archived
+      ones and restore it.
+
+      CSV download of the list as filtered, for all roles. Text that starts with = + - or @
+      must not run as a formula in a spreadsheet.
+  - id: M3
+    name: Candidates
+    release: 1
+    size: M
+    depends_on: [M1, M2]
+    request: |
+      Bench Tracker already has sign-in, roles (recruiter, delivery manager, admin), a Change
+      record that every change must go into, Positions (project code name, skills, location,
+      status open, on hold, filled or cancelled) and one shared Skill list. All data is made
+      up.
+
+      Who: recruiters keep Candidates. Delivery managers only view them. Admins can do what
+      recruiters can.
+
+      Candidate: name, email, Skills, one Position, Stage, date of last stage change.
+      Nothing about health, salary or identity numbers, and no file uploads.
+
+      Stages: applied, screened, interview, offer, joined; and rejected. A new candidate is
+      applied. They move forward one stage at a time. They can be rejected from any stage
+      before joined. A mistake can be put right: back one stage, or from rejected to the
+      stage held before. When a candidate becomes joined, ask whether the position should
+      be set to filled; do not do it unasked.
+
+      What must happen: list candidates with filters for stage, position and skill; see the
+      candidates on a position; add, edit, move stage and view one with its history. No
+      deleting: archive after a confirmation, restorable by whoever may edit.
+
+      CSV download of the list as filtered, for all roles. Text that starts with = + - or @
+      must not run as a formula in a spreadsheet.
+  - id: M4
+    name: Bench
+    release: 1
+    size: M
+    depends_on: [M1, M2]
+    request: |
+      Bench Tracker already has sign-in, roles (recruiter, delivery manager, admin), a Change
+      record that every change must go into, Positions, and one shared Skill list (anyone
+      signed in may add a skill; only an admin renames one). All data is made up.
+
+      Who: delivery managers keep the bench. Recruiters only view it. Admins can do what
+      delivery managers can.
+
+      Bench person: an employee between projects or about to be; not a User and does not
+      sign in. Name, work email, Skills, Free date (the day they are free, may be in the
+      future), and whether they are on the bench or have left it (with the date). Days on
+      bench is today minus the free date, and 0 while that date is ahead; after leaving it
+      stops at the date left. Nothing about health, salary or identity numbers.
+
+      What must happen: list who is on the bench with filters for skill and free date,
+      showing days on bench; add, edit, mark as left, and view one with its history. An
+      employee who returns to the bench is the same record with a new free date; earlier
+      spells stay in the history. No deleting: archive after a confirmation, restorable by
+      whoever may edit.
+
+      CSV download of the list as filtered, for all roles. Text that starts with = + - or @
+      must not run as a formula in a spreadsheet.
+  - id: M5
+    name: Interview feedback
+    release: 2
+    size: S
+    depends_on: [M1, M3]
+    request: |
+      Bench Tracker already has sign-in, roles (recruiter, delivery manager, admin), a Change
+      record that every change must go into, and Candidates with a Stage and a page for each.
+      All data is made up.
+
+      Who: recruiters, delivery managers and admins write and read interview Feedback.
+
+      Feedback: candidate, interview date, author (the signed-in user), result (yes, no,
+      unsure), notes. Notes are about the interview only, nothing about health, salary or
+      identity numbers; say so beside the field.
+
+      What must happen: on a candidate's page, add feedback and read all of it, newest
+      first. Only the author edits their own; earlier text stays in the change record. No
+      deleting: the author or an admin archives after a confirmation and can restore it.
+      Adding feedback does not change the candidate's stage.
+  - id: M6
+    name: Bench suggestions
+    release: 2
+    size: S
+    depends_on: [M1, M2, M4]
+    request: |
+      Bench Tracker already has sign-in, roles (recruiter, delivery manager, admin),
+      Positions with required Skills and a page for each, and the bench: Bench people with
+      Skills, Free date and whether they are on the bench. Skills come from one shared list.
+      All data is made up.
+
+      Who: recruiters, delivery managers and admins, before anybody hires from outside.
+
+      What must happen: on the page of an open position, show the bench people who fit. A
+      person fits if they are on the bench, not archived, free now or within 30 days, and
+      have at least one required skill. Order by number of required skills held, most first,
+      then earliest free date. Show for each which skills match and which are missing, and
+      the free date. Say clearly when nobody fits or the position has no skills.
+      Location is not compared. This only advises: it changes no data and blocks nothing.
+  - id: M7
+    name: Dashboard
+    release: 2
+    size: S
+    depends_on: [M1, M2, M3, M4]
+    request: |
+      Bench Tracker already has sign-in, roles (recruiter, delivery manager, admin),
+      Positions (status open, on hold, filled, cancelled; date opened), Candidates with a
+      Stage (applied, screened, interview, offer, joined, rejected) and Bench people with a
+      Free date and whether they are on the bench. All data is made up.
+
+      Who: all three roles.
+
+      What must happen: one dashboard page showing
+      - open positions by age (today minus date opened) in the groups 0-30, 31-60, 61-90
+        and over 90 days;
+      - people on the bench with their days on bench (today minus free date, 0 while it is
+        ahead), longest first;
+      - number of candidates in each stage.
+      Archived records are not counted. On hold positions are not counted as open. A stage
+      count leads to the candidate list filtered by that stage, a position or person to
+      its record. The page only reads data.
