@@ -178,6 +178,20 @@ def test_a_question_about_a_hidden_test_goes_back_to_the_builder(bench: Bench) -
     assert "isn't a reason to ask" in bench.last_seen(AGENT_9)["prompt"]
 
 
+def test_the_answer_reaches_the_builder(bench: Bench) -> None:
+    """Without it the Builder asks the same question again."""
+    question = {"question": "Who changes the server?", "suggested": "A person does"}
+    asks = {"status": "needs_answer", "summary": "x", "questions": [question]}
+    bench.play({AGENT_9: [{"answer": asks, "writes": False}, {}]}, type="small_fix")
+    bench.start()
+    bench.go()
+    bench.people.answer(RUN, RAVI, "ok")
+    assert bench.go().step.name == "gate-3"
+    seen = bench.last_seen(AGENT_9)
+    assert "00-answers.md" in seen["files"]
+    assert "don't ask about it again" in seen["prompt"]
+
+
 def test_the_rules_for_the_code_reach_the_builder(bench: Bench) -> None:
     rules = bench.home / "rules.md"
     rules.write_text("# Rules\n")
