@@ -219,7 +219,7 @@ The admin filters the change log by a from date, a to date, the person who made 
 - Suggested: both dates are included, counted in the viewer's local time; any filter can be left empty
 - Suggested: in this module the only kind of record is "User", which includes password changes, sign-in resets and account locks
 - Screen: yes
-- REQ-23.a: Given entries by two admins on several days, when the admin filters by one admin, a from date, a to date and the kind "User", then only entries that match all of them show.
+- REQ-23.a: Given entries by two admins on 3 different days, when the admin filters by one admin, a from date, a to date and the kind "User", then only entries that match all of them show.
 - REQ-23.b: Given a filter that matches nothing, when it is applied, then the page says that no entries match.
 - REQ-23.c: Given a from date after the to date, when the admin applies it, then the page says the dates are wrong.
 
@@ -308,3 +308,6 @@ Every screen works in current browsers on computers and on phones from 360 px wi
 
 ## Later
 - A user changes their own password at any time.
+
+## Changes
+- REQ-23.a: replaced the vague count of days with "3 different days".
