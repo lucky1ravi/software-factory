@@ -1,0 +1,731 @@
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index f30ad97..1868669 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,12 +1,10 @@
+ import { ErrorBoundary } from "./ErrorBoundary";
+-import { Welcome } from "./features/welcome/Welcome";
++import { BillPage } from "./features/bill/BillPage";
+ 
+ export function App() {
+   return (
+     <ErrorBoundary>
+-      <main className="mx-auto max-w-3xl px-4 py-10">
+-        <Welcome />
+-      </main>
++      <BillPage />
+     </ErrorBoundary>
+   );
+ }
+diff --git a/frontend/src/features/bill/BillPage.tsx b/frontend/src/features/bill/BillPage.tsx
+new file mode 100644
+index 0000000..e4410fb
+--- /dev/null
++++ b/frontend/src/features/bill/BillPage.tsx
+@@ -0,0 +1,47 @@
++import { useState } from "react";
++import type { Bill } from "./bill";
++import { openBill, saveBill } from "./billStore";
++import { People } from "./People";
++import { Result } from "./Result";
++
++export function BillPage() {
++  const [opened] = useState(openBill);
++  const [bill, setBill] = useState(opened.bill);
++  const [unreadable, setUnreadable] = useState(opened.unreadable);
++
++  function change(next: Bill) {
++    saveBill(next);
++    setBill(next);
++    setUnreadable(false);
++  }
++
++  return (
++    <>
++      <header className="bg-brand text-white">
++        <div className="mx-auto flex max-w-[960px] items-center gap-2.5 px-4 py-2.5">
++          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
++            <path d="M5 3l2.3 1.5L9.7 3 12 4.5 14.3 3l2.4 1.5L19 3v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21zM8.5 9h7M8.5 13h7" />
++          </svg>
++          <h1 className="flex-1 text-[21px] font-bold">Bill Splitter</h1>
++        </div>
++      </header>
++      <main className="mx-auto max-w-[960px] px-4 pt-3.5 pb-8">
++        {unreadable && (
++          <p role="status" className="note mb-3.5">
++            The saved bill could not be read. This is a new, empty bill.
++          </p>
++        )}
++        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 min-[800px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[800px]:gap-5">
++          <People bill={bill} onChange={change} />
++          <div className="min-[800px]:sticky min-[800px]:top-3">
++            <Result bill={bill} />
++          </div>
++        </div>
++        <footer className="mt-4.5 text-center text-sm text-soft">
++          Your bill stays on this phone until you clear it. Once open, this page works without
++          internet.
++        </footer>
++      </main>
++    </>
++  );
++}
+diff --git a/frontend/src/features/bill/People.tsx b/frontend/src/features/bill/People.tsx
+new file mode 100644
+index 0000000..e7fe868
+--- /dev/null
++++ b/frontend/src/features/bill/People.tsx
+@@ -0,0 +1,167 @@
++import { type FormEvent, useRef, useState } from "react";
++import { addPerson, type Bill, MAX_PEOPLE, nameProblem, removePerson, renamePerson } from "./bill";
++
++/** A second "Remove" tap this soon would hit the row that moved under the finger. */
++const REMOVE_PAUSE_MS = 300;
++
++type Refusal = { at: "add" | "rename"; text: string };
++
++export function People({ bill, onChange }: { bill: Bill; onChange: (next: Bill) => void }) {
++  const [name, setName] = useState("");
++  const [renaming, setRenaming] = useState<{ id: number; value: string } | null>(null);
++  const [refusal, setRefusal] = useState<Refusal | null>(null);
++  const [tries, setTries] = useState(0);
++  const nameField = useRef<HTMLInputElement>(null);
++  const removedAt = useRef(-Infinity);
++
++  function change(next: Bill) {
++    setRefusal(null);
++    onChange(next);
++  }
++
++  function refuse(at: Refusal["at"], text: string) {
++    setRefusal({ at, text });
++    setTries((n) => n + 1);
++  }
++
++  function add(event: FormEvent) {
++    event.preventDefault();
++    nameField.current?.focus({ preventScroll: true });
++    const value = name.trim();
++    const problem =
++      bill.people.length >= MAX_PEOPLE
++        ? `A bill holds up to ${MAX_PEOPLE} people. Nobody was added.`
++        : nameProblem(bill.people, value);
++    if (problem) return refuse("add", problem);
++    change(addPerson(bill, value));
++    setName("");
++  }
++
++  function saveName(event: FormEvent, id: number, old: string, typed: string) {
++    event.preventDefault();
++    const value = typed.trim();
++    const problem = nameProblem(bill.people, value, id);
++    if (problem) return refuse("rename", `${problem} The name stays ${old}.`);
++    change(renamePerson(bill, id, value));
++    setRenaming(null);
++  }
++
++  function remove(id: number) {
++    const now = performance.now();
++    if (now - removedAt.current < REMOVE_PAUSE_MS) return;
++    removedAt.current = now;
++    if (renaming?.id === id) setRenaming(null);
++    change(removePerson(bill, id));
++  }
++
++  // The key makes a repeated message flash again.
++  const error = (at: Refusal["at"]) =>
++    refusal?.at === at && (
++      <p key={tries} role="alert" className="error">
++        {refusal.text}
++      </p>
++    );
++
++  return (
++    <section className="card">
++      <h2 className="card-title">
++        People{" "}
++        <small className="text-sm font-normal whitespace-nowrap text-soft">
++          {bill.people.length} of {MAX_PEOPLE}
++        </small>
++      </h2>
++      {bill.people.length === 0 ? (
++        <p className="my-1.5 text-soft">No people yet.</p>
++      ) : (
++        <ul>
++          {bill.people.map((person) => (
++            <li key={person.id} className="flex items-center gap-2 border-t border-line py-1.5">
++              {renaming?.id === person.id ? (
++                <form
++                  className="min-w-0 flex-1"
++                  noValidate
++                  onSubmit={(e) => saveName(e, person.id, person.name, renaming.value)}
++                >
++                  <label htmlFor="rename" className="label">
++                    New name for {person.name}
++                  </label>
++                  <div className="flex flex-wrap items-end gap-2">
++                    <input
++                      id="rename"
++                      className="min-w-36 flex-1"
++                      autoComplete="off"
++                      value={renaming.value}
++                      aria-invalid={refusal?.at === "rename" || undefined}
++                      onChange={(e) => setRenaming({ id: person.id, value: e.target.value })}
++                    />
++                    <button className="btn btn-primary">Save name</button>
++                    <button
++                      type="button"
++                      className="btn"
++                      onClick={() => {
++                        setRefusal(null);
++                        setRenaming(null);
++                      }}
++                    >
++                      Cancel
++                    </button>
++                  </div>
++                  {error("rename")}
++                </form>
++              ) : (
++                <>
++                  <span className="min-w-0 flex-1">{person.name}</span>
++                  <button
++                    type="button"
++                    className="btn btn-icon"
++                    aria-label={`Rename ${person.name}`}
++                    onClick={() => {
++                      setRefusal(null);
++                      setRenaming({ id: person.id, value: person.name });
++                    }}
++                  >
++                    <Icon path="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
++                  </button>
++                  <button
++                    type="button"
++                    className="btn btn-icon"
++                    aria-label={`Remove ${person.name}`}
++                    onClick={() => remove(person.id)}
++                  >
++                    <Icon path="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
++                  </button>
++                </>
++              )}
++            </li>
++          ))}
++        </ul>
++      )}
++      <form noValidate onSubmit={add}>
++        <label htmlFor="name" className="label">
++          Friend's name
++        </label>
++        <div className="flex flex-wrap items-end gap-2">
++          <input
++            id="name"
++            ref={nameField}
++            className="min-w-36 flex-1"
++            autoComplete="off"
++            value={name}
++            aria-invalid={refusal?.at === "add" || undefined}
++            onChange={(e) => setName(e.target.value)}
++          />
++          <button className={bill.people.length ? "btn" : "btn btn-primary"}>Add person</button>
++        </div>
++        {error("add")}
++      </form>
++    </section>
++  );
++}
++
++function Icon({ path }: { path: string }) {
++  return (
++    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
++      <path d={path} />
++    </svg>
++  );
++}
+diff --git a/frontend/src/features/bill/Result.tsx b/frontend/src/features/bill/Result.tsx
+new file mode 100644
+index 0000000..c6866c8
+--- /dev/null
++++ b/frontend/src/features/bill/Result.tsx
+@@ -0,0 +1,51 @@
++import type { Bill } from "./bill";
++import { rupees, shares, totals } from "./sums";
++
++function Shares({ bill }: { bill: Bill }) {
++  if (bill.dishes.some((d) => d.who.length === 0)) {
++    return (
++      <p role="status" className="note">
++        A dish has nobody ticked, so no shares are shown.
++      </p>
++    );
++  }
++  const missing =
++    bill.people.length === 0
++      ? bill.dishes.length === 0
++        ? "Add people and dishes"
++        : "Add people"
++      : bill.dishes.length === 0
++        ? "Add a dish"
++        : "";
++  if (missing) return <p className="my-1.5 text-soft">{missing} to see what each one pays.</p>;
++  return (
++    <ul>
++      {shares(bill).map((share) => (
++        <li key={share.id} className="flex items-center gap-2 border-t border-line py-2.5 text-[17px]">
++          <span className="min-w-0 flex-1">{share.name}</span>
++          <strong className="text-[19px] whitespace-nowrap tabular-nums">{rupees(share.pay)}</strong>
++        </li>
++      ))}
++    </ul>
++  );
++}
++
++export function Result({ bill }: { bill: Bill }) {
++  const { food, tax, tip, total } = totals(bill);
++  return (
++    <section className="card" aria-live="polite">
++      <h2 className="card-title">Who pays what</h2>
++      <Shares bill={bill} />
++      <dl className="mt-2.5 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-lg bg-brand-soft px-3 py-2.5 tabular-nums *:even:text-right">
++        <dt>Food</dt>
++        <dd>{rupees(food)}</dd>
++        <dt>Tax</dt>
++        <dd>{rupees(tax)}</dd>
++        <dt>Tip</dt>
++        <dd>{rupees(tip)}</dd>
++        <dt className="border-t border-line pt-1.5 text-lg font-bold">Total</dt>
++        <dd className="border-t border-line pt-1.5 text-lg font-bold">{rupees(total)}</dd>
++      </dl>
++    </section>
++  );
++}
+diff --git a/frontend/src/features/bill/bill.ts b/frontend/src/features/bill/bill.ts
+new file mode 100644
+index 0000000..f3e869d
+--- /dev/null
++++ b/frontend/src/features/bill/bill.ts
+@@ -0,0 +1,49 @@
++/** The bill, as 05-data-model.md describes it, and the changes that can be made to it. */
++
++export type Person = { id: number; name: string };
++/** `price` is in paise, `who` holds person ids. */
++export type Dish = { name: string; price: number; who: number[] };
++/** `tax` and `tip` are in hundredths of a percent. */
++export type Bill = { people: Person[]; dishes: Dish[]; tax: number; tip: number };
++
++export const MAX_PEOPLE = 20;
++export const MAX_DISHES = 100;
++export const MAX_PERSON_NAME = 30;
++export const MAX_DISH_NAME = 40;
++export const MAX_PRICE = 1_00_00_000;
++export const MAX_RATE = 100_00;
++
++export const emptyBill = (): Bill => ({ people: [], dishes: [], tax: 0, tip: 0 });
++
++/** Characters are counted as Unicode code points. */
++export const length = (text: string) => [...text].length;
++
++export const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
++
++/** Why this name can't be used, or "" if it can. `ownId` is the person who is being renamed. */
++export function nameProblem(people: Person[], name: string, ownId?: number) {
++  if (!name) return "Enter a name.";
++  if (length(name) > MAX_PERSON_NAME) return `A name can have up to ${MAX_PERSON_NAME} characters.`;
++  if (people.some((p) => p.id !== ownId && sameName(p.name, name))) {
++    return `“${name}” is already on the bill. Each person needs a different name.`;
++  }
++  return "";
++}
++
++export function addPerson(bill: Bill, name: string): Bill {
++  const id = Math.max(0, ...bill.people.map((p) => p.id)) + 1;
++  return { ...bill, people: [...bill.people, { id, name }] };
++}
++
++export function renamePerson(bill: Bill, id: number, name: string): Bill {
++  return { ...bill, people: bill.people.map((p) => (p.id === id ? { id, name } : p)) };
++}
++
++/** Removing a person also unticks them from every dish. */
++export function removePerson(bill: Bill, id: number): Bill {
++  return {
++    ...bill,
++    people: bill.people.filter((p) => p.id !== id),
++    dishes: bill.dishes.map((d) => ({ ...d, who: d.who.filter((w) => w !== id) })),
++  };
++}
+diff --git a/frontend/src/features/bill/billStore.test.ts b/frontend/src/features/bill/billStore.test.ts
+new file mode 100644
+index 0000000..45ca747
+--- /dev/null
++++ b/frontend/src/features/bill/billStore.test.ts
+@@ -0,0 +1,55 @@
++import { beforeEach, expect, test } from "vitest";
++import { type Bill, emptyBill } from "./bill";
++import { openBill, saveBill } from "./billStore";
++
++const KEY = "bill-splitter.bill";
++
++const good: Bill = {
++  people: [
++    { id: 1, name: "Asha" },
++    { id: 2, name: "Ravi" },
++  ],
++  dishes: [{ name: "Paneer", price: 30000, who: [1, 2] }],
++  tax: 500,
++  tip: 1000,
++};
++
++const person = (id: unknown, name: unknown) => ({ ...good, people: [{ id, name }], dishes: [] });
++const dish = (change: object) => ({ ...good, dishes: [{ ...good.dishes[0], ...change }] });
++
++beforeEach(() => localStorage.clear());
++
++test("nothing saved is an empty bill", () => {
++  expect(openBill()).toEqual({ bill: emptyBill(), unreadable: false });
++});
++
++test("a saved bill is read back, also with a dish that nobody shared", () => {
++  const bill = { ...good, dishes: [{ name: "Naan", price: 1, who: [] }] };
++  saveBill(bill);
++  expect(openBill()).toEqual({ bill, unreadable: false });
++});
++
++test.each([
++  ["no JSON", "{"],
++  ["null", "null"],
++  ["a missing list", JSON.stringify({ ...good, dishes: undefined })],
++  ["21 people", JSON.stringify({ ...good, dishes: [], people: Array.from({ length: 21 }, (_, i) => ({ id: i + 1, name: `F${i}` })) })],
++  ["101 dishes", JSON.stringify({ ...good, dishes: Array(101).fill(good.dishes[0]) })],
++  ["an id of 0", JSON.stringify(person(0, "Asha"))],
++  ["the same id twice", JSON.stringify({ ...good, people: [good.people[0], { id: 1, name: "Ravi" }] })],
++  ["the same name in capitals", JSON.stringify({ ...good, people: [good.people[0], { id: 2, name: "ASHA" }] })],
++  ["a name with spaces at the ends", JSON.stringify(person(1, " Asha"))],
++  ["a name of 31 characters", JSON.stringify(person(1, "a".repeat(31)))],
++  ["a dish without a name", JSON.stringify(dish({ name: "" }))],
++  ["a price of 0", JSON.stringify(dish({ price: 0 }))],
++  ["a price with a part of a paisa", JSON.stringify(dish({ price: 1.5 }))],
++  ["a price above the limit", JSON.stringify(dish({ price: 10_000_001 }))],
++  ["a sharer who is not on the bill", JSON.stringify(dish({ who: [3] }))],
++  ["a sharer twice", JSON.stringify(dish({ who: [1, 1] }))],
++  ["tax above 100%", JSON.stringify({ ...good, tax: 10001 })],
++  ["a tip as text", JSON.stringify({ ...good, tip: "10" })],
++])("saved text with %s is unreadable", (_, text) => {
++  localStorage.setItem(KEY, text);
++  expect(openBill()).toEqual({ bill: emptyBill(), unreadable: true });
++  expect(localStorage.getItem(KEY)).toBe(text);
++});
+diff --git a/frontend/src/features/bill/billStore.ts b/frontend/src/features/bill/billStore.ts
+new file mode 100644
+index 0000000..efc00ee
+--- /dev/null
++++ b/frontend/src/features/bill/billStore.ts
+@@ -0,0 +1,75 @@
++/** The only code that touches local storage. */
++import {
++  type Bill,
++  emptyBill,
++  length,
++  MAX_DISH_NAME,
++  MAX_DISHES,
++  MAX_PEOPLE,
++  MAX_PERSON_NAME,
++  MAX_PRICE,
++  MAX_RATE,
++  sameName,
++} from "./bill";
++
++const KEY = "bill-splitter.bill";
++
++type Fields = Record<string, unknown>;
++
++const isObject = (value: unknown): value is Fields => typeof value === "object" && value !== null;
++
++const isWhole = (value: unknown, min: number, max: number): value is number =>
++  Number.isSafeInteger(value) && (value as number) >= min && (value as number) <= max;
++
++const isName = (value: unknown, max: number): value is string =>
++  typeof value === "string" && value !== "" && value === value.trim() && length(value) <= max;
++
++/** Whether saved data follows every rule of 05-data-model.md. */
++function isBill(value: unknown): value is Bill {
++  if (!isObject(value)) return false;
++  const { people, dishes, tax, tip } = value;
++  if (!Array.isArray(people) || people.length > MAX_PEOPLE) return false;
++  if (!Array.isArray(dishes) || dishes.length > MAX_DISHES) return false;
++  if (!isWhole(tax, 0, MAX_RATE) || !isWhole(tip, 0, MAX_RATE)) return false;
++
++  const ids = new Set<unknown>();
++  const names: string[] = [];
++  for (const person of people as unknown[]) {
++    if (!isObject(person)) return false;
++    const { id, name } = person;
++    if (!isWhole(id, 1, Number.MAX_SAFE_INTEGER) || ids.has(id)) return false;
++    if (!isName(name, MAX_PERSON_NAME) || names.some((other) => sameName(other, name))) return false;
++    ids.add(id);
++    names.push(name);
++  }
++
++  return (dishes as unknown[]).every(
++    (dish) =>
++      isObject(dish) &&
++      isName(dish.name, MAX_DISH_NAME) &&
++      isWhole(dish.price, 1, MAX_PRICE) &&
++      Array.isArray(dish.who) &&
++      dish.who.every((id) => ids.has(id)) &&
++      new Set(dish.who).size === dish.who.length,
++  );
++}
++
++/** The saved bill. `unreadable` says that something is saved but it isn't a valid bill. */
++export function openBill(): { bill: Bill; unreadable: boolean } {
++  const text = localStorage.getItem(KEY);
++  if (text === null) return { bill: emptyBill(), unreadable: false };
++  let saved: unknown;
++  try {
++    saved = JSON.parse(text);
++  } catch (error) {
++    if (!(error instanceof SyntaxError)) throw error;
++    return { bill: emptyBill(), unreadable: true };
++  }
++  return isBill(saved)
++    ? { bill: saved, unreadable: false }
++    : { bill: emptyBill(), unreadable: true };
++}
++
++export function saveBill(bill: Bill) {
++  localStorage.setItem(KEY, JSON.stringify(bill));
++}
+diff --git a/frontend/src/features/bill/sums.test.ts b/frontend/src/features/bill/sums.test.ts
+new file mode 100644
+index 0000000..0c1db5f
+--- /dev/null
++++ b/frontend/src/features/bill/sums.test.ts
+@@ -0,0 +1,54 @@
++import { expect, test } from "vitest";
++import { type Bill, MAX_DISHES, MAX_PEOPLE, MAX_PRICE, MAX_RATE } from "./bill";
++import { rupees, shares, totals } from "./sums";
++
++/** A small seeded generator, so that every run makes the same bills. */
++function numbers(seed: number) {
++  return (min: number, max: number) => {
++    seed = (seed * 48271) % 2147483647;
++    return min + (seed % (max - min + 1));
++  };
++}
++
++function billOf(people: number, dishes: number, next: ReturnType<typeof numbers>): Bill {
++  const ids = Array.from({ length: people }, (_, i) => i + 1);
++  return {
++    people: ids.map((id) => ({ id, name: `Friend ${id}` })),
++    dishes: Array.from({ length: dishes }, () => {
++      const who = ids.filter(() => next(0, 1) === 1);
++      return { name: "Dish", price: next(1, MAX_PRICE), who: who.length ? who : [next(1, people)] };
++    }),
++    tax: next(0, MAX_RATE),
++    tip: next(0, MAX_RATE),
++  };
++}
++
++const sum = (bill: Bill) => shares(bill).reduce((all, share) => all + share.pay, 0);
++
++test("the shares of 10,000 made-up bills add up to the total", () => {
++  const next = numbers(20261225);
++  const wrong: Bill[] = [];
++  for (let i = 0; i < 10_000; i += 1) {
++    const bill = billOf(next(1, MAX_PEOPLE), next(1, 12), next);
++    if (sum(bill) !== totals(bill).total) wrong.push(bill);
++  }
++  expect(wrong).toEqual([]);
++}, 60_000);
++
++test("the shares of the largest bill add up to the total", () => {
++  const bill = billOf(MAX_PEOPLE, MAX_DISHES, numbers(1));
++  bill.dishes.forEach((d) => (d.price = MAX_PRICE));
++  bill.tax = bill.tip = MAX_RATE;
++  expect(totals(bill).total).toBe(3_000_000_000);
++  expect(sum(bill)).toBe(3_000_000_000);
++});
++
++test("tax and tip are each rounded to a paisa, half upwards", () => {
++  const bill: Bill = { people: [], dishes: [{ name: "Mint", price: 10, who: [] }], tax: 500, tip: 400 };
++  expect(totals(bill)).toEqual({ food: 10, tax: 1, tip: 0, total: 11 });
++});
++
++test("amounts are written with Indian grouping and two decimals", () => {
++  expect(rupees(0)).toBe("₹0.00");
++  expect(rupees(1_23_45_678_05)).toBe("₹1,23,45,678.05");
++});
+diff --git a/frontend/src/features/bill/sums.ts b/frontend/src/features/bill/sums.ts
+new file mode 100644
+index 0000000..ceef5a5
+--- /dev/null
++++ b/frontend/src/features/bill/sums.ts
+@@ -0,0 +1,45 @@
++/** Totals, shares and amounts in rupees. Every amount is a whole number of paise. */
++import type { Bill } from "./bill";
++
++/** Divides evenly by every number from 1 to 20, so a part of a dish is never cut off. */
++const UNIT = 232792560n;
++
++export function totals(bill: Bill) {
++  const food = bill.dishes.reduce((sum, d) => sum + d.price, 0);
++  // Tax and tip are rounded separately, half a paisa upwards.
++  const percentOfFood = (hundredths: number) => Math.floor((food * hundredths + 5000) / 10000);
++  const tax = percentOfFood(bill.tax);
++  const tip = percentOfFood(bill.tip);
++  return { food, tax, tip, total: food + tax + tip };
++}
++
++/**
++ * What each person pays, in the order of the people. Needs at least one dish, and somebody
++ * ticked for every dish; the shares then add up to the total.
++ */
++export function shares(bill: Bill) {
++  const { food, total } = totals(bill);
++  const by = UNIT * BigInt(food);
++  const parts = bill.people.map((person) => {
++    const mine = bill.dishes.reduce(
++      (sum, d) =>
++        d.who.includes(person.id) ? sum + BigInt(d.price) * (UNIT / BigInt(d.who.length)) : sum,
++      0n,
++    );
++    const exact = mine * BigInt(total);
++    return { ...person, pay: Number(exact / by), rest: exact % by };
++  });
++  const left = total - parts.reduce((sum, p) => sum + p.pay, 0);
++  // Leftover paise go to the largest remainders. The sort is stable: ties stay in list order.
++  const favoured = new Set(
++    [...parts].sort((a, b) => (a.rest === b.rest ? 0 : a.rest > b.rest ? -1 : 1)).slice(0, left),
++  );
++  return parts.map((p) => ({ id: p.id, name: p.name, pay: favoured.has(p) ? p.pay + 1 : p.pay }));
++}
++
++const rupeeFormat = new Intl.NumberFormat("en-IN", {
++  minimumFractionDigits: 2,
++  maximumFractionDigits: 2,
++});
++
++export const rupees = (paise: number) => `₹${rupeeFormat.format(paise / 100)}`;
+diff --git a/frontend/src/features/welcome/Welcome.test.tsx b/frontend/src/features/welcome/Welcome.test.tsx
+deleted file mode 100644
+index f79fd74..0000000
+--- a/frontend/src/features/welcome/Welcome.test.tsx
++++ /dev/null
+@@ -1,8 +0,0 @@
+-import { render, screen } from "@testing-library/react";
+-import { expect, test } from "vitest";
+-import { App } from "../../App";
+-
+-test("the page opens with a heading", () => {
+-  render(<App />);
+-  expect(screen.getByRole("heading", { level: 1 })).toBeDefined();
+-});
+diff --git a/frontend/src/features/welcome/Welcome.tsx b/frontend/src/features/welcome/Welcome.tsx
+deleted file mode 100644
+index 80b9af6..0000000
+--- a/frontend/src/features/welcome/Welcome.tsx
++++ /dev/null
+@@ -1,9 +0,0 @@
+-/** A placeholder. The first feature replaces it. */
+-export function Welcome() {
+-  return (
+-    <>
+-      <h1 className="text-2xl font-semibold">Bill Splitter</h1>
+-      <p className="mt-2 text-soft">This product is new. Its first feature comes next.</p>
+-    </>
+-  );
+-}
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 1694e23..5cd79c9 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -2,24 +2,73 @@
+ 
+ /* The product's colours. Change them here to match a brand. */
+ @theme {
+-  --color-brand: #1d4f91;
+-  --color-brand-dark: #163c6e;
+-  --color-ink: #17202e;
+-  --color-soft: #586174;
+-  --color-line: #d5d9e2;
+-  --color-page: #f6f7f9;
+-  --color-danger: #a32020;
++  --color-brand: #14603f;
++  --color-brand-soft: #eaf4ee;
++  --color-ink: #17211c;
++  --color-soft: #52605a;
++  --color-line: #dbe3de;
++  --color-field: #7d8a84;
++  --color-page: #f7f9f8;
++  --color-danger: #a11d14;
++  --color-warn: #fff4d6;
++  --color-warn-line: #d9b45a;
+ }
+ 
+-body {
+-  @apply bg-page text-ink antialiased;
++@layer base {
++  body {
++    @apply bg-page text-ink antialiased wrap-anywhere;
++  }
++
++  :focus-visible {
++    @apply outline-3 outline-offset-2 outline-[#e09b00];
++  }
++
++  input,
++  select {
++    @apply min-h-11 w-full min-w-0 rounded-lg border border-field bg-white px-2.5 py-2 text-base;
++  }
++
++  input[aria-invalid] {
++    @apply border-2 border-danger;
++  }
+ }
+ 
+-:focus-visible {
+-  @apply outline-2 outline-offset-2 outline-brand;
++@layer components {
++  .card {
++    @apply min-w-0 rounded-[10px] border border-line bg-white p-3.5;
++  }
++
++  .card-title {
++    @apply mb-2 flex justify-between gap-2 text-[17px] font-bold;
++  }
++
++  .label {
++    @apply mt-2 mb-1 block text-sm font-semibold;
++  }
++
++  .btn {
++    @apply min-h-11 cursor-pointer rounded-lg border border-brand bg-white px-3.5 py-2 font-semibold text-brand;
++  }
++
++  .btn-primary {
++    @apply bg-brand text-white;
++  }
++
++  .btn-icon {
++    @apply grid w-11 flex-none place-items-center border-line p-0;
++  }
++
++  .note {
++    @apply rounded-lg border border-warn-line bg-warn px-3 py-2.5;
++  }
++
++  .error {
++    @apply mt-1.5 animate-[flash_.5s] text-sm font-semibold text-danger;
++  }
+ }
+ 
+-input,
+-select {
+-  @apply w-full rounded border border-line bg-white px-3 py-2;
++@keyframes flash {
++  from {
++    background: #ffd9d4;
++  }
+ }

@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1029,16 +1029,30 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T09:48:54+00:00",
+   "usd": 0.5075729,
+   "turns": 28,
+   "session": "bd6aa95e-baef-4104-b3ff-c52008719bef",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/welcome/Welcome.test.tsx is an old test, and 8 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 643 lines.",
+    "The Builder noticed this and left it as it is: - Already built ahead of its task, because saved bills need it: removing a person unticks them; no shares show while a dish has nobody ticked (T-003 names the dishes); an unreadable saved bill shows the message of REQ-13.c. - The footer says \"until you clear it\", but \"Clear\" only comes with T-005."
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "3573c0396c3fad205808707b176ec708574cbff03a2a72d2079f771f9025c133",
+    "tasks/T-001/screens/desktop.png": "3cc4477239aedeefe9948466c94b733e697ff1c73360f20d0d337d18621ddc6c",
+    "tasks/T-001/screens/phone.png": "a47225679a295c064eb967da13ed7fc9590f9226905f7abb39098c196ca975bc",
+    "tasks/T-001/09-change.patch": "be64900520d591cbd512593e8381bc9a57a2c264246610429fcb59f8a3f3ff53",
+    "tasks/T-001/09-test-results.md": "fa773c4b176e555da5cdaa1eeee5b8002db9d898de70f5991989ecb0d92adde2",
+    "tasks/T-001/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-001/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd app/frontend 2>/dev/null; cat src/App.tsx src/main.tsx src/ErrorBoundary.tsx src/index.css index.html src/test/setup.ts src/features/welcome/* vite.config.ts tsconfig.json package.json ../e2e/journey.spec.ts ../README.md"
+   ],
    "spare_seconds": 2700
   }
  ],
