@@ -1430,6 +1430,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L54",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-2, REQ-8: A new user has a temporary password and no authenticator, so REQ-8.c refuses the setup page that REQ-2.a demands first. State one order on a \"Suggested\" line and word REQ-2.a and REQ-8.c to match.; REQ-7: It is not said whether tries during a lock are counted or extend it, or what the count is when the lock ends. Add on a \"Suggested\" line that such tries are not counted and do not extend the lock, and that the count starts at zero when it ends, with a check for each.; REQ-29, REQ-20: \"Given to whoever sets up the app\" allows setup to print or log the temporary passwords, against ",
+   "said": "REQ-2, REQ-8: A new user has a temporary password and no authenticator, so REQ-8.c refuses the setup page that REQ-2.a demands first. State one order on a \"Suggested\" line and word REQ-2.a and REQ-8.c to match.; REQ-7: It is not said whether tries during a lock are counted or extend it, or what the count is when the lock ends. Add on a \"Suggested\" line that such tries are not counted and do not extend the lock, and that the count starts at zero when it ends, with a check for each.; REQ-29, REQ-20: \"Given to whoever sets up the app\" allows setup to print or log the temporary passwords, against the request. Say that the person running setup supplies them as input, and that setup never prints, logs or stores them in readable form or in the app's code.",
+   "by": "spec-critic",
+   "at": "2026-12-25T16:58:04+00:00",
+   "run_id": "0174-bench-tracker-m1-sign-in-users-and-change-log",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, req-#: a new user has a temporary password and no authenticator, so req-#.c refuses the setup page that req-#.a demands first. state one order on a \"suggested\" line and word req-#.a and req-#.c",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L54",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

@@ -24,7 +24,7 @@
 
 ### 4. Suggestion: "System" may be missing from the person filter
 - About: REQ-23
-- Line: 02-prd.md, "account locks and the initial setup show \"System\" as who"
+- Line: 02-prd.md, "account locks and the initial setup show "System" as who"
 - Problem: It is not said whether the admin can filter for the entries made by "System".
 - Fix: Say on a "Suggested" line that the person filter offers "System" and every user who has made a change, also deactivated ones.
 

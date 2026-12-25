@@ -1,0 +1,23 @@
+request: Build a new web app "Bench Tracker" with sign-in, three roles, user management,
+  a change log and CSV downloads, for about 30 staff.
+app: null
+type: new_product
+size: L
+reason: A new working app with sign-in, a database and several linked features (users,
+  change log, CSV), so it is a whole product, size L.
+touches:
+- login
+- personal_data
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- Target date or deadline for M1 (not given)
+- 'Lock-out rule: how many failed sign-ins trigger a slowdown or lock, and for how
+  long'
+- Hosting or database choice, if any preference
+- Names and work emails of the first admin and sample users (made-up values to confirm)
+- Who approves the M1 scope before building
+confidence: 0.9

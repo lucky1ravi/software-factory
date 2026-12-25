@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -420,14 +420,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T16:58:04+00:00",
+   "usd": 0.0693994,
+   "turns": 7,
+   "session": "d4e75978-7336-447e-b1c8-9737869384df",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "c807e57fda951221192c7c4cffc0358f6f585d9c21af3b03b7ab98a5d535d4cd"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -435,17 +437,23 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {
   "product-analyst: req-# says \"several\". say how much, with a number.": 1,
   "spec-critic: issue #: \"account locks and the initial setup show \\\"system\\\" as who\" isn't in #-prd.md. copy the words exactly.": 1
  },
  "to_fix": [
-  "Issue 4: \"account locks and the initial setup show \\\"System\\\" as who\" isn't in 02-prd.md. Copy the words exactly."
+  "REQ-2, REQ-8: A new user has a temporary password and no authenticator, so REQ-8.c refuses the setup page that REQ-2.a demands first. State one order on a \"Suggested\" line and word REQ-2.a and REQ-8.c to match.",
+  "REQ-7: It is not said whether tries during a lock are counted or extend it, or what the count is when the lock ends. Add on a \"Suggested\" line that such tries are not counted and do not extend the lock, and that the count starts at zero when it ends, with a check for each.",
+  "REQ-29, REQ-20: \"Given to whoever sets up the app\" allows setup to print or log the temporary passwords, against the request. Say that the person running setup supplies them as input, and that setup never prints, logs or stores them in readable form or in the app's code."
  ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L54"
+ ],
  "warned": [],
  "log": [
   {
