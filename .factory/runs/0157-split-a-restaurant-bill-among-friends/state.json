@@ -1,0 +1,73 @@
+{
+ "run_id": "0157-split-a-restaurant-bill-among-friends",
+ "started_by": "lucky1ravi",
+ "started_at": "2026-12-25T08:07:36+00:00",
+ "source": "https://github.com/lucky1ravi/software-factory/issues/157",
+ "limit_usd": 5,
+ "limit_hours": 1,
+ "route": [
+  {
+   "kind": "agent",
+   "name": "intake-router",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  }
+ ],
+ "position": 0,
+ "status": "working",
+ "type": null,
+ "size": "S",
+ "app": null,
+ "client_work": false,
+ "fresh_from": 0,
+ "waiting": null,
+ "stop_reason": null,
+ "attempts": [
+  {
+   "agent": "intake-router",
+   "position": 0,
+   "token": "b8e07e1270c8faec",
+   "started_at": "2026-12-25T08:07:36+00:00",
+   "limit_usd": 0.25,
+   "limit_seconds": 300,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  }
+ ],
+ "approvals": [],
+ "first_approvals": [],
+ "rounds": {},
+ "failures": {},
+ "to_fix": [],
+ "open_points": [],
+ "broke": [],
+ "learning": [],
+ "warned": [],
+ "log": [
+  {
+   "at": "2026-12-25T08:07:36+00:00",
+   "by": "lucky1ravi",
+   "what": "started from https://github.com/lucky1ravi/software-factory/issues/157"
+  }
+ ],
+ "pulls": {},
+ "tested": {},
+ "app_tests": {},
+ "to_merge": null,
+ "apps": []
+}
