@@ -27,8 +27,12 @@ V1 to V3 and the starter's tables are unchanged.
 ## Risk
 Low, as nothing reads the new tables yet. `btree_gist` has not been tried on Amazon RDS (ADR 3). If the database owner may not switch it on there, the app fails at its first start with an error naming the extension.
 
-## Came back: two changes still open
-The `first` list in `08-tasks.yaml` asks for changes in `app/e2e/journey.spec.ts` (skip the two-step journey) and `app/e2e/tour.mjs` (one "Sign in" click). **Neither is made.** I may not edit these two files, so a person has to; the exact lines are in my question. No file under `app/` changed in this round, and I did not run the tests again.
+## Came back: the two `first` changes
+Both are now in the files. `app/e2e/journey.spec.ts` line 36 is `test.skip(`, and `signIn` in `app/e2e/tour.mjs` has one "Sign in" click followed by the `header nav` wait. I may not edit these files and did not change them.
+
+In this round I changed nothing under `app/` and ran all tests again: 33 back-end tests (with the Mockito setting above) and 9 front-end tests pass. The front-end tests ran from a temporary copy, because an empty `package.json` above `app/` in this closed box makes the command exit with an error. I did not run the browser journey or the screen tour.
+
+Until T-002 is in, the screen tour cannot sign in, because the app still has the two-step sign-in.
 
 ## What I noticed
-Nothing else.
+Nothing.

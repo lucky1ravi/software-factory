@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1433,14 +1433,24 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T12:39:26+00:00",
+   "usd": 0.16915039999999998,
+   "turns": 14,
+   "session": "f58ebcee-829f-4746-80c0-91d25c6a8f29",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "The app couldn't be started to photograph all its screens: [ERROR] [ERROR] For more information about the errors and possible solutions, please read the following articles: [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException"
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "53a5e1a82c3a0c9e4fb98adba7b257d28f1f055f2b9d7d5b5ed8794e61c38587",
+    "tasks/T-001/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-001/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-001/09-change.patch": "e98ff0f00424bbbdb832f0b9a175961aad467d72b489c744bc5e7f83fd16c58c",
+    "tasks/T-001/09-test-results.md": "d07e03e289aa38815a56a8cecf8e1f1526e837981aa882992db93e7409ebe7d4",
+    "tasks/T-001/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1550,15 +1560,10 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "app/e2e/journey.spec.ts: Expected (08-tasks.yaml, `first`): the starter's two-step journey is marked `test.skip(`. Instead, line 36 is still `test(\"the first admin signs in, adds a person and switches them off again\", ...`. It clicks \"Continue\" and \"I have saved them\", which T-002 removes, so this journey will fail then, and the Builder may not change the file. This is outside T-001's own database work.",
-  "app/e2e/tour.mjs: Expected (08-tasks.yaml, `first`): in `signIn`, everything from the \"Continue\" click to the \"I have saved them\" click is replaced by one click on \"Sign in\", keeping `header nav` wait. Instead, lines 32-44 still hold the two-step flow (\"Continue\", \"Or type this key\", six-digit code, \"I have saved them\"). After T-002 the screen tour cannot sign in. This is outside T-001's own database work."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L44"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
