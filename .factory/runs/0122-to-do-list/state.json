@@ -524,14 +524,21 @@
    "app": null
   }
  ],
- "position": 44,
- "status": "working",
+ "position": 45,
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 56,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-25T04:38:13+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2016,14 +2023,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T04:38:13+00:00",
+   "usd": 0.3096083,
+   "turns": 33,
+   "session": "6e8b4052-48ab-4989-8380-5cce5be7b5f3",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "1ca5978760b48967eaa9ca530cbe126f9524a8744aaf53d6622122b194514471"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -3062,6 +3071,11 @@
    "at": "2026-12-25T04:34:26+00:00",
    "by": "lucky1ravi",
    "what": "asked for another try"
+  },
+  {
+   "at": "2026-12-25T04:38:13+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
   }
  ],
  "pulls": {
