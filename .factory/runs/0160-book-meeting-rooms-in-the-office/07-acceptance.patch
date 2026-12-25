@@ -1,0 +1,1465 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/AddPersonTest.java b/backend/src/test/java/com/wissen/product/acceptance/AddPersonTest.java
+new file mode 100644
+index 0000000..30c35f4
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/AddPersonTest.java
+@@ -0,0 +1,58 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-2: add a person. */
++class AddPersonTest extends RoomBookingApi {
++
++    private static String email() {
++        return unique("new").toLowerCase() + "@example.com";
++    }
++
++    @Test
++    void req_2_a_a_person_added_with_8_characters_can_sign_in() throws Exception {
++        String email = email();
++
++        Reply added = addPerson(manager(), "Meera Joshi", email, "monsoon8");
++
++        assertThat(added.ok()).as(added.body()).isTrue();
++        assertThat(canSignIn(email, "monsoon8")).isTrue();
++    }
++
++    @Test
++    void req_2_b_an_email_address_in_use_is_refused() throws Exception {
++        MockHttpSession manager = manager();
++        String email = email();
++        assertThat(addPerson(manager, "First", email, PASSWORD).ok()).isTrue();
++
++        Reply again = addPerson(manager, "Second", email, "another-password");
++
++        assertRefused(again, 409, "already");
++        assertThat(countAccounts(email)).isEqualTo(1);
++    }
++
++    @Test
++    void req_2_c_an_empty_name_or_email_or_7_characters_are_refused() throws Exception {
++        MockHttpSession manager = manager();
++        String email = email();
++
++        assertThat(addPerson(manager, "", email, PASSWORD).status()).as("empty name").isEqualTo(400);
++        assertThat(addPerson(manager, "  ", email, PASSWORD).status()).as("spaces as name").isEqualTo(400);
++        assertThat(addPerson(manager, "Meera", "", PASSWORD).status()).as("empty email").isEqualTo(400);
++        assertThat(addPerson(manager, "Meera", email, "monsoon").status()).as("7 characters").isEqualTo(400);
++        assertThat(countAccounts(email)).isZero();
++    }
++
++    @Test
++    void req_2_d_staff_and_strangers_cannot_add_people() throws Exception {
++        Person staff = person();
++        String email = email();
++
++        assertThat(addPerson(staff.session(), "Meera", email, PASSWORD).status()).isEqualTo(403);
++        assertThat(addPerson(new MockHttpSession(), "Meera", email, PASSWORD).status()).isEqualTo(401);
++        assertThat(countAccounts(email)).isZero();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/AddRoomTest.java b/backend/src/test/java/com/wissen/product/acceptance/AddRoomTest.java
+new file mode 100644
+index 0000000..4a518c9
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/AddRoomTest.java
+@@ -0,0 +1,58 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.Map;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-17: add a room. */
++class AddRoomTest extends RoomBookingApi {
++
++    private long roomsNamed(String name) {
++        return database.sql("SELECT count(*) FROM room WHERE lower(name) = lower(:name)")
++                .param("name", name)
++                .query(Long.class).single();
++    }
++
++    @Test
++    void req_17_a_a_new_room_is_shown_to_everyone_and_can_be_booked() throws Exception {
++        Person staff = person();
++        String name = unique("Peepal");
++
++        Reply added = change(manager(), "/api/rooms", Map.of("name", name, "size", 6));
++
++        assertThat(added.ok()).as(added.body()).isTrue();
++        Map<String, Object> shown = shownRoom(staff.session(), day(1), name);
++        assertThat(shown).isNotNull();
++        assertThat(((Number) shown.get("size")).intValue()).isEqualTo(6);
++        booked(staff, new Room(roomId(name), name), day(1), "09:00", "10:00", "In the new room");
++    }
++
++    @Test
++    void req_17_b_no_name_a_name_in_use_or_size_0_are_refused() throws Exception {
++        MockHttpSession manager = manager();
++        Room existing = room();
++        String fresh = unique("Fresh");
++
++        assertThat(change(manager, "/api/rooms", Map.of("name", "", "size", 6)).status())
++                .as("empty name").isEqualTo(400);
++        assertThat(change(manager, "/api/rooms", Map.of("name", existing.name().toUpperCase(), "size", 6))
++                .status()).as("name in use").isEqualTo(409);
++        assertThat(change(manager, "/api/rooms", Map.of("name", fresh, "size", 0)).status())
++                .as("size 0").isEqualTo(400);
++        assertThat(roomsNamed(existing.name())).isEqualTo(1);
++        assertThat(roomsNamed(fresh)).isZero();
++    }
++
++    @Test
++    void req_17_c_staff_cannot_add_a_room() throws Exception {
++        Person staff = person();
++        String name = unique("Mine");
++
++        Reply reply = change(staff.session(), "/api/rooms", Map.of("name", name, "size", 4));
++
++        assertThat(reply.status()).isEqualTo(403);
++        assertThat(roomsNamed(name)).isZero();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/BookARoomTest.java b/backend/src/test/java/com/wissen/product/acceptance/BookARoomTest.java
+new file mode 100644
+index 0000000..1e544c9
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/BookARoomTest.java
+@@ -0,0 +1,46 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++
++/** REQ-7: book a room. */
++class BookARoomTest extends RoomBookingApi {
++
++    @Test
++    void req_7_a_a_booking_appears_on_the_day_under_the_persons_name() throws Exception {
++        Person person = person();
++        Room room = room();
++
++        booked(person, room, day(1), "09:00", "10:00", "Team stand-up");
++
++        assertThat(shownBookings(person.session(), day(1), room.name()))
++                .singleElement()
++                .satisfies(booking -> assertThat(values(booking))
++                        .contains("09:00", "10:00", "Team stand-up", person.name()));
++    }
++
++    @Test
++    void req_7_b_a_bad_title_or_time_is_refused_with_a_reason() throws Exception {
++        Person person = person();
++        Room room = room();
++        String[][] refused = {
++                {"09:00", "10:00", ""},
++                {"09:00", "10:00", "   "},
++                {"09:00", "10:00", "x".repeat(101)},
++                {"10:00", "10:00", "End is start"},
++                {"11:00", "10:00", "End before start"},
++                {"07:30", "08:30", "Too early"},
++                {"19:30", "20:30", "Too late"},
++                {"09:15", "10:00", "Start off the steps"},
++                {"09:00", "09:45", "End off the steps"},
++        };
++
++        for (String[] wrong : refused) {
++            Reply reply = book(person, room, day(2), wrong[0], wrong[1], wrong[2]);
++            assertThat(reply.status()).as(String.join(" ", wrong) + ": " + reply.body()).isEqualTo(400);
++            assertThat(values(reply.json())).as("a reason").anyMatch(text -> text.contains(" "));
++        }
++        assertThat(bookingsIn(room)).isZero();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/CancelOwnTest.java b/backend/src/test/java/com/wissen/product/acceptance/CancelOwnTest.java
+new file mode 100644
+index 0000000..cf9758e
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/CancelOwnTest.java
+@@ -0,0 +1,74 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.time.OffsetDateTime;
++import org.junit.jupiter.api.Test;
++
++/** REQ-14: cancel your own booking. */
++class CancelOwnTest extends RoomBookingApi {
++
++    @Test
++    void req_14_a_a_cancelled_booking_is_marked_and_the_time_is_free() throws Exception {
++        Person owner = person();
++        Person other = person();
++        Room room = room();
++        long booking = booked(owner, room, day(1), "09:00", "10:00", "Mine");
++        assertThat(markedCancelled(myBookings(owner).get(0))).as("not marked before").isFalse();
++
++        Reply reply = cancel(owner.session(), booking);
++
++        assertThat(reply.ok()).as(reply.body()).isTrue();
++        assertThat(cancelReason(booking)).isEqualTo("owner");
++        assertThat(myBookings(owner)).singleElement()
++                .satisfies(shown -> assertThat(markedCancelled(shown)).isTrue());
++        booked(other, room, day(1), "09:00", "10:00", "Now mine");
++    }
++
++    @Test
++    void req_14_b_a_started_booking_stays() throws Exception {
++        Person owner = person();
++        Room room = room();
++        long booking = stored(owner, room, now().minusMinutes(30), now().plusMinutes(60), "Going on");
++
++        Reply reply = cancel(owner.session(), booking);
++
++        assertRefused(reply, 409, "");
++        assertThat(isCancelled(booking)).isFalse();
++    }
++
++    @Test
++    void req_14_c_another_persons_booking_cannot_be_cancelled() throws Exception {
++        Person owner = person();
++        Person other = person();
++        Room room = room();
++        long booking = booked(owner, room, day(2), "09:00", "10:00", "Theirs");
++
++        Reply reply = cancel(other.session(), booking);
++
++        assertThat(reply.status()).as(reply.body()).isEqualTo(403);
++        assertThat(isCancelled(booking)).isFalse();
++    }
++
++    @Test
++    void req_14_d_cancelling_again_changes_nothing_and_says_it_is_cancelled() throws Exception {
++        Person owner = person();
++        Room room = room();
++        long booking = booked(owner, room, day(2), "09:00", "10:00", "Once");
++        assertThat(cancel(manager(), booking).ok()).isTrue();
++        OffsetDateTime first = cancelledAt(booking);
++
++        Reply again = cancel(owner.session(), booking);
++
++        assertThat(again.body().toLowerCase()).contains("cancel");
++        assertThat(cancelledAt(booking)).isEqualTo(first);
++        assertThat(cancelReason(booking)).isEqualTo("manager");
++    }
++
++    private OffsetDateTime cancelledAt(long booking) {
++        return database.sql("SELECT cancelled_at FROM booking WHERE id = :id")
++                .param("id", booking)
++                .query((row, n) -> row.getObject(1, OffsetDateTime.class))
++                .single();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/DaysToBookTest.java b/backend/src/test/java/com/wissen/product/acceptance/DaysToBookTest.java
+new file mode 100644
+index 0000000..c0779e5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/DaysToBookTest.java
+@@ -0,0 +1,44 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.time.DayOfWeek;
++import java.time.LocalDate;
++import java.time.temporal.TemporalAdjusters;
++import org.junit.jupiter.api.Test;
++
++/** REQ-11: days that can be booked. */
++class DaysToBookTest extends RoomBookingApi {
++
++    @Test
++    void req_11_a_the_14th_day_and_a_sunday_can_be_booked() throws Exception {
++        Person person = person();
++        Room room = room();
++        LocalDate sunday = day(1).with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
++
++        booked(person, room, day(14), "09:00", "10:00", "Day fourteen");
++        booked(person, room, sunday, "11:00", "12:00", "On a Sunday");
++
++        assertThat(bookingsIn(room)).isEqualTo(2);
++    }
++
++    @Test
++    void req_11_b_the_15th_day_and_yesterday_are_refused() throws Exception {
++        Person person = person();
++        Room room;
++        LocalDate today;
++        Reply later;
++        Reply earlier;
++        // Tried again if midnight in India passed during the calls.
++        do {
++            room = room();
++            today = day(0);
++            later = book(person, room, today.plusDays(15), "09:00", "10:00", "Too far");
++            earlier = book(person, room, today.minusDays(1), "09:00", "10:00", "Yesterday");
++        } while (!today.equals(day(0)));
++
++        assertRefused(later, 400, "");
++        assertThat(earlier.status()).as(earlier.body()).isEqualTo(400);
++        assertThat(bookingsIn(room)).isZero();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/LongestBookingTest.java b/backend/src/test/java/com/wissen/product/acceptance/LongestBookingTest.java
+new file mode 100644
+index 0000000..9dc5cfb
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/LongestBookingTest.java
+@@ -0,0 +1,30 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++
++/** REQ-9: one booking is at most 2 hours. */
++class LongestBookingTest extends RoomBookingApi {
++
++    @Test
++    void req_9_a_two_hours_can_be_booked() throws Exception {
++        Person person = person();
++        Room room = room();
++
++        booked(person, room, day(2), "18:00", "20:00", "Two hours");
++
++        assertThat(bookingsIn(room)).isEqualTo(1);
++    }
++
++    @Test
++    void req_9_b_two_and_a_half_hours_are_refused() throws Exception {
++        Person person = person();
++        Room room = room();
++
++        Reply reply = book(person, room, day(2), "09:00", "11:30", "Too long");
++
++        assertRefused(reply, 400, "2 hours");
++        assertThat(bookingsIn(room)).isZero();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/ManagerCancelsTest.java b/backend/src/test/java/com/wissen/product/acceptance/ManagerCancelsTest.java
+new file mode 100644
+index 0000000..7625bbc
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/ManagerCancelsTest.java
+@@ -0,0 +1,35 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++
++/** REQ-15: the manager cancels any booking. */
++class ManagerCancelsTest extends RoomBookingApi {
++
++    @Test
++    void req_15_a_the_manager_cancels_a_staff_booking_and_the_time_is_free() throws Exception {
++        Person owner = person();
++        Person other = person();
++        Room room = room();
++        long booking = booked(owner, room, day(1), "15:00", "16:00", "Theirs");
++
++        Reply reply = cancel(manager(), booking);
++
++        assertThat(reply.ok()).as(reply.body()).isTrue();
++        assertThat(cancelReason(booking)).isEqualTo("manager");
++        booked(other, room, day(1), "15:00", "16:00", "Free again");
++    }
++
++    @Test
++    void req_15_b_the_manager_cannot_cancel_a_started_booking() throws Exception {
++        Person owner = person();
++        Room room = room();
++        long booking = stored(owner, room, now().minusMinutes(30), now().plusMinutes(60), "Going on");
++
++        Reply reply = cancel(manager(), booking);
++
++        assertRefused(reply, 409, "");
++        assertThat(isCancelled(booking)).isFalse();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/MyBookingsTest.java b/backend/src/test/java/com/wissen/product/acceptance/MyBookingsTest.java
+new file mode 100644
+index 0000000..9f49c88
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/MyBookingsTest.java
+@@ -0,0 +1,33 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++
++/** REQ-13: My bookings. */
++class MyBookingsTest extends RoomBookingApi {
++
++    @Test
++    void req_13_a_own_bookings_of_two_rooms_earliest_first_and_nobody_elses() throws Exception {
++        Person me = person();
++        Person other = person();
++        Room one = room();
++        Room two = room();
++        booked(me, one, day(5), "09:00", "10:00", "Later one");
++        booked(me, two, day(2), "09:00", "10:00", "Sooner one");
++        booked(other, one, day(3), "09:00", "10:00", "Not mine");
++
++        var mine = myBookings(me);
++
++        assertThat(mine).extracting(booking -> booking.get("title")).containsExactly("Sooner one", "Later one");
++        assertThat(values(mine.get(0))).contains(two.name());
++        assertThat(values(mine.get(1))).contains(one.name());
++    }
++
++    @Test
++    void req_13_b_a_person_without_bookings_gets_an_empty_list() throws Exception {
++        Person me = person();
++
++        assertThat(myBookings(me)).isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/NewPasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/NewPasswordTest.java
+new file mode 100644
+index 0000000..a7bcb5f
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/NewPasswordTest.java
+@@ -0,0 +1,40 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++
++/** REQ-4: set a new password. */
++class NewPasswordTest extends RoomBookingApi {
++
++    @Test
++    void req_4_a_only_the_new_password_works_and_old_sessions_end() throws Exception {
++        Person person = person();
++
++        Reply set = setPassword(manager(), person.id(), "banyan-2027");
++
++        assertThat(set.ok()).as(set.body()).isTrue();
++        assertThat(read(person.session(), "/api/me").status()).as("the old session").isEqualTo(401);
++        assertThat(canSignIn(person.email(), PASSWORD)).isFalse();
++        assertThat(canSignIn(person.email(), "banyan-2027")).isTrue();
++    }
++
++    @Test
++    void req_4_b_a_password_of_7_characters_is_refused_and_the_old_one_works() throws Exception {
++        Person person = person();
++
++        Reply set = setPassword(manager(), person.id(), "seven77");
++
++        assertRefused(set, 400, "");
++        assertThat(canSignIn(person.email(), PASSWORD)).isTrue();
++    }
++
++    @Test
++    void req_4_c_staff_cannot_set_a_password() throws Exception {
++        Person staff = person();
++        Person other = person();
++
++        assertThat(setPassword(staff.session(), other.id(), "banyan-2027").status()).isEqualTo(403);
++        assertThat(canSignIn(other.email(), PASSWORD)).isTrue();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/NoOverlapTest.java b/backend/src/test/java/com/wissen/product/acceptance/NoOverlapTest.java
+new file mode 100644
+index 0000000..d0c3343
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/NoOverlapTest.java
+@@ -0,0 +1,92 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.concurrent.Callable;
++import java.util.concurrent.CyclicBarrier;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.Future;
++import org.junit.jupiter.api.Test;
++
++/** REQ-8: no overlapping bookings. */
++class NoOverlapTest extends RoomBookingApi {
++
++    /** Starts both calls at the same moment. */
++    private static List<Reply> together(Callable<Reply> one, Callable<Reply> two) throws Exception {
++        CyclicBarrier start = new CyclicBarrier(2);
++        ExecutorService threads = Executors.newFixedThreadPool(2);
++        try {
++            List<Future<Reply>> running = new ArrayList<>();
++            for (Callable<Reply> call : List.of(one, two)) {
++                running.add(threads.submit(() -> {
++                    start.await();
++                    return call.call();
++                }));
++            }
++            return List.of(running.get(0).get(), running.get(1).get());
++        } finally {
++            threads.shutdownNow();
++        }
++    }
++
++    @Test
++    void req_8_a_an_overlapping_time_is_refused_as_taken() throws Exception {
++        Person first = person();
++        Person second = person();
++        Room room = room();
++        booked(first, room, day(2), "10:00", "11:00", "First");
++
++        Reply reply = book(second, room, day(2), "10:30", "11:30", "Second");
++
++        assertRefused(reply, 409, "taken");
++        assertThat(bookingsIn(room)).isEqualTo(1);
++    }
++
++    @Test
++    void req_8_b_one_booking_may_start_when_another_ends() throws Exception {
++        Person first = person();
++        Person second = person();
++        Room room = room();
++        booked(first, room, day(2), "10:00", "11:00", "Middle");
++
++        booked(second, room, day(2), "11:00", "12:00", "After");
++        booked(second, room, day(2), "09:00", "10:00", "Before");
++
++        assertThat(bookingsIn(room)).isEqualTo(3);
++    }
++
++    @Test
++    void req_8_c_of_two_people_at_the_same_moment_exactly_one_gets_the_room() throws Exception {
++        Person first = person();
++        Person second = person();
++        for (int round = 0; round < 3; round++) {
++            Room room = room();
++            int when = 2 + round;
++
++            List<Reply> replies = together(
++                    () -> book(first, room, day(when), "10:00", "11:00", "First"),
++                    () -> book(second, room, day(when), "10:00", "11:00", "Second"));
++
++            assertThat(replies).filteredOn(Reply::ok).hasSize(1);
++            assertThat(replies).filteredOn(reply -> !reply.ok()).singleElement()
++                    .satisfies(reply -> assertRefused(reply, 409, "taken"));
++            assertThat(bookingsIn(room)).isEqualTo(1);
++        }
++    }
++
++    @Test
++    void req_8_d_pressing_book_twice_makes_one_booking() throws Exception {
++        Person person = person();
++        Room room = room();
++
++        List<Reply> replies = together(
++                () -> book(person, room, day(2), "14:00", "15:00", "Twice"),
++                () -> book(person, room, day(2), "14:00", "15:00", "Twice"));
++
++        assertThat(replies).allMatch(Reply::ok);
++        assertThat(bookingsIn(room)).isEqualTo(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/OfficeTimeTest.java b/backend/src/test/java/com/wissen/product/acceptance/OfficeTimeTest.java
+new file mode 100644
+index 0000000..7b8e6bf
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/OfficeTimeTest.java
+@@ -0,0 +1,36 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.time.LocalTime;
++import java.time.OffsetDateTime;
++import java.util.TimeZone;
++import org.junit.jupiter.api.Test;
++
++/** REQ-12: all times are India time, wherever the app or the device runs. */
++class OfficeTimeTest extends RoomBookingApi {
++
++    @Test
++    void req_12_a_10_00_is_india_time_even_on_a_machine_in_another_zone() throws Exception {
++        TimeZone before = TimeZone.getDefault();
++        TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
++        try {
++            Person person = person();
++            Room room = room();
++            long id = booked(person, room, day(3), "10:00", "11:00", "At ten");
++
++            OffsetDateTime saved = database.sql("SELECT starts_at FROM booking WHERE id = :id")
++                    .param("id", id)
++                    .query((row, n) -> row.getObject(1, OffsetDateTime.class))
++                    .single();
++
++            assertThat(saved.toInstant())
++                    .isEqualTo(day(3).atTime(LocalTime.of(10, 0)).atZone(IST).toInstant());
++            assertThat(shownBookings(person.session(), day(3), room.name()))
++                    .singleElement()
++                    .satisfies(booking -> assertThat(booking.get("start")).isEqualTo("10:00"));
++        } finally {
++            TimeZone.setDefault(before);
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RemoveRoomTest.java b/backend/src/test/java/com/wissen/product/acceptance/RemoveRoomTest.java
+new file mode 100644
+index 0000000..89ee1d5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RemoveRoomTest.java
+@@ -0,0 +1,77 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.ArrayList;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++
++/** REQ-18: remove a room. */
++class RemoveRoomTest extends RoomBookingApi {
++
++    @Test
++    void req_18_a_the_room_goes_and_its_3_future_bookings_are_cancelled() throws Exception {
++        Person person = person();
++        Room room = room();
++        List<Long> bookings = new ArrayList<>();
++        for (int i = 1; i <= 3; i++) {
++            bookings.add(booked(person, room, day(i), "09:00", "10:00", "Number " + i));
++        }
++
++        Reply removed = removeRoom(manager(), room.id(), 3);
++
++        assertThat(removed.ok()).as(removed.body()).isTrue();
++        assertThat(shownRoom(person.session(), day(1), room.name())).isNull();
++        assertThat(bookings).allSatisfy(id -> assertThat(cancelReason(id)).isEqualTo("room_removed"));
++    }
++
++    @Test
++    void req_18_b_without_the_confirmed_number_the_room_and_bookings_stay() throws Exception {
++        Person person = person();
++        Room room = room();
++        long booking = booked(person, room, day(2), "09:00", "10:00", "Stays");
++
++        Reply reply = removeRoom(manager(), room.id(), 0);
++
++        assertThat(reply.status()).as(reply.body()).isEqualTo(409);
++        assertThat(shownRoom(person.session(), day(2), room.name())).isNotNull();
++        assertThat(isCancelled(booking)).isFalse();
++    }
++
++    @Test
++    void req_18_c_past_bookings_are_still_stored() throws Exception {
++        Person person = person();
++        Room room = room();
++        long past = stored(person, room, now().minusDays(3), now().minusDays(3).plusHours(1), "Long ago");
++
++        assertThat(removeRoom(manager(), room.id(), 0).ok()).isTrue();
++
++        assertThat(database.sql("SELECT count(*) FROM booking WHERE id = :id AND room_id = :room "
++                + "AND user_id = :user AND title = 'Long ago' AND cancelled_at IS NULL")
++                .param("id", past)
++                .param("room", room.id())
++                .param("user", person.id())
++                .query(Long.class).single()).isEqualTo(1);
++    }
++
++    @Test
++    void req_18_d_a_removed_room_cannot_be_booked_from_an_old_screen() throws Exception {
++        Person person = person();
++        Room room = room();
++        assertThat(removeRoom(manager(), room.id(), 0).ok()).isTrue();
++
++        Reply reply = book(person, room, day(2), "09:00", "10:00", "Old screen");
++
++        assertRefused(reply, 409, "removed");
++        assertThat(bookingsIn(room)).isZero();
++    }
++
++    @Test
++    void req_18_e_staff_cannot_remove_a_room() throws Exception {
++        Person staff = person();
++        Room room = room();
++
++        assertThat(removeRoom(staff.session(), room.id(), 0).status()).isEqualTo(403);
++        assertThat(shownRoom(staff.session(), day(1), room.name())).isNotNull();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomBookingApi.java b/backend/src/test/java/com/wissen/product/acceptance/RoomBookingApi.java
+new file mode 100644
+index 0000000..9a6e9b3
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomBookingApi.java
+@@ -0,0 +1,407 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++
++import com.jayway.jsonpath.JsonPath;
++import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
++import java.io.IOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.sql.Connection;
++import java.sql.SQLException;
++import java.sql.Statement;
++import java.time.LocalDate;
++import java.time.OffsetDateTime;
++import java.time.ZoneId;
++import java.time.ZoneOffset;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import java.util.concurrent.atomic.AtomicInteger;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
++import org.springframework.http.MediaType;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.mock.web.MockHttpSession;
++import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
++import org.springframework.test.context.DynamicPropertyRegistry;
++import org.springframework.test.context.DynamicPropertySource;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
++
++/**
++ * Room Booking seen from outside: the calls of 05-architecture.md, and the tables of
++ * 05-data-model.md to check what was saved.
++ *
++ * <p>The names that the calls take:
++ * <ul>
++ * <li>POST /api/sign-in: a form with email and password</li>
++ * <li>POST /api/bookings: room (the room's id), day, start, end, title</li>
++ * <li>POST /api/people: name, email, password</li>
++ * <li>POST /api/people/{id}/password: password</li>
++ * <li>POST /api/rooms: name, size</li>
++ * <li>POST /api/rooms/{id}/remove and /api/people/{id}/switch-off: bookings (the confirmed number)</li>
++ * </ul>
++ * The first office manager comes from the settings that the app reads today
++ * (product.first-admin-email and product.first-admin-password).
++ */
++@SpringBootTest
++@AutoConfigureMockMvc
++public abstract class RoomBookingApi {
++
++    protected static final ZoneId IST = ZoneId.of("Asia/Kolkata");
++    protected static final String PASSWORD = "monsoon8";
++    protected static final String MANAGER_EMAIL = "manager@example.com";
++    protected static final String MANAGER_PASSWORD = "manager-first-password-2026";
++
++    private static final EmbeddedPostgres DATABASE = start();
++    private static final AtomicInteger ADDRESSES = new AtomicInteger();
++
++    @Autowired
++    protected MockMvc api;
++
++    /** Looks into the database as its owner. */
++    protected final JdbcClient database = JdbcClient.create(DATABASE.getPostgresDatabase());
++
++    @DynamicPropertySource
++    static void settings(DynamicPropertyRegistry settings) {
++        settings.add("spring.datasource.url",
++                () -> "jdbc:postgresql://localhost:" + DATABASE.getPort() + "/postgres");
++        settings.add("spring.datasource.password", () -> "only-for-tests");
++        settings.add("spring.flyway.user", () -> "postgres");
++        settings.add("spring.flyway.password", () -> "postgres");
++        settings.add("product.secret-key", () -> "dGVzdC1vbmx5LWtleS10aGlydHktdHdvLWJ5dGVzISE=");
++        settings.add("product.first-company", () -> "Office");
++        settings.add("product.first-admin-email", () -> MANAGER_EMAIL);
++        settings.add("product.first-admin-password", () -> MANAGER_PASSWORD);
++    }
++
++    public record Reply(int status, String body, String cacheControl) {
++
++        public boolean ok() {
++            return status >= 200 && status < 300;
++        }
++
++        public Object json() {
++            return JsonPath.parse(body).json();
++        }
++    }
++
++    public record Person(long id, String name, String email, MockHttpSession session) {
++    }
++
++    public record Room(long id, String name) {
++    }
++
++    // ---- calls
++
++    private Reply send(MockHttpServletRequestBuilder request, MockHttpSession session) throws Exception {
++        if (session != null) {
++            request.session(session);
++        }
++        var response = api.perform(request.secure(true)).andReturn().getResponse();
++        return new Reply(response.getStatus(), response.getContentAsString(),
++                response.getHeader("Cache-Control"));
++    }
++
++    protected Reply read(MockHttpSession session, String path) throws Exception {
++        return send(get(path), session);
++    }
++
++    protected Reply change(MockHttpSession session, String path, Map<String, ?> body) throws Exception {
++        return send(post(path).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json(body)),
++                session);
++    }
++
++    private static String json(Map<String, ?> body) {
++        List<String> fields = new ArrayList<>();
++        body.forEach((key, value) -> fields.add("\"" + key + "\":"
++                + (value instanceof Number ? value.toString()
++                        : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"")));
++        return "{" + String.join(",", fields) + "}";
++    }
++
++    public record SignIn(Reply reply, MockHttpSession session) {
++    }
++
++    /** Each try comes from its own address, so that the limit of 30 a minute plays no part. */
++    protected SignIn trySignIn(String email, String password) throws Exception {
++        int n = ADDRESSES.incrementAndGet();
++        String address = "10." + (n / 65536 % 256) + "." + (n / 256 % 256) + "." + (n % 256);
++        var result = api.perform(post("/api/sign-in").secure(true).with(csrf())
++                .header("X-Forwarded-For", address)
++                .with(request -> {
++                    request.setRemoteAddr(address);
++                    return request;
++                })
++                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
++                .param("email", email)
++                .param("username", email)
++                .param("password", password)).andReturn();
++        var response = result.getResponse();
++        MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
++        return new SignIn(new Reply(response.getStatus(), response.getContentAsString(),
++                response.getHeader("Cache-Control")), session == null ? new MockHttpSession() : session);
++    }
++
++    protected MockHttpSession signIn(String email, String password) throws Exception {
++        SignIn tried = trySignIn(email, password);
++        assertThat(tried.reply().ok())
++                .as("sign-in with email and password, answer %s %s", tried.reply().status(), tried.reply().body())
++                .isTrue();
++        assertThat(read(tried.session(), "/api/me").status()).as("signed in after sign-in").isEqualTo(200);
++        return tried.session();
++    }
++
++    protected boolean canSignIn(String email, String password) throws Exception {
++        SignIn tried = trySignIn(email, password);
++        return tried.reply().ok() && read(tried.session(), "/api/me").status() == 200;
++    }
++
++    protected MockHttpSession manager() throws Exception {
++        return signIn(MANAGER_EMAIL, MANAGER_PASSWORD);
++    }
++
++    protected static String unique(String start) {
++        return start + "-" + UUID.randomUUID().toString().substring(0, 8);
++    }
++
++    protected Reply addPerson(MockHttpSession by, String name, String email, String password) throws Exception {
++        return change(by, "/api/people", Map.of("name", name, "email", email, "password", password));
++    }
++
++    /** A new staff member, added by the manager and signed in. */
++    protected Person person() throws Exception {
++        String name = unique("Person");
++        String email = name.toLowerCase() + "@example.com";
++        Reply added = addPerson(manager(), name, email, PASSWORD);
++        assertThat(added.ok()).as("add a person: %s %s", added.status(), added.body()).isTrue();
++        return new Person(userId(email), name, email, signIn(email, PASSWORD));
++    }
++
++    /** A second office manager, so that a test can fill up a manager's bookings. */
++    protected Person otherManager() throws Exception {
++        // First: the app must be able to sign a manager in at all.
++        manager();
++        String name = unique("Boss");
++        String email = name.toLowerCase() + "@example.com";
++        database.sql("INSERT INTO app_user (name, email, password_hash, password_version, role, created_at) "
++                + "VALUES (:name, :email, :hash, 1, 'manager', now())")
++                .param("name", name)
++                .param("email", email)
++                .param("hash", new BCryptPasswordEncoder(12).encode(PASSWORD))
++                .update();
++        return new Person(userId(email), name, email, signIn(email, PASSWORD));
++    }
++
++    protected long userId(String email) {
++        return database.sql("SELECT id FROM app_user WHERE email = :email AND switched_off_at IS NULL")
++                .param("email", email)
++                .query(Long.class).single();
++    }
++
++    protected long countAccounts(String email) {
++        return database.sql("SELECT count(*) FROM app_user WHERE lower(email) = lower(:email)")
++                .param("email", email)
++                .query(Long.class).single();
++    }
++
++    protected Room room() throws Exception {
++        String name = unique("Room");
++        Reply added = change(manager(), "/api/rooms", Map.of("name", name, "size", 6));
++        assertThat(added.ok()).as("add a room: %s %s", added.status(), added.body()).isTrue();
++        return new Room(roomId(name), name);
++    }
++
++    protected long roomId(String name) {
++        return database.sql("SELECT id FROM room WHERE name = :name AND removed_at IS NULL")
++                .param("name", name)
++                .query(Long.class).single();
++    }
++
++    protected static LocalDate day(int fromToday) {
++        return LocalDate.now(IST).plusDays(fromToday);
++    }
++
++    protected Reply book(Person person, Room room, LocalDate day, String start, String end, String title)
++            throws Exception {
++        return change(person.session(), "/api/bookings", Map.of("room", room.id(), "roomId", room.id(),
++                "day", day.toString(), "start", start, "end", end, "title", title));
++    }
++
++    /** Books, expects success and returns the booking's id. */
++    protected long booked(Person person, Room room, LocalDate day, String start, String end, String title)
++            throws Exception {
++        Reply reply = book(person, room, day, start, end, title);
++        assertThat(reply.ok()).as("book: %s %s", reply.status(), reply.body()).isTrue();
++        return database.sql("SELECT id FROM booking WHERE room_id = :room AND user_id = :user "
++                + "AND title = :title AND cancelled_at IS NULL")
++                .param("room", room.id())
++                .param("user", person.id())
++                .param("title", title)
++                .query(Long.class).single();
++    }
++
++    /** Puts a booking straight into the database, for times that nobody can book any more. */
++    protected long stored(Person person, Room room, OffsetDateTime start, OffsetDateTime end, String title) {
++        return database.sql("INSERT INTO booking (room_id, user_id, title, starts_at, ends_at, created_at) "
++                + "VALUES (:room, :user, :title, :start, :end, now()) RETURNING id")
++                .param("room", room.id())
++                .param("user", person.id())
++                .param("title", title)
++                .param("start", start)
++                .param("end", end)
++                .query(Long.class).single();
++    }
++
++    protected static OffsetDateTime now() {
++        return OffsetDateTime.now(ZoneOffset.UTC);
++    }
++
++    protected Reply cancel(MockHttpSession by, long booking) throws Exception {
++        return change(by, "/api/bookings/" + booking + "/cancel", Map.of());
++    }
++
++    protected Reply removeRoom(MockHttpSession by, long room, int confirmed) throws Exception {
++        return change(by, "/api/rooms/" + room + "/remove", Map.of("bookings", confirmed, "confirmed", confirmed));
++    }
++
++    protected Reply switchOff(MockHttpSession by, long user, int confirmed) throws Exception {
++        return change(by, "/api/people/" + user + "/switch-off",
++                Map.of("bookings", confirmed, "confirmed", confirmed));
++    }
++
++    protected Reply setPassword(MockHttpSession by, long user, String password) throws Exception {
++        return change(by, "/api/people/" + user + "/password", Map.of("password", password));
++    }
++
++    // ---- what is saved
++
++    protected long bookingsIn(Room room) {
++        return database.sql("SELECT count(*) FROM booking WHERE room_id = :room AND cancelled_at IS NULL")
++                .param("room", room.id())
++                .query(Long.class).single();
++    }
++
++    protected boolean isCancelled(long booking) {
++        return database.sql("SELECT cancelled_at IS NOT NULL FROM booking WHERE id = :id")
++                .param("id", booking)
++                .query(Boolean.class).single();
++    }
++
++    protected String cancelReason(long booking) {
++        return database.sql("SELECT coalesce(cancel_reason, '') FROM booking WHERE id = :id")
++                .param("id", booking)
++                .query(String.class).single();
++    }
++
++    // ---- what is answered
++
++    /** Every object in the answer that has this field, in the order of the answer. */
++    protected static List<Map<String, Object>> objectsWith(Object json, String field) {
++        List<Map<String, Object>> found = new ArrayList<>();
++        collect(json, field, found);
++        return found;
++    }
++
++    private static void collect(Object json, String field, List<Map<String, Object>> found) {
++        if (json instanceof Map<?, ?> map) {
++            Map<String, Object> object = new LinkedHashMap<>();
++            map.forEach((key, value) -> object.put(String.valueOf(key), value));
++            if (object.containsKey(field)) {
++                found.add(object);
++            }
++            object.values().forEach(value -> collect(value, field, found));
++        } else if (json instanceof List<?> list) {
++            list.forEach(value -> collect(value, field, found));
++        }
++    }
++
++    /** All texts and numbers in an answer. */
++    protected static List<String> values(Object json) {
++        List<String> found = new ArrayList<>();
++        if (json instanceof Map<?, ?> map) {
++            map.values().forEach(value -> found.addAll(values(value)));
++        } else if (json instanceof List<?> list) {
++            list.forEach(value -> found.addAll(values(value)));
++        } else if (json != null) {
++            found.add(json.toString());
++        }
++        return found;
++    }
++
++    /** The room in the day view, or null when it isn't shown. */
++    protected Map<String, Object> shownRoom(MockHttpSession who, LocalDate day, String name) throws Exception {
++        Reply reply = read(who, "/api/days/" + day);
++        assertThat(reply.status()).as("day view: %s", reply.body()).isEqualTo(200);
++        return objectsWith(reply.json(), "size").stream()
++                .filter(room -> name.equals(room.get("name")))
++                .findFirst().orElse(null);
++    }
++
++    protected List<Map<String, Object>> shownBookings(MockHttpSession who, LocalDate day, String room)
++            throws Exception {
++        Map<String, Object> shown = shownRoom(who, day, room);
++        assertThat(shown).as("room %s in the day view", room).isNotNull();
++        return objectsWith(shown, "title");
++    }
++
++    protected List<Map<String, Object>> myBookings(Person person) throws Exception {
++        Reply reply = read(person.session(), "/api/my-bookings");
++        assertThat(reply.status()).as("my bookings: %s", reply.body()).isEqualTo(200);
++        return objectsWith(reply.json(), "title");
++    }
++
++    protected static boolean markedCancelled(Map<String, Object> booking) {
++        return booking.entrySet().stream().anyMatch(field -> {
++            String key = field.getKey().toLowerCase();
++            Object value = field.getValue();
++            // Not "canCancel" or "cancellable", which say what may still be done.
++            boolean cancelField = (key.contains("cancelled") || key.contains("canceled") || key.contains("reason"))
++                    && value != null && !Boolean.FALSE.equals(value) && !"".equals(value);
++            boolean cancelValue = value instanceof String text && !key.equals("title")
++                    && (text.toLowerCase().contains("cancelled") || text.toLowerCase().contains("canceled")
++                            || text.equalsIgnoreCase("room_removed"));
++            return cancelField || cancelValue;
++        });
++    }
++
++    /** A refusal has this status and a sentence that holds these words. */
++    protected static void assertRefused(Reply reply, int status, String... words) {
++        assertThat(reply.status()).as("status, answer %s", reply.body()).isEqualTo(status);
++        for (String word : words) {
++            assertThat(values(reply.json())).as("the sentence for the screen")
++                    .anyMatch(text -> text.contains(" ") && text.toLowerCase().contains(word.toLowerCase()));
++        }
++    }
++
++    /** Only the owner gets in without a password, so that the app's one is really checked. */
++    private static EmbeddedPostgres start() {
++        try {
++            Path data = Files.createTempDirectory("acceptance-db").resolve("data");
++            EmbeddedPostgres started = EmbeddedPostgres.builder()
++                    .setDataDirectory(data)
++                    .setServerConfig("unix_socket_directories", "")
++                    .start();
++            Files.writeString(data.resolve("pg_hba.conf"), """
++                    host all postgres 127.0.0.1/32 trust
++                    host all postgres ::1/128 trust
++                    host all all 127.0.0.1/32 scram-sha-256
++                    host all all ::1/128 scram-sha-256
++                    """);
++            try (Connection owner = started.getPostgresDatabase().getConnection();
++                    Statement reload = owner.createStatement()) {
++                reload.execute("SELECT pg_reload_conf()");
++            }
++            return started;
++        } catch (IOException | SQLException problem) {
++            throw new IllegalStateException("The test database can't start.", problem);
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsForADayTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsForADayTest.java
+new file mode 100644
+index 0000000..d8b7f64
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsForADayTest.java
+@@ -0,0 +1,37 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.Map;
++import org.junit.jupiter.api.Test;
++
++/** REQ-5: see rooms for a day. No test books the three first rooms. */
++class RoomsForADayTest extends RoomBookingApi {
++
++    @Test
++    void req_5_a_the_three_rooms_are_there_with_their_sizes_and_free() throws Exception {
++        Person person = person();
++
++        for (Map.Entry<String, Integer> expected : Map.of("Neem", 4, "Tulsi", 8, "Banyan", 20).entrySet()) {
++            Map<String, Object> room = shownRoom(person.session(), day(5), expected.getKey());
++            assertThat(room).as(expected.getKey()).isNotNull();
++            assertThat(((Number) room.get("size")).intValue()).isEqualTo(expected.getValue());
++            assertThat(objectsWith(room, "title")).as("no bookings").isEmpty();
++        }
++    }
++
++    @Test
++    void req_5_b_a_booked_hour_shows_with_its_start_and_end() throws Exception {
++        Person person = person();
++        Room room = room();
++        booked(person, room, day(4), "10:00", "11:00", "Planning");
++
++        assertThat(shownBookings(person.session(), day(4), room.name()))
++                .singleElement()
++                .satisfies(booking -> {
++                    assertThat(booking.get("start")).isEqualTo("10:00");
++                    assertThat(booking.get("end")).isEqualTo("11:00");
++                });
++        assertThat(shownBookings(person.session(), day(5), room.name())).isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/ShowCancellationsTest.java b/backend/src/test/java/com/wissen/product/acceptance/ShowCancellationsTest.java
+new file mode 100644
+index 0000000..8db8ea0
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/ShowCancellationsTest.java
+@@ -0,0 +1,37 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++
++/** REQ-16: the owner sees what the manager cancelled. */
++class ShowCancellationsTest extends RoomBookingApi {
++
++    @Test
++    void req_16_a_a_booking_cancelled_by_the_manager_is_marked_for_its_owner() throws Exception {
++        Person owner = person();
++        Room room = room();
++        long booking = booked(owner, room, day(2), "09:00", "10:00", "Review");
++
++        assertThat(cancel(manager(), booking).ok()).isTrue();
++
++        assertThat(myBookings(owner)).singleElement().satisfies(shown -> {
++            assertThat(shown.get("title")).isEqualTo("Review");
++            assertThat(markedCancelled(shown)).isTrue();
++        });
++    }
++
++    @Test
++    void req_16_b_a_booking_of_a_removed_room_keeps_the_rooms_name_and_is_marked() throws Exception {
++        Person owner = person();
++        Room room = room();
++        booked(owner, room, day(2), "09:00", "10:00", "Vendor call");
++
++        assertThat(removeRoom(manager(), room.id(), 1).ok()).isTrue();
++
++        assertThat(myBookings(owner)).singleElement().satisfies(shown -> {
++            assertThat(values(shown)).contains(room.name());
++            assertThat(markedCancelled(shown)).isTrue();
++        });
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/SignInRuleTest.java b/backend/src/test/java/com/wissen/product/acceptance/SignInRuleTest.java
+new file mode 100644
+index 0000000..ef50bf4
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/SignInRuleTest.java
+@@ -0,0 +1,59 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.Map;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-1: sign in. */
++class SignInRuleTest extends RoomBookingApi {
++
++    @Test
++    void req_1_a_email_and_password_sign_in_and_open_todays_rooms() throws Exception {
++        Person asha = person();
++
++        SignIn tried = trySignIn(asha.email(), PASSWORD);
++
++        assertThat(tried.reply().ok()).as(tried.reply().body()).isTrue();
++        Reply me = read(tried.session(), "/api/me");
++        assertThat(me.status()).isEqualTo(200);
++        assertThat(values(me.json())).contains(asha.name());
++        assertThat(read(tried.session(), "/api/days/" + day(0)).status()).isEqualTo(200);
++    }
++
++    @Test
++    void req_1_b_a_wrong_password_and_an_unknown_email_get_the_same_refusal() throws Exception {
++        Person asha = person();
++
++        for (SignIn tried : new SignIn[] {
++                trySignIn(asha.email(), "not-her-password"),
++                trySignIn(unique("nobody") + "@example.com", PASSWORD)}) {
++            assertRefused(tried.reply(), 401, "Email or password is wrong");
++            assertThat(read(tried.session(), "/api/me").status()).isEqualTo(401);
++        }
++    }
++
++    @Test
++    void req_1_c_nothing_is_shown_to_someone_not_signed_in() throws Exception {
++        for (String path : new String[] {"/api/me", "/api/days/" + day(1), "/api/my-bookings",
++                "/api/rooms", "/api/people"}) {
++            assertThat(read(new MockHttpSession(), path).status()).as(path).isEqualTo(401);
++        }
++    }
++
++    @Test
++    void req_1_d_after_signing_out_the_session_shows_nothing() throws Exception {
++        Person asha = person();
++        Reply before = read(asha.session(), "/api/days/" + day(0));
++        assertThat(before.status()).isEqualTo(200);
++        assertThat(before.cacheControl()).as("the browser must not keep the answer").contains("no-store");
++
++        Reply out = change(asha.session(), "/api/sign-out", Map.of());
++
++        assertThat(out.ok()).as(out.body()).isTrue();
++        for (String path : new String[] {"/api/me", "/api/days/" + day(0), "/api/my-bookings"}) {
++            assertThat(read(asha.session(), path).status()).as(path).isEqualTo(401);
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/SwitchOffTest.java b/backend/src/test/java/com/wissen/product/acceptance/SwitchOffTest.java
+new file mode 100644
+index 0000000..6721507
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/SwitchOffTest.java
+@@ -0,0 +1,65 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-3: switch off an account. */
++class SwitchOffTest extends RoomBookingApi {
++
++    @Test
++    void req_3_a_switching_off_cancels_the_future_bookings_and_stops_sign_in() throws Exception {
++        Person leaver = person();
++        Person other = person();
++        Room room = room();
++        long first = booked(leaver, room, day(2), "09:00", "10:00", "First");
++        long second = booked(leaver, room, day(3), "09:00", "10:00", "Second");
++
++        Reply off = switchOff(manager(), leaver.id(), 2);
++
++        assertThat(off.ok()).as(off.body()).isTrue();
++        assertThat(cancelReason(first)).isEqualTo("account_off");
++        assertThat(cancelReason(second)).isEqualTo("account_off");
++        assertThat(canSignIn(leaver.email(), PASSWORD)).isFalse();
++        booked(other, room, day(2), "09:00", "10:00", "Free again");
++        booked(other, room, day(3), "09:00", "10:00", "Free again too");
++    }
++
++    @Test
++    void req_3_b_without_the_confirmed_number_nothing_changes() throws Exception {
++        Person person = person();
++        Room room = room();
++        long booking = booked(person, room, day(2), "11:00", "12:00", "Stays");
++
++        Reply off = switchOff(manager(), person.id(), 0);
++
++        assertThat(off.status()).as(off.body()).isEqualTo(409);
++        assertThat(isCancelled(booking)).isFalse();
++        assertThat(canSignIn(person.email(), PASSWORD)).isTrue();
++    }
++
++    @Test
++    void req_3_c_a_switched_off_person_who_is_signed_in_cannot_book() throws Exception {
++        Person leaver = person();
++        Room room = room();
++        assertThat(switchOff(manager(), leaver.id(), 0).ok()).isTrue();
++
++        Reply tried = book(leaver, room, day(2), "09:00", "10:00", "Too late");
++
++        assertThat(tried.status()).isEqualTo(401);
++        assertThat(bookingsIn(room)).isZero();
++    }
++
++    @Test
++    void req_3_d_staff_cannot_switch_off_and_the_manager_not_their_own() throws Exception {
++        Person staff = person();
++        Person other = person();
++        MockHttpSession manager = manager();
++
++        assertThat(switchOff(staff.session(), other.id(), 0).status()).isEqualTo(403);
++        assertThat(switchOff(manager, userId(MANAGER_EMAIL), 0).status()).isEqualTo(409);
++        assertThat(canSignIn(other.email(), PASSWORD)).isTrue();
++        assertThat(canSignIn(MANAGER_EMAIL, MANAGER_PASSWORD)).isTrue();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/ThreeToComeTest.java b/backend/src/test/java/com/wissen/product/acceptance/ThreeToComeTest.java
+new file mode 100644
+index 0000000..2d51fe6
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/ThreeToComeTest.java
+@@ -0,0 +1,86 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.concurrent.CyclicBarrier;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.Future;
++import org.junit.jupiter.api.Test;
++
++/** REQ-10: at most 3 bookings to come. */
++class ThreeToComeTest extends RoomBookingApi {
++
++    @Test
++    void req_10_a_a_fourth_booking_is_refused() throws Exception {
++        Person person = person();
++        Room room = room();
++        for (int i = 1; i <= 3; i++) {
++            booked(person, room, day(i), "09:00", "10:00", "Number " + i);
++        }
++
++        Reply reply = book(person, room, day(4), "09:00", "10:00", "Number four");
++
++        assertRefused(reply, 409, "3");
++        assertThat(bookingsIn(room)).isEqualTo(3);
++    }
++
++    @Test
++    void req_10_b_a_cancelled_booking_no_longer_counts() throws Exception {
++        Person person = person();
++        Room room = room();
++        long first = booked(person, room, day(1), "09:00", "10:00", "Number 1");
++        booked(person, room, day(2), "09:00", "10:00", "Number 2");
++        booked(person, room, day(3), "09:00", "10:00", "Number 3");
++
++        assertThat(cancel(person.session(), first).ok()).isTrue();
++
++        booked(person, room, day(4), "09:00", "10:00", "Replacement");
++        assertThat(book(person, room, day(5), "09:00", "10:00", "One too many").status()).isEqualTo(409);
++    }
++
++    @Test
++    void req_10_b_an_ended_booking_no_longer_counts() throws Exception {
++        Person person = person();
++        Room room = room();
++        stored(person, room, now().minusDays(2), now().minusDays(2).plusHours(1), "Over");
++        booked(person, room, day(2), "09:00", "10:00", "Number 2");
++        booked(person, room, day(3), "09:00", "10:00", "Number 3");
++
++        booked(person, room, day(4), "09:00", "10:00", "Third to come");
++
++        assertThat(book(person, room, day(5), "09:00", "10:00", "One too many").status()).isEqualTo(409);
++    }
++
++    @Test
++    void req_10_c_two_at_the_same_moment_with_2_bookings_make_only_one_more() throws Exception {
++        Person person = person();
++        Room room = room();
++        Room other = room();
++        booked(person, room, day(1), "09:00", "10:00", "Number 1");
++        booked(person, room, day(2), "09:00", "10:00", "Number 2");
++
++        CyclicBarrier start = new CyclicBarrier(2);
++        ExecutorService threads = Executors.newFixedThreadPool(2);
++        List<Reply> replies = new ArrayList<>();
++        try {
++            List<Future<Reply>> running = new ArrayList<>();
++            for (Room wanted : List.of(room, other)) {
++                running.add(threads.submit(() -> {
++                    start.await();
++                    return book(person, wanted, day(3), "11:00", "12:00", "At once");
++                }));
++            }
++            for (Future<Reply> one : running) {
++                replies.add(one.get());
++            }
++        } finally {
++            threads.shutdownNow();
++        }
++
++        assertThat(replies).filteredOn(Reply::ok).hasSize(1);
++        assertThat(bookingsIn(room) + bookingsIn(other)).isEqualTo(3);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/WhoBookedTest.java b/backend/src/test/java/com/wissen/product/acceptance/WhoBookedTest.java
+new file mode 100644
+index 0000000..98026ad
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/WhoBookedTest.java
+@@ -0,0 +1,37 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-6: see who booked. */
++class WhoBookedTest extends RoomBookingApi {
++
++    @Test
++    void req_6_a_a_colleagues_name_and_title_are_shown() throws Exception {
++        Person colleague = person();
++        Person reader = person();
++        Room room = room();
++        booked(colleague, room, day(3), "09:00", "10:00", "Team stand-up");
++
++        assertThat(shownBookings(reader.session(), day(3), room.name()))
++                .singleElement()
++                .satisfies(booking -> {
++                    assertThat(booking.get("title")).isEqualTo("Team stand-up");
++                    assertThat(values(booking)).contains(colleague.name());
++                });
++    }
++
++    @Test
++    void req_6_b_a_stranger_sees_no_names_or_titles() throws Exception {
++        Person colleague = person();
++        Room room = room();
++        booked(colleague, room, day(3), "09:00", "10:00", "Secret plans");
++
++        Reply reply = read(new MockHttpSession(), "/api/days/" + day(3));
++
++        assertThat(reply.status()).isEqualTo(401);
++        assertThat(reply.body()).doesNotContain(colleague.name(), "Secret plans");
++    }
++}
