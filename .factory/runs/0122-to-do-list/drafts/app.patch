@@ -1,0 +1,380 @@
+diff --git a/frontend/src/features/tasks/AddForm.tsx b/frontend/src/features/tasks/AddForm.tsx
+index d0a7202..30eab09 100644
+--- a/frontend/src/features/tasks/AddForm.tsx
++++ b/frontend/src/features/tasks/AddForm.tsx
+@@ -1,5 +1,5 @@
+ import { useRef, useState, type FormEvent } from "react";
+-import { titleProblem } from "./rules";
++import { formProblem, type Problem } from "./rules";
+ 
+ interface Props {
+   /** Saves the task. False when it was not saved, so that the typed text stays. */
+@@ -13,7 +13,7 @@ interface Props {
+ export function AddForm({ onAdd }: Props) {
+   const titleField = useRef<HTMLInputElement>(null);
+   const dueField = useRef<HTMLInputElement>(null);
+-  const [problem, setProblem] = useState<{ field: "title" | "due"; text: string } | null>(null);
++  const [problem, setProblem] = useState<Problem | null>(null);
+ 
+   async function submit(event: FormEvent<HTMLFormElement>) {
+     event.preventDefault();
+@@ -22,19 +22,12 @@ export function AddForm({ onAdd }: Props) {
+     const due = dueField.current!;
+     titleField.current!.focus();
+ 
+-    const wrongTitle = titleProblem(title);
+-    if (wrongTitle) {
+-      setProblem({ field: "title", text: wrongTitle });
+-    } else if (due.validity.badInput) {
+-      // The browser reports a half-typed date as empty, so it would vanish silently.
+-      setProblem({ field: "due", text: "The due date is not complete. Fill it in or clear it." });
+-    } else {
+-      setProblem(null);
+-      if (await onAdd(title, due.value)) form.reset();
+-    }
++    const found = formProblem(title, due.validity.badInput);
++    setProblem(found);
++    if (!found && (await onAdd(title, due.value))) form.reset();
+   }
+ 
+-  const error = (field: "title" | "due") =>
++  const error = (field: Problem["field"]) =>
+     problem?.field === field && (
+       <p className="error" role="alert">
+         {problem.text}
+diff --git a/frontend/src/features/tasks/EditForm.tsx b/frontend/src/features/tasks/EditForm.tsx
+new file mode 100644
+index 0000000..fb51e35
+--- /dev/null
++++ b/frontend/src/features/tasks/EditForm.tsx
+@@ -0,0 +1,70 @@
++import { useEffect, useRef, useState, type FormEvent } from "react";
++import { formProblem, type Problem, type Task } from "./rules";
++
++interface Props {
++  task: Task;
++  /** Saves the change. When it is not saved, the form stays open with the typed text. */
++  onSave: (title: string, due: string) => void;
++  onCancel: () => void;
++}
++
++/** Takes the place of a task's row. Like the add form, its fields keep their own text. */
++export function EditForm({ task, onSave, onCancel }: Props) {
++  const titleField = useRef<HTMLInputElement>(null);
++  const dueField = useRef<HTMLInputElement>(null);
++  const [problem, setProblem] = useState<Problem | null>(null);
++
++  useEffect(() => titleField.current!.focus(), []);
++
++  // Escape cancels, wherever on the page the keyboard is.
++  useEffect(() => {
++    const escape = (event: KeyboardEvent) => {
++      if (event.key === "Escape") onCancel();
++    };
++    document.addEventListener("keydown", escape);
++    return () => document.removeEventListener("keydown", escape);
++  }, [onCancel]);
++
++  function submit(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault();
++    const title = titleField.current!.value.trim();
++    const due = dueField.current!;
++    titleField.current!.focus();
++
++    const found = formProblem(title, due.validity.badInput);
++    setProblem(found);
++    if (!found) onSave(title, due.value);
++  }
++
++  const error = (field: Problem["field"]) =>
++    problem?.field === field && (
++      <p className="error" role="alert">
++        {problem.text}
++      </p>
++    );
++
++  return (
++    <form onSubmit={submit} noValidate>
++      <label htmlFor="new-title">New title</label>
++      <input
++        id="new-title"
++        ref={titleField}
++        defaultValue={task.title}
++        autoComplete="off"
++        aria-invalid={problem?.field === "title"}
++      />
++      {error("title")}
++      <label htmlFor="new-due">New due date (optional)</label>
++      <input id="new-due" type="date" ref={dueField} defaultValue={task.due} aria-invalid={problem?.field === "due"} />
++      {error("due")}
++      <div className="row">
++        <button type="submit" className="primary">
++          Save
++        </button>
++        <button type="button" onClick={onCancel}>
++          Cancel
++        </button>
++      </div>
++    </form>
++  );
++}
+diff --git a/frontend/src/features/tasks/TasksPage.tsx b/frontend/src/features/tasks/TasksPage.tsx
+index 4d28e42..45ebca5 100644
+--- a/frontend/src/features/tasks/TasksPage.tsx
++++ b/frontend/src/features/tasks/TasksPage.tsx
+@@ -1,11 +1,15 @@
+-import { useEffect, useState } from "react";
++import { useCallback, useEffect, useRef, useState } from "react";
+ import { AddForm } from "./AddForm";
+-import { dueText, type Task } from "./rules";
++import { EditForm } from "./EditForm";
++import { dueText, inListOrder, type Task } from "./rules";
+ import * as store from "./store";
+ 
+ export function TasksPage() {
+   const [tasks, setTasks] = useState<Task[]>([]);
+   const [alert, setAlert] = useState("");
++  /** The id of the task being changed. */
++  const [editing, setEditing] = useState<number | null>(null);
++  const focusNext = useRef<number | null>(null);
+ 
+   useEffect(() => {
+     store.load().then(setTasks, () =>
+@@ -29,22 +33,51 @@ export function TasksPage() {
+     return true;
+   }
+ 
++  /** Shows what is saved after a change to a task failed, and says why. */
++  async function notSaved(error: unknown, what: string) {
++    // The message below tells of the failure. If reading fails too, the last list stays.
++    const saved = await store.load().catch(() => null);
++    if (saved) setTasks(saved);
++    const reason =
++      error instanceof store.DeletedTask
++        ? "this task was deleted in another tab."
++        : `${what}. The browser's storage is full or blocked.`;
++    setAlert(`The change was not saved: ${reason}${saved ? " The list shows what is really saved." : ""}`);
++  }
++
+   async function setDone({ id, title }: Task, done: boolean) {
+     try {
+       setTasks(await store.setDone(id, done));
+       setAlert("");
+     } catch (error) {
+-      // The message below tells of the failure. If reading fails too, the last list stays.
+-      const saved = await store.load().catch(() => null);
+-      if (saved) setTasks(saved);
+-      const reason =
+-        error instanceof store.DeletedTask
+-          ? "this task was deleted in another tab."
+-          : `"${title}" was not marked ${done ? "done" : "not done"}. The browser's storage is full or blocked.`;
+-      setAlert(`The change was not saved: ${reason}${saved ? " The list shows what is really saved." : ""}`);
++      await notSaved(error, `"${title}" was not marked ${done ? "done" : "not done"}`);
+     }
+   }
+ 
++  async function edit({ id, title }: Task, newTitle: string, due: string) {
++    try {
++      setTasks(await store.edit(id, newTitle, due));
++      setAlert("");
++      close(id);
++    } catch (error) {
++      await notSaved(error, `"${title}" was not changed`);
++    }
++  }
++
++  /** Closes the form of this task, and puts the keyboard back on its Change button. */
++  const close = useCallback((id: number) => {
++    focusNext.current = id;
++    setEditing((open) => (open === id ? null : open));
++  }, []);
++  const cancel = useCallback(() => close(editing!), [close, editing]);
++
++  // Only after the list is drawn again is there a button to go to.
++  useEffect(() => {
++    if (focusNext.current === null) return;
++    document.getElementById(`change-${focusNext.current}`)?.focus();
++    focusNext.current = null;
++  });
++
+   return (
+     <main>
+       <header>
+@@ -72,7 +105,14 @@ export function TasksPage() {
+         <AddForm onAdd={add} />
+         <section aria-label="Tasks">
+           <ul>
+-            {tasks.map((task) => {
++            {[...tasks].sort(inListOrder).map((task) => {
++              if (task.id === editing) {
++                return (
++                  <li key={task.id} className="editing">
++                    <EditForm task={task} onSave={(title, due) => edit(task, title, due)} onCancel={cancel} />
++                  </li>
++                );
++              }
+               const action = task.done ? "Mark not done" : "Mark done";
+               return (
+                 <li key={task.id} className={task.done ? "done" : undefined}>
+@@ -92,6 +132,16 @@ export function TasksPage() {
+                       {task.done && <span>Done</span>}
+                     </div>
+                   </div>
++                  <div className="acts">
++                    <button
++                      type="button"
++                      id={`change-${task.id}`}
++                      aria-label={`Change ${task.title}`}
++                      onClick={() => setEditing(task.id)}
++                    >
++                      Change
++                    </button>
++                  </div>
+                 </li>
+               );
+             })}
+diff --git a/frontend/src/features/tasks/rules.ts b/frontend/src/features/tasks/rules.ts
+index 67a1397..ed8ecda 100644
+--- a/frontend/src/features/tasks/rules.ts
++++ b/frontend/src/features/tasks/rules.ts
+@@ -17,6 +17,31 @@ export function titleProblem(title: string): string {
+   return length > 200 ? `This title has ${length} characters. The limit is 200.` : "";
+ }
+ 
++export interface Problem {
++  field: "title" | "due";
++  text: string;
++}
++
++/** Why a form can't be saved, or null. The title comes without its outer spaces. */
++export function formProblem(title: string, halfTypedDue: boolean): Problem | null {
++  const wrongTitle = titleProblem(title);
++  if (wrongTitle) return { field: "title", text: wrongTitle };
++  // The browser reports a half-typed date as empty, so it would vanish silently.
++  if (halfTypedDue) return { field: "due", text: "The due date is not complete. Fill it in or clear it." };
++  return null;
++}
++
++/**
++ * The order of the list: earliest due date first, tasks without a date last, then the newest.
++ * A year can have more than 4 digits, so the longer date is the later one.
++ */
++export function inListOrder(a: Task, b: Task): number {
++  if (a.due === b.due) return b.id - a.id;
++  if (!a.due) return 1;
++  if (!b.due) return -1;
++  return a.due.length - b.due.length || (a.due < b.due ? -1 : 1);
++}
++
+ /** Whether a saved value keeps the rules of the data model (the id aside). */
+ export function followsRules(value: unknown): value is NewTask {
+   if (typeof value !== "object" || value === null) return false;
+diff --git a/frontend/src/features/tasks/store.ts b/frontend/src/features/tasks/store.ts
+index 1afde02..c387876 100644
+--- a/frontend/src/features/tasks/store.ts
++++ b/frontend/src/features/tasks/store.ts
+@@ -86,6 +86,16 @@ export async function add(task: NewTask): Promise<Task[]> {
+ 
+ export class DeletedTask extends Error {}
+ 
++/** Writes title and due date only, on the task as saved now. A task that is gone is not written again. */
++export const edit = (id: number, title: string, due: string) =>
++  inTurn((store, tasks) => {
++    const task = tasks.find((saved) => saved.id === id);
++    if (!task) return new DeletedTask("This task was deleted in another tab.");
++    const changed = { ...task, title, due };
++    if (!followsRules(changed)) return new Error("The task breaks the rules of the data model.");
++    store.put(changed);
++  });
++
+ /** Writes the wanted state, whatever is saved now. A task that is gone is not written again. */
+ export const setDone = (id: number, done: boolean) =>
+   inTurn((store, tasks) => {
+diff --git a/frontend/src/features/tasks/tasks.test.tsx b/frontend/src/features/tasks/tasks.test.tsx
+index 597b33f..f2ed4c9 100644
+--- a/frontend/src/features/tasks/tasks.test.tsx
++++ b/frontend/src/features/tasks/tasks.test.tsx
+@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
+ import { expect, test, vi } from "vitest";
+ import { App } from "../../App";
+ import { browser, openPage, task } from "../../acceptance/support/page";
+-import { dueText } from "./rules";
++import { dueText, inListOrder } from "./rules";
+ import * as store from "./store";
+ 
+ test("the page opens with its heading", () => {
+@@ -95,3 +95,58 @@ test("when a mark can't be saved, the task stays open and the page says so", asy
+   expect(page.text()).toContain('"Pay rent" was not marked done');
+   expect(page.isOpen("Pay rent")).toBe(true);
+ });
++
++test("a longer year is later, and tasks without a date come last, newest first", () => {
++  const list = [task(1, "None"), task(2, "Far", "12031-01-01"), task(3, "Near", "9999-12-31"), task(4, "None, newer")];
++  expect(list.sort(inListOrder).map(({ title }) => title)).toEqual(["Near", "Far", "None, newer", "None"]);
++});
++
++test("Escape closes the change form without saving, and goes back to Change", async () => {
++  browser.seed([task(1, "Pay rent")]);
++  const page = await openPage();
++  await page.startChange("Pay rent");
++  expect(document.activeElement).toBe(page.field("New title"));
++  page.type("New title", "Something else");
++  await page.user.keyboard("{Escape}");
++  expect(page.queryField("New title")).toBeNull();
++  expect(document.activeElement).toBe(page.button("Change Pay rent"));
++  expect(browser.saved()).toEqual([task(1, "Pay rent")]);
++});
++
++test("a half-typed date is refused in a change too", async () => {
++  browser.seed([task(1, "Pay rent", "2031-03-14")]);
++  const page = await openPage();
++  await page.startChange("Pay rent");
++  vi.spyOn(page.field("New due date (optional)"), "validity", "get").mockReturnValue({ badInput: true } as ValidityState);
++  await page.click(page.button("Save"));
++  expect(page.text()).toContain("The due date is not complete.");
++  expect(browser.saved()).toEqual([task(1, "Pay rent", "2031-03-14")]);
++});
++
++test("when a change can't be saved, the form keeps the typed text", async () => {
++  browser.seed([task(1, "Pay rent")]);
++  const page = await openPage();
++  browser.full = true;
++  await page.change("Pay rent", "Pay the rent");
++  expect(page.text()).toContain('"Pay rent" was not changed');
++  expect(page.field("New title").value).toBe("Pay the rent");
++  expect(browser.saved()).toEqual([task(1, "Pay rent")]);
++});
++
++test("edit keeps the done state as saved at that moment", async () => {
++  browser.seed([task(1, "Pay rent", "", true)]);
++  await store.edit(1, "Pay the rent", "2031-03-14");
++  expect(browser.saved()).toEqual([task(1, "Pay the rent", "2031-03-14", true)]);
++});
++
++test("a task deleted in another tab is not written again by a change", async () => {
++  browser.seed([task(1, "Pay rent")]);
++  const page = await openPage();
++  await page.startChange("Pay rent");
++  browser.seed([]);
++  page.type("New title", "Pay the rent");
++  await page.click(page.button("Save"));
++  expect(page.text()).toContain("this task was deleted in another tab");
++  expect(page.queryField("New title")).toBeNull();
++  expect(browser.saved()).toEqual([]);
++});
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 77196ed..36371e9 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -33,3 +33,11 @@ li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 12px; p
+ .name { font-weight: 600; overflow-wrap: anywhere; }
+ .done .name { text-decoration: line-through; color: var(--quiet); }
+ .meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--quiet); }
++.acts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; }
++@media (min-width: 640px) {
++  li { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; }
++  .acts { grid-column: 3; }
++  li.editing { grid-template-columns: 44px minmax(0, 1fr); }
++}
++li form { grid-column: 1 / -1; min-width: 0; }
++.row { display: flex; flex-wrap: wrap; gap: 10px; }

@@ -525,7 +525,7 @@
   }
  ],
  "position": 19,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1141,12 +1141,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T02:37:59+00:00",
+   "usd": 0.3921704,
+   "turns": 29,
+   "session": "b3a9d791-a627-49e0-bff0-e7e88eaaa9d4",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-8.a fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -1346,9 +1348,12 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {
-  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1
+  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1,
+  "builder: a hidden test for req-#.a fails.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "A hidden test for REQ-8.a fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
