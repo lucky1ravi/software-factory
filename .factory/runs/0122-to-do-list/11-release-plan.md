@@ -1,7 +1,7 @@
 # Release: a to-do list in the browser replaces the welcome placeholder
 
 ## In short
-This is the first version of the to-do list: add, change, mark, delete, filter and past-due marks, with tasks kept only in the browser. The risk is low for data, as there is none yet as far as the files show, but real browsers, phones and the new security policy have not been tried. You can go back by releasing the earlier commit (the placeholder), which leaves saved tasks in the browser but out of sight.
+This is the first version of the to-do list: add, change, mark, delete, filter and past-due marks, with tasks kept only in the browser. The risk is low for data, as there is none yet as far as the files show, but real browsers, phones and the new security policy have not been tried. You can go back by reverting the app change on `main` (the `infra/` changes stay) and releasing that new commit through staging, UAT and production, which leaves saved tasks in the browser but out of sight.
 
 ## What people notice
 - The person who uses the list: a new page named "To-do list" at a CloudFront address. Each browser and each address has its own list. There is no backup, clearing the browser's data deletes the tasks, and an internet connection is needed to open the page. Safari may delete them after 7 days of Safari use without visiting the page (from the design, not checked).
@@ -106,13 +106,18 @@ Nothing is sent from the page and there is no server log, so a person looks: rig
 | Budget email | None | Not a reason to go back: the account manager looks at the CloudFront traffic |
 
 ## Undo
-1. Actions, Release, Run workflow, `staging`, with the placeholder commit written down under "Before".
-2. Actions, **UAT sign-off** for that commit: **passed**, with the line "going back".
-3. Actions, Release, Run workflow, `production`, the same commit. Each release run is limited to 40 minutes; the usual time has not been measured.
-4. What is lost: nothing is deleted, but the list can't be seen or used until a fixed version is released at the same address. The placeholder's own icon is blocked by the new policy, which only shows as a console error.
-5. Never run `terraform destroy` to go back, and never delete the distribution: a new one has another address, and the tasks stay behind at the old one.
+Don't release the old placeholder commit itself: it never passed staging and UAT, so the pipeline stops it. Go back with a new commit. Merge nothing else into `main` until step 5 is done. These commands were not run while writing this plan.
 
-In later releases, go back the same way with the previous good commit.
+1. Revert the app change and keep the `infra/` changes. All the merged changes are in `frontend/`. In an up-to-date clone with nothing uncommitted, put the placeholder commit written down under "Before" in place of `BEFORE-COMMIT`: `git switch main && git pull`, `git switch -c go-back`, `git restore --source=BEFORE-COMMIT --staged --worktree -- frontend`. It worked when `git status` lists changes under `frontend/` only.
+2. `git commit -m "Go back to the placeholder"`, `git push -u origin go-back`, `gh pr create --fill`, and merge it into `main`. Wait until the `tests` check on the new commit on `main` is green, and note that full commit.
+3. Actions, Release, Run workflow, `staging`, version empty. It worked when the run is green and the staging address shows "Todo list" (reload the page).
+4. Actions, **UAT sign-off**, Run workflow: the new full commit, **passed** (after looking at staging), with the line "going back".
+5. Actions, Release, Run workflow, `production`, the same new commit. It worked when the run is green and the production address shows "Todo list" after a reload.
+6. Time: the `tests` check and two release runs, each release run limited to 40 minutes, plus the try on staging. The usual time has not been measured.
+7. What is lost: nothing is deleted, but the list can't be seen or used until a fixed version is released at the same address. The placeholder's own icon is blocked by the new policy, which only shows as a console error.
+8. Never run `terraform destroy` to go back, and never delete the distribution: a new one has another address, and the tasks stay behind at the old one.
+
+In later releases, go back the same way: revert that release's app change on `main`, keep the `infra/` changes, wait for the tests, release the new commit to staging, sign off UAT and release to production.
 
 ## Afterwards
 - After a week: see that the budget alert exists in AWS and has the right address.

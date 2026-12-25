@@ -653,7 +653,7 @@
    "agent": "release-engineer",
    "app": "Todo list",
    "kind": "avoid",
-   "text": "Only the \"Undo\" part and the sentence about going back in \"In short\" need work. Do not go back by releasing the placeholder: the pipeline stops it, because it never passed staging and UAT. Write instead: revert the app change on main (keep the infra changes), wait for the tests, then release that new commit to staging, sign off UAT and release to production. In later releases the same.",
+   "text": "Write the way back so that it passes the same release gates as the way forward: check in the pipeline files that the version to go back to would be accepted. If it wouldn't, revert the change and promote the new commit through every stage.",
    "said": "Only the \"Undo\" part and the sentence about going back in \"In short\" need work. Do not go back by releasing the placeholder: the pipeline stops it, because it never passed staging and UAT. Write instead: revert the app change on main (keep the infra changes), wait for the tests, then release that new commit to staging, sign off UAT and release to production. In later releases the same.",
    "by": "lucky1ravi",
    "at": "2026-12-25T04:34:26+00:00",
