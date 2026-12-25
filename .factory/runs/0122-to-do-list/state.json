@@ -525,7 +525,7 @@
   }
  ],
  "position": 36,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1658,6 +1658,26 @@
     "tasks/T-007/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
     "tasks/T-007/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 36,
+   "token": "f3bd31cee5e7b73e",
+   "started_at": "2026-12-25T03:39:09+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-007",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
