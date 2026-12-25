@@ -229,13 +229,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": null,
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-25T14:39:54+00:00",
+  "note": "1. Keep the authenticator-app code at sign-in? Your request names email and password; the ready-made starting app also asks for a six-digit code. (suggested: Yes, for everyone, with 10 recovery codes; the admin can reset it for a lost phone)\n   - Choose one: Yes, for everyone, with 10 recovery codes; the admin can reset it for a lost phone | No, email and password only\n2. What happens after repeated failed sign-ins? (suggested: 5 wrong tries lock the account for 15 minutes; no early unlock)\n   - Choose one: 5 wrong tries lock the account for 15 minutes; no early unlock | 5 wrong tries lock the account for 15 minutes; the admin can unlock it earlier\n3. When does a sign-in end by itself? (suggested: After 30 minutes without use)\n   - Choose one: After 30 minutes without use | After 8 hours without use\n4. What are the password rules? (suggested: At least 12 characters. The admin types the temporary password, which works until it is replaced. Users change their password only when they have been given a temporary one.)\n5. When the admin changes a signed-in person's role, email or password, what happens? (suggested: That person is signed out at once; nobody is sent a message)\n   - Choose one: That person is signed out at once; nobody is sent a message | The change applies at their next action without signing them out, except a new password, which signs them out\n6. Which sample users are set up, and how is an admin who can't sign in helped? (suggested: 2 admins, so one can help the other, 3 recruiters and 3 delivery managers, one of these users deactivated, all with made-up names and @\u200bexample.com addresses.)\n7. The log records changes to users and passwords, never showing a password. What else goes in it? (suggested: Sign-in resets and account locks; not sign-ins or downloads)\n   - Choose one: Sign-in resets and account locks; not sign-ins or downloads | Sign-in resets, account locks, sign-ins and downloads | Nothing else\n8. How does the change log list work? (suggested: Newest first, 50 per page. Filter by a from and to date, the person who made the change, and the kind of record. The download holds all entries that match the filter. Times show in the viewer's local time, and in UTC in the CSV.)\n9. What do recruiters and delivery managers see after signing in, while there are no other modules yet? (suggested: A home page with their name, their role and sign-out.)\n10. Which devices must work? (suggested: Current browsers on computers and on phones from 360 px wide; online only)\n   - Choose one: Current browsers on computers and on phones from 360 px wide; online only | Computers only; online only",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -268,14 +275,27 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T14:39:54+00:00",
+   "usd": 0.0825444,
+   "turns": 8,
+   "session": "e113ccc5-1f90-4c47-9ce8-9c794155f836",
+   "outcome": "asked",
+   "problems": [
+    "Keep the authenticator-app code at sign-in? Your request names email and password; the ready-made starting app also asks for a six-digit code. (suggested: Yes, for everyone, with 10 recovery codes; the admin can reset it for a lost phone)\n   - Choose one: Yes, for everyone, with 10 recovery codes; the admin can reset it for a lost phone | No, email and password only",
+    "What happens after repeated failed sign-ins? (suggested: 5 wrong tries lock the account for 15 minutes; no early unlock)\n   - Choose one: 5 wrong tries lock the account for 15 minutes; no early unlock | 5 wrong tries lock the account for 15 minutes; the admin can unlock it earlier",
+    "When does a sign-in end by itself? (suggested: After 30 minutes without use)\n   - Choose one: After 30 minutes without use | After 8 hours without use",
+    "What are the password rules? (suggested: At least 12 characters. The admin types the temporary password, which works until it is replaced. Users change their password only when they have been given a temporary one.)",
+    "When the admin changes a signed-in person's role, email or password, what happens? (suggested: That person is signed out at once; nobody is sent a message)\n   - Choose one: That person is signed out at once; nobody is sent a message | The change applies at their next action without signing them out, except a new password, which signs them out",
+    "Which sample users are set up, and how is an admin who can't sign in helped? (suggested: 2 admins, so one can help the other, 3 recruiters and 3 delivery managers, one of these users deactivated, all with made-up names and @example.com addresses.)",
+    "The log records changes to users and passwords, never showing a password. What else goes in it? (suggested: Sign-in resets and account locks; not sign-ins or downloads)\n   - Choose one: Sign-in resets and account locks; not sign-ins or downloads | Sign-in resets, account locks, sign-ins and downloads | Nothing else",
+    "How does the change log list work? (suggested: Newest first, 50 per page. Filter by a from and to date, the person who made the change, and the kind of record. The download holds all entries that match the filter. Times show in the viewer's local time, and in UTC in the CSV.)",
+    "What do recruiters and delivery managers see after signing in, while there are no other modules yet? (suggested: A home page with their name, their role and sign-out.)",
+    "Which devices must work? (suggested: Current browsers on computers and on phones from 360 px wide; online only)\n   - Choose one: Current browsers on computers and on phones from 360 px wide; online only | Computers only; online only"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "48b89216710bc3095922bbb35df85dee07ac5cd19cfaf1e755ca1a4e1e6a157f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -295,6 +315,11 @@
    "at": "2026-12-25T14:37:29+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/174"
+  },
+  {
+   "at": "2026-12-25T14:39:54+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
