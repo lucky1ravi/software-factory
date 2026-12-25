@@ -572,7 +572,7 @@
    "agent": "builder",
    "app": "Todo list",
    "kind": "avoid",
-   "text": "app/infra/web.tf: For a person, not a T-008 code fault (K33). 08-tasks.yaml wants these before any release. Expected the CSP with default-src 'none' and connect-src 'none'; line 53 still has \"default-src 'self'; ... form-action 'self'\". Expected lifecycle { prevent_destroy = true } on aws_cloudfront_distribution.page; it is absent. No aws_budgets_budget is there either (needed unless the account already has a budget alert). The GitHub environment rules (item 4) I could not check.",
+   "text": "When required work lies in files you may not edit, ask before the first hand-over who will make it, giving the exact lines, and record the answer; a note alone leaves it to come back as an open fault.",
    "said": "app/infra/web.tf: For a person, not a T-008 code fault (K33). 08-tasks.yaml wants these before any release. Expected the CSP with default-src 'none' and connect-src 'none'; line 53 still has \"default-src 'self'; ... form-action 'self'\". Expected lifecycle { prevent_destroy = true } on aws_cloudfront_distribution.page; it is absent. No aws_budgets_budget is there either (needed unless the account already has a budget alert). The GitHub environment rules (item 4) I could not check.",
    "by": "verifier",
    "at": "2026-12-25T03:52:28+00:00",

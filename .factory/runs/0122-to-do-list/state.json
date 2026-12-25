@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 39,
- "status": "working",
+ "position": 40,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1830,14 +1830,24 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T04:18:57+00:00",
+   "usd": 0.0881065,
+   "turns": 6,
+   "session": "e97bceb7-e557-4940-a289-f779574e5bad",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/tasks/tasks.test.tsx is an old test, and 1 of its lines are gone or different. Is it still as strict as before?"
+   ],
+   "files": {
+    "tasks/T-008/09-build-log.md": "c376aa695d8eb8d215a299c088e0e7add42a9b5ad6c7c7a3e16624baaa65dba4",
+    "tasks/T-008/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
+    "tasks/T-008/screens/phone.png": "47cb70809cdfc866319aecc1c26171e1aef0cb0cd9a4d988803380203eb6b11c",
+    "tasks/T-008/09-change.patch": "4b4c2f49962bd5c4feed9c9eb86bda941f650f8b1de4feeb8395ce09dac87ede",
+    "tasks/T-008/09-test-results.md": "0cacf6f1cb8d017969597df317ba7d63043edcea3a66ff06689d75138a3a8d34",
+    "tasks/T-008/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-008/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2480,14 +2490,10 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "app/infra/web.tf: For a person, not a T-008 code fault (K33). 08-tasks.yaml wants these before any release. Expected the CSP with default-src 'none' and connect-src 'none'; line 53 still has \"default-src 'self'; ... form-action 'self'\". Expected lifecycle { prevent_destroy = true } on aws_cloudfront_distribution.page; it is absent. No aws_budgets_budget is there either (needed unless the account already has a budget alert). The GitHub environment rules (item 4) I could not check."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L22"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
