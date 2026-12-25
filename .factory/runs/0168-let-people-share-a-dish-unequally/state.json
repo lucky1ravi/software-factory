@@ -229,7 +229,7 @@
   }
  ],
  "position": 6,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -504,12 +504,14 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T13:33:01+00:00",
+   "usd": 1.0865726000000002,
+   "turns": 40,
+   "session": "0419ad4e-e2a4-43bf-81e6-a5fabd2393f0",
+   "outcome": "failed",
+   "problems": [
+    "05-architecture.md: the target \"Bills from before\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -555,8 +557,12 @@
   "product-analyst and spec-critic": 1,
   "prototype-builder and spec-critic": 1
  },
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "architect: #-architecture.md: the target \"bills from before\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1
+ },
+ "to_fix": [
+  "05-architecture.md: the target \"Bills from before\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
