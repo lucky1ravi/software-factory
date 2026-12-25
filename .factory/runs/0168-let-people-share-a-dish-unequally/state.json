@@ -260,14 +260,21 @@
    "app": null
   }
  ],
- "position": 17,
- "status": "working",
+ "position": 18,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
  "fresh_from": 24,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-25T16:58:58+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -954,14 +961,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T16:58:58+00:00",
+   "usd": 0.1511868,
+   "turns": 19,
+   "session": "53c5d99e-394c-4436-93ed-ba3eacf17f18",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/06-security-review.md": "d4eb8a713f92d41d54d7c6b9af220e7c4f21967fb3464f8aab3529ed9180b4bf"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1178,16 +1187,29 @@
    "at": "2026-12-25T16:49:45+00:00",
    "by": "control program",
    "what": "looks whether the plan works again"
+  },
+  {
+   "at": "2026-12-25T16:58:58+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-25T16:59:02+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/bill-splitter/pull/9"
   }
  ],
  "pulls": {
-  "T-001": "https://github.com/lucky1ravi/bill-splitter/pull/8"
+  "T-001": "https://github.com/lucky1ravi/bill-splitter/pull/8",
+  "T-002": "https://github.com/lucky1ravi/bill-splitter/pull/9"
  },
  "tested": {
-  "https://github.com/lucky1ravi/bill-splitter/pull/8": "fae29f452b73786c69049830c5517ac7713aed8e"
+  "https://github.com/lucky1ravi/bill-splitter/pull/8": "fae29f452b73786c69049830c5517ac7713aed8e",
+  "https://github.com/lucky1ravi/bill-splitter/pull/9": "28c4d17bd55d8bef1f36c88767535d300a826c87"
  },
  "app_tests": {
-  "https://github.com/lucky1ravi/bill-splitter/pull/8": "not-started"
+  "https://github.com/lucky1ravi/bill-splitter/pull/8": "not-started",
+  "https://github.com/lucky1ravi/bill-splitter/pull/9": "waiting"
  },
  "to_merge": null,
  "apps": []
