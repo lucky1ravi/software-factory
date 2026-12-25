@@ -261,7 +261,7 @@
   }
  ],
  "position": 16,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -918,6 +918,26 @@
     "tasks/T-002/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
     "tasks/T-002/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 16,
+   "token": "cea6ad9ac54c0b7c",
+   "started_at": "2026-12-25T16:55:52+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
