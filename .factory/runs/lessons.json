@@ -593,6 +593,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L23",
+   "agent": "release-engineer",
+   "app": "Todo list",
+   "kind": "avoid",
+   "text": "Watch: Row 'Opening the production address' expects 1,000 tasks to show within 3 seconds, right after release and the next day. Production is a new address with an empty list, and step 10 says to add only real tasks there, so nobody can see this number. Expected: a check that can be made on production (the page opens with 'To-do list' and a real task survives a reload), with the 1,000-task timing moved to staging in step 8.; Steps: Step 8, last bullet, asks for actions with 1,000 tasks to show within 1 second, then says the repository has no command that creates them. The person can't do this ",
+   "said": "Watch: Row 'Opening the production address' expects 1,000 tasks to show within 3 seconds, right after release and the next day. Production is a new address with an empty list, and step 10 says to add only real tasks there, so nobody can see this number. Expected: a check that can be made on production (the page opens with 'To-do list' and a real task survives a reload), with the 1,000-task timing moved to staging in step 8.; Steps: Step 8, last bullet, asks for actions with 1,000 tasks to show within 1 second, then says the repository has no command that creates them. The person can't do this before signing 'passed' in step 9. Expected: a way to do it, such as a browser console snippet, run on staging only, that writes 1,000 records {title, due, done:false} into database 'todo-list', store 'tasks', then a reload. Include the 3-second opening check there, or say plainly that both timings are left unchecked and who accepts that.",
+   "by": "verifier",
+   "at": "2026-12-25T04:28:59+00:00",
+   "run_id": "0122-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "watch: row 'opening the production address' expects #,# tasks to show within # seconds, right after release and the next day. production is a new address with an empty list, and step # says to add onl",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

@@ -1,0 +1,23 @@
+summary: I compared the plan's commands, names, limits and way back with the infra
+  files, the three workflows and the app code, and found no mismatch there; nothing
+  was run, and AWS and GitHub were not checked. The verdict is fix because the 1,000-task
+  number under "Watch" can't be seen on a new production list, and step 8 asks for
+  1,000 tasks without giving a way to create them.
+verdict: fix
+checks: []
+issues:
+- where: Watch
+  what: 'Row ''Opening the production address'' expects 1,000 tasks to show within
+    3 seconds, right after release and the next day. Production is a new address with
+    an empty list, and step 10 says to add only real tasks there, so nobody can see
+    this number. Expected: a check that can be made on production (the page opens
+    with ''To-do list'' and a real task survives a reload), with the 1,000-task timing
+    moved to staging in step 8.'
+- where: Steps
+  what: 'Step 8, last bullet, asks for actions with 1,000 tasks to show within 1 second,
+    then says the repository has no command that creates them. The person can''t do
+    this before signing ''passed'' in step 9. Expected: a way to do it, such as a
+    browser console snippet, run on staging only, that writes 1,000 records {title,
+    due, done:false} into database ''todo-list'', store ''tasks'', then a reload.
+    Include the 3-second opening check there, or say plainly that both timings are
+    left unchecked and who accepts that.'

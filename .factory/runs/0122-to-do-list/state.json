@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 44,
- "status": "working",
+ "position": 43,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1928,14 +1928,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T04:28:59+00:00",
+   "usd": 0.28184,
+   "turns": 32,
+   "session": "2656f3f8-03f9-4c45-ad49-38426eb0fe2c",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "d13dacfd1f1b2eceefc4f330fc7e3d56709030e1d7cfdb926f8bed08b3d1e8f9"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2692,12 +2694,22 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "release-engineer and verifier": 1
+ },
+ "failures": {
+  "verifier: steps: step #, last bullet, asks for actions with #,# tasks to show within # second, then says the repository has no command that creates them. the person can't do this before signing 'passed' in step": 1,
+  "verifier: watch: row 'opening the production address' expects #,# tasks to show within # seconds, right after release and the next day. production is a new address with an empty list, and step # says to add onl": 1
+ },
+ "to_fix": [
+  "Watch: Row 'Opening the production address' expects 1,000 tasks to show within 3 seconds, right after release and the next day. Production is a new address with an empty list, and step 10 says to add only real tasks there, so nobody can see this number. Expected: a check that can be made on production (the page opens with 'To-do list' and a real task survives a reload), with the 1,000-task timing moved to staging in step 8.",
+  "Steps: Step 8, last bullet, asks for actions with 1,000 tasks to show within 1 second, then says the repository has no command that creates them. The person can't do this before signing 'passed' in step 9. Expected: a way to do it, such as a browser console snippet, run on staging only, that writes 1,000 records {title, due, done:false} into database 'todo-list', store 'tasks', then a reload. Include the 3-second opening check there, or say plainly that both timings are left unchecked and who accepts that."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L23"
+ ],
  "warned": [],
  "log": [
   {
