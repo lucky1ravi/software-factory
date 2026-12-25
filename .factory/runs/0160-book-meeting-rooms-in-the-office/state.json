@@ -229,7 +229,7 @@
   }
  ],
  "position": 7,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -637,6 +637,26 @@
     "adr/2-run-database-changes-with-flyway.md": "b62bbee97eb20d9e68843a1ef5e62a5c842397166725ddb924d06a13359e4fa1",
     "adr/3-let-the-database-refuse-overlaps.md": "16538a078a8271cc3843d65541c9883929292276b0f7cf5616e8ad628de7fbfa"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 7,
+   "token": "b638f8777e6521cd",
+   "started_at": "2026-12-25T10:15:53+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
