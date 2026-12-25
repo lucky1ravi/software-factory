@@ -657,7 +657,7 @@
   }
  ],
  "position": 13,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1473,6 +1473,26 @@
    "files": {
     "tasks/T-001/10-verification.yaml": "99340942167a4e2442060a7606c59e620b8548b83e97468c4dd8380711f32293"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 13,
+   "token": "2ed7bd21992cbe49",
+   "started_at": "2026-12-25T12:41:41+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
