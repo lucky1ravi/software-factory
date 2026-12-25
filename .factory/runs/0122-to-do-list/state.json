@@ -525,7 +525,7 @@
   }
  ],
  "position": 27,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1401,6 +1401,26 @@
    "problems": [
     "A hidden test for REQ-6.a fails."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 27,
+   "token": "6fd5072e64cd1c4b",
+   "started_at": "2026-12-25T03:12:03+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-005",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
