@@ -656,21 +656,14 @@
    "app": null
   }
  ],
- "position": 14,
- "status": "waiting",
+ "position": 15,
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 25,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-3",
-  "since": "2026-12-25T12:43:27+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1505,6 +1498,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 15,
+   "token": "c5a54601afe95225",
+   "started_at": "2026-12-25T12:51:35+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1605,6 +1618,79 @@
     "adr/2-run-database-changes-with-flyway.md": "b62bbee97eb20d9e68843a1ef5e62a5c842397166725ddb924d06a13359e4fa1",
     "adr/3-let-the-database-refuse-overlaps.md": "16538a078a8271cc3843d65541c9883929292276b0f7cf5616e8ad628de7fbfa",
     "06-threat-model.md": "9937fead7e434850e00852849fdcc22dc74bac363b5dc696028649898d7435fc"
+   }
+  },
+  {
+   "gate": "gate-3",
+   "by": "lucky1ravi",
+   "at": "2026-12-25T12:51:31+00:00",
+   "task": "T-001",
+   "files": {
+    "01-intake.yaml": "9217ea10791e4bda722b2b6df35d48d4a607ed82f951b848d71dbf1c9a6c0033",
+    "02-brief.md": "289c63bc54769b72130217ee0e4188ae56ea9075e83eb8059645d99311d20200",
+    "02-prd.md": "8795d3a112043672a7d6effc0e996f136f25b65056b7aba66b93fea757f6e5d9",
+    "03-spec-review.md": "34ca0176e3e26e10dfca4ac1d72212adf8be8c6abed5f3b70f8a27c0f17b7333",
+    "04-prototype-notes.md": "4c8377f334d829b4dca16d36e6c1bbadcd27b27c331c50bc93b6aaeca741ea73",
+    "prototype/index.html": "fb847cc9d7a5e9cee92866b9df13ab3d2f0f2445848338f3a10d1a7d3197674c",
+    "prototype/pages.json": "1a9a251c3b1db60e13b901f98670c392218eea97b9f491545293409c8f40a67f",
+    "prototype/pictures/laptop-book-failed.png": "82b815d226aea111b880c4c6ad39451bea2e5e520ab5eff7c7c729d76985204c",
+    "prototype/pictures/laptop-book-limit.png": "a517e89eb86ad9ac85c5560bac2e775954ced5bd3aa8bbaba595173534cddad5",
+    "prototype/pictures/laptop-book-removed.png": "36ea9bba9c7862e0652b96982285aa9801a1d7be1071b3efac5eaf2ec45b0b16",
+    "prototype/pictures/laptop-book-taken.png": "8b9c25ee9e289831982bcc97a7159b121985164ec2f0d1a660539788f947ede0",
+    "prototype/pictures/laptop-book.png": "1a7c80ea1aa0fc616f41be92c6104c114dbcfe3d06f9f060c7e7061f0f52913b",
+    "prototype/pictures/laptop-day-empty.png": "d07c2c42bcefa6e8cc37ce53b6d7c7e748366b05b24d906279349c0449399b54",
+    "prototype/pictures/laptop-day-failed.png": "b3af85ac517cce6280bff8ffc849801a33b7202973f9a25d311bb484eb530300",
+    "prototype/pictures/laptop-day.png": "fbd9f0525b5fcd83e0d15f011402bca51479cba8fa52f6a9ffb3b5d0bd10b0c9",
+    "prototype/pictures/laptop-mgr-day.png": "106a42d8338a902b946fd593fc17e9405f68b77c32e12ee0fbdcdb2fd5456ea2",
+    "prototype/pictures/laptop-mgr-mine.png": "a13f241b83440c2597f0ba9544c5498b1af3062c56ffe9adf5c1bc5d55c5bb92",
+    "prototype/pictures/laptop-mine-empty.png": "9b15196714b998132622d007dac6d9792186466adb08ba2c1f0f2ffe73ba2738",
+    "prototype/pictures/laptop-mine.png": "ef15df782303f3be1c6cd2c34ef6ce12f75f6b859324d05febecaef2774a2896",
+    "prototype/pictures/laptop-no-access.png": "75ae3a8542cf373c7904f931a26fe2999b2f7658c042b7b31ab61df7d11b4154",
+    "prototype/pictures/laptop-people-error.png": "8095fc53b601408e8076b6d69d84c978ace2448866b5447b7f52425efbf79f40",
+    "prototype/pictures/laptop-people.png": "992f525576f4337bb1fecd1083d78a37baea0cf7e4713cad28742cfe120070e1",
+    "prototype/pictures/laptop-person-off.png": "a6a38f5ab5c27ad00741b9117d72371ce3d61d2e9fb44c634e1cf25a0de28eb9",
+    "prototype/pictures/laptop-room-remove.png": "cfc7b2444f5f10d9fa4bed98c5d0c55a1e9e6ac57f12ba7b728828ea4f392538",
+    "prototype/pictures/laptop-rooms.png": "6da72a19a7d473b291a9a722344e32997510fcad7942948ee70921125ade7067",
+    "prototype/pictures/laptop-signin-wrong.png": "fe5c38845e4958990aea43f44cf4c45a116ec8fee2b4046530a5e7ada468d955",
+    "prototype/pictures/laptop-signin.png": "315f299e34b68c3a50b358a6916e24b5729fbeb7328a0aca0aac52e60a36ed2b",
+    "prototype/pictures/overview-1.png": "dc9f12b5bd389e7ddfcc651e72b9ac67114f04b15fa7b875b7b70974c6da4f26",
+    "prototype/pictures/overview-2.png": "b94f9501478ad35bca8c6c97ad93f7938fa895ec3ad78a730736af0f188448d0",
+    "prototype/pictures/overview-3.png": "8592f02990434b89fd49ae758f64665276851164b9f84be0518da0d9636f0c5e",
+    "prototype/pictures/overview-4.png": "5f6409f7732c45b9e6ce132d18112b592e4935b43f2bb29676c9ec431325d8b9",
+    "prototype/pictures/overview-5.png": "59318fcbcaa61607871de24d4645eb8fadbf5386b37171d67ce624730c3249f2",
+    "prototype/pictures/phone-1.png": "3b3988e5b5b1174c48974b15f41a9916b625ddab572656b92536ce602c501c98",
+    "prototype/pictures/phone-2.png": "1a1700d551a9ccc0292cd761d833460781639b9db0331a7703013fd6255b36dc",
+    "prototype/pictures/phone-3.png": "471d7da05ffd6689f4895e42708806bd12836557155e8fc2be2028ac6fcc7d58",
+    "prototype/pictures/phone-4.png": "0481e534b8dfa36ba236212a39b481b78434feace199f4c52d09378e923c1da3",
+    "prototype/pictures/phone-5.png": "fd74f65c343f61f2e13944e599863be254ce788c0586c0a89b1a342cca33a299",
+    "04-prototype-review.md": "34a788d17864f8f3e0a51c5f68ea9d77d91eb5b068532c92fa8b8314d45e0d74",
+    "05-architecture.md": "40a1c43189ca40f84b995fdcf9a1199bf74bb7941dec4758669f13ae5264262f",
+    "05-cost-estimate.md": "1f22e23877ae29bb6d6ee716421d1b9e647edd3e58f0f2db6c252910dc73535f",
+    "05-data-model.md": "f7201815d7af95c624082d043118cdaef2b097e6b2fd4fac65a5a0e3fcab4ef0",
+    "adr/1-serve-everything-from-one-container.md": "adb02ed2094cd0053d696f0b969964d1086fcdd456086310507e289b51b2ee78",
+    "adr/2-run-database-changes-with-flyway.md": "b62bbee97eb20d9e68843a1ef5e62a5c842397166725ddb924d06a13359e4fa1",
+    "adr/3-let-the-database-refuse-overlaps.md": "16538a078a8271cc3843d65541c9883929292276b0f7cf5616e8ad628de7fbfa",
+    "06-threat-model.md": "9937fead7e434850e00852849fdcc22dc74bac363b5dc696028649898d7435fc",
+    "07-held-out.md": "41190ada95d25d39850dcf2a6892ee20bb7608074a8d6ee34b0d938f1a77716a",
+    "07-test-plan.md": "e0815cc1813f3a2a56136fa944f82c69e817b4972fc0cc4d2c7e6dda7a4280c7",
+    "07-acceptance.patch": "5ea874c6b8595c4b1bac5e1de5c28854f45d2486e1ca03ea39c287435360cbc0",
+    "07-held-out.patch": "5768d7bc8456e55d60da18bca368e2cbb1b2bbbc5ab9ab196b3bd866eb51956a",
+    "08-tasks.yaml": "37a54346474da5e012e53531ba692f9cd9da6e9f6e8d56c2013a0ae23216b8e8",
+    "tasks/T-001/09-build-log.md": "53a5e1a82c3a0c9e4fb98adba7b257d28f1f055f2b9d7d5b5ed8794e61c38587",
+    "tasks/T-001/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-001/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-001/screens/history-desktop.png": "d936cd0e82dfe05812320ff16561437552136ef611a7d82c58b5a0a76b3e754c",
+    "tasks/T-001/screens/history-phone.png": "0671d8f329a14dbf340acd1f894bd74a036d9f8ae2ca62441d1859714a4667d6",
+    "tasks/T-001/screens/home-desktop.png": "bcc83f0022fd98589492d414440045dfc782f359e1e546d2da8ad61d14fcc5cd",
+    "tasks/T-001/screens/home-phone.png": "a94187467dd8e93c104967a13c34ede92b8b64928c05ce013cc2d286c24fdafb",
+    "tasks/T-001/screens/team-desktop.png": "a6727df0de227f4912b9ec258421e35b18b8bbf00dea987ac3028c5917b24699",
+    "tasks/T-001/screens/team-phone.png": "f2e7316300afb907d605add49f5ae89308a7315b0c93101309082f9219d6cf80",
+    "tasks/T-001/09-change.patch": "e98ff0f00424bbbdb832f0b9a175961aad467d72b489c744bc5e7f83fd16c58c",
+    "tasks/T-001/09-test-results.md": "d07e03e289aa38815a56a8cecf8e1f1526e837981aa882992db93e7409ebe7d4",
+    "tasks/T-001/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c",
+    "tasks/T-001/10-verification.yaml": "99340942167a4e2442060a7606c59e620b8548b83e97468c4dd8380711f32293",
+    "tasks/T-001/06-security-review.md": "d36e64793a20f2b5f61608872273a0b2a624c379cc0c9bf72277bfb7d6304533"
    }
   }
  ],
@@ -1726,6 +1812,16 @@
    "at": "2026-12-25T12:44:23+00:00",
    "by": "control program",
    "what": "GitHub's tests on https://github.com/lucky1ravi/room-booking/pull/2: unreadable"
+  },
+  {
+   "at": "2026-12-25T12:51:31+00:00",
+   "by": "lucky1ravi",
+   "what": "approved gate-3"
+  },
+  {
+   "at": "2026-12-25T12:51:35+00:00",
+   "by": "control program",
+   "what": "merged https://github.com/lucky1ravi/room-booking/pull/2"
   }
  ],
  "pulls": {
