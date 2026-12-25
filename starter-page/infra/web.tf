@@ -109,6 +109,11 @@ resource "aws_cloudfront_distribution" "page" {
   viewer_certificate {
     cloudfront_default_certificate = true
   }
+
+  # People know the product by this address, so Terraform must not delete it.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 data "aws_iam_policy_document" "page_read" {
@@ -145,4 +150,22 @@ resource "aws_s3_bucket_policy" "page" {
   bucket     = aws_s3_bucket.page.id
   policy     = data.aws_iam_policy_document.page_read.json
   depends_on = [aws_s3_bucket_public_access_block.page]
+}
+
+# Writes to the account's manager when the month costs more than expected.
+resource "aws_budgets_budget" "monthly" {
+  count        = var.budget_email == "" ? 0 : 1
+  name         = "${local.name}-monthly"
+  budget_type  = "COST"
+  limit_amount = "5"
+  limit_unit   = "USD"
+  time_unit    = "MONTHLY"
+
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 100
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "ACTUAL"
+    subscriber_email_addresses = [var.budget_email]
+  }
 }

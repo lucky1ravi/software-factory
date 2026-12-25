@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Question } from "../../api/types";
-import { NONE, OWN, same, suggestedTicks, type Reply } from "./answers";
+import { NONE, OWN, parts, same, suggestedTicks, type Reply } from "./answers";
 
 /** Longer lists than this are a dropdown. */
 const MOST_BUTTONS = 5;
@@ -15,6 +15,7 @@ interface Props {
 export default function QuestionField({ question, reply, onChange }: Props) {
   const name = `question-${question.number}`;
   const title = `${question.number}. ${question.question}`;
+  const [before, asked, after] = parts(question.question);
   const ticks = suggestedTicks(question);
   const others = question.choices.filter((choice) => !same(choice, question.suggested));
   const options = [
@@ -34,7 +35,11 @@ export default function QuestionField({ question, reply, onChange }: Props) {
 
   return (
     <fieldset className="space-y-2 border-t border-rule pt-4">
-      <legend className="float-left w-full font-semibold">{title}</legend>
+      <legend className="float-left w-full max-w-prose">
+        {before && <span className="mb-1 block">{`${before} `}</span>}
+        <span className="font-semibold">{`${question.number}. ${asked}`}</span>
+        {after && <span className="mt-1 block">{` ${after}`}</span>}
+      </legend>
       <div className="clear-both space-y-2">
         {ticks ? (
           <>

@@ -11,6 +11,7 @@ import { phasesOf, stateOf, together } from "../components/phases";
 import Track from "../components/Track";
 import Activity from "../features/run/Activity";
 import { activity } from "../features/run/activity";
+import { parts } from "../features/run/answers";
 import AnswerForm from "../features/run/AnswerForm";
 import CreateAppForm from "../features/run/CreateAppForm";
 import DecisionPanel from "../features/run/DecisionPanel";
@@ -628,4 +629,14 @@ test("says when the app's own tests on GitHub never started", () => {
   const text = "GitHub's own tests on this change never started, so GitHub has not checked it.";
   show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, app_tests: { result: "not-started", text } }} busy={false} />);
   expect(screen.getByText(text)).toBeInTheDocument();
+});
+
+test("a long question shows only the question itself in bold", () => {
+  const before = "The request asks for a list of amenities, and the app already has a list of facilities that staff keep, e.g. pools and gyms.";
+  const asked = "Are these the same thing?";
+  const after = "If they are, nothing new is needed and only the name on the screen changes.";
+  expect(parts(`${before} ${asked} ${after}`)).toEqual([before, asked, after]);
+  expect(parts("Who sees it?")).toEqual(["", "Who sees it?", ""]);
+  render(<AnswerForm questions={[{ number: 2, question: `${before} ${asked} ${after}`, suggested: "Yes", choices: [], many: false }]} disabled={false} onSend={vi.fn()} />);
+  expect(screen.getByText(`2. ${asked}`).className).toContain("font-semibold");
 });

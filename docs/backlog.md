@@ -69,9 +69,6 @@ Most useful first.
   Today each side is tested alone, with the contract's examples.
 - Android: the empty starter builds on GitHub. No agent has added a feature to it yet.
   iPhone apps are not done: they need Mac machines, which cost more.
-- The page starter's AWS files have no budget alert and nothing that stops the page's
-  address being destroyed by mistake. The to-do list got both before its release.
-- A long question from an agent shows as one large bold paragraph, which is hard to read.
 
 1. Messages when something waits for you: the Teams message is built and stays off until you
    add the secret `TEAMS_WEBHOOK` (`running.md`, step 7). It was not tried with a real Teams
