@@ -34,3 +34,10 @@ Answer: 1: Not done yet. Go on with the code: this run releases nothing. This mu
 4: Not done yet. Go on with the code: this run releases nothing. This must be done before any release
 5: My choice: It isn't needed, so go on
 
+## 2026-12-25T02:57:42+00:00, lucky1ravi
+
+1. The hidden tests for REQ-7.d and REQ-8.a fail, but I find no fault in what is built. REQ-8 applies to "every view" and REQ-7.d to "any action", and the Open and Done views (T-005) and deleting (T-006) don't exist yet. May I build some of that now, within T-004? This is a guess and may not fix the tests; if they can't be met, you can change the request or stop the run. (suggested: Build the All, Open and Done buttons now, as on the approved screens, and leave deleting to T-006.)
+   - Choose one: Build the All, Open and Done buttons now, and leave deleting to T-006. | Build the views and deleting now. | Build nothing more; hand over the code as it is to be tested again.
+
+Answer: 1: My choice: Build nothing more; hand over the code as it is to be tested again
+

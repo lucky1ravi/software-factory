@@ -525,20 +525,13 @@
   }
  ],
  "position": 23,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
- "fresh_from": 14,
- "waiting": {
-  "kind": "answer",
-  "what": "builder",
-  "since": "2026-12-25T02:55:13+00:00",
-  "note": "1. The hidden tests for REQ-7.d and REQ-8.a fail, but I find no fault in what is built. REQ-8 applies to \"every view\" and REQ-7.d to \"any action\", and the Open and Done views (T-005) and deleting (T-006) don't exist yet. May I build some of that now, within T-004? This is a guess and may not fix the tests; if they can't be met, you can change the request or stop the run. (suggested: Build the All, Open and Done buttons now, as on the approved screens, and leave deleting to T-006.)\n   - Choose one: Build the All, Open and Done buttons now, and leave deleting to T-006. | Build the views and deleting now. | Build nothing more; hand over the code as it is to be tested again.",
-  "back_to": 23,
-  "reminded": []
- },
+ "fresh_from": 28,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1292,6 +1285,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 23,
+   "token": "7ea42b795640ea9c",
+   "started_at": "2026-12-25T02:57:42+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-004",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1556,18 +1569,16 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1,
-  "builder: a hidden test for req-#.a fails.": 1,
-  "builder: a hidden test for req-#.d fails.": 1
- },
+ "failures": {},
  "to_fix": [
   "A hidden test for REQ-7.d fails.",
   "A hidden test for REQ-8.a fails."
  ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L20"
+ ],
  "warned": [],
  "log": [
   {
@@ -1709,6 +1720,11 @@
    "at": "2026-12-25T02:55:13+00:00",
    "by": "control program",
    "what": "waits: answer builder"
+  },
+  {
+   "at": "2026-12-25T02:57:42+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {
