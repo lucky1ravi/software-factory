@@ -260,8 +260,8 @@
    "app": null
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -747,14 +747,26 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:25:35+00:00",
+   "usd": 0.33038209999999996,
+   "turns": 11,
+   "session": "1dce7cc1-b918-45f6-9679-4d8de8030459",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/bill/sums.test.ts is an old test, and 3 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 421 lines.",
+    "A hidden test for REQ-3.b still fails. It may need a later task, so it runs again with task T-002. It has to pass before the run ends."
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "368f0e0d1ae69c596b67b98e8d2ff0d038ff8a8fc80fea8dee11bd277a0973c2",
+    "tasks/T-001/screens/desktop.png": "1717f05fc012bbc68b5acc606f0a953bc63f765bc4149fd340eb297e925fd535",
+    "tasks/T-001/screens/phone.png": "91eed5564f41f842ee606d22a42cf73f08aeeca8c85e83f73f7c7989b1b754c3",
+    "tasks/T-001/09-change.patch": "61cbb810e8b0f7c57044dca55afff27729cb8a9d2026b98c97ecba1e4e9b9aa2",
+    "tasks/T-001/09-test-results.md": "c0fecb7ac128f817c3a8207dedf3f1ab3412de0302336175b9b214b645ead4ce",
+    "tasks/T-001/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-001/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -831,13 +843,11 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "builder: a hidden test for req-#.b fails.": 1
- },
- "to_fix": [
-  "A hidden test for REQ-3.b fails."
+ "failures": {},
+ "to_fix": [],
+ "open_points": [
+  "A hidden test for REQ-3.b still fails. It may need a later task, so it runs again with task T-002. It has to pass before the run ends."
  ],
- "open_points": [],
  "broke": [],
  "learning": [],
  "warned": [],
