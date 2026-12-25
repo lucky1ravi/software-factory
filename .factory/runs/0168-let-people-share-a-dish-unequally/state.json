@@ -229,7 +229,7 @@
   }
  ],
  "position": 10,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -592,6 +592,26 @@
    "denied": [
     "Bash: cd /tmp/tmpznr2yria/work 2>/dev/null; cat app/frontend/src/acceptance/helpers.tsx app/frontend/src/acceptance/req-09-shares.test.tsx app/frontend/src/acceptance/req-05-change-dish.test.tsx app/frontend/src/test/setup.ts"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 10,
+   "token": "7a943b77b12de8b7",
+   "started_at": "2026-12-25T13:45:33+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
