@@ -35,6 +35,10 @@ for, and the old features and saved data are checked.
   wrong passwords was kept.
 - Hiring and bench tracker (complex): not started.
 
+Found while building them:
+- Fixed: the factory skipped the steps a person must do before the first task when the Task Planner had already asked a question of its own. The Verifier then sent the Builder back for files it may not change.
+- Open: when a person answers "go on without it" to such a step, the Verifier can still send the Builder back for it (lesson K33).
+
 ## Not yet tried for real
 
 - The to-do list went through the whole route on 25 December (8 tasks, US$15.73), and then
