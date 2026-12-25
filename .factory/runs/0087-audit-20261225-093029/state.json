@@ -1,0 +1,52 @@
+{
+ "run_id": "0087-audit-20261225-093029",
+ "started_by": "lucky1ravi",
+ "started_at": "2026-12-25T09:30:29+00:00",
+ "source": "a duty",
+ "limit_usd": 5,
+ "limit_hours": 1,
+ "route": [
+  {
+   "kind": "agent",
+   "name": "auditor",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  }
+ ],
+ "position": 0,
+ "status": "ready",
+ "type": "audit",
+ "size": "S",
+ "app": null,
+ "client_work": false,
+ "fresh_from": 0,
+ "waiting": null,
+ "stop_reason": null,
+ "attempts": [],
+ "approvals": [],
+ "first_approvals": [],
+ "rounds": {},
+ "failures": {},
+ "to_fix": [],
+ "open_points": [],
+ "broke": [],
+ "learning": [],
+ "warned": [],
+ "log": [
+  {
+   "at": "2026-12-25T09:30:29+00:00",
+   "by": "lucky1ravi",
+   "what": "started from a duty"
+  }
+ ],
+ "pulls": {},
+ "tested": {},
+ "app_tests": {},
+ "to_merge": null,
+ "apps": []
+}
