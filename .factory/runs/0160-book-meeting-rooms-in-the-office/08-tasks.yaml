@@ -18,7 +18,7 @@ before_release:
   - Set first_admin_email to the manager's address in the Terraform variables, and check that the first manager password in Secrets Manager is random with 16 or more characters.
   - After the first start, sign in as the manager and set a new password under People.
   - Restore a database backup into a new database once, to a chosen minute, and measure the time.
-  - Before any real people's data goes in, decide again on a pause after wrong passwords (threat 1), a cap on password checks at once (threat 3) and how long data is kept.
+  - Before any real people's data goes in, decide on a cap on password checks at once (threat 3) and how long data is kept.
 tasks:
   - id: T-001
     title: Add the tables for people, rooms and bookings
@@ -35,6 +35,7 @@ tasks:
     lines: 70
     done_when:
       - V4 switches on btree_gist and creates app_user, room and booking with all columns and rules of 05-data-model.md, including booking_no_overlap and both unique rules.
+      - app_user also has failed_sign_ins (integer, not null, default 0) and locked_until (timestamptz, may be empty), for the lock after wrong passwords that the app keeps.
       - V4 grants SELECT, INSERT and UPDATE (no DELETE) on the three tables to ${appUser}.
       - V5 adds Neem (4), Tulsi (8) and Banyan (20). V1 to V3 are unchanged, and the starter's tables stay.
       - V4.sql adds sample rows to all three tables, with a room name other than the three first ones, and UpgradeTest passes.
@@ -42,7 +43,8 @@ tasks:
     title: Sign in and see the rooms for a day
     goal: >-
       The manager signs in with email and password, sees Neem, Tulsi and Banyan free for today
-      or a picked day, and signs out. This replaces the starter's sign-in and pages.
+      or a picked day, and signs out. This replaces the starter's sign-in and pages, and keeps
+      its lock after wrong passwords.
     checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-5.a, REQ-5.d, REQ-5.e, REQ-6.b]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/RoomBookingApi.java
@@ -66,14 +68,14 @@ tasks:
       - frontend/index.html
       - frontend/src/*
       - e2e/tour-data.mjs
-    lines: 450
+    lines: 480
     done_when:
-      - SignInRuleTest passes. Starter code and tests for two-step codes, company sign-in, email reset, team and history are removed, and all remaining tests pass.
-      - The first manager is made in app_user from the existing FIRST_ADMIN settings, and the app refuses to start without a manager and without that password. /health answers, and /actuator/health and its readiness address still do.
-      - The sign-in button is named "Sign in" and the signed-in pages have a nav inside header. Cookie, CSRF, HTTPS-only, no-store and 8 hour idle settings follow the design, and each call reads the account again.
-      - 'Sign-in limit: 30 tries a minute per caller address before any password check, then 429. Which X-Forwarded-For entry counts follows the answer to the question on CloudFront, and the forward-headers setting must not hide or overwrite it. Own test (threat 2 too).'
-      - 'Threats 4 and 5: no session before a successful sign-in and no saved requests; every try within the limit runs exactly one password check (dummy hash if there is no active account). Own tests.'
-      - The rooms page takes today from the server, shows "No rooms yet", and on a failed load clears the rooms and says so.
+      - SignInRuleTest passes. Starter code and tests for two-step codes, company sign-in, email reset, team and history are removed, V1 to V3 stay, and all remaining tests pass.
+      - The first manager is made in app_user from the existing FIRST_ADMIN settings, and the app refuses to start without a manager and without that password. /health answers, and /actuator/health and its readiness address still do. The sign-in button is named "Sign in", signed-in pages have a nav inside header, and the rooms page takes today from the server, shows "No rooms yet", and on a failed load clears the rooms and says so.
+      - 'The lock stays as today: 5 wrong passwords lock the account for 15 minutes, a right one is then refused with the same 401 "Email or password is wrong", and a successful sign-in resets the count. Its test fiveWrongPasswordsLockTheAccountAndTellNothing moves to the new sign-in, not dropped.'
+      - Cookie, CSRF, HTTPS-only, no-store and 8 hour idle settings follow the design, and each call reads the account again.
+      - 'Sign-in limit, besides the lock: 30 tries a minute per caller address before any password check, then 429. It counts the second-to-last X-Forwarded-For entry (the last if there is only one), and the forward-headers setting must not hide or overwrite it. Own test (threat 2 too).'
+      - 'Threats 4 and 5: no session before a successful sign-in and no saved requests; every try within the limit, also on a locked account, runs exactly one password check (dummy hash if there is no active account). Own tests.'
   - id: T-003
     title: The manager adds a person
     goal: >-
@@ -247,5 +249,6 @@ tasks:
     done_when:
       - NewPasswordTest passes.
       - The password version goes up, which ends older sessions, also the manager's own.
+      - A new password also ends a lock and resets the count of wrong tries, as a reset does today. Own test.
       - A switched-off account is refused with 409.
       - 'Threat 6: one log line with the time and both account numbers, and no email or password.'
