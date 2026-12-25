@@ -3226,6 +3226,11 @@
    "at": "2026-12-25T04:42:48+00:00",
    "by": "control program",
    "what": "opened https://github.com/lucky1ravi/todo-list/pull/9"
+  },
+  {
+   "at": "2026-12-25T05:43:42+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L26: \"If a hidden test uses a control that belongs to another requirement, such as a view or deleting, name that requirement with the test, so that it runs only once both are built.\""
   }
  ],
  "pulls": {
