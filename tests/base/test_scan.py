@@ -226,6 +226,26 @@ POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
 """
 
 
+def test_the_packages_of_an_android_app_are_read_from_its_lock_file(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "build.gradle.kts").write_text("", encoding="utf-8")
+
+    packages, skipped = listed(tmp_path)
+    assert (packages, len(skipped)) == ([], 1)
+
+    (tmp_path / "app" / "gradle.lockfile").write_text(
+        "# This is a Gradle generated file for dependency locking.\n"
+        "androidx.activity:activity:1.13.1=releaseRuntimeClasspath\n"
+        "empty=\n",
+        encoding="utf-8",
+    )
+    packages, skipped = listed(tmp_path)
+    assert packages == [Package("Maven", "androidx.activity:activity", "1.13.1")]
+    assert skipped == []
+
+
 def test_a_new_java_package_is_seen_without_running_maven(tmp_path: Path) -> None:
     (tmp_path / "pom.xml").write_text(POM.format(jjwt="0.12.6", more=""))
     (tmp_path / "module").mkdir()

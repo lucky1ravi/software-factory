@@ -62,17 +62,20 @@ A reply counts only when it starts with the command.
 
 ## Start a new product
 
-A new product begins as a copy of a safe, empty start. There are three:
+A new product begins as a copy of a safe, empty start. There are four:
 
 | Kind | Folder | What it is |
 | --- | --- | --- |
 | One web page, no server | `starter-page/` | For calculators and tools that keep nothing. React, with a private bucket and CloudFront on AWS |
 | Web app with sign-in and a database | `starter/` | Sign-in with a second factor, roles, companies kept apart by the database, and a history of changes |
+| Android app for phones | `starter-android/` | Kotlin and Jetpack Compose. Keeps its data on the phone, with no server |
 | Something else | `starter-any/` | A service, a job, an integration or any other kind, in any language. The start is only a frame |
 
-**The third kind has one step more.** Agent 16, the Project Starter, writes an empty project for the language and tools of the approved design. A clean machine installs it, runs its tests and scans it. At **Gate 0** you read what it made and merge it, before anything is built on it. Until you do, none of its commands run on the machine that holds the Claude login. After the merge, its set-up and test scripts are locked: a change can't add a package or change how tests run, and such a change is not supported yet. Such a product is not put online by the factory. It has not yet been tried with the real Claude.
+**The Android kind** is built and tested without a phone or an emulator. GitHub builds a file that you can try on a phone. Its set-up downloads a lot the first time, so a step takes longer than for a web page. The factory doesn't put it into a store: you sign it and publish it. Only the empty start has been built so far, on GitHub. No agent has added a feature to it yet, and there is no iPhone start, which needs Mac machines that cost money.
 
-**From the app.** On **New request**, choose "A new app: create it for me", pick the kind and give it a name. When you approve the design, the factory makes a private repository, puts the start in it, adds the app to `.factory/` and goes on. If you didn't say at the start, the run waits when code is needed, and its screen has **Create the app**. On the issue, the same is `/new-app page Loan Calculator`, `/new-app web Hiring Tracker` or `/new-app any Night Loader`. Only approvers can.
+**The "Something else" kind has one step more.** Agent 16, the Project Starter, writes an empty project for the language and tools of the approved design. A clean machine installs it, runs its tests and scans it. At **Gate 0** you read what it made and merge it, before anything is built on it. Until you do, none of its commands run on the machine that holds the Claude login. After the merge, its set-up and test scripts are locked: a change can't add a package or change how tests run, and such a change is not supported yet. Such a product is not put online by the factory. It has not yet been tried with the real Claude.
+
+**From the app.** On **New request**, choose "A new app: create it for me", pick the kind and give it a name. When you approve the design, the factory makes a private repository, puts the start in it, adds the app to `.factory/` and goes on. If you didn't say at the start, the run waits when code is needed, and its screen has **Create the app**. On the issue, the same is `/new-app page Loan Calculator`, `/new-app web Hiring Tracker`, `/new-app android Field Notes` or `/new-app any Night Loader`. Only approvers can.
 
 For this, `APPS_TOKEN` needs more than it did: see [running.md](docs/running.md). Without that, the factory says which one repository to make and give it.
 

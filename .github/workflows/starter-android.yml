@@ -1,0 +1,43 @@
+name: Starter kit, Android app
+
+on:
+  push:
+    branches: [master]
+    paths: ["starter-android/**", ".github/workflows/starter-android.yml"]
+  pull_request:
+    paths: ["starter-android/**", ".github/workflows/starter-android.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test, check and build the app
+        working-directory: starter-android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
+      - name: The list of packages in the app file is up to date
+        working-directory: starter-android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath --write-locks > /dev/null
+          cat app/gradle.lockfile
+          git diff --exit-code app/gradle.lockfile && test -z "$(git status --porcelain app/gradle.lockfile)"
+      - name: Test again without the internet, as the factory does
+        working-directory: starter-android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew --no-daemon --offline testDebugUnitTest --rerun
+      - name: The same tests with the Java that an agent's commands find
+        working-directory: starter-android
+        run: ./gradlew --no-daemon --offline testDebugUnitTest --rerun
+      - name: There is a report for the factory to read
+        working-directory: starter-android
+        run: ls app/build/test-results/testDebugUnitTest/TEST-*.xml

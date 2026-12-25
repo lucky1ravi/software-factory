@@ -68,6 +68,19 @@ KITS = {
         },
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
     ),
+    "android": Kit(
+        "starter-android",
+        ("personal-data",),
+        {
+            "app/src/main/res/values/strings.xml": (
+                '<string name="app_name">{}</string>',
+                "Product",
+            ),
+            "README.md": ("# {}\n", "Product"),
+        },
+        {},
+        (("maps", "MAP.md"), ("brands", "BRAND.md")),
+    ),
     # Only the frame's place. An agent writes the project in the first run.
     "any": Kit(
         "starter-any",
@@ -93,6 +106,10 @@ NOT_COPIED = (
     "FACTORY.yaml",
     "node_modules",
     "target",
+    "build",
+    ".gradle",
+    ".kotlin",
+    "local.properties",
     "dist",
     "reports",
     "test-results",

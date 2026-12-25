@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
 
 import pytest
 from conftest import REPO
 
+from factory import creating
 from factory.cli import main
 from factory.config import load_apps, load_factory, load_workflow
 from factory.errors import ConfigError
-from factory.new_app import new_app
+from factory.new_app import KITS, new_app
 from factory.pending import code_order
 from factory.routes import conditions, for_form
 from factory.stepfolder import matches
@@ -263,3 +265,36 @@ def test_the_scripts_of_the_empty_kit_do_nothing_until_an_agent_writes_them() ->
         lines = script.read_text(encoding="utf-8").splitlines()
         runs = [line for line in lines if line and not line.startswith("#")]
         assert runs == ["set -euo pipefail"], name
+
+
+def test_a_product_can_be_an_android_app(home: Path, tmp_path: Path) -> None:
+    shutil.copytree(
+        REPO / "starter-android",
+        home / "starter-android",
+        ignore=shutil.ignore_patterns("build", ".gradle", ".kotlin"),
+    )
+    new = tmp_path / "new"
+    new_app(home, "Trial Sums", "a/loans", "Loans", new, kind="android")
+    strings = new / "app/src/main/res/values/strings.xml"
+    assert '<string name="app_name">Trial Sums</string>' in strings.read_text(
+        encoding="utf-8"
+    )
+    for name in ("gradlew", "gradle/wrapper/gradle-wrapper.jar"):
+        assert (new / name).is_file()
+    assert (new / "app/src/test/java/acceptance/.gitkeep").is_file()
+    factory = load_factory(home)
+    apps = load_apps(factory, home / ".factory" / "apps.yaml")
+    app = next(app for app in apps if app.name == "Trial Sums")
+    assert "Kotlin for Android" in app.guides["coding-rules.md"]
+    order = code_order(factory.agents["builder"], app)
+    source = "app/src/main/java/com/example/product/tasks/Task.kt"
+    assert matches(source, order.may_change)
+    assert matches("app/src/test/java/acceptance/AddTaskTest.kt", order.locked)
+    assert not matches("app/build.gradle.kts", order.may_change)
+    assert (order.java, order.results) == (21, "app/build/test-results/**/*.xml")
+
+
+def test_the_kit_and_the_screen_offer_the_same_kinds() -> None:
+    screen = (REPO / "web/src/components/AppKind.tsx").read_text(encoding="utf-8")
+    assert set(re.findall(r'\bid: "([a-z]+)"', screen)) == set(creating.KINDS)
+    assert set(creating.KINDS) <= set(KITS)
