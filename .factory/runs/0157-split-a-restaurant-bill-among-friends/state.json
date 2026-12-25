@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 31,
- "status": "working",
+ "position": 32,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1547,14 +1547,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T12:03:51+00:00",
+   "usd": 0.13899229999999999,
+   "turns": 13,
+   "session": "4f336787-32ed-4895-8317-6aa4d39d52ec",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "These files change servers: infra/web.tf. No program could look at what happens there, because this app has no command for that yet."
+   ],
+   "files": {
+    "11-release-plan.md": "40f7f2e21aaae53b00dcbaa106387d2a4d91ff619119a7c8661292f42a51ca22",
+    "11-change.patch": "f5b4de5e3b1e5c52313c5a9a71fb9a83447941d514a60814133cea12f0bc8bc5"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2074,14 +2079,10 @@
  "failures": {
   "verifier: steps: expected: before go-live, a branch and a pull request run try to get the existing production role and are refused (design, target 'who can change production'). step # does this before step # cr": 1
  },
- "to_fix": [
-  "Steps: Expected: before go-live, a branch and a pull request run try to get the existing production role and are refused (design, target 'Who can change production'). Step 6 does this before step 8 creates that role and sets AWS_RELEASE_ROLE. On a first release the attempts fail even if the `production` environment was never limited to `main`, so the check passes falsely, and step 9 goes ahead. Step 6's later simulator check covers only staging resources. Fix: run or repeat the production attempts after step 8 and before step 9, using the real role ARN, and stop if any succeeds."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L41"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

@@ -34,13 +34,32 @@ None of these is done yet, unless it says so.
    - At 360 px, with 20 long names and amounts in lakhs: nothing is cut off, overlaps or scrolls sideways. The dish and "Clear" sheets work.
    - In flight mode, with the page open: add, change, remove and "Clear" still work.
    - On a computer, with the browser's network view and console open: the page's response has `content-security-policy` starting `default-src 'none'`. After opening, entering and clearing a bill loads and sends nothing, and there are no policy errors.
-6. Check the roles before you sign off:
-   - On a throwaway branch that is never merged, run a push workflow with `id-token: write` that asks for each release role the way `release.yml` does, once with `environment: staging` and once with `production`. Repeat from a pull request of that branch. All attempts must be refused. Then close it and delete your branch.
-   - Once the production role exists (after step 8), the AWS administrator checks it in the IAM policy simulator: `s3:PutObject` on the staging bucket's files and `cloudfront:CreateInvalidation` on the staging distribution must both be denied. Do this before step 9.
-7. Actions, **UAT sign-off**, Run workflow: the same commit, **passed**, one line on what was tried. Choose **failed** if anything in step 5 or the branch check in step 6 failed.
+6. Check that other branches can't get the **staging** role. On a throwaway branch that is never merged, add `.github/workflows/role-check.yml` as below, with the `release_role` output of staging and your region filled in. Push it (first run), then open a pull request from it (second run).
+   ```yaml
+   name: Role check
+   on: [push, pull_request]
+   jobs:
+     ask:
+       runs-on: ubuntu-24.04
+       environment: staging
+       permissions: { id-token: write }
+       env: { AWS_REGION: ap-south-1, ROLE: "ROLE-ARN" }
+       steps:
+         - run: |
+             token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+               "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+             echo "::add-mask::$token"
+             aws sts assume-role-with-web-identity --role-arn "$ROLE" --role-session-name check \
+               --web-identity-token "$token" --query AssumedRoleUser.Arn --output text
+   ```
+   It worked when **both** runs are refused: GitHub says the branch is not allowed to deploy to the environment, or AWS answers `AccessDenied`. A missing run or any other error proves nothing: correct it and run again. A green job means the role is open: stop. Then close the pull request and delete your branch.
+7. Actions, **UAT sign-off**, Run workflow: the same commit, **passed**, one line on what was tried. Choose **failed** if anything in step 5 or step 6 failed.
 8. Set up or update **production** as in steps 2 and 3, with `production.tfvars` and `key=NAME/production.tfstate`, again with `terraform init -reconfigure`. If both environments are in one AWS account and staging made the GitHub provider, production needs `create_github_provider = false`. Keep staging's own setting as it was.
-9. Actions, **Release**, Run workflow from `main`: `production`, the same commit. It worked when the run is green. `SKIP_STAGING` and `SKIP_UAT` should not be `true`.
-10. On the production address, repeat the first item of step 5 and the network view check, then "Clear".
+9. Now that the production role exists, check it **before** releasing:
+   - Repeat step 6 on a new throwaway branch, with `environment: production` and the real `release_role` ARN from step 8 (the value of `AWS_RELEASE_ROLE`). Both the push run and the pull request run must be refused in the same way. **If either gets the role, do not do step 10.** The repository administrator limits `production` to `main`, then run both attempts again. Delete the branch afterwards.
+   - The AWS administrator checks the production role in the IAM policy simulator: `s3:PutObject` on the staging bucket's files and `cloudfront:CreateInvalidation` on the staging distribution must both be denied. If either is allowed, stop.
+10. Actions, **Release**, Run workflow from `main`: `production`, the same commit. It worked when the run is green. `SKIP_STAGING` and `SKIP_UAT` should not be `true`.
+11. On the production address, repeat the first item of step 5 and the network view check, then "Clear".
 
 ## Database
 No change: there is no database. The page starts keeping one entry, `bill-splitter.bill`, in the phone's local storage. No earlier version wrote it.
@@ -68,7 +87,7 @@ These are expected and are not faults: no shares while a dish has nobody ticked;
 ## Undo
 How long it takes is not measured. The release workflow is cut off after 40 minutes. Time one go-back on staging if an earlier commit is there.
 
-1. **An earlier commit was released before:** Actions, **Release**, Run workflow: the environment, and that commit as `version`. It needs the `staging` mark, and for production also a passed UAT sign-off; check this before step 9. Bills stay on the phones. A version without the bill page doesn't show them until this one is back.
+1. **An earlier commit was released before:** Actions, **Release**, Run workflow: the environment, and that commit as `version`. It needs the `staging` mark, and for production also a passed UAT sign-off; check this before step 10. Bills stay on the phones. A version without the bill page doesn't show them until this one is back.
 2. **No earlier commit qualifies:** revert the change on `main` by pull request (keep the `infra/web.tf` change), then release the new commit through staging, UAT and production. This takes as long as a normal release.
 3. **To stop a harmful first release at once:** the AWS administrator disables the production distribution in the CloudFront console. Nobody can open the page until it is enabled again; saved bills stay. Do not delete it. A later `terraform apply` enables it again.
 4. **Only if the strict policy itself breaks the page:** in `infra/web.tf` set line 53 back to `content_security_policy = "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"` and run `terraform init -reconfigure ...` and `terraform apply -var-file=...` as above. The browser then no longer blocks sending to the page's own address, so REQ-15 is weaker until it is fixed.
