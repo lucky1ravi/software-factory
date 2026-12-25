@@ -525,7 +525,7 @@
   }
  ],
  "position": 23,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1238,16 +1238,22 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T02:50:13+00:00",
+   "usd": 0.4250665,
+   "turns": 32,
+   "session": "532a36ed-7017-4393-9487-b06254f534c8",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-7.d fails.",
+    "A hidden test for REQ-8.a fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: sed -n '/id: T-002/,$p' 08-tasks.yaml",
+    "Bash: npm --prefix app/frontend test 2>&1 | grep -E \"\u2713|\u2717|\u00d7|FAIL|Test Files|Tests \" ; app/frontend/node_modules/.bin/tsc --noEmit -p app/frontend/tsconfig.json && echo TSC OK; diff -ru \"$TMPDIR/before-src\" app/frontend/src"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -1514,9 +1520,14 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {
-  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1
+  "security-reviewer: threat # isn't in the table under \"## changed files\".": 1,
+  "builder: a hidden test for req-#.a fails.": 1,
+  "builder: a hidden test for req-#.d fails.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "A hidden test for REQ-7.d fails.",
+  "A hidden test for REQ-8.a fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
