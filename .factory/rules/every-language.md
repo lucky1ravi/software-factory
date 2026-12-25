@@ -14,6 +14,12 @@ These are Ravindra's coding standards. In a file that exists, its own style come
 - **Prefer composition over inheritance** when both would reasonably work.
 - **Fail loudly, don't fail silently.** Don't let a bug hide behind a default value or an empty catch block.
 
+## Data that is already there
+
+- A database change that exists is never edited. Add a new one.
+- A new change must work on a database that has rows in it, and keep them: give a new column a default or allow it to be empty, and fill it before you require it.
+- Removing or altering data needs a requirement that asks for it.
+
 ## Security
 
 The control program checks every change for unsafe code, passwords and keys written into the code, weak packages and licences. A serious finding comes back to be put right.

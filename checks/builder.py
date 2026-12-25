@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml
 
@@ -30,6 +31,15 @@ NOTICED_SHOWN = 400
 # How much of the code may lose its tests: 2 of 100 parts.
 COVERAGE_LOSS = 0.02
 MOST_LINES = 400
+# Folders whose files are database changes, such as db/migration or app/migrations.
+CHANGE_FOLDERS = {"migration", "migrations"}
+# What in a database change can alter or remove data that is already there.
+RISKY = re.compile(
+    r"\b(DROP\s+(?:TABLE|COLUMN|SCHEMA)|TRUNCATE|DELETE\s+FROM|UPDATE\s+[\w.\"]+\s+SET|"
+    r"RENAME\s+(?:TO|COLUMN)|ALTER\s+COLUMN\s+[\w\"]+\s+(?:SET\s+DATA\s+)?TYPE)\b",
+    re.IGNORECASE,
+)
+SQL_COMMENT = re.compile(r"--.*|/\*.*?\*/", re.DOTALL)
 
 
 def check(given: CheckInput) -> list[Finding]:
@@ -71,10 +81,45 @@ def _problems(folder: Path, code: CodeFacts) -> Iterator[str]:
             f"{before:.1%} before. Add tests for your change."
         )
     yield from unsafe(code)
+    for name, patch in code.changed.items():
+        if _database_change(name) and "\nnew file mode" not in patch:
+            yield (
+                f"{name} is a database change that exists already. It may have run on "
+                "a server with real data, so put it back and add a new one."
+            )
+
+
+def _database_change(name: str) -> bool:
+    path = PurePosixPath(name)
+    return (
+        path.suffix in (".sql", ".py")
+        and path.name != "__init__.py"
+        and not CHANGE_FOLDERS.isdisjoint(path.parts[:-1])
+    )
+
+
+def _data_at_risk(code: CodeFacts) -> Iterator[str]:
+    """What a person should check before data that is already there is altered."""
+    for name, patch in code.changed.items():
+        if not (_database_change(name) and name.endswith(".sql")):
+            continue
+        added = "\n".join(
+            line[1:]
+            for line in patch.split("\n")
+            if line.startswith("+") and not line.startswith("+++")
+        )
+        found = RISKY.findall(SQL_COMMENT.sub(" ", added))
+        if found:
+            words = ", ".join(dict.fromkeys(" ".join(one.split()) for one in found))
+            yield (
+                f"{name} can alter or remove data that is already there ({words}). "
+                "Check this before you approve."
+            )
 
 
 def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     """What a person should look at first before the merge."""
+    yield from _data_at_risk(code)
     planned = _planned(given.files, given.task)
     old_tests = code.parts.get("unit_tests", ())
     if planned:

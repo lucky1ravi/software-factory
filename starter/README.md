@@ -41,6 +41,7 @@ Both are off until you set them. The settings are at the end of `.env.example`.
 | A forged request from another site | Anti-forgery value, and cookies that stay on this site (`lax` with company sign-in) |
 | A script planted in a page | Strict content security policy |
 | Changing the record of who did what | The database refuses to change or delete history |
+| An update that breaks or loses data | A test runs the database changes one at a time on a database with rows in it |
 | Secrets in the code | All come from settings. There is no default password |
 
 ## Put it on AWS
