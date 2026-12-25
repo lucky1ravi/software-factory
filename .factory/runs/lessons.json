@@ -1004,7 +1004,7 @@
    "agent": "builder",
    "app": "Bill Splitter",
    "kind": "avoid",
-   "text": "REQ-4.b: Expected only the current reasons. Steps: Add dish, tap Save dish with all empty, type the name \"Naan\", tap Save dish again. \"Enter a dish name\u2026\" stays although the name is now valid. Tapping Save twice on an empty form shows that message twice. Cause: the name and price errors are siblings in the form, both with key={tries}, so React loses track of one and never removes it (traced in react-dom 19.3.1, not run). The same happens in Change dish. Give each message its own key, and test a second Save.",
+   "text": "Give sibling elements in a list or container keys that are unique among them, even when a key is only there to force a remount; add what identifies each one. Test forms by submitting more than once, correcting one field in between, and check exactly which messages are shown.",
    "said": "REQ-4.b: Expected only the current reasons. Steps: Add dish, tap Save dish with all empty, type the name \"Naan\", tap Save dish again. \"Enter a dish name\u2026\" stays although the name is now valid. Tapping Save twice on an empty form shows that message twice. Cause: the name and price errors are siblings in the form, both with key={tries}, so React loses track of one and never removes it (traced in react-dom 19.3.1, not run). The same happens in Change dish. Give each message its own key, and test a second Save.",
    "by": "verifier",
    "at": "2026-12-25T10:05:31+00:00",

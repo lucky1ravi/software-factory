@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 15,
- "status": "working",
+ "position": 16,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1161,16 +1161,30 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T10:08:40+00:00",
+   "usd": 0.1720683,
+   "turns": 16,
+   "session": "02c08f00-55cb-418c-b2ab-7917d1db497c",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/bill/People.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/bill/sums.test.ts is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
+    "The Builder noticed this and left it as it is: Nothing. Removing a dish and naming the unticked dishes are left to T-003."
+   ],
+   "files": {
+    "tasks/T-002/09-build-log.md": "19854b1b766c7b10d98261481488e7fc546b62a3ab65ee04e30d941d6f9368d5",
+    "tasks/T-002/screens/desktop.png": "ce585bb0ed9d2815188c9f76c5fd56b182ee870bcd88c6afb470137c814e2b36",
+    "tasks/T-002/screens/phone.png": "8ecc01bf92eb093ce0739b1a6439413478ffa11cca29b9bb98bec1ca18ae5363",
+    "tasks/T-002/09-change.patch": "5e9e9f6051bddd0bc213b749e838ac88af1dad071d6a1d0bd4589f1a9793d29d",
+    "tasks/T-002/09-test-results.md": "2d52d9dc4f7593eed7e71a5acc414108f182ffb2f8580576a2870aed81d5bf9b",
+    "tasks/T-002/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-002/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmp3i_mtc85/work; cat app/frontend/src/test/setup.ts app/frontend/vite.config.ts app/frontend/src/features/bill/sums.test.ts | head -60; grep -n \"\" app/frontend/src/features/bill/bill.ts | grep -A25 dishProblems"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -1349,14 +1363,10 @@
   "task-planner: t-# has frontend/src/acceptance/helpers.tsx, which tests req-#.a, but not this check.": 1,
   "verifier: req-#.b: expected only the current reasons. steps: add dish, tap save dish with all empty, type the name \"naan\", tap save dish again. \"enter a dish name\u2026\" stays although the name is now valid. tapping": 1
  },
- "to_fix": [
-  "REQ-4.b: Expected only the current reasons. Steps: Add dish, tap Save dish with all empty, type the name \"Naan\", tap Save dish again. \"Enter a dish name\u2026\" stays although the name is now valid. Tapping Save twice on an empty form shows that message twice. Cause: the name and price errors are siblings in the form, both with key={tries}, so React loses track of one and never removes it (traced in react-dom 19.3.1, not run). The same happens in Change dish. Give each message its own key, and test a second Save."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L38"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

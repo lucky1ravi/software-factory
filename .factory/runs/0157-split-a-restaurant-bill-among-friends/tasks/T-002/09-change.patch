@@ -72,9 +72,49 @@ index e4410fb..18a95b4 100644
      </>
    );
  }
+diff --git a/frontend/src/features/bill/DishSheet.test.tsx b/frontend/src/features/bill/DishSheet.test.tsx
+new file mode 100644
+index 0000000..5f395df
+--- /dev/null
++++ b/frontend/src/features/bill/DishSheet.test.tsx
+@@ -0,0 +1,34 @@
++import { fireEvent, render, screen } from "@testing-library/react";
++import { expect, test, vi } from "vitest";
++import { DishSheet } from "./DishSheet";
++
++const messages = () => screen.queryAllByRole("alert").map((alert) => alert.textContent);
++const save = () => fireEvent.click(screen.getByRole("button", { name: "Save dish" }));
++const type = (label: string, value: string) =>
++  fireEvent.change(screen.getByLabelText(label), { target: { value } });
++
++test.each([
++  ["a new dish", undefined],
++  ["a saved dish", { name: "Dal", price: 5000, who: [1] }],
++])("a second Save shows only the current reasons for %s", (_, dish) => {
++  const onSave = vi.fn();
++  render(<DishSheet people={[{ id: 1, name: "Asha" }]} dish={dish} onSave={onSave} onCancel={vi.fn()} />);
++  type("Dish name", "");
++  type("Price (₹)", "");
++  if (dish) fireEvent.click(screen.getByRole("button", { name: "Asha" }));
++
++  save();
++  const first = messages();
++  expect(first).toHaveLength(3);
++  save();
++  expect(messages()).toEqual(first);
++
++  type("Dish name", "Naan");
++  save();
++  expect(messages()).toEqual(first.slice(1));
++
++  type("Price (₹)", "50");
++  save();
++  expect(messages()).toEqual([first[2]]);
++  expect(onSave).not.toHaveBeenCalled();
++});
 diff --git a/frontend/src/features/bill/DishSheet.tsx b/frontend/src/features/bill/DishSheet.tsx
 new file mode 100644
-index 0000000..cc1d59f
+index 0000000..984173f
 --- /dev/null
 +++ b/frontend/src/features/bill/DishSheet.tsx
 @@ -0,0 +1,120 @@
@@ -123,10 +163,10 @@ index 0000000..cc1d59f
 +    onSave({ name: typedName, price: paise, who });
 +  }
 +
-+  // The key makes a repeated message flash again.
-+  const error = (text: string | undefined) =>
++  // The key makes a repeated message flash again. It names the field, as siblings can't share a key.
++  const error = (field: keyof DishProblems, text = problems[field]) =>
 +    text && (
-+      <p key={tries} role="alert" className="error">
++      <p key={`${field}-${tries}`} role="alert" className="error">
 +        {text}
 +      </p>
 +    );
@@ -156,7 +196,7 @@ index 0000000..cc1d59f
 +            aria-invalid={problems.name ? true : undefined}
 +            onChange={(e) => setName(e.target.value)}
 +          />
-+          {error(problems.name)}
++          {error("name")}
 +          <label htmlFor="price" className="label">
 +            Price (₹)
 +          </label>
@@ -168,7 +208,7 @@ index 0000000..cc1d59f
 +            aria-invalid={problems.price ? true : undefined}
 +            onChange={(e) => setPrice(e.target.value)}
 +          />
-+          {error(problems.price && `${problems.price}${dish ? " The dish keeps its earlier values." : ""}`)}
++          {error("price", problems.price && `${problems.price}${dish ? " The dish keeps its earlier values." : ""}`)}
 +          <fieldset className="mt-3 min-w-0">
 +            <legend className="mb-1.5 text-sm font-semibold">Who shared it</legend>
 +            <div className="flex flex-wrap gap-2">
@@ -185,7 +225,7 @@ index 0000000..cc1d59f
 +              ))}
 +              {people.length === 0 && <p className="text-soft">Add a person to the bill first.</p>}
 +            </div>
-+            {error(problems.who)}
++            {error("who")}
 +          </fieldset>
 +          <div className="mt-4 flex gap-2 *:flex-1">
 +            <button type="button" className="btn" onClick={onCancel}>

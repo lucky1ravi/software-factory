@@ -22,8 +22,11 @@ The page could show shares for a saved bill, but nothing let the bill keeper ent
 
 Renaming, removing a person (with unticking) and hiding shares while a dish has nobody ticked were there already, so `Result.tsx` is unchanged.
 
+## Fixed after verification (REQ-4.b)
+In the dish sheet, an old message stayed or showed twice after a second "Save dish". The name and price messages sat side by side with the same React key. Each key now names its field.
+
 ## How it was tested
-`npm --prefix frontend test`: all tests pass, including req-02 to req-05 and the new unit test for typed amounts. The type check and the build pass. The page was not opened in a real browser, and the e2e accessibility check was not run.
+`npm --prefix frontend test`: all 51 tests pass, including req-02 to req-05. The new `DishSheet.test.tsx` saves several times, for a new and a saved dish; both cases failed before the fix. The type check and the build pass. The page was not opened in a real browser, and the e2e accessibility check was not run.
 
 ## Risk
 Low for the sums. The layout of the sheet and the focus handling (into the sheet, back on close, Escape cancels) are not covered by a test. A person should try them on a 360 px phone.

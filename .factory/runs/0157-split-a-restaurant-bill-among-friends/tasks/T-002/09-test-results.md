@@ -2,7 +2,7 @@
 
 The control program ran all tests of the app on a clean machine.
 
-- All tests: 49 of 49 passed
+- All tests: 51 of 51 passed
 - Tests that the Builder never saw: 0 of 0 passed
 
 ## Acceptance tests
