@@ -1,0 +1,17 @@
+summary: 'I checked the plan''s commands, variables, sample sums and ways back against
+  the workflows, the Terraform files and the merged app, and nothing was run. The
+  one fault that decides it: the production half of the branch test in step 6 runs
+  before the production role exists and is never repeated, so it can pass while production
+  is left open to other branches.'
+verdict: fix
+checks: []
+issues:
+- where: Steps
+  what: 'Expected: before go-live, a branch and a pull request run try to get the
+    existing production role and are refused (design, target ''Who can change production'').
+    Step 6 does this before step 8 creates that role and sets AWS_RELEASE_ROLE. On
+    a first release the attempts fail even if the `production` environment was never
+    limited to `main`, so the check passes falsely, and step 9 goes ahead. Step 6''s
+    later simulator check covers only staging resources. Fix: run or repeat the production
+    attempts after step 8 and before step 9, using the real role ARN, and stop if
+    any succeeds.'
