@@ -1,0 +1,70 @@
+summary: 'T-001 passes: I read the whole change, the named acceptance tests (they
+  assert what their names say) and the sharing, storage and people code, and found
+  no issue within this task. I ran nothing; the results don''t show that the e2e accessibility
+  check in "done when" was run, and layout on a real phone is unchecked. Still open
+  for the release, per the task list: the strict browser policy in web.tf and vite.config.ts,
+  the GitHub environment and main protection, Terraform by hand, the budget alert,
+  role tests, phone trials and a network check.'
+verdict: pass
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'req-01-add-person.test.tsx: [REQ-1.a] an added friend appears in the list
+    of people'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'req-01-add-person.test.tsx: [REQ-1.b] the same name in other capitals and
+    spaces, or an empty name, is refused with a reason'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'req-01-add-person.test.tsx: [REQ-1.c] a 21st person is refused and the page
+    says the limit is 20'
+  words: ''
+- check: REQ-9.a
+  holds: 'yes'
+  proof: test
+  where: 'req-09-shares.test.tsx: [REQ-9.a] dishes are divided equally and tax and
+    tip follow each person''s food'
+  words: ''
+- check: REQ-9.b
+  holds: 'yes'
+  proof: test
+  where: 'req-09-shares.test.tsx: [REQ-9.b] a person ticked for no dish pays 0.00
+    and the others do not change'
+  words: ''
+- check: REQ-10.a
+  holds: 'yes'
+  proof: test
+  where: 'req-10-exact-sum.test.tsx: [REQ-10.a] 100 shared by three gives 33.34, 33.33
+    and 33.33'
+  words: ''
+- check: REQ-10.b
+  holds: 'yes'
+  proof: test
+  where: 'req-10-exact-sum.test.tsx: [REQ-10.b] the leftover paisa goes to who lost
+    most in rounding, not to who was added first'
+  words: ''
+- check: REQ-10.c
+  holds: 'yes'
+  proof: test
+  where: 'req-10-exact-sum.test.tsx: [REQ-10.c] 0.02 shared by three gives a paisa
+    to the first two added'
+  words: ''
+- check: REQ-18.a
+  holds: 'yes'
+  proof: test
+  where: 'req-18-name.test.tsx: [REQ-18.a] the heading and the browser tab read Bill
+    Splitter'
+  words: ''
+- check: REQ-18.b
+  holds: 'yes'
+  proof: test
+  where: 'req-18-name.test.tsx: [REQ-18.b] an empty bill still shows the name at the
+    top'
+  words: ''
+issues: []
