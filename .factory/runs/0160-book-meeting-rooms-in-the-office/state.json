@@ -657,7 +657,7 @@
   }
  ],
  "position": 19,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1761,6 +1761,26 @@
    "problems": [
     "A security check fails. e2e/tour-data.mjs line 11: A password, key or token is written into the code. Read it from the settings or a secrets store [password-in-code]. Change the code or the package. A comment that hides it has no effect."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 19,
+   "token": "6814cc29d1557956",
+   "started_at": "2026-12-25T13:59:17+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-003",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
