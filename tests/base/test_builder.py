@@ -224,3 +224,53 @@ def test_the_bugs_for_agent_9_come_with_their_tests(name: str) -> None:
         assert case.bug
         assert {"07-test-plan.md", "07-acceptance.patch"} <= case.files.keys()
         assert {"00-request.md", "coding-rules.md"} <= case.files.keys()
+
+
+def database_change(sql: str, new: bool = True) -> CodeFacts:
+    name = "backend/src/main/resources/db/migration/V4__more.sql"
+    mode = "new file mode 100644\n" if new else ""
+    added = "".join(f"+{line}\n" for line in sql.split("\n"))
+    patch = f"diff --git a/{name} b/{name}\n{mode}--- /dev/null\n+++ b/{name}\n"
+    return CodeFacts(
+        {name: f"{patch}@@ -0,0 +1 @@\n{added}"}, (TestRun(0, (GOOD,), "log"),)
+    )
+
+
+def test_a_database_change_that_exists_is_never_changed(folder: Path) -> None:
+    said = found(folder, database_change("SELECT 1;", new=False))
+    assert [f.text for f in said if f.kind == "fix"] == [
+        "backend/src/main/resources/db/migration/V4__more.sql is a database change "
+        "that exists already. It may have run on a server with real data, so put it "
+        "back and add a new one."
+    ]
+
+
+@pytest.mark.parametrize(
+    ("sql", "words"),
+    [
+        ("ALTER TABLE users DROP COLUMN name;", "DROP COLUMN"),
+        ("drop table history;\nTRUNCATE users;", "drop table, TRUNCATE"),
+        ("UPDATE users SET name = 'x';", "UPDATE users SET"),
+        ("ALTER TABLE a ALTER COLUMN b TYPE int;", "ALTER COLUMN b TYPE"),
+        ("DELETE\n  FROM users;", "DELETE FROM"),
+        ("ALTER TABLE users RENAME TO people;", "RENAME TO"),
+    ],
+)
+def test_a_person_hears_when_data_is_at_risk(
+    folder: Path, sql: str, words: str
+) -> None:
+    notes = [f.text for f in found(folder, database_change(sql))]
+    assert any(f"already there ({words})" in note for note in notes), notes
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "CREATE TABLE a (id int);\nGRANT SELECT, UPDATE ON a TO app;",
+        "-- DROP TABLE users;\n/* TRUNCATE a */ SELECT 1;",
+        "CREATE TRIGGER t BEFORE UPDATE OR DELETE ON history EXECUTE FUNCTION f();",
+    ],
+)
+def test_a_harmless_database_change_needs_no_word(folder: Path, sql: str) -> None:
+    said = found(folder, database_change(sql))
+    assert not [f.text for f in said if "already there" in f.text]
