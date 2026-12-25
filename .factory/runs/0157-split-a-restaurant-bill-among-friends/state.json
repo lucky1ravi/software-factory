@@ -393,7 +393,7 @@
   }
  ],
  "position": 28,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1421,6 +1421,26 @@
    "denied": [
     "Bash: cd /tmp/tmp0dhhah76/work; grep -n -i -E 'clear|dialog|sheet|backdrop|status|toast|notice' prototype/index.html | head -80"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 28,
+   "token": "22a2eb7446967a3e",
+   "started_at": "2026-12-25T10:44:40+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-005",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
