@@ -393,7 +393,7 @@
   }
  ],
  "position": 20,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1265,6 +1265,26 @@
     "Bash: sed -n '/REQ-6:/,/REQ-7:/p;/REQ-12:/,/REQ-13:/p' 02-prd.md; grep -n -iE 'nobody|dish.*remov|remov|300' 05-architecture.md",
     "Bash: cd /tmp/tmp5bvn79fj/work; grep -n -A14 -E \"const unticked|data-do=\\\"removeDish|removePerson: \\(n\\)|removeDish:|else if \\(!data.dishes|if \\(unticked\" prototype/index.html; npm --prefix app/frontend test -- src/acceptance/req-06 src/acceptance/req-12 2>&1 | tail -60 | cut -c1-200"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 20,
+   "token": "2fdbc414c90dc089",
+   "started_at": "2026-12-25T10:23:28+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-003",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
