@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 32,
- "status": "working",
+ "position": 33,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1574,14 +1574,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T03:30:34+00:00",
+   "usd": 0.3122486,
+   "turns": 28,
+   "session": "aa207c6c-7563-4bf4-9e1c-d3aee81d2076",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-13.a yourself: On a phone 360 pixels wide, add, change, mark, filter and delete by touch, including the delete question with a 200-character title. Check that nothing scrolls sideways and both dialog buttons can be reached."
+   ],
+   "files": {
+    "tasks/T-006/10-verification.yaml": "e40be97c69c208604b33c12597e35a14d95a498b6115d85da33b11dbf0671082"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
