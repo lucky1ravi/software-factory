@@ -1,0 +1,253 @@
+diff --git a/frontend/src/features/bill/BillPage.tsx b/frontend/src/features/bill/BillPage.tsx
+index 99b17f3..0662ffe 100644
+--- a/frontend/src/features/bill/BillPage.tsx
++++ b/frontend/src/features/bill/BillPage.tsx
+@@ -1,6 +1,7 @@
+ import { Fragment, useEffect, useRef, useState } from "react";
+-import { type Bill, type Dish, saveDish } from "./bill";
+-import { openBill, saveBill, takeOver } from "./billStore";
++import { type Bill, type Dish, emptyBill, saveDish } from "./bill";
++import { clearBill, openBill, saveBill, takeOver } from "./billStore";
++import { ClearDialog } from "./ClearDialog";
+ import { Dishes } from "./Dishes";
+ import { DishSheet } from "./DishSheet";
+ import { People } from "./People";
+@@ -12,6 +13,9 @@ const NOTES = {
+   changed:
+     "The bill had changed in another tab, so your last change was not made. This is the saved bill.",
+   cleared: "The bill was cleared in another tab, so your last change was not made.",
++  erased: "The bill is cleared.",
++  notErased:
++    "The saved bill could not be erased. It may come back when you open the page again.",
+ };
+ 
+ export function BillPage() {
+@@ -24,17 +28,20 @@ export function BillPage() {
+   const [kept, setKept] = useState(!opened.noRead);
+   // Percentages that are being typed. The result follows them before they are saved.
+   const [preview, setPreview] = useState<Partial<Record<Rate, number>>>({});
+-  // Counts takeovers of another tab's bill. As a key, it builds the whole page anew.
+-  const [takeovers, setTakeovers] = useState(0);
++  // Counts takeovers of another tab's bill and clears. As a key, it builds the whole page anew.
++  const [rebuilds, setRebuilds] = useState(0);
+   const noteLine = useRef<HTMLParagraphElement>(null);
+ 
+-  // The message of a takeover must be in view, wherever the change was tried.
++  // The message of a takeover or a clear must be in view, wherever the person was.
+   useEffect(() => {
+-    if (takeovers > 0) noteLine.current?.scrollIntoView?.({ block: "nearest" });
+-  }, [takeovers]);
++    if (rebuilds > 0) noteLine.current?.scrollIntoView?.({ block: "nearest" });
++  }, [rebuilds]);
+ 
+   // The open dish form: for a new dish, or for the dish at this place in the list.
+   const [sheet, setSheet] = useState<{ at?: number } | null>(null);
++  // Whether the page asks to confirm "Clear".
++  const [asking, setAsking] = useState(false);
++  const covered = sheet !== null || asking;
+ 
+   function change(next: Bill) {
+     setKept(saveBill(next));
+@@ -46,12 +53,23 @@ export function BillPage() {
+   function isCurrent() {
+     const newer = takeOver();
+     if (!newer) return true;
+-    setBill(newer.bill);
+-    setNote(newer.unreadable ? "unreadable" : newer.cleared ? "cleared" : "changed");
++    replace(newer.bill, newer.unreadable ? "unreadable" : newer.cleared ? "cleared" : "changed");
++    return false;
++  }
++
++  /** Shows another bill on a page built anew, so that nothing typed or open acts on it. */
++  function replace(next: Bill, why: keyof typeof NOTES) {
++    setBill(next);
++    setNote(why);
+     setSheet(null);
++    setAsking(false);
+     setPreview({});
+-    setTakeovers((n) => n + 1);
+-    return false;
++    setRebuilds((n) => n + 1);
++  }
++
++  function clear() {
++    if (!isCurrent()) return;
++    replace(emptyBill(), clearBill() ? "erased" : "notErased");
+   }
+ 
+   function keepDish(dish: Dish) {
+@@ -60,16 +78,23 @@ export function BillPage() {
+   }
+ 
+   return (
+-    <Fragment key={takeovers}>
+-      <header className="bg-brand text-white" inert={sheet !== null}>
++    <Fragment key={rebuilds}>
++      <header className="bg-brand text-white" inert={covered}>
+         <div className="mx-auto flex max-w-[960px] items-center gap-2.5 px-4 py-2.5">
+           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+             <path d="M5 3l2.3 1.5L9.7 3 12 4.5 14.3 3l2.4 1.5L19 3v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21zM8.5 9h7M8.5 13h7" />
+           </svg>
+           <h1 className="flex-1 text-[21px] font-bold">Bill Splitter</h1>
++          <button
++            type="button"
++            className="btn border-white bg-transparent text-white"
++            onClick={() => setAsking(true)}
++          >
++            Clear
++          </button>
+         </div>
+       </header>
+-      <main className="mx-auto max-w-[960px] px-4 pt-3.5 pb-8" inert={sheet !== null}>
++      <main className="mx-auto max-w-[960px] px-4 pt-3.5 pb-8" inert={covered}>
+         {!kept && (
+           <p role="status" className="note mb-3.5">
+             This browser can’t save the bill, so it will not be kept after you close the page. You
+@@ -116,6 +141,7 @@ export function BillPage() {
+           isCurrent={isCurrent}
+         />
+       )}
++      {asking && <ClearDialog onClear={clear} onCancel={() => setAsking(false)} />}
+     </Fragment>
+   );
+ }
+diff --git a/frontend/src/features/bill/ClearDialog.tsx b/frontend/src/features/bill/ClearDialog.tsx
+new file mode 100644
+index 0000000..f21b9ab
+--- /dev/null
++++ b/frontend/src/features/bill/ClearDialog.tsx
+@@ -0,0 +1,45 @@
++import { useEffect, useRef, useState } from "react";
++
++type Props = {
++  onClear: () => void;
++  onCancel: () => void;
++};
++
++export function ClearDialog({ onClear, onCancel }: Props) {
++  const dialog = useRef<HTMLDivElement>(null);
++  const [opener] = useState(() => document.activeElement);
++
++  // The focus moves into the dialog, and goes back to where it was when the dialog closes.
++  useEffect(() => {
++    dialog.current?.focus();
++    return () => (opener as HTMLElement | null)?.focus();
++  }, [opener]);
++
++  return (
++    <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/55 min-[600px]:items-center">
++      <div
++        ref={dialog}
++        role="dialog"
++        aria-modal="true"
++        aria-labelledby="clear-title"
++        aria-describedby="clear-text"
++        tabIndex={-1}
++        className="max-h-[calc(100dvh-40px)] w-full max-w-[460px] overflow-auto rounded-t-[14px] bg-white px-4 py-4.5 min-[600px]:rounded-[14px]"
++        onKeyDown={(e) => e.key === "Escape" && onCancel()}
++      >
++        <h2 id="clear-title" className="mb-2 text-[19px] font-bold">
++          Clear the bill?
++        </h2>
++        <p id="clear-text">All names, dishes, tax and tip will be erased for good.</p>
++        <div className="mt-4 flex gap-2 *:flex-1">
++          <button type="button" className="btn" onClick={onCancel}>
++            Cancel
++          </button>
++          <button type="button" className="btn btn-primary" onClick={onClear}>
++            Yes, clear the bill
++          </button>
++        </div>
++      </div>
++    </div>
++  );
++}
+diff --git a/frontend/src/features/bill/billStore.test.ts b/frontend/src/features/bill/billStore.test.ts
+index 68451ab..3e64414 100644
+--- a/frontend/src/features/bill/billStore.test.ts
++++ b/frontend/src/features/bill/billStore.test.ts
+@@ -1,6 +1,9 @@
++import { fireEvent, render, screen } from "@testing-library/react";
++import { createElement } from "react";
+ import { afterEach, beforeEach, expect, test, vi } from "vitest";
++import { App } from "../../App";
+ import { type Bill, emptyBill } from "./bill";
+-import { openBill, saveBill, takeOver } from "./billStore";
++import { clearBill, openBill, saveBill, takeOver } from "./billStore";
+ 
+ const KEY = "bill-splitter.bill";
+ 
+@@ -20,7 +23,7 @@ const dish = (change: object) => ({ ...good, dishes: [{ ...good.dishes[0], ...ch
+ beforeEach(() => localStorage.clear());
+ afterEach(() => vi.restoreAllMocks());
+ 
+-const refuse = (method: "getItem" | "setItem") =>
++const refuse = (method: "getItem" | "setItem" | "removeItem") =>
+   vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+     throw new DOMException("no", "SecurityError");
+   });
+@@ -102,3 +105,40 @@ test("while reading is refused, the bill is empty and nothing is written", () =>
+   expect(saveBill(emptyBill())).toBe(false);
+   expect(write).not.toHaveBeenCalled();
+ });
++
++test("a cleared bill leaves no entry, and the tab stays up to date", () => {
++  saveBill(good);
++  openBill();
++  expect(clearBill()).toBe(true);
++  expect(localStorage.getItem(KEY)).toBeNull();
++  expect(takeOver()).toBeNull();
++});
++
++test("a refused removal is reported, and the tab stays up to date", () => {
++  saveBill(good);
++  openBill();
++  refuse("removeItem");
++  expect(clearBill()).toBe(false);
++  expect(localStorage.getItem(KEY)).toBe(JSON.stringify(good));
++  expect(takeOver()).toBeNull();
++});
++
++test("while reading is refused, nothing is removed", () => {
++  saveBill(good);
++  refuse("getItem");
++  const removal = vi.spyOn(Storage.prototype, "removeItem");
++  expect(clearBill()).toBe(false);
++  expect(removal).not.toHaveBeenCalled();
++});
++
++test("if removing is refused, the page is emptied and never says the bill is cleared", () => {
++  saveBill(good);
++  refuse("removeItem");
++  render(createElement(App));
++  fireEvent.click(screen.getByRole("button", { name: "Clear" }));
++  fireEvent.click(screen.getByRole("button", { name: "Yes, clear the bill" }));
++  expect(screen.queryByLabelText("Remove Asha")).toBeNull();
++  expect(screen.queryByLabelText("Change Paneer")).toBeNull();
++  expect(document.body.textContent).toContain("The saved bill could not be erased.");
++  expect(document.body.textContent).not.toContain("The bill is cleared");
++});
+diff --git a/frontend/src/features/bill/billStore.ts b/frontend/src/features/bill/billStore.ts
+index 0d0c786..977424a 100644
+--- a/frontend/src/features/bill/billStore.ts
++++ b/frontend/src/features/bill/billStore.ts
+@@ -118,3 +118,19 @@ export function saveBill(bill: Bill) {
+   seen = text;
+   return true;
+ }
++
++/**
++ * Erases the saved bill, and says whether that worked. Call `takeOver` first. Like saving, it
++ * doesn't touch anything while the browser refuses to read.
++ */
++export function clearBill() {
++  if (read() === undefined) return false;
++  try {
++    localStorage.removeItem(KEY);
++  } catch (error) {
++    refused(error);
++    return false;
++  }
++  seen = null;
++  return true;
++}

@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 27,
- "status": "working",
+ "position": 28,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1398,16 +1398,29 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T10:44:23+00:00",
+   "usd": 0.4487876,
+   "turns": 16,
+   "session": "17d294ab-46c2-4645-b40f-3b7eed664434",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/bill/billStore.test.ts is an old test, and 2 of its lines are gone or different. Is it still as strict as before?",
+    "The Builder noticed this and left it as it is: - The strict browser policy (`app/infra/web.tf`, `app/frontend/vite.config.ts`) is still a step for a person before release, as listed in `08-tasks.yaml`. - `ClearDialog.tsx` and `DishSheet.tsx` have the same dialog frame. I left `DishSheet.tsx` as it is."
+   ],
+   "files": {
+    "tasks/T-005/09-build-log.md": "2278561db1f58cd7daca9a93af03016189b331022d5664cea78049f437bf3aa8",
+    "tasks/T-005/screens/desktop.png": "1717f05fc012bbc68b5acc606f0a953bc63f765bc4149fd340eb297e925fd535",
+    "tasks/T-005/screens/phone.png": "91eed5564f41f842ee606d22a42cf73f08aeeca8c85e83f73f7c7989b1b754c3",
+    "tasks/T-005/09-change.patch": "1a8094eadc17436662847b46a364c42ebfe73c33504c3bdb73a03f8a8bbee015",
+    "tasks/T-005/09-test-results.md": "1079a1ca59ccee111f9491a6f9ad0232068081c15122a9ab8bc42bcf06a1c99f",
+    "tasks/T-005/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-005/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmp0dhhah76/work; grep -n -i -E 'clear|dialog|sheet|backdrop|status|toast|notice' prototype/index.html | head -80"
+   ],
    "spare_seconds": 2700
   }
  ],
