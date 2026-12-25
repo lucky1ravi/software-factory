@@ -18,3 +18,10 @@
 
 Answer: Use your suggested answers.
 
+## 2026-12-25T09:40:06+00:00, lucky1ravi
+
+1. The design says delivery runs on a push to main, with roles that trust only the main branch and no GitHub environment. The app already releases by hand through the `staging` and `production` environments, with UAT sign-off, and its roles trust the environment name. Which should apply? (suggested: Keep the existing release, limit both environments to main, and protect main)
+   - Choose one: Keep the existing release, limit both environments to main, and protect main | Change infra and workflows to the design's rules before going live
+
+Answer: Use your suggested answers.
+

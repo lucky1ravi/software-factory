@@ -229,20 +229,13 @@
   }
  ],
  "position": 10,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
- "fresh_from": 17,
- "waiting": {
-  "kind": "answer",
-  "what": "task-planner",
-  "since": "2026-12-25T09:35:20+00:00",
-  "note": "1. The design says delivery runs on a push to main, with roles that trust only the main branch and no GitHub environment. The app already releases by hand through the `staging` and `production` environments, with UAT sign-off, and its roles trust the environment name. Which should apply? (suggested: Keep the existing release, limit both environments to main, and protect main)\n   - Choose one: Keep the existing release, limit both environments to main, and protect main | Change infra and workflows to the design's rules before going live",
-  "back_to": 10,
-  "reminded": []
- },
+ "fresh_from": 20,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -803,6 +796,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 10,
+   "token": "c13d7bd0f5e51503",
+   "started_at": "2026-12-25T09:40:06+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -904,9 +917,7 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "test-designer: #-test-plan.md mentions entry.test.tsx. take it out, because the builder reads that file.": 1
- },
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [],
@@ -962,6 +973,11 @@
    "at": "2026-12-25T09:35:20+00:00",
    "by": "control program",
    "what": "waits: answer task-planner"
+  },
+  {
+   "at": "2026-12-25T09:40:06+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
