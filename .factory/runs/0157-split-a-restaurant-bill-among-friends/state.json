@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -345,14 +345,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T08:27:29+00:00",
+   "usd": 0.11096029999999998,
+   "turns": 8,
+   "session": "d9d2176f-c76d-4af4-81b2-c875aeca85ef",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "ea141ec8f027cdadd1a5d551734cd4045371c2589beb4a24483fb7a4fa11f2b7"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -360,12 +362,18 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-13, REQ-14: With two tabs open, a change in an older tab after \"Clear\" saves its copy last and brings the erased names and dishes back, against the accepted answer that they are erased for good. Make an open tab take over the saved or cleared bill before it saves anything, and add a check for this."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L31"
+ ],
  "warned": [],
  "log": [
   {

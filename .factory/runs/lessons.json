@@ -809,6 +809,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L31",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-13, REQ-14: With two tabs open, a change in an older tab after \"Clear\" saves its copy last and brings the erased names and dishes back, against the accepted answer that they are erased for good. Make an open tab take over the saved or cleared bill before it saves anything, and add a check for this.",
+   "said": "REQ-13, REQ-14: With two tabs open, a change in an older tab after \"Clear\" saves its copy last and brings the erased names and dishes back, against the accepted answer that they are erased for good. Make an open tab take over the saved or cleared bill before it saves anything, and add a check for this.",
+   "by": "spec-critic",
+   "at": "2026-12-25T08:27:29+00:00",
+   "run_id": "0157-split-a-restaurant-bill-among-friends",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, req-#: with two tabs open, a change in an older tab after \"clear\" saves its copy last and brings the erased names and dishes back, against the accepted answer that they are erased for good. mak",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L31",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

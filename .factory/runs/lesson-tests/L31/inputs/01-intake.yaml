@@ -1,0 +1,26 @@
+request: Build a small phone-friendly web page, Bill Splitter, that splits a restaurant
+  bill among named friends by dish and shared-by, adds tax and tip as percentages,
+  and shows each person's share in rupees summing exactly to the total, with no server
+  and data kept on the phone until cleared.
+app: null
+type: new_product
+size: M
+reason: A new working app that does not exist yet; it is one small page with no sign-in
+  and no server, so size M.
+touches:
+- personal_data
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- Where should the bill be kept on the phone (browser local storage?) and how is clearing
+  it confirmed?
+- How should amounts be rounded to paise so the shares add up exactly, and who gets
+  the leftover paisa?
+- 'How are tax and tip applied: on the subtotal, and is the tip split equally or by
+  each person''s share?'
+- Which phones and browsers must be supported?
+- Where will the page be hosted, if anywhere?
+confidence: 0.9
