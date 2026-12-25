@@ -1,0 +1,186 @@
+modules:
+  - id: M1
+    name: Sign-in, users and change log
+    release: 1
+    size: M
+    depends_on: []
+    request: |
+      Start "Bench Tracker", a new web app with a database, for about 30 staff of one
+      made-up services company. It will later hold positions, candidates and employees
+      between projects. Nothing exists yet. All data is made up.
+
+      Who needs it: every user signs in; the admin manages users and reads the change log.
+
+      What must happen:
+      - Sign in with work email and password, and sign out.
+      - Three roles: recruiter, delivery manager, admin. One role per user.
+      - The admin adds users, edits name, email and role, deactivates and reactivates
+        them, and sets a temporary password. No email is sent.
+      - A change log records every change: who, which record, old and new value, when.
+        The admin views it, filters it by date, user and kind of record, and downloads it.
+      - The user list and change log can be downloaded as CSV.
+      - Set up the first admin and made-up sample users.
+
+      Rules:
+      - No self sign-up. A temporary password must be changed at first sign-in.
+      - Passwords are stored hashed and never shown, logged or downloaded.
+      - Repeated failed sign-ins are slowed or locked for a time.
+      - A deactivated user loses access at once. The last active admin cannot be
+        deactivated or given another role.
+      - Users are never deleted. Nobody can edit or delete change log entries.
+      - Only the admin sees user management and the change log; the server enforces this.
+      - CSV cells that a spreadsheet would run as a formula are made harmless.
+      - Make change logging and CSV download reusable: every later list and change uses them.
+
+  - id: M2
+    name: Positions and skills
+    release: 1
+    size: S
+    depends_on: [M1]
+    request: |
+      Add positions to the web app "Bench Tracker". It already has sign-in with the roles
+      recruiter, delivery manager and admin, a change log, and reusable CSV download.
+
+      Who needs it: recruiters keep the open positions; delivery managers look at them.
+
+      What must happen:
+      - A position is one seat to be filled: project code name, title, required skills,
+        location, status (open, on hold, filled, cancelled) and date opened.
+      - List positions, filter by status, skill and location, open one, add and edit.
+      - Skills come from one shared list, which bench people will use later. Recruiters,
+        delivery managers and admins can add a skill; only the admin renames one.
+      - Download the position list as CSV.
+
+      Rules:
+      - Recruiters and admins add and edit positions; delivery managers only view.
+      - A position needs a code name, title, at least one skill, location and status.
+      - Date opened is today unless changed, and never in the future.
+      - Two skills may not differ only in capitals or surrounding spaces.
+      - Positions and skills are never deleted; a position is cancelled and can be reopened.
+      - Every change goes into the change log. CSV cells that a spreadsheet would run as
+        a formula are made harmless. All data is made up.
+
+  - id: M3
+    name: Candidates and interview feedback
+    release: 1
+    size: M
+    depends_on: [M2]
+    request: |
+      Add candidates to the web app "Bench Tracker". It already has sign-in with the roles
+      recruiter, delivery manager and admin, a change log, CSV download, and positions
+      (one seat each, with a project code name and status).
+
+      Who needs it: recruiters move candidates through hiring; recruiters and delivery
+      managers record interview feedback.
+
+      What must happen:
+      - A candidate has a made-up name, work email, one position and a stage: applied,
+        screened, interview, offer, joined or rejected.
+      - Add and edit candidates, list and filter them by position and stage, see them on
+        their position, and change the stage.
+      - Interview feedback on a candidate: author, date, recommendation (yes, unsure, no)
+        and a note. A candidate can have several.
+      - Download the candidate list as CSV, without feedback notes.
+
+      Rules:
+      - Recruiters and admins add and edit candidates and stages. Delivery managers view
+        them. All three roles read and add feedback; only its author edits it.
+      - A new candidate starts at applied. The recruiter may move to any stage, also back,
+        to correct mistakes or reopen a rejected candidate.
+      - A new candidate can only be added to an open position.
+      - When a candidate is set to joined, ask whether to mark the position filled.
+      - A person considered for two positions is added once for each.
+      - Candidates and feedback are never deleted.
+      - The note field reminds users: nothing about health, salary or identity numbers.
+        There are no fields for these.
+      - Every change goes into the change log. CSV cells that a spreadsheet would run as
+        a formula are made harmless. All data is made up.
+
+  - id: M4
+    name: Bench
+    release: 1
+    size: S
+    depends_on: [M2]
+    request: |
+      Add the bench to the web app "Bench Tracker". It already has sign-in with the roles
+      recruiter, delivery manager and admin, a change log, CSV download, a shared skill
+      list and positions.
+
+      Who needs it: delivery managers keep the employees who are between projects;
+      recruiters look at them.
+
+      What must happen:
+      - A bench person has a made-up name, work email, skills from the shared list,
+        optional location, free date, and a state: on bench or left the bench.
+      - List the bench, filter by skill, location and free date, add and edit, mark as
+        left the bench (with the date) and put back.
+      - Show days on the bench: today minus the free date. For a free date in the future
+        show "free in N days" instead.
+      - Download the list as CSV.
+
+      Rules:
+      - Delivery managers and admins add and edit; recruiters only view.
+      - A bench person is not a user and does not sign in.
+      - The same work email cannot be on two bench records; a returning person's record
+        is reused with a new free date.
+      - Records are never deleted.
+      - No fields for health, salary or identity numbers.
+      - Every change goes into the change log. CSV cells that a spreadsheet would run as
+        a formula are made harmless. All data is made up.
+
+  - id: M5
+    name: Bench matches
+    release: 2
+    size: S
+    depends_on: [M2, M3, M4]
+    request: |
+      In the web app "Bench Tracker", suggest bench people for a position before the
+      company hires from outside. It already has sign-in with three roles (recruiter,
+      delivery manager, admin), CSV download, positions (skills, location, status) and
+      the bench (employees between projects, with skills from the same skill list,
+      optional location, free date, on bench or left), and candidates for positions.
+
+      Who needs it: recruiters before they look outside; delivery managers who want to
+      place their people.
+
+      What must happen:
+      - An open position shows its matches, also right after it is created.
+      - A match is a person on the bench who has at least one of the required skills.
+      - Order by number of required skills held, then earliest free date. Show the skills
+        held and missing, the free date, and whether the location is the same.
+      - Say clearly when nobody matches.
+      - Download the matches of a position as CSV.
+
+      Rules:
+      - All three roles may view and download.
+      - Location and a future free date do not exclude anyone; they are shown.
+      - Matches are worked out when shown, not stored, and change nothing.
+      - They never block adding a candidate.
+      - CSV cells that a spreadsheet would run as a formula are made harmless.
+
+  - id: M6
+    name: Dashboard
+    release: 2
+    size: S
+    depends_on: [M2, M3, M4]
+    request: |
+      Add a dashboard to the web app "Bench Tracker". It already has sign-in with three
+      roles (recruiter, delivery manager, admin), positions (status open, on hold, filled
+      or cancelled, and date opened), candidates (stage applied, screened, interview,
+      offer, joined or rejected) and the bench (employees between projects, with free
+      date, on bench or left).
+
+      Who needs it: all three roles, to see where hiring and the bench stand.
+
+      What must happen:
+      - Open positions by age (today minus date opened), grouped 0-30, 31-60, 61-90 and
+        over 90 days, with the oldest listed.
+      - Days on the bench for each person on the bench (today minus free date), longest
+        first. People free in the future are shown separately as coming soon.
+      - Number of candidates in each stage.
+      - Each figure leads to the records behind it.
+
+      Rules:
+      - Only positions with status open count as open. People who left the bench do not
+        count.
+      - All three roles may view. The dashboard changes nothing.

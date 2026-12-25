@@ -29,14 +29,21 @@
    "app": null
   }
  ],
- "position": 0,
- "status": "working",
+ "position": 1,
+ "status": "waiting",
  "type": "plan",
  "size": "S",
  "app": null,
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-1",
+  "since": "2026-12-25T14:33:12+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -47,14 +54,17 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:33:12+00:00",
+   "usd": 0.12358770000000001,
+   "turns": 12,
+   "session": "bfff401d-c7b2-4b6c-bfac-1d2fbc255ef8",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "15-modules.yaml": "42139e6dd4c0fb1e600186a95e95a9b25703994c4361cc981ee5be801ca988bd",
+    "15-product-plan.md": "c6644e647ecbe19747bbe4145e684db1ea922fe2c72eaf1dd51016536928317d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -74,6 +84,11 @@
    "at": "2026-12-25T14:31:34+00:00",
    "by": "lucky1ravi",
    "what": "started from a duty"
+  },
+  {
+   "at": "2026-12-25T14:33:12+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-1"
   }
  ],
  "pulls": {},
