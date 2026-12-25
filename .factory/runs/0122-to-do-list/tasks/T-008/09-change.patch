@@ -1,0 +1,322 @@
+diff --git a/frontend/src/features/tasks/AddForm.tsx b/frontend/src/features/tasks/AddForm.tsx
+index 30eab09..63c0ffb 100644
+--- a/frontend/src/features/tasks/AddForm.tsx
++++ b/frontend/src/features/tasks/AddForm.tsx
+@@ -14,9 +14,11 @@ export function AddForm({ onAdd }: Props) {
+   const titleField = useRef<HTMLInputElement>(null);
+   const dueField = useRef<HTMLInputElement>(null);
+   const [problem, setProblem] = useState<Problem | null>(null);
++  const saving = useRef(false);
+ 
+   async function submit(event: FormEvent<HTMLFormElement>) {
+     event.preventDefault();
++    if (saving.current) return;
+     const form = event.currentTarget;
+     const title = titleField.current!.value.trim();
+     const due = dueField.current!;
+@@ -24,7 +26,10 @@ export function AddForm({ onAdd }: Props) {
+ 
+     const found = formProblem(title, due.validity.badInput);
+     setProblem(found);
+-    if (!found && (await onAdd(title, due.value))) form.reset();
++    if (found) return;
++    saving.current = true;
++    if (await onAdd(title, due.value)) form.reset();
++    saving.current = false;
+   }
+ 
+   const error = (field: Problem["field"]) =>
+diff --git a/frontend/src/features/tasks/EditForm.tsx b/frontend/src/features/tasks/EditForm.tsx
+index fb51e35..aabfad9 100644
+--- a/frontend/src/features/tasks/EditForm.tsx
++++ b/frontend/src/features/tasks/EditForm.tsx
+@@ -4,7 +4,7 @@ import { formProblem, type Problem, type Task } from "./rules";
+ interface Props {
+   task: Task;
+   /** Saves the change. When it is not saved, the form stays open with the typed text. */
+-  onSave: (title: string, due: string) => void;
++  onSave: (title: string, due: string) => Promise<void>;
+   onCancel: () => void;
+ }
+ 
+@@ -13,6 +13,7 @@ export function EditForm({ task, onSave, onCancel }: Props) {
+   const titleField = useRef<HTMLInputElement>(null);
+   const dueField = useRef<HTMLInputElement>(null);
+   const [problem, setProblem] = useState<Problem | null>(null);
++  const saving = useRef(false);
+ 
+   useEffect(() => titleField.current!.focus(), []);
+ 
+@@ -25,15 +26,19 @@ export function EditForm({ task, onSave, onCancel }: Props) {
+     return () => document.removeEventListener("keydown", escape);
+   }, [onCancel]);
+ 
+-  function submit(event: FormEvent<HTMLFormElement>) {
++  async function submit(event: FormEvent<HTMLFormElement>) {
+     event.preventDefault();
++    if (saving.current) return;
+     const title = titleField.current!.value.trim();
+     const due = dueField.current!;
+     titleField.current!.focus();
+ 
+     const found = formProblem(title, due.validity.badInput);
+     setProblem(found);
+-    if (!found) onSave(title, due.value);
++    if (found) return;
++    saving.current = true;
++    await onSave(title, due.value);
++    saving.current = false;
+   }
+ 
+   const error = (field: Problem["field"]) =>
+diff --git a/frontend/src/features/tasks/TasksPage.tsx b/frontend/src/features/tasks/TasksPage.tsx
+index 7199251..be7788a 100644
+--- a/frontend/src/features/tasks/TasksPage.tsx
++++ b/frontend/src/features/tasks/TasksPage.tsx
+@@ -10,6 +10,14 @@ const UNREADABLE = "Your saved tasks can't be read. No changes can be made, and
+ const refused = (what: string) =>
+   `Change refused: ${what}. Your saved tasks can't be read, so the saved data is left as it is.`;
+ 
++/** Scrolls on when the message at the top of the window would hide the control. */
++function uncover(control: Element) {
++  const message = document.querySelector(".alert");
++  if (!message || control === document.body || control.closest(".dialog")) return;
++  const hidden = message.getBoundingClientRect().bottom + 8 - control.getBoundingClientRect().top;
++  if (hidden > 0) window.scrollBy(0, -hidden);
++}
++
+ export function TasksPage() {
+   /** Null until the saved tasks have been read: no count or "no tasks" before that. */
+   const [tasks, setTasks] = useState<Task[] | null>(null);
+@@ -19,8 +27,8 @@ export function TasksPage() {
+   const [editing, setEditing] = useState<number | null>(null);
+   /** The id of the task that the delete question is about. */
+   const [asking, setAsking] = useState<number | null>(null);
+-  /** The id of the button to put the keyboard on. */
+-  const focusNext = useRef<string | null>(null);
++  /** Where the keyboard goes once the list is drawn: the first of these ids that is on the page. */
++  const [focus, setFocus] = useState<string[]>([]);
+ 
+   const [today, setToday] = useState(() => todayText(new Date()));
+   const listRead = useRef(false);
+@@ -59,6 +67,25 @@ export function TasksPage() {
+     return () => listeners.forEach(([target, name, listener]) => target.removeEventListener(name, listener));
+   }, [read]);
+ 
++  // A held Enter repeats. It must not press the button that the keyboard has moved to, or send a form again.
++  useEffect(() => {
++    const once = (event: KeyboardEvent) => {
++      if (event.key === "Enter" && event.repeat) event.preventDefault();
++    };
++    document.addEventListener("keydown", once);
++    return () => document.removeEventListener("keydown", once);
++  }, []);
++
++  /**
++   * Puts the keyboard back on this button of the task. If the task has left the list, it goes to
++   * the next one, or the one before, and in an empty list to the chosen view.
++   */
++  function goTo(id: number, button: "tick" | "change" | "delete") {
++    const at = shown!.findIndex((task) => task.id === id);
++    const other = shown![at + 1] ?? shown![at - 1];
++    setFocus([`${button}-${id}`, ...(other ? [`tick-${other.id}`] : []), `view-${view}`]);
++  }
++
+   async function add(title: string, due: string) {
+     const what = `"${title}" was not added`;
+     // Nothing is written until a reload reads the tasks well.
+@@ -103,6 +130,7 @@ export function TasksPage() {
+     } catch (error) {
+       await notSaved(error, `"${title}" was not marked ${done ? "done" : "not done"}`);
+     }
++    goTo(id, "tick");
+   }
+ 
+   async function edit({ id, title }: Task, newTitle: string, due: string) {
+@@ -112,25 +140,26 @@ export function TasksPage() {
+       close(id);
+     } catch (error) {
+       await notSaved(error, `"${title}" was not changed`);
++      // The form went with its task.
++      if (error instanceof store.DeletedTask) goTo(id, "change");
+     }
+   }
+ 
+   /** Closes the form of this task, and puts the keyboard back on its Change button. */
+-  const close = useCallback((id: number) => {
+-    focusNext.current = `change-${id}`;
++  function close(id: number) {
++    goTo(id, "change");
+     setEditing((open) => (open === id ? null : open));
+-  }, []);
+-  const cancel = useCallback(() => close(editing!), [close, editing]);
++  }
+ 
+   /** Closes the delete question, and puts the keyboard back on the task's Delete button. */
+-  const keep = useCallback(() => {
+-    focusNext.current = `delete-${asking}`;
++  function keep() {
++    setFocus([`delete-${asking}`]);
+     setAsking(null);
+-  }, [asking]);
++  }
+ 
+   async function remove({ id, title }: Task) {
+     // The keyboard goes back to Delete, where it stays if the task can't be deleted.
+-    focusNext.current = `delete-${id}`;
++    setFocus([`delete-${id}`]);
+     setAsking(null);
+     try {
+       setTasks(await store.remove(id));
+@@ -138,14 +167,29 @@ export function TasksPage() {
+     } catch (error) {
+       await notSaved(error, `"${title}" was not deleted`);
+     }
++    goTo(id, "delete");
+   }
+ 
+   // Only after the list is drawn again is there a button to go to.
+   useEffect(() => {
+-    if (focusNext.current === null) return;
+-    document.getElementById(focusNext.current)?.focus();
+-    focusNext.current = null;
+-  });
++    focus
++      .map((id) => document.getElementById(id))
++      .find(Boolean)
++      ?.focus();
++  }, [focus]);
++
++  // The message stays at the top of the window, and must not hide where the keyboard is.
++  useEffect(() => {
++    if (document.activeElement) uncover(document.activeElement);
++  }, [focus, alert]);
++  useEffect(() => {
++    const moved = (event: FocusEvent) => {
++      const control = event.target as Element;
++      if (control.matches(":focus-visible")) uncover(control);
++    };
++    document.addEventListener("focusin", moved);
++    return () => document.removeEventListener("focusin", moved);
++  }, []);
+ 
+   // The task being changed stays in sight, so that another tab can't take away the typed text.
+   const shown = tasks?.filter((task) => task.id === editing || inView(task, view)).sort(inListOrder);
+@@ -189,6 +233,7 @@ export function TasksPage() {
+               <button
+                 key={name}
+                 type="button"
++                id={`view-${name}`}
+                 aria-current={name === view ? "page" : undefined}
+                 onClick={() => {
+                   setView(name);
+@@ -207,7 +252,11 @@ export function TasksPage() {
+               if (task.id === editing) {
+                 return (
+                   <li key={task.id} className="editing">
+-                    <EditForm task={task} onSave={(title, due) => edit(task, title, due)} onCancel={cancel} />
++                    <EditForm
++                      task={task}
++                      onSave={(title, due) => edit(task, title, due)}
++                      onCancel={() => close(task.id)}
++                    />
+                   </li>
+                 );
+               }
+@@ -217,10 +266,12 @@ export function TasksPage() {
+                 <li key={task.id} className={task.done ? "done" : late ? "late" : undefined}>
+                   <button
+                     type="button"
++                    id={`tick-${task.id}`}
+                     className="tick"
+                     aria-label={`${action}: ${task.title}`}
+                     title={action}
+-                    onClick={() => setDone(task, !task.done)}
++                    // The second click of a double click may land on the next task, which has moved up.
++                    onClick={(event) => event.detail < 2 && setDone(task, !task.done)}
+                   >
+                     {task.done ? "✓" : ""}
+                   </button>
+diff --git a/frontend/src/features/tasks/tasks.test.tsx b/frontend/src/features/tasks/tasks.test.tsx
+index bd9008d..e0aac52 100644
+--- a/frontend/src/features/tasks/tasks.test.tsx
++++ b/frontend/src/features/tasks/tasks.test.tsx
+@@ -1,4 +1,4 @@
+-import { render, screen } from "@testing-library/react";
++import { fireEvent, render, screen } from "@testing-library/react";
+ import { expect, test, vi } from "vitest";
+ import { App } from "../../App";
+ import { browser, openPage, setToday, settle, task, TODAY } from "../../acceptance/support/page";
+@@ -297,3 +297,72 @@ test("a failed add shows the list as it is saved now", async () => {
+   expect(page.listed("From another tab")).toBe(true);
+   expect(page.text()).toContain("The list shows what is really saved.");
+ });
++
++const three = () => [task(1, "First", "2031-03-20"), task(2, "Second", "2031-03-21"), task(3, "Third", "2031-03-22")];
++
++test("a task that leaves the view hands the keyboard to the next one, or the one before", async () => {
++  browser.seed(three());
++  const page = await openPage();
++  await page.show("Open");
++  await page.markDone("Second");
++  expect(document.activeElement).toBe(page.button("Mark done: Third"));
++  await page.markDone("Third");
++  expect(document.activeElement).toBe(page.button("Mark done: First"));
++  await page.markDone("First");
++  expect(document.activeElement).toBe(page.button("Open"));
++});
++
++test("after a delete the keyboard is on the next task, also when it was deleted elsewhere", async () => {
++  browser.seed(three());
++  const page = await openPage();
++  await page.remove("First");
++  expect(document.activeElement).toBe(page.button("Mark done: Second"));
++  await page.startChange("Second");
++  browser.seed([task(3, "Third", "2031-03-22")]);
++  await page.click(page.button("Save"));
++  expect(document.activeElement).toBe(page.button("Mark done: Third"));
++});
++
++test("a double click on the round button changes one task only", async () => {
++  browser.seed(three());
++  const page = await openPage();
++  await page.show("Open");
++  await page.user.click(page.button("Mark done: First"));
++  await settle();
++  // In a real browser the next task has moved up under the pointer by now.
++  fireEvent.click(page.button("Mark done: Second"), { detail: 2 });
++  await settle();
++  expect(browser.saved().map(({ done }) => done)).toEqual([true, false, false]);
++});
++
++test("a held Enter does nothing more on a button or in a field", async () => {
++  browser.seed(three());
++  const page = await openPage();
++  await page.show("Open");
++  page.button("Mark done: First").focus();
++  await page.user.keyboard("{Enter>}");
++  await settle();
++  expect(fireEvent.keyDown(document.activeElement!, { key: "Enter", repeat: true })).toBe(false);
++  expect(fireEvent.keyDown(page.field("Title"), { key: "Enter", repeat: true })).toBe(false);
++  expect(fireEvent.keyDown(page.field("Title"), { key: "Enter" })).toBe(true);
++});
++
++test("a second Add task or Save is ignored while the first is running", async () => {
++  const page = await openPage();
++  page.type("Title", "Pay rent");
++  const form = page.field("Title").closest("form")!;
++  fireEvent.submit(form);
++  fireEvent.submit(form);
++  await settle();
++  expect(browser.saved()).toEqual([task(1, "Pay rent")]);
++
++  await page.startChange("Pay rent");
++  page.type("New title", "Pay the rent");
++  const edit = vi.spyOn(store, "edit");
++  const change = page.field("New title").closest("form")!;
++  fireEvent.submit(change);
++  fireEvent.submit(change);
++  await settle();
++  expect(edit).toHaveBeenCalledTimes(1);
++  edit.mockRestore();
++});
