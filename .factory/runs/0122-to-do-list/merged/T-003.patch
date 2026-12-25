@@ -1,3 +1,77 @@
+diff --git a/frontend/src/acceptance/req-03-change.test.tsx b/frontend/src/acceptance/req-03-change.test.tsx
+new file mode 100644
+index 0000000..e233ace
+--- /dev/null
++++ b/frontend/src/acceptance/req-03-change.test.tsx
+@@ -0,0 +1,31 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW } from "./support/page";
++
++test("[REQ-3.a] a new title and date are listed, and a done task stays done", async () => {
++  browser.seed([task(1, "Pay rent", TOMORROW, true)]);
++  const page = await openPage();
++  await page.change("Pay rent", "Pay rent for April", "2031-04-02");
++  expect(page.row("Pay rent for April").textContent).toMatch(/2 Apr(il)? 2031/);
++  expect(page.isDone("Pay rent for April")).toBe(true);
++  expect(page.listed("Pay rent")).toBe(false);
++});
++
++test("[REQ-3.b] an emptied title is not saved, and the page says a title is needed", async () => {
++  browser.seed([task(1, "Pay rent", TOMORROW)]);
++  const page = await openPage();
++  await page.change("Pay rent", "   ");
++  await page.says(/title is needed/i);
++  expect(browser.saved()).toEqual([task(1, "Pay rent", TOMORROW)]);
++});
++
++test("[REQ-3.c] a cancelled change leaves the task as it was", async () => {
++  browser.seed([task(1, "Pay rent", TOMORROW)]);
++  const page = await openPage();
++  await page.startChange("Pay rent");
++  page.type("New title", "Something else");
++  page.type("New due date (optional)", "");
++  await page.click(page.button("Cancel"));
++  expect(page.listed("Pay rent")).toBe(true);
++  expect(page.queryField("New title")).toBeNull();
++  expect(browser.saved()).toEqual([task(1, "Pay rent", TOMORROW)]);
++});
+diff --git a/frontend/src/acceptance/req-08-order.test.tsx b/frontend/src/acceptance/req-08-order.test.tsx
+new file mode 100644
+index 0000000..915029f
+--- /dev/null
++++ b/frontend/src/acceptance/req-08-order.test.tsx
+@@ -0,0 +1,15 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW, YESTERDAY } from "./support/page";
++
++test("[REQ-8.a] the order is yesterday, tomorrow, no date", async () => {
++  browser.seed([task(1, "Someday"), task(2, "Soon", TOMORROW), task(3, "Late", YESTERDAY)]);
++  const page = await openPage();
++  expect(page.order(["Someday", "Soon", "Late"])).toEqual(["Late", "Soon", "Someday"]);
++});
++
++test("[REQ-8.b] changing the older of two tasks with one date does not move it up", async () => {
++  browser.seed([task(1, "Older", TOMORROW), task(2, "Newer", TOMORROW)]);
++  const page = await openPage();
++  await page.change("Older", "Older, changed");
++  expect(page.order(["Older, changed", "Newer"])).toEqual(["Newer", "Older, changed"]);
++});
+diff --git a/frontend/src/acceptance/heldout/req-03-change-limits.test.tsx b/frontend/src/acceptance/heldout/req-03-change-limits.test.tsx
+new file mode 100644
+index 0000000..1c06434
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-03-change-limits.test.tsx
+@@ -0,0 +1,10 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task } from "../support/page";
++
++test("[REQ-3.b] a change to 201 characters is not saved either, and the page names the limit", async () => {
++  browser.seed([task(1, "Pay rent")]);
++  const page = await openPage();
++  await page.change("Pay rent", "b".repeat(201));
++  await page.says(/(?<!\d)200(?!\d)/);
++  expect(browser.saved()).toEqual([task(1, "Pay rent")]);
++});
 diff --git a/frontend/src/features/tasks/AddForm.tsx b/frontend/src/features/tasks/AddForm.tsx
 index d0a7202..30eab09 100644
 --- a/frontend/src/features/tasks/AddForm.tsx
