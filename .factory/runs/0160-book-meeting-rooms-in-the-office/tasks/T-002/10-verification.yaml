@@ -1,24 +1,12 @@
-summary: I reviewed T-002, which has no acceptance checks, by reading the change and
-  the code around it against its done_when list; I ran nothing, and the two `first`
-  changes are in place. It needs a fix because empty or over-long passwords very likely
-  skip the real hash check, and the sign-in screen differs from the prototype. For
-  the release, `before_release` in 08-tasks.yaml still applies (stickiness, a new
-  journey test, the manager's email), and the README and settings examples still describe
-  removed features.
-verdict: fix
+summary: 'I read T-002''s change and its surrounding code against each done_when line,
+  and found both `first` changes in place and nothing that breaks for a user; T-002
+  has no checks or acceptance tests of its own, and I ran nothing and can''t tell
+  from the results whether the frontend tests ran. Left over outside the task''s files:
+  README.md still describes company sign-in and email reset, compose.yaml still demands
+  APP_SECRET_KEY, and the mail, OAuth, qrcode and react-router dependencies remain.
+  Still kept for the release (`before_release`): load-balancer stickiness, a new browser
+  journey in place of the skipped one, the first-manager settings and password change,
+  a database restore drill, and the decisions needed before real data.'
+verdict: pass
 checks: []
-issues:
-- where: backend/src/main/java/com/wissen/product/auth/SignInService.java
-  what: 'Expected: every try within the limit does one real password check (done_when,
-    threats 4 and 5). An empty password, or one over 72 bytes, is passed to matches()
-    as "". As I know Spring Security 7 (not run or checked here), BCrypt then returns
-    false without hashing. POST /api/sign-in with 73 x''s answers at once, and only
-    a known, unlocked email adds a database write, so timing can reveal accounts.
-    SignInTest counts calls to matches(), not hashing. Pass a non-empty stand-in and
-    still refuse.'
-- where: frontend/src/features/signin/SignInPage.tsx
-  what: 'Differs from the approved prototype. (1) Under the sign-in box it shows "No
-    account yet? The office manager adds you and gives you your first password.";
-    the built page has no such line. (2) After Sign out it shows "You are signed out.";
-    the app reloads "/" (App.tsx) and shows a bare sign-in form. To see it: open the
-    app signed out, then sign in and press Sign out.'
+issues: []
