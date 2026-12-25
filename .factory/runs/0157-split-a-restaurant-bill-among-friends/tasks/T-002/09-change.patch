@@ -1,0 +1,402 @@
+diff --git a/frontend/src/features/bill/BillPage.tsx b/frontend/src/features/bill/BillPage.tsx
+index e4410fb..18a95b4 100644
+--- a/frontend/src/features/bill/BillPage.tsx
++++ b/frontend/src/features/bill/BillPage.tsx
+@@ -1,6 +1,8 @@
+ import { useState } from "react";
+-import type { Bill } from "./bill";
++import { type Bill, type Dish, saveDish } from "./bill";
+ import { openBill, saveBill } from "./billStore";
++import { Dishes } from "./Dishes";
++import { DishSheet } from "./DishSheet";
+ import { People } from "./People";
+ import { Result } from "./Result";
+ 
+@@ -9,15 +11,23 @@ export function BillPage() {
+   const [bill, setBill] = useState(opened.bill);
+   const [unreadable, setUnreadable] = useState(opened.unreadable);
+ 
++  // The open dish form: for a new dish, or for the dish at this place in the list.
++  const [sheet, setSheet] = useState<{ at?: number } | null>(null);
++
+   function change(next: Bill) {
+     saveBill(next);
+     setBill(next);
+     setUnreadable(false);
+   }
+ 
++  function keepDish(dish: Dish) {
++    change(saveDish(bill, dish, sheet?.at));
++    setSheet(null);
++  }
++
+   return (
+     <>
+-      <header className="bg-brand text-white">
++      <header className="bg-brand text-white" inert={sheet !== null}>
+         <div className="mx-auto flex max-w-[960px] items-center gap-2.5 px-4 py-2.5">
+           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+             <path d="M5 3l2.3 1.5L9.7 3 12 4.5 14.3 3l2.4 1.5L19 3v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21zM8.5 9h7M8.5 13h7" />
+@@ -25,14 +35,17 @@ export function BillPage() {
+           <h1 className="flex-1 text-[21px] font-bold">Bill Splitter</h1>
+         </div>
+       </header>
+-      <main className="mx-auto max-w-[960px] px-4 pt-3.5 pb-8">
++      <main className="mx-auto max-w-[960px] px-4 pt-3.5 pb-8" inert={sheet !== null}>
+         {unreadable && (
+           <p role="status" className="note mb-3.5">
+             The saved bill could not be read. This is a new, empty bill.
+           </p>
+         )}
+         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 min-[800px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[800px]:gap-5">
+-          <People bill={bill} onChange={change} />
++          <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
++            <People bill={bill} onChange={change} />
++            <Dishes bill={bill} onAdd={() => setSheet({})} onChangeDish={(at) => setSheet({ at })} />
++          </div>
+           <div className="min-[800px]:sticky min-[800px]:top-3">
+             <Result bill={bill} />
+           </div>
+@@ -42,6 +55,14 @@ export function BillPage() {
+           internet.
+         </footer>
+       </main>
++      {sheet && (
++        <DishSheet
++          people={bill.people}
++          dish={sheet.at === undefined ? undefined : bill.dishes[sheet.at]}
++          onSave={keepDish}
++          onCancel={() => setSheet(null)}
++        />
++      )}
+     </>
+   );
+ }
+diff --git a/frontend/src/features/bill/DishSheet.tsx b/frontend/src/features/bill/DishSheet.tsx
+new file mode 100644
+index 0000000..cc1d59f
+--- /dev/null
++++ b/frontend/src/features/bill/DishSheet.tsx
+@@ -0,0 +1,120 @@
++import { type FormEvent, useEffect, useRef, useState } from "react";
++import { type Dish, type DishProblems, dishProblems, type Person } from "./bill";
++import { hundredths } from "./sums";
++
++type Props = {
++  people: Person[];
++  /** The dish to change, or nothing for a new one. */
++  dish?: Dish;
++  onSave: (dish: Dish) => void;
++  onCancel: () => void;
++};
++
++export function DishSheet({ people, dish, onSave, onCancel }: Props) {
++  const [name, setName] = useState(dish?.name ?? "");
++  const [price, setPrice] = useState(dish ? String(dish.price / 100) : "");
++  const [who, setWho] = useState(dish?.who ?? []);
++  const [problems, setProblems] = useState<DishProblems>({});
++  const [tries, setTries] = useState(0);
++  const sheet = useRef<HTMLDivElement>(null);
++  const [opener] = useState(() => document.activeElement);
++
++  // The focus moves into the sheet, and goes back to where it was when the sheet closes.
++  useEffect(() => {
++    sheet.current?.focus();
++    return () => (opener as HTMLElement | null)?.focus();
++  }, [opener]);
++
++  function tick(id: number) {
++    setWho(who.includes(id) ? who.filter((w) => w !== id) : [...who, id]);
++    setProblems({ ...problems, who: undefined });
++  }
++
++  function save(event: FormEvent) {
++    event.preventDefault();
++    const typedName = name.trim();
++    const paise = hundredths(price.trim());
++    const found = dishProblems(typedName, paise, who);
++    if (paise === null || Object.keys(found).length > 0) {
++      setProblems(found);
++      setTries((n) => n + 1);
++      return;
++    }
++    onSave({ name: typedName, price: paise, who });
++  }
++
++  // The key makes a repeated message flash again.
++  const error = (text: string | undefined) =>
++    text && (
++      <p key={tries} role="alert" className="error">
++        {text}
++      </p>
++    );
++
++  return (
++    <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/55 min-[600px]:items-center">
++      <div
++        ref={sheet}
++        role="dialog"
++        aria-modal="true"
++        aria-labelledby="dish-title"
++        tabIndex={-1}
++        className="max-h-[calc(100dvh-40px)] w-full max-w-[460px] overflow-auto rounded-t-[14px] bg-white px-4 py-4.5 min-[600px]:rounded-[14px]"
++        onKeyDown={(e) => e.key === "Escape" && onCancel()}
++      >
++        <h2 id="dish-title" className="mb-2 text-[19px] font-bold">
++          {dish ? "Change dish" : "Add a dish"}
++        </h2>
++        <form noValidate onSubmit={save}>
++          <label htmlFor="dish-name" className="label">
++            Dish name
++          </label>
++          <input
++            id="dish-name"
++            autoComplete="off"
++            value={name}
++            aria-invalid={problems.name ? true : undefined}
++            onChange={(e) => setName(e.target.value)}
++          />
++          {error(problems.name)}
++          <label htmlFor="price" className="label">
++            Price (₹)
++          </label>
++          <input
++            id="price"
++            inputMode="decimal"
++            autoComplete="off"
++            value={price}
++            aria-invalid={problems.price ? true : undefined}
++            onChange={(e) => setPrice(e.target.value)}
++          />
++          {error(problems.price && `${problems.price}${dish ? " The dish keeps its earlier values." : ""}`)}
++          <fieldset className="mt-3 min-w-0">
++            <legend className="mb-1.5 text-sm font-semibold">Who shared it</legend>
++            <div className="flex flex-wrap gap-2">
++              {people.map((person) => (
++                <button
++                  key={person.id}
++                  type="button"
++                  className="btn chip"
++                  aria-pressed={who.includes(person.id)}
++                  onClick={() => tick(person.id)}
++                >
++                  {person.name}
++                </button>
++              ))}
++              {people.length === 0 && <p className="text-soft">Add a person to the bill first.</p>}
++            </div>
++            {error(problems.who)}
++          </fieldset>
++          <div className="mt-4 flex gap-2 *:flex-1">
++            <button type="button" className="btn" onClick={onCancel}>
++              Cancel
++            </button>
++            <button className="btn btn-primary">Save dish</button>
++          </div>
++        </form>
++      </div>
++    </div>
++  );
++}
+diff --git a/frontend/src/features/bill/Dishes.tsx b/frontend/src/features/bill/Dishes.tsx
+new file mode 100644
+index 0000000..3bc0e5b
+--- /dev/null
++++ b/frontend/src/features/bill/Dishes.tsx
+@@ -0,0 +1,74 @@
++import { useState } from "react";
++import { type Bill, type Dish, MAX_DISHES } from "./bill";
++import { Icon } from "./People";
++import { rupees } from "./sums";
++
++type Props = { bill: Bill; onAdd: () => void; onChangeDish: (at: number) => void };
++
++export function Dishes({ bill, onAdd, onChangeDish }: Props) {
++  // How often "Add dish" was refused. The key makes a repeated message flash again.
++  const [refused, setRefused] = useState(0);
++
++  function add() {
++    if (bill.dishes.length >= MAX_DISHES) return setRefused((n) => n + 1);
++    onAdd();
++  }
++
++  function sharers(dish: Dish) {
++    if (dish.who.length === 0) return <b>Nobody ticked</b>;
++    if (dish.who.length === bill.people.length && dish.who.length > 6) {
++      return `All ${dish.who.length} people`;
++    }
++    return bill.people
++      .filter((p) => dish.who.includes(p.id))
++      .map((p) => p.name)
++      .join(", ");
++  }
++
++  return (
++    <section className="card">
++      <h2 className="card-title">
++        Dishes{" "}
++        <small className="text-sm font-normal whitespace-nowrap text-soft">
++          {bill.dishes.length} of {MAX_DISHES}
++        </small>
++      </h2>
++      {bill.dishes.length === 0 && <p className="my-1.5 text-soft">No dishes yet.</p>}
++      <button
++        type="button"
++        className={`btn mb-2 w-full ${bill.people.length ? "btn-primary" : ""}`}
++        onClick={add}
++      >
++        Add dish
++      </button>
++      {refused > 0 && bill.dishes.length >= MAX_DISHES && (
++        <p key={refused} role="alert" className="error mb-2">
++          A bill holds up to {MAX_DISHES} dishes. No dish was added.
++        </p>
++      )}
++      <ul>
++        {bill.dishes.map((dish, at) => (
++          // Dishes have no number of their own; a row holds nothing that could move with it.
++          <li key={at} className="flex items-center gap-2 border-t border-line py-1.5">
++            <div className="min-w-0 flex-1">
++              {dish.name}
++              <span className="block text-sm text-soft">{sharers(dish)}</span>
++              <b className="whitespace-nowrap tabular-nums">{rupees(dish.price)}</b>
++            </div>
++            <button
++              type="button"
++              className="btn btn-icon"
++              aria-label={`Change ${dish.name}`}
++              onClick={() => {
++                setRefused(0);
++                onChangeDish(at);
++              }}
++            >
++              <Icon path="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
++            </button>
++          </li>
++        ))}
++      </ul>
++    </section>
++  );
++}
+diff --git a/frontend/src/features/bill/People.tsx b/frontend/src/features/bill/People.tsx
+index e7fe868..d1e08e8 100644
+--- a/frontend/src/features/bill/People.tsx
++++ b/frontend/src/features/bill/People.tsx
+@@ -158,7 +158,7 @@ export function People({ bill, onChange }: { bill: Bill; onChange: (next: Bill)
+   );
+ }
+ 
+-function Icon({ path }: { path: string }) {
++export function Icon({ path }: { path: string }) {
+   return (
+     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+       <path d={path} />
+diff --git a/frontend/src/features/bill/bill.ts b/frontend/src/features/bill/bill.ts
+index f3e869d..148f930 100644
+--- a/frontend/src/features/bill/bill.ts
++++ b/frontend/src/features/bill/bill.ts
+@@ -39,6 +39,31 @@ export function renamePerson(bill: Bill, id: number, name: string): Bill {
+   return { ...bill, people: bill.people.map((p) => (p.id === id ? { id, name } : p)) };
+ }
+ 
++/** What is wrong with each part of a dish. Nothing is set when the dish can be saved. */
++export type DishProblems = { name?: string; price?: string; who?: string };
++
++/** `price` is in paise, or null if the typed text isn't an amount. */
++export function dishProblems(name: string, price: number | null, who: number[]) {
++  const problems: DishProblems = {};
++  if (!name || length(name) > MAX_DISH_NAME) {
++    problems.name = `Enter a dish name of 1 to ${MAX_DISH_NAME} characters.`;
++  }
++  if (price === null || price < 1 || price > MAX_PRICE) {
++    problems.price = "Enter a price from ₹0.01 to ₹1,00,000, with at most 2 decimals.";
++  }
++  if (who.length === 0) problems.who = "Who shared it? Tick at least one person.";
++  return problems;
++}
++
++/** Adds the dish at the end, or with `at` puts it in the place of the dish there. */
++export function saveDish(bill: Bill, dish: Dish, at?: number): Bill {
++  return {
++    ...bill,
++    dishes:
++      at === undefined ? [...bill.dishes, dish] : bill.dishes.map((d, i) => (i === at ? dish : d)),
++  };
++}
++
+ /** Removing a person also unticks them from every dish. */
+ export function removePerson(bill: Bill, id: number): Bill {
+   return {
+diff --git a/frontend/src/features/bill/sums.test.ts b/frontend/src/features/bill/sums.test.ts
+index 0c1db5f..64bf017 100644
+--- a/frontend/src/features/bill/sums.test.ts
++++ b/frontend/src/features/bill/sums.test.ts
+@@ -1,6 +1,6 @@
+ import { expect, test } from "vitest";
+ import { type Bill, MAX_DISHES, MAX_PEOPLE, MAX_PRICE, MAX_RATE } from "./bill";
+-import { rupees, shares, totals } from "./sums";
++import { hundredths, rupees, shares, totals } from "./sums";
+ 
+ /** A small seeded generator, so that every run makes the same bills. */
+ function numbers(seed: number) {
+@@ -52,3 +52,10 @@ test("amounts are written with Indian grouping and two decimals", () => {
+   expect(rupees(0)).toBe("₹0.00");
+   expect(rupees(1_23_45_678_05)).toBe("₹1,23,45,678.05");
+ });
++
++test("typed amounts are turned into hundredths without decimal arithmetic", () => {
++  expect(["300", "10.5", "0.29", ".07", "5.", "100000.00"].map(hundredths)).toEqual([
++    30000, 1050, 29, 7, 500, 10000000,
++  ]);
++  expect(["", ".", "10.005", "-1", "1,000", "1e3", "abc"].map(hundredths)).toEqual(Array(7).fill(null));
++});
+diff --git a/frontend/src/features/bill/sums.ts b/frontend/src/features/bill/sums.ts
+index ceef5a5..92fa4b7 100644
+--- a/frontend/src/features/bill/sums.ts
++++ b/frontend/src/features/bill/sums.ts
+@@ -4,6 +4,17 @@ import type { Bill } from "./bill";
+ /** Divides evenly by every number from 1 to 20, so a part of a dish is never cut off. */
+ const UNIT = 232792560n;
+ 
++/**
++ * Typed text such as "10.5" as a whole number of hundredths (1050), worked out from the digits.
++ * Null if the text isn't a number with at most 2 decimals.
++ */
++export function hundredths(text: string) {
++  const match = /^(\d*)(?:\.(\d{0,2}))?$/.exec(text);
++  if (!match || !/\d/.test(text)) return null;
++  const [, whole, part = ""] = match;
++  return Number(whole) * 100 + Number(part.padEnd(2, "0"));
++}
++
+ export function totals(bill: Bill) {
+   const food = bill.dishes.reduce((sum, d) => sum + d.price, 0);
+   // Tax and tip are rounded separately, half a paisa upwards.
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 5cd79c9..c3c6373 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -62,6 +62,23 @@
+     @apply rounded-lg border border-warn-line bg-warn px-3 py-2.5;
+   }
+ 
++  .chip {
++    @apply flex max-w-full items-center gap-2 border-field text-left text-ink;
++  }
++
++  .chip::before {
++    content: "";
++    @apply size-4 flex-none rounded-sm border-2 border-field;
++  }
++
++  .chip[aria-pressed="true"] {
++    @apply border-2 border-brand bg-brand-soft;
++  }
++
++  .chip[aria-pressed="true"]::before {
++    @apply border-brand bg-brand shadow-[inset_0_0_0_2px_white];
++  }
++
+   .error {
+     @apply mt-1.5 animate-[flash_.5s] text-sm font-semibold text-danger;
+   }
