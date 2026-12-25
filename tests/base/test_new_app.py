@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from conftest import REPO
+from conftest import RAVI, REPO, RUN, Bench
 
 from factory import creating
 from factory.cli import main
@@ -298,3 +298,25 @@ def test_the_kit_and_the_screen_offer_the_same_kinds() -> None:
     screen = (REPO / "web/src/components/AppKind.tsx").read_text(encoding="utf-8")
     assert set(re.findall(r'\bid: "([a-z]+)"', screen)) == set(creating.KINDS)
     assert set(creating.KINDS) <= set(KITS)
+
+
+@pytest.mark.parametrize(
+    ("kind", "given"), [("One web page, no server", True), ("", False)]
+)
+def test_the_design_is_told_what_a_new_app_starts_as(
+    bench: Bench, kind: str, given: bool
+) -> None:
+    shutil.copytree(REPO / "starter-page", bench.home / "starter-page")
+    request = "A bill splitter."
+    if kind:
+        request += (
+            f"\n\n### New app name\n\nBill Splitter\n\n### New app kind\n\n{kind}\n"
+        )
+    bench.play({}, type="new_product", app=None, size="M")
+    bench.engine.start(RUN, request, RAVI, "a test")
+    bench.one_step()
+
+    told = bench.records.folder(RUN) / "starter.md"
+    assert told.is_file() == given
+    if given:
+        assert told.read_text("utf-8").startswith("# Bill Splitter today")
