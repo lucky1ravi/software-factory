@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -389,14 +389,38 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T09:45:00+00:00",
+   "usd": 0.0768987,
+   "turns": 15,
+   "session": "12e0c1c5-4ec5-4cc3-ad9d-ddda615a369e",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Sign in: people sign in with their email address and password",
+    "REQ-1, Sign in: a signed-in person can sign out, so that the next person on a shared device can't act as them",
+    "REQ-2, Add a person: one office manager account is ready when the app is first set up, and every account added in the app is a staff account",
+    "REQ-2, Add a person: an account has a name, an email address and a password of at least 8 characters, and two active accounts can't share an email address",
+    "REQ-2, Add a person: the manager gives the password to the person outside the app",
+    "REQ-3, Switch off an account: before switching off, the manager is shown how many bookings will be cancelled and confirms",
+    "REQ-3, Switch off an account: a switched-off person is signed out at their next action, and their past and already started bookings are kept",
+    "REQ-3, Switch off an account: switching off can't be undone, but the same email address can be used for a new account, and cancelled bookings don't come back",
+    "REQ-3, Switch off an account: the manager can't switch off their own account",
+    "REQ-4, Set a new password: a new password has at least 8 characters, and the person is signed out wherever they were signed in",
+    "REQ-5, See rooms for a day: the screen opens on today, and only today and the next 14 days can be picked",
+    "REQ-6, See who booked: the title is shown to everyone signed in, next to the name",
+    "REQ-7, Book a room: a title has 1 to 100 characters, and spaces alone don't count",
+    "REQ-7, Book a room: one person may book two different rooms for the same time",
+    "REQ-13, My bookings: it lists the person's bookings for today and later days, earliest first, with room, day, time and title",
+    "REQ-16, Show cancellations to the owner: a cancelled booking stays listed, marked as cancelled, until its day has passed",
+    "REQ-17, Add a room: the size is a whole number of 1 or more, and two rooms in use can't have the same name",
+    "REQ-18, Remove a room: the manager also confirms when there are no future bookings",
+    "REQ-18, Remove a room: a booking that is going on when its room is removed is left to run and is not cancelled",
+    "REQ-18, Remove a room: a removal can't be undone; the manager adds the room again and people book again",
+    "REQ-19, Phone and laptop: screens from 360 pixels wide (phone) to 1366 pixels and more (laptop) need no sideways scrolling of the page"
+   ],
+   "files": {
+    "02-prd.md": "8795d3a112043672a7d6effc0e996f136f25b65056b7aba66b93fea757f6e5d9"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -408,14 +432,10 @@
   "product-analyst and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-1, Later: Sign-out is put off to later, so on a shared device the next person can book, cancel or (as the manager) manage accounts as the one before. Move it into REQ-1 on a \"Suggested\" line, with a check that only the sign-in page shows after signing out, also after going back."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L36"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

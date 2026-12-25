@@ -14,10 +14,12 @@ Staff and the office manager sign in before they see anything in the app. The ap
 - Source: 00-request.md, "Staff sign in"
 - Source: 00-request.md, "The app's name is Room Booking."
 - Suggested: people sign in with their email address and password
+- Suggested: a signed-in person can sign out, so that the next person on a shared device can't act as them
 - Screen: yes
 - REQ-1.a: Given an active account, when the person enters its email address and password, then they are signed in and see today's rooms on a page named Room Booking.
 - REQ-1.b: Given a wrong password or an unknown email address, when someone tries to sign in, then they stay signed out and see "Email or password is wrong".
 - REQ-1.c: Given someone who is not signed in, when they open any page of the app, then they see only the sign-in page, with no room or booking data.
+- REQ-1.d: Given a signed-in person, when they sign out and then go back or open a page of the app, then they see only the sign-in page, with no room, booking or account data.
 
 ### REQ-2: Add a person
 The office manager adds each person and gives them a first password. Nobody can sign up on their own.
@@ -207,9 +209,11 @@ Everything in the app works on a phone and on a laptop.
 - Real office or personal data: this is a test app with made-up data.
 
 ## Later
-- A sign-out button, useful on a shared computer.
 - People changing their own password.
 - A pause after several wrong sign-in tries.
 - Switching an account back on.
 - Changing a room's name or size.
 - Changing a booking without cancelling it.
+
+## Changes
+- REQ-1, Later (review issue 1): moved sign-out from "Later" into REQ-1 as a "Suggested" line, and added check REQ-1.d that only the sign-in page shows after signing out, also after going back.

@@ -950,7 +950,7 @@
    "agent": "product-analyst",
    "app": null,
    "kind": "avoid",
-   "text": "REQ-1, Later: Sign-out is put off to later, so on a shared device the next person can book, cancel or (as the manager) manage accounts as the one before. Move it into REQ-1 on a \"Suggested\" line, with a check that only the sign-in page shows after signing out, also after going back.",
+   "text": "When people sign in to an app, treat sign-out as part of sign-in, not as a later extra: put it in the sign-in requirement on a \"Suggested\" line, with a check that only the sign-in page shows afterwards, also after going back.",
    "said": "REQ-1, Later: Sign-out is put off to later, so on a shared device the next person can book, cancel or (as the manager) manage accounts as the one before. Move it into REQ-1 on a \"Suggested\" line, with a check that only the sign-in page shows after signing out, also after going back.",
    "by": "spec-critic",
    "at": "2026-12-25T09:43:19+00:00",
