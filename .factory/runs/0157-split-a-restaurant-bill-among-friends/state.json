@@ -393,7 +393,7 @@
   }
  ],
  "position": 24,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1344,6 +1344,26 @@
    "denied": [
     "Bash: cat 05-architecture.md | sed -n '/Rules of the bill store/,$p'; cat 05-data-model.md adr/*.md"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 24,
+   "token": "18f6f51d7fdf7b7b",
+   "started_at": "2026-12-25T10:34:37+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-004",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
