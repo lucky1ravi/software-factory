@@ -111,3 +111,28 @@ def test_every_case_file_has_the_pass_marks_that_its_report_reads() -> None:
         cases = load_cases(factory, agent, path.stem)
         if not is_only_a_form(factory, cases):
             assert set(cases.ready_when) == {"known", "wrong"}, path
+
+
+def test_the_plan_of_a_new_product_is_read_by_the_run_that_creates_it(
+    bench: Bench,
+) -> None:
+    asked = (
+        "# Big\n\n### New app name\n\nBench Tracker\n\n"
+        "### New app kind\n\nWeb app with sign-in and a database\n"
+    )
+    bench.engine.start_duty(RUN, "plan", {"00-request.md": asked}, RAVI, None)
+    folder = bench.records.folder(RUN)
+    (folder / "15-product-plan.md").write_text(PLAN)
+    state = bench.records.load(RUN)
+    state.position = 1
+    bench.engine.flow.settle(state, folder)
+    bench.records.save(state)
+    found = read_command("/approve gate-1")
+    assert found
+    carry_out(bench.people, RUN, RAVI, found)
+    assert bench.records.memory("Bench Tracker").read_text() == PLAN
+    bench.play({}, type="new_product", app=None)
+    bench.start("0043-next")
+    (bench.records.folder("0043-next") / "00-request.md").write_text(asked)
+    bench.go("0043-next")
+    assert bench.records.folder("0043-next").joinpath("product-plan.md").is_file()
