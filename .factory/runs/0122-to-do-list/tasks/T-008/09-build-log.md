@@ -29,10 +29,10 @@ Not checked here, for a person in a real browser:
 Typing doesn't redraw the rows, because each form keeps its own text. This is unchanged and was checked by reading the code only.
 
 ## Before any release: a person must do these
-`08-tasks.yaml` lists them. They are still missing, and T-008 may not edit `app/infra/`. Nothing in `app/` outside this log changed for this point.
+`08-tasks.yaml` lists them. Items 1 to 3 are still missing (read again after the hand-over came back), and T-008 may not edit `app/infra/`, so the hand-over asks who adds them. No app code changed for this point; all 89 tests passed again.
 1. `app/infra/web.tf`, line 53: `content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"`
 2. Same file, inside `aws_cloudfront_distribution.page`: `lifecycle { prevent_destroy = true }`, on three lines.
-3. Unless the AWS account has a budget alert: add `aws_budgets_budget.monthly` to `web.tf` and `variable "budget_email"` to `variables.tf` (full text in `08-tasks.yaml`), and set `budget_email` in each `.tfvars` file.
+3. Unless the AWS account has a budget alert: add `aws_budgets_budget.monthly` to `web.tf` and `variable "budget_email"` to `variables.tf` (full text in `08-tasks.yaml`), and give `budget_email` a value wherever the release sets its variables.
 4. GitHub, Settings, Environments, `staging` and `production`: deploy from `main` only, with a required reviewer. Not checked.
 
 The new policy was not tried against the built page (the trial build was not permitted here). After the staging release, look for policy errors in the browser console.

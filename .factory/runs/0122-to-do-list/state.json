@@ -525,13 +525,20 @@
   }
  ],
  "position": 39,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 48,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "builder",
+  "since": "2026-12-25T04:04:35+00:00",
+  "note": "1. Who adds these before any release? I may not edit app/infra/. 1. app/infra/web.tf, replace line 53 with: content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\" 2. Same file, inside resource \"aws_cloudfront_distribution\" \"page\": lifecycle { prevent_destroy = true } 3. Only if the AWS account has no budget alert, in web.tf (5 US$ is a suggestion): resource \"aws_budgets_budget\" \"monthly\" { name = \"${local.name}-monthly\" budget_type = \"COST\" limit_amount = \"5\" limit_unit = \"USD\" time_unit = \"MONTHLY\" notification { comparison_operator = \"GREATER_THAN\" threshold = 100 threshold_type = \"PERCENTAGE\" notification_type = \"ACTUAL\" subscriber_email_addresses = [var.budget_email] } } and in variables.tf: variable \"budget_email\" { type = string } Give budget_email the account manager's address wherever the release sets its variables. 4. GitHub, Settings, Environments, staging and production: allow deployments from main only and set a required reviewer. (suggested: Hand over T-008 now; a person adds these before any release)\n   - Choose one: Hand over T-008 now; a person adds these before any release | A person has added items 1 to 3 to app/infra; check the files, then hand over",
+  "back_to": 39,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1800,14 +1807,24 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T04:04:34+00:00",
+   "usd": 0.0987731,
+   "turns": 7,
+   "session": "f222b09f-be26-475f-a592-8ed0644b0bf2",
+   "outcome": "asked",
+   "problems": [
+    "Who adds these before any release? I may not edit app/infra/. 1. app/infra/web.tf, replace line 53 with: content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\" 2. Same file, inside resource \"aws_cloudfront_distribution\" \"page\": lifecycle { prevent_destroy = true } 3. Only if the AWS account has no budget alert, in web.tf (5 US$ is a suggestion): resource \"aws_budgets_budget\" \"monthly\" { name = \"${local.name}-monthly\" budget_type = \"COST\" limit_amount = \"5\" limit_unit = \"USD\" time_unit = \"MONTHLY\" notification { comparison_operator = \"GREATER_THAN\" threshold = 100 threshold_type = \"PERCENTAGE\" notification_type = \"ACTUAL\" subscriber_email_addresses = [var.budget_email] } } and in variables.tf: variable \"budget_email\" { type = string } Give budget_email the account manager's address wherever the release sets its variables. 4. GitHub, Settings, Environments, staging and production: allow deployments from main only and set a required reviewer. (suggested: Hand over T-008 now; a person adds these before any release)\n   - Choose one: Hand over T-008 now; a person adds these before any release | A person has added items 1 to 3 to app/infra; check the files, then hand over"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-008/09-build-log.md": "fe3cd65d434341973a58d91806bdd3d1f6d8128d9e4764267fcdcac5a03aade2",
+    "tasks/T-008/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
+    "tasks/T-008/screens/phone.png": "47cb70809cdfc866319aecc1c26171e1aef0cb0cd9a4d988803380203eb6b11c",
+    "tasks/T-008/09-change.patch": "4b4c2f49962bd5c4feed9c9eb86bda941f650f8b1de4feeb8395ce09dac87ede",
+    "tasks/T-008/09-test-results.md": "0cacf6f1cb8d017969597df317ba7d63043edcea3a66ff06689d75138a3a8d34",
+    "tasks/T-008/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-008/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2694,6 +2711,11 @@
    "at": "2026-12-25T04:01:38+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-25T04:04:35+00:00",
+   "by": "control program",
+   "what": "waits: answer builder"
   }
  ],
  "pulls": {
