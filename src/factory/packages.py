@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import tomllib
 import time
 import urllib.error
 import urllib.request
@@ -32,7 +33,11 @@ PINNED = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*==\s*([^\s
 SERIOUS = ("HIGH", "CRITICAL")
 REGISTRY = "https://registry.npmjs.org/"
 LOCKED = re.compile(r"^([A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+):([^=:\s]+)=")
-LOCK_NAME = re.compile(r"(?:[A-Za-z0-9_@][A-Za-z0-9_.@-]*/)*package-lock\.json")
+LOCK_NAME = re.compile(
+    r"(?:[A-Za-z0-9_@][A-Za-z0-9_.@-]*/)*(package-lock\.json|go\.sum|Cargo\.lock)"
+)
+CRATES = "registry+https://github.com/rust-lang/crates.io-index"
+GO_SUM = re.compile(r"(\S+) v(\S+?)(/go\.mod)? h1:[A-Za-z0-9+/]+=*")
 
 # Ask OSV: with a body it's a POST, and without one a GET.
 Ask = Callable[[str, Mapping[str, Any] | None], Mapping[str, Any]]
@@ -42,7 +47,7 @@ Ask = Callable[[str, Mapping[str, Any] | None], Mapping[str, Any]]
 class Package:
     """One package that the app uses, in one version."""
 
-    ecosystem: str  # "npm", "PyPI" or "Maven", as OSV calls them
+    ecosystem: str  # "npm", "PyPI", "Maven", "Go" or "crates.io", as OSV calls them
     name: str
     version: str
     licence: str = ""
@@ -50,9 +55,12 @@ class Package:
     @property
     def purl(self) -> str:
         """The package's name in the form that security tools share."""
-        kind = {"npm": "npm", "PyPI": "pypi", "Maven": "maven"}[self.ecosystem]
+        kinds = {"npm": "npm", "PyPI": "pypi", "Maven": "maven"}
+        kind = (kinds | {"Go": "golang", "crates.io": "cargo"})[self.ecosystem]
         name = self.name.replace(":", "/").replace("@", "%40")
-        return f"pkg:{kind}/{name}@{self.version}"
+        # Go's versions start with a v, which OSV leaves out.
+        version = f"v{self.version}" if self.ecosystem == "Go" else self.version
+        return f"pkg:{kind}/{name}@{version}"
 
 
 @dataclass(frozen=True)
@@ -78,10 +86,20 @@ def own_files(folder: Path, pattern: str) -> list[Path]:
 
 
 def safe_lock(name: str, text: str) -> bool:
-    """Whether a lock file may go into an app: every package from the npm registry."""
-    if not LOCK_NAME.fullmatch(name):
+    """Whether a lock file may go into an app.
+
+    npm and Rust packages must all come from their public registry. Go checks its
+    packages against a public record itself, so its file only has to look like one.
+    """
+    named = LOCK_NAME.fullmatch(name)
+    if not named:
         return False
     try:
+        if named[1] == "go.sum":
+            return all(GO_SUM.fullmatch(line) for line in text.splitlines() if line)
+        if named[1] == "Cargo.lock":
+            locked = tomllib.loads(text)["package"]
+            return all(str(entry.get("source", CRATES)) == CRATES for entry in locked)
         entries = json.loads(text)["packages"].values()
         return all(
             str(entry.get("resolved", REGISTRY)).startswith(REGISTRY)
@@ -94,7 +112,8 @@ def safe_lock(name: str, text: str) -> bool:
 def listed(folder: Path) -> tuple[list[Package], list[str]]:
     """The packages that an app's own files name, and what couldn't be checked.
 
-    These are npm and Python packages, and Gradle's where the app has a lock file.
+    These are npm and Python packages, and Gradle's, Go's and Rust's where the app has
+    a lock file.
     """
     found: list[Package] = []
     skipped: list[str] = []
@@ -117,7 +136,38 @@ def listed(folder: Path) -> tuple[list[Package], list[str]]:
         skipped.append(
             "The Gradle packages weren't checked: there is no gradle.lockfile."
         )
+    for path in own_files(folder, "go.sum"):
+        found += _from_go_sum(path)
+    for path in own_files(folder, "go.mod"):
+        needs = "require" in path.read_text(encoding="utf-8", errors="replace")
+        if needs and not (path.parent / "go.sum").is_file():
+            where = path.relative_to(folder).as_posix()
+            skipped.append(f"{where} has no go.sum next to it.")
+    crates = own_files(folder, "Cargo.lock")
+    for path in crates:
+        found += _from_cargo_lock(path, folder)
+    if not crates and own_files(folder, "Cargo.toml"):
+        skipped.append("The Rust packages weren't checked: there is no Cargo.lock.")
     return sorted(set(found), key=_order), skipped
+
+
+def _from_go_sum(path: Path) -> Iterator[Package]:
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        # A line for a go.mod alone is a version that was only looked at.
+        if (summed := GO_SUM.fullmatch(line)) and not summed[3]:
+            yield Package("Go", summed[1], summed[2])
+
+
+def _from_cargo_lock(path: Path, folder: Path) -> Iterator[Package]:
+    try:
+        entries = tomllib.loads(path.read_text(encoding="utf-8")).get("package", [])
+    except ValueError as error:
+        where = path.relative_to(folder).as_posix()
+        raise RecordError(f"{where} is damaged: {error}") from error
+    for entry in entries:
+        # A package without a source is one of the app's own folders.
+        if "source" in entry:
+            yield Package("crates.io", str(entry["name"]), str(entry["version"]))
 
 
 def _from_lock(path: Path, folder: Path) -> Iterator[Package]:

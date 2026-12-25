@@ -22,6 +22,7 @@ from factory.packages import (
     listed,
     maven_projects,
     read_bom,
+    safe_lock,
     weaknesses,
     with_changes,
 )
@@ -439,3 +440,57 @@ def test_a_leaked_key_still_stops_the_run(checked: Bench) -> None:
     assert state.status == "stopped"
     assert not checked.pulls
     assert key not in json.dumps([a.problems for a in state.attempts])
+
+
+GO_SUM = (
+    "example.com/a v1.2.3 h1:abc+/def=\n"
+    "example.com/a v1.2.3/go.mod h1:abc=\n"
+    "example.com/b v0.1.0/go.mod h1:abc=\n"
+)
+CARGO = """version = 4
+
+[[package]]
+name = "app"
+version = "0.1.0"
+
+[[package]]
+name = "serde"
+version = "1.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+"""
+
+
+def test_go_and_rust_packages_are_read_from_their_lock_files(tmp_path: Path) -> None:
+    (tmp_path / "go.mod").write_text("module x\nrequire example.com/a v1.2.3\n")
+    (tmp_path / "Cargo.toml").write_text("[package]\n")
+
+    packages, skipped = listed(tmp_path)
+    assert packages == []
+    assert skipped == [
+        "go.mod has no go.sum next to it.",
+        "The Rust packages weren't checked: there is no Cargo.lock.",
+    ]
+
+    (tmp_path / "go.sum").write_text(GO_SUM)
+    (tmp_path / "Cargo.lock").write_text(CARGO)
+    packages, skipped = listed(tmp_path)
+
+    assert packages == [
+        Package("Go", "example.com/a", "1.2.3"),
+        Package("crates.io", "serde", "1.0.2"),
+    ]
+    assert [p.purl for p in packages] == [
+        "pkg:golang/example.com/a@v1.2.3",
+        "pkg:cargo/serde@1.0.2",
+    ]
+    assert not skipped
+
+
+def test_only_a_lock_file_from_the_public_registry_goes_into_an_app() -> None:
+    assert safe_lock("go.sum", GO_SUM)
+    assert safe_lock("service/Cargo.lock", CARGO)
+    assert not safe_lock("go.sum", "replace example.com/a => ../elsewhere\n")
+    assert not safe_lock("Cargo.lock", CARGO.replace("rust-lang", "someone-else"))
+    assert not safe_lock("Cargo.lock", "not toml [")
+    assert not safe_lock("../Cargo.lock", CARGO)
+    assert not safe_lock("yarn.lock", "")
