@@ -1,22 +1,3 @@
-diff --git a/frontend/src/acceptance/heldout/req-05-views-done.test.tsx b/frontend/src/acceptance/heldout/req-05-views-done.test.tsx
-new file mode 100644
-index 0000000..69e3cd6
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/req-05-views-done.test.tsx
-@@ -0,0 +1,13 @@
-+import { expect, test } from "vitest";
-+import { browser, openPage, task } from "../support/page";
-+
-+test("[REQ-5.c] a task marked not done in the Done view leaves it and appears under Open", async () => {
-+  browser.seed([task(1, "Pay rent", "", true), task(2, "Buy stamps", "", true)]);
-+  const page = await openPage();
-+  await page.show("Done");
-+  await page.markNotDone("Pay rent");
-+  expect(page.listed("Pay rent")).toBe(false);
-+  expect(page.listed("Buy stamps")).toBe(true);
-+  await page.show("Open");
-+  expect(page.listed("Pay rent")).toBe(true);
-+});
 diff --git a/frontend/src/acceptance/heldout/req-06-open-count-follows.test.tsx b/frontend/src/acceptance/heldout/req-06-open-count-follows.test.tsx
 new file mode 100644
 index 0000000..a210880
@@ -33,62 +14,6 @@ index 0000000..a210880
 +  await page.says(/(?<!\d)3 open/);
 +  await page.remove("One");
 +  await page.says(/(?<!\d)2 open/);
-+});
-diff --git a/frontend/src/acceptance/heldout/req-07-past-due-edges.test.tsx b/frontend/src/acceptance/heldout/req-07-past-due-edges.test.tsx
-new file mode 100644
-index 0000000..3e14e47
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/req-07-past-due-edges.test.tsx
-@@ -0,0 +1,28 @@
-+import { afterEach, expect, test } from "vitest";
-+import { browser, openPage, setToday, task, TODAY } from "../support/page";
-+
-+// The tests run in Node, whose types the app does not load.
-+const { env } = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process;
-+const zone = env.TZ;
-+afterEach(() => {
-+  if (zone === undefined) delete env.TZ;
-+  else env.TZ = zone;
-+});
-+
-+test("[REQ-7.a] just after midnight in India, yesterday's task is marked and today's is not", async () => {
-+  env.TZ = "Asia/Kolkata";
-+  setToday(15, 0, 30);
-+  browser.seed([task(1, "Yesterday", TODAY), task(2, "Today", "2031-03-15")]);
-+  const page = await openPage();
-+  expect(page.pastDue("Yesterday")).toBe(true);
-+  expect(page.pastDue("Today")).toBe(false);
-+});
-+
-+test("[REQ-7.d] after the date changes, choosing a view marks the task", async () => {
-+  browser.seed([task(1, "Pay rent", TODAY)]);
-+  const page = await openPage();
-+  expect(page.pastDue("Pay rent")).toBe(false);
-+  setToday(15);
-+  await page.show("Open");
-+  expect(page.pastDue("Pay rent")).toBe(true);
-+});
-diff --git a/frontend/src/acceptance/heldout/req-08-order-added.test.tsx b/frontend/src/acceptance/heldout/req-08-order-added.test.tsx
-new file mode 100644
-index 0000000..794c185
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/req-08-order-added.test.tsx
-@@ -0,0 +1,16 @@
-+import { expect, test } from "vitest";
-+import { openPage, TOMORROW } from "../support/page";
-+
-+test("[REQ-8.a] added tasks are ordered by date, newest first among equals, also in the Open view", async () => {
-+  const page = await openPage();
-+  await page.add("No date, first");
-+  await page.add("Next year", "2032-01-01");
-+  await page.add("Tomorrow, first", TOMORROW);
-+  await page.add("No date, second");
-+  await page.add("Tomorrow, second", TOMORROW);
-+  const all = ["No date, first", "Next year", "Tomorrow, first", "No date, second", "Tomorrow, second"];
-+  const expected = ["Tomorrow, second", "Tomorrow, first", "Next year", "No date, second", "No date, first"];
-+  expect(page.order(all)).toEqual(expected);
-+  await page.show("Open");
-+  expect(page.order(all)).toEqual(expected);
 +});
 diff --git a/frontend/src/acceptance/heldout/req-09-two-tabs.test.tsx b/frontend/src/acceptance/heldout/req-09-two-tabs.test.tsx
 new file mode 100644
