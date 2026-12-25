@@ -23,9 +23,9 @@ A user signs in with their work email and password.
 Every user also enters a six-digit code from an authenticator app to sign in.
 - Source: 00-answers.md, "Yes, for everyone, with 10 recovery codes; the admin can reset it for a lost phone"
 - Source: 00-answers.md, "the ready-made starting app also asks for a six-digit code"
-- Suggested: a user with no authenticator set up must set it up during sign-in before they see any other page
+- Suggested: sign-in runs in this order: password; authenticator code, if one is set up; new password, if the password is temporary; authenticator setup with recovery codes, if none is set up; home page
 - Screen: yes
-- REQ-2.a: Given a user with no authenticator set up, when they enter a correct password, then they must set up the authenticator app before they see any other page.
+- REQ-2.a: Given a user with no authenticator set up, when they enter a correct password and, if it is temporary, have replaced it, then they must set up the authenticator app before they see the home page or any other page of the app.
 - REQ-2.b: Given a user with an authenticator set up, when they enter a wrong code, then they are not signed in.
 
 ### REQ-3: Use a recovery code
@@ -66,11 +66,15 @@ An account is locked for 15 minutes after 5 wrong tries. Nobody can unlock it ea
 - Source: 00-request.md, "Repeated failed sign-ins are slowed or locked for a time."
 - Source: 00-answers.md, "5 wrong tries lock the account for 15 minutes; no early unlock"
 - Suggested: wrong passwords, authenticator codes and recovery codes count together, in a row; a successful sign-in sets the count to zero
+- Suggested: tries during a lock are not counted and do not extend the lock; the count starts at zero when the lock ends
 - Screen: yes
 - REQ-7.a: Given an account with 5 wrong tries in a row, when the correct password is entered less than 15 minutes later, then the sign-in is refused.
 - REQ-7.b: Given a locked account, when 15 minutes have passed, then the correct password and code sign the user in.
 - REQ-7.c: Given an account with 4 wrong tries, when the user signs in successfully and then makes 1 wrong try, then the account is not locked.
 - REQ-7.d: Given a locked account, when the admin views the user or sets a temporary password, then the lock stays until the 15 minutes end.
+- REQ-7.e: Given a locked account, when 5 more wrong tries are made during the lock, then they are not counted, no new lock starts and no further lock entry is logged.
+- REQ-7.f: Given a locked account with a wrong try 14 minutes after the lock began, when the correct password and code are entered once 15 minutes have passed since it began, then the user is signed in.
+- REQ-7.g: Given a lock that has ended, when the user makes 4 wrong tries and then enters the correct password and code, then they are signed in.
 
 ### REQ-8: Replace a temporary password
 A user with a temporary password must set their own password at sign-in before doing anything else.
@@ -80,7 +84,7 @@ A user with a temporary password must set their own password at sign-in before d
 - Screen: yes
 - REQ-8.a: Given a user with a temporary password, when they sign in and set a new password of 12 characters, then it is accepted and the temporary password no longer works.
 - REQ-8.b: Given a user with a temporary password, when they enter a new password of 11 characters or the temporary one again, then it is refused and the page says why.
-- REQ-8.c: Given a user who has not yet replaced the temporary password, when they try to open any other page or action, then it is refused.
+- REQ-8.c: Given a user who is asked for a new password and has not yet set it, when they try to open any other page, the authenticator setup included, or do any other action, then it is refused.
 - REQ-8.d: Given a temporary password set 30 days ago and not replaced, when the user signs in with it, then it still works.
 
 ### REQ-9: See a home page
@@ -187,6 +191,7 @@ Passwords are stored hashed and are never shown, logged or downloaded.
 - Screen: no
 - REQ-20.a: Given a user whose password was just set, when the stored data is inspected, then only a hash is there and not the password.
 - REQ-20.b: Given passwords that were set, changed or refused, when the screens, server responses, program logs, change log and both CSV files are searched, then no password or hash appears.
+- REQ-20.c: Given that setup has run with the supplied temporary passwords, when its output, the program logs, the stored data and the app's code are searched, then none of these passwords appears in readable form.
 
 ### REQ-21: Record every change
 The change log records every change with who made it, which record, the old value, the new value and when. It includes sign-in resets and account locks, but not sign-ins or downloads.
@@ -269,12 +274,13 @@ Setup creates 2 admins (one of them the first admin), 3 recruiters and 3 deliver
 - Source: 00-request.md, "Set up the first admin and made-up sample users."
 - Source: 00-answers.md, "2 admins, so one can help the other, 3 recruiters and 3 delivery managers, one of these users deactivated"
 - Suggested: the deactivated user is a recruiter or delivery manager, so that both admins are active
-- Suggested: each set-up user starts with a temporary password, given to whoever sets up the app and not readable from the app
+- Suggested: each set-up user starts with a temporary password that the person running setup supplies as input; setup never prints, logs or stores it in readable form or in the app's code
 - Suggested: running setup again adds no second copy and overwrites no user
 - Screen: no
 - REQ-29.a: Given an empty app, when setup runs, then there are 2 active admins, 3 recruiters and 3 delivery managers, of whom 1 is deactivated, each with a made-up name and an example.com address.
 - REQ-29.b: Given a set-up user, when they first sign in, then they must replace the temporary password.
 - REQ-29.c: Given an app where setup has run and a user was since changed, when setup runs again, then no user is added and the change stays.
+- REQ-29.d: Given an empty app, when the person running setup supplies the temporary passwords and setup runs, then each active set-up user can start signing in with the password supplied for them.
 
 ### REQ-30: No self sign-up
 Nobody can create their own account.
@@ -311,3 +317,6 @@ Every screen works in current browsers on computers and on phones from 360 px wi
 
 ## Changes
 - REQ-23.a: replaced the vague count of days with "3 different days".
+- REQ-2, REQ-8: stated one sign-in order on a "Suggested" line in REQ-2, and reworded REQ-2.a and REQ-8.c to match it.
+- REQ-7: added that tries during a lock are not counted and do not extend it, and that the count starts at zero when it ends, with checks REQ-7.e to REQ-7.g.
+- REQ-29, REQ-20: the person running setup now supplies the temporary passwords, and setup never prints, logs or stores them in readable form or in the app's code; added REQ-20.c and REQ-29.d.

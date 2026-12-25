@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -442,14 +442,47 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T17:00:05+00:00",
+   "usd": 0.1546678,
+   "turns": 19,
+   "session": "2c04dcb2-2b9b-4a20-b58f-e28e0e043856",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Sign in with work email and password: every failed sign-in, whatever the cause, shows the same message, \"Sign-in failed. Check your details, or try again in 15 minutes.\"",
+    "REQ-2, Enter an authenticator code at sign-in: sign-in runs in this order: password; authenticator code, if one is set up; new password, if the password is temporary; authenticator setup with recovery codes, if none is set up; home page",
+    "REQ-3, Use a recovery code: the codes are shown once, when the authenticator is set up, and each works once",
+    "REQ-4, Reset a user's authenticator: a reset removes the authenticator and the old recovery codes, signs the person out at once and keeps the password; they set up again at their next sign-in",
+    "REQ-4, Reset a user's authenticator: an admin cannot reset their own authenticator; another admin does it",
+    "REQ-7, Lock an account after failed sign-ins: wrong passwords, authenticator codes and recovery codes count together, in a row; a successful sign-in sets the count to zero",
+    "REQ-7, Lock an account after failed sign-ins: tries during a lock are not counted and do not extend the lock; the count starts at zero when the lock ends",
+    "REQ-8, Replace a temporary password: the new password must differ from the temporary one and be at most 128 characters",
+    "REQ-9, See a home page: the admin sees the same home page, with links to user management and the change log",
+    "REQ-11, View the user list: all users, active and deactivated, are on one page, ordered by name",
+    "REQ-12, Add a user: name, work email, role and password are required; a name has at most 100 characters and an email at most 254",
+    "REQ-12, Add a user: no two users, active or deactivated, have the same work email, ignoring capitals",
+    "REQ-13, Edit a user: the rules for adding a user also apply to editing",
+    "REQ-13, Edit a user: when two admins save the same user one after the other, the later save wins, and the log holds both changes",
+    "REQ-15, Reactivate a user: a reactivated user keeps their role, password and authenticator",
+    "REQ-16, Set a temporary password: an admin cannot set a temporary password for their own account; another admin does it",
+    "REQ-20, Keep passwords secret: authenticator secrets and recovery codes are also never in the change log, a program log or a CSV",
+    "REQ-21, Record every change: one entry for each changed field; a password entry says only that the password changed",
+    "REQ-21, Record every change: account locks and the initial setup show \"System\" as who",
+    "REQ-21, Record every change: a user's authenticator setup is logged; the use of a recovery code is part of signing in and is not",
+    "REQ-21, Record every change: a change that cannot be logged is not made",
+    "REQ-23, Filter the change log: both dates are included, counted in the viewer's local time; any filter can be left empty",
+    "REQ-23, Filter the change log: in this module the only kind of record is \"User\", which includes password changes, sign-in resets and account locks",
+    "REQ-24, Download the change log as CSV: the file has a header row and the columns time, who, kind of record, record, changed field, old value and new value",
+    "REQ-25, Download the user list as CSV: the file has a header row and every user's name, work email, role and active or deactivated, ordered by name",
+    "REQ-26, Make formulas in CSV files harmless: names with accented or non-Latin letters read correctly when the file is opened in a spreadsheet",
+    "REQ-29, Set up the first admin and sample users: the deactivated user is a recruiter or delivery manager, so that both admins are active",
+    "REQ-29, Set up the first admin and sample users: each set-up user starts with a temporary password that the person running setup supplies as input; setup never prints, logs or stores it in readable form or in the app's code",
+    "REQ-29, Set up the first admin and sample users: running setup again adds no second copy and overwrites no user",
+    "REQ-31, Work on computers and phones: \"current browsers\" means the latest two versions of Chrome, Edge, Firefox and Safari"
+   ],
+   "files": {
+    "02-prd.md": "ba1e032307cc9b25d6182a515720c07a5157a26d8e7598e3afe4d0c4875d49a4"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -464,16 +497,10 @@
   "product-analyst: req-# says \"several\". say how much, with a number.": 1,
   "spec-critic: issue #: \"account locks and the initial setup show \\\"system\\\" as who\" isn't in #-prd.md. copy the words exactly.": 1
  },
- "to_fix": [
-  "REQ-2, REQ-8: A new user has a temporary password and no authenticator, so REQ-8.c refuses the setup page that REQ-2.a demands first. State one order on a \"Suggested\" line and word REQ-2.a and REQ-8.c to match.",
-  "REQ-7: It is not said whether tries during a lock are counted or extend it, or what the count is when the lock ends. Add on a \"Suggested\" line that such tries are not counted and do not extend the lock, and that the count starts at zero when it ends, with a check for each.",
-  "REQ-29, REQ-20: \"Given to whoever sets up the app\" allows setup to print or log the temporary passwords, against the request. Say that the person running setup supplies them as input, and that setup never prints, logs or stores them in readable form or in the app's code."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L54"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
