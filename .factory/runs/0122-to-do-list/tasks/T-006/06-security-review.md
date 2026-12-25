@@ -7,7 +7,7 @@ The change is safe: I found no High or Medium threat. The title in the question 
 | File | What changes for security | Threats |
 | --- | --- | --- |
 | `frontend/src/features/tasks/DeleteDialog.tsx` | New question before a delete. It shows the task's title as text | None: React shows the title as text, so it can't run as code |
-| `frontend/src/features/tasks/TasksPage.tsx` | A Delete button on each task, the question, and a message when the delete fails | None: the task comes from the person's own list, and the message is shown as text |
+| `frontend/src/features/tasks/TasksPage.tsx` | A Delete button on each task, the question, and a message when the delete fails. The task comes from the person's own list, and the message is shown as text. Threat 1 is listed here because this page shows task titles; it is old, lies in `app/infra/web.tf`, and this file doesn't make it worse | 1 |
 | `frontend/src/features/tasks/store.ts` | A new call that deletes one task by its number | None: one transaction, which writes nothing if a saved task can't be read |
 | `frontend/src/index.css` | Layout of the question and a red button | None: no address or file is loaded |
 

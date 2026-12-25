@@ -524,14 +524,21 @@
    "app": null
   }
  ],
- "position": 33,
- "status": "working",
+ "position": 34,
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 28,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-25T03:33:36+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1620,14 +1627,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T03:33:36+00:00",
+   "usd": 0.048990399999999996,
+   "turns": 7,
+   "session": "32b4ee40-65f5-4c49-81f8-85c6c316221a",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-006/06-security-review.md": "2e32cc17ba493b7ff4821384a1400224ee925d8b256b60f4fa7df6e2b65cb2f6"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2070,9 +2079,7 @@
   "verifier: frontend/src/features/tasks/deletedialog.tsx: expected, as in the approved prototype: \"delete task\" is a red button with white text (class \"danger\": background and border var(--bad), color #fff). inst": 1,
   "security-reviewer: threat # isn't in the table under \"## changed files\".": 1
  },
- "to_fix": [
-  "Threat 1 isn't in the table under \"## Changed files\"."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
@@ -2262,6 +2269,16 @@
    "at": "2026-12-25T03:19:56+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/todo-list/pull/5"
+  },
+  {
+   "at": "2026-12-25T03:33:36+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-25T03:33:41+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/todo-list/pull/6"
   }
  ],
  "pulls": {
@@ -2269,14 +2286,16 @@
   "T-002": "https://github.com/lucky1ravi/todo-list/pull/2",
   "T-003": "https://github.com/lucky1ravi/todo-list/pull/3",
   "T-004": "https://github.com/lucky1ravi/todo-list/pull/4",
-  "T-005": "https://github.com/lucky1ravi/todo-list/pull/5"
+  "T-005": "https://github.com/lucky1ravi/todo-list/pull/5",
+  "T-006": "https://github.com/lucky1ravi/todo-list/pull/6"
  },
  "tested": {
   "https://github.com/lucky1ravi/todo-list/pull/1": "9f4e4526f5b2b17dac9da917b2134df01293723a",
   "https://github.com/lucky1ravi/todo-list/pull/2": "0812c87d63de8e5fbf9335805acb6ed65d150b9e",
   "https://github.com/lucky1ravi/todo-list/pull/3": "4f1be43aa84d5d6be99a3eabd4322dbee4f02238",
   "https://github.com/lucky1ravi/todo-list/pull/4": "a788e62a28b880c58f0e3144f83b89778f890d56",
-  "https://github.com/lucky1ravi/todo-list/pull/5": "c951ac193d9ca60eec43ad6233e5f08600b0b2aa"
+  "https://github.com/lucky1ravi/todo-list/pull/5": "c951ac193d9ca60eec43ad6233e5f08600b0b2aa",
+  "https://github.com/lucky1ravi/todo-list/pull/6": "b09782d394daf7bd90673283fddd2bd7ac739fea"
  },
  "to_merge": null,
  "apps": []
