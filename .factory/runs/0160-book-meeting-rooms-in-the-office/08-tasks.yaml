@@ -40,15 +40,14 @@ tasks:
       - V5 adds Neem (4), Tulsi (8) and Banyan (20). V1 to V3 are unchanged, and the starter's tables stay.
       - V4.sql adds sample rows to all three tables, with a room name other than the three first ones, and UpgradeTest passes.
   - id: T-002
-    title: Sign in and see the rooms for a day
+    title: Sign in with email and password
     goal: >-
-      The manager signs in with email and password, sees Neem, Tulsi and Banyan free for today
-      or a picked day, and signs out. This replaces the starter's sign-in and pages, and keeps
-      its lock after wrong passwords.
-    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-5.a, REQ-5.d, REQ-5.e, REQ-6.b]
-    tests:
-      - backend/src/test/java/com/wissen/product/acceptance/RoomBookingApi.java
-      - backend/src/test/java/com/wissen/product/acceptance/SignInRuleTest.java
+      The manager signs in with email and password, lands on a page named Room Booking, and
+      signs out. This replaces the starter's sign-in and pages, and keeps its lock after wrong
+      passwords. The acceptance tests for sign-in follow in T-003, because they also need
+      "add a person".
+    checks: []
+    tests: []
     depends_on: [T-001]
     files:
       - backend/src/main/java/com/wissen/product/auth/*
@@ -57,7 +56,6 @@ tasks:
       - backend/src/main/java/com/wissen/product/config/*
       - backend/src/main/java/com/wissen/product/data/*
       - backend/src/main/java/com/wissen/product/setup/FirstAdmin.java
-      - backend/src/main/java/com/wissen/product/booking/*
       - backend/src/main/java/com/wissen/product/web/*
       - backend/src/main/resources/application.yml
       - backend/src/test/java/com/wissen/product/support/ApiTest.java
@@ -68,28 +66,34 @@ tasks:
       - frontend/index.html
       - frontend/src/*
       - e2e/tour-data.mjs
-    lines: 480
+    lines: 380
     done_when:
-      - SignInRuleTest passes. Starter code and tests for two-step codes, company sign-in, email reset, team and history are removed, V1 to V3 stay, and all remaining tests pass.
-      - The first manager is made in app_user from the existing FIRST_ADMIN settings, and the app refuses to start without a manager and without that password. /health answers, and /actuator/health and its readiness address still do. The sign-in button is named "Sign in", signed-in pages have a nav inside header, and the rooms page takes today from the server, shows "No rooms yet", and on a failed load clears the rooms and says so.
+      - Starter code and tests for two-step codes, company sign-in, email reset, team and history are removed, V1 to V3 stay, and the Builder's own sign-in and sign-out tests and all remaining tests pass.
+      - The first manager is made in app_user from the existing FIRST_ADMIN settings, and the app refuses to start without a manager and without that password. /health answers, and /actuator/health and its readiness address still do. The sign-in button is named "Sign in", and signed-in pages have a nav inside header.
       - 'The lock stays as today: 5 wrong passwords lock the account for 15 minutes, a right one is then refused with the same 401 "Email or password is wrong", and a successful sign-in resets the count. Its test fiveWrongPasswordsLockTheAccountAndTellNothing moves to the new sign-in, not dropped.'
       - Cookie, CSRF, HTTPS-only, no-store and 8 hour idle settings follow the design, and each call reads the account again.
       - 'Sign-in limit, besides the lock: 30 tries a minute per caller address before any password check, then 429. It counts the second-to-last X-Forwarded-For entry (the last if there is only one), and the forward-headers setting must not hide or overwrite it. Own test (threat 2 too).'
       - 'Threats 4 and 5: no session before a successful sign-in and no saved requests; every try within the limit, also on a locked account, runs exactly one password check (dummy hash if there is no active account). Own tests.'
   - id: T-003
-    title: The manager adds a person
+    title: See the rooms for a day, and the manager adds a person
     goal: >-
-      The manager opens People, adds a name, email and first password, and that person can sign in.
-    checks: [REQ-2.a, REQ-2.b, REQ-2.c, REQ-2.d]
-    tests: [backend/src/test/java/com/wissen/product/acceptance/AddPersonTest.java]
+      A signed-in person sees Neem, Tulsi and Banyan free for today or a picked day. The
+      manager opens People, adds a name, email and first password, and that person can sign in.
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-2.a, REQ-2.b, REQ-2.c, REQ-2.d, REQ-5.d, REQ-5.e]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/RoomBookingApi.java
+      - backend/src/test/java/com/wissen/product/acceptance/SignInRuleTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/AddPersonTest.java
     depends_on: [T-002]
     files:
       - backend/src/main/java/com/wissen/product/account/*
+      - backend/src/main/java/com/wissen/product/booking/*
       - backend/src/main/java/com/wissen/product/config/SecurityConfig.java
       - frontend/src/*
-    lines: 200
+    lines: 380
     done_when:
-      - AddPersonTest passes.
+      - SignInRuleTest and AddPersonTest pass.
+      - The rooms page takes today from the server, shows "No rooms yet", and on a failed load clears the rooms and says so.
       - GET and POST /api/people are for the manager only, a new account is always staff, and no hash is ever returned.
       - Passwords have 8 characters to 72 bytes, and name and email limits follow the design.
       - A staff member who opens /people sees "Only the office manager can use this page".
@@ -99,7 +103,7 @@ tasks:
     goal: >-
       A person picks a day, start, end and title, books a room, and everyone signed in sees the
       booking with the person's name.
-    checks: [REQ-5.b, REQ-6.a, REQ-7.a, REQ-7.b, REQ-7.c, REQ-12.a]
+    checks: [REQ-5.a, REQ-5.b, REQ-6.a, REQ-6.b, REQ-7.a, REQ-7.b, REQ-7.c, REQ-12.a]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/BookARoomTest.java
       - backend/src/test/java/com/wissen/product/acceptance/WhoBookedTest.java
@@ -158,50 +162,49 @@ tasks:
       - GET /api/days answers 400 outside today to 14 days ahead, and the day picker offers only those days.
       - Times already started can't be picked, using the server's time and never the device's.
   - id: T-007
-    title: My bookings, cancel my own, and at most 3 to come
+    title: My bookings, cancelling, and at most 3 to come
     goal: >-
-      A person sees their bookings, cancels one before it starts, and can't have more than 3 to come.
-    checks: [REQ-10.a, REQ-10.b, REQ-10.c, REQ-13.a, REQ-13.b, REQ-14.a, REQ-14.b, REQ-14.c, REQ-14.d, REQ-19.a]
+      A person sees their bookings, cancels one before it starts, and can't have more than 3 to
+      come. The manager can cancel anyone's booking before it starts.
+    checks: [REQ-10.a, REQ-10.b, REQ-10.c, REQ-13.a, REQ-13.b, REQ-14.a, REQ-14.b, REQ-14.c, REQ-14.d, REQ-15.a, REQ-15.b, REQ-19.a]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/MyBookingsTest.java
       - backend/src/test/java/com/wissen/product/acceptance/CancelOwnTest.java
       - backend/src/test/java/com/wissen/product/acceptance/ThreeToComeTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/ManagerCancelsTest.java
     depends_on: [T-006]
     files:
       - backend/src/main/java/com/wissen/product/booking/*
       - frontend/src/*
-    lines: 330
+    lines: 360
     done_when:
-      - The three test classes pass.
+      - The four test classes pass.
       - GET /api/my-bookings takes the person from the session, and cancelled bookings stay listed with their reason until their day has passed.
-      - Cancel locks the booking and checks owner, already cancelled and started, in this order. Only the owner may cancel so far.
+      - Cancel locks the booking and checks owner or manager, already cancelled and started, in this order, and keeps the reason "owner" or "manager". The manager gets a cancel button on others' bookings, and no email is sent.
       - The limit of 3 is counted under the lock on the person.
       - Sign in, view a day, book and cancel need no sideways scrolling at 360 pixels.
   - id: T-008
-    title: The manager adds rooms and cancels any booking
+    title: The manager adds rooms
     goal: >-
-      The manager adds a room under Manage rooms and cancels anyone's booking, which its owner
-      sees marked as cancelled.
-    checks: [REQ-15.a, REQ-15.b, REQ-16.a, REQ-17.a, REQ-17.b, REQ-17.c]
+      The manager adds a room under Manage rooms, and everyone can see and book it.
+    checks: [REQ-17.a, REQ-17.b, REQ-17.c]
     tests:
-      - backend/src/test/java/com/wissen/product/acceptance/ManagerCancelsTest.java
       - backend/src/test/java/com/wissen/product/acceptance/AddRoomTest.java
     depends_on: [T-007]
     files:
       - backend/src/main/java/com/wissen/product/booking/*
       - backend/src/main/java/com/wissen/product/room/*
       - frontend/src/*
-    lines: 200
+    lines: 160
     done_when:
-      - Both test classes pass.
+      - AddRoomTest passes.
       - GET /api/rooms is for the manager only, with the number of future bookings and whether one is going on.
-      - A booking cancelled by the manager keeps the reason "manager", and no email is sent.
   - id: T-009
     title: The manager removes a room
     goal: >-
       The manager sees how many bookings will be cancelled, confirms, and the room is gone.
       Owners see those bookings as cancelled.
-    checks: [REQ-16.b, REQ-18.a, REQ-18.b, REQ-18.c, REQ-18.d, REQ-18.e, REQ-19.b]
+    checks: [REQ-16.a, REQ-16.b, REQ-18.a,REQ-18.b, REQ-18.c, REQ-18.d, REQ-18.e, REQ-19.b]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/RemoveRoomTest.java
       - backend/src/test/java/com/wissen/product/acceptance/ShowCancellationsTest.java

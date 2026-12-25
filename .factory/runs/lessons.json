@@ -1058,7 +1058,7 @@
    "agent": "task-planner",
    "app": "Room Booking",
    "kind": "avoid",
-   "text": "Asked: 1. The design says nothing exists yet, but app/ is a starter app with two-step codes, company sign-in, password reset by email, a team page, history and a lock after wrong passwords. Should T-002 replace all of this with the design's email-and-password sign-in? (suggested: Yes, remove those features and their tests. Keep the old database changes and their unused tables, and add the new tables beside them. This is weaker sign-in, acceptable only with made-up data.) Answer: 1: No, keep the lock after wrong passwords and its tests: the app already has it, so it costs nothing and is safer. ",
+   "text": "When a design doesn't mention a protection the app already has, don't suggest removing it: suggest keeping it with its tests, and say what has to change in the design and plan to fit it.",
    "said": "Asked: 1. The design says nothing exists yet, but app/ is a starter app with two-step codes, company sign-in, password reset by email, a team page, history and a lock after wrong passwords. Should T-002 replace all of this with the design's email-and-password sign-in? (suggested: Yes, remove those features and their tests. Keep the old database changes and their unused tables, and add the new tables beside them. This is weaker sign-in, acceptable only with made-up data.) Answer: 1: No, keep the lock after wrong passwords and its tests: the app already has it, so it costs nothing and is safer. Remove the other extras (two-step codes, company sign-in, password reset, team page, history) and their tests, and keep the old database changes",
    "by": "lucky1ravi",
    "at": "2026-12-25T10:46:47+00:00",
