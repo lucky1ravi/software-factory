@@ -524,14 +524,21 @@
    "app": null
   }
  ],
- "position": 17,
- "status": "working",
+ "position": 18,
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 14,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-25T02:33:02+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1119,14 +1126,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T02:33:02+00:00",
+   "usd": 0.1621214,
+   "turns": 18,
+   "session": "cf180025-3d33-4429-b6e8-2a92f9000883",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/06-security-review.md": "d5540913384a9029d93264404a49b287634b7b46104945601c90f861d9935970"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1364,13 +1373,25 @@
    "at": "2026-12-25T02:25:47+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/todo-list/pull/1"
+  },
+  {
+   "at": "2026-12-25T02:33:02+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-25T02:33:06+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/todo-list/pull/2"
   }
  ],
  "pulls": {
-  "T-001": "https://github.com/lucky1ravi/todo-list/pull/1"
+  "T-001": "https://github.com/lucky1ravi/todo-list/pull/1",
+  "T-002": "https://github.com/lucky1ravi/todo-list/pull/2"
  },
  "tested": {
-  "https://github.com/lucky1ravi/todo-list/pull/1": "9f4e4526f5b2b17dac9da917b2134df01293723a"
+  "https://github.com/lucky1ravi/todo-list/pull/1": "9f4e4526f5b2b17dac9da917b2134df01293723a",
+  "https://github.com/lucky1ravi/todo-list/pull/2": "0812c87d63de8e5fbf9335805acb6ed65d150b9e"
  },
  "to_merge": null,
  "apps": []
