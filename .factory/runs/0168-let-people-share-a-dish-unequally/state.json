@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -430,14 +430,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T13:04:04+00:00",
+   "usd": 0.25664339999999997,
+   "turns": 24,
+   "session": "9ca27c98-0581-48d1-b2d3-afba217335e1",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "e5b6d2bdf20e4d4086727a6eb269623a0ccd1ba7aed952c6de62dff5e0f41644"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -446,13 +448,18 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 1
+  "product-analyst and spec-critic": 1,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-5, screen bill-long: On a laptop, the 20 names and numbers of \"Family feast platter with extra rice\" run down a narrow column, leaving the rest of the row blank and pushing the price and buttons far down. Let a long list use the full row width and keep the price beside the dish name at the top."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L46"
+ ],
  "warned": [],
  "log": [
   {

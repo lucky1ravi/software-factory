@@ -1214,6 +1214,33 @@
    "case": "lesson-tests/L45",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L46",
+   "agent": "prototype-builder",
+   "app": "Bill Splitter",
+   "kind": "avoid",
+   "text": "REQ-5, screen bill-long: On a laptop, the 20 names and numbers of \"Family feast platter with extra rice\" run down a narrow column, leaving the rest of the row blank and pushing the price and buttons far down. Let a long list use the full row width and keep the price beside the dish name at the top.",
+   "said": "REQ-5, screen bill-long: On a laptop, the 20 names and numbers of \"Family feast platter with extra rice\" run down a narrow column, leaving the rest of the row blank and pushing the price and buttons far down. Let a long list use the full row width and keep the price beside the dish name at the top.",
+   "by": "spec-critic",
+   "at": "2026-12-25T13:04:04+00:00",
+   "run_id": "0168-let-people-share-a-dish-unequally",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, screen bill-long: on a laptop, the # names and numbers of \"family feast platter with extra rice\" run down a narrow column, leaving the rest of the row blank and pushing the price and buttons fa",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L46",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
