@@ -29,6 +29,6 @@ Fill in the form:
 
    Words such as "quick" or "small" in the request don't change this. When you aren't sure, mark it.
 7. `changes`: mark `screens` if people will see new or different screens, `design` if a part of the system is added or replaced, and `data_model` if new data is stored or its structure changes.
-8. `client_data`: true only when a client gives us their own code, documents or data for this work. Data inside the apps in `apps.yaml` is ours, so it doesn't count. Neither does data that people will enter later.
+8. `client_data`: true only when a client gives us their own code, documents or data for this work. Data inside the apps in `apps.yaml` is ours, so it doesn't count. Neither does data that people will enter later. A file that the person attaches about their own office, team or idea isn't a client's. It counts only when the request or the file says that a client or customer of ours owns it, or that this is client work.
 9. `missing`: list what the next person has to ask, as short questions. Details that nobody gave belong here. Never guess a client, a date or a budget.
 10. `confidence`: from 0 to 1, how sure you are of `type`, and of `app` when the work is on an existing app. Missing details don't lower it. Go below 0.7 only when the request could really be two different types, or when it is about an existing app but you can't tell which one. A person then has to stop and answer.
