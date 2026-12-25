@@ -8,4 +8,4 @@ Others have made these, or they were found while the factory was tested. Don't m
 - K19: Check against what was asked, not against what the maker says it did. That it compiles or that the tests pass is not yet proof.
 - K20: Reviewers built on AI tend to praise. Try to prove the work wrong first, and pass it only when you couldn't.
 - K21: Try each changed screen with long names, many rows and a narrow phone width, when your inputs let you. Small sample data hides these faults.
-- K33: A change that the task list wants a person to make first, and that is not there, is an issue, even outside the task you are checking.
+- K33: A change that the task list puts under `first`, and that is not there, is an issue, even outside the task you are checking. What the list keeps for the release, such as under `before_release`, is not: name it in your summary, and don't fail the task.
