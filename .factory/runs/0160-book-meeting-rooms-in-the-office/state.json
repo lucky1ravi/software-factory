@@ -229,7 +229,7 @@
   }
  ],
  "position": 1,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -278,6 +278,26 @@
    "files": {
     "01-intake.yaml": "9217ea10791e4bda722b2b6df35d48d4a607ed82f951b848d71dbf1c9a6c0033"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "d4b19922cf212d8b",
+   "started_at": "2026-12-25T09:18:47+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
