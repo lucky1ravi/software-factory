@@ -657,13 +657,20 @@
   }
  ],
  "position": 24,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 32,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "verifier",
+  "since": "2026-12-25T14:42:25+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 4:40pm (UTC)",
+  "back_to": 24,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2043,12 +2050,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-004",
-   "ended_at": null,
+   "ended_at": "2026-12-25T14:42:25+00:00",
    "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "turns": 1,
+   "session": "20fb594d-6ec6-4081-8bb8-a8522e4a1cbe",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 4:40pm (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -2610,6 +2619,11 @@
    "at": "2026-12-25T14:21:05+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/room-booking/pull/4"
+  },
+  {
+   "at": "2026-12-25T14:42:25+00:00",
+   "by": "control program",
+   "what": "waits: plan verifier"
   }
  ],
  "pulls": {
