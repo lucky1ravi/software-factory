@@ -243,5 +243,6 @@ mistakes:
     agents: [verifier]
     seen: our-tests
     rule: >-
-      A change that the task list wants a person to make first, and that is not there, is
-      an issue, even outside the task you are checking.
+      A change that the task list puts under `first`, and that is not there, is an issue,
+      even outside the task you are checking. What the list keeps for the release, such as
+      under `before_release`, is not: name it in your summary, and don't fail the task.
