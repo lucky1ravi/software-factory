@@ -229,13 +229,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-25T12:32:56+00:00",
+  "note": "1. Which numbers of shares are allowed? To leave someone out, you untick them, as now. (suggested: whole numbers from 1 to 20)\n   - Choose one: whole numbers from 1 to 20 | whole numbers from 1 to 99 | from 0.5 to 20, in steps of 0.5\n2. What should a dish in the list show when its people have different shares? My suggestion: every sharer's name with their number, such as \"Asha \u00d72, Ravi \u00d71\", even with more than 6 people. Dishes with equal shares look as they do now. (suggested: Every sharer's name with their number)\n   - Choose one: Every sharer's name with their number | Names only, as now\n3. Should \"Who pays what\" change, apart from the amounts following the shares? (suggested: No, only the amounts change)\n   - Choose one: No, only the amounts change\n4. You untick a person who had 2 shares and tick them again before saving. What is their number? (suggested: 1)\n   - Choose one: 1 | The number they had before (2)",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -268,14 +275,21 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T12:32:56+00:00",
+   "usd": 0.0623237,
+   "turns": 8,
+   "session": "aa4c6a74-cbbb-4704-9126-3ea5303c709e",
+   "outcome": "asked",
+   "problems": [
+    "Which numbers of shares are allowed? To leave someone out, you untick them, as now. (suggested: whole numbers from 1 to 20)\n   - Choose one: whole numbers from 1 to 20 | whole numbers from 1 to 99 | from 0.5 to 20, in steps of 0.5",
+    "What should a dish in the list show when its people have different shares? My suggestion: every sharer's name with their number, such as \"Asha \u00d72, Ravi \u00d71\", even with more than 6 people. Dishes with equal shares look as they do now. (suggested: Every sharer's name with their number)\n   - Choose one: Every sharer's name with their number | Names only, as now",
+    "Should \"Who pays what\" change, apart from the amounts following the shares? (suggested: No, only the amounts change)\n   - Choose one: No, only the amounts change",
+    "You untick a person who had 2 shares and tick them again before saving. What is their number? (suggested: 1)\n   - Choose one: 1 | The number they had before (2)"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "ec927ddb327b40b24ef3629424a07b38766caeb5baf72c9bdd00535c3e814b4f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -295,6 +309,11 @@
    "at": "2026-12-25T12:30:05+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/168"
+  },
+  {
+   "at": "2026-12-25T12:32:56+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
