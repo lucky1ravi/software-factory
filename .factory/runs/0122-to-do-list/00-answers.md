@@ -48,3 +48,10 @@ Answer: 1: My choice: Build nothing more; hand over the code as it is to be test
 
 Answer: Use your suggested answers.
 
+## 2026-12-25T04:16:33+00:00, lucky1ravi
+
+1. Who adds these before any release? I may not edit app/infra/. 1. app/infra/web.tf, replace line 53 with: content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" 2. Same file, inside resource "aws_cloudfront_distribution" "page": lifecycle { prevent_destroy = true } 3. Only if the AWS account has no budget alert, in web.tf (5 US$ is a suggestion): resource "aws_budgets_budget" "monthly" { name = "${local.name}-monthly" budget_type = "COST" limit_amount = "5" limit_unit = "USD" time_unit = "MONTHLY" notification { comparison_operator = "GREATER_THAN" threshold = 100 threshold_type = "PERCENTAGE" notification_type = "ACTUAL" subscriber_email_addresses = [var.budget_email] } } and in variables.tf: variable "budget_email" { type = string } Give budget_email the account manager's address wherever the release sets its variables. 4. GitHub, Settings, Environments, staging and production: allow deployments from main only and set a required reviewer. (suggested: Hand over T-008 now; a person adds these before any release)
+   - Choose one: Hand over T-008 now; a person adds these before any release | A person has added items 1 to 3 to app/infra; check the files, then hand over
+
+Answer: Use your suggested answers.
+
