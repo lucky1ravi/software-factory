@@ -25,6 +25,8 @@ LOG_PARTS = (
 MOST_FAILURES = 10
 LOG_SHOWN = 1500
 MOST_NOTES = 5
+# How much of what the Builder noticed the approval shows. The log has the rest.
+NOTICED_SHOWN = 400
 # How much of the code may lose its tests: 2 of 100 parts.
 COVERAGE_LOSS = 0.02
 MOST_LINES = 400
@@ -92,6 +94,18 @@ def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     if lines > MOST_LINES:
         yield f"This is a big change, with {lines} lines."
     yield from security_notes(code)
+    yield from _noticed(given.files)
+
+
+def _noticed(folder: Path) -> Iterator[str]:
+    """A fault that the Builder saw and left alone is for the person to weigh."""
+    path = folder / LOG
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    seen = " ".join((part(text, "What I noticed") or "").split())
+    if seen and seen.strip(' ."').lower() not in ("nothing", "none"):
+        if len(seen) > NOTICED_SHOWN:
+            seen = seen[:NOTICED_SHOWN].rsplit(" ", 1)[0] + " …"
+        yield f"The Builder noticed this and left it as it is: {seen}"
 
 
 def _planned(folder: Path, task: str | None) -> list[str]:
