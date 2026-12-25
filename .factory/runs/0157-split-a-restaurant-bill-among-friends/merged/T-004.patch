@@ -1,3 +1,208 @@
+diff --git a/frontend/src/acceptance/req-07-tax.test.tsx b/frontend/src/acceptance/req-07-tax.test.tsx
+new file mode 100644
+index 0000000..2e4b815
+--- /dev/null
++++ b/frontend/src/acceptance/req-07-tax.test.tsx
+@@ -0,0 +1,22 @@
++import { expect, test } from "vitest";
++import { expectTotals, freshBrowser, makeBill, openWith, says, setRate, stored } from "./helpers";
++
++freshBrowser();
++
++const bill = (tax = 0) => makeBill(["Asha"], [["Thali", 500, [1]]], tax);
++
++test("[REQ-7.a] tax of 5 percent on 500 shows 25.00", async () => {
++  openWith(bill());
++  await setRate("Tax", "5");
++  expectTotals({ tax: "25.00", total: "525.00" });
++});
++
++test("[REQ-7.b] a tax value out of range or with letters is refused and tax stays 5", async () => {
++  openWith(bill(5));
++  for (const entry of ["-1", "101", "5.125", "abc"]) {
++    await setRate("Tax", entry);
++    says(/0 to 100|between 0 and 100|2 decimals|two decimals/i);
++    expectTotals({ tax: "25.00", total: "525.00" });
++    expect(stored()?.tax, `entry "${entry}"`).toBe(500);
++  }
++});
+diff --git a/frontend/src/acceptance/req-08-tip.test.tsx b/frontend/src/acceptance/req-08-tip.test.tsx
+new file mode 100644
+index 0000000..a2746b2
+--- /dev/null
++++ b/frontend/src/acceptance/req-08-tip.test.tsx
+@@ -0,0 +1,22 @@
++import { expect, test } from "vitest";
++import { expectTotals, freshBrowser, makeBill, openWith, says, setRate, stored } from "./helpers";
++
++freshBrowser();
++
++const bill = (tip = 0) => makeBill(["Asha"], [["Thali", 500, [1]]], 0, tip);
++
++test("[REQ-8.a] a tip of 10 percent on 500 shows 50.00", async () => {
++  openWith(bill());
++  await setRate("Tip", "10");
++  expectTotals({ tip: "50.00", total: "550.00" });
++});
++
++test("[REQ-8.b] a tip value out of range or with letters is refused and the tip stays 10", async () => {
++  openWith(bill(10));
++  for (const entry of ["-1", "101", "10.125", "abc"]) {
++    await setRate("Tip", entry);
++    says(/0 to 100|between 0 and 100|2 decimals|two decimals/i);
++    expectTotals({ tip: "50.00", total: "550.00" });
++    expect(stored()?.tip, `entry "${entry}"`).toBe(1000);
++  }
++});
+diff --git a/frontend/src/acceptance/req-11-result.test.tsx b/frontend/src/acceptance/req-11-result.test.tsx
+new file mode 100644
+index 0000000..145751c
+--- /dev/null
++++ b/frontend/src/acceptance/req-11-result.test.tsx
+@@ -0,0 +1,24 @@
++import { test } from "vitest";
++import {
++  addDish, addPerson, expectNoShares, expectShares, expectTotals, freshBrowser, open, says, setRate,
++} from "./helpers";
++
++freshBrowser();
++
++test("[REQ-11.a] a bill entered by hand shows each share and the food, tax, tip and total", async () => {
++  open();
++  await addPerson("Asha");
++  await addPerson("Ravi");
++  await addDish("Dosa", "200", ["Asha"]);
++  await addDish("Paneer", "300", ["Asha", "Ravi"]);
++  await setRate("Tax", "5");
++  await setRate("Tip", "10");
++  expectShares({ Asha: "402.50", Ravi: "172.50" });
++  expectTotals({ food: "500.00", tax: "25.00", tip: "50.00", total: "575.00" });
++}, 30_000);
++
++test("[REQ-11.b] an empty bill shows no shares and says to add people and dishes", () => {
++  open();
++  says(/add (some |your )?(people|friends)( and | and some )dishes/i);
++  expectNoShares(["Asha"]);
++});
+diff --git a/frontend/src/acceptance/req-13-keep.test.tsx b/frontend/src/acceptance/req-13-keep.test.tsx
+new file mode 100644
+index 0000000..849f3fb
+--- /dev/null
++++ b/frontend/src/acceptance/req-13-keep.test.tsx
+@@ -0,0 +1,50 @@
++import { expect, test, vi } from "vitest";
++import {
++  KEY, addDish, addPerson, expectShares, freshBrowser, hasDish, hasPerson, makeBill, open, openWith, peopleCount,
++  rateField, reopen, says, setRate,
++} from "./helpers";
++
++freshBrowser();
++
++test("[REQ-13.a] the bill is still there after the page is closed and opened again", async () => {
++  open();
++  await addPerson("Asha");
++  await addDish("Dosa", "200", ["Asha"]);
++  await setRate("Tax", "5");
++  await setRate("Tip", "10");
++  reopen();
++  expect(hasPerson("Asha")).toBe(true);
++  expect(hasDish("Dosa")).toBe(true);
++  expect(rateField("Tax").value).toBe("5");
++  expect(rateField("Tip").value).toBe("10");
++  expectShares({ Asha: "230.00" });
++}, 30_000);
++
++test("[REQ-13.b] when the browser refuses to save, the person is listed and the page warns", async () => {
++  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
++    throw new DOMException("full", "QuotaExceededError");
++  });
++  open();
++  await addPerson("Asha");
++  expect(hasPerson("Asha")).toBe(true);
++  says(/not be kept|not be saved|won.t be (kept|saved)|can.?.?t (be )?(save|keep)|cannot (be )?(save|keep)|could not (be )?(save|keep)/i);
++});
++
++test("[REQ-13.c] saved data that can't be read gives an empty bill and a message", () => {
++  localStorage.setItem(KEY, "{not a bill");
++  open();
++  expect(peopleCount()).toBe(0);
++  says(/(could not|couldn.t|can.t|cannot|can not) (be )?read/i);
++});
++
++test("[REQ-13.d] a change in a tab that is behind is dropped and the newer bill is shown", async () => {
++  openWith(makeBill([]));
++  // What another tab saves when "Asha" is added there.
++  const newer = JSON.stringify(makeBill(["Asha"]));
++  localStorage.setItem(KEY, newer);
++  await addPerson("Ravi");
++  expect(hasPerson("Asha")).toBe(true);
++  expect(hasPerson("Ravi")).toBe(false);
++  says(/(another|other) tab/i);
++  expect(localStorage.getItem(KEY)).toBe(newer);
++});
+diff --git a/frontend/src/acceptance/heldout/entry.test.tsx b/frontend/src/acceptance/heldout/entry.test.tsx
+new file mode 100644
+index 0000000..032deca
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/entry.test.tsx
+@@ -0,0 +1,57 @@
++import { expect, test } from "vitest";
++import {
++  addDish, addPerson, cancelDialog, dishLine, expectTotals, fillDish, freshBrowser, hasPerson, makeBill, openDish,
++  openWith, peopleCount, rename, saveDish, says, setRate, stored,
++} from "../helpers";
++
++freshBrowser();
++
++test("[REQ-1.c] the 20th person is still added, and a name of 31 characters is not", async () => {
++  openWith(makeBill(Array.from({ length: 19 }, (_, i) => `Friend ${i + 1}`)));
++  await addPerson("Abcdefghijklmnopqrstuvwxyzabcde");
++  expect(peopleCount()).toBe(19);
++  await addPerson("Abcdefghijklmnopqrstuvwxyzabcd");
++  expect(hasPerson("Abcdefghijklmnopqrstuvwxyzabcd")).toBe(true);
++  expect(peopleCount()).toBe(20);
++}, 60_000);
++
++test("[REQ-2.b] renaming to another person's name in capitals, or to only spaces, is refused", async () => {
++  openWith(makeBill(["Asha", "Ravi"]));
++  await rename("Ravi", "  ASHA ");
++  says(/already|different|same name|taken/i);
++  expect(stored()?.people.map((p) => p.name)).toEqual(["Asha", "Ravi"]);
++});
++
++test("[REQ-4.b] the lowest and highest price are accepted and written in rupees with lakh grouping", async () => {
++  openWith(makeBill(["Asha"]));
++  await addDish("Hall", "100000", ["Asha"]);
++  await addDish("Mint", "0.01", ["Asha"]);
++  expect(dishLine("Hall")).toContain("₹1,00,000.00");
++  expect(dishLine("Mint")).toContain("₹0.01");
++  expectTotals({ total: "1,00,000.01" });
++}, 30_000);
++
++test("[REQ-5.b] a change to a price with 3 decimals or to an empty name keeps the earlier dish", async () => {
++  const bill = makeBill(["Asha"], [["Paneer", 300, [1]]]);
++  openWith(bill);
++  await openDish("Paneer");
++  await fillDish(null, "10.005");
++  await saveDish();
++  expect(stored()?.dishes).toEqual(bill.dishes);
++  await cancelDialog();
++  await openDish("Paneer");
++  await fillDish("", "250");
++  await saveDish();
++  expect(stored()?.dishes).toEqual(bill.dishes);
++});
++
++test("[REQ-7.b] an emptied tax field counts as 0 and 100 is accepted", async () => {
++  openWith(makeBill(["Asha"], [["Thali", 500, [1]]], 5));
++  await setRate("Tax", "");
++  expectTotals({ tax: "0.00", total: "500.00" });
++  expect(stored()?.tax).toBe(0);
++  await setRate("Tax", "100");
++  expectTotals({ tax: "500.00", total: "1,000.00" });
++  await setRate("Tax", "101");
++  expectTotals({ tax: "500.00", total: "1,000.00" });
++});
 diff --git a/frontend/src/features/bill/BillPage.tsx b/frontend/src/features/bill/BillPage.tsx
 index 74f1a9c..99b17f3 100644
 --- a/frontend/src/features/bill/BillPage.tsx
