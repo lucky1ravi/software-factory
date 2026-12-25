@@ -261,7 +261,7 @@
   }
  ],
  "position": 16,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -864,6 +864,26 @@
    "problems": [
     "You've hit your 5-hour limit \u00b7 resets 4:40pm (UTC)"
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 16,
+   "token": "2e5ac7b0324fa39d",
+   "started_at": "2026-12-25T16:50:22+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
