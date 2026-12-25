@@ -228,14 +228,21 @@
    "app": null
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 8,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-2",
+  "since": "2026-12-25T13:35:39+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -553,14 +560,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T13:35:39+00:00",
+   "usd": 0.10760220000000001,
+   "turns": 14,
+   "session": "e805518f-b18a-432a-b986-bdbf31b144f7",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "06-threat-model.md": "0d308f659c8ee3ad6fd74683ba3a5c2377ebbe7ba97bc61d5cc55ed8e5140b6d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -637,6 +646,11 @@
    "at": "2026-12-25T13:29:53+00:00",
    "by": "lucky1ravi",
    "what": "approved gate-1"
+  },
+  {
+   "at": "2026-12-25T13:35:39+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-2"
   }
  ],
  "pulls": {},
