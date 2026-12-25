@@ -525,7 +525,7 @@
   }
  ],
  "position": 33,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1606,6 +1606,26 @@
    "problems": [
     "Threat 1 isn't in the table under \"## Changed files\"."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 33,
+   "token": "955c021eb6ca023b",
+   "started_at": "2026-12-25T03:32:23+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-006",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
