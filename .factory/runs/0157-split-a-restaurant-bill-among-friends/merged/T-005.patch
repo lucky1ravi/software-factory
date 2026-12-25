@@ -1,3 +1,249 @@
+diff --git a/frontend/src/acceptance/network.ts b/frontend/src/acceptance/network.ts
+new file mode 100644
+index 0000000..e54fb17
+--- /dev/null
++++ b/frontend/src/acceptance/network.ts
+@@ -0,0 +1,34 @@
++/** Watches every way a page can send something from a script. */
++import { vi } from "vitest";
++
++export function watchNetwork() {
++  const calls: string[] = [];
++  const note = (how: string) => calls.push(how);
++  vi.stubGlobal("fetch", (...args: unknown[]) => {
++    note(`fetch ${String(args[0])}`);
++    return Promise.reject(new TypeError("offline"));
++  });
++  vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(() => {
++    note("XMLHttpRequest");
++  });
++  Object.defineProperty(navigator, "sendBeacon", {
++    configurable: true,
++    value: (url: string) => {
++      note(`sendBeacon ${url}`);
++      return false;
++    },
++  });
++  for (const name of ["WebSocket", "EventSource", "Image"]) {
++    vi.stubGlobal(
++      name,
++      class {
++        constructor() {
++          note(name);
++        }
++        close() {}
++        send() {}
++      },
++    );
++  }
++  return calls;
++}
+diff --git a/frontend/src/acceptance/req-14-clear.test.tsx b/frontend/src/acceptance/req-14-clear.test.tsx
+new file mode 100644
+index 0000000..fd29827
+--- /dev/null
++++ b/frontend/src/acceptance/req-14-clear.test.tsx
+@@ -0,0 +1,46 @@
++import { screen, within } from "@testing-library/react";
++import { expect, test } from "vitest";
++import {
++  KEY, addPerson, cancelDialog, clearBill, dialog, dishCount, expectShares, freshBrowser, openWith, peopleCount,
++  rateField, reopen, says, stored, usualBill, user,
++} from "./helpers";
++
++freshBrowser();
++
++function expectEmptyPage() {
++  expect(peopleCount()).toBe(0);
++  expect(dishCount()).toBe(0);
++  expect(rateField("Tax").value).toMatch(/^0?$/);
++  expect(rateField("Tip").value).toMatch(/^0?$/);
++}
++
++test("[REQ-14.a] Clear and confirm erases everything, also after reopening", async () => {
++  openWith(usualBill());
++  await clearBill();
++  expectEmptyPage();
++  reopen();
++  expectEmptyPage();
++  expect(localStorage.getItem(KEY) ?? "").not.toMatch(/Asha|Ravi|Dosa|Paneer/);
++});
++
++test("[REQ-14.b] Clear and cancel changes nothing", async () => {
++  openWith(usualBill());
++  await user.click(screen.getByRole("button", { name: /^clear$/i }));
++  expect(within(dialog()).getByRole("button", { name: /yes.*clear/i })).toBeDefined();
++  await cancelDialog();
++  expect(screen.queryByRole("dialog")).toBeNull();
++  expect(stored()).toEqual(usualBill());
++  expectShares({ Asha: "402.50", Ravi: "172.50" });
++});
++
++test("[REQ-14.c] after a clear in another tab, a change shows the empty bill and nothing returns", async () => {
++  openWith(usualBill());
++  // What another tab does when the bill is cleared there.
++  localStorage.removeItem(KEY);
++  await addPerson("Meena");
++  expectEmptyPage();
++  says(/cleared in (another|the other) tab|(another|other) tab[^.]{0,40}cleared/i);
++  expect(localStorage.getItem(KEY) ?? "").not.toMatch(/Asha|Ravi|Dosa|Paneer|Meena/);
++  reopen();
++  expectEmptyPage();
++});
+diff --git a/frontend/src/acceptance/req-15-nothing-sent.test.tsx b/frontend/src/acceptance/req-15-nothing-sent.test.tsx
+new file mode 100644
+index 0000000..c576d66
+--- /dev/null
++++ b/frontend/src/acceptance/req-15-nothing-sent.test.tsx
+@@ -0,0 +1,29 @@
++import { expect, test } from "vitest";
++import {
++  addDish, addPerson, clearBill, expectShares, freshBrowser, open, openWith, remove, rename, setRate, usualBill,
++} from "./helpers";
++import { watchNetwork } from "./network";
++
++freshBrowser();
++
++test("[REQ-15.a] entering, changing and clearing a bill makes no network request", async () => {
++  const calls = watchNetwork();
++  open();
++  await addPerson("Asha");
++  await addDish("Dosa", "200", ["Asha"]);
++  await setRate("Tax", "5");
++  await rename("Asha", "Anu");
++  await remove("Dosa");
++  await clearBill();
++  expect(calls).toEqual([]);
++  expect(document.cookie).toBe("");
++  expect(window.location.search + window.location.hash).toBe("");
++}, 30_000);
++
++test("[REQ-15.b] opening a saved bill makes no network request", () => {
++  const calls = watchNetwork();
++  openWith(usualBill());
++  expectShares({ Asha: "402.50" });
++  expect(calls).toEqual([]);
++  expect(window.location.search + window.location.hash).toBe("");
++});
+diff --git a/frontend/src/acceptance/req-16-offline.test.tsx b/frontend/src/acceptance/req-16-offline.test.tsx
+new file mode 100644
+index 0000000..f6a4c29
+--- /dev/null
++++ b/frontend/src/acceptance/req-16-offline.test.tsx
+@@ -0,0 +1,41 @@
++import { act } from "@testing-library/react";
++import { expect, test, vi } from "vitest";
++import {
++  addDish, addPerson, clearBill, expectShares, freshBrowser, hasDish, open, peopleCount, remove, setRate, stored,
++} from "./helpers";
++import { watchNetwork } from "./network";
++
++freshBrowser();
++
++function connection(online: boolean) {
++  vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
++  act(() => {
++    window.dispatchEvent(new Event(online ? "online" : "offline"));
++  });
++}
++
++test("[REQ-16.a] without a connection, adding, removing, working out shares and clearing still work", async () => {
++  watchNetwork();
++  open();
++  connection(false);
++  await addPerson("Asha");
++  await addDish("Dosa", "200", ["Asha"]);
++  await addDish("Naan", "50", ["Asha"]);
++  await setRate("Tip", "10");
++  await remove("Naan");
++  expectShares({ Asha: "220.00" });
++  await clearBill();
++  expect(peopleCount()).toBe(0);
++}, 30_000);
++
++test("[REQ-16.b] a change made without a connection is still there when the connection returns", async () => {
++  watchNetwork();
++  open();
++  await addPerson("Asha");
++  connection(false);
++  await addDish("Dosa", "200", ["Asha"]);
++  connection(true);
++  expect(hasDish("Dosa")).toBe(true);
++  expectShares({ Asha: "200.00" });
++  expect(stored()?.dishes).toHaveLength(1);
++}, 30_000);
+diff --git a/frontend/src/acceptance/heldout/storage.test.tsx b/frontend/src/acceptance/heldout/storage.test.tsx
+new file mode 100644
+index 0000000..1c38729
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/storage.test.tsx
+@@ -0,0 +1,66 @@
++import { expect, test } from "vitest";
++import {
++  KEY, addPerson, clearBill, dishCount, fillDish, freshBrowser, hasDish, hasPerson, makeBill, openNewDish, openWith,
++  peopleCount, remove, reopen, saveDish, says, setRate, stored, tickExactly, usualBill,
++} from "../helpers";
++
++freshBrowser();
++
++test("[REQ-13.c] saved data that breaks the bill's rules counts as unreadable", () => {
++  const broken = [
++    { ...makeBill(["Asha"]), tax: 20000 },
++    makeBill(["Asha"], [["Dosa", 200, [7]]]),
++    makeBill(["Asha", "asha"]),
++  ];
++  for (const bill of broken) {
++    localStorage.setItem(KEY, JSON.stringify(bill));
++    reopen();
++    expect(peopleCount()).toBe(0);
++    expect(dishCount()).toBe(0);
++    says(/(could not|couldn.t|can.t|cannot|can not) (be )?read/i);
++  }
++});
++
++test("[REQ-13.d] removing a person in a tab that is behind is dropped", async () => {
++  openWith(makeBill(["Asha", "Ravi"]));
++  const newer = JSON.stringify(makeBill(["Asha", "Ravi"], [["Dosa", 200, [2]]]));
++  localStorage.setItem(KEY, newer);
++  await remove("Ravi");
++  expect(hasPerson("Ravi")).toBe(true);
++  expect(hasDish("Dosa")).toBe(true);
++  says(/(another|other) tab/i);
++  expect(localStorage.getItem(KEY)).toBe(newer);
++});
++
++test("[REQ-14.c] a dish form left open in the other tab does not bring a cleared bill back", async () => {
++  openWith(usualBill());
++  await openNewDish();
++  await fillDish("Kulfi", "50");
++  await tickExactly(["Asha"]);
++  localStorage.removeItem(KEY);
++  await saveDish();
++  expect(peopleCount()).toBe(0);
++  expect(dishCount()).toBe(0);
++  says(/(another|other) tab/i);
++  expect(localStorage.getItem(KEY) ?? "").not.toMatch(/Asha|Ravi|Dosa|Paneer|Kulfi/);
++});
++
++test("[REQ-14.c] a tax change in a tab that is behind does not bring a cleared bill back", async () => {
++  openWith(usualBill());
++  localStorage.removeItem(KEY);
++  await setRate("Tax", "18");
++  expect(peopleCount()).toBe(0);
++  says(/(another|other) tab/i);
++  expect(localStorage.getItem(KEY) ?? "").not.toMatch(/Asha|Ravi|Dosa|Paneer|1800/);
++});
++
++test("[REQ-14.a] people added after a clear get no dishes from the erased bill", async () => {
++  openWith(usualBill());
++  await clearBill();
++  await addPerson("Meena");
++  expect(peopleCount()).toBe(1);
++  reopen();
++  expect(peopleCount()).toBe(1);
++  expect(dishCount()).toBe(0);
++  expect(stored()).toEqual(makeBill(["Meena"]));
++});
 diff --git a/frontend/src/features/bill/BillPage.tsx b/frontend/src/features/bill/BillPage.tsx
 index 99b17f3..0662ffe 100644
 --- a/frontend/src/features/bill/BillPage.tsx
