@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -367,14 +367,37 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T08:28:58+00:00",
+   "usd": 0.0837469,
+   "turns": 13,
+   "session": "6a90a2b3-aaa1-4b22-9450-5f3e42357155",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Add a person: a name is 1 to 30 characters; spaces at its ends are ignored, and names that differ only in capitals count as the same",
+    "REQ-2, Rename a person: a renamed person keeps their dishes and their place in the order in which people were added",
+    "REQ-3, Remove a person: one person is removed at once, without a confirmation",
+    "REQ-4, Add a dish: a dish has a name of 1 to 40 characters, and two dishes may have the same name",
+    "REQ-4, Add a dish: a price has at most 2 decimals",
+    "REQ-4, Add a dish: a new dish can be saved only with at least one person ticked",
+    "REQ-5, Change a dish: a change to a dish follows the same entry rules as a new dish",
+    "REQ-6, Remove a dish: one dish is removed at once, without a confirmation",
+    "REQ-7, Set the tax: an emptied tax field counts as 0, and a refused entry leaves the earlier percent in use",
+    "REQ-8, Set the tip: an emptied tip field counts as 0, and a refused entry leaves the earlier percent in use",
+    "REQ-9, Work out each person's share: the tax amount and the tip amount are each rounded to the nearest paisa, half a paisa going up",
+    "REQ-9, Work out each person's share: a person's share of a dish is not rounded; only their final share is",
+    "REQ-9, Work out each person's share: a person who is ticked for no dish pays \u20b90.00",
+    "REQ-11, Show the result: amounts show \u20b9, 2 decimals and Indian digit grouping, such as \u20b91,00,000.00",
+    "REQ-11, Show the result: the result updates after each change, without a separate button",
+    "REQ-11, Show the result: while there is no person or no dish, the page says what to add instead of showing shares",
+    "REQ-12, Hold back shares while a dish has nobody: the page names each dish that has nobody ticked",
+    "REQ-13, Keep the bill on the phone: each accepted change is saved at once",
+    "REQ-13, Keep the bill on the phone: if the browser can't save or read the bill, the page says so and still works with what is entered",
+    "REQ-13, Keep the bill on the phone: before saving, a tab takes over a bill that another tab has since saved or cleared; it then drops its own attempted change and says why"
+   ],
+   "files": {
+    "02-prd.md": "9fbd72f101a0867edcf2a1a137013ea7c6a3408e2c3e1925244ce69faef69e86"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -386,14 +409,10 @@
   "product-analyst and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-13, REQ-14: With two tabs open, a change in an older tab after \"Clear\" saves its copy last and brings the erased names and dishes back, against the accepted answer that they are erased for good. Make an open tab take over the saved or cleared bill before it saves anything, and add a check for this."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L31"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

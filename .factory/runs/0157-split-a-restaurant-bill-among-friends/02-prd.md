@@ -129,11 +129,12 @@ The current bill stays on the bill keeper's phone until it is cleared.
 - Source: 00-request.md, "The bill I am working on stays on my own phone until I clear it"
 - Suggested: each accepted change is saved at once
 - Suggested: if the browser can't save or read the bill, the page says so and still works with what is entered
-- Suggested: if the page is open in two tabs, the change saved last is the one kept
+- Suggested: before saving, a tab takes over a bill that another tab has since saved or cleared; it then drops its own attempted change and says why
 - Screen: yes
 - REQ-13.a: Given a bill with people, dishes, tax and tip, when the page is closed and opened again in the same browser, then the same bill is shown.
 - REQ-13.b: Given a browser that refuses to save, when the bill keeper adds a person, then the person is listed and the page says the bill will not be kept.
 - REQ-13.c: Given saved data that can't be read, when the page opens, then an empty bill is shown with a message that the saved bill could not be read.
+- REQ-13.d: Given the same bill is open in two tabs and "Asha" was added in the first, when the bill keeper adds "Ravi" in the second, then the second tab shows the saved bill with "Asha", "Ravi" is not added, and the page says the bill had changed in another tab.
 
 ### REQ-14: Clear the bill
 After a confirmation, "Clear" erases all names, dishes, tax and tip for good. Only one bill is kept at a time.
@@ -141,6 +142,7 @@ After a confirmation, "Clear" erases all names, dishes, tax and tip for good. On
 - Screen: yes
 - REQ-14.a: Given a filled bill, when the bill keeper taps "Clear" and confirms, then no names or dishes remain, tax and tip are 0, and reopening the page shows the empty bill.
 - REQ-14.b: Given a filled bill, when the bill keeper taps "Clear" and cancels, then nothing changes.
+- REQ-14.c: Given the same filled bill is open in two tabs and it was cleared in the first, when the bill keeper makes any change in the second, then the second tab shows the empty bill and says it was cleared in another tab, and no cleared name, dish, tax or tip returns, also after reopening the page.
 
 ### REQ-15: Send nothing to a server
 Nothing that the bill keeper enters is sent to a server.
@@ -182,3 +184,6 @@ The page is called Bill Splitter.
 
 ## Later
 None
+
+## Changes
+- REQ-13, REQ-14 (two tabs): "the change saved last is the one kept" is replaced. A tab that is behind now takes over the saved or cleared bill before it saves, and drops the attempted change with a message, so erased data can't return. Added checks REQ-13.d (saved in another tab) and REQ-14.c (cleared in another tab).
