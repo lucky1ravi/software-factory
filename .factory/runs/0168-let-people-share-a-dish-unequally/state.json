@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -452,14 +452,24 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T13:07:21+00:00",
+   "usd": 0.1146429,
+   "turns": 11,
+   "session": "718c0e8b-554b-4575-bef1-4bbfd85e32d0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-notes.md": "9ff0d48b5918b6f2953252082b78d4ef20c06293726ad90b987d6de1df7e3475",
+    "prototype/index.html": "2a63588f5ac594f4296f6c82efa6c9e813ff75811e5731045b4d87a8b333d646",
+    "prototype/pictures/laptop-bill-long.png": "8e3b7f3c22ee7bf74e803a75fa99d06c4f5057f2771cb4cac3f655be381ac008",
+    "prototype/pictures/laptop-bill-other-tab.png": "54340277c2878b19a20d009cbd103ea29b86ac8a7e0d5b48465b14be58941c47",
+    "prototype/pictures/laptop-bill.png": "16ac23dea75a89a05491132f317305345b0561d36efc93e50ecc68ce3ec2bb22",
+    "prototype/pictures/overview-1.png": "934e4544a46a2dc2e71fb98ed3275f0e1bb03508df9c07c03e0905c707a242d7",
+    "prototype/pictures/overview-2.png": "7f909ca91d4ff6f5bdef256b80a25e7ae749ad1076b96059c33b88a74d9bc99c",
+    "prototype/pictures/phone-1.png": "b4fd726d585ed7fb91fd3b96b1c897797239e8687b2e6aeb22a48896a70dd9ac",
+    "prototype/pictures/phone-2.png": "bb68851c885d811af5c688eb48774f730458da21fe2535da0e3f0197404e2da2"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -472,14 +482,10 @@
   "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-5, screen bill-long: On a laptop, the 20 names and numbers of \"Family feast platter with extra rice\" run down a narrow column, leaving the rest of the row blank and pushing the price and buttons far down. Let a long list use the full row width and keep the price beside the dish name at the top."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L46"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

@@ -1220,7 +1220,7 @@
    "agent": "prototype-builder",
    "app": "Bill Splitter",
    "kind": "avoid",
-   "text": "REQ-5, screen bill-long: On a laptop, the 20 names and numbers of \"Family feast platter with extra rice\" run down a narrow column, leaving the rest of the row blank and pushing the price and buttons far down. Let a long list use the full row width and keep the price beside the dish name at the top.",
+   "text": "In a list row, give text that can grow long its own full-width line, and keep the title and key figure together at the top. Check such rows with the longest data on a wide screen as well as on a phone.",
    "said": "REQ-5, screen bill-long: On a laptop, the 20 names and numbers of \"Family feast platter with extra rice\" run down a narrow column, leaving the rest of the row blank and pushing the price and buttons far down. Let a long list use the full row width and keep the price beside the dish name at the top.",
    "by": "spec-critic",
    "at": "2026-12-25T13:04:04+00:00",

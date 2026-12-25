@@ -15,3 +15,4 @@
 
 ## Changes
 - First version.
+- REQ-5: a dish with a long list of names now shows the name and price on top, the list across the whole row, and the buttons below it.
