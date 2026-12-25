@@ -10,7 +10,7 @@ from pathlib import Path
 
 from factory import creating, limits, several
 from factory.config import App, read_yaml
-from factory.engine import ANSWERS_FILE, is_overdue
+from factory.engine import ANSWERS_FILE, REQUEST_FILE, is_overdue
 from factory.errors import NotAllowedError
 from factory.flow import CONTROL, MERGE_GATES, Flow
 from factory.guards import secrets_in
@@ -80,7 +80,7 @@ class People:
         state.approvals.append(approval)
         state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
-        if state.type == "plan" and state.app:
+        if state.type == "plan":
             self._remember_plan(state)
         said = f"@{by} approved {self.messages.gate(gate)}."
         if pull:
@@ -93,10 +93,17 @@ class People:
 
     def _remember_plan(self, state: RunState) -> None:
         """An approved plan is read by every later run on this app."""
-        plan = self.records.folder(state.run_id) / "15-product-plan.md"
-        if not state.app or not plan.is_file():
+        folder = self.records.folder(state.run_id)
+        plan = folder / "15-product-plan.md"
+        name = state.app
+        if not name:
+            # A new product has no app yet. Its plan is kept under the name asked for.
+            request = (folder / REQUEST_FILE).read_text(encoding="utf-8")
+            wanted = creating.in_request(request)
+            name = wanted.name if wanted else None
+        if not name or not plan.is_file():
             return
-        kept = self.records.memory(state.app)
+        kept = self.records.memory(name)
         kept.parent.mkdir(parents=True, exist_ok=True)
         kept.write_text(plan.read_text(encoding="utf-8"), encoding="utf-8")
 

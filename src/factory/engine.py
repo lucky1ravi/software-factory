@@ -933,6 +933,7 @@ class Engine:
         if not names:
             self._give_guides(run_folder, app.guides if app else {}, app)
             if not app:
+                self._give_plan(run_folder, request)
                 self._give_starter(run_folder, request)
             return problem
         self._give_guides(run_folder, several.joined_guides(apps), None)
@@ -957,6 +958,13 @@ class Engine:
             (folder / name).write_text(text, encoding="utf-8")
         if app and self.records.memory(app.name).is_file():
             plan = self.records.memory(app.name).read_text(encoding="utf-8")
+            (folder / PRODUCT_PLAN).write_text(plan, encoding="utf-8")
+
+    def _give_plan(self, folder: Path, request: str) -> None:
+        """A new app may already have an approved plan, under the name asked for."""
+        wanted = creating.in_request(request)
+        if wanted and self.records.memory(wanted.name).is_file():
+            plan = self.records.memory(wanted.name).read_text(encoding="utf-8")
             (folder / PRODUCT_PLAN).write_text(plan, encoding="utf-8")
 
     def _give_starter(self, folder: Path, request: str) -> None:
