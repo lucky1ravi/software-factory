@@ -229,7 +229,7 @@
   }
  ],
  "position": 6,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -589,12 +589,14 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T08:52:07+00:00",
+   "usd": 0.7176523999999999,
+   "turns": 17,
+   "session": "76193e62-5b9c-4601-a434-a49201a265a7",
+   "outcome": "failed",
+   "problems": [
+    "05-cost-estimate.md: File downloads (S3), high: 4 times 0.004 is 0.02, not 0.002."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -655,9 +657,12 @@
   "prototype-builder and spec-critic": 1
  },
  "failures": {
-  "prototype-builder: the path \"split a new bill\": step #, \"see: \u20b9#.#\", doesn't work.": 1
+  "prototype-builder: the path \"split a new bill\": step #, \"see: \u20b9#.#\", doesn't work.": 1,
+  "architect: #-cost-estimate.md: file downloads (s#), high: # times #.# is #.#, not #.#.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "05-cost-estimate.md: File downloads (S3), high: 4 times 0.004 is 0.02, not 0.002."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
