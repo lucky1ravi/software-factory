@@ -48,15 +48,17 @@ Ask at most 10 questions, the most important first. Ask only what changes the re
 
 - **Who** may do it, who may only look, who can change or undo it later, and who must not see it?
 - **How much:** amounts, limits, dates and how long something lasts. Who sets them?
-- **Start and end:** what makes it start, stop, expire or get cancelled?
+- **Start and end:** what makes it start, stop, expire or get cancelled? What if it is begun and never finished, such as something ordered and not paid?
 - **When it goes wrong:** a payment that fails, a wrong entry, a lost connection. What happens then, and who is told?
 - **When nothing happens:** nobody pays, answers or reacts. How long does it wait, and what then?
-- **Messages:** who hears about it, when and how?
-- **What people see:** which screens show it, on which devices, and what does the person in charge need to follow it?
+- **Messages:** who hears about it, when and how? When a password, an account or money changes, is its owner told?
+- **What people see:** which screens show it, what does a screen say when there is nothing to show, and what does the person in charge need to follow it, such as counts and totals?
+- **Answering back:** can the person or company that something is about reply to it, correct it or have it taken down?
+- **Where it is used:** on which devices and screen sizes, with or without internet, and can a page or a search be shared by its link?
 - **What stays:** what happens to things that exist already?
 - **What is left out** for now?
 
-Put points that belong together in one question. Give every question a suggested answer: the simplest rule that works, with real numbers. If someone accepts all suggestions, the result must make sense. Don't put an extra ability in a suggestion, because the person may not notice it. A conflict always becomes a question.
+Put points that belong together in one question, and ask a point from this list only where it can matter here. When an answer brings in something new, such as paying later instead of at once, the points above apply to it too: write what happens as "Suggested". Give every question a suggested answer: the simplest rule that works, with real numbers. If someone accepts all suggestions, the result must make sense. Don't put an extra ability in a suggestion, because the person may not notice it. A conflict always becomes a question.
 
 Don't ask about technology, databases or layout. Other agents decide those later.
 
