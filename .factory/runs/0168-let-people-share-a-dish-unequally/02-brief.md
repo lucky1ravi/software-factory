@@ -12,8 +12,8 @@ The bill keeper can give each person on a dish a number of shares, so that someo
 - Today amounts that don't divide evenly are settled so that the paise add up to the grand total: leftover paise go to the largest remainders, ties to the person added first. This can stay for shares (code map).
 - The bill is kept only in the browser on the phone, and nothing typed is sent anywhere (code map).
 
-## Questions
-1. Which numbers of shares are allowed? To leave someone out, you untick them, as now. (suggested: whole numbers from 1 to 20)
-2. What should a dish in the list show when its people have different shares? (suggested: every sharer's name with their number, such as "Asha ×2, Ravi ×1", even with more than 6 people; dishes with equal shares look as they do now)
-3. Should "Who pays what" change, apart from the amounts following the shares? (suggested: no, only the amounts change)
-4. You untick a person who had 2 shares and tick them again before saving. What is their number? (suggested: 1)
+## Decisions
+1. Shares are whole numbers from 1 to 20. To leave someone out, you untick them, as now.
+2. A dish whose people have different shares shows every sharer's name with their number, such as "Asha ×2, Ravi ×1", even with more than 6 people. Dishes with equal shares look as they do now.
+3. In "Who pays what", only the amounts change.
+4. A person who is unticked and ticked again before saving has 1 share.

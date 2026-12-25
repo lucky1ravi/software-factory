@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -295,14 +295,20 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T12:51:57+00:00",
+   "usd": 0.1483162,
+   "turns": 12,
+   "session": "304dc381-c6db-48d2-bf79-8c9c3a1d3eba",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-2, Allowed numbers of shares: a dish with a number that is not allowed is not saved; the earlier dish stays and the page says that 1 to 20 is allowed",
+    "REQ-5, Show shares in the dish list: on a phone screen 360 px wide, a long list of names wraps so that every name and number can be read without scrolling sideways"
+   ],
+   "files": {
+    "02-brief.md": "a773f29640f78680080dc3f0e4bd23b9adb073aa51cc1443ab617ee1f7fa1b99",
+    "02-prd.md": "28208d2dec44b8e0e668b696cda6cd5b2078189fcabb76ad95138dc06a8aa5ce"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
