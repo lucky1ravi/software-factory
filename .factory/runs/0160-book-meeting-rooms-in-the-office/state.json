@@ -657,20 +657,13 @@
   }
  ],
  "position": 16,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 25,
- "waiting": {
-  "kind": "decision",
-  "what": "verifier",
-  "since": "2026-12-25T13:06:05+00:00",
-  "note": "The app can't be set up: [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test (default-test) on project product: No tests matching pattern \"TotpTest\" were executed! (Set -Dsurefire.failIfNoSpecifiedTests=false to ignore this error.) -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException\n",
-  "back_to": 16,
-  "reminded": []
- },
+ "fresh_from": 32,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1619,6 +1612,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 16,
+   "token": "70fd71490b289005",
+   "started_at": "2026-12-25T13:29:30+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1928,6 +1941,11 @@
    "at": "2026-12-25T13:06:05+00:00",
    "by": "control program",
    "what": "waits: decision verifier"
+  },
+  {
+   "at": "2026-12-25T13:29:30+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {
