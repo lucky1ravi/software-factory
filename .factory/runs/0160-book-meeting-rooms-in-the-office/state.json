@@ -229,13 +229,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": null,
  "client_work": false,
  "fresh_from": 1,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-25T09:19:57+00:00",
+  "note": "1. How do people get accounts? (suggested: The office manager adds each person and gives them a first password; no self sign-up)\n   - Choose one: The office manager adds each person and gives them a first password; no self sign-up | People sign up themselves with a company email address | Only ready-made test accounts; nobody is added in the app\n2. What happens when someone leaves or forgets their password? (suggested: The manager can switch off an account, cancelling its future bookings, or set a new password)\n   - Choose one: The manager can switch off an account, cancelling its future bookings, or set a new password | Neither is needed in this first version\n3. The manager removes a room that has future bookings. What happens? (suggested: The manager is shown how many, confirms, and they are cancelled; past bookings are kept)\n   - Choose one: The manager is shown how many, confirms, and they are cancelled; past bookings are kept | The room can't be removed until its future bookings are cancelled\n4. How does a person learn that the manager cancelled their booking, directly or by removing a room or account? (suggested: Their \"My bookings\" screen marks it as cancelled; no email)\n   - Choose one: Their \"My bookings\" screen marks it as cancelled; no email | Marked on \"My bookings\" and also sent by email\n5. Until when can a booking be cancelled, by its owner or the manager? (suggested: Until it starts)\n   - Choose one: Until it starts | Until it ends, which frees the remaining time\n6. Do the office rules' limits (2 hours, 3 bookings, 14 days) also apply to the office manager? (suggested: Yes, the same limits for everyone)\n   - Choose one: Yes, the same limits for everyone | No, the manager has no such limits\n7. When does a booking stop counting towards the 3 \"still to come\"? (suggested: When it ends or is cancelled)\n   - Choose one: When it ends or is cancelled | When it starts or is cancelled\n8. Which days can be booked? (suggested: All seven days; today (only times not yet started) and the next 14 days)\n   - Choose one: All seven days; today (only times not yet started) and the next 14 days | Monday to Friday only; today (times not yet started) and up to 14 days ahead\n9. Which time zone are the office's times in? (suggested: India time (IST))\n10. Are room sizes only shown, or must a booking say how many people are coming? (suggested: Only shown)\n   - Choose one: Only shown | A booking says how many are coming, and a room that is too small is refused",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -290,14 +297,27 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T09:19:57+00:00",
+   "usd": 0.0643972,
+   "turns": 9,
+   "session": "8287230f-7cfa-4a46-8dbb-b3841ecd4cd6",
+   "outcome": "asked",
+   "problems": [
+    "How do people get accounts? (suggested: The office manager adds each person and gives them a first password; no self sign-up)\n   - Choose one: The office manager adds each person and gives them a first password; no self sign-up | People sign up themselves with a company email address | Only ready-made test accounts; nobody is added in the app",
+    "What happens when someone leaves or forgets their password? (suggested: The manager can switch off an account, cancelling its future bookings, or set a new password)\n   - Choose one: The manager can switch off an account, cancelling its future bookings, or set a new password | Neither is needed in this first version",
+    "The manager removes a room that has future bookings. What happens? (suggested: The manager is shown how many, confirms, and they are cancelled; past bookings are kept)\n   - Choose one: The manager is shown how many, confirms, and they are cancelled; past bookings are kept | The room can't be removed until its future bookings are cancelled",
+    "How does a person learn that the manager cancelled their booking, directly or by removing a room or account? (suggested: Their \"My bookings\" screen marks it as cancelled; no email)\n   - Choose one: Their \"My bookings\" screen marks it as cancelled; no email | Marked on \"My bookings\" and also sent by email",
+    "Until when can a booking be cancelled, by its owner or the manager? (suggested: Until it starts)\n   - Choose one: Until it starts | Until it ends, which frees the remaining time",
+    "Do the office rules' limits (2 hours, 3 bookings, 14 days) also apply to the office manager? (suggested: Yes, the same limits for everyone)\n   - Choose one: Yes, the same limits for everyone | No, the manager has no such limits",
+    "When does a booking stop counting towards the 3 \"still to come\"? (suggested: When it ends or is cancelled)\n   - Choose one: When it ends or is cancelled | When it starts or is cancelled",
+    "Which days can be booked? (suggested: All seven days; today (only times not yet started) and the next 14 days)\n   - Choose one: All seven days; today (only times not yet started) and the next 14 days | Monday to Friday only; today (times not yet started) and up to 14 days ahead",
+    "Which time zone are the office's times in? (suggested: India time (IST))",
+    "Are room sizes only shown, or must a booking say how many people are coming? (suggested: Only shown)\n   - Choose one: Only shown | A booking says how many are coming, and a room that is too small is refused"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "804b4f80acb5db606ac868e7a033048359edcd1e34fa93093acbb402e62d023f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -327,6 +347,11 @@
    "at": "2026-12-25T09:17:10+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-25T09:19:57+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
