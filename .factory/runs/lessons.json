@@ -890,6 +890,33 @@
    "case": "lesson-tests/L33",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L34",
+   "agent": "architect",
+   "app": null,
+   "kind": "avoid",
+   "text": "Threat 1: Rule 6 lets a Terraform role change its delivery role's rights and trust rule, so a bad provider or action in the test Terraform job could give it administrator rights for an outside AWS account and reach production. Give the Terraform roles no IAM write rights and have the AWS administrator create both delivery roles after the first Terraform run (change rules 6 and 7 and the \"Delivery and set-up\" row).",
+   "said": "Threat 1: Rule 6 lets a Terraform role change its delivery role's rights and trust rule, so a bad provider or action in the test Terraform job could give it administrator rights for an outside AWS account and reach production. Give the Terraform roles no IAM write rights and have the AWS administrator create both delivery roles after the first Terraform run (change rules 6 and 7 and the \"Delivery and set-up\" row).",
+   "by": "security-reviewer",
+   "at": "2026-12-25T09:00:10+00:00",
+   "run_id": "0157-split-a-restaurant-bill-among-friends",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "threat #: rule # lets a terraform role change its delivery role's rights and trust rule, so a bad provider or action in the test terraform job could give it administrator rights for an outside aws acc",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L34",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

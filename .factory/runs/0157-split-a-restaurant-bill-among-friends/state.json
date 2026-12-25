@@ -228,14 +228,21 @@
    "app": null
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 8,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-2",
+  "since": "2026-12-25T09:00:10+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -708,14 +715,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T09:00:10+00:00",
+   "usd": 0.1406618,
+   "turns": 12,
+   "session": "5d16e998-4b52-4d48-a0c9-cc5d73bbb228",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "06-threat-model.md": "a034ec26e160b4e7b1ab869ee5d33190eaf982db4ac71c19103385d423e73b57"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -772,7 +781,7 @@
  "rounds": {
   "product-analyst and spec-critic": 1,
   "prototype-builder and spec-critic": 1,
-  "architect and security-reviewer": 1
+  "architect and security-reviewer": 2
  },
  "failures": {
   "prototype-builder: the path \"split a new bill\": step #, \"see: \u20b9#.#\", doesn't work.": 1,
@@ -780,7 +789,9 @@
   "architect: #-architecture.md: the target \"who can change production\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1
  },
  "to_fix": [],
- "open_points": [],
+ "open_points": [
+  "Threat 1: Rule 6 lets a Terraform role change its delivery role's rights and trust rule, so a bad provider or action in the test Terraform job could give it administrator rights for an outside AWS account and reach production. Give the Terraform roles no IAM write rights and have the AWS administrator create both delivery roles after the first Terraform run (change rules 6 and 7 and the \"Delivery and set-up\" row)."
+ ],
  "broke": [],
  "learning": [],
  "warned": [],
@@ -809,6 +820,11 @@
    "at": "2026-12-25T08:48:57+00:00",
    "by": "lucky1ravi",
    "what": "approved gate-1"
+  },
+  {
+   "at": "2026-12-25T09:00:10+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-2"
   }
  ],
  "pulls": {},
