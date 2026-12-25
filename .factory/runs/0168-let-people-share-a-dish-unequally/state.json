@@ -260,21 +260,14 @@
    "app": null
   }
  ],
- "position": 14,
- "status": "waiting",
+ "position": 15,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
  "fresh_from": 17,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-3",
-  "since": "2026-12-25T14:29:20+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -823,6 +816,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 15,
+   "token": "99e995692a4ab53b",
+   "started_at": "2026-12-25T14:34:34+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -892,15 +905,63 @@
     "adr/1-keep-share-numbers-beside-the-ticked-people.md": "398b086714aa5a65de6719740cb191c4ebcb7eea5660d6e01a62f70caabf65e1",
     "06-threat-model.md": "0d308f659c8ee3ad6fd74683ba3a5c2377ebbe7ba97bc61d5cc55ed8e5140b6d"
    }
+  },
+  {
+   "gate": "gate-3",
+   "by": "lucky1ravi",
+   "at": "2026-12-25T14:34:29+00:00",
+   "task": "T-001",
+   "files": {
+    "01-intake.yaml": "30ed67a0ba4172cdead099ad6e353b26c1760960a420e5cb0fc29385c506ce38",
+    "02-brief.md": "a773f29640f78680080dc3f0e4bd23b9adb073aa51cc1443ab617ee1f7fa1b99",
+    "02-prd.md": "7d0f3bdb4aeb06fdccc817b3e4b8f5095f53640cdd637a5ca6a97f8512614753",
+    "03-spec-review.md": "9a3dc3c6364a6fccee3dfe304af8b1241e9398d49dd5fbe7c318f8e2a07064b2",
+    "04-prototype-notes.md": "9ff0d48b5918b6f2953252082b78d4ef20c06293726ad90b987d6de1df7e3475",
+    "prototype/index.html": "2a63588f5ac594f4296f6c82efa6c9e813ff75811e5731045b4d87a8b333d646",
+    "prototype/pages.json": "1f4d013ec95006f1e64c1fc95310df403849b691bcccf9984381a9cef347e410",
+    "prototype/pictures/laptop-bill-empty.png": "ed369abdd6bf6fb3c94b5cd787ad9d778797a5eabf64ab3dda7a73c483758ee1",
+    "prototype/pictures/laptop-bill-long.png": "8e3b7f3c22ee7bf74e803a75fa99d06c4f5057f2771cb4cac3f655be381ac008",
+    "prototype/pictures/laptop-bill-old.png": "dc2b59c0e706ed0b2fb45a98b696cdcfc4cee49c9755a701c50944b12c5319ff",
+    "prototype/pictures/laptop-bill-other-tab.png": "54340277c2878b19a20d009cbd103ea29b86ac8a7e0d5b48465b14be58941c47",
+    "prototype/pictures/laptop-bill.png": "16ac23dea75a89a05491132f317305345b0561d36efc93e50ecc68ce3ec2bb22",
+    "prototype/pictures/laptop-sheet-change.png": "53b6eac05a184720961e1c856369ec3b904710b343f82938a5f698fbad8aac54",
+    "prototype/pictures/laptop-sheet-long.png": "c1d4a68ecb1dd1961f5950694ec1c79b465de07e3bff5626652164c9f6175cb7",
+    "prototype/pictures/laptop-sheet-new.png": "dde70adb56582202e2f954d0174cb9826b44cf1e9060f4ac52c93cc9e227194f",
+    "prototype/pictures/laptop-sheet-refused.png": "5c13ea4dc05f61b4a6735bf40217e92737a287555eced6fcb4aa64a686e1b45c",
+    "prototype/pictures/overview-1.png": "934e4544a46a2dc2e71fb98ed3275f0e1bb03508df9c07c03e0905c707a242d7",
+    "prototype/pictures/overview-2.png": "7f909ca91d4ff6f5bdef256b80a25e7ae749ad1076b96059c33b88a74d9bc99c",
+    "prototype/pictures/overview-3.png": "be2b9d46bc24c01cf03aa7d1261ac7b7655955aacb535c7966b9b3a15d6c388a",
+    "prototype/pictures/phone-1.png": "b4fd726d585ed7fb91fd3b96b1c897797239e8687b2e6aeb22a48896a70dd9ac",
+    "prototype/pictures/phone-2.png": "bb68851c885d811af5c688eb48774f730458da21fe2535da0e3f0197404e2da2",
+    "prototype/pictures/phone-3.png": "b32c3fe95faf7fabb5514c954acd8d91bcbfa5795d9cd98715d061654ac2a134",
+    "04-prototype-review.md": "f28a83529c6ccc6c3fd68684ecebe3fa204476715bc82b07191d0d4c331f4740",
+    "05-architecture.md": "18aaac687abee65441ef6d059e378af3a927bd64b48635fead3168b6bd1b74c6",
+    "05-cost-estimate.md": "9ff115512c3d84640d1f74b61a0b0b479298f45bee08c261fbbebbc8334943b4",
+    "05-data-model.md": "c6b0b1c5341df20d7350fcefd818aabb39efd98ff3697067ed824ce3f9c4750f",
+    "adr/1-keep-share-numbers-beside-the-ticked-people.md": "398b086714aa5a65de6719740cb191c4ebcb7eea5660d6e01a62f70caabf65e1",
+    "06-threat-model.md": "0d308f659c8ee3ad6fd74683ba3a5c2377ebbe7ba97bc61d5cc55ed8e5140b6d",
+    "07-held-out.md": "de6f2a9b9d05ddc405fea12f70a83877f4f79c7796902ac1cd9d0dd526d7ceb5",
+    "07-test-plan.md": "f9428981d6e35a0d618c6898f6328a93477e7523584793ef35a1cae6837083fb",
+    "07-acceptance.patch": "8c0a435d56ce9da57172d10a4bd3fed4ce05924f60e2130fcfc054785bcda014",
+    "07-held-out.patch": "e717a68141630f301d41d0e9081660609066872b6eb48ce4b6e405f1c64a65b1",
+    "08-tasks.yaml": "7b4bbd210ba487bf953efe175138325c7570673252dbcb5e54d9ab671eacce4c",
+    "tasks/T-001/09-build-log.md": "368f0e0d1ae69c596b67b98e8d2ff0d038ff8a8fc80fea8dee11bd277a0973c2",
+    "tasks/T-001/screens/desktop.png": "1717f05fc012bbc68b5acc606f0a953bc63f765bc4149fd340eb297e925fd535",
+    "tasks/T-001/screens/phone.png": "91eed5564f41f842ee606d22a42cf73f08aeeca8c85e83f73f7c7989b1b754c3",
+    "tasks/T-001/09-change.patch": "61cbb810e8b0f7c57044dca55afff27729cb8a9d2026b98c97ecba1e4e9b9aa2",
+    "tasks/T-001/09-test-results.md": "c0fecb7ac128f817c3a8207dedf3f1ab3412de0302336175b9b214b645ead4ce",
+    "tasks/T-001/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-001/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db",
+    "tasks/T-001/10-verification.yaml": "cad4f0aebe7ebca66d6bac19f978945e0d0eea1df14c4362d2a6b7bd4383f7a7",
+    "tasks/T-001/06-security-review.md": "64ddccb17daec0bf078fccd717a8c87deb5b65f1ef2bc3c13111932326c7ef1f"
+   }
   }
  ],
  "first_approvals": [],
  "rounds": {},
  "failures": {},
  "to_fix": [],
- "open_points": [
-  "A hidden test for REQ-3.b still fails. It may need a later task, so it runs again with task T-002. It has to pass before the run ends."
- ],
+ "open_points": [],
  "broke": [],
  "learning": [],
  "warned": [],
@@ -964,6 +1025,16 @@
    "at": "2026-12-25T14:29:46+00:00",
    "by": "control program",
    "what": "GitHub's tests on https://github.com/lucky1ravi/bill-splitter/pull/8: not-started"
+  },
+  {
+   "at": "2026-12-25T14:34:29+00:00",
+   "by": "lucky1ravi",
+   "what": "approved gate-3"
+  },
+  {
+   "at": "2026-12-25T14:34:33+00:00",
+   "by": "control program",
+   "what": "merged https://github.com/lucky1ravi/bill-splitter/pull/8"
   }
  ],
  "pulls": {
