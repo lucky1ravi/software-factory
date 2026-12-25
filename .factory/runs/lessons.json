@@ -1193,7 +1193,7 @@
    "agent": "product-analyst",
    "app": "Bill Splitter",
    "kind": "avoid",
-   "text": "REQ-1: Only the dish list has a 360 px rule, so the dish sheet with numbers next to up to 20 long names could be cut off and still pass. Add a \"Suggested\" line and a check that names and numbers can be read and changed without sideways scrolling, and that \"Save dish\" and \"Cancel\" can be reached.; REQ-2: REQ-2.b does not check the message the \"Suggested\" line promises, and testers could disagree on an input that simply cannot go past 1 or 20. State which behaviour it is in both places, the simplest being that saving is refused, the sheet stays open and a message says 1 to 20 is allowed.",
+   "text": "Give every screen or panel that a change adds content to its own small-screen rule and check, including that its action buttons can be reached. For a refused entry, say whether it is blocked while typing or refused on saving, and have the check verify what stays open and which message shows.",
    "said": "REQ-1: Only the dish list has a 360 px rule, so the dish sheet with numbers next to up to 20 long names could be cut off and still pass. Add a \"Suggested\" line and a check that names and numbers can be read and changed without sideways scrolling, and that \"Save dish\" and \"Cancel\" can be reached.; REQ-2: REQ-2.b does not check the message the \"Suggested\" line promises, and testers could disagree on an input that simply cannot go past 1 or 20. State which behaviour it is in both places, the simplest being that saving is refused, the sheet stays open and a message says 1 to 20 is allowed.",
    "by": "spec-critic",
    "at": "2026-12-25T12:53:55+00:00",

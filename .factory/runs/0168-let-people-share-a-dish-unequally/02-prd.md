@@ -11,19 +11,21 @@ The bill keeper can give each person on a dish a number of shares, so that someo
 ### REQ-1: Give shares on a dish
 The bill keeper can give each ticked person a number of shares when adding or changing a dish. The numbers belong to that dish only and are kept with the bill.
 - Source: 00-request.md, "I want to give each person on a dish a number of shares (for example Asha 2, Ravi 1)."
+- Suggested: on a phone screen 360 px wide, every name and number on the dish sheet can be read and changed without scrolling sideways, and "Save dish" and "Cancel" can be reached
 - Screen: yes
 - REQ-1.a: Given Asha and Ravi are ticked on a new dish, when the bill keeper gives Asha 2, leaves Ravi at 1, saves and reloads the page, then changing that dish shows Asha 2 and Ravi 1.
 - REQ-1.b: Given a saved dish with Asha 2 and Ravi 1, when the bill keeper changes Asha to 3 and cancels, then the dish keeps Asha 2 and Ravi 1 and the amounts do not change.
 - REQ-1.c: Given two dishes shared by Asha and Ravi, when the bill keeper gives Asha 2 on the first dish, then both still have 1 on the second dish.
 - REQ-1.d: Given the bill was saved in another tab after this tab last showed it, when the bill keeper saves new numbers in this tab, then the newer bill is shown, the new numbers are dropped and the page says so.
+- REQ-1.e: Given a screen 360 px wide and a dish sheet with 20 people with names of 30 characters, all ticked, when the bill keeper reads and changes their numbers, then every name and number can be read and changed without scrolling sideways, and "Save dish" and "Cancel" can be reached.
 
 ### REQ-2: Allowed numbers of shares
 A number of shares is a whole number from 1 to 20. A person is left out of a dish by unticking them.
 - Source: 00-answers.md, "To leave someone out, you untick them, as now. (suggested: whole numbers from 1 to 20)"
-- Suggested: a dish with a number that is not allowed is not saved; the earlier dish stays and the page says that 1 to 20 is allowed
+- Suggested: a number that is not allowed can be entered and is not changed to another one; on "Save dish" saving is refused, the sheet stays open, a message says that 1 to 20 is allowed and the earlier dish stays
 - Screen: yes
 - REQ-2.a: Given two ticked people, when the bill keeper gives one 1 and the other 20 and saves, then the dish is saved with those numbers.
-- REQ-2.b: Given a ticked person, when the bill keeper tries to give them 0, 21, 1.5, -1, letters or nothing, then no dish with that number is saved and the amounts do not change.
+- REQ-2.b: Given a ticked person on a dish, when the bill keeper enters 0, 21, 1.5, -1, letters or nothing as their number and taps "Save dish", then saving is refused, the sheet stays open with a message that 1 to 20 is allowed, and the dish list and amounts do not change.
 
 ### REQ-3: Start at 1 share
 Each person on a dish starts with 1 share. A person who is unticked and ticked again before saving is back at 1.
@@ -84,3 +86,7 @@ A bill saved on a phone before this change opens with the same people, dishes, t
 
 ## Later
 None
+
+## Changes
+- Review 1 (REQ-1): added a "Suggested" line and REQ-1.e for the dish sheet on a 360 px wide screen.
+- Review 2 (REQ-2): the "Suggested" line and REQ-2.b now both say that a wrong number can be entered, saving is refused, the sheet stays open and a message says that 1 to 20 is allowed.

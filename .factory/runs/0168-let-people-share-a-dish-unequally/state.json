@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -343,14 +343,20 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T12:55:16+00:00",
+   "usd": 0.0752027,
+   "turns": 16,
+   "session": "4db52349-a787-4e22-b11b-6d3dc67e298f",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Give shares on a dish: on a phone screen 360 px wide, every name and number on the dish sheet can be read and changed without scrolling sideways, and \"Save dish\" and \"Cancel\" can be reached",
+    "REQ-2, Allowed numbers of shares: a number that is not allowed can be entered and is not changed to another one; on \"Save dish\" saving is refused, the sheet stays open, a message says that 1 to 20 is allowed and the earlier dish stays",
+    "REQ-5, Show shares in the dish list: on a phone screen 360 px wide, a long list of names wraps so that every name and number can be read without scrolling sideways"
+   ],
+   "files": {
+    "02-prd.md": "7d0f3bdb4aeb06fdccc817b3e4b8f5095f53640cdd637a5ca6a97f8512614753"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -362,15 +368,10 @@
   "product-analyst and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-1: Only the dish list has a 360 px rule, so the dish sheet with numbers next to up to 20 long names could be cut off and still pass. Add a \"Suggested\" line and a check that names and numbers can be read and changed without sideways scrolling, and that \"Save dish\" and \"Cancel\" can be reached.",
-  "REQ-2: REQ-2.b does not check the message the \"Suggested\" line promises, and testers could disagree on an input that simply cannot go past 1 or 20. State which behaviour it is in both places, the simplest being that saving is refused, the sheet stays open and a message says 1 to 20 is allowed."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L45"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
