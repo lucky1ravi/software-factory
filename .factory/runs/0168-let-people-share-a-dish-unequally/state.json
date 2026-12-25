@@ -260,8 +260,8 @@
    "app": null
   }
  ],
- "position": 12,
- "status": "working",
+ "position": 13,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -779,14 +779,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T14:27:39+00:00",
+   "usd": 0.4094295,
+   "turns": 32,
+   "session": "e7215b3b-93a5-4c34-bf97-4f6e47743b4b",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-1.e yourself: On a 360 px phone, open a dish with 20 ticked people with 30-character names: no sideways scrolling, every name and number can be read and changed, and \"Save dish\" and \"Cancel\" can be reached, also with the keyboard open and with error messages shown. Also check that \"Who shared it\" and \"Shares (1 to 20)\" sit apart on iPhone."
+   ],
+   "files": {
+    "tasks/T-001/10-verification.yaml": "cad4f0aebe7ebca66d6bac19f978945e0d0eea1df14c4362d2a6b7bd4383f7a7"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

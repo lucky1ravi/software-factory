@@ -1,0 +1,112 @@
+summary: 'I read the whole T-001 change, the code around it and the listed acceptance
+  tests (I ran nothing myself), and found nothing that does the wrong thing; REQ-1.e
+  needs a person on a 360 px phone, and REQ-5 belongs to T-002. Still open for the
+  release, as the task list says: the hand checks on phones and under the CloudFront
+  policy, and the long-names browser test in e2e/. One small difference from the prototype,
+  not counted as an issue: "Shares (1 to 20)" is hidden while nobody is ticked.'
+verdict: pass
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-1-give-shares.test.tsx: [REQ-1.a] numbers given on a new dish
+    are still there after the page is reloaded'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-1-give-shares.test.tsx: [REQ-1.b] a changed number is dropped
+    on Cancel'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-1-give-shares.test.tsx: [REQ-1.c] a number given on one dish
+    does not change another dish'
+  words: ''
+- check: REQ-1.d
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-1-give-shares.test.tsx: [REQ-1.d] numbers saved in a tab that
+    is behind are dropped and the newer bill is shown'
+  words: ''
+- check: REQ-1.e
+  holds: a person must look
+  proof: none
+  where: frontend/src/features/bill/DishSheet.tsx
+  words: 'On a 360 px phone, open a dish with 20 ticked people with 30-character names:
+    no sideways scrolling, every name and number can be read and changed, and "Save
+    dish" and "Cancel" can be reached, also with the keyboard open and with error
+    messages shown. Also check that "Who shared it" and "Shares (1 to 20)" sit apart
+    on iPhone.'
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-2-allowed-numbers.test.tsx: [REQ-2.a] 1 and 20 are saved'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-2-allowed-numbers.test.tsx: [REQ-2.b] 0, 21, 1.5, -1, letters
+    and nothing are refused and the dish stays'
+  words: ''
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-3-start-at-one.test.tsx: [REQ-3.a] ticked people start at 1
+    and the dish is split equally'
+  words: ''
+- check: REQ-3.b
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-3-start-at-one.test.tsx: [REQ-3.b] a person who is unticked
+    and ticked again is back at 1'
+  words: ''
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-4-split.test.tsx: [REQ-4.a] a dish split 2 to 1, with tax and
+    tip following the food'
+  words: ''
+- check: REQ-4.b
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-4-split.test.tsx: [REQ-4.b] 100.00 split 2 to 1 adds up to 100.00'
+  words: ''
+- check: REQ-4.c
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-4-split.test.tsx: [REQ-4.c] a tie for the leftover paisa goes
+    to the person added first'
+  words: ''
+- check: REQ-4.d
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-4-split.test.tsx: [REQ-4.d] 5 shares each give the same amounts
+    as 1 each'
+  words: ''
+- check: REQ-4.e
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-4-split.test.tsx: [REQ-4.e] removing a person leaves the numbers
+    of the others'
+  words: ''
+- check: REQ-6.a
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-6-saved-bills.test.tsx: [REQ-6.a] a bill saved before the change
+    opens with the same people, dishes, rates and amounts'
+  words: ''
+- check: REQ-6.b
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-6-saved-bills.test.tsx: [REQ-6.b] on a dish of an old bill every
+    ticked person has 1 share'
+  words: ''
+- check: REQ-6.c
+  holds: 'yes'
+  proof: test
+  where: 'unequal-req-6-saved-bills.test.tsx: [REQ-6.c] a number added to an old bill
+    is kept and the other dishes stay equal'
+  words: ''
+issues: []
