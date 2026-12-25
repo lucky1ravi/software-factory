@@ -656,14 +656,21 @@
    "app": null
   }
  ],
- "position": 13,
- "status": "working",
+ "position": 14,
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 25,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-25T12:43:27+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1485,14 +1492,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T12:43:27+00:00",
+   "usd": 0.2315822,
+   "turns": 22,
+   "session": "074cd98a-d1e1-44ef-8424-ac49634d9a1a",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/06-security-review.md": "d36e64793a20f2b5f61608872273a0b2a624c379cc0c9bf72277bfb7d6304533"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1702,11 +1711,27 @@
    "at": "2026-12-25T12:28:56+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-25T12:43:27+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-25T12:43:31+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/room-booking/pull/2"
   }
  ],
- "pulls": {},
- "tested": {},
- "app_tests": {},
+ "pulls": {
+  "T-001": "https://github.com/lucky1ravi/room-booking/pull/2"
+ },
+ "tested": {
+  "https://github.com/lucky1ravi/room-booking/pull/2": "e1ae400ccf68eab20a754c1ca4816d173cc185e5"
+ },
+ "app_tests": {
+  "https://github.com/lucky1ravi/room-booking/pull/2": "waiting"
+ },
  "to_merge": null,
  "apps": []
 }
