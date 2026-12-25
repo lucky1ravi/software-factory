@@ -1,0 +1,38 @@
+summary: 'I checked T-005 (REQ-5.a–c, REQ-6.a–b) against the request, the prototype,
+  the code and the five acceptance tests, which I read but did not run myself; all
+  checks hold and I found no issue. Not part of this task: app/infra/web.tf still
+  lacks the changes the task list wants a person to make before any release (the stricter
+  content security policy, prevent_destroy and, unless the account already has one,
+  a budget alert).'
+verdict: pass
+checks:
+- check: REQ-5.a
+  holds: 'yes'
+  proof: test
+  where: 'req-05-views.test.tsx: [REQ-5.a] Open and Done show only their own tasks,
+    and All shows both'
+  words: ''
+- check: REQ-5.b
+  holds: 'yes'
+  proof: test
+  where: 'req-05-views.test.tsx: [REQ-5.b] an empty Done view says there are no tasks
+    to show'
+  words: ''
+- check: REQ-5.c
+  holds: 'yes'
+  proof: test
+  where: 'req-05-views.test.tsx: [REQ-5.c] a task marked done in the Open view leaves
+    it and appears under Done'
+  words: ''
+- check: REQ-6.a
+  holds: 'yes'
+  proof: test
+  where: 'req-06-open-count.test.tsx: [REQ-6.a] every view shows 3 open'
+  words: ''
+- check: REQ-6.b
+  holds: 'yes'
+  proof: test
+  where: 'req-06-open-count.test.tsx: [REQ-6.b] marking the only open task done shows
+    0 open'
+  words: ''
+issues: []
