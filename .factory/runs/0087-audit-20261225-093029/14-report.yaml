@@ -1,0 +1,52 @@
+summary: 'Money is within limits and nothing has waited over a day. The main thing
+  to check: the builder failed the same hidden tests repeatedly in runs 0092 (6 times
+  on REQ-5.b) and 0122 (4 times on REQ-8.a).'
+points:
+- kind: same failure
+  run: null
+  what: 'Builder failed hidden tests repeatedly: REQ-5.b 6 times in 0092; REQ-8.a
+    4 times and REQ-7.d twice in 0122. Both runs are done. same_failure is 2, and
+    the overview doesn''t show whether that stop fired. Likely cause, unconfirmed:
+    the builder can''t see what a hidden test expects.'
+  next_step: 'Factory maintainer: compare these failures in the 0092 and 0122 logs
+    with the same_failure stop, and see whether approved lesson L26 covers their cause.'
+- kind: same failure
+  run: null
+  what: 'Test-designer''s test tables didn''t match the tests that ran, in 0092 and
+    0141: rows ''in a table, but no such test ran'' and tests missing from 07-test-plan.md
+    or 07-held-out.md (some twice in 0141). Likely cause: names typed in another form
+    than the check reads.'
+  next_step: 'lucky1ravi: decide on the proposed test-designer rule below.'
+- kind: too many rounds
+  run: 0092-create-a-web-based-home-loan-calculator
+  what: lucky1ravi asked for another try 4 times and also sent gate-1 back once. The
+    overview doesn't say what was missing each time.
+  next_step: 'lucky1ravi: reread your four retry comments and, if two ask for the
+    same thing, add it as a lesson for that agent.'
+- kind: approved too fast
+  run: 0092-create-a-web-based-home-loan-calculator
+  what: One gate-3 (merge) approval came after 0.6 minutes and gate-4 (production)
+    after 0.9 minutes. You may have read the material beforehand; if not, that is
+    little time for it.
+  next_step: 'lucky1ravi: if these weren''t read beforehand, please take a second
+    look at that merge and the production release notes.'
+- kind: other
+  run: 0092-create-a-web-based-home-loan-calculator
+  what: 'The 5-hour usage limit stopped agents here: builder twice and product-analyst
+    once. The run is done, but such stops can delay later runs.'
+  next_step: 'lucky1ravi: decide whether the usage plan is large enough for two new
+    products at once, or start large runs at different times.'
+rules:
+- where: skills/test-designer/SKILL.md
+  change: 'Before you hand over, match 07-test-plan.md and 07-held-out.md against
+    the test files, both ways: every test has a row, and every row has a test that
+    runs. Write each file path and test name exactly as the check prints them, with
+    the same folder, separator and brackets. Copy them; don''t retype or shorten them.'
+  because: In runs 0092 and 0141 the check found rows with no test that ran, and tests
+    that were in neither table.
+- where: skills/architect/SKILL.md
+  change: Give every target in 05-architecture.md a number, or a word such as "every",
+    "no" or "than today", and say how to test it.
+  because: The same check sent 05-architecture.md back in run 0092 ("Files that open")
+    and in run 0157 ("Who can change production").
+goals: []
