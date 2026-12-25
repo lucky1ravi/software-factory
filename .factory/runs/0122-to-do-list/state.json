@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 9,
- "status": "working",
+ "position": 10,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -587,16 +587,24 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T02:00:16+00:00",
+   "usd": 0.9962529999999999,
+   "turns": 69,
+   "session": "554566dc-beff-4087-8275-7a42338c6c04",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "07-held-out.md": "3cafe8a98be59a44f42c23262490d551843add31ebd93569ac14bae00d085b44",
+    "07-test-plan.md": "ba7cdab490e30a62b8a35da4df9c5677fa588c1a480e617ba9fc76fddca33751",
+    "07-acceptance.patch": "6b637977ec4176bbcb947b8c383dce0c432cda8f823c81b535e8f88de873fd99",
+    "07-held-out.patch": "3da2321080195eb02f44d7d6be23cef1ca5790950334d2166033bd9a1de53ada"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmp7d32lskv/work 2>/dev/null; cat app/frontend/src/App.tsx app/frontend/src/main.tsx app/frontend/src/ErrorBoundary.tsx app/frontend/src/test/setup.ts app/frontend/src/features/welcome/*.tsx app/frontend/src/index.css; ls app/frontend/node_modules app/frontend/node_modules/.bin | grep ",
+    "Bash: npm --prefix \"$TMPDIR/ref/frontend\" test -- src/acceptance 2>&1 | grep -E \"\u00d7|Test Files|Tests |Error|FAIL|expected\" | head -60; /tmp/tmp7d32lskv/work/app/frontend/node_modules/.bin/tsc --noEmit -p \"$TMPDIR/ref/frontend/tsconfig.json\" 2>&1 | head -20"
+   ],
    "spare_seconds": 2700
   }
  ],

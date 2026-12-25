@@ -1,0 +1,1132 @@
+diff --git a/frontend/src/acceptance/req-01-add.test.tsx b/frontend/src/acceptance/req-01-add.test.tsx
+new file mode 100644
+index 0000000..e6f978f
+--- /dev/null
++++ b/frontend/src/acceptance/req-01-add.test.tsx
+@@ -0,0 +1,32 @@
++import { expect, test } from "vitest";
++import { openPage } from "./support/page";
++
++test("[REQ-1.a] a task without a date is listed as not done, with no date", async () => {
++  const page = await openPage();
++  await page.add("Pay rent");
++  expect(page.isOpen("Pay rent")).toBe(true);
++  expect(page.row("Pay rent").textContent).toMatch(/no due date/i);
++  expect(page.field("Title").value).toBe("");
++});
++
++test("[REQ-1.b] a date in the past is accepted and listed", async () => {
++  const page = await openPage();
++  await page.add("File the return", "2020-01-05");
++  expect(page.row("File the return").textContent).toMatch(/5 Jan(uary)? 2020/);
++});
++
++test("[REQ-1.c] an empty title is refused with a message", async () => {
++  const page = await openPage();
++  await page.add("");
++  await page.says(/title is needed/i);
++  expect(page.rows()).toHaveLength(0);
++});
++
++test("[REQ-1.d] 201 characters are refused, and the typed text stays", async () => {
++  const page = await openPage();
++  const long = "a".repeat(201);
++  await page.add(long);
++  await page.says(/(?<!\d)200(?!\d)/);
++  expect(page.rows()).toHaveLength(0);
++  expect(page.field("Title").value).toBe(long);
++});
+diff --git a/frontend/src/acceptance/req-02-done.test.tsx b/frontend/src/acceptance/req-02-done.test.tsx
+new file mode 100644
+index 0000000..f2e81e3
+--- /dev/null
++++ b/frontend/src/acceptance/req-02-done.test.tsx
+@@ -0,0 +1,18 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW } from "./support/page";
++
++test("[REQ-2.a] an open task marked done shows as done", async () => {
++  browser.seed([task(1, "Pay rent"), task(2, "Buy stamps")]);
++  const page = await openPage();
++  await page.markDone("Pay rent");
++  expect(page.isDone("Pay rent")).toBe(true);
++  expect(page.isOpen("Buy stamps")).toBe(true);
++});
++
++test("[REQ-2.b] a done task marked not done is open again with the same title and date", async () => {
++  browser.seed([task(1, "Renew the pass", TOMORROW, true)]);
++  const page = await openPage();
++  await page.markNotDone("Renew the pass");
++  expect(page.isOpen("Renew the pass")).toBe(true);
++  expect(browser.saved()).toEqual([task(1, "Renew the pass", TOMORROW, false)]);
++});
+diff --git a/frontend/src/acceptance/req-03-change.test.tsx b/frontend/src/acceptance/req-03-change.test.tsx
+new file mode 100644
+index 0000000..e233ace
+--- /dev/null
++++ b/frontend/src/acceptance/req-03-change.test.tsx
+@@ -0,0 +1,31 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW } from "./support/page";
++
++test("[REQ-3.a] a new title and date are listed, and a done task stays done", async () => {
++  browser.seed([task(1, "Pay rent", TOMORROW, true)]);
++  const page = await openPage();
++  await page.change("Pay rent", "Pay rent for April", "2031-04-02");
++  expect(page.row("Pay rent for April").textContent).toMatch(/2 Apr(il)? 2031/);
++  expect(page.isDone("Pay rent for April")).toBe(true);
++  expect(page.listed("Pay rent")).toBe(false);
++});
++
++test("[REQ-3.b] an emptied title is not saved, and the page says a title is needed", async () => {
++  browser.seed([task(1, "Pay rent", TOMORROW)]);
++  const page = await openPage();
++  await page.change("Pay rent", "   ");
++  await page.says(/title is needed/i);
++  expect(browser.saved()).toEqual([task(1, "Pay rent", TOMORROW)]);
++});
++
++test("[REQ-3.c] a cancelled change leaves the task as it was", async () => {
++  browser.seed([task(1, "Pay rent", TOMORROW)]);
++  const page = await openPage();
++  await page.startChange("Pay rent");
++  page.type("New title", "Something else");
++  page.type("New due date (optional)", "");
++  await page.click(page.button("Cancel"));
++  expect(page.listed("Pay rent")).toBe(true);
++  expect(page.queryField("New title")).toBeNull();
++  expect(browser.saved()).toEqual([task(1, "Pay rent", TOMORROW)]);
++});
+diff --git a/frontend/src/acceptance/req-04-delete.test.tsx b/frontend/src/acceptance/req-04-delete.test.tsx
+new file mode 100644
+index 0000000..dda9634
+--- /dev/null
++++ b/frontend/src/acceptance/req-04-delete.test.tsx
+@@ -0,0 +1,30 @@
++import { within } from "@testing-library/react";
++import { expect, test } from "vitest";
++import { browser, openPage, task } from "./support/page";
++
++test("[REQ-4.a] a confirmed delete removes the task from every view, also after a reload", async () => {
++  browser.seed([task(1, "Pay rent", "", true), task(2, "Buy stamps")]);
++  const page = await openPage();
++  await page.askDelete("Pay rent");
++  expect(within(page.root).queryByRole("dialog") ?? within(page.root).queryByRole("alertdialog")).not.toBeNull();
++  expect(browser.saved()).toHaveLength(2);
++  await page.click(page.button("Delete task"));
++  for (const view of ["All", "Open", "Done"] as const) {
++    await page.show(view);
++    expect(page.listed("Pay rent")).toBe(false);
++  }
++  page.close();
++  const again = await openPage();
++  expect(again.listed("Pay rent")).toBe(false);
++  expect(again.listed("Buy stamps")).toBe(true);
++});
++
++test("[REQ-4.b] a cancelled delete leaves the task unchanged", async () => {
++  browser.seed([task(1, "Pay rent")]);
++  const page = await openPage();
++  await page.askDelete("Pay rent");
++  await page.click(page.button("Cancel"));
++  expect(page.queryButton("Delete task")).toBeNull();
++  expect(page.listed("Pay rent")).toBe(true);
++  expect(browser.saved()).toEqual([task(1, "Pay rent")]);
++});
+diff --git a/frontend/src/acceptance/req-05-views.test.tsx b/frontend/src/acceptance/req-05-views.test.tsx
+new file mode 100644
+index 0000000..82c9ea4
+--- /dev/null
++++ b/frontend/src/acceptance/req-05-views.test.tsx
+@@ -0,0 +1,32 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task } from "./support/page";
++
++test("[REQ-5.a] Open and Done show only their own tasks, and All shows both", async () => {
++  browser.seed([task(1, "Open one"), task(2, "Done one", "", true)]);
++  const page = await openPage();
++  await page.show("Open");
++  expect([page.listed("Open one"), page.listed("Done one")]).toEqual([true, false]);
++  await page.show("Done");
++  expect([page.listed("Open one"), page.listed("Done one")]).toEqual([false, true]);
++  await page.show("All");
++  expect([page.listed("Open one"), page.listed("Done one")]).toEqual([true, true]);
++});
++
++test("[REQ-5.b] an empty Done view says there are no tasks to show", async () => {
++  browser.seed([task(1, "Open one")]);
++  const page = await openPage();
++  await page.show("Done");
++  await page.says(/no tasks/i);
++  expect(page.listed("Open one")).toBe(false);
++});
++
++test("[REQ-5.c] a task marked done in the Open view leaves it and appears under Done", async () => {
++  browser.seed([task(1, "Pay rent"), task(2, "Buy stamps")]);
++  const page = await openPage();
++  await page.show("Open");
++  await page.markDone("Pay rent");
++  expect(page.listed("Pay rent")).toBe(false);
++  expect(page.listed("Buy stamps")).toBe(true);
++  await page.show("Done");
++  expect(page.listed("Pay rent")).toBe(true);
++});
+diff --git a/frontend/src/acceptance/req-06-open-count.test.tsx b/frontend/src/acceptance/req-06-open-count.test.tsx
+new file mode 100644
+index 0000000..65e9f31
+--- /dev/null
++++ b/frontend/src/acceptance/req-06-open-count.test.tsx
+@@ -0,0 +1,19 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task } from "./support/page";
++
++test("[REQ-6.a] every view shows 3 open", async () => {
++  browser.seed([task(1, "One"), task(2, "Two"), task(3, "Three"), task(4, "Four", "", true)]);
++  const page = await openPage();
++  for (const view of ["All", "Open", "Done"] as const) {
++    await page.show(view);
++    expect(page.text()).toMatch(/(?<!\d)3 open/);
++  }
++});
++
++test("[REQ-6.b] marking the only open task done shows 0 open", async () => {
++  browser.seed([task(1, "One")]);
++  const page = await openPage();
++  await page.says(/(?<!\d)1 open/);
++  await page.markDone("One");
++  await page.says(/(?<!\d)0 open/);
++});
+diff --git a/frontend/src/acceptance/req-07-past-due.test.tsx b/frontend/src/acceptance/req-07-past-due.test.tsx
+new file mode 100644
+index 0000000..6ec4ff7
+--- /dev/null
++++ b/frontend/src/acceptance/req-07-past-due.test.tsx
+@@ -0,0 +1,39 @@
++import { fireEvent } from "@testing-library/react";
++import { expect, test } from "vitest";
++import { browser, openPage, setToday, settle, task, TODAY, YESTERDAY } from "./support/page";
++
++test("[REQ-7.a] an open task due yesterday is marked as past due", async () => {
++  browser.seed([task(1, "Pay rent", YESTERDAY)]);
++  const page = await openPage();
++  expect(page.pastDue("Pay rent")).toBe(true);
++});
++
++test("[REQ-7.b] a task due today, one without a date and a done old one are not marked", async () => {
++  browser.seed([task(1, "Due today", TODAY), task(2, "No date"), task(3, "Done late", YESTERDAY, true)]);
++  const page = await openPage();
++  expect(page.pastDue("Due today")).toBe(false);
++  expect(page.pastDue("No date")).toBe(false);
++  expect(page.pastDue("Done late")).toBe(false);
++});
++
++test("[REQ-7.c] the mark goes when the task is done or its date moves to today", async () => {
++  browser.seed([task(1, "Finish me", YESTERDAY), task(2, "Move me", YESTERDAY)]);
++  const page = await openPage();
++  expect(page.pastDue("Finish me")).toBe(true);
++  await page.markDone("Finish me");
++  expect(page.pastDue("Finish me")).toBe(false);
++  await page.change("Move me", "Move me", TODAY);
++  expect(page.pastDue("Move me")).toBe(false);
++});
++
++test("[REQ-7.d] after the date changes, returning to the page marks the task", async () => {
++  browser.seed([task(1, "Pay rent", TODAY)]);
++  const page = await openPage();
++  expect(page.pastDue("Pay rent")).toBe(false);
++  setToday(15);
++  fireEvent(document, new Event("visibilitychange"));
++  fireEvent(window, new Event("focus"));
++  fireEvent(window, new Event("pageshow"));
++  await settle();
++  expect(page.pastDue("Pay rent")).toBe(true);
++});
+diff --git a/frontend/src/acceptance/req-08-order.test.tsx b/frontend/src/acceptance/req-08-order.test.tsx
+new file mode 100644
+index 0000000..915029f
+--- /dev/null
++++ b/frontend/src/acceptance/req-08-order.test.tsx
+@@ -0,0 +1,15 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW, YESTERDAY } from "./support/page";
++
++test("[REQ-8.a] the order is yesterday, tomorrow, no date", async () => {
++  browser.seed([task(1, "Someday"), task(2, "Soon", TOMORROW), task(3, "Late", YESTERDAY)]);
++  const page = await openPage();
++  expect(page.order(["Someday", "Soon", "Late"])).toEqual(["Late", "Soon", "Someday"]);
++});
++
++test("[REQ-8.b] changing the older of two tasks with one date does not move it up", async () => {
++  browser.seed([task(1, "Older", TOMORROW), task(2, "Newer", TOMORROW)]);
++  const page = await openPage();
++  await page.change("Older", "Older, changed");
++  expect(page.order(["Older, changed", "Newer"])).toEqual(["Newer", "Older, changed"]);
++});
+diff --git a/frontend/src/acceptance/req-09-kept.test.tsx b/frontend/src/acceptance/req-09-kept.test.tsx
+new file mode 100644
+index 0000000..9d3947a
+--- /dev/null
++++ b/frontend/src/acceptance/req-09-kept.test.tsx
+@@ -0,0 +1,65 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW, useOtherBrowser } from "./support/page";
++
++test("[REQ-9.a] titles, dates and done state are there after the page is closed and opened", async () => {
++  const page = await openPage();
++  await page.add("Pay rent", TOMORROW);
++  await page.add("Buy stamps");
++  await page.markDone("Buy stamps");
++  page.close();
++  const again = await openPage();
++  expect(again.isOpen("Pay rent")).toBe(true);
++  expect(again.row("Pay rent").textContent).toMatch(/15 Mar(ch)? 2031/);
++  expect(again.isDone("Buy stamps")).toBe(true);
++});
++
++test("[REQ-9.b] a task added in each of two tabs: both are listed after a reload", async () => {
++  const one = await openPage();
++  const two = await openPage();
++  await one.add("From tab one");
++  await two.add("From tab two");
++  one.close();
++  two.close();
++  const again = await openPage();
++  expect(again.listed("From tab one")).toBe(true);
++  expect(again.listed("From tab two")).toBe(true);
++});
++
++test("[REQ-9.c] another browser does not show this browser's tasks", async () => {
++  const page = await openPage();
++  await page.add("Only here");
++  expect(page.listed("Only here")).toBe(true);
++  page.close();
++  useOtherBrowser();
++  const other = await openPage();
++  expect(other.listed("Only here")).toBe(false);
++});
++
++test("[REQ-9.e] deleted in one tab, then changed in the other: it stays deleted", async () => {
++  browser.seed([task(1, "Doomed"), task(2, "Stays")]);
++  const one = await openPage();
++  const two = await openPage();
++  await two.startChange("Doomed");
++  await one.remove("Doomed");
++  // The other tab may already have closed its form; if not, it saves.
++  if (two.queryField("New title")) {
++    two.type("New title", "Back again");
++    await two.click(two.button("Save"));
++  }
++  expect(browser.saved()).toEqual([task(2, "Stays")]);
++});
++
++test("[REQ-9.d] renamed in one tab and then in the other: the later title wins", async () => {
++  browser.seed([task(1, "Original")]);
++  const one = await openPage();
++  const two = await openPage();
++  await two.startChange("Original");
++  await one.change("Original", "Earlier title");
++  two.type("New title", "Later title");
++  await two.click(two.button("Save"));
++  one.close();
++  two.close();
++  const again = await openPage();
++  expect(again.listed("Later title")).toBe(true);
++  expect(again.rows()).toHaveLength(1);
++});
+diff --git a/frontend/src/acceptance/req-10-not-saved.test.tsx b/frontend/src/acceptance/req-10-not-saved.test.tsx
+new file mode 100644
+index 0000000..91c7ee2
+--- /dev/null
++++ b/frontend/src/acceptance/req-10-not-saved.test.tsx
+@@ -0,0 +1,41 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW } from "./support/page";
++
++const damaged = [task(1, "Fine"), { id: 2, due: "", done: false }];
++
++test("[REQ-10.a] with full storage, adding says it was not saved and keeps the typed text", async () => {
++  browser.seed([task(1, "Saved before")]);
++  const page = await openPage();
++  browser.full = true;
++  await page.add("Buy stamps");
++  await page.says(/not saved/i);
++  expect(page.listed("Buy stamps")).toBe(false);
++  expect(page.listed("Saved before")).toBe(true);
++  expect(page.field("Title").value).toBe("Buy stamps");
++});
++
++test("[REQ-10.b] with blocked storage, the message shows and title and date stay in the form", async () => {
++  browser.blocked = true;
++  const page = await openPage();
++  await page.add("Buy stamps", TOMORROW);
++  await page.says(/not saved/i);
++  expect(page.listed("Buy stamps")).toBe(false);
++  expect(page.field("Title").value).toBe("Buy stamps");
++  expect(page.field("Due date (optional)").value).toBe(TOMORROW);
++});
++
++test("[REQ-10.c] tasks that can't be read: the page says so and leaves the data", async () => {
++  browser.seed(damaged);
++  const page = await openPage();
++  await page.says(/can[’']t be (read|shown)/i);
++  expect(browser.saved()).toEqual(damaged);
++});
++
++test("[REQ-10.d] tasks that can't be read: adding is refused and the data stays", async () => {
++  browser.seed(damaged);
++  const page = await openPage();
++  await page.add("Buy stamps");
++  await page.says(/refused|not saved/i);
++  expect(page.listed("Buy stamps")).toBe(false);
++  expect(browser.saved()).toEqual(damaged);
++});
+diff --git a/frontend/src/acceptance/req-11-nothing-sent.test.tsx b/frontend/src/acceptance/req-11-nothing-sent.test.tsx
+new file mode 100644
+index 0000000..37a7808
+--- /dev/null
++++ b/frontend/src/acceptance/req-11-nothing-sent.test.tsx
+@@ -0,0 +1,41 @@
++import { expect, test, vi } from "vitest";
++import indexHtml from "../../index.html?raw";
++import { openPage } from "./support/page";
++
++test("[REQ-11.a] adding, changing, marking, filtering and deleting make no network request", async () => {
++  const sent = vi.fn();
++  const Spy = class {
++    constructor() {
++      sent();
++    }
++  };
++  vi.stubGlobal("fetch", sent);
++  vi.stubGlobal("XMLHttpRequest", Spy);
++  vi.stubGlobal("WebSocket", Spy);
++  vi.stubGlobal("EventSource", Spy);
++  Object.defineProperty(navigator, "sendBeacon", { value: sent, configurable: true });
++
++  const page = await openPage();
++  await page.add("Pay rent");
++  await page.change("Pay rent", "Pay the rent");
++  await page.markDone("Pay the rent");
++  await page.show("Done");
++  await page.remove("Pay the rent");
++  expect(page.listed("Pay the rent")).toBe(false);
++  expect(sent).not.toHaveBeenCalled();
++});
++
++test("[REQ-11.a] the page's HTML loads nothing from another address", () => {
++  const html = new DOMParser().parseFromString(indexHtml, "text/html");
++  const addresses = [...html.querySelectorAll("[src], link[href]")].map(
++    (el) => el.getAttribute("src") ?? el.getAttribute("href") ?? "",
++  );
++  expect(addresses.filter((a) => /^(https?:)?\/\//i.test(a))).toEqual([]);
++});
++
++test("[REQ-11.b] a new browser can use the list at once, without signing in", async () => {
++  const page = await openPage();
++  await page.add("First task");
++  expect(page.listed("First task")).toBe(true);
++  expect(page.root.querySelector('input[type="password"]')).toBeNull();
++});
+diff --git a/frontend/src/acceptance/req-12-offline.test.tsx b/frontend/src/acceptance/req-12-offline.test.tsx
+new file mode 100644
+index 0000000..b4392eb
+--- /dev/null
++++ b/frontend/src/acceptance/req-12-offline.test.tsx
+@@ -0,0 +1,15 @@
++import { fireEvent } from "@testing-library/react";
++import { expect, test, vi } from "vitest";
++import { browser, openPage, settle } from "./support/page";
++
++test("[REQ-12.b] a task added after the connection is lost is saved", async () => {
++  const page = await openPage();
++  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
++  vi.stubGlobal("fetch", () => Promise.reject(new TypeError("offline")));
++  fireEvent(window, new Event("offline"));
++  await settle();
++  await page.add("Written offline");
++  expect(page.listed("Written offline")).toBe(true);
++  expect(browser.saved().map((t) => t.title)).toEqual(["Written offline"]);
++  vi.restoreAllMocks();
++});
+diff --git a/frontend/src/acceptance/req-13-mouse.test.tsx b/frontend/src/acceptance/req-13-mouse.test.tsx
+new file mode 100644
+index 0000000..16babc6
+--- /dev/null
++++ b/frontend/src/acceptance/req-13-mouse.test.tsx
+@@ -0,0 +1,16 @@
++import { expect, test } from "vitest";
++import { browser, openPage } from "./support/page";
++
++test("[REQ-13.c] add, change, mark, filter and delete all work with a mouse", async () => {
++  const page = await openPage();
++  await page.user.click(page.field("Title"));
++  await page.user.keyboard("Buy stamps");
++  await page.click(page.button("Add task"));
++  await page.change("Buy stamps", "Buy ten stamps");
++  await page.markDone("Buy ten stamps");
++  await page.show("Done");
++  expect(page.listed("Buy ten stamps")).toBe(true);
++  await page.remove("Buy ten stamps");
++  expect(page.listed("Buy ten stamps")).toBe(false);
++  expect(browser.saved()).toEqual([]);
++});
+diff --git a/frontend/src/acceptance/req-14-keyboard.test.tsx b/frontend/src/acceptance/req-14-keyboard.test.tsx
+new file mode 100644
+index 0000000..736a7ae
+--- /dev/null
++++ b/frontend/src/acceptance/req-14-keyboard.test.tsx
+@@ -0,0 +1,56 @@
++import { expect, test } from "vitest";
++import { browser, openPage, settle, task } from "./support/page";
++
++type Page = Awaited<ReturnType<typeof openPage>>;
++
++/** Presses Tab until the keyboard is on the control, as a person would. */
++async function tabTo(page: Page, control: () => Element) {
++  for (let i = 0; i < 60; i++) {
++    if (document.activeElement === control()) return;
++    await page.user.tab();
++  }
++  throw new Error(`The keyboard can't reach ${control().outerHTML}`);
++}
++
++async function press(page: Page, keys: string) {
++  await page.user.keyboard(keys);
++  await settle();
++}
++
++test("[REQ-14.a] add, change, mark, filter and delete can all be done by keyboard", async () => {
++  const page = await openPage();
++  await tabTo(page, () => page.field("Title"));
++  await press(page, "Buy stamps{Enter}");
++  expect(page.listed("Buy stamps")).toBe(true);
++
++  await tabTo(page, () => page.button("Change Buy stamps"));
++  await press(page, "{Enter}");
++  await tabTo(page, () => page.field("New title"));
++  await page.user.clear(page.field("New title"));
++  await press(page, "Buy ten stamps{Enter}");
++  expect(page.listed("Buy ten stamps")).toBe(true);
++
++  await tabTo(page, () => page.button("Mark done: Buy ten stamps"));
++  await press(page, "{Enter}");
++  expect(page.isDone("Buy ten stamps")).toBe(true);
++
++  await tabTo(page, () => page.button("Done"));
++  await press(page, "{Enter}");
++  await tabTo(page, () => page.button("Delete Buy ten stamps"));
++  await press(page, "{Enter}");
++  await tabTo(page, () => page.button("Delete task"));
++  await press(page, "{Enter}");
++  expect(browser.saved()).toEqual([]);
++});
++
++test("[REQ-14.b] after cancelling the delete question, the keyboard is still on that task", async () => {
++  browser.seed([task(1, "First"), task(2, "Second"), task(3, "Third")]);
++  const page = await openPage();
++  await tabTo(page, () => page.button("Delete Second"));
++  await press(page, "{Enter}");
++  await tabTo(page, () => page.button("Cancel"));
++  await press(page, "{Enter}");
++  expect(page.queryButton("Delete task")).toBeNull();
++  expect(page.listed("Second")).toBe(true);
++  expect(page.row("Second").contains(document.activeElement)).toBe(true);
++});
+diff --git a/frontend/src/acceptance/req-15-name.test.tsx b/frontend/src/acceptance/req-15-name.test.tsx
+new file mode 100644
+index 0000000..4f2264c
+--- /dev/null
++++ b/frontend/src/acceptance/req-15-name.test.tsx
+@@ -0,0 +1,21 @@
++import { within } from "@testing-library/react";
++import { expect, test } from "vitest";
++import indexHtml from "../../index.html?raw";
++import { browser, openPage } from "./support/page";
++
++test('[REQ-15.a] the heading and the browser tab read "To-do list"', async () => {
++  document.title = new DOMParser().parseFromString(indexHtml, "text/html").title;
++  const page = await openPage();
++  const heading = within(page.root).getByRole("heading", { level: 1 });
++  expect(heading.textContent?.trim()).toBe("To-do list");
++  expect(document.title).toBe("To-do list");
++});
++
++test("[REQ-15.b] a refused title and a failed save are told in English", async () => {
++  const page = await openPage();
++  await page.add("");
++  await page.says(/title is needed/i);
++  browser.full = true;
++  await page.add("Buy stamps");
++  await page.says(/the change was not saved/i);
++});
+diff --git a/frontend/src/acceptance/req-16-many.test.tsx b/frontend/src/acceptance/req-16-many.test.tsx
+new file mode 100644
+index 0000000..a35fd81
+--- /dev/null
++++ b/frontend/src/acceptance/req-16-many.test.tsx
+@@ -0,0 +1,17 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task } from "./support/page";
++
++test("[REQ-16.a] 999 saved tasks and one added: all 1,000 are listed after a reload", { timeout: 60_000 }, async () => {
++  browser.seed(Array.from({ length: 999 }, (_, i) => task(i + 1, `Task ${i + 1}`)));
++  const page = await openPage();
++  // Fields and the button are found without searching the 1,000 rows by role, which is slow.
++  page.type("Title", "The thousandth");
++  const add = [...page.root.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Add task");
++  expect(add).toBeDefined();
++  await page.click(add!);
++  page.close();
++  const again = await openPage();
++  const tasks = again.rows().filter((li) => /Task \d|The thousandth/.test(li.textContent ?? ""));
++  expect(tasks).toHaveLength(1000);
++  expect(browser.saved()).toHaveLength(1000);
++});
+diff --git a/frontend/src/acceptance/support/fakeIndexedDB.ts b/frontend/src/acceptance/support/fakeIndexedDB.ts
+new file mode 100644
+index 0000000..248784f
+--- /dev/null
++++ b/frontend/src/acceptance/support/fakeIndexedDB.ts
+@@ -0,0 +1,380 @@
++/**
++ * The test environment (jsdom) has no IndexedDB, so this is a small one in memory.
++ * It behaves like the browser's in what matters here: transactions run one after another,
++ * close by themselves, and save everything or nothing. It can also be full or blocked.
++ */
++
++type Listener = (event: any) => void;
++
++let pending = 0;
++function schedule(fn: () => void) {
++  pending++;
++  setTimeout(() => {
++    pending--;
++    fn();
++  }, 0);
++}
++
++/** Waits until the database has had nothing to do for a few turns. */
++export async function databaseIdle() {
++  let quiet = 0;
++  while (quiet < 5) {
++    await new Promise((resolve) => setTimeout(resolve, 0));
++    quiet = pending === 0 ? quiet + 1 : 0;
++  }
++}
++
++class Emitter {
++  [key: string]: any;
++  private listeners: Record<string, Listener[]> = {};
++  addEventListener(type: string, fn: Listener) {
++    (this.listeners[type] ??= []).push(fn);
++  }
++  removeEventListener(type: string, fn: Listener) {
++    this.listeners[type] = (this.listeners[type] ?? []).filter((f) => f !== fn);
++  }
++  emit(type: string, extra: object = {}, path: Emitter[] = []) {
++    const event: any = {
++      type,
++      target: this,
++      currentTarget: this,
++      defaultPrevented: false,
++      stopped: false,
++      preventDefault() {
++        this.defaultPrevented = true;
++      },
++      stopPropagation() {
++        this.stopped = true;
++      },
++      ...extra,
++    };
++    for (const node of [this as Emitter, ...path]) {
++      event.currentTarget = node;
++      node[`on${type}`]?.call(node, event);
++      for (const fn of [...(node.listeners[type] ?? [])]) fn.call(node, event);
++      if (event.stopped) break;
++    }
++    return event;
++  }
++}
++
++interface StoreData {
++  keyPath: string | null;
++  autoIncrement: boolean;
++  next: number;
++  records: Map<any, any>;
++}
++
++interface DbData {
++  version: number;
++  stores: Map<string, StoreData>;
++  queue: Transaction[];
++  running: Transaction | null;
++}
++
++const copyStores = (stores: Map<string, StoreData>) =>
++  new Map([...stores].map(([name, s]) => [name, { ...s, records: new Map(structuredClone([...s.records])) }]));
++
++const names = (list: string[]) => Object.assign(list, { contains: (n: string) => list.includes(n) });
++
++class Request extends Emitter {
++  result: any = undefined;
++  error: any = null;
++  readyState = "pending";
++  constructor(
++    public transaction: any = null,
++    public source: any = null,
++  ) {
++    super();
++  }
++}
++
++class Transaction extends Emitter {
++  error: any = null;
++  private jobs: Array<{ request: Request; run: () => any }> = [];
++  private working!: Map<string, StoreData>;
++  private finished = false;
++  private wrote = false;
++  constructor(
++    private fake: FakeIndexedDB,
++    private data: DbData,
++    public db: Database,
++    public mode: string,
++    private whenDone: () => void = () => {},
++  ) {
++    super();
++  }
++  get objectStoreNames() {
++    return names([...this.data.stores.keys()]);
++  }
++  objectStore(name: string): ObjectStore {
++    if (this.finished) throw new DOMException("finished", "InvalidStateError");
++    if (!(this.working ?? this.data.stores).has(name)) throw new DOMException(`no store ${name}`, "NotFoundError");
++    return new ObjectStore(this, name);
++  }
++  request(source: any, run: () => any, write = false, request = new Request(this, source)) {
++    if (this.finished) throw new DOMException("the transaction has finished", "TransactionInactiveError");
++    if (write && this.mode === "readonly") throw new DOMException("read only", "ReadOnlyError");
++    if (write) this.wrote = true;
++    request.readyState = "pending";
++    this.jobs.push({ request, run });
++    return request;
++  }
++  store(name: string) {
++    return this.working.get(name)!;
++  }
++  start() {
++    this.working = copyStores(this.data.stores);
++    schedule(() => this.step());
++  }
++  private step() {
++    if (this.finished) return;
++    const job = this.jobs.shift();
++    if (!job) return this.complete();
++    const { request, run } = job;
++    schedule(() => this.step());
++    let result: any;
++    try {
++      result = run();
++    } catch (error) {
++      request.readyState = "done";
++      request.error = error;
++      const event = request.emit("error", {}, [this, this.db]);
++      if (!event.defaultPrevented) this.fail(error);
++      return;
++    }
++    request.readyState = "done";
++    request.result = result;
++    request.error = null;
++    request.emit("success");
++  }
++  private complete() {
++    if (this.wrote && this.fake.full) {
++      return this.fail(new DOMException("The storage is full.", "QuotaExceededError"));
++    }
++    this.finished = true;
++    if (this.mode !== "versionchange") this.data.stores = this.working;
++    this.emit("complete", {}, [this.db]);
++    this.whenDone();
++  }
++  commit() {}
++  abort() {
++    if (this.finished) throw new DOMException("finished", "InvalidStateError");
++    this.fail(null);
++  }
++  private fail(error: any) {
++    this.finished = true;
++    this.error = error;
++    const waiting = this.jobs.splice(0);
++    schedule(() => {
++      for (const { request } of waiting) {
++        request.error = new DOMException("aborted", "AbortError");
++        request.emit("error");
++      }
++      if (error) this.emit("error", {}, [this.db]);
++      this.emit("abort", {}, [this.db]);
++      this.whenDone();
++    });
++  }
++  /** For the upgrade only, where the stores are changed directly. */
++  startUpgrade() {
++    this.working = this.data.stores;
++    schedule(() => this.step());
++  }
++}
++
++class ObjectStore {
++  keyPath: string | null;
++  autoIncrement: boolean;
++  constructor(
++    public transaction: Transaction,
++    public name: string,
++  ) {
++    const data = (transaction as any).working?.get(name) ?? (transaction as any).data.stores.get(name);
++    this.keyPath = data.keyPath;
++    this.autoIncrement = data.autoIncrement;
++  }
++  private write(value: any, key: any, onlyNew: boolean) {
++    const copy = structuredClone(value);
++    return this.transaction.request(
++      this,
++      () => {
++        const store = this.transaction.store(this.name);
++        let id = store.keyPath ? copy[store.keyPath] : key;
++        if (id === undefined) {
++          if (!store.autoIncrement) throw new DOMException("no key", "DataError");
++          id = store.next++;
++          if (store.keyPath) copy[store.keyPath] = id;
++        } else if (typeof id === "number") {
++          store.next = Math.max(store.next, Math.floor(id) + 1);
++        }
++        if (onlyNew && store.records.has(id)) throw new DOMException("the key exists", "ConstraintError");
++        store.records.set(id, structuredClone(copy));
++        return id;
++      },
++      true,
++    );
++  }
++  add(value: any, key?: any) {
++    return this.write(value, key, true);
++  }
++  put(value: any, key?: any) {
++    return this.write(value, key, false);
++  }
++  private sorted() {
++    return [...this.transaction.store(this.name).records].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
++  }
++  private find(query: any) {
++    return this.sorted().filter(([k]) => query === undefined || query === null || k === query);
++  }
++  get(key: any) {
++    return this.transaction.request(this, () => structuredClone(this.find(key)[0]?.[1]));
++  }
++  getKey(key: any) {
++    return this.transaction.request(this, () => this.find(key)[0]?.[0]);
++  }
++  getAll(query?: any) {
++    return this.transaction.request(this, () => structuredClone(this.find(query).map(([, v]) => v)));
++  }
++  getAllKeys(query?: any) {
++    return this.transaction.request(this, () => this.find(query).map(([k]) => k));
++  }
++  count(query?: any) {
++    return this.transaction.request(this, () => this.find(query).length);
++  }
++  delete(key: any) {
++    return this.transaction.request(this, () => void this.transaction.store(this.name).records.delete(key), true);
++  }
++  clear() {
++    return this.transaction.request(this, () => this.transaction.store(this.name).records.clear(), true);
++  }
++  openCursor(query?: any, direction = "next") {
++    const request = new Request(this.transaction, this);
++    let keys: any[] | null = null;
++    let at = 0;
++    const next = () => {
++      keys ??= this.find(query).map(([k]) => k);
++      if (direction.startsWith("prev") && at === 0) keys.reverse();
++      if (at >= keys.length) return null;
++      const key = keys[at];
++      return {
++        key,
++        primaryKey: key,
++        value: structuredClone(this.transaction.store(this.name).records.get(key)),
++        continue: () => {
++          at++;
++          this.transaction.request(this, next, false, request);
++        },
++        update: (value: any) => this.write(value, key, false),
++        delete: () => this.delete(key),
++      };
++    };
++    return this.transaction.request(this, next, false, request);
++  }
++  createIndex() {
++    return {};
++  }
++}
++
++class Database extends Emitter {
++  closed = false;
++  constructor(
++    private fake: FakeIndexedDB,
++    private data: DbData,
++    public name: string,
++    public version: number,
++  ) {
++    super();
++  }
++  get objectStoreNames() {
++    return names([...this.data.stores.keys()]);
++  }
++  createObjectStore(name: string, options: { keyPath?: string; autoIncrement?: boolean } = {}) {
++    const upgrade = this.upgrade as Transaction;
++    this.data.stores.set(name, {
++      keyPath: options.keyPath ?? null,
++      autoIncrement: options.autoIncrement ?? false,
++      next: 1,
++      records: new Map(),
++    });
++    return upgrade.objectStore(name);
++  }
++  transaction(_stores: string | string[], mode = "readonly") {
++    if (this.closed) throw new DOMException("closed", "InvalidStateError");
++    for (const name of [_stores].flat()) {
++      if (!this.data.stores.has(name)) throw new DOMException(`no store ${name}`, "NotFoundError");
++    }
++    const data = this.data;
++    const next = () => {
++      data.running = data.queue.shift() ?? null;
++      data.running?.start();
++    };
++    const tx = new Transaction(this.fake, data, this, mode, next);
++    data.queue.push(tx);
++    if (!data.running) next();
++    return tx;
++  }
++  close() {
++    this.closed = true;
++  }
++}
++
++/** One of these is one browser: what it saves is there again after the page is opened anew. */
++export class FakeIndexedDB {
++  full = false;
++  blocked = false;
++  private dbs = new Map<string, DbData>();
++
++  private data(name: string) {
++    let data = this.dbs.get(name);
++    if (!data) this.dbs.set(name, (data = { version: 0, stores: new Map(), queue: [], running: null }));
++    return data;
++  }
++
++  open(name: string, version?: number) {
++    if (this.blocked) throw new DOMException("The storage is blocked.", "SecurityError");
++    const request = new Request();
++    schedule(() => {
++      const data = this.data(name);
++      const wanted = version ?? (data.version || 1);
++      const db = new Database(this, data, name, wanted);
++      const succeed = () => {
++        request.readyState = "done";
++        request.result = db;
++        request.transaction = null;
++        request.emit("success");
++      };
++      if (wanted < data.version) {
++        request.error = new DOMException("old version", "VersionError");
++        request.emit("error");
++      } else if (wanted > data.version) {
++        const oldVersion = data.version;
++        data.version = wanted;
++        const tx = new Transaction(this, data, db, "versionchange", () => {
++          db.upgrade = null;
++          succeed();
++        });
++        db.upgrade = tx;
++        request.result = db;
++        request.transaction = tx;
++        tx.startUpgrade();
++        request.emit("upgradeneeded", { oldVersion, newVersion: wanted });
++      } else succeed();
++    });
++    return request;
++  }
++
++  /** Saves tasks as the data model describes them, before the page is opened. */
++  seed(tasks: object[]) {
++    const data = this.data("todo-list");
++    data.version = 1;
++    const records = new Map<any, any>(tasks.map((t: any) => [t.id, structuredClone(t)]));
++    const next = Math.max(0, ...tasks.map((t: any) => t.id)) + 1;
++    data.stores.set("tasks", { keyPath: "id", autoIncrement: true, next, records });
++  }
++
++  /** What is saved now. */
++  saved(): any[] {
++    return structuredClone([...(this.dbs.get("todo-list")?.stores.get("tasks")?.records.values() ?? [])]);
++  }
++}
+diff --git a/frontend/src/acceptance/support/page.tsx b/frontend/src/acceptance/support/page.tsx
+new file mode 100644
+index 0000000..7c6fe62
+--- /dev/null
++++ b/frontend/src/acceptance/support/page.tsx
+@@ -0,0 +1,156 @@
++/**
++ * How the tests use the page: by the names that the approved screens give the fields and
++ * buttons. The date is fixed, and every test starts with an empty browser of its own.
++ */
++import { act, fireEvent, render, waitFor, within } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { afterEach, beforeEach, expect, vi } from "vitest";
++import { databaseIdle, FakeIndexedDB } from "./fakeIndexedDB";
++
++export let browser = new FakeIndexedDB();
++
++// The same object for the whole file, so it also works if the page keeps a reference to it.
++const indexedDBOfThisTest = { open: (name: string, version?: number) => browser.open(name, version) };
++Object.defineProperty(globalThis, "indexedDB", { value: indexedDBOfThisTest, configurable: true, writable: true });
++
++// Parts of a real browser that jsdom leaves out.
++Object.defineProperty(navigator, "storage", {
++  value: { persist: async () => true, persisted: async () => true },
++  configurable: true,
++});
++Element.prototype.scrollIntoView ??= function () {};
++window.scrollBy = () => {};
++window.scrollTo = () => {};
++if (typeof HTMLDialogElement !== "undefined") {
++  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
++    this.open = true;
++  };
++  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
++    this.open = false;
++  };
++}
++
++/** A day in March 2031, at noon by the device's clock unless said otherwise. */
++export function setToday(day: number, hour = 12, minute = 0) {
++  vi.setSystemTime(new Date(2031, 2, day, hour, minute));
++}
++export const YESTERDAY = "2031-03-13";
++export const TODAY = "2031-03-14";
++export const TOMORROW = "2031-03-15";
++
++beforeEach(() => {
++  vi.useFakeTimers({ toFake: ["Date"] });
++  setToday(14);
++  browser = new FakeIndexedDB();
++});
++afterEach(() => {
++  vi.useRealTimers();
++});
++
++export function useOtherBrowser() {
++  browser = new FakeIndexedDB();
++}
++
++export const task = (id: number, title: string, due = "", done = false) => ({ id, title, due, done });
++
++export async function settle() {
++  await act(async () => {
++    await databaseIdle();
++  });
++}
++
++const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
++
++/** Opens the page. Each call is one tab; `close` and another call is a reload. */
++export async function openPage() {
++  // Imported here, so that the database above is in place first.
++  const { App } = await import("../../App");
++  const view = render(<App />);
++  await settle();
++  const root = view.container;
++  const user = userEvent.setup();
++
++  const text = () => document.body.contains(root) ? (root.textContent ?? "") : "";
++
++  /** A field by its label, looked up in this tab only. */
++  function queryField(label: string): HTMLInputElement | null {
++    for (const el of root.querySelectorAll<HTMLInputElement>("input, textarea")) {
++      const own = el.closest("label") ?? (el.id ? root.querySelector(`label[for="${el.id}"]`) : null);
++      const by = el.getAttribute("aria-labelledby");
++      const name = el.getAttribute("aria-label") ?? (by ? root.querySelector(`[id="${by}"]`) : own)?.textContent;
++      if (name?.trim() === label) return el;
++    }
++    return null;
++  }
++  function field(label: string) {
++    const found = queryField(label);
++    if (!found) throw new Error(`The page has no field "${label}".`);
++    return found;
++  }
++
++  const button = (name: string | RegExp) => within(root).getByRole("button", { name });
++  const queryButton = (name: string | RegExp) => within(root).queryByRole("button", { name });
++  const exactly = (start: string, title: string) => new RegExp(`^${start}\\s*${escape(title)}$`);
++
++  const rows = () => [...root.querySelectorAll<HTMLElement>("li")];
++  const row = (title: string) => {
++    const found = rows().find((li) => within(li).queryByText(title, { exact: true }));
++    if (!found) throw new Error(`The list has no task "${title}".`);
++    return found;
++  };
++  const listed = (title: string) => rows().some((li) => within(li).queryByText(title, { exact: true }));
++  /** The titles of the listed tasks among those given, in the order of the list. */
++  const order = (titles: string[]) =>
++    rows().flatMap((li) => titles.filter((t) => within(li).queryByText(t, { exact: true })));
++
++  const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
++
++  async function click(el: Element) {
++    // A new pointer each time, so that two clicks in a test never count as a double click.
++    await userEvent.setup().click(el);
++    await settle();
++  }
++
++  return {
++    root,
++    user,
++    text,
++    field,
++    queryField,
++    button,
++    queryButton,
++    rows,
++    row,
++    listed,
++    order,
++    type,
++    click,
++    close: () => view.unmount(),
++    async add(title: string, due = "") {
++      type("Title", title);
++      type("Due date (optional)", due);
++      await click(button("Add task"));
++    },
++    markDone: (title: string) => click(button(exactly("Mark done:", title))),
++    markNotDone: (title: string) => click(button(exactly("Mark not done:", title))),
++    isDone: (title: string) => queryButton(exactly("Mark not done:", title)) !== null,
++    isOpen: (title: string) => queryButton(exactly("Mark done:", title)) !== null,
++    startChange: (title: string) => click(button(exactly("Change", title))),
++    async change(title: string, newTitle: string, newDue?: string) {
++      await click(button(exactly("Change", title)));
++      type("New title", newTitle);
++      if (newDue !== undefined) type("New due date (optional)", newDue);
++      await click(button("Save"));
++    },
++    askDelete: (title: string) => click(button(exactly("Delete", title))),
++    async remove(title: string) {
++      await click(button(exactly("Delete", title)));
++      await click(button("Delete task"));
++    },
++    show: (name: "All" | "Open" | "Done") => click(button(name)),
++    pastDue: (title: string) => /past due/i.test(row(title).textContent ?? ""),
++    async says(pattern: RegExp) {
++      await waitFor(() => expect(text()).toMatch(pattern));
++    },
++  };
++}

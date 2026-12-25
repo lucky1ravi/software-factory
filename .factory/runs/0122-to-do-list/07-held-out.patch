@@ -1,0 +1,179 @@
+diff --git a/frontend/src/acceptance/heldout/req-01-add-limits.test.tsx b/frontend/src/acceptance/heldout/req-01-add-limits.test.tsx
+new file mode 100644
+index 0000000..c9e3007
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-01-add-limits.test.tsx
+@@ -0,0 +1,18 @@
++import { expect, test } from "vitest";
++import { browser, openPage } from "../support/page";
++
++test("[REQ-1.c] a title of only spaces is refused", async () => {
++  const page = await openPage();
++  await page.add("    ");
++  await page.says(/title is needed/i);
++  expect(page.rows()).toHaveLength(0);
++  expect(browser.saved()).toHaveLength(0);
++});
++
++test("[REQ-1.d] 200 characters with spaces around them are accepted and saved without the spaces", async () => {
++  const page = await openPage();
++  const title = "😀".repeat(200);
++  await page.add(`  ${title}  `);
++  expect(page.listed(title)).toBe(true);
++  expect(browser.saved().map((t) => t.title)).toEqual([title]);
++});
+diff --git a/frontend/src/acceptance/heldout/req-03-change-limits.test.tsx b/frontend/src/acceptance/heldout/req-03-change-limits.test.tsx
+new file mode 100644
+index 0000000..1c06434
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-03-change-limits.test.tsx
+@@ -0,0 +1,10 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task } from "../support/page";
++
++test("[REQ-3.b] a change to 201 characters is not saved either, and the page names the limit", async () => {
++  browser.seed([task(1, "Pay rent")]);
++  const page = await openPage();
++  await page.change("Pay rent", "b".repeat(201));
++  await page.says(/(?<!\d)200(?!\d)/);
++  expect(browser.saved()).toEqual([task(1, "Pay rent")]);
++});
+diff --git a/frontend/src/acceptance/heldout/req-05-views-done.test.tsx b/frontend/src/acceptance/heldout/req-05-views-done.test.tsx
+new file mode 100644
+index 0000000..69e3cd6
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-05-views-done.test.tsx
+@@ -0,0 +1,13 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task } from "../support/page";
++
++test("[REQ-5.c] a task marked not done in the Done view leaves it and appears under Open", async () => {
++  browser.seed([task(1, "Pay rent", "", true), task(2, "Buy stamps", "", true)]);
++  const page = await openPage();
++  await page.show("Done");
++  await page.markNotDone("Pay rent");
++  expect(page.listed("Pay rent")).toBe(false);
++  expect(page.listed("Buy stamps")).toBe(true);
++  await page.show("Open");
++  expect(page.listed("Pay rent")).toBe(true);
++});
+diff --git a/frontend/src/acceptance/heldout/req-06-open-count-follows.test.tsx b/frontend/src/acceptance/heldout/req-06-open-count-follows.test.tsx
+new file mode 100644
+index 0000000..a210880
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-06-open-count-follows.test.tsx
+@@ -0,0 +1,11 @@
++import { test } from "vitest";
++import { browser, openPage, task } from "../support/page";
++
++test("[REQ-6.a] the number follows adding and deleting", async () => {
++  browser.seed([task(1, "One"), task(2, "Two")]);
++  const page = await openPage();
++  await page.add("Three");
++  await page.says(/(?<!\d)3 open/);
++  await page.remove("One");
++  await page.says(/(?<!\d)2 open/);
++});
+diff --git a/frontend/src/acceptance/heldout/req-07-past-due-edges.test.tsx b/frontend/src/acceptance/heldout/req-07-past-due-edges.test.tsx
+new file mode 100644
+index 0000000..3e14e47
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-07-past-due-edges.test.tsx
+@@ -0,0 +1,28 @@
++import { afterEach, expect, test } from "vitest";
++import { browser, openPage, setToday, task, TODAY } from "../support/page";
++
++// The tests run in Node, whose types the app does not load.
++const { env } = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process;
++const zone = env.TZ;
++afterEach(() => {
++  if (zone === undefined) delete env.TZ;
++  else env.TZ = zone;
++});
++
++test("[REQ-7.a] just after midnight in India, yesterday's task is marked and today's is not", async () => {
++  env.TZ = "Asia/Kolkata";
++  setToday(15, 0, 30);
++  browser.seed([task(1, "Yesterday", TODAY), task(2, "Today", "2031-03-15")]);
++  const page = await openPage();
++  expect(page.pastDue("Yesterday")).toBe(true);
++  expect(page.pastDue("Today")).toBe(false);
++});
++
++test("[REQ-7.d] after the date changes, choosing a view marks the task", async () => {
++  browser.seed([task(1, "Pay rent", TODAY)]);
++  const page = await openPage();
++  expect(page.pastDue("Pay rent")).toBe(false);
++  setToday(15);
++  await page.show("Open");
++  expect(page.pastDue("Pay rent")).toBe(true);
++});
+diff --git a/frontend/src/acceptance/heldout/req-08-order-added.test.tsx b/frontend/src/acceptance/heldout/req-08-order-added.test.tsx
+new file mode 100644
+index 0000000..794c185
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-08-order-added.test.tsx
+@@ -0,0 +1,16 @@
++import { expect, test } from "vitest";
++import { openPage, TOMORROW } from "../support/page";
++
++test("[REQ-8.a] added tasks are ordered by date, newest first among equals, also in the Open view", async () => {
++  const page = await openPage();
++  await page.add("No date, first");
++  await page.add("Next year", "2032-01-01");
++  await page.add("Tomorrow, first", TOMORROW);
++  await page.add("No date, second");
++  await page.add("Tomorrow, second", TOMORROW);
++  const all = ["No date, first", "Next year", "Tomorrow, first", "No date, second", "Tomorrow, second"];
++  const expected = ["Tomorrow, second", "Tomorrow, first", "Next year", "No date, second", "No date, first"];
++  expect(page.order(all)).toEqual(expected);
++  await page.show("Open");
++  expect(page.order(all)).toEqual(expected);
++});
+diff --git a/frontend/src/acceptance/heldout/req-09-two-tabs.test.tsx b/frontend/src/acceptance/heldout/req-09-two-tabs.test.tsx
+new file mode 100644
+index 0000000..021f29c
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-09-two-tabs.test.tsx
+@@ -0,0 +1,11 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task } from "../support/page";
++
++test("[REQ-9.b] different tasks changed in two tabs without a reload: both changes stay", async () => {
++  browser.seed([task(1, "First"), task(2, "Second")]);
++  const one = await openPage();
++  const two = await openPage();
++  await one.markDone("First");
++  await two.change("Second", "Second, renamed");
++  expect(browser.saved()).toEqual([task(1, "First", "", true), task(2, "Second, renamed")]);
++});
+diff --git a/frontend/src/acceptance/heldout/req-10-full-other-changes.test.tsx b/frontend/src/acceptance/heldout/req-10-full-other-changes.test.tsx
+new file mode 100644
+index 0000000..5a99109
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req-10-full-other-changes.test.tsx
+@@ -0,0 +1,24 @@
++import { expect, test } from "vitest";
++import { browser, openPage, task, TOMORROW } from "../support/page";
++
++test("[REQ-10.a] with full storage, a change, a mark and a delete are not shown as done", async () => {
++  browser.seed([task(1, "Pay rent", TOMORROW)]);
++  const page = await openPage();
++  browser.full = true;
++
++  await page.markDone("Pay rent");
++  await page.says(/not saved/i);
++  expect(page.isOpen("Pay rent")).toBe(true);
++
++  await page.change("Pay rent", "Changed");
++  await page.says(/not saved/i);
++  expect(page.field("New title").value).toBe("Changed");
++  await page.click(page.button("Cancel"));
++  expect(page.listed("Pay rent")).toBe(true);
++  expect(page.listed("Changed")).toBe(false);
++
++  await page.remove("Pay rent");
++  await page.says(/not saved/i);
++  expect(page.listed("Pay rent")).toBe(true);
++  expect(browser.saved()).toEqual([task(1, "Pay rent", TOMORROW)]);
++});
