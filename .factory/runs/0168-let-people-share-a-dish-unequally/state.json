@@ -229,20 +229,13 @@
   }
  ],
  "position": 10,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
- "fresh_from": 2,
- "waiting": {
-  "kind": "decision",
-  "what": "task-planner",
-  "since": "2026-12-25T13:50:45+00:00",
-  "note": "The same failure came back:\n- frontend/src/acceptance/helpers.tsx belongs to no task.",
-  "back_to": 10,
-  "reminded": []
- },
+ "fresh_from": 17,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -666,6 +659,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 10,
+   "token": "32811b9c61d2f250",
+   "started_at": "2026-12-25T14:14:56+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -738,21 +751,16 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1,
-  "prototype-builder and spec-critic": 1
- },
- "failures": {
-  "architect: #-architecture.md: the target \"bills from before\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it.": 1,
-  "task-planner: frontend/src/acceptance/helpers.tsx belongs to no task.": 2,
-  "task-planner: t-# has frontend/src/acceptance/helpers.tsx, which tests req-#.a, but not this check.": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [
-  "frontend/src/acceptance/helpers.tsx belongs to no task."
+  "Follow the comment in comments/again-1.md."
  ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L50"
+ ],
  "warned": [],
  "log": [
   {
@@ -794,6 +802,11 @@
    "at": "2026-12-25T13:50:45+00:00",
    "by": "control program",
    "what": "waits: decision task-planner"
+  },
+  {
+   "at": "2026-12-25T14:14:56+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {},
