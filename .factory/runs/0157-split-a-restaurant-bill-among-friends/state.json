@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": "Bill Splitter",
@@ -1239,16 +1239,32 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T10:23:07+00:00",
+   "usd": 0.3036375,
+   "turns": 27,
+   "session": "cd7de1e6-e394-485d-a664-13ff5f8b2531",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/bill/People.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/bill/bill.ts has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/bill/useRemovePause.ts has changed, but it isn't in the plan for this task.",
+    "The Builder noticed this and left it as it is: The test run prints \"Invalid package config\" for the `package.json` in the run folder, outside `app/`, and \"Cannot find dependency 'jsdom'\". The tests run and pass all the same. I left both as they are."
+   ],
+   "files": {
+    "tasks/T-003/09-build-log.md": "1e8ffe4788aa87f858a9078575db21dfb5b093c98797d1a458f777172312a12e",
+    "tasks/T-003/screens/desktop.png": "ce585bb0ed9d2815188c9f76c5fd56b182ee870bcd88c6afb470137c814e2b36",
+    "tasks/T-003/screens/phone.png": "8ecc01bf92eb093ce0739b1a6439413478ffa11cca29b9bb98bec1ca18ae5363",
+    "tasks/T-003/09-change.patch": "d3207eec75a11f6ef6c1c4688716e99fd77b60317ff19c48f5e7de69ec635da6",
+    "tasks/T-003/09-test-results.md": "697f707a61a48e9ba0745ff65d600fe193a721285907fc4334696127d9e21789",
+    "tasks/T-003/09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "tasks/T-003/09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: sed -n '/REQ-6:/,/REQ-7:/p;/REQ-12:/,/REQ-13:/p' 02-prd.md; grep -n -iE 'nobody|dish.*remov|remov|300' 05-architecture.md",
+    "Bash: cd /tmp/tmp5bvn79fj/work; grep -n -A14 -E \"const unticked|data-do=\\\"removeDish|removePerson: \\(n\\)|removeDish:|else if \\(!data.dishes|if \\(unticked\" prototype/index.html; npm --prefix app/frontend test -- src/acceptance/req-06 src/acceptance/req-12 2>&1 | tail -60 | cut -c1-200"
+   ],
    "spare_seconds": 2700
   }
  ],

@@ -1,0 +1,199 @@
+diff --git a/frontend/src/features/bill/BillPage.tsx b/frontend/src/features/bill/BillPage.tsx
+index 18a95b4..74f1a9c 100644
+--- a/frontend/src/features/bill/BillPage.tsx
++++ b/frontend/src/features/bill/BillPage.tsx
+@@ -44,7 +44,12 @@ export function BillPage() {
+         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 min-[800px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[800px]:gap-5">
+           <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
+             <People bill={bill} onChange={change} />
+-            <Dishes bill={bill} onAdd={() => setSheet({})} onChangeDish={(at) => setSheet({ at })} />
++            <Dishes
++              bill={bill}
++              onChange={change}
++              onAdd={() => setSheet({})}
++              onChangeDish={(at) => setSheet({ at })}
++            />
+           </div>
+           <div className="min-[800px]:sticky min-[800px]:top-3">
+             <Result bill={bill} />
+diff --git a/frontend/src/features/bill/Dishes.test.tsx b/frontend/src/features/bill/Dishes.test.tsx
+new file mode 100644
+index 0000000..5ae58bf
+--- /dev/null
++++ b/frontend/src/features/bill/Dishes.test.tsx
+@@ -0,0 +1,37 @@
++import { cleanup, fireEvent, render, screen } from "@testing-library/react";
++import { useState } from "react";
++import { afterEach, expect, test, vi } from "vitest";
++import type { Bill } from "./bill";
++import { Dishes } from "./Dishes";
++
++afterEach(() => {
++  cleanup();
++  vi.restoreAllMocks();
++});
++
++const two: Bill = {
++  people: [{ id: 1, name: "Asha" }],
++  dishes: [
++    { name: "Dosa", price: 20000, who: [1] },
++    { name: "Naan", price: 8000, who: [1] },
++  ],
++  tax: 0,
++  tip: 0,
++};
++
++function List() {
++  const [bill, setBill] = useState(two);
++  return <Dishes bill={bill} onChange={setBill} onAdd={() => {}} onChangeDish={() => {}} />;
++}
++
++test("a second Remove tap within 300 ms is ignored, a later one counts", () => {
++  const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
++  render(<List />);
++  fireEvent.click(screen.getByLabelText("Remove Dosa"));
++  clock.mockReturnValue(1299);
++  fireEvent.click(screen.getByLabelText("Remove Naan"));
++  expect(screen.queryByLabelText("Remove Naan")).not.toBeNull();
++  clock.mockReturnValue(1300);
++  fireEvent.click(screen.getByLabelText("Remove Naan"));
++  expect(screen.queryByLabelText("Remove Naan")).toBeNull();
++});
+diff --git a/frontend/src/features/bill/Dishes.tsx b/frontend/src/features/bill/Dishes.tsx
+index 3bc0e5b..ac5397f 100644
+--- a/frontend/src/features/bill/Dishes.tsx
++++ b/frontend/src/features/bill/Dishes.tsx
+@@ -1,13 +1,26 @@
+ import { useState } from "react";
+-import { type Bill, type Dish, MAX_DISHES } from "./bill";
++import { type Bill, type Dish, MAX_DISHES, removeDish } from "./bill";
+ import { Icon } from "./People";
+ import { rupees } from "./sums";
++import { useRemovePause } from "./useRemovePause";
+ 
+-type Props = { bill: Bill; onAdd: () => void; onChangeDish: (at: number) => void };
++type Props = {
++  bill: Bill;
++  onChange: (next: Bill) => void;
++  onAdd: () => void;
++  onChangeDish: (at: number) => void;
++};
+ 
+-export function Dishes({ bill, onAdd, onChangeDish }: Props) {
++export function Dishes({ bill, onChange, onAdd, onChangeDish }: Props) {
+   // How often "Add dish" was refused. The key makes a repeated message flash again.
+   const [refused, setRefused] = useState(0);
++  const mayRemove = useRemovePause();
++
++  function remove(at: number) {
++    if (!mayRemove()) return;
++    setRefused(0);
++    onChange(removeDish(bill, at));
++  }
+ 
+   function add() {
+     if (bill.dishes.length >= MAX_DISHES) return setRefused((n) => n + 1);
+@@ -66,6 +79,14 @@ export function Dishes({ bill, onAdd, onChangeDish }: Props) {
+             >
+               <Icon path="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
+             </button>
++            <button
++              type="button"
++              className="btn btn-icon"
++              aria-label={`Remove ${dish.name}`}
++              onClick={() => remove(at)}
++            >
++              <Icon path="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
++            </button>
+           </li>
+         ))}
+       </ul>
+diff --git a/frontend/src/features/bill/People.tsx b/frontend/src/features/bill/People.tsx
+index d1e08e8..8faa7c3 100644
+--- a/frontend/src/features/bill/People.tsx
++++ b/frontend/src/features/bill/People.tsx
+@@ -1,8 +1,6 @@
+ import { type FormEvent, useRef, useState } from "react";
+ import { addPerson, type Bill, MAX_PEOPLE, nameProblem, removePerson, renamePerson } from "./bill";
+-
+-/** A second "Remove" tap this soon would hit the row that moved under the finger. */
+-const REMOVE_PAUSE_MS = 300;
++import { useRemovePause } from "./useRemovePause";
+ 
+ type Refusal = { at: "add" | "rename"; text: string };
+ 
+@@ -12,7 +10,7 @@ export function People({ bill, onChange }: { bill: Bill; onChange: (next: Bill)
+   const [refusal, setRefusal] = useState<Refusal | null>(null);
+   const [tries, setTries] = useState(0);
+   const nameField = useRef<HTMLInputElement>(null);
+-  const removedAt = useRef(-Infinity);
++  const mayRemove = useRemovePause();
+ 
+   function change(next: Bill) {
+     setRefusal(null);
+@@ -47,9 +45,7 @@ export function People({ bill, onChange }: { bill: Bill; onChange: (next: Bill)
+   }
+ 
+   function remove(id: number) {
+-    const now = performance.now();
+-    if (now - removedAt.current < REMOVE_PAUSE_MS) return;
+-    removedAt.current = now;
++    if (!mayRemove()) return;
+     if (renaming?.id === id) setRenaming(null);
+     change(removePerson(bill, id));
+   }
+diff --git a/frontend/src/features/bill/Result.tsx b/frontend/src/features/bill/Result.tsx
+index c6866c8..5d311e6 100644
+--- a/frontend/src/features/bill/Result.tsx
++++ b/frontend/src/features/bill/Result.tsx
+@@ -2,10 +2,12 @@ import type { Bill } from "./bill";
+ import { rupees, shares, totals } from "./sums";
+ 
+ function Shares({ bill }: { bill: Bill }) {
+-  if (bill.dishes.some((d) => d.who.length === 0)) {
++  const unticked = bill.dishes.filter((d) => d.who.length === 0).map((d) => d.name);
++  if (unticked.length > 0) {
+     return (
+       <p role="status" className="note">
+-        A dish has nobody ticked, so no shares are shown.
++        Nobody is ticked for {unticked.join(", ")}. Tick someone or remove the dish to see the
++        shares.
+       </p>
+     );
+   }
+diff --git a/frontend/src/features/bill/bill.ts b/frontend/src/features/bill/bill.ts
+index 148f930..12c1161 100644
+--- a/frontend/src/features/bill/bill.ts
++++ b/frontend/src/features/bill/bill.ts
+@@ -64,6 +64,10 @@ export function saveDish(bill: Bill, dish: Dish, at?: number): Bill {
+   };
+ }
+ 
++export function removeDish(bill: Bill, at: number): Bill {
++  return { ...bill, dishes: bill.dishes.filter((_, i) => i !== at) };
++}
++
+ /** Removing a person also unticks them from every dish. */
+ export function removePerson(bill: Bill, id: number): Bill {
+   return {
+diff --git a/frontend/src/features/bill/useRemovePause.ts b/frontend/src/features/bill/useRemovePause.ts
+new file mode 100644
+index 0000000..c891baf
+--- /dev/null
++++ b/frontend/src/features/bill/useRemovePause.ts
+@@ -0,0 +1,15 @@
++import { useRef } from "react";
++
++/** A second "Remove" tap this soon would hit the row that moved under the finger. */
++const REMOVE_PAUSE_MS = 300;
++
++/** For one list: says whether a "Remove" tap counts, and if it does, starts the pause. */
++export function useRemovePause() {
++  const removedAt = useRef(-Infinity);
++  return () => {
++    const now = performance.now();
++    if (now - removedAt.current < REMOVE_PAUSE_MS) return false;
++    removedAt.current = now;
++    return true;
++  };
++}
