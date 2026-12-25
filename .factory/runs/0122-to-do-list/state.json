@@ -524,14 +524,21 @@
    "app": null
   }
  ],
- "position": 25,
- "status": "working",
+ "position": 26,
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 28,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-25T03:05:56+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1371,14 +1378,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T03:05:56+00:00",
+   "usd": 0.1983525,
+   "turns": 21,
+   "session": "74b8bd55-6757-4f4e-9b3c-7cb586bfdcb0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-004/06-security-review.md": "0bb0440d0b6f9872a9041a5fd65f01972acef60f087ccae64e13444e87b305ed"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1800,17 +1809,29 @@
    "at": "2026-12-25T02:57:42+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-25T03:05:56+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-25T03:06:01+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/todo-list/pull/4"
   }
  ],
  "pulls": {
   "T-001": "https://github.com/lucky1ravi/todo-list/pull/1",
   "T-002": "https://github.com/lucky1ravi/todo-list/pull/2",
-  "T-003": "https://github.com/lucky1ravi/todo-list/pull/3"
+  "T-003": "https://github.com/lucky1ravi/todo-list/pull/3",
+  "T-004": "https://github.com/lucky1ravi/todo-list/pull/4"
  },
  "tested": {
   "https://github.com/lucky1ravi/todo-list/pull/1": "9f4e4526f5b2b17dac9da917b2134df01293723a",
   "https://github.com/lucky1ravi/todo-list/pull/2": "0812c87d63de8e5fbf9335805acb6ed65d150b9e",
-  "https://github.com/lucky1ravi/todo-list/pull/3": "4f1be43aa84d5d6be99a3eabd4322dbee4f02238"
+  "https://github.com/lucky1ravi/todo-list/pull/3": "4f1be43aa84d5d6be99a3eabd4322dbee4f02238",
+  "https://github.com/lucky1ravi/todo-list/pull/4": "a788e62a28b880c58f0e3144f83b89778f890d56"
  },
  "to_merge": null,
  "apps": []
