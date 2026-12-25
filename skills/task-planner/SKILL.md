@@ -66,6 +66,8 @@ tasks:
 
 The order of the tasks in the file is the order of the work.
 
+**Never suggest taking a protection away.** A lock after wrong passwords, a second sign-in step, a limit on tries or a check of who may see what, that the app already has, stays unless a person asks for it to go. Where the design would drop one only because it didn't know of it, suggest keeping it, and say what has to change.
+
 ## Hand over
 
 - **Status:** `done`. If the requirements, the design and the code don't fit together, use `needs_answer`, and ask with a suggested answer.
