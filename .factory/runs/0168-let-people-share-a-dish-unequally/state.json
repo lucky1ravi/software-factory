@@ -260,8 +260,8 @@
    "app": null
   }
  ],
- "position": 16,
- "status": "working",
+ "position": 17,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -930,14 +930,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T16:57:22+00:00",
+   "usd": 0.2389333,
+   "turns": 25,
+   "session": "db76e5fe-2252-407c-82bd-97a32d5daa04",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-5.d yourself: On a 360 px wide phone, open a bill with 20 people with 30-character names and a dish with different numbers. In the Dishes list, check that every name and number is readable with no sideways scrolling or cut-off text, the list sits below the dish name and price, and the two buttons sit under it. Try a 40-character dish name with price \u20b91,00,000.00 too."
+   ],
+   "files": {
+    "tasks/T-002/10-verification.yaml": "6155ddd95fac4a98aac0b623e23a3fc059bb131178a9659af729dd58eea425ee"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

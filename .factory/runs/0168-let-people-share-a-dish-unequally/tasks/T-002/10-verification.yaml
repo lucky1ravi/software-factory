@@ -1,9 +1,11 @@
-summary: I checked T-002 (REQ-5.a to 5.d) against the change, the code and the results;
-  the list text is right, but the new two-layout row loses keyboard focus after some
-  saves, which decides the verdict. REQ-5.d and the before_release items (the phone
-  check at 360 px and the Playwright test in e2e/journey.spec.ts) are still for a
-  person to do.
-verdict: fix
+summary: 'I checked T-002 (REQ-5) by reading the Dishes.tsx change, its tests, the
+  three acceptance tests and the prototype, and found no issue; I ran nothing myself
+  and saw no rendered page, so the 360 px layout (REQ-5.d) still needs a person. No
+  old test was weakened, rows without differing numbers keep their text and layout
+  as far as the code shows, and `first` in the task list is empty. Still open for
+  the release under `before_release`: the hand check on phones and staging (REQ-1.e,
+  REQ-5.d) and the 360 px browser test in e2e/journey.spec.ts.'
+verdict: pass
 checks:
 - check: REQ-5.a
   holds: 'yes'
@@ -27,14 +29,9 @@ checks:
   holds: a person must look
   proof: none
   where: frontend/src/features/bill/Dishes.tsx
-  words: On a 360 px wide phone, put 20 people with 30-character names on a dish with
-    different numbers and check in the dish list that every name and number can be
-    read without sideways scrolling, and that the price and both buttons stay visible.
-issues:
-- where: frontend/src/features/bill/Dishes.tsx
-  what: 'Expected: after "Save dish", focus returns to "Change <dish>", as before.
-    But the wide and narrow rows put the buttons at different places in the tree,
-    so React replaces them when a save switches layout; DishSheet then focuses the
-    removed button and focus falls to the page. Steps: 7 people share Naan; open "Change
-    Naan" by keyboard, give Asha 2, save. The same happens going back to equal numbers.
-    Keep the buttons the same elements in both layouts.'
+  words: On a 360 px wide phone, open a bill with 20 people with 30-character names
+    and a dish with different numbers. In the Dishes list, check that every name and
+    number is readable with no sideways scrolling or cut-off text, the list sits below
+    the dish name and price, and the two buttons sit under it. Try a 40-character
+    dish name with price ₹1,00,000.00 too.
+issues: []
