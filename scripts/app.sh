@@ -7,6 +7,10 @@
 #                                                     its commit
 #   scripts/app.sh merge <address> <commit>           merges a pull request, if this is
 #                                                     still its last commit
+#   scripts/app.sh tests <repo> <commit>              waits for the app's own tests on
+#                                                     GitHub, and prints how they ended:
+#                                                     passed, failed, not-started,
+#                                                     running, none or unreadable
 #   scripts/app.sh create <repo> <folder>             a new app's private repository,
 #                                                     with the files of the folder
 #
@@ -82,8 +86,74 @@ case "$1" in
       gh pr merge "$2" --squash --match-head-commit "${3:?Which commit was tested?}"
     fi
     ;;
+  tests)
+    wait=${TESTS_WAIT:-900} first=${TESTS_FIRST:-120} step=${TESTS_STEP:-15}
+    started=$SECONDS
+    errors=0
+    while true; do
+      spent=$((SECONDS - started))
+      if runs=$(gh api "repos/$2/actions/runs?head_sha=$3&per_page=100" \
+        --jq '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"'); then
+        errors=0
+        busy="" bad=() ran=""
+        while read -r id status conclusion; do
+          [ -n "$id" ] || continue
+          if [ "$status" != completed ]; then
+            busy=yes
+          else
+            case "$conclusion" in
+              success) ran=yes ;;
+              skipped | neutral) ;;
+              *) bad+=("$id $conclusion") ;;
+            esac
+          fi
+        done <<<"$runs"
+        late=""
+        if [ "$spent" -ge "$wait" ]; then late=yes; fi
+        # A test that did not pass is told once the others have ended, or time is up.
+        if [ ${#bad[@]} -gt 0 ] && { [ -z "$busy" ] || [ -n "$late" ]; }; then
+          # A job without a single step never started, so it tested nothing.
+          for one in "${bad[@]}"; do
+            read -r id conclusion <<<"$one"
+            steps=0
+            if [ "$conclusion" != startup_failure ]; then
+              steps=$(gh api "repos/$2/actions/runs/$id/jobs" --jq \
+                'if any(.jobs[]; .conclusion == "failure")
+                 then [.jobs[] | select(.conclusion == "failure") | .steps | length] | add
+                 else "none" end') || steps=unknown
+            fi
+            if [ "$steps" != 0 ]; then
+              echo failed
+              exit 0
+            fi
+          done
+          echo not-started
+          exit 0
+        fi
+        if [ -n "$runs" ] && [ -z "$busy" ] && [ ${#bad[@]} -eq 0 ]; then
+          if [ -n "$ran" ]; then echo passed; else echo none; fi
+          exit 0
+        fi
+        if [ -z "$runs" ] && [ "$spent" -ge "$first" ]; then
+          echo none
+          exit 0
+        fi
+        if [ -n "$late" ]; then
+          echo running
+          exit 0
+        fi
+      else
+        errors=$((errors + 1))
+        if [ "$errors" -ge 3 ]; then
+          echo unreadable
+          exit 0
+        fi
+      fi
+      sleep "$step"
+    done
+    ;;
   *)
-    echo "Use: app.sh get, app.sh propose, app.sh merge or app.sh create" >&2
+    echo "Use: app.sh get, app.sh propose, app.sh tests, app.sh merge or app.sh create" >&2
     exit 2
     ;;
 esac

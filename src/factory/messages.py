@@ -44,6 +44,22 @@ def numbered(items: Sequence[str]) -> str:
 # For these, a person hears about it at once.
 SERIOUS = ("S1", "S2")
 
+# How the app's own tests on GitHub ended, as `scripts/app.sh tests` words it.
+APP_TESTS = {
+    "waiting": "The factory is waiting for GitHub's own tests on this change.",
+    "passed": "GitHub's own tests on this change passed.",
+    "failed": "GitHub's own tests on this change did not pass. Look at them on the "
+    "pull request before you approve.",
+    "not-started": "GitHub's own tests on this change never started, so GitHub has "
+    "not checked it. The pull request says why. It is often GitHub's billing.",
+    "running": "GitHub's own tests on this change had not finished. Look at the pull "
+    "request before you approve.",
+    "none": "GitHub ran no tests of the app on this change.",
+    "unreadable": "The factory could not see GitHub's tests on this change, so look "
+    "at the pull request. If this happens every time, give the key APPS_TOKEN the "
+    "permission Actions: Read-only.",
+}
+
 
 @dataclass(frozen=True)
 class Ticket:
@@ -218,8 +234,15 @@ class Messages:
         """Where people see the change that waits for their decision."""
         address = state.pulls[state.change]
         if state.status == "done":
-            return f"**The corrected documents** wait for your merge: {address}"
-        return f"**The change:** {address}"
+            text = f"**The corrected documents** wait for your merge: {address}"
+        else:
+            text = f"**The change:** {address}"
+        result = state.app_tests.get(address, "waiting")
+        # A message stays as it is, so it doesn't say that something is still awaited.
+        if result == "waiting" or result not in APP_TESTS:
+            return text
+        said = APP_TESTS[result]
+        return f"{text}\n\n{said if result == 'passed' else f'**{said}**'}"
 
     def ticket(self, state: RunState, found: Mapping[str, Any]) -> Ticket:
         """A ticket of agent 13. For a serious one, the approvers get a message."""

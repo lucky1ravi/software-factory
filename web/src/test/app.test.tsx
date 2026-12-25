@@ -50,7 +50,7 @@ const DETAIL: Detail = {
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
     answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
   },
-  question: "", questions: [], notes: [], open_points: [], pulls: {}, minutes_used: 1, minutes_limit: 360, log: [],
+  question: "", questions: [], notes: [], open_points: [], pulls: {}, app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
   agents: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }], feedback: true,
 };
@@ -622,4 +622,10 @@ test("money held for the step now running is not shown as used", () => {
   show(<RunHeader detail={{ ...DETAIL, summary: { ...DETAIL.summary, spent_usd: 5, held_usd: 3 } }} />);
   expect(screen.getByText("US$2.00")).toBeTruthy();
   expect(screen.getByText(/US\$3\.00 set aside for the step now running/)).toBeTruthy();
+});
+
+test("says when the app's own tests on GitHub never started", () => {
+  const text = "GitHub's own tests on this change never started, so GitHub has not checked it.";
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, app_tests: { result: "not-started", text } }} busy={false} />);
+  expect(screen.getByText(text)).toBeInTheDocument();
 });

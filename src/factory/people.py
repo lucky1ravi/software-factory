@@ -143,8 +143,23 @@ class People:
         state = self.records.load(run_id)
         state.pulls[state.change] = address
         state.tested[address] = commit
+        state.app_tests[address] = "waiting"
         self.flow.log(state, CONTROL, f"opened {address}")
         self.records.save(state)
+        return self.messages.pull(state)
+
+    def app_tested(self, run_id: str, address: str, commit: str, result: str) -> str:
+        """Remember how the app's own tests ended. A warning, if they didn't pass."""
+        state = self.records.load(run_id)
+        # A newer change has its own tests.
+        if state.tested.get(address) != commit:
+            return ""
+        state.app_tests[address] = result
+        self.flow.log(state, CONTROL, f"GitHub's tests on {address}: {result}")
+        self.records.save(state)
+        waits = state.status in ("waiting", "done")
+        if result == "passed" or not waits or state.pulls.get(state.change) != address:
+            return ""
         return self.messages.pull(state)
 
     def merged(self, run_id: str, problem: str = "") -> str:

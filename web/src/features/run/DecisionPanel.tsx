@@ -18,6 +18,14 @@ interface Props {
   busy: boolean;
 }
 
+/** What GitHub's tests of the app said. Bad news stands out. */
+function AppTests({ result, text }: { result: string; text: string }) {
+  if (result === "waiting" || result === "passed" || result === "none") {
+    return <p className="text-mute">{text}</p>;
+  }
+  return <p className="rounded-lg border-l-4 border-l-attn bg-soft px-3 py-2 font-semibold">{text}</p>;
+}
+
 /** What the run asks of you, with its buttons at the top. */
 export default function DecisionPanel({ id, detail, busy }: Props) {
   const decide = useDecide(id);
@@ -99,6 +107,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
           )}
         </div>
         {sent}
+        {detail.app_tests && <AppTests {...detail.app_tests} />}
         {!finished && !question && !gate && !detail.why && <p>{summary.headline}.</p>}
         {question && !oneByOne && !exact && !answered && <Markdown text={question} />}
         {detail.why && !finished && (

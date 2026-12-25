@@ -47,6 +47,7 @@ from factory.lesson_tests import (
     write_outcomes,
 )
 from factory.lessons import LessonBook
+from factory.messages import APP_TESTS
 from factory.new_app import KITS, new_app, trial_app
 from factory.notice import teams_message
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
@@ -506,10 +507,21 @@ def proposed(options: argparse.Namespace) -> None:
     if text.startswith("https://"):
         address, _, commit = text.partition(" ")
         said = desk.people.proposed(options.run_id, address, commit)
+        write_outputs(options.outputs, {"pull": address, "commit": commit})
     else:
         said = desk.people.messages.no_pull(desk.records.load(options.run_id))
     with options.message.open("a", encoding="utf-8") as file:
         file.write(f"\n\n{said}")
+
+
+def app_tested(options: argparse.Namespace) -> None:
+    """Remember how an app's own tests ended, and warn if they didn't pass."""
+    desk = open_desk(options)
+    said = desk.people.app_tested(
+        options.run_id, options.address, options.commit, options.result
+    )
+    if said:
+        options.message.write_text(said, encoding="utf-8")
 
 
 def operate(options: argparse.Namespace) -> None:
@@ -789,6 +801,15 @@ def parser() -> argparse.ArgumentParser:
     entry = add(proposed, "proposed")
     entry.add_argument("run_id")
     entry.add_argument("address", type=Path, help="a file with the address")
+    entry.add_argument("--message", type=Path, default=here / "message.md")
+
+    entry.add_argument("--outputs", type=Path)
+
+    entry = add(app_tested, "app-tested")
+    entry.add_argument("run_id")
+    entry.add_argument("address", help="the pull request")
+    entry.add_argument("commit", help="the commit whose tests were looked at")
+    entry.add_argument("result", choices=sorted(set(APP_TESTS) - {"waiting"}))
     entry.add_argument("--message", type=Path, default=here / "message.md")
 
     entry = add(merged, "merged")

@@ -88,7 +88,12 @@ def test_only_machines_without_an_agent_can_open_the_apps() -> None:
     for path in FILES:
         for name, spec in load(path.name)["jobs"].items():
             if "APPS_TOKEN" in str(spec):
-                allowed = {("factory", "event"), ("factory", "save"), ("watch", "look")}
+                allowed = {
+                    ("factory", "event"),
+                    ("factory", "save"),
+                    ("watch", "look"),
+                    ("app-tests", "look"),
+                }
                 assert (path.stem, name) in allowed
                 assert not [login for login in CLAUDE if login in str(spec)]
 
@@ -154,3 +159,61 @@ def test_only_the_tested_commit_is_merged(tmp_path: Path, state: str) -> None:
     assert (wish in asked.read_text()) == (state == "OPEN")
     # Without a tested commit, only a merge that a person did already can count.
     assert (merge() == 0) == (state == "MERGED")
+
+
+# A stand-in for GitHub: it answers with what `scripts/app.sh` asked `gh` to pick out.
+FAKE_GH = """#!/bin/sh
+case "$2" in
+  */jobs) cat "$FAKE/jobs" ;;
+  *) [ -f "$FAKE/runs" ] && cat "$FAKE/runs" || exit 1 ;;
+esac
+"""
+
+
+@pytest.mark.parametrize(
+    ("runs", "jobs", "word"),
+    [
+        ("1 completed success\n", "", "passed"),
+        ("1 completed success\n2 completed skipped\n", "", "passed"),
+        ("1 completed skipped\n", "", "none"),
+        ("1 completed failure\n", "7\n", "failed"),
+        ("1 completed success\n2 completed cancelled\n", "none\n", "failed"),
+        ("1 completed failure\n", "0\n", "not-started"),
+        ("1 completed startup_failure\n", "", "not-started"),
+        ("1 in_progress null\n", "", "running"),
+        ("1 in_progress null\n2 completed failure\n", "3\n", "failed"),
+        ("", "", "none"),
+        (None, "", "unreadable"),
+    ],
+)
+def test_how_the_apps_own_tests_ended(
+    tmp_path: Path, runs: str | None, jobs: str, word: str
+) -> None:
+    gh = tmp_path / "gh"
+    gh.write_text(FAKE_GH)
+    gh.chmod(0o755)
+    if runs is not None:
+        (tmp_path / "runs").write_text(runs)
+    (tmp_path / "jobs").write_text(jobs)
+    env = {
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "GH_TOKEN": "x",
+        "FAKE": str(tmp_path),
+        "TESTS_WAIT": "0",
+        "TESTS_FIRST": "0",
+        "TESTS_STEP": "0",
+    }
+    command = [str(REPO / "scripts" / "app.sh"), "tests", "o/app", "abc"]
+    done = subprocess.run(command, env=env, capture_output=True, text=True)
+    assert (done.returncode, done.stdout) == (0, f"{word}\n")
+
+
+def test_nobody_waits_for_the_apps_tests_before_deciding() -> None:
+    """The wait has a workflow of its own, so the run is not shown as at work."""
+    assert "app.sh tests" not in str(load("factory.yml"))
+    save = load("factory.yml")["jobs"]["save"]["steps"]
+    starts = [s for s in save if "app-tests.yml" in s.get("run", "")]
+    assert len(starts) == 1 and starts[0]["continue-on-error"] is True
+    jobs = load("app-tests.yml")["jobs"]
+    assert jobs["look"]["permissions"] == {"contents": "read"}
+    assert "APPS_TOKEN" not in str(jobs["tell"])

@@ -134,6 +134,8 @@ class RunState:
     pulls: dict[str, str] = field(default_factory=dict)
     # The tested commit of each pull request, by its address. Nothing else is merged.
     tested: dict[str, str] = field(default_factory=dict)
+    # How the app's own tests on GitHub ended, by the pull request's address.
+    app_tests: dict[str, str] = field(default_factory=dict)
     to_merge: str | None = None
     # The apps of a run that changes several, in the order of work. Empty for one app.
     apps: list[str] = field(default_factory=list)
