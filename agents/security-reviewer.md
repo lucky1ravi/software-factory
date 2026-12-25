@@ -180,7 +180,7 @@ Two or three sentences: how safe the change is, and what matters most.
 - The price comes from the database.
 ```
 
-- **Changed files** has one row for every file in `09-change.patch`, except tests.
+- **Changed files** has one row for every file in `09-change.patch`, except tests. A Low threat that was there before, in a file that this change doesn't touch, needs no row.
 - **Line** is copied exactly from the file under "Where", in one piece. If something is missing there, take the line where it should be.
 - **Agreed fixes** has one row for every threat in `06-threat-model.md`. Without that file, write "None".
 
