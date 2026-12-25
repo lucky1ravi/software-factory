@@ -1,0 +1,84 @@
+{
+ "run_id": "0173-hiring-and-bench-tracker",
+ "started_by": "lucky1ravi",
+ "started_at": "2026-12-25T14:31:34+00:00",
+ "source": "a duty",
+ "limit_usd": 5,
+ "limit_hours": 1,
+ "route": [
+  {
+   "kind": "agent",
+   "name": "product-planner",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-1",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  }
+ ],
+ "position": 0,
+ "status": "working",
+ "type": "plan",
+ "size": "S",
+ "app": null,
+ "client_work": false,
+ "fresh_from": 0,
+ "waiting": null,
+ "stop_reason": null,
+ "attempts": [
+  {
+   "agent": "product-planner",
+   "position": 0,
+   "token": "1d4b71c91c22775a",
+   "started_at": "2026-12-25T14:31:34+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  }
+ ],
+ "approvals": [],
+ "first_approvals": [],
+ "rounds": {},
+ "failures": {},
+ "to_fix": [],
+ "open_points": [],
+ "broke": [],
+ "learning": [],
+ "warned": [],
+ "log": [
+  {
+   "at": "2026-12-25T14:31:34+00:00",
+   "by": "lucky1ravi",
+   "what": "started from a duty"
+  }
+ ],
+ "pulls": {},
+ "tested": {},
+ "app_tests": {},
+ "to_merge": null,
+ "apps": []
+}
