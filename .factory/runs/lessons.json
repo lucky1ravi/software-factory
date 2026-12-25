@@ -921,7 +921,7 @@
   {
    "id": "L35",
    "agent": "intake-router",
-   "app": null,
+   "app": "Room Booking",
    "kind": "avoid",
    "text": "Asked: 1. This needs a client's code, documents or data. Where is the client's written permission recorded? Answer: 1: There is no client. This is our own test app for our own office, and the attached office rules are made-up test data",
    "said": "Asked: 1. This needs a client's code, documents or data. Where is the client's written permission recorded? Answer: 1: There is no client. This is our own test app for our own office, and the attached office rules are made-up test data",
@@ -948,7 +948,7 @@
   {
    "id": "L36",
    "agent": "product-analyst",
-   "app": null,
+   "app": "Room Booking",
    "kind": "avoid",
    "text": "When people sign in to an app, treat sign-out as part of sign-in, not as a later extra: put it in the sign-in requirement on a \"Suggested\" line, with a check that only the sign-in page shows afterwards, also after going back.",
    "said": "REQ-1, Later: Sign-out is put off to later, so on a shared device the next person can book, cancel or (as the manager) manage accounts as the one before. Move it into REQ-1 on a \"Suggested\" line, with a check that only the sign-in page shows after signing out, also after going back.",
@@ -975,7 +975,7 @@
   {
    "id": "L37",
    "agent": "prototype-builder",
-   "app": null,
+   "app": "Room Booking",
    "kind": "avoid",
    "text": "Before handing over, check every row action and message against the current state and a narrow phone: offer an action only where the rules allow it (otherwise say why), show the answer to a form beside its button and in view, give the menu its own row, and leave sign-in fields empty after signing out.",
    "said": "REQ-14, REQ-15; mine, mgr-day: Started and finished bookings, such as \"Sprint check-in\" at 10:00 when it is 10:15, still have a \"Cancel\" button. Replace it with a short text saying that a started booking can't be cancelled.; REQ-2, REQ-17, REQ-19; people, people-error, rooms: On a phone, the messages for \"Add person\" and \"Add room\" appear at the top of the page, out of view of the form below the list. Show them by the button or bring them into view.; REQ-19; day, mine, mgr-day, mgr-mine, rooms, people: On a phone, the menu is a tall, ragged column that takes about a third of the screen for the manager. Give it its own full-width row with the items side by side.; REQ-1; signin: After \"Sign out\", the email and password are filled in again, so one press reopens the account. Leave both fields empty after signing out and keep the sample sign-in only for opening the screen from the list.",
@@ -1029,7 +1029,7 @@
   {
    "id": "L39",
    "agent": "architect",
-   "app": null,
+   "app": "Room Booking",
    "kind": "avoid",
    "text": "Give every call that works without signing in and does costly work, such as a password check, a limit per caller that is checked before that work, using a caller address that can't be faked. For every first password or key, write only where its random value is stored, never the value in steps, code or set-up files, and make replacing a first password the last go-live step.",
    "said": "Threat 1: Unlimited sign-in tries each run a slow password check, so a bot can use up the half processor and stop the app. Before any password check, allow at most 30 tries a minute per caller address (the last entry in X-Forwarded-For, counted in memory) and answer 429 after that.; Threat 2: The go-live steps \"name\" the first manager password, so it may be written where others can read it and sign in as manager. Say that the steps only tell where to put a random password of 16 or more characters in Secrets Manager, never its value or in code or Terraform, and that the manager sets a new one as the last step.",
