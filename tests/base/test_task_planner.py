@@ -31,11 +31,24 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def found(folder: Path, asked: tuple[str, ...] = (), **answer: Any) -> list[Finding]:
+def found(
+    folder: Path,
+    asked: tuple[str, ...] = (),
+    additions: dict[str, str] | None = None,
+    **answer: Any,
+) -> list[Finding]:
     """What the checks say about this list."""
     checks = load_checks(FACTORY, AGENT_8)
     assert checks is not None
-    facts = CodeFacts({}, (), parts=TINY.parts, app=folder / "app", new_tests=TESTS)
+    added = {name: (folder / "app" / name).read_text() for name in TESTS}
+    facts = CodeFacts(
+        {},
+        (),
+        parts=TINY.parts,
+        app=folder / "app",
+        new_tests=TESTS,
+        test_additions=added if additions is None else additions,
+    )
     given = {"status": "done", **answer}
     return checks.check(CheckInput(given, folder, (), False, code=facts, asked=asked))
 
@@ -50,6 +63,14 @@ def change(folder: Path, number: int, **fields: Any) -> None:
 
 def test_a_good_list_passes(folder: Path) -> None:
     assert found(folder) == []
+
+
+def test_an_older_line_in_a_changed_test_file_demands_nothing(folder: Path) -> None:
+    """A helper from the first build named REQ-9.a, which held up a later change."""
+    kept = folder / "app" / TESTS[0]
+    kept.write_text(kept.read_text() + "REQ-1.b of an earlier change\n")
+    added = {name: "" for name in TESTS}
+    assert found(folder, additions=added) == []
 
 
 def test_a_question_needs_no_list(folder: Path) -> None:

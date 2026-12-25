@@ -46,7 +46,7 @@ def check(given: CheckInput) -> list[Finding]:
         tasks, prd = plan["tasks"], (given.files / PRD).read_text(encoding="utf-8")
         problems = [
             *_checks(tasks, prd, _own(given)),
-            *_tests(tasks, given.code),
+            *_tests(tasks, given.code, prd),
             *_files(tasks, given.code),
         ]
     if problems:
@@ -112,16 +112,18 @@ def _own(given: CheckInput) -> set[str] | None:
     }
 
 
+def _known(prd: str) -> set[str]:
+    """The checks of this run's requirements."""
+    items = requirements(prd)
+    return {f"{item.name}.{letter}" for item in items for _, letter, _ in item.checks}
+
+
 def _checks(tasks: Sequence[Task], prd: str, own: set[str] | None) -> Iterator[str]:
     """Each check of the requirements belongs to one task.
 
     With several apps, only the app's own checks have to. Others meet the rest.
     """
-    known = {
-        f"{item.name}.{letter}"
-        for item in requirements(prd)
-        for _, letter, _ in item.checks
-    }
+    known = _known(prd)
     named = [task["checks"] for task in tasks]
     if own is not None:
         # The rest may stand in a task, such as one that the plan lists as not tested.
@@ -131,22 +133,19 @@ def _checks(tasks: Sequence[Task], prd: str, own: set[str] | None) -> Iterator[s
     yield from _once(known, named, "a check in 02-prd.md")
 
 
-def _tests(tasks: Sequence[Task], code: CodeFacts) -> Iterator[str]:
+def _tests(tasks: Sequence[Task], code: CodeFacts, prd: str) -> Iterator[str]:
     """Each new test file belongs to one task, and the checks in it to the same one."""
     named = [task["tests"] for task in tasks]
     yield from _once(code.new_tests, named, "a new test file")
+    known = _known(prd)
     for task in tasks:
         for name in task["tests"]:
-            path = (code.app or Path()) / name
-            if name not in code.new_tests or not path.is_file():
-                continue
-            tested = checks_named(path.read_text(encoding="utf-8"))
+            tested = checks_named(code.test_additions.get(name, ""))
             for number, letter in sorted(tested):
-                if f"REQ-{number}.{letter}" not in task["checks"]:
-                    yield (
-                        f"{task['id']} has {name}, which tests REQ-{number}.{letter}, "
-                        "but not this check."
-                    )
+                check = f"REQ-{number}.{letter}"
+                if check in known and check not in task["checks"]:
+                    holds = f"{task['id']} has {name}, which tests {check}"
+                    yield f"{holds}, but not this check."
 
 
 def _files(tasks: Sequence[Task], code: CodeFacts) -> Iterator[str]:

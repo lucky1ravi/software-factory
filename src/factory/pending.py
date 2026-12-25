@@ -19,7 +19,7 @@ from typing import Any
 
 import yaml
 
-from factory.code import CodeOrder, TestRun, by_file
+from factory.code import CodeOrder, TestRun, by_file, lines_with
 from factory.config import AgentSpec, App, Factory, read_yaml
 from factory.documents import checks_named
 from factory.errors import ConfigError
@@ -161,6 +161,12 @@ class Pending:
     def new_tests(self) -> tuple[str, ...]:
         """The acceptance test files of this run, without the hidden ones."""
         return tuple(self._tests(ACCEPTANCE))
+
+    @property
+    def test_additions(self) -> dict[str, str]:
+        """The lines that this run adds to each of those files."""
+        parts = self._tests(ACCEPTANCE).items()
+        return {name: "\n".join(lines_with("+", part)) for name, part in parts}
 
     def hidden(self, run: TestRun) -> frozenset[str]:
         """The names of the tests in this run that the Builder never sees."""

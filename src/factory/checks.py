@@ -48,6 +48,9 @@ class CodeFacts:
     parts: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     app: Path | None = None
     new_tests: tuple[str, ...] = ()
+    # What this run adds to each of those files. Older lines in a file that was there
+    # before may name the checks of an earlier change, under the same numbers.
+    test_additions: Mapping[str, str] = field(default_factory=dict)
     servers: ServerPlan | None = None
     # What the security checks found, before and after the change.
     scans: Scans | None = None

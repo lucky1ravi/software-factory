@@ -738,6 +738,7 @@ class Engine:
             hidden=hidden,
             parts=app.code.parts if app and app.code else {},
             new_tests=self._pending(state).new_tests,
+            test_additions=self._pending(state).test_additions,
             servers=folder.servers(),
             scans=folder.scans(),
         )
