@@ -836,6 +836,33 @@
    "case": "lesson-tests/L31",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L32",
+   "agent": "prototype-builder",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-13; no-save: The footer says \"Your bill stays on this phone until you clear it\" although the message above says it will not be kept, so the bill keeper could close the page and lose it. While the browser can't save, leave that sentence out of the footer.",
+   "said": "REQ-13; no-save: The footer says \"Your bill stays on this phone until you clear it\" although the message above says it will not be kept, so the bill keeper could close the page and lose it. While the browser can't save, leave that sentence out of the footer.",
+   "by": "spec-critic",
+   "at": "2026-12-25T08:42:02+00:00",
+   "run_id": "0157-split-a-restaurant-bill-among-friends",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#; no-save: the footer says \"your bill stays on this phone until you clear it\" although the message above says it will not be kept, so the bill keeper could close the page and lose it. while the b",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L32",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

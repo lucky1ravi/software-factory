@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -507,14 +507,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T08:42:02+00:00",
+   "usd": 0.34437070000000003,
+   "turns": 25,
+   "session": "a82a874a-cc9a-467d-a83d-7041c082eece",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "53e8c66d8d154df1531c0869a33d7646e9ab0a22b1bc84b0432a7235ad1407a4"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -523,15 +525,20 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 1
+  "product-analyst and spec-critic": 1,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {
   "prototype-builder: the path \"split a new bill\": step #, \"see: \u20b9#.#\", doesn't work.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-13; no-save: The footer says \"Your bill stays on this phone until you clear it\" although the message above says it will not be kept, so the bill keeper could close the page and lose it. While the browser can't save, leave that sentence out of the footer."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L32"
+ ],
  "warned": [],
  "log": [
   {
