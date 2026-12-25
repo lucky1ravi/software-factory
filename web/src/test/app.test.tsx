@@ -16,6 +16,7 @@ import CreateAppForm from "../features/run/CreateAppForm";
 import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
 import PrototypeCard from "../features/run/PrototypeCard";
+import RunHeader from "../features/run/RunHeader";
 import KnownMistakes from "../features/lessons/KnownMistakes";
 import LessonCard from "../features/lessons/LessonCard";
 import Estimate from "../features/request/Estimate";
@@ -36,7 +37,7 @@ const DETAIL: Detail = {
   summary: {
     id: "0012-x", issue: 12, title: "Move later", app: "smart-queue", type: "change", status: "waiting",
     waiting: "gate", since: null, needs_you: true, working_on: "", headline: "Waits for your approval",
-    spent_usd: 2, limit_usd: 40, steps_done: 1, steps: 2, started_at: "2026-12-23T10:00:00+00:00",
+    spent_usd: 2, held_usd: 0, limit_usd: 40, steps_done: 1, steps: 2, started_at: "2026-12-23T10:00:00+00:00",
     started_by: "me", track: [],
   },
   steps: [
@@ -600,4 +601,10 @@ test("something that went wrong isn't hidden inside what you did", () => {
     said(2, "10:00:30", "bot", true, "**I couldn't set up the repository `me/todo`.** The key isn't allowed to."),
   ], []);
   expect(entries.map((entry) => [entry.who, entry.problem])).toEqual([["factory", true], ["person", false]]);
+});
+
+test("money held for the step now running is not shown as used", () => {
+  show(<RunHeader detail={{ ...DETAIL, summary: { ...DETAIL.summary, spent_usd: 5, held_usd: 3 } }} />);
+  expect(screen.getByText("US$2.00")).toBeTruthy();
+  expect(screen.getByText(/US\$3\.00 set aside for the step now running/)).toBeTruthy();
 });
