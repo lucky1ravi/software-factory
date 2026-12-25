@@ -1,0 +1,33 @@
+summary: 'I read the T-003 change, the code around it and the acceptance tests against
+  the request, the plan and the prototype: all four checks hold and I found no issue.
+  The 300 ms pause works per list, while the design says every "Remove" tap; I found
+  no way on this layout for the other list''s button to move under the finger, and
+  the 360 px look (REQ-17) still needs a person in a browser. The before_release items
+  in 08-tasks.yaml, such as the CloudFront and preview security policy and protecting
+  main, are left for the release and weren''t judged.'
+verdict: pass
+checks:
+- check: REQ-6.a
+  holds: 'yes'
+  proof: test
+  where: 'req-06-remove-dish.test.tsx: [REQ-6.a] a removed dish is gone and only the
+    other one is counted'
+  words: ''
+- check: REQ-6.b
+  holds: 'yes'
+  proof: test
+  where: 'req-06-remove-dish.test.tsx: [REQ-6.b] after the last dish is removed no
+    shares are shown and the page asks for a dish'
+  words: ''
+- check: REQ-12.a
+  holds: 'yes'
+  proof: test
+  where: 'req-12-nobody.test.tsx: [REQ-12.a] with a dish that nobody shared, no shares
+    are shown and the dish is named'
+  words: ''
+- check: REQ-12.b
+  holds: 'yes'
+  proof: test
+  where: 'req-12-nobody.test.tsx: [REQ-12.b] removing the dish brings the shares back'
+  words: ''
+issues: []
