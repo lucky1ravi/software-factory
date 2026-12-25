@@ -1,0 +1,69 @@
+summary: 'I read the T-004 change against the requirements, design and prototype,
+  and opened the acceptance tests for all ten checks; I ran nothing myself and found
+  no fault that should hold it back, including on the other-tab and refused-storage
+  paths. Still open for the release (before_release, not part of this task): the CloudFront
+  and preview security policy, limiting the GitHub environments and protecting main,
+  IAM and budget-alert steps, and the checks on real phones and browsers. Minor: unlike
+  the prototype, a refused tax or tip entry and its message stay after another change,
+  though the message correctly states the percent in use.'
+verdict: pass
+checks:
+- check: REQ-7.a
+  holds: 'yes'
+  proof: test
+  where: 'req-07-tax.test.tsx: [REQ-7.a] tax of 5 percent on 500 shows 25.00'
+  words: ''
+- check: REQ-7.b
+  holds: 'yes'
+  proof: test
+  where: 'req-07-tax.test.tsx: [REQ-7.b] a tax value out of range or with letters
+    is refused and tax stays 5'
+  words: ''
+- check: REQ-8.a
+  holds: 'yes'
+  proof: test
+  where: 'req-08-tip.test.tsx: [REQ-8.a] a tip of 10 percent on 500 shows 50.00'
+  words: ''
+- check: REQ-8.b
+  holds: 'yes'
+  proof: test
+  where: 'req-08-tip.test.tsx: [REQ-8.b] a tip value out of range or with letters
+    is refused and the tip stays 10'
+  words: ''
+- check: REQ-11.a
+  holds: 'yes'
+  proof: test
+  where: 'req-11-result.test.tsx: [REQ-11.a] a bill entered by hand shows each share
+    and the food, tax, tip and total'
+  words: ''
+- check: REQ-11.b
+  holds: 'yes'
+  proof: test
+  where: 'req-11-result.test.tsx: [REQ-11.b] an empty bill shows no shares and says
+    to add people and dishes'
+  words: ''
+- check: REQ-13.a
+  holds: 'yes'
+  proof: test
+  where: 'req-13-keep.test.tsx: [REQ-13.a] the bill is still there after the page
+    is closed and opened again'
+  words: ''
+- check: REQ-13.b
+  holds: 'yes'
+  proof: test
+  where: 'req-13-keep.test.tsx: [REQ-13.b] when the browser refuses to save, the person
+    is listed and the page warns'
+  words: ''
+- check: REQ-13.c
+  holds: 'yes'
+  proof: test
+  where: 'req-13-keep.test.tsx: [REQ-13.c] saved data that can''t be read gives an
+    empty bill and a message'
+  words: ''
+- check: REQ-13.d
+  holds: 'yes'
+  proof: test
+  where: 'req-13-keep.test.tsx: [REQ-13.d] a change in a tab that is behind is dropped
+    and the newer bill is shown'
+  words: ''
+issues: []
