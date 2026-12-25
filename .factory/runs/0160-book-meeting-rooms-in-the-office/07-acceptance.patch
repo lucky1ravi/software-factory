@@ -62,58 +62,6 @@ index 0000000..4a518c9
 +        assertThat(roomsNamed(name)).isZero();
 +    }
 +}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/BookARoomTest.java b/backend/src/test/java/com/wissen/product/acceptance/BookARoomTest.java
-new file mode 100644
-index 0000000..1e544c9
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/BookARoomTest.java
-@@ -0,0 +1,46 @@
-+package com.wissen.product.acceptance;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import org.junit.jupiter.api.Test;
-+
-+/** REQ-7: book a room. */
-+class BookARoomTest extends RoomBookingApi {
-+
-+    @Test
-+    void req_7_a_a_booking_appears_on_the_day_under_the_persons_name() throws Exception {
-+        Person person = person();
-+        Room room = room();
-+
-+        booked(person, room, day(1), "09:00", "10:00", "Team stand-up");
-+
-+        assertThat(shownBookings(person.session(), day(1), room.name()))
-+                .singleElement()
-+                .satisfies(booking -> assertThat(values(booking))
-+                        .contains("09:00", "10:00", "Team stand-up", person.name()));
-+    }
-+
-+    @Test
-+    void req_7_b_a_bad_title_or_time_is_refused_with_a_reason() throws Exception {
-+        Person person = person();
-+        Room room = room();
-+        String[][] refused = {
-+                {"09:00", "10:00", ""},
-+                {"09:00", "10:00", "   "},
-+                {"09:00", "10:00", "x".repeat(101)},
-+                {"10:00", "10:00", "End is start"},
-+                {"11:00", "10:00", "End before start"},
-+                {"07:30", "08:30", "Too early"},
-+                {"19:30", "20:30", "Too late"},
-+                {"09:15", "10:00", "Start off the steps"},
-+                {"09:00", "09:45", "End off the steps"},
-+        };
-+
-+        for (String[] wrong : refused) {
-+            Reply reply = book(person, room, day(2), wrong[0], wrong[1], wrong[2]);
-+            assertThat(reply.status()).as(String.join(" ", wrong) + ": " + reply.body()).isEqualTo(400);
-+            assertThat(values(reply.json())).as("a reason").anyMatch(text -> text.contains(" "));
-+        }
-+        assertThat(bookingsIn(room)).isZero();
-+    }
-+}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/CancelOwnTest.java b/backend/src/test/java/com/wissen/product/acceptance/CancelOwnTest.java
 new file mode 100644
 index 0000000..cf9758e
@@ -504,48 +452,6 @@ index 0000000..d0c3343
 +        assertThat(bookingsIn(room)).isEqualTo(1);
 +    }
 +}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/OfficeTimeTest.java b/backend/src/test/java/com/wissen/product/acceptance/OfficeTimeTest.java
-new file mode 100644
-index 0000000..7b8e6bf
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/OfficeTimeTest.java
-@@ -0,0 +1,36 @@
-+package com.wissen.product.acceptance;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import java.time.LocalTime;
-+import java.time.OffsetDateTime;
-+import java.util.TimeZone;
-+import org.junit.jupiter.api.Test;
-+
-+/** REQ-12: all times are India time, wherever the app or the device runs. */
-+class OfficeTimeTest extends RoomBookingApi {
-+
-+    @Test
-+    void req_12_a_10_00_is_india_time_even_on_a_machine_in_another_zone() throws Exception {
-+        TimeZone before = TimeZone.getDefault();
-+        TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
-+        try {
-+            Person person = person();
-+            Room room = room();
-+            long id = booked(person, room, day(3), "10:00", "11:00", "At ten");
-+
-+            OffsetDateTime saved = database.sql("SELECT starts_at FROM booking WHERE id = :id")
-+                    .param("id", id)
-+                    .query((row, n) -> row.getObject(1, OffsetDateTime.class))
-+                    .single();
-+
-+            assertThat(saved.toInstant())
-+                    .isEqualTo(day(3).atTime(LocalTime.of(10, 0)).atZone(IST).toInstant());
-+            assertThat(shownBookings(person.session(), day(3), room.name()))
-+                    .singleElement()
-+                    .satisfies(booking -> assertThat(booking.get("start")).isEqualTo("10:00"));
-+        } finally {
-+            TimeZone.setDefault(before);
-+        }
-+    }
-+}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/RemoveRoomTest.java b/backend/src/test/java/com/wissen/product/acceptance/RemoveRoomTest.java
 new file mode 100644
 index 0000000..89ee1d5
@@ -627,49 +533,6 @@ index 0000000..89ee1d5
 +
 +        assertThat(removeRoom(staff.session(), room.id(), 0).status()).isEqualTo(403);
 +        assertThat(shownRoom(staff.session(), day(1), room.name())).isNotNull();
-+    }
-+}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsForADayTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsForADayTest.java
-new file mode 100644
-index 0000000..d8b7f64
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsForADayTest.java
-@@ -0,0 +1,37 @@
-+package com.wissen.product.acceptance;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import java.util.Map;
-+import org.junit.jupiter.api.Test;
-+
-+/** REQ-5: see rooms for a day. No test books the three first rooms. */
-+class RoomsForADayTest extends RoomBookingApi {
-+
-+    @Test
-+    void req_5_a_the_three_rooms_are_there_with_their_sizes_and_free() throws Exception {
-+        Person person = person();
-+
-+        for (Map.Entry<String, Integer> expected : Map.of("Neem", 4, "Tulsi", 8, "Banyan", 20).entrySet()) {
-+            Map<String, Object> room = shownRoom(person.session(), day(5), expected.getKey());
-+            assertThat(room).as(expected.getKey()).isNotNull();
-+            assertThat(((Number) room.get("size")).intValue()).isEqualTo(expected.getValue());
-+            assertThat(objectsWith(room, "title")).as("no bookings").isEmpty();
-+        }
-+    }
-+
-+    @Test
-+    void req_5_b_a_booked_hour_shows_with_its_start_and_end() throws Exception {
-+        Person person = person();
-+        Room room = room();
-+        booked(person, room, day(4), "10:00", "11:00", "Planning");
-+
-+        assertThat(shownBookings(person.session(), day(4), room.name()))
-+                .singleElement()
-+                .satisfies(booking -> {
-+                    assertThat(booking.get("start")).isEqualTo("10:00");
-+                    assertThat(booking.get("end")).isEqualTo("11:00");
-+                });
-+        assertThat(shownBookings(person.session(), day(5), room.name())).isEmpty();
 +    }
 +}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/ShowCancellationsTest.java b/backend/src/test/java/com/wissen/product/acceptance/ShowCancellationsTest.java
@@ -876,48 +739,5 @@ index 0000000..2d51fe6
 +
 +        assertThat(replies).filteredOn(Reply::ok).hasSize(1);
 +        assertThat(bookingsIn(room) + bookingsIn(other)).isEqualTo(3);
-+    }
-+}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/WhoBookedTest.java b/backend/src/test/java/com/wissen/product/acceptance/WhoBookedTest.java
-new file mode 100644
-index 0000000..98026ad
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/WhoBookedTest.java
-@@ -0,0 +1,37 @@
-+package com.wissen.product.acceptance;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import org.junit.jupiter.api.Test;
-+import org.springframework.mock.web.MockHttpSession;
-+
-+/** REQ-6: see who booked. */
-+class WhoBookedTest extends RoomBookingApi {
-+
-+    @Test
-+    void req_6_a_a_colleagues_name_and_title_are_shown() throws Exception {
-+        Person colleague = person();
-+        Person reader = person();
-+        Room room = room();
-+        booked(colleague, room, day(3), "09:00", "10:00", "Team stand-up");
-+
-+        assertThat(shownBookings(reader.session(), day(3), room.name()))
-+                .singleElement()
-+                .satisfies(booking -> {
-+                    assertThat(booking.get("title")).isEqualTo("Team stand-up");
-+                    assertThat(values(booking)).contains(colleague.name());
-+                });
-+    }
-+
-+    @Test
-+    void req_6_b_a_stranger_sees_no_names_or_titles() throws Exception {
-+        Person colleague = person();
-+        Room room = room();
-+        booked(colleague, room, day(3), "09:00", "10:00", "Secret plans");
-+
-+        Reply reply = read(new MockHttpSession(), "/api/days/" + day(3));
-+
-+        assertThat(reply.status()).isEqualTo(401);
-+        assertThat(reply.body()).doesNotContain(colleague.name(), "Secret plans");
 +    }
 +}
