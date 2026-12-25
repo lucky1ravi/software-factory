@@ -1,0 +1,187 @@
+diff --git a/frontend/src/features/tasks/TasksPage.tsx b/frontend/src/features/tasks/TasksPage.tsx
+index 45ebca5..d4e3aac 100644
+--- a/frontend/src/features/tasks/TasksPage.tsx
++++ b/frontend/src/features/tasks/TasksPage.tsx
+@@ -1,9 +1,11 @@
+ import { useCallback, useEffect, useRef, useState } from "react";
+ import { AddForm } from "./AddForm";
+ import { EditForm } from "./EditForm";
+-import { dueText, inListOrder, type Task } from "./rules";
++import { dueText, inListOrder, isPastDue, todayText, type Task } from "./rules";
+ import * as store from "./store";
+ 
++const UNREADABLE = "Your saved tasks can't be read. No changes can be made, and the saved data is left as it is.";
++
+ export function TasksPage() {
+   const [tasks, setTasks] = useState<Task[]>([]);
+   const [alert, setAlert] = useState("");
+@@ -11,11 +13,38 @@ export function TasksPage() {
+   const [editing, setEditing] = useState<number | null>(null);
+   const focusNext = useRef<number | null>(null);
+ 
++  const [today, setToday] = useState(() => todayText(new Date()));
++  const read = useCallback(
++    () =>
++      store.load().then(
++        (saved) => {
++          setTasks(saved);
++          setAlert((shown) => (shown === UNREADABLE ? "" : shown));
++        },
++        () => setAlert(UNREADABLE),
++      ),
++    [],
++  );
++
++  useEffect(() => void read(), [read]);
++
++  // The date can change while the page is open, and so can the tasks, in another tab.
+   useEffect(() => {
+-    store.load().then(setTasks, () =>
+-      setAlert("Your saved tasks can't be read. No changes can be made, and the saved data is left as it is."),
+-    );
+-  }, []);
++    const renewDate = () => setToday(todayText(new Date()));
++    const comeBack = () => {
++      renewDate();
++      void read();
++    };
++    const listeners = [
++      [document, "visibilitychange", comeBack],
++      [window, "focus", comeBack],
++      [window, "pageshow", comeBack],
++      [document, "click", renewDate],
++      [document, "keydown", renewDate],
++    ] as const;
++    listeners.forEach(([target, name, listener]) => target.addEventListener(name, listener));
++    return () => listeners.forEach(([target, name, listener]) => target.removeEventListener(name, listener));
++  }, [read]);
+ 
+   async function add(title: string, due: string) {
+     let saved: Task[];
+@@ -114,8 +143,9 @@ export function TasksPage() {
+                 );
+               }
+               const action = task.done ? "Mark not done" : "Mark done";
++              const late = isPastDue(task, today);
+               return (
+-                <li key={task.id} className={task.done ? "done" : undefined}>
++                <li key={task.id} className={task.done ? "done" : late ? "late" : undefined}>
+                   <button
+                     type="button"
+                     className="tick"
+@@ -128,7 +158,11 @@ export function TasksPage() {
+                   <div>
+                     <div className="name">{task.title}</div>
+                     <div className="meta">
+-                      <span>{dueText(task.due)}</span>
++                      {late && <span className="badge">⚠ Past due</span>}
++                      <span>
++                        {dueText(task.due)}
++                        {task.due === today && " (today)"}
++                      </span>
+                       {task.done && <span>Done</span>}
+                     </div>
+                   </div>
+diff --git a/frontend/src/features/tasks/rules.ts b/frontend/src/features/tasks/rules.ts
+index 5626370..f58e67d 100644
+--- a/frontend/src/features/tasks/rules.ts
++++ b/frontend/src/features/tasks/rules.ts
+@@ -39,10 +39,24 @@ export function inListOrder(a: Task, b: Task): number {
+   if (a.due === b.due) return b.id - a.id;
+   if (!a.due) return 1;
+   if (!b.due) return -1;
+-  const year = (due: string) => Number(due.slice(0, -6));
+-  const day = (due: string) => due.slice(-6);
+   // Two ways of writing one date are a tie, so the newer task comes first.
+-  return year(a.due) - year(b.due) || day(a.due).localeCompare(day(b.due)) || b.id - a.id;
++  return compareDates(a.due, b.due) || b.id - a.id;
++}
++
++function compareDates(a: string, b: string): number {
++  const year = (date: string) => Number(date.slice(0, -6));
++  return year(a) - year(b) || a.slice(-6).localeCompare(b.slice(-6));
++}
++
++/** The date by the device's clock, as `YYYY-MM-DD`. Not `toISOString`, which gives the date in UTC. */
++export function todayText(now: Date): string {
++  const two = (part: number) => String(part).padStart(2, "0");
++  return `${String(now.getFullYear()).padStart(4, "0")}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
++}
++
++/** Whether an open task's due date is before today. */
++export function isPastDue({ due, done }: Task, today: string): boolean {
++  return !done && due !== "" && compareDates(due, today) < 0;
+ }
+ 
+ /** Whether a saved value keeps the rules of the data model (the id aside). */
+diff --git a/frontend/src/features/tasks/tasks.test.tsx b/frontend/src/features/tasks/tasks.test.tsx
+index 578fb6b..eae19b6 100644
+--- a/frontend/src/features/tasks/tasks.test.tsx
++++ b/frontend/src/features/tasks/tasks.test.tsx
+@@ -1,8 +1,8 @@
+ import { render, screen } from "@testing-library/react";
+ import { expect, test, vi } from "vitest";
+ import { App } from "../../App";
+-import { browser, openPage, task } from "../../acceptance/support/page";
+-import { dueText, inListOrder } from "./rules";
++import { browser, openPage, setToday, settle, task, TODAY } from "../../acceptance/support/page";
++import { dueText, inListOrder, isPastDue, todayText } from "./rules";
+ import * as store from "./store";
+ 
+ test("the page opens with its heading", () => {
+@@ -155,3 +155,37 @@ test("a task deleted in another tab is not written again by a change", async ()
+   expect(page.queryField("New title")).toBeNull();
+   expect(browser.saved()).toEqual([]);
+ });
++
++test("today is the device's local date, also just after midnight", () => {
++  expect(todayText(new Date(2031, 2, 4, 0, 5))).toBe("2031-03-04");
++  expect(todayText(new Date(2031, 2, 4, 23, 55))).toBe("2031-03-04");
++});
++
++test("past due compares years by their value", () => {
++  expect(isPastDue(task(1, "Far", "12031-01-01"), TODAY)).toBe(false);
++  expect(isPastDue(task(2, "Old", "0099-12-31"), TODAY)).toBe(true);
++  expect(isPastDue(task(3, "Padded today", "02031-03-14"), TODAY)).toBe(false);
++});
++
++test("a click after the date changed marks the task", async () => {
++  browser.seed([task(1, "Pay rent", TODAY)]);
++  const page = await openPage();
++  expect(page.text()).toContain("(today)");
++  setToday(15, 0, 1);
++  await page.click(page.field("Title"));
++  expect(page.pastDue("Pay rent")).toBe(true);
++});
++
++test("returning reads the tasks again, and keeps typed text and the keyboard's place", async () => {
++  browser.seed([task(1, "First", "2031-03-20"), task(2, "Second", "2031-03-21")]);
++  const page = await openPage();
++  page.type("Title", "Half typed");
++  const button = page.button("Change First");
++  button.focus();
++  browser.seed([task(1, "First", "2031-03-22"), task(2, "Second", "2031-03-21")]);
++  window.dispatchEvent(new Event("focus"));
++  await settle();
++  expect(page.order(["First", "Second"])).toEqual(["Second", "First"]);
++  expect(document.activeElement).toBe(button);
++  expect(page.field("Title").value).toBe("Half typed");
++});
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 36371e9..33eed4a 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -28,11 +28,13 @@ button.primary { background: var(--main); color: #fff; }
+ @keyframes flash { from { opacity: .2; } to { opacity: 1; } }
+ ul { list-style: none; margin: 0; padding: 0; }
+ li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
++li.late { background: var(--bad-soft); border-left: 5px solid var(--bad); padding-left: 8px; padding-right: 8px; }
+ .tick { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--main); font-size: 22px; line-height: 1; }
+ .done .tick { background: var(--main); color: #fff; }
+ .name { font-weight: 600; overflow-wrap: anywhere; }
+ .done .name { text-decoration: line-through; color: var(--quiet); }
+ .meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--quiet); }
++.badge { font-weight: 700; color: var(--bad); }
+ .acts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; }
+ @media (min-width: 640px) {
+   li { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; }
