@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 import stand_in_claude as stand_in
-from conftest import PULL, RAVI, RUN, TINY, TINY_APP, Bench
+from conftest import PULL, RAVI, RUN, TESTED, TINY, TINY_APP, Bench
 
 from factory.code import (
     Code,
@@ -32,6 +32,7 @@ from factory.code import (
 from factory.errors import NotAllowedError, RecordError
 from factory.guards import forbidden
 from factory.pending import ACCEPTANCE, HELD_OUT, RESULTS
+from factory.web.views import app_tests_of, seen
 
 ORDER = CodeOrder(
     repo="lucky1ravi/tiny",
@@ -381,6 +382,26 @@ def test_the_pull_request_shows_the_whole_change(small: Bench) -> None:
 
 
 # When something goes wrong
+
+
+def test_a_person_is_warned_when_the_apps_own_tests_did_not_pass(small: Bench) -> None:
+    small.go()
+    address = small.state().pulls["gate-3"]
+    assert small.state().app_tests == {address: "waiting"}
+    before = seen(small.state())
+    # The answer about an older commit says nothing about this change.
+    assert small.people.app_tested(RUN, address, "an-older-commit", "failed") == ""
+    assert small.people.app_tested(RUN, address, TESTED, "passed") == ""
+    assert seen(small.state()) == before
+    said = small.people.app_tested(RUN, address, TESTED, "not-started")
+    assert "never started" in said and address in said
+    assert "never started" in small.engine.messages.now(small.state())
+    shown = app_tests_of(small.state())
+    assert shown is not None and shown["result"] == "not-started"
+    # Somebody who saw the screen without the warning has to look again.
+    assert seen(small.state()) != before
+    small.approve("gate-3")
+    assert app_tests_of(small.state()) is None
 
 
 def test_a_merge_that_fails_brings_the_run_back_to_the_gate(small: Bench) -> None:

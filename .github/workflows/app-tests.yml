@@ -1,0 +1,71 @@
+# How an app's own tests on GitHub ended for a change that waits for a decision, so that
+# the approval screen can say so. It is apart from factory.yml, so that nobody has to
+# wait for the app's tests before they can decide.
+#
+#   look   asks the app's repository. It can't write anything here.
+#   tell   writes the answer into the run.
+name: App tests
+run-name: Issue ${{ inputs.issue }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: The run, required: true }
+      issue: { description: Its issue number, required: true }
+      repo: { description: The app's repository, required: true }
+      pull: { description: The pull request of the change, required: true }
+      commit: { description: Its commit, required: true }
+
+permissions: {}
+
+env:
+  PYTHONPATH: src
+  RECORDS: records/.factory/runs
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions: { contents: read }
+    outputs:
+      result: ${{ steps.look.outputs.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: look
+        name: Wait for the app's tests
+        run: echo "result=$(scripts/app.sh tests "$REPO" "$COMMIT")" >> "$GITHUB_OUTPUT"
+        env:
+          REPO: ${{ inputs.repo }}
+          COMMIT: ${{ inputs.commit }}
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+
+  tell:
+    needs: look
+    # Also when the look went wrong, so that the run doesn't wait for it forever.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One at a time with the other writers of the records.
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, issues: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - name: Write down how the tests ended
+        run: >-
+          .venv/bin/python -m factory --records "$RECORDS"
+          app-tested "$RUN" "$PULL" "$COMMIT" "${RESULT:-unreadable}"
+        env:
+          PULL: ${{ inputs.pull }}
+          COMMIT: ${{ inputs.commit }}
+          RESULT: ${{ needs.look.outputs.result }}
+      - run: scripts/records.sh keep "$RUN"
+      - run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
+        env: { ISSUE: "${{ inputs.issue }}" }

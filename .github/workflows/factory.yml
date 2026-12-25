@@ -258,12 +258,13 @@ jobs:
         run: >-
           .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
           save "$RUN" step --outputs "$GITHUB_OUTPUT"
-      - name: Show the change as a pull request
+      - id: propose
+        name: Show the change as a pull request
         if: steps.save.outputs.repo != ''
         run: |
           scripts/app.sh propose "$REPO" "$BASE" "$BRANCH" > address.txt || true
           .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT" \
-            proposed "$RUN" address.txt
+            proposed "$RUN" address.txt --outputs "$GITHUB_OUTPUT"
         env:
           REPO: ${{ steps.save.outputs.repo }}
           BASE: ${{ steps.save.outputs.base }}
@@ -278,6 +279,17 @@ jobs:
               --label operations
           done
       - run: scripts/records.sh keep "$RUN"
+      # Apart from this run, so that nobody waits for the app's tests to decide.
+      - name: Look at GitHub's tests on the change
+        if: steps.propose.outputs.pull != ''
+        continue-on-error: true
+        run: >-
+          gh workflow run app-tests.yml -f run="$RUN" -f issue="$ISSUE"
+          -f repo="$REPO" -f pull="$PULL" -f commit="$COMMIT"
+        env:
+          REPO: ${{ steps.save.outputs.repo }}
+          PULL: ${{ steps.propose.outputs.pull }}
+          COMMIT: ${{ steps.propose.outputs.commit }}
       - run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
       # Off until the secret TEAMS_WEBHOOK holds the address of a Teams workflow.
       - name: Tell Teams when the run waits for you

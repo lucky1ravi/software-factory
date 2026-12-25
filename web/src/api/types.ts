@@ -112,6 +112,7 @@ export interface Detail {
   notes: string[];
   open_points: string[];
   pulls: Record<string, string>;
+  app_tests: { result: string; text: string } | null;
   minutes_used: number;
   minutes_limit: number;
   log: { at: string; by: string; what: string }[];

@@ -8,9 +8,9 @@ Last updated: 25 December 2026.
 | What | Why it matters |
 | --- | --- |
 | Sort out GitHub billing for private repositories | GitHub has not run `todo-list`'s own tests on any pull request: it says the account's payments failed or the spending limit is too low. Its releases can't run either. The factory's own tests of the app did run, because `software-factory` is public |
-| Merge or close pull request 9 of `todo-list` | The corrected documents of the to-do list |
-| Say yes or no to the proposed lessons (Lessons screen) | Agents use a lesson only after your yes. L26 to L28 come from the to-do list |
-| Before any release of the to-do list: a stricter content rule in `infra/web.tf`, `prevent_destroy` on the CloudFront distribution, a budget alert, and `main` only plus a reviewer for the GitHub environments | The release plan asks for them. Its release files also lack the newer staging mark |
+| Say yes or no to the proposed lessons (Lessons screen) | Agents use a lesson only after your yes. L26 to L28 are approved. L29 and L30, from the double-tap fix, are among those that wait |
+| Before any release of the to-do list: give `budget_email` for one environment | The budget alert is made only with an address. The other safety changes are merged, and `staging` and `production` take releases from `main` only. Your GitHub plan offers no required reviewer for a private repository |
+| Give the secret `APPS_TOKEN` the permission **Actions: Read-only** | Without it the approval screen can't say how an app's own tests on GitHub ended |
 | Double tap "Delete" on a real phone | The tests have no real phone |
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
@@ -30,7 +30,8 @@ Last updated: 25 December 2026.
 - One request for two or more apps was tested only with a stand-in for Claude.
 - A "Something else" project was never made in a full run, and its npm package list was never
   made for real.
-- The page starter's AWS files were not checked with Terraform.
+- The approval screen's warning about an app's own tests was tried with a stand-in for
+  GitHub, and its script once with the real `todo-list`. No run has used it yet.
 - The AWS setup of a product was never applied. No app is running, so alerts and the hourly health check are untried.
 - Uploading files was not tried against GitHub.
 - No real mail server or company sign-in was tried.
@@ -68,8 +69,8 @@ Most useful first.
   Today each side is tested alone, with the contract's examples.
 - Android: the empty starter builds on GitHub. No agent has added a feature to it yet.
   iPhone apps are not done: they need Mac machines, which cost more.
-- Show at Gate 3 what GitHub's own checks on the app's pull request say. Today the screen
-  is silent when they fail or never start.
+- The page starter's AWS files have no budget alert and nothing that stops the page's
+  address being destroyed by mistake. The to-do list got both before its release.
 - A long question from an agent shows as one large bold paragraph, which is hard to read.
 
 1. Messages when something waits for you: the Teams message is built and stays off until you

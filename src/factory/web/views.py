@@ -19,6 +19,7 @@ from factory.creating import Wanted
 from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
+from factory.messages import APP_TESTS
 from factory.plain import Why, why
 from factory.routes import RouteStep, folder_of
 from factory.state import RunState, Waiting
@@ -207,6 +208,8 @@ class Detail:
     notes: tuple[str, ...]
     open_points: tuple[str, ...]
     pulls: Mapping[str, str]
+    # How the app's own tests on GitHub ended, for the change that waits for you.
+    app_tests: Mapping[str, str] | None
     minutes_used: float
     minutes_limit: float
     log: tuple[Mapping[str, str], ...]
@@ -375,6 +378,7 @@ def detail(
         notes=tuple(n for n in state.notes if n not in state.open_points),
         open_points=tuple(state.open_points),
         pulls=state.pulls,
+        app_tests=app_tests_of(state),
         minutes_used=round(state.seconds_worked / 60, 1),
         minutes_limit=state.limit_hours * 60,
         log=tuple({"at": e.at, "by": e.by, "what": e.what} for e in state.log),
@@ -384,6 +388,18 @@ def detail(
         tasks=tasks,
         why=why(state, _about(state, factory), _allowed(may)),
     )
+
+
+def app_tests_of(state: RunState) -> Mapping[str, str] | None:
+    """What GitHub's tests said about the change whose merge is still to come."""
+    gate = state.waiting is not None and state.waiting.kind == "gate"
+    if not (state.status == "done" or (state.status == "waiting" and gate)):
+        return None
+    address = state.pulls.get(state.change)
+    result = state.app_tests.get(address or "", "")
+    if result not in APP_TESTS:
+        return None
+    return {"result": result, "text": APP_TESTS[result]}
 
 
 def _about(state: RunState, factory: Factory) -> str:
@@ -461,6 +477,12 @@ def seen(state: RunState) -> str:
         sorted(state.versions.items()),
         state.pulls,
         state.tested,
+        # Only bad news changes what a person decides on.
+        sorted(
+            (address, result)
+            for address, result in state.app_tests.items()
+            if result not in ("waiting", "passed", "none")
+        ),
     ]
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:16]
 
