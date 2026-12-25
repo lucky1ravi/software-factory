@@ -18,6 +18,7 @@ import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
 import PrototypeCard from "../features/run/PrototypeCard";
 import RunHeader from "../features/run/RunHeader";
+import ScreensCard, { newestScreens } from "../features/run/ScreensCard";
 import KnownMistakes from "../features/lessons/KnownMistakes";
 import LessonCard from "../features/lessons/LessonCard";
 import Estimate from "../features/request/Estimate";
@@ -639,4 +640,13 @@ test("a long question shows only the question itself in bold", () => {
   expect(parts("Who sees it?")).toEqual(["", "Who sees it?", ""]);
   render(<AnswerForm questions={[{ number: 2, question: `${before} ${asked} ${after}`, suggested: "Yes", choices: [], many: false }]} disabled={false} onSend={vi.fn()} />);
   expect(screen.getByText(`2. ${asked}`).className).toContain("font-semibold");
+});
+
+test("the pictures of every screen are grouped, the first page first", () => {
+  const picture = (name: string) => ({ name, title: name, group: "How it looks", new: true, since: "" as const });
+  const all = ["screens/team-phone.png", "screens/phone.png", "screens/team-desktop.png", "screens/desktop.png"].map(picture);
+  expect(newestScreens(all)).toHaveLength(4);
+  show(<ScreensCard id="0001-x" documents={all} seen="1" />);
+  const headings = screen.getAllByRole("heading", { level: 3 }).map((one) => one.textContent);
+  expect(headings).toEqual(["First page", "Team"]);
 });

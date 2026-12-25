@@ -458,7 +458,7 @@ def work(options: argparse.Namespace) -> None:
 def needs_browser(options: argparse.Namespace) -> None:
     """Say yes, by ending well, if the second machine will take pictures of the app."""
     order = StepFolder(options.folder).order().code
-    raise SystemExit(0 if order and order.screens else 1)
+    raise SystemExit(0 if order and (order.screens or order.tour) else 1)
 
 
 def look(options: argparse.Namespace) -> None:

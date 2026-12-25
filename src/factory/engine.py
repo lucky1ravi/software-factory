@@ -689,6 +689,7 @@ class Engine:
         looked = folder.screens()
         if looked and answer.get("status") == "done":
             found += [Finding("fix", text) for text in looked.problems]
+            found += [Finding("note", text) for text in looked.notes]
         checks = load_checks(self.factory, spec.name)
         if checks is None or any(finding.kind == "fix" for finding in found):
             return found

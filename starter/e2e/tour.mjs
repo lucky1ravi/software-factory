@@ -1,0 +1,108 @@
+/**
+ * Photographs every screen in the menu, on a computer and on a phone, into SCREENS_DIR.
+ * The screen test on the backend (ScreenTour) starts the app and runs this.
+ */
+import { createHmac } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { chromium } from "@playwright/test";
+import { addRecords, moreScreens } from "./tour-data.mjs";
+
+const { BASE_URL, E2E_EMAIL, E2E_PASSWORD, SCREENS_DIR, CHROMIUM_PATH } = process.env;
+const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
+const TALLEST = 4000;
+const MOST_SCREENS = 9;
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+/** The code an authenticator app would show for this key now (RFC 6238). */
+function code(key) {
+  let bits = "";
+  for (const sign of key) bits += ALPHABET.indexOf(sign).toString(2).padStart(5, "0");
+  const bytes = Buffer.from(bits.match(/.{8}/g).map((eight) => parseInt(eight, 2)));
+  const step = Buffer.alloc(8);
+  step.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac("sha1", bytes).update(step).digest();
+  const start = hash[hash.length - 1] & 0x0f;
+  return String((hash.readUInt32BE(start) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+async function signIn(page) {
+  await page.goto(BASE_URL);
+  await page.getByLabel("Email").fill(E2E_EMAIL);
+  await page.getByLabel("Password").fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Continue" }).click();
+  // The first time only: perhaps a new password, then a second factor and codes to keep.
+  const key = page.getByText("Or type this key");
+  const change = page.getByLabel("New password");
+  await key.or(change).first().waitFor();
+  if (await change.isVisible()) {
+    await change.fill(`${E2E_PASSWORD} and mine`);
+    await page.getByRole("button", { name: "Save password" }).click();
+  }
+  const shown = await key.innerText();
+  await page.getByLabel("Six-digit code").fill(code(shown.split(": ")[1].trim()));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "I have saved them" }).click();
+  await page.locator("header nav").waitFor();
+}
+
+/** Calls the app's own API as the person who is signed in. */
+function caller(page) {
+  return (method, path, body) =>
+    page.evaluate(
+      async ([method, path, body]) => {
+        const token = document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "";
+        const answer = await fetch(path, {
+          method,
+          headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": decodeURIComponent(token) },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        if (!answer.ok) throw new Error(`${method} ${path} answered ${answer.status}`);
+        const text = await answer.text();
+        return text ? JSON.parse(text) : null;
+      },
+      [method, path, body],
+    );
+}
+
+const slug = (words) =>
+  words.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "screen";
+
+const browser = await chromium.launch(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {});
+const problems = [];
+try {
+  const page = await browser.newPage({ viewport: SIZES.desktop, reducedMotion: "reduce" });
+  page.setDefaultTimeout(15_000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error).slice(0, 200)));
+  await signIn(page);
+  try {
+    await addRecords(caller(page));
+  } catch (error) {
+    problems.push(`e2e/tour-data.mjs stopped: ${String(error.message).split("\n")[0]}`);
+  }
+  const menu = await page
+    .locator("header nav a")
+    .evaluateAll((links) => links.map((a) => [a.getAttribute("href"), a.innerText.trim()]));
+  for (const [href, words] of [...menu, ...moreScreens].slice(0, MOST_SCREENS)) {
+    for (const [size, viewport] of Object.entries(SIZES)) {
+      errors.length = 0;
+      await page.setViewportSize(viewport);
+      await page.goto(new URL(href, BASE_URL).href);
+      await page.reload({ waitUntil: "networkidle" });
+      for (const error of errors.slice(0, 3)) problems.push(`${words}: the page stops with an error: ${error}`);
+      const [wider, tall] = await page.evaluate(() => [
+        document.documentElement.scrollWidth - innerWidth,
+        document.documentElement.scrollHeight,
+      ]);
+      if (wider > 0) problems.push(`${words}: on a ${size} screen the page is ${wider} pixels too wide.`);
+      await page.screenshot({
+        path: `${SCREENS_DIR}/${slug(words)}-${size}.png`,
+        fullPage: true,
+        clip: { x: 0, y: 0, width: viewport.width, height: Math.min(tall, TALLEST) },
+      });
+    }
+  }
+  writeFileSync(`${SCREENS_DIR}/problems.txt`, [...new Set(problems)].join("\n"));
+} finally {
+  await browser.close();
+}

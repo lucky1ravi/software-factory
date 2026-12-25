@@ -25,7 +25,8 @@ export function HistoryPage() {
             <tr key={line.id} className="border-b border-line">
               <td className="p-3">{new Date(line.when).toLocaleString()}</td>
               <td className="p-3">{line.who}</td>
-              <td className="p-3">
+              {/* E-mail addresses are long words: they break instead of widening a phone's screen. */}
+              <td className="p-3 [overflow-wrap:anywhere]">
                 {line.action}: {line.subject}
               </td>
             </tr>

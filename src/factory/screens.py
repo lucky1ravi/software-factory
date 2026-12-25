@@ -1,12 +1,17 @@
-"""Look at the built page of an app, as a phone and a desktop show it.
+"""Look at the built app's screens, as a phone and a desktop show them.
 
-This runs on the second machine, which has no login. The page can reach nothing but
-its own files. Only that machine has the browser library.
+This runs on the second machine, which has no login. Only that machine has the browser
+library. The page opened here can reach nothing but its own files. An app with a server
+can also bring its own "tour": a command that starts the app with a throwaway database
+and made-up records, and leaves a picture of each screen in a folder.
 """
 
 from __future__ import annotations
 
 import base64
+import os
+import re
+import shutil
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -19,6 +24,17 @@ HOST = "app.test"
 TALLEST = 4000
 MOST_ERRORS = 3
 PNG = b"\x89PNG\r\n\x1a\n"
+# The first page is "desktop" and "phone". Every other screen has its name in front.
+NAME = re.compile(r"(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?(?:desktop|phone)")
+LONGEST_NAME = 60
+MOST_SCREENS = 10
+LARGEST = 1_500_000
+MOST_PROBLEMS = 10
+# The links of the page's own menu, which lead to its other screens.
+MENU = """() => [...document.querySelectorAll('nav a[href]')]
+  .map((a) => [a.getAttribute('href'), a.innerText.trim()])
+  .filter(([href]) => /^(#|\\/(?!\\/))/.test(href))
+  .filter(([href]) => !['#', '#/', '/'].includes(href))"""
 
 
 @dataclass(frozen=True)
@@ -27,6 +43,8 @@ class ScreenLook:
 
     problems: tuple[str, ...] = ()
     pictures: Mapping[str, str] = field(default_factory=dict)
+    # For the person who approves. These are not sent back to the agent.
+    notes: tuple[str, ...] = ()
 
     def as_data(self) -> dict[str, Any]:
         """The look as plain data, for the step's file."""
@@ -34,25 +52,63 @@ class ScreenLook:
 
     @classmethod
     def from_data(cls, data: Mapping[str, Any]) -> ScreenLook:
-        """Read it back. Names that aren't a known size are dropped."""
+        """Read it back. A picture whose name isn't a screen's is dropped."""
         pictures = data.get("pictures", {})
+        named = [name for name in pictures if _is_name(str(name))]
         return cls(
             tuple(str(text)[:300] for text in data.get("problems", ())),
-            {size: str(pictures[size]) for size in SIZES if size in pictures},
+            {name: str(pictures[name]) for name in named[: 2 * MOST_SCREENS]},
+            tuple(str(text)[:300] for text in data.get("notes", ())),
         )
+
+    def and_tour(self, folder: Path, code: int, log: str) -> ScreenLook:
+        """Add what the app's own tour left in this folder.
+
+        The app's code wrote these files, so only what looks like a screen's picture
+        is taken, and no link to a file elsewhere.
+        """
+        pictures, problems, notes = dict(self.pictures), [], list(self.notes)
+        for path in sorted(folder.glob("*.png")):
+            name = path.stem
+            if len(pictures) >= 2 * MOST_SCREENS or not _is_name(name):
+                continue
+            if path.is_symlink() or path.stat().st_size > LARGEST:
+                continue
+            data = path.read_bytes()
+            if data.startswith(PNG):
+                pictures[name] = base64.b64encode(data).decode()
+        said = folder / "problems.txt"
+        if said.is_file() and not said.is_symlink():
+            lines = said.read_text(encoding="utf-8", errors="replace").splitlines()
+            problems = [line[:300] for line in lines if line.strip()][:MOST_PROBLEMS]
+        if code:
+            notes.append(
+                "The app couldn't be started to photograph all its screens: "
+                f"{' '.join(log.split())[-200:]}"
+            )
+        return ScreenLook((*self.problems, *problems), pictures, tuple(notes))
 
     def write_pictures(self, folder: Path) -> list[str]:
         """Keep each picture as a file. Returns their names in the folder."""
         names = []
-        for size, text in self.pictures.items():
+        for name, text in self.pictures.items():
             data = _picture(text)
-            if data is None:
+            if data is None or not _is_name(name):
                 continue
-            path = folder / f"screens/{size}.png"
+            path = folder / f"screens/{name}.png"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-            names.append(f"screens/{size}.png")
+            names.append(f"screens/{name}.png")
         return names
+
+
+def _is_name(name: str) -> bool:
+    return len(name) <= LONGEST_NAME and bool(NAME.fullmatch(name))
+
+
+def tour_browser() -> str:
+    """The browser on this machine that an app's tour can drive."""
+    return os.environ.get("FACTORY_CHROMIUM") or shutil.which("google-chrome") or ""
 
 
 def _picture(text: str) -> bytes | None:
@@ -84,26 +140,46 @@ def photograph(site: Path) -> ScreenLook:
             page = context.new_page()
             errors = _errors_of(page)
             page.goto(f"http://{HOST}/", wait_until="networkidle")
-            problems += [
-                f"The page stops with an error: {text[:200]}"
-                for text in errors[:MOST_ERRORS]
-            ]
-            wider = page.evaluate("document.documentElement.scrollWidth - innerWidth")
-            if wider > 0:
-                problems.append(
-                    f"On a {size} screen the page is {wider} pixels too wide, so it "
-                    "scrolls sideways."
-                )
-            if not page.evaluate("document.body.innerText.trim()"):
-                problems.append(f"On a {size} screen the page shows no text at all.")
-            tall = page.evaluate("document.documentElement.scrollHeight")
-            shot = page.screenshot(
-                full_page=True,
-                clip={"x": 0, "y": 0, "width": width, "height": min(tall, TALLEST)},
-            )
-            pictures[size] = base64.b64encode(shot).decode()
+            found, shot = _look_at(page, errors, size, width)
+            problems += found
+            pictures[size] = shot
+            for href, words in page.evaluate(MENU)[: MOST_SCREENS - 1]:
+                name = f"{_slug(words or href)}-{size}"
+                if name in pictures or not _is_name(name):
+                    continue
+                errors.clear()
+                page.goto(f"http://{HOST}/{href.lstrip('/')}", wait_until="networkidle")
+                found, pictures[name] = _look_at(page, errors, size, width)
+                problems += [f"{words or href}: {problem}" for problem in found]
             context.close()
     return ScreenLook(tuple(dict.fromkeys(problems)), pictures)
+
+
+def _look_at(
+    page: Any, errors: list[str], size: str, width: int
+) -> tuple[list[str], str]:
+    """What is wrong with the screen that is open, and a picture of it."""
+    problems = [
+        f"The page stops with an error: {text[:200]}" for text in errors[:MOST_ERRORS]
+    ]
+    wider = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    if wider > 0:
+        problems.append(
+            f"On a {size} screen the page is {wider} pixels too wide, so it "
+            "scrolls sideways."
+        )
+    if not page.evaluate("document.body.innerText.trim()"):
+        problems.append(f"On a {size} screen the page shows no text at all.")
+    tall = page.evaluate("document.documentElement.scrollHeight")
+    shot = page.screenshot(
+        full_page=True,
+        clip={"x": 0, "y": 0, "width": width, "height": min(tall, TALLEST)},
+    )
+    return problems, base64.b64encode(shot).decode()
+
+
+def _slug(words: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", words.lower()).strip("-")[:40] or "screen"
 
 
 def _errors_of(page: Any) -> list[str]:

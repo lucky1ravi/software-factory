@@ -22,6 +22,16 @@ jobs:
       - name: Test and build the screens
         working-directory: starter/frontend
         run: npm ci --no-audit --no-fund && npm test && npm run build
+      - name: Photograph every screen, as the factory does
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          npm ci --prefix starter/e2e --no-audit --no-fund
+          export SCREENS_DIR="$RUNNER_TEMP/screens" CHROMIUM_PATH="$(which google-chrome)"
+          mkdir "$SCREENS_DIR"
+          JAVA_HOME="$JAVA_HOME_21_X64" mvn -q -B -f starter/backend/pom.xml test -Dtest=com.wissen.product.tour.ScreenTour
+          test -f "$SCREENS_DIR/team-phone.png"
+          ! grep . "$SCREENS_DIR/problems.txt"
 
   # The whole product in a browser: the way through it, accessibility and load.
   journey:

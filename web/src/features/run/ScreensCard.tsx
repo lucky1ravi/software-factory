@@ -7,9 +7,22 @@ interface Props {
   seen: string;
 }
 
-const PICTURE = /screens\/(desktop|phone)\.png$/;
+// The first page is "desktop.png" and "phone.png". Another screen has its name in front.
+const PICTURE = /screens\/(?:([a-z0-9-]+)-)?(desktop|phone)\.png$/;
 
-/** The newest pictures of the built screen: those of the last task that has any. */
+/** The pictures of each screen together, the first page first, a computer before a phone. */
+function byScreen(pictures: RunDocument[]): [string, RunDocument[]][] {
+  const screens = new Map<string, RunDocument[]>();
+  for (const picture of [...pictures].sort((a, b) => a.name.localeCompare(b.name, "en"))) {
+    const name = picture.name.match(PICTURE)?.[1] ?? "";
+    screens.set(name, [...(screens.get(name) ?? []), picture]);
+  }
+  return [...screens].sort(([a], [b]) => a.localeCompare(b, "en"));
+}
+
+const heading = (name: string) => (name ? name.charAt(0).toUpperCase() + name.slice(1).replaceAll("-", " ") : "First page");
+
+/** The newest pictures of the built screens: those of the last task that has any. */
 export function newestScreens(documents: RunDocument[]): RunDocument[] {
   const pictures = documents.filter((doc) => PICTURE.test(doc.name));
   const place = (name: string) => name.replace(PICTURE, "");
@@ -18,16 +31,16 @@ export function newestScreens(documents: RunDocument[]): RunDocument[] {
   return pictures.filter((doc) => place(doc.name) === places.at(-1));
 }
 
-function Picture({ id, picture, seen }: { id: string; picture: RunDocument; seen: string }) {
+function Picture({ id, picture, screen, seen }: { id: string; picture: RunDocument; screen: string; seen: string }) {
   const file = useRunFile(id, picture.name, seen);
   const phone = picture.name.endsWith("phone.png");
   const title = phone ? "On a phone" : "On a computer";
   return (
     <figure className={phone ? "w-40 shrink-0" : "min-w-0 flex-1 basis-80"}>
       <figcaption className="mb-1 font-semibold text-mute">{title}</figcaption>
-      <div tabIndex={0} role="region" aria-label={title} className="max-h-96 overflow-auto rounded-md border border-rule">
+      <div tabIndex={0} role="region" aria-label={`${screen}, ${title.toLowerCase()}`} className="max-h-96 overflow-auto rounded-md border border-rule">
         {file.data ? (
-          <img src={file.data.content} alt={`The built screen ${title.toLowerCase()}`} className="w-full" />
+          <img src={file.data.content} alt={`${screen}, ${title.toLowerCase()}`} className="w-full" />
         ) : (
           <p role="status" className="p-3 text-mute">{file.error ? "This picture can't be opened." : "Opening…"}</p>
         )}
@@ -38,17 +51,27 @@ function Picture({ id, picture, seen }: { id: string; picture: RunDocument; seen
 
 /** What was built, as a person would see it, before they approve it. */
 export default function ScreensCard({ id, documents, seen }: Props) {
-  const pictures = newestScreens(documents);
-  if (!pictures.length) return null;
+  const screens = byScreen(newestScreens(documents));
+  if (!screens.length) return null;
+  const more = screens.some(([name]) => name);
   return (
     <section aria-labelledby="screens" className="rounded-xl border border-rule bg-sheet p-4 sm:p-5 print:hidden">
       <h2 id="screens">How it looks now</h2>
-      <p className="text-mute">Pictures of the built app, taken without its server. Lists may look empty.</p>
-      <div className="mt-3 flex flex-wrap items-start gap-4">
-        {pictures.map((picture) => (
-          <Picture key={picture.name} id={id} picture={picture} seen={seen} />
-        ))}
-      </div>
+      <p className="text-mute">
+        {more
+          ? "Pictures of the built app. Any records in them are made up."
+          : "Pictures of the built app, taken without its server. Lists may look empty."}
+      </p>
+      {screens.map(([name, pictures]) => (
+        <div key={name} className="mt-3">
+          {more && <h3 className="mb-1">{heading(name)}</h3>}
+          <div className="flex flex-wrap items-start gap-4">
+            {pictures.map((picture) => (
+              <Picture key={picture.name} id={id} picture={picture} screen={heading(name)} seen={seen} />
+            ))}
+          </div>
+        </div>
+      ))}
     </section>
   );
 }

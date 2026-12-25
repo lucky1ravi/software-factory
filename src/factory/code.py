@@ -81,6 +81,8 @@ class CodeOrder:
     # With both, the change is also looked at in a browser.
     build: str | None = None
     screens: str | None = None
+    # Starts the app with made-up records and photographs each of its screens.
+    tour: str | None = None
     # With settings, the change also gets the security checks.
     scan: ScanSettings | None = None
     # The files that the agent plans for. Another agent changes them later.
