@@ -29,21 +29,14 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "waiting",
+ "position": 2,
+ "status": "done",
  "type": "plan",
  "size": "S",
  "app": null,
  "client_work": false,
  "fresh_from": 0,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-1",
-  "since": "2026-12-25T13:53:55+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -70,7 +63,18 @@
    "spare_seconds": 0
   }
  ],
- "approvals": [],
+ "approvals": [
+  {
+   "gate": "gate-1",
+   "by": "lucky1ravi",
+   "at": "2026-12-25T14:15:52+00:00",
+   "task": null,
+   "files": {
+    "15-modules.yaml": "f921f9dee089c6085feb9e9533bb9ad0b62af3b7ccd19ee6ce21621b509f64e4",
+    "15-product-plan.md": "c2fe40aea040b0345517ca871316a9fa95036104d4ea6a45ae7ebdd8879162dc"
+   }
+  }
+ ],
  "first_approvals": [],
  "rounds": {},
  "failures": {},
@@ -89,6 +93,16 @@
    "at": "2026-12-25T13:53:55+00:00",
    "by": "control program",
    "what": "waits: gate gate-1"
+  },
+  {
+   "at": "2026-12-25T14:15:52+00:00",
+   "by": "lucky1ravi",
+   "what": "approved gate-1"
+  },
+  {
+   "at": "2026-12-25T14:15:52+00:00",
+   "by": "control program",
+   "what": "finished"
   }
  ],
  "pulls": {},
