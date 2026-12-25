@@ -1,0 +1,249 @@
+{
+ "screens": [
+  {
+   "name": "signin",
+   "title": "Sign in",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-30",
+    "REQ-31"
+   ]
+  },
+  {
+   "name": "signin-failed",
+   "title": "Sign in: failed or locked",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-30",
+    "REQ-31",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "signin-offline",
+   "title": "Sign in: no connection",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-30",
+    "REQ-31"
+   ]
+  },
+  {
+   "name": "signin-code",
+   "title": "Sign in: authenticator or recovery code",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-2",
+    "REQ-3"
+   ]
+  },
+  {
+   "name": "signin-password",
+   "title": "First sign-in: new password",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "signin-setup",
+   "title": "First sign-in: set up authenticator",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-2"
+   ]
+  },
+  {
+   "name": "signin-codes",
+   "title": "First sign-in: recovery codes",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-3"
+   ]
+  },
+  {
+   "name": "home",
+   "title": "Home page",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "signin-ended",
+   "title": "Sign-in ended",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-17",
+    "REQ-30",
+    "REQ-31",
+    "REQ-4",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "no-access",
+   "title": "User management: not allowed",
+   "role": "Delivery manager",
+   "tags": [
+    "REQ-10",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "admin-home",
+   "title": "Home page",
+   "role": "Admin",
+   "tags": [
+    "REQ-10",
+    "REQ-5",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "users",
+   "title": "User management",
+   "role": "Admin",
+   "tags": [
+    "REQ-11",
+    "REQ-19",
+    "REQ-25",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "users-failed",
+   "title": "User management: loading failed",
+   "role": "Admin",
+   "tags": [
+    "REQ-11",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "user-add",
+   "title": "Add user",
+   "role": "Admin",
+   "tags": [
+    "REQ-12",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "user-add-offline",
+   "title": "Add user: could not save",
+   "role": "Admin",
+   "tags": [
+    "REQ-12",
+    "REQ-31",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "user-edit",
+   "title": "Edit user",
+   "role": "Admin",
+   "tags": [
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-16",
+    "REQ-17",
+    "REQ-19",
+    "REQ-4",
+    "REQ-5",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "user-last-admin",
+   "title": "Edit user: last active admin",
+   "role": "Admin",
+   "tags": [
+    "REQ-13",
+    "REQ-14",
+    "REQ-15",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-19",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "log",
+   "title": "Change log",
+   "role": "Admin",
+   "tags": [
+    "REQ-22",
+    "REQ-23",
+    "REQ-24",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "log-empty",
+   "title": "Change log: no entries match",
+   "role": "Admin",
+   "tags": [
+    "REQ-22",
+    "REQ-23",
+    "REQ-24",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "log-failed",
+   "title": "Change log: loading failed",
+   "role": "Admin",
+   "tags": [
+    "REQ-22",
+    "REQ-24",
+    "REQ-5"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-10",
+  "REQ-11",
+  "REQ-12",
+  "REQ-13",
+  "REQ-14",
+  "REQ-15",
+  "REQ-16",
+  "REQ-17",
+  "REQ-18",
+  "REQ-19",
+  "REQ-2",
+  "REQ-22",
+  "REQ-23",
+  "REQ-24",
+  "REQ-25",
+  "REQ-3",
+  "REQ-30",
+  "REQ-31",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8",
+  "REQ-9"
+ ],
+ "paths": [
+  "First sign-in with a temporary password: type: New password = quiet harbour morning walk; click: Set password; type: Six-digit code = 482913; click: Confirm code; click: I have saved these codes; see: Your role: Recruiter",
+  "Sign in and sign out: click: Sign in; click: Verify code; see: Hello, Nadia Kowalski; click: Sign out; see: You have signed out.",
+  "Sign in with a recovery code: click: Use a recovery code instead; click: Verify code; see: Hello, Nadia Kowalski",
+  "Delivery manager reaches the home page: click: Go to your home page; see: Your role: Delivery manager",
+  "Admin adds a user: click: User management; click: Add user; type: Name = Lena Fischer; type: Work email = lena.fischer@example.com; choose: Role = Recruiter; type: Temporary password = welcome-lena-2026; click: Save user; see: Lena Fischer was added",
+  "Admin deactivates a user: click: Edit Tom Becker; click: Deactivate user; click: Yes, deactivate; see: Tom Becker is deactivated",
+  "Admin filters and downloads the change log: click: Change log; choose: Changed by = Daniel Reyes; click: Apply filters; click: Download CSV; see: Saved change-log.csv"
+ ],
+ "problems": []
+}

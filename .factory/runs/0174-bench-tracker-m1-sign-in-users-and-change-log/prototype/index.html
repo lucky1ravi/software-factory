@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Bench Tracker sign-in, users and change log</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "signin", "title": "Sign in", "role": "Recruiter" },
+    { "id": "signin-failed", "title": "Sign in: failed or locked", "role": "Recruiter" },
+    { "id": "signin-offline", "title": "Sign in: no connection", "role": "Recruiter" },
+    { "id": "signin-code", "title": "Sign in: authenticator or recovery code", "role": "Recruiter" },
+    { "id": "signin-password", "title": "First sign-in: new password", "role": "Recruiter" },
+    { "id": "signin-setup", "title": "First sign-in: set up authenticator", "role": "Recruiter" },
+    { "id": "signin-codes", "title": "First sign-in: recovery codes", "role": "Recruiter" },
+    { "id": "home", "title": "Home page", "role": "Recruiter" },
+    { "id": "signin-ended", "title": "Sign-in ended", "role": "Recruiter" },
+    { "id": "no-access", "title": "User management: not allowed", "role": "Delivery manager" },
+    { "id": "admin-home", "title": "Home page", "role": "Admin" },
+    { "id": "users", "title": "User management", "role": "Admin" },
+    { "id": "users-failed", "title": "User management: loading failed", "role": "Admin" },
+    { "id": "user-add", "title": "Add user", "role": "Admin" },
+    { "id": "user-add-offline", "title": "Add user: could not save", "role": "Admin" },
+    { "id": "user-edit", "title": "Edit user", "role": "Admin" },
+    { "id": "user-last-admin", "title": "Edit user: last active admin", "role": "Admin" },
+    { "id": "log", "title": "Change log", "role": "Admin" },
+    { "id": "log-empty", "title": "Change log: no entries match", "role": "Admin" },
+    { "id": "log-failed", "title": "Change log: loading failed", "role": "Admin" }
+  ],
+  "paths": [
+    { "title": "First sign-in with a temporary password", "start": "signin-password",
+      "steps": ["type: New password = quiet harbour morning walk", "click: Set password", "type: Six-digit code = 482913", "click: Confirm code", "click: I have saved these codes", "see: Your role: Recruiter"] },
+    { "title": "Sign in and sign out", "start": "signin",
+      "steps": ["click: Sign in", "click: Verify code", "see: Hello, Nadia Kowalski", "click: Sign out", "see: You have signed out."] },
+    { "title": "Sign in with a recovery code", "start": "signin-code",
+      "steps": ["click: Use a recovery code instead", "click: Verify code", "see: Hello, Nadia Kowalski"] },
+    { "title": "Delivery manager reaches the home page", "start": "no-access",
+      "steps": ["click: Go to your home page", "see: Your role: Delivery manager"] },
+    { "title": "Admin adds a user", "start": "admin-home",
+      "steps": ["click: User management", "click: Add user", "type: Name = Lena Fischer", "type: Work email = lena.fischer@example.com", "choose: Role = Recruiter", "type: Temporary password = welcome-lena-2026", "click: Save user", "see: Lena Fischer was added"] },
+    { "title": "Admin deactivates a user", "start": "users",
+      "steps": ["click: Edit Tom Becker", "click: Deactivate user", "click: Yes, deactivate", "see: Tom Becker is deactivated"] },
+    { "title": "Admin filters and downloads the change log", "start": "admin-home",
+      "steps": ["click: Change log", "choose: Changed by = Daniel Reyes", "click: Apply filters", "click: Download CSV", "see: Saved change-log.csv"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #0b5c66; --main-dark: #08444c; --tint: #e7f1f2; --line: #d8e0e1; --text: #17242a; --quiet: #4d5d63; --bad: #9d1c1c; --good: #17603a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--text); background: #f8fafa; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  #app h1 { font-size: 24px; line-height: 1.25; margin: 0 0 8px; }
+  #app h2 { font-size: 17px; margin: 0 0 8px; }
+  #app p { margin: 0 0 12px; }
+  #app .quiet { color: var(--quiet); font-size: 14px; }
+  #app label { display: block; font-weight: 600; margin: 0 0 4px; font-size: 14px; }
+  #app input, #app select { display: block; width: 100%; min-height: 42px; padding: 8px 10px; font: inherit; color: var(--text); background: #fff; border: 1px solid #8a9a9f; border-radius: 6px; margin: 0 0 14px; }
+  #app button { min-height: 42px; padding: 8px 16px; font: 600 15px/1.3 system-ui, sans-serif; border-radius: 6px; border: 1px solid var(--main); background: #fff; color: var(--main); cursor: pointer; }
+  #app button.primary { background: var(--main); color: #fff; }
+  #app button.primary:hover { background: var(--main-dark); }
+  #app button.danger { border-color: var(--bad); color: var(--bad); }
+  #app button.link { border: 0; background: none; padding: 8px 0; text-decoration: underline; min-height: 40px; }
+  #app :focus-visible { outline: 3px solid #e59a00; outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .msg { padding: 10px 14px; border-radius: 6px; border: 1px solid; margin: 0 0 14px; overflow-wrap: anywhere; }
+  .msg.bad { color: var(--bad); background: #fdf0f0; border-color: #e3b4b4; }
+  .msg.good { color: var(--good); background: #edf7f0; border-color: #b4d8c2; }
+  .msg.info { color: var(--main-dark); background: var(--tint); border-color: #b5d3d7; }
+
+  .auth { display: grid; grid-template-columns: minmax(260px, 2fr) 3fr; min-height: calc(100vh - 36px); }
+  .brand { background: var(--main); color: #fff; padding: 40px 36px; }
+  .brand strong { font-size: 22px; display: block; margin-bottom: 8px; }
+  .brand svg { width: 100%; max-width: 320px; margin-top: 40px; }
+  .formside { padding: 56px 8% 40px; background: #fff; }
+  .formbox { max-width: 400px; }
+  .formbox button.primary { width: 100%; }
+
+  .top { background: #fff; border-bottom: 1px solid var(--line); padding: 8px 24px; display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; }
+  .top .name { font-weight: 700; color: var(--main); font-size: 17px; }
+  .top nav { display: flex; flex-wrap: wrap; gap: 0 4px; }
+  #app .top nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--text); padding: 8px 10px; }
+  #app .top nav button[aria-current] { border-bottom-color: var(--main); color: var(--main); }
+  .top .who { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; min-width: 0; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .head h1 { margin: 0 !important; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 20px; margin-bottom: 16px; }
+  .narrow { max-width: 620px; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+  #app .tiles button { text-align: left; padding: 16px 20px; min-width: 260px; background: #fff; }
+  .tiles span { display: block; font-weight: 400; color: var(--quiet); font-size: 14px; }
+
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+  th { font-size: 14px; color: var(--quiet); background: #f1f5f5; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 14px; background: #e5f3ea; color: var(--good); }
+  .tag.off { background: #eceeef; color: #46545a; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 0 12px; align-items: end; }
+  .filters button { margin-bottom: 14px; }
+  .pager { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
+  .codes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; padding: 14px 14px 14px 36px; margin: 0 0 14px; border: 1px dashed #8a9a9f; border-radius: 6px; font: 16px/1.5 ui-monospace, monospace; }
+  .qr { width: 168px; height: 168px; display: block; margin-bottom: 10px; }
+  .shade { position: fixed; inset: 0; background: rgba(12, 26, 30, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .shade > div { background: #fff; border-radius: 6px; padding: 22px; max-width: 440px; width: 100%; overflow-wrap: anywhere; }
+
+  @media (max-width: 760px) {
+    .auth { display: block; }
+    .brand { padding: 14px 20px; }
+    .brand p, .brand svg { display: none; }
+    .brand strong { margin: 0; }
+    .formside { padding: 24px 20px; min-height: 70vh; }
+    .page { padding: 16px; }
+    .top { padding: 8px 16px; }
+    .top .who { margin-left: 0; width: 100%; justify-content: space-between; }
+    .filters { grid-template-columns: 1fr; }
+    table, tbody, tr, td { display: block; }
+    table { background: none; border: 0; }
+    thead { display: none; }
+    tr { background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 10px; padding: 8px 0; }
+    td { border: 0; padding: 3px 12px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+    td::before { content: attr(data-label); color: var(--quiet); font-size: 14px; }
+    .codes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+/* ---------- Sample data ---------- */
+const FAIL = 'Sign-in failed. Check your details, or try again in 15 minutes.';
+const CODE = '482913';
+const CODES = ['7KQM-2XFD','P4RT-9WBN','H8CV-3LZE','M2YD-6QJA','T9FS-4KPU','B5NX-8RGH','W3EJ-7VTM','D6LA-2SCY','R8UP-5HNK','Z4GB-9DXF'];
+const ROLES = ['Recruiter', 'Delivery manager', 'Admin'];
+const OFF = ['Peter Novak', 'Ruth Adeyemi', 'Marco Bellini'];
+// name, role, day added (null = created by setup)
+const PEOPLE = [
+  ['Helen Okafor','Admin'],['Daniel Reyes','Admin'],['Nadia Kowalski','Recruiter'],['Tom Becker','Recruiter'],['Sofia Marín','Recruiter'],
+  ['Arjun Mehta','Delivery manager'],['Grace Liu','Delivery manager'],['Peter Novak','Delivery manager'],
+  ['Ruth Adeyemi','Recruiter','10-08'],['Marco Bellini','Delivery manager','10-09'],['Chloé Dubois','Recruiter','10-12'],['Samir Haddad','Delivery manager','10-13'],
+  ['Alexandra-Marie Vandenberghe-Oyelaran','Delivery manager','10-15'],['Kenji Watanabe','Delivery manager','10-19'],['Olivia Brandt','Recruiter','10-20'],
+  ['Mateusz Zielinski','Delivery manager','10-22'],['Amara Nwosu','Recruiter','10-26'],['Lucas Ferreira','Delivery manager','10-28'],['Ingrid Solberg','Recruiter','11-02'],
+  ['Yusuf Demir','Delivery manager','11-04'],['Hannah Cohen','Recruiter','11-06'],['Ravi Shankar','Delivery manager','11-10'],['Elena Popescu','Recruiter','11-12'],
+  ['Noah Lindqvist','Delivery manager','11-17'],['Fatima Zahra El Amrani','Recruiter','11-19'],['Owen Gallagher','Delivery manager','11-24'],
+  ['Mei Tanaka','Recruiter','12-01'],['Diego Salazar','Delivery manager','12-04'],['Zanele Dlamini','Recruiter','12-09'],['Jonas Weber','Recruiter','12-23']
+];
+const mail = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ /g, '.') + '@example.com';
+
+function fresh() {
+  const users = PEOPLE.map(([name, role], id) => ({ id, name, role, email: mail(name), active: !OFF.includes(name),
+    password: 'sample-password-' + id, temp: false, auth: true }));
+  const jonas = users[29]; jonas.temp = true; jonas.auth = false; jonas.password = 'welcome-jonas-26';
+  const log = [];
+  const add = (at, who, rec, field, from, to) => log.push({ at: new Date(at), who, rec, kind: 'User', field, from, to });
+  const at = (day, time) => `2026-${day}T${time}:00Z`;
+  PEOPLE.forEach(([name, role, day], i) => {
+    add(at(day || '10-05', day ? '09:' + String(10 + i) : '08:0' + i), day ? (i % 2 ? 'Daniel Reyes' : 'Helen Okafor') : 'System', name, 'User', '—', 'Added as ' + (name === 'Samir Haddad' ? 'Recruiter' : role));
+    if (name === 'Jonas Weber') return;
+    const first = day || '10-06';
+    add(at(first, '11:' + String(10 + i)), name, name, 'Password', '—', 'Password changed');
+    add(at(first, '11:' + String(12 + i)), name, name, 'Authenticator', 'Not set up', 'Set up');
+  });
+  add(at('10-29','14:05'), 'Daniel Reyes', 'Samir Haddad', 'Role', 'Recruiter', 'Delivery manager');
+  add(at('11-03','10:20'), 'Helen Okafor', 'Ruth Adeyemi', 'Status', 'Active', 'Deactivated');
+  add(at('11-20','16:40'), 'Daniel Reyes', 'Marco Bellini', 'Status', 'Active', 'Deactivated');
+  add(at('11-27','09:15'), 'Helen Okafor', 'Peter Novak', 'Status', 'Active', 'Deactivated');
+  add(at('12-02','13:30'), 'Daniel Reyes', 'Grace Liu', 'Name', 'Grace Lee', 'Grace Liu');
+  add(at('12-03','15:02'), 'Helen Okafor', 'Hannah Cohen', 'Work email', 'h.cohen@example.com', 'hannah.cohen@example.com');
+  add(at('12-10','10:45'), 'Daniel Reyes', 'Tom Becker', 'Status', 'Active', 'Deactivated');
+  add(at('12-11','08:30'), 'Helen Okafor', 'Tom Becker', 'Status', 'Deactivated', 'Active');
+  // Older sign-in events, so that the log holds 120 entries.
+  const busy = users.filter((u) => u.active && u.id > 1 && u.id < 14);
+  for (let i = 0; log.length < 104; i++) {
+    const u = busy[(i * 5) % busy.length], when = Date.UTC(2026, 10, 9 + i * 6, 9 + i, (i * 13) % 60);
+    add(when, i % 2 ? 'Helen Okafor' : 'Daniel Reyes', u.name, 'Sign-in reset', 'Authenticator set up', 'Reset');
+    add(when + 3600000, u.name, u.name, 'Authenticator', 'Not set up', 'Set up');
+  }
+  for (let i = 0; log.length < 120; i++) {
+    add(Date.UTC(2026, 11, 9 + i, 7 + (i % 5), (i * 11) % 60), 'System', busy[(i * 7) % busy.length].name, 'Account', 'Open', 'Locked for 15 minutes');
+  }
+  return { users, log, me: 2, pending: 2, editing: 3, msg: null, form: {}, asks: null, signedOut: false,
+    recovery: false, used: [], tries: {}, clock: Date.parse('2026-12-25T09:00:00Z'), filter: {}, page: 1, dmHome: false };
+}
+let data = fresh();
+
+const good = (t) => ({ kind: 'good', t }), bad = (t) => ({ kind: 'bad', t }), info = (t) => ({ kind: 'info', t });
+const prepare = {
+  'signin-failed': () => { data.msg = bad(FAIL); data.form = { email: 'nadia.kowalski@example.com' }; },
+  'signin-offline': () => { data.msg = bad('Could not sign in. There is no connection. Check it and try again.'); },
+  'signin-password': () => { data.pending = 29; },
+  'signin-setup': () => { data.pending = 29; data.users[29].temp = false; },
+  'signin-codes': () => { data.pending = 29; data.users[29].temp = false; data.users[29].auth = true; },
+  'signin-ended': () => { data.msg = info('Your sign-in has ended. Please sign in again.'); },
+  'no-access': () => { data.me = 5; },
+  'admin-home': () => { data.me = 0; },
+  'users': () => { data.me = 0; },
+  'users-failed': () => { data.me = 0; },
+  'user-add': () => { data.me = 0; },
+  'user-add-offline': () => { data.me = 0; data.form = { name: 'Lena Fischer', email: 'lena.fischer@example.com', role: 'Recruiter', pw: 'welcome-lena-2026' };
+    data.msg = bad('Could not save. There is no connection. Try again: the same email is never added twice.'); },
+  'user-edit': () => { data.me = 0; data.editing = 3; },
+  'user-last-admin': () => { data.me = 0; data.editing = 0; data.users[1].active = false;
+    record('Helen Okafor', 'Daniel Reyes', 'Status', 'Active', 'Deactivated'); },
+  'log': () => { data.me = 0; },
+  'log-empty': () => { data.me = 0; data.filter = { from: '2026-12-25', to: '2026-12-25' }; },
+  'log-failed': () => { data.me = 0; },
+};
+function open_(id) { data = fresh(); prepare[id]?.(); }
+
+/* ---------- Helpers ---------- */
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const me = () => data.users[data.me];
+function record(who, rec, field, from, to) {
+  data.clock += 60000;
+  data.log.push({ at: new Date(data.clock), who, rec, kind: 'User', field, from, to });
+}
+const msg = (req) => data.msg ? `<p class="msg ${data.msg.kind}" role="${data.msg.kind === 'bad' ? 'alert' : 'status'}"${req ? ` data-req="${req}"` : ''}>${esc(data.msg.t)}</p>` : '';
+const field = (id, label, value, type = 'text', extra = '') => `<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value)}" ${extra}>`;
+const val = (id) => document.getElementById(id)?.value ?? '';
+
+const bench = `<svg viewBox="0 0 320 170" role="img" aria-label="A park bench"><g fill="none" stroke="#bfe0e3" stroke-width="9" stroke-linecap="round"><path d="M30 40H290M30 68H290"/><path d="M20 105H300"/><path d="M55 30V105M265 30V105M55 110V150M265 110V150"/></g><path d="M10 160H310" stroke="#5f9ba2" stroke-width="3"/></svg>`;
+const auth = (body) => `<div class="auth"><div class="brand"><strong>Bench Tracker</strong><p>Positions, candidates and the bench in one place. For staff only.</p>${bench}</div><div class="formside"><div class="formbox">${body}</div></div></div>`;
+function qr() {
+  let cells = '';
+  const finder = (x, y) => `<path d="M${x} ${y}h7v7h-7z"/><path fill="#fff" d="M${x + 1} ${y + 1}h5v5h-5z"/><path d="M${x + 2} ${y + 2}h3v3h-3z"/>`;
+  for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) {
+    if ((x < 8 && (y < 8 || y > 16)) || (x > 16 && y < 8)) continue;
+    if ((x * 7 + y * 13 + x * y * 3) % 5 < 2) cells += `M${x} ${y}h1v1h-1z`;
+  }
+  return `<svg class="qr" viewBox="-1 -1 27 27" role="img" aria-label="QR code for the authenticator app"><path d="${cells}"/>${finder(0, 0)}${finder(18, 0)}${finder(0, 18)}</svg>`;
+}
+function frame(active, body) {
+  const u = me();
+  const link = (id, label) => `<button data-do="nav" data-n="${id}"${active === id ? ' aria-current="page"' : ''}>${label}</button>`;
+  return `<header class="top"><span class="name">Bench Tracker</span>
+    ${u.role === 'Admin' && !active.includes('home') ? `<nav aria-label="Main">${link('admin-home', 'Home')}${link('users', 'User management')}${link('log', 'Change log')}</nav>` : ''}
+    <span class="who"><span>${esc(u.name)}</span><button data-do="signout" data-req="REQ-5">Sign out</button></span></header><div class="page">${body}</div>`;
+}
+function homeBody() {
+  const u = me();
+  return `<div class="panel narrow" data-req="REQ-9"><h1>Hello, ${esc(u.name)}</h1><p><strong>Your role: ${u.role}</strong></p>
+    ${u.role === 'Admin' ? '' : '<p class="quiet">There is nothing more to do here yet.</p>'}
+    ${u.role === 'Admin' ? `<div class="tiles" data-req="REQ-10"><button data-do="nav" data-n="users">User management</button><button data-do="nav" data-n="log">Change log</button></div>` : ''}</div>`;
+}
+
+/* ---------- Screens ---------- */
+function signin() {
+  return auth(`<h1 data-req="REQ-1 REQ-31 REQ-30">Sign in</h1>${msg(here().id === 'signin-ended' ? 'REQ-6 REQ-17 REQ-4' : here().id === 'signin-failed' ? 'REQ-1 REQ-7' : here().id === 'signin-offline' ? 'REQ-31' : 'REQ-1')}
+    <form data-submit="signin" novalidate>
+    ${field('email', 'Work email', data.form.email ?? 'nadia.kowalski@example.com', 'email', 'autocomplete="off"')}
+    ${field('pw', 'Password', data.form.pw ?? data.users.find((u) => u.email === (data.form.email ?? 'nadia.kowalski@example.com'))?.password ?? '', 'password')}
+    <button class="primary">Sign in</button></form>
+    ${here().id === 'signin-ended' ? '<p class="quiet" style="margin-top:14px">A sign-in ends after 30 minutes without use.</p>' : ''}
+    <p class="quiet" style="margin-top:14px" data-req="REQ-30">Accounts are created by your admin. If you can't sign in, ask them.</p>`);
+}
+function users() {
+  const list = [...data.users].sort((a, b) => a.name.localeCompare(b.name));
+  return frame('users', `<div class="head"><h1 data-req="REQ-11">User management</h1><div class="row">
+    <button data-do="csvUsers" data-req="REQ-25">Download CSV</button><button class="primary" data-do="nav" data-n="user-add">Add user</button></div></div>
+    ${msg('REQ-25 REQ-12')}
+    <p class="quiet" data-req="REQ-19">Users are never deleted. To take away someone's access, deactivate them.</p>
+    <table data-req="REQ-11"><thead><tr><th>Name</th><th>Work email</th><th>Role</th><th>Status</th><th><span class="vh">Action</span></th></tr></thead><tbody>
+    ${list.map((u) => `<tr><td data-label="Name"><strong>${esc(u.name)}</strong></td><td data-label="Work email">${esc(u.email)}</td><td data-label="Role">${u.role}</td>
+      <td data-label="Status"><span><span class="tag${u.active ? '' : ' off'}">${u.active ? 'Active' : 'Deactivated'}</span></span></td>
+      <td data-label=""><span><button data-do="edit" data-n="${u.id}">Edit <span class="vh">${esc(u.name)}</span></button></span></td></tr>`).join('')}
+    </tbody></table>`);
+}
+const roleSelect = (value, blank) => `<label for="role2">Role</label><select id="role2">${blank ? '<option value="">Choose a role</option>' : ''}${ROLES.map((r) => `<option${r === value ? ' selected' : ''}>${r}</option>`).join('')}</select>`;
+function userAdd() {
+  const f = data.form;
+  return frame('user-add', `<div class="panel narrow"><h1 data-req="REQ-12">Add user</h1>${msg(here().id === 'user-add-offline' ? 'REQ-12 REQ-31' : 'REQ-12')}
+    <form data-submit="addUser" novalidate>
+    ${field('name', 'Name', f.name ?? '', 'text', 'maxlength="100"')}
+    ${field('email2', 'Work email', f.email ?? '', 'email', 'maxlength="254" autocomplete="off"')}
+    ${roleSelect(f.role, true)}
+    ${field('pw2', 'Temporary password', f.pw ?? '', 'password', 'maxlength="128" autocomplete="new-password"')}
+    <p class="quiet">At least 12 characters. Give it to the person yourself: no email is sent. They must replace it when they first sign in.</p>
+    <div class="row"><button class="primary">Save user</button><button type="button" data-do="nav" data-n="users">Cancel</button></div></form></div>`);
+}
+function userEdit() {
+  const u = data.users[data.editing], own = u.id === data.me, f = data.form;
+  const last = u.role === 'Admin' && u.active && data.users.filter((x) => x.role === 'Admin' && x.active).length === 1;
+  const ask = data.asks === 'off'
+    ? { t: `Deactivate ${u.name}?`, p: 'They lose access at once and cannot sign in until reactivated.', yes: 'Yes, deactivate', act: 'off' }
+    : { t: `Reset the sign-in for ${u.name}?`, p: 'Their authenticator and old recovery codes stop working and they are signed out. Their password stays. They set up a new authenticator at the next sign-in.', yes: 'Yes, reset', act: 'reset' };
+  return frame('user-edit', `<div class="narrow"><button class="link" data-do="nav" data-n="users">Back to all users</button>
+    <h1 data-req="REQ-13">${esc(u.name)}</h1><p><span class="tag${u.active ? '' : ' off'}">${u.active ? 'Active' : 'Deactivated'}</span>${own ? ' This is your account.' : ''}</p>
+    ${last ? '<p class="msg info" data-req="REQ-18">This is the only active admin. Their role cannot change and they cannot be deactivated until there is another active admin.</p>' : ''}
+    ${msg('REQ-13 REQ-17 REQ-18')}
+    <div class="panel"><h2>Details</h2><form data-submit="saveUser" novalidate>
+      ${field('name', 'Name', f.name ?? u.name, 'text', 'maxlength="100"')}
+      ${field('email2', 'Work email', f.email ?? u.email, 'email', 'maxlength="254"')}
+      ${roleSelect(f.role ?? u.role)}
+      <p class="quiet" data-req="REQ-17">Changing the email or role signs this person out at once. Nobody is sent a message.</p>
+      <button class="primary">Save changes</button></form></div>
+    <div class="panel" data-req="REQ-16"><h2>Temporary password</h2>
+      ${own ? '<p>You cannot set a temporary password for your own account. Another admin does it.</p>' : `<form data-submit="setPw" novalidate>
+      ${field('pw2', 'New temporary password', '', 'password', 'maxlength="128" autocomplete="new-password"')}
+      <p class="quiet" data-req="REQ-7">At least 12 characters. It signs the person out, and they must replace it at the next sign-in. A locked account stays locked until its 15 minutes end.</p>
+      <button>Set temporary password</button></form>`}</div>
+    <div class="panel" data-req="REQ-4"><h2>Lost phone</h2>
+      ${own ? '<p>You cannot reset your own authenticator. Another admin does it.</p>'
+        : u.auth ? '<p class="quiet">Resetting removes their authenticator and recovery codes.</p><button data-do="ask" data-n="reset">Reset authenticator</button>'
+        : '<p>No authenticator is set up. This person sets one up at the next sign-in.</p>'}</div>
+    <div class="panel" data-req="REQ-14 REQ-15 REQ-19"><h2>Access</h2><p class="quiet">Users cannot be deleted.</p>
+      ${u.active ? '<button class="danger" data-do="ask" data-n="off">Deactivate user</button>'
+        : '<p>They can be reactivated with the same role, password and authenticator.</p><button data-do="on">Reactivate user</button>'}</div></div>
+    ${data.asks ? `<div class="shade"><div role="dialog" aria-modal="true" aria-label="${esc(ask.t)}"><h2>${esc(ask.t)}</h2><p>${ask.p}</p>
+      <div class="row"><button class="primary" data-do="${ask.act}">${ask.yes}</button><button data-do="ask" data-n="">Cancel</button></div></div></div>` : ''}`);
+}
+const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const matches = () => {
+  const f = data.filter;
+  return data.log.filter((e) => (!f.from || localDay(e.at) >= f.from) && (!f.to || localDay(e.at) <= f.to) && (!f.who || e.who === f.who) && (!f.kind || e.kind === f.kind))
+    .sort((a, b) => b.at - a.at);
+};
+function logView() {
+  const f = data.filter, wrong = f.from && f.to && f.from > f.to, all = wrong ? [] : matches();
+  const pages = Math.max(1, Math.ceil(all.length / 50)), rows = all.slice((data.page - 1) * 50, data.page * 50);
+  const who = [...new Set(data.log.map((e) => e.who))].sort((a, b) => a.localeCompare(b));
+  const time = (d) => d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return frame('log', `<div class="head"><h1 data-req="REQ-22">Change log</h1><button data-do="csvLog" data-req="REQ-24">Download CSV</button></div>
+    ${msg('REQ-24')}
+    <form class="panel filters" data-submit="filter" data-req="REQ-23" novalidate>
+      <div>${field('from', 'From date', f.from ?? '', 'date')}</div><div>${field('to', 'To date', f.to ?? '', 'date')}</div>
+      <div><label for="who">Changed by</label><select id="who"><option value="">Anyone</option>${who.map((w) => `<option${w === f.who ? ' selected' : ''}>${esc(w)}</option>`).join('')}</select></div>
+      <div><label for="kind">Kind of record</label><select id="kind"><option value="">Any kind</option><option${f.kind ? ' selected' : ''}>User</option></select></div>
+      <button class="primary">Apply filters</button></form>
+    ${wrong ? '<p class="msg bad" role="alert" data-req="REQ-23">The dates are wrong: the from date is after the to date.</p>'
+    : !all.length ? '<p class="panel" data-req="REQ-23">No entries match these filters. Change the filters and apply them again.</p>'
+    : `<p class="quiet">Newest first. Times are your local time.</p><table data-req="REQ-22"><thead><tr><th>Time</th><th>Changed by</th><th>Record</th><th>Field</th><th>Old value</th><th>New value</th></tr></thead><tbody>
+      ${rows.map((e) => `<tr><td data-label="Time">${time(e.at)}</td><td data-label="Changed by">${esc(e.who)}</td><td data-label="Record">${e.kind}: ${esc(e.rec)}</td><td data-label="Field">${e.field}</td><td data-label="Old value">${esc(e.from)}</td><td data-label="New value">${esc(e.to)}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="pager" data-req="REQ-22">${data.page > 1 ? '<button data-do="page" data-n="-1">Previous page</button>' : ''}<span>Page ${data.page} of ${pages}, ${all.length} entries</span>${data.page < pages ? '<button data-do="page" data-n="1">Next page</button>' : ''}</div>`}`);
+}
+const failedLoad = (id, title, what, req, extra) => frame(id, `<div class="head"><h1>${title}</h1>${extra}</div>${msg('REQ-24')}
+  <div class="panel narrow" data-req="${req}"><p class="msg bad" role="alert">Loading ${what} failed. Check your connection and try again.</p><button class="primary" data-do="nav" data-n="${id}">Try again</button></div>`);
+
+const views = {
+  'signin': signin, 'signin-failed': signin, 'signin-offline': signin, 'signin-ended': signin,
+  'signin-code': () => auth(`<h1 data-req="REQ-2">${data.recovery ? 'Enter a recovery code' : 'Enter your code'}</h1>${msg('REQ-2 REQ-3 REQ-7')}
+    <form data-submit="verify" novalidate>
+    ${data.recovery ? field('rc', 'Recovery code', CODES.find((c) => !data.used.includes(c)) || '', 'text', 'autocomplete="off"') + '<p class="quiet">Each recovery code works once.</p>'
+      : '<p>Open your authenticator app and type the code shown for Bench Tracker.</p>' + field('code', 'Six-digit code', CODE, 'text', 'inputmode="numeric" maxlength="6" autocomplete="off"')}
+    <button class="primary">Verify code</button></form>
+    <button class="link" data-do="recovery" data-req="REQ-3">${data.recovery ? 'Use the authenticator app instead' : 'Use a recovery code instead'}</button>`),
+  'signin-password': () => auth(`<h1 data-req="REQ-8">Set your own password</h1>
+    <p>You signed in as ${esc(data.users[data.pending].email)} with a temporary password. Replace it to go on.</p>${msg('REQ-8')}
+    <form data-submit="newPw" novalidate>${field('new', 'New password', '', 'password', 'maxlength="128" autocomplete="new-password"')}
+    <p class="quiet">12 to 128 characters, and not the temporary password.</p><button class="primary">Set password</button></form>`),
+  'signin-setup': () => auth(`<h1 data-req="REQ-2">Set up your authenticator app</h1>${msg('REQ-2')}
+    <p>Scan this code with an authenticator app on your phone, then type the six-digit code it shows.</p>${qr()}
+    <p class="quiet">Can't scan it? Type this key into the app:<br><strong>JBSW Y3DP EHPK 3PXP</strong></p>
+    <form data-submit="confirm" novalidate>${field('code', 'Six-digit code', '', 'text', 'inputmode="numeric" maxlength="6" autocomplete="off"')}<button class="primary">Confirm code</button></form>`),
+  'signin-codes': () => auth(`<h1 data-req="REQ-3">Save your recovery codes</h1>
+    <p>If you lose your phone, type one of these in place of the six-digit code. Each works once. <strong>They are shown only now.</strong></p>
+    <ol class="codes" data-req="REQ-3">${CODES.map((c) => `<li>${c}</li>`).join('')}</ol>
+    <button class="primary" data-do="saved">I have saved these codes</button>`),
+  'home': () => frame('home', homeBody()),
+  'admin-home': () => frame('admin-home', homeBody()),
+  'no-access': () => frame('home-dm', data.dmHome ? homeBody() : `<div class="panel narrow" data-req="REQ-10"><h1>You can't open user management</h1>
+    <p>Only the admin can see user management, the change log and their downloads. No data was loaded.</p>
+    <button class="primary" data-do="dmHome">Go to your home page</button></div>`),
+  'users': users,
+  'users-failed': () => failedLoad('users', 'User management', 'the user list', 'REQ-11', ''),
+  'user-add': userAdd, 'user-add-offline': userAdd,
+  'user-edit': userEdit, 'user-last-admin': userEdit,
+  'log': logView, 'log-empty': logView,
+  'log-failed': () => failedLoad('log', 'Change log', 'the change log', 'REQ-22', '<button data-do="csvFail" data-req="REQ-24">Download CSV</button>'),
+};
+
+/* ---------- Actions ---------- */
+const signInStep = () => ['signin', 'signin-failed', 'signin-offline', 'signin-ended', 'signin-code', 'signin-password', 'signin-setup', 'signin-codes'];
+function next(u) {
+  if (u.temp) return go('signin-password');
+  if (!u.auth) return go('signin-setup');
+  finish(u);
+}
+function finish(u) {
+  data.me = u.id; data.signedOut = false; data.form = {}; data.recovery = false; data.tries[u.email] = 0;
+  if (u.role === 'Admin') return go('admin-home');
+  if (u.role === 'Delivery manager') { data.dmHome = true; return go('no-access'); }
+  go('home');
+}
+function wrongTry(email, u) {
+  const n = (data.tries[email] || 0);
+  if (n < 5) { data.tries[email] = n + 1; if (n + 1 === 5 && u) record('System', u.name, 'Account', 'Open', 'Locked for 15 minutes'); }
+  data.msg = bad(FAIL);
+}
+const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+function check(name, email, role, self) {
+  if (!name) return 'Enter a name.';
+  if (!emailOk(email)) return 'Enter a work email address, such as name@example.com.';
+  if (!role) return 'Choose a role.';
+  if (data.users.some((u) => u.id !== self && u.email.toLowerCase() === email.toLowerCase())) return 'This work email is already in use.';
+}
+const lastAdmin = (u) => u.role === 'Admin' && u.active && data.users.filter((x) => x.role === 'Admin' && x.active).length === 1;
+// Saves a message, and ends your own sign-in if the change was to your account.
+function changed(u, text) {
+  data.form = {}; data.msg = good(text);
+  if (u.id === data.me) { data.signedOut = true; go('signin-ended', info('Your sign-in has ended. Please sign in again.')); }
+}
+
+const actions = {
+  signin: () => {
+    const email = val('email').trim().toLowerCase(), pw = val('pw');
+    data.form = { email, pw };
+    const u = data.users.find((x) => x.email === email);
+    if (!u || !u.active || u.password !== pw || data.tries[email] >= 5) { wrongTry(email, u); return; }
+    data.pending = u.id; data.msg = null; data.recovery = false;
+    if (u.auth) return go('signin-code');
+    next(u);
+  },
+  verify: () => {
+    const u = data.users[data.pending];
+    const code = data.recovery ? val('rc').trim().toUpperCase() : val('code').trim();
+    const ok = data.recovery ? CODES.includes(code) && !data.used.includes(code) : code === CODE;
+    if (!ok || data.tries[u.email] >= 5) { wrongTry(u.email, u); return; }
+    if (data.recovery) data.used.push(code);
+    data.msg = null; next(u);
+  },
+  recovery: () => { data.recovery = !data.recovery; data.msg = null; },
+  newPw: () => {
+    const u = data.users[data.pending], pw = val('new');
+    if (pw === u.password) data.msg = bad('Choose a password that differs from the temporary one.');
+    else if (pw.length < 12) data.msg = bad('The password needs at least 12 characters.');
+    else {
+      u.password = pw; u.temp = false; record(u.name, u.name, 'Password', '—', 'Password changed');
+      data.msg = null; next(u);
+    }
+  },
+  confirm: () => {
+    const u = data.users[data.pending];
+    if (val('code').trim() !== CODE) { data.msg = bad('That code is not right. Type the code your app shows now.'); return; }
+    u.auth = true; data.used = []; record(u.name, u.name, 'Authenticator', 'Not set up', 'Set up'); go('signin-codes');
+  },
+  saved: () => finish(data.users[data.pending]),
+  signout: () => { data.signedOut = true; data.form = {}; data.dmHome = false; go('signin', good('You have signed out.')); },
+  nav: (id) => {
+    data.form = {}; data.asks = null;
+    if (id === 'log') { data.filter = {}; data.page = 1; }
+    go(id);
+  },
+  dmHome: () => { data.dmHome = true; },
+  edit: (n) => { data.editing = Number(n); data.form = {}; data.asks = null; go('user-edit'); },
+  addUser: () => {
+    const f = { name: val('name').trim(), email: val('email2').trim(), role: val('role2'), pw: val('pw2') };
+    data.form = f;
+    const error = check(f.name, f.email, f.role) || (f.pw.length < 12 && 'The temporary password needs at least 12 characters.');
+    if (error) { data.msg = bad(error + ' No user was added.'); return; }
+    data.users.push({ id: data.users.length, name: f.name, email: f.email.toLowerCase(), role: f.role, password: f.pw, temp: true, auth: false, active: true });
+    record(me().name, f.name, 'User', '—', 'Added as ' + f.role);
+    data.form = {}; go('users', good(`${f.name} was added. No email was sent: give them the temporary password yourself.`));
+  },
+  saveUser: () => {
+    const u = data.users[data.editing];
+    const f = { name: val('name').trim(), email: val('email2').trim().toLowerCase(), role: val('role2') };
+    data.form = f;
+    if (f.role !== u.role && lastAdmin(u)) { data.msg = bad('Not saved. This is the last active admin, so their role cannot change.'); return; }
+    const error = check(f.name, f.email, f.role, u.id);
+    if (error) { data.msg = bad(error + ' Nothing was changed.'); return; }
+    const out = f.email !== u.email || f.role !== u.role;
+    let count = 0;
+    [['name', 'Name'], ['email', 'Work email'], ['role', 'Role']].forEach(([key, label]) => {
+      if (f[key] !== u[key]) { record(me().name, f.name, label, u[key], f[key]); u[key] = f[key]; count++; }
+    });
+    data.form = {};
+    if (!count) data.msg = info('There was nothing to change.');
+    else if (out) changed(u, `Saved. ${u.name} was signed out. No message was sent.`);
+    else data.msg = good('Saved.');
+  },
+  setPw: () => {
+    const u = data.users[data.editing], pw = val('pw2');
+    if (pw.length < 12) { data.msg = bad('Not saved. The temporary password needs at least 12 characters. The old password still works.'); return; }
+    u.password = pw; u.temp = true; record(me().name, u.name, 'Password', '—', 'Password changed');
+    changed(u, `Temporary password set. ${u.name} was signed out and must replace it at the next sign-in.`);
+  },
+  ask: (n) => { data.asks = n || null; data.msg = null; },
+  off: () => {
+    const u = data.users[data.editing]; data.asks = null;
+    if (lastAdmin(u)) { data.msg = bad('Not deactivated. This is the last active admin, and the app needs at least one.'); return; }
+    u.active = false; record(me().name, u.name, 'Status', 'Active', 'Deactivated');
+    changed(u, `${u.name} is deactivated and has lost access.`);
+  },
+  on: () => {
+    const u = data.users[data.editing];
+    u.active = true; record(me().name, u.name, 'Status', 'Deactivated', 'Active');
+    data.msg = good(`${u.name} is active again and can sign in as before.`);
+  },
+  reset: () => {
+    const u = data.users[data.editing]; data.asks = null;
+    u.auth = false; record(me().name, u.name, 'Sign-in reset', 'Authenticator set up', 'Reset');
+    data.msg = good(`The sign-in for ${u.name} was reset and they were signed out.`);
+  },
+  filter: () => {
+    data.filter = { from: val('from'), to: val('to'), who: val('who'), kind: val('kind') };
+    data.page = 1; data.msg = null;
+  },
+  page: (n) => { data.page += Number(n); data.msg = null; scrollTo(0, 0); },
+  csvUsers: () => { data.msg = good(`Saved users.csv: ${data.users.length} users with name, work email, role and status, ordered by name. No password data.`); },
+  csvLog: () => {
+    const f = data.filter;
+    if (f.from && f.to && f.from > f.to) { data.msg = bad('Nothing was downloaded. Correct the dates first.'); return; }
+    const n = matches().length;
+    data.msg = good(n ? `Saved change-log.csv: all ${n} matching entries, newest first, times in UTC.` : 'Saved change-log.csv with the header row only, because no entries match.');
+  },
+  csvFail: () => { data.msg = bad('The download failed. Check your connection and try again.'); },
+};
+
+/* ---------- Page frame ---------- */
+const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+function draw() {
+  const now = here();
+  // After sign-out, going back to a page of the app shows the sign-in page.
+  const view = data.signedOut && !signInStep().includes(now.id) ? signin : views[now.id];
+  document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${view()}</main>`;
+  document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+    .map((role) => option(role, role, role === now.role)).join('');
+  document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+    .map((item) => option(item.id, item.title, item === now)).join('');
+}
+function go(id, message = null) { data.msg = message; location.hash = id; scrollTo(0, 0); }
+function jump(id) { open_(id); location.hash = id; draw(); }
+document.getElementById('role').onchange = (event) => jump(screens.find((item) => item.role === event.target.value).id);
+document.getElementById('screen').onchange = (event) => jump(event.target.value);
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-do]');
+  if (button) { actions[button.dataset.do](button.dataset.n); draw(); }
+});
+document.addEventListener('submit', (event) => {
+  event.preventDefault();
+  actions[event.target.dataset.submit]();
+  draw();
+});
+addEventListener('hashchange', () => { draw(); });
+open_(here().id);
+draw();
+</script>
+</body>
+</html>
