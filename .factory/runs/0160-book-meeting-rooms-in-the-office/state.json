@@ -229,7 +229,7 @@
   }
  ],
  "position": 9,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -714,6 +714,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "test-designer",
+   "position": 9,
+   "token": "a8282f3e5ac6a78b",
+   "started_at": "2026-12-25T10:30:36+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
