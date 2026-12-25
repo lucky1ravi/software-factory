@@ -1,0 +1,18 @@
+diff --git a/README.md b/README.md
+index 06c3021..2dfc11b 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Bill Splitter
+ 
+-A secure start for a product that is one web page: React, TypeScript and Tailwind, with no server and no database. What a person types stays in their own browser.
++A page that splits a restaurant bill among friends and shows what each one pays, in rupees. It is one web page: React, TypeScript and Tailwind, with no server and no database. What a person types stays in their own browser, until they clear it.
+ 
+ ## Run it on your computer
+ 
+@@ -27,4 +27,4 @@ The second line goes through the built page in a browser and checks accessibilit
+ 
+ - Have people test it on the phones and browsers that your users have.
+ - If it shows money, rates or legal words, have someone who knows check them.
+-- If it starts to keep or send what people type, it needs a server, sign-in and a privacy notice. This start has none.
++- If it starts to send what people type anywhere, or to keep it outside their own browser, it needs a server, sign-in and a privacy notice. This page has none.
