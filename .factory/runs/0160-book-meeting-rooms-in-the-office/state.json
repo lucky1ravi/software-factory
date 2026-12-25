@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -367,14 +367,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T09:43:19+00:00",
+   "usd": 0.1257329,
+   "turns": 10,
+   "session": "f6ccaf3c-9571-4f9c-bea4-5188043a6658",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "bd02947beea9d61ea123664cb1954c7144a249969c2459135ebc3a0e3647e970"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -382,12 +384,18 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-1, Later: Sign-out is put off to later, so on a shared device the next person can book, cancel or (as the manager) manage accounts as the one before. Move it into REQ-1 on a \"Suggested\" line, with a check that only the sign-in page shows after signing out, also after going back."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L36"
+ ],
  "warned": [],
  "log": [
   {

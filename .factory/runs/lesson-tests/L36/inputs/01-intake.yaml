@@ -1,0 +1,25 @@
+request: Build a small web app named Room Booking for our office, where staff sign
+  in, see meeting rooms and their free times for a day, and book a room without overlaps,
+  with cancellation and room management for an office manager, usable on phone and
+  laptop.
+app: null
+type: new_product
+size: L
+reason: A working web app with sign-in, a database, roles and booking rules is a new
+  product, and several features together make it L.
+touches:
+- login
+- personal_data
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- How do staff get accounts and sign in (email login, SSO, or manual accounts)?
+- Which office rules apply to bookings (min/max length, opening hours, time zone,
+  advance limit)? Attached file sources/S1.md was not in my folder, so I did not read
+  it.
+- Where should the app be hosted, and is there a deadline?
+- Should booking history or staff names be kept beyond the active booking?
+confidence: 0.9
