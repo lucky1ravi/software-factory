@@ -485,6 +485,33 @@
    "case": "lesson-tests/L18",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L19",
+   "agent": "task-planner",
+   "app": "Todo list",
+   "kind": "avoid",
+   "text": "Asked: 1. Do this before the first task, then say so: In app/infra/web.tf, replace the content_security_policy line with this one: content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\" (suggested: Yes, it is done) 2. Do this before the first task, then say so: In app/infra/web.tf, add these lines inside resource \"aws_cloudfront_distribution\" \"page\", so that the address can't be Answer: 1: Not done yet. Go on with the code: this run releases nothing. This must be done be",
+   "said": "Asked: 1. Do this before the first task, then say so: In app/infra/web.tf, replace the content_security_policy line with this one: content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\" (suggested: Yes, it is done) 2. Do this before the first task, then say so: In app/infra/web.tf, add these lines inside resource \"aws_cloudfront_distribution\" \"page\", so that the address can't be  Answer: 1: Not done yet. Go on with the code: this run releases nothing. This must be done before any release\n2: Not done yet. Go on with the code: this run releases nothing. This must be done before any release\n3: Not done yet. Go on with the code: nothing is put on AWS in this run. This must be done before any release\n4: Not done yet. Go on with the code: this run releases nothing. This must be done before any release\n5: My choice: It isn't needed, so go on",
+   "by": "lucky1ravi",
+   "at": "2026-12-25T02:05:38+00:00",
+   "run_id": "0122-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

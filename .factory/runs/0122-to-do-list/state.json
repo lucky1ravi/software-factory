@@ -229,20 +229,13 @@
   }
  ],
  "position": 10,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
  "client_work": false,
- "fresh_from": 12,
- "waiting": {
-  "kind": "answer",
-  "what": "task-planner",
-  "since": "2026-12-25T02:03:07+00:00",
-  "note": "1. Do this before the first task, then say so: In app/infra/web.tf, replace the content_security_policy line with this one: content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\" (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on\n2. Do this before the first task, then say so: In app/infra/web.tf, add these lines inside resource \"aws_cloudfront_distribution\" \"page\", so that the address can't be deleted by Terraform (adr/2): lifecycle { prevent_destroy = true } (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on\n3. Do this before the first task, then say so: Unless the AWS account already has a budget alert, add these lines to app/infra/web.tf, add the variable to app/infra/variables.tf and give it the account manager's email address (threat 2; the 5 US$ limit is a suggestion): resource \"aws_budgets_budget\" \"monthly\" { name = \"${local.name}-monthly\" budget_type = \"COST\" limit_amount = \"5\" limit_unit = \"USD\" time_unit = \"MONTHLY\" notification { comparison_operator = \"GREATER_THAN\" threshold = 100 threshold_type = \"PERCENTAGE\" notification_type = \"ACTUAL\" subscriber_email_addresses = [var.budget_email] } } variable \"budget_email\" { type = string } (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on\n4. Do this before the first task, then say so: In GitHub under Settings, Environments, for staging and production, allow deployments from the branch main only and set a required reviewer, because AWS trusts the environment name. (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on\n5. Do this before the first task, then say so: Give the Builder the approved prototype (its style sheet, screen texts and focus rules), which the design relies on and which is not among the Task Planner's files or in app/. (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on",
-  "back_to": 10,
-  "reminded": []
- },
+ "fresh_from": 14,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -641,6 +634,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 10,
+   "token": "0a4c50a223378ff0",
+   "started_at": "2026-12-25T02:05:38+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -723,7 +736,9 @@
  "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L19"
+ ],
  "warned": [],
  "log": [
   {
@@ -795,6 +810,11 @@
    "at": "2026-12-25T02:03:07+00:00",
    "by": "control program",
    "what": "waits: answer task-planner"
+  },
+  {
+   "at": "2026-12-25T02:05:38+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},

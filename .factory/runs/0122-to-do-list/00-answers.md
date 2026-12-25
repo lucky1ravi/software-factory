@@ -15,3 +15,22 @@
 
 Answer: Use your suggested answers.
 
+## 2026-12-25T02:05:38+00:00, lucky1ravi
+
+1. Do this before the first task, then say so: In app/infra/web.tf, replace the content_security_policy line with this one: content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" (suggested: Yes, it is done)
+   - Choose one: Yes, it is done | It isn't needed, so go on
+2. Do this before the first task, then say so: In app/infra/web.tf, add these lines inside resource "aws_cloudfront_distribution" "page", so that the address can't be deleted by Terraform (adr/2): lifecycle { prevent_destroy = true } (suggested: Yes, it is done)
+   - Choose one: Yes, it is done | It isn't needed, so go on
+3. Do this before the first task, then say so: Unless the AWS account already has a budget alert, add these lines to app/infra/web.tf, add the variable to app/infra/variables.tf and give it the account manager's email address (threat 2; the 5 US$ limit is a suggestion): resource "aws_budgets_budget" "monthly" { name = "${local.name}-monthly" budget_type = "COST" limit_amount = "5" limit_unit = "USD" time_unit = "MONTHLY" notification { comparison_operator = "GREATER_THAN" threshold = 100 threshold_type = "PERCENTAGE" notification_type = "ACTUAL" subscriber_email_addresses = [var.budget_email] } } variable "budget_email" { type = string } (suggested: Yes, it is done)
+   - Choose one: Yes, it is done | It isn't needed, so go on
+4. Do this before the first task, then say so: In GitHub under Settings, Environments, for staging and production, allow deployments from the branch main only and set a required reviewer, because AWS trusts the environment name. (suggested: Yes, it is done)
+   - Choose one: Yes, it is done | It isn't needed, so go on
+5. Do this before the first task, then say so: Give the Builder the approved prototype (its style sheet, screen texts and focus rules), which the design relies on and which is not among the Task Planner's files or in app/. (suggested: Yes, it is done)
+   - Choose one: Yes, it is done | It isn't needed, so go on
+
+Answer: 1: Not done yet. Go on with the code: this run releases nothing. This must be done before any release
+2: Not done yet. Go on with the code: this run releases nothing. This must be done before any release
+3: Not done yet. Go on with the code: nothing is put on AWS in this run. This must be done before any release
+4: Not done yet. Go on with the code: this run releases nothing. This must be done before any release
+5: My choice: It isn't needed, so go on
+
