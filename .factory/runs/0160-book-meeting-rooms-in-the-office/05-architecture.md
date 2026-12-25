@@ -18,8 +18,8 @@ We build one new application, Room Booking, with one PostgreSQL database. It ser
 The builder takes the versions from the official project pages. This design names none beyond our standards.
 
 ## New in the stack
-- Flyway, which runs each database change exactly once: REQ-18.a fails without it. If the app put in the three first rooms at every start, a removed room would come back.
-- `btree_gist`, an extension that comes with PostgreSQL 16: REQ-8 says "never". Without it, one later piece of code that forgets the lock could store an overlap. With it, the database refuses.
+- Flyway, which runs each database change exactly once: REQ-18.a fails without it. If the app put in the three first rooms at every start, a removed room would come back (adr/2-run-database-changes-with-flyway.md).
+- `btree_gist`, an extension that comes with PostgreSQL 16: REQ-8 says "never". Without it, one later piece of code that forgets the lock could store an overlap. With it, the database refuses (adr/3-let-the-database-refuse-overlaps.md).
 
 ## Parts
 | Part | Today | After this |

@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -615,14 +615,28 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T10:15:33+00:00",
+   "usd": 0.413171,
+   "turns": 18,
+   "session": "1e2f9f20-66bd-46ac-b4e0-a4fc8998af65",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$68.15 more a month, or between US$66.92 and US$111.13.",
+    "New in the stack: Flyway, which runs each database change exactly once: REQ-18.a fails without it. If the app put in the three first rooms at every start, a removed room would come back (adr/2-run-database-changes-with-flyway.md).",
+    "New in the stack: btree_gist, an extension that comes with PostgreSQL 16: REQ-8 says \"never\". Without it, one later piece of code that forgets the lock could store an overlap. With it, the database refuses (adr/3-let-the-database-refuse-overlaps.md).",
+    "Without a price: The certificate for HTTPS on the load balancer. Whoever looks after our AWS account can confirm the price.",
+    "Without a price: Build minutes in GitHub Actions. Whoever looks after our GitHub account can see whether our plan covers them.",
+    "Without a price: A domain name, if the company has none to use. Whoever manages our domains can find out the price."
+   ],
+   "files": {
+    "05-architecture.md": "34784a57b711b3b3feac4fa7918b77eb074a5b9532961716c2be599a2d5f144f",
+    "05-cost-estimate.md": "1f22e23877ae29bb6d6ee716421d1b9e647edd3e58f0f2db6c252910dc73535f",
+    "05-data-model.md": "eaf05e4d0ccae43bca267a47ada85322944bcdf78c77f85fe78c77ddf2679aa9",
+    "adr/1-serve-everything-from-one-container.md": "adb02ed2094cd0053d696f0b969964d1086fcdd456086310507e289b51b2ee78",
+    "adr/2-run-database-changes-with-flyway.md": "b62bbee97eb20d9e68843a1ef5e62a5c842397166725ddb924d06a13359e4fa1",
+    "adr/3-let-the-database-refuse-overlaps.md": "16538a078a8271cc3843d65541c9883929292276b0f7cf5616e8ad628de7fbfa"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -685,10 +699,7 @@
   "architect: #-architecture.md: \"flyway, which runs each database change exactly once: req...\" is new, so it needs a decision record. name its file in this line, such as (adr/#-short-name.md).": 1,
   "architect: #-architecture.md: \"btree_gist, an extension that comes with postgresql #: r...\" is new, so it needs a decision record. name its file in this line, such as (adr/#-short-name.md).": 1
  },
- "to_fix": [
-  "05-architecture.md: \"Flyway, which runs each database change exactly once: REQ...\" is new, so it needs a decision record. Name its file in this line, such as (adr/1-short-name.md).",
-  "05-architecture.md: \"btree_gist, an extension that comes with PostgreSQL 16: R...\" is new, so it needs a decision record. Name its file in this line, such as (adr/1-short-name.md)."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
