@@ -1,0 +1,45 @@
+summary: 'I read the T-007 change and the code around it, and compared each failure
+  case with the design''s table and the approved screens; all six checks hold and
+  I found no issue. No tests were run by me, and real blocked or full storage in a
+  browser was not tried. One rare timing case, not counted: if two reads overlap at
+  opening (such as on pageshow) and only the first fails, the list would show but
+  adding would be refused as unreadable until a reload.'
+verdict: pass
+checks:
+- check: REQ-10.a
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/tasks/TasksPage.tsx
+  words: 'setAlert(`The change was not saved: ${what}. The browser''s storage is full
+    or blocked.${list}`);'
+- check: REQ-10.b
+  holds: 'yes'
+  proof: test
+  where: 'req-10-not-saved.test.tsx: [REQ-10.b] with blocked storage, the message
+    shows and title and date stay in the form'
+  words: ''
+- check: REQ-10.c
+  holds: 'yes'
+  proof: test
+  where: 'req-10-not-saved.test.tsx: [REQ-10.c] tasks that can''t be read: the page
+    says so and leaves the data'
+  words: ''
+- check: REQ-10.d
+  holds: 'yes'
+  proof: test
+  where: 'req-10-not-saved.test.tsx: [REQ-10.d] tasks that can''t be read: adding
+    is refused and the data stays'
+  words: ''
+- check: REQ-15.a
+  holds: 'yes'
+  proof: test
+  where: 'req-15-name.test.tsx: [REQ-15.a] the heading and the browser tab read "To-do
+    list"'
+  words: ''
+- check: REQ-15.b
+  holds: 'yes'
+  proof: test
+  where: 'req-15-name.test.tsx: [REQ-15.b] a refused title and a failed save are told
+    in English'
+  words: ''
+issues: []
