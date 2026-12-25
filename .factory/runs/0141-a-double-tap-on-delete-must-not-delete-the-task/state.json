@@ -95,21 +95,14 @@
    "app": null
   }
  ],
- "position": 7,
- "status": "waiting",
+ "position": 8,
+ "status": "done",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
  "client_work": false,
  "fresh_from": 3,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-4",
-  "since": "2026-12-25T05:32:24+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -405,6 +398,28 @@
     "09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db",
     "10-verification.yaml": "a20ddb7b9cb9c81985ccf7a16d043e6dd83fc633fd626ab8cb8595a37f17817a"
    }
+  },
+  {
+   "gate": "gate-4",
+   "by": "lucky1ravi",
+   "at": "2026-12-25T05:35:49+00:00",
+   "task": null,
+   "files": {
+    "01-intake.yaml": "f3fef2bf55dd66c29fa879d7bf4d36d5f3e99881f86652f3b7de9947799d9d27",
+    "07-held-out.md": "aa33113efa544608ec85ad2a3ea1ddb27d271408d44819a34746167f24e6fb18",
+    "07-test-plan.md": "6c1467f3f4a69629835d7c3db8960955020361dc58edb67e704644d4b056f5c2",
+    "07-acceptance.patch": "8a0a77c16a31700ce04ad6a7ad26f07ceabe99a5834d98df06ce08be4f96dff3",
+    "07-held-out.patch": "8d66b6b68dc9721baf5539ad63a43fa848f6713427402efaeb58a1edeb6bf071",
+    "09-build-log.md": "8d2e639fa0e217202850462da398604e5b3484586670797a63d363f6f1c60d27",
+    "screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
+    "screens/phone.png": "47cb70809cdfc866319aecc1c26171e1aef0cb0cd9a4d988803380203eb6b11c",
+    "09-change.patch": "910e8e8058e3abb280a7f3fa412419b3884f57f0117f67bdb03b4ab0530abef6",
+    "09-test-results.md": "8d709e811ccc2d920af0c963d0ef6e06399d24865672a68de14d4d9bbfc1f071",
+    "09-security-scan.md": "98ed90799893a16222cab569c9487544bc01ffdbebeb1133b8dc81964694de49",
+    "09-sbom.json": "469257e73308bfccb5703c44424914d840ee2bd165116f7230a002e5c510c0db",
+    "10-verification.yaml": "7b2222dea6b753e32203606bc6057f939c2a40bf4a67ad9fbf68d03e5e0975b0",
+    "11-release-plan.md": "d10ccad65056c53f16ce39d5725433f58359c350aa604b34ae41526490ae0567"
+   }
   }
  ],
  "first_approvals": [],
@@ -461,6 +476,16 @@
    "at": "2026-12-25T05:32:24+00:00",
    "by": "control program",
    "what": "waits: gate gate-4"
+  },
+  {
+   "at": "2026-12-25T05:35:49+00:00",
+   "by": "lucky1ravi",
+   "what": "approved gate-4"
+  },
+  {
+   "at": "2026-12-25T05:35:49+00:00",
+   "by": "control program",
+   "what": "finished"
   }
  ],
  "pulls": {
