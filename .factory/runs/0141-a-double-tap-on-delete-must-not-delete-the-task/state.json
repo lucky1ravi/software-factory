@@ -95,8 +95,8 @@
    "app": null
   }
  ],
- "position": 5,
- "status": "working",
+ "position": 6,
+ "status": "ready",
  "type": "small_fix",
  "size": "S",
  "app": "Todo list",
@@ -340,14 +340,16 @@
    "limit_usd": 0.75,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T05:30:37+00:00",
+   "usd": 0.1267747,
+   "turns": 14,
+   "session": "c5aae811-7473-488c-a9e6-7ded2965ab79",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "11-release-plan.md": "d10ccad65056c53f16ce39d5725433f58359c350aa604b34ae41526490ae0567"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -385,16 +387,10 @@
   "verifier: before: old can come out wrong. a release run shows the commit of main it was started from, not the 'version' typed in. if the last run released an older commit (for example a rollback, with main at b": 1,
   "verifier: undo: step # (no old) can't reach production. releasing the commit before new from main records the staging deployment under main's head (new), not the typed version: release.yml only uses version for": 1
  },
- "to_fix": [
-  "Undo: Step 3 (no OLD) can't reach production. Releasing the commit before NEW from main records the staging deployment under main's head (NEW), not the typed version: release.yml only uses VERSION for checkout. So 'UAT sign-off' fails with \"This version isn't on staging\", and production refuses it too. Expected a way that works, e.g. revert on main and release that new head through steps 1-5.",
-  "Before: OLD can come out wrong. A Release run shows the commit of main it was started from, not the 'version' typed in. If the last run released an older commit (for example a rollback, with main at B and version A), the person notes B, and Undo then releases a version that was not running. Say to read OLD from that run's artifact name, parts-<commit> (kept 90 days), and to check the environment of the run.",
-  "Steps: Nothing says NEW must still be the head of main, or that nothing may be merged until production is released. If another commit lands before step 1, staging is recorded under that newer commit, so step 3 fails with \"This version isn't on staging\" and step 4 is refused. The person is left not knowing why. Add the condition, and say to take the new head as NEW if main has moved."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L30"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
