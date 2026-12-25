@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 HEADING = re.compile(r"^### (REQ-\d+): (\S.*)$", re.MULTILINE)
 CHECK = re.compile(r"^- (REQ-\d+)\.([a-z]): (.+)$", re.MULTILINE)
@@ -16,6 +17,11 @@ REQUEST, ANSWERS, PRD = "00-request.md", "00-answers.md", "02-prd.md"
 SPOKEN = re.compile(
     r"00-request\.md|00-answers\.md|contract\.md|code-map\.md|comments/[\w-]+\.md"
 )
+# A file that the person attached. Words can be looked up in the written kinds only.
+ATTACHED = re.compile(r"sources/S\d+\.[a-z]+")
+WRITTEN = (".md", ".txt", ".csv")
+# How the text of a linked page starts. It was not written by the person.
+LINKED_PAGE = "# The page at "
 # How the answers file looks: numbered questions, and then what a person replied.
 REPLIES = re.compile(r"^## \d{4}-.*$", re.MULTILINE)
 QUESTION = re.compile(r"^(\d+)\. (.+)$", re.MULTILINE)
@@ -108,6 +114,14 @@ def said(words: str, text: str) -> bool:
             return False
         start += 1
     return bool(pieces)
+
+
+def is_linked_page(path: Path) -> bool:
+    return (
+        path.suffix == ".md"
+        and path.is_file()
+        and path.read_text(encoding="utf-8").startswith(LINKED_PAGE)
+    )
 
 
 def was_replaced(words: str, answers: str) -> bool:

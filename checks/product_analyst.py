@@ -10,9 +10,12 @@ from pathlib import Path
 from factory.checks import CheckInput, Finding
 from factory.documents import (
     ANSWERS,
+    ATTACHED,
     PRD,
     SPOKEN,
+    WRITTEN,
     Requirement,
+    is_linked_page,
     part,
     readable,
     requirements,
@@ -155,8 +158,18 @@ def _sources(item: Requirement, folder: Path) -> Iterator[str]:
     if not item.sources:
         yield f'{item.name} needs a line like: - Source: 00-request.md, "exact words"'
     for name, words in item.sources:
-        if not SPOKEN.fullmatch(name) or not (folder / name).is_file():
+        attached = ATTACHED.fullmatch(name)
+        if not (attached or SPOKEN.fullmatch(name)) or not (folder / name).is_file():
             yield f"{item.name}: {name} isn't a file that a requirement can come from."
+            continue
+        if attached and (folder / name).suffix not in WRITTEN:
+            # A picture or a PDF. The Spec Critic reads it and judges what it says.
+            continue
+        if is_linked_page(folder / name):
+            yield (
+                f"{item.name}: {name} is a linked page, not the person's wish. Ask "
+                "about it, or put the idea under Later."
+            )
             continue
         text = (folder / name).read_text(encoding="utf-8")
         if not said(words, text):

@@ -12,8 +12,10 @@ from typing import Any
 from factory.checks import CheckInput, Finding
 from factory.documents import (
     ANSWERS,
+    ATTACHED,
     PRD,
     SPOKEN,
+    WRITTEN,
     part,
     quotes,
     readable,
@@ -158,8 +160,12 @@ def _lines(issue: Issue, folder: Path) -> Iterator[str]:
     if not lines:
         yield f'Issue {issue.number} needs a line like: - Line: {PRD}, "exact words"'
     for name, words in lines:
-        if not (name == PRD or SPOKEN.fullmatch(name)) or not (folder / name).is_file():
+        attached = ATTACHED.fullmatch(name)
+        known = name == PRD or SPOKEN.fullmatch(name) or attached
+        if not known or not (folder / name).is_file():
             yield f"Issue {issue.number}: {name} isn't a file that you can quote."
+            continue
+        if attached and (folder / name).suffix not in WRITTEN:
             continue
         text = (folder / name).read_text(encoding="utf-8")
         if not said(words, text):

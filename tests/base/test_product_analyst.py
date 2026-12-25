@@ -270,3 +270,35 @@ def test_the_held_back_requests_are_not_in_the_main_set() -> None:
     main = {case.name for case in load_cases(FACTORY, AGENT_2).cases}
     held_back = {case.name for case in load_cases(FACTORY, AGENT_2, "held-back").cases}
     assert not main & held_back
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "words", "problem"),
+    [
+        ("sources/S1.md", "Until 2 hours before.", "Until 2 hours before", ""),
+        ("sources/S1.md", "Until 3 hours before.", "Until 2 hours before", "isn't in"),
+        ("sources/S1.png", "a picture", "A cancel button under each class", ""),
+        (
+            "sources/S1.md",
+            "# The page at https://x.test\n\n2 hours",
+            "2 hours",
+            "linked",
+        ),
+        ("sources/S2.md", "Not this one.", "2 hours", "isn't a file"),
+        ("sources/notes.md", "2 hours", "2 hours", "isn't a file"),
+    ],
+)
+def test_an_attached_file_can_be_where_a_requirement_comes_from(
+    tmp_path: Path, name: str, content: str, words: str, problem: str
+) -> None:
+    (tmp_path / "sources").mkdir()
+    kept = "sources/S1.md" if name == "sources/S2.md" else name
+    (tmp_path / kept).write_text(content, encoding="utf-8")
+    source = f'- Source: {name}, "{words}"'
+    prd = PRD.replace('- Source: 00-request.md, "until 2 hours before it"', source)
+    assert source in prd
+    files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED, "prd": prd}
+
+    found = "\n".join(findings(tmp_path, **files))
+
+    assert problem in found if problem else found == ""
