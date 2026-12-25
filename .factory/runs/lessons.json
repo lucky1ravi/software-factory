@@ -863,6 +863,33 @@
    "case": "lesson-tests/L32",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L33",
+   "agent": "architect",
+   "app": null,
+   "kind": "avoid",
+   "text": "Threat 1: The design doesn't say which GitHub Actions runs may use the production roles, so someone who can push a branch could publish a page that reads saved bills. Require short-lived OIDC logins with no stored AWS keys, let production roles (delivery and Terraform) accept only this repository's protected `main` branch, and limit the delivery role to its own bucket and distribution.",
+   "said": "Threat 1: The design doesn't say which GitHub Actions runs may use the production roles, so someone who can push a branch could publish a page that reads saved bills. Require short-lived OIDC logins with no stored AWS keys, let production roles (delivery and Terraform) accept only this repository's protected `main` branch, and limit the delivery role to its own bucket and distribution.",
+   "by": "security-reviewer",
+   "at": "2026-12-25T08:55:31+00:00",
+   "run_id": "0157-split-a-restaurant-bill-among-friends",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "threat #: the design doesn't say which github actions runs may use the production roles, so someone who can push a branch could publish a page that reads saved bills. require short-lived oidc logins w",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L33",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

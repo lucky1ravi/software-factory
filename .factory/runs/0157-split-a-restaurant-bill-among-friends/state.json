@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 6,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -639,14 +639,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T08:55:31+00:00",
+   "usd": 0.1593996,
+   "turns": 11,
+   "session": "16c449dd-8515-43fe-964f-ce8948e057ae",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "06-threat-model.md": "9cabfed41ca5f02ad34a6d1e17ebb1827432ee874f0976fe9fcfa555648e8553"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -702,16 +704,21 @@
  "first_approvals": [],
  "rounds": {
   "product-analyst and spec-critic": 1,
-  "prototype-builder and spec-critic": 1
+  "prototype-builder and spec-critic": 1,
+  "architect and security-reviewer": 1
  },
  "failures": {
   "prototype-builder: the path \"split a new bill\": step #, \"see: \u20b9#.#\", doesn't work.": 1,
   "architect: #-cost-estimate.md: file downloads (s#), high: # times #.# is #.#, not #.#.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "Threat 1: The design doesn't say which GitHub Actions runs may use the production roles, so someone who can push a branch could publish a page that reads saved bills. Require short-lived OIDC logins with no stored AWS keys, let production roles (delivery and Terraform) accept only this repository's protected `main` branch, and limit the delivery role to its own bucket and distribution."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L33"
+ ],
  "warned": [],
  "log": [
   {
