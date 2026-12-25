@@ -657,7 +657,7 @@
   }
  ],
  "position": 11,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -1409,16 +1409,20 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-25T12:33:20+00:00",
+   "usd": 0.1532875,
+   "turns": 12,
+   "session": "743eb86d-0741-4a41-a7fd-129ebddfc54e",
+   "outcome": "broken",
+   "problems": [
+    "The tests didn't run on the second machine."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: sed -n '/09:39:42/,$p' 00-answers.md | tail -n 25; cat 10-verification.yaml 09-test-results.md; ls app/backend/src/main/resources/db/migration app/backend/src/test/resources/db/sample app/backend/src/test/java/com/wissen/product/data"
+   ],
    "spare_seconds": 2700
   }
  ],
