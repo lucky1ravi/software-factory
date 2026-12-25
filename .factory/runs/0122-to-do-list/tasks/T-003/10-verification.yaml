@@ -1,0 +1,39 @@
+summary: I checked the five T-003 checks against their tests, and read the change
+  with its store, sort rule, form, focus handling and styles against the PRD and the
+  prototype; all hold and I found no issue, though nothing was run here and layout
+  and focus in a real browser were not checked. Outside this task, the pre-release
+  steps in 08-tasks.yaml are not all done yet (app/infra/web.tf still has the old
+  security policy and I found no prevent_destroy there), and the list says code tasks
+  don't wait for them.
+verdict: pass
+checks:
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'req-03-change.test.tsx: [REQ-3.a] a new title and date are listed, and a
+    done task stays done'
+  words: ''
+- check: REQ-3.b
+  holds: 'yes'
+  proof: test
+  where: 'req-03-change.test.tsx: [REQ-3.b] an emptied title is not saved, and the
+    page says a title is needed'
+  words: ''
+- check: REQ-3.c
+  holds: 'yes'
+  proof: test
+  where: 'req-03-change.test.tsx: [REQ-3.c] a cancelled change leaves the task as
+    it was'
+  words: ''
+- check: REQ-8.a
+  holds: 'yes'
+  proof: test
+  where: 'req-08-order.test.tsx: [REQ-8.a] the order is yesterday, tomorrow, no date'
+  words: ''
+- check: REQ-8.b
+  holds: 'yes'
+  proof: test
+  where: 'req-08-order.test.tsx: [REQ-8.b] changing the older of two tasks with one
+    date does not move it up'
+  words: ''
+issues: []
