@@ -525,7 +525,7 @@
   }
  ],
  "position": 32,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1564,6 +1564,26 @@
     "Bash: npm --prefix app/frontend test 2>&1 | tail -30; app/frontend/node_modules/.bin/tsc --noEmit -p app/frontend && echo TSC-OK; diff -ru -x node_modules \"$TMPDIR/before\" app",
     "Bash: cd app && npm --prefix frontend test"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 32,
+   "token": "2b28f9b79c41cf8f",
+   "started_at": "2026-12-25T03:28:59+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-006",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
