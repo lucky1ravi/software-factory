@@ -524,8 +524,8 @@
    "app": null
   }
  ],
- "position": 40,
- "status": "working",
+ "position": 41,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Todo list",
@@ -1860,14 +1860,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-25T04:21:06+00:00",
+   "usd": 0.2975822,
+   "turns": 20,
+   "session": "15869472-5a40-4aee-b12f-177d3ac4002c",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-16.b yourself: In a real browser with 1,000 saved tasks and the processor slowed 4 times, time add, change, mark, filter (All, Open, Done) and delete; each result should show within 1 second."
+   ],
+   "files": {
+    "tasks/T-008/10-verification.yaml": "b4a983a72c7328227fe388f1f229566d5096b7004ae64235a5f8e0303ef02b47"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

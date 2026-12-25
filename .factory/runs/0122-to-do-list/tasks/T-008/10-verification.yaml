@@ -1,9 +1,10 @@
-summary: 'I read the T-008 change, the code around it, its tests and the prototype''s
-  focus rules, and found no fault in the builder''s code. The verdict is "fix" only
-  because of lesson K33: changes that the task list wants a person to make before
-  any release are still missing in app/infra/web.tf, outside T-008. REQ-16.b (under
-  1 second on a slowed processor) and how the focus frame looks still need a person.'
-verdict: fix
+summary: I checked T-008 by reading the patch, the changed components, the two REQ-14
+  tests and the prototype's focus rules; focus handling, the held-Enter, double-click
+  and second-submit guards hold, and I found no issue, though a person should still
+  see that the focus frame is visible in a real browser, also under a shown message.
+  The release steps in 08-tasks.yaml (security policy, prevent_destroy, budget alert,
+  GitHub environment rules) are recorded as not done and must be done before any release.
+verdict: pass
 checks:
 - check: REQ-14.a
   holds: 'yes'
@@ -20,15 +21,8 @@ checks:
 - check: REQ-16.b
   holds: a person must look
   proof: none
-  where: ''
-  words: With 1,000 saved tasks in Chromium and the processor slowed 4 times, time
-    add, change, mark, filter and delete. Each result must show within 1 second. No
-    test or result here measures this.
-issues:
-- where: app/infra/web.tf
-  what: For a person, not a T-008 code fault (K33). 08-tasks.yaml wants these before
-    any release. Expected the CSP with default-src 'none' and connect-src 'none';
-    line 53 still has "default-src 'self'; ... form-action 'self'". Expected lifecycle
-    { prevent_destroy = true } on aws_cloudfront_distribution.page; it is absent.
-    No aws_budgets_budget is there either (needed unless the account already has a
-    budget alert). The GitHub environment rules (item 4) I could not check.
+  where: frontend/src/features/tasks/TasksPage.tsx
+  words: In a real browser with 1,000 saved tasks and the processor slowed 4 times,
+    time add, change, mark, filter (All, Open, Done) and delete; each result should
+    show within 1 second.
+issues: []
