@@ -12,9 +12,9 @@ This plan sets up one installation, `staging`, as the design says one is enough.
 - Anyone who knows your email address can lock your account for 15 minutes with 5 wrong passwords.
 
 ## Before
-- [ ] **Release owner:** commit this run's changes to `main`, including the stickiness lines in `infra/web.tf`. The checks `tests` and `journey` must pass for that commit, or the Release workflow refuses it. Neither was run by me.
+- [ ] **Release owner:** commit this run's changes to `main`, including the stickiness lines in `infra/web.tf` and the Terraform minimum in `infra/versions.tf` and `infra/README.md`. The checks `tests` and `journey` must pass for that commit, or the Release workflow refuses it. Neither was run by me.
 - [ ] **AWS account owner:** agree the cost. `infra/README.md` says about US$80 a month for staging with the web firewall (US$71 without). The design's US$68.15 did not include CloudFront or the firewall.
-- [ ] **Release owner:** have Terraform 1.9 or newer, the AWS CLI signed in, `gh`, and an S3 bucket for Terraform's notes (versioning on, no public access, readable only by people who run Terraform: the notes hold the passwords).
+- [ ] **Release owner:** have Terraform 1.11 or newer (the S3 lock file setting `use_lockfile` needs it), the AWS CLI signed in, `gh`, and an S3 bucket for Terraform's notes (versioning on, no public access, readable only by people who run Terraform: the notes hold the passwords).
 - [ ] **Release owner, not done:** set `first_admin_email` to the manager's real address (step 2). Check it twice: once the manager account exists, the setting is ignored and the app has no way to change the address.
 - [ ] **Not done:** replace the skipped test in `e2e/journey.spec.ts` with a journey through Room Booking (sign in, add a person, book, cancel, sign out) with the accessibility check. Until then, the `journey` check does not go through the app in a browser.
 - [ ] **Not done, before any real people's data goes in:** decide on a cap on password checks at once (threat 3) and how long data is kept. Also decide again about a pause after wrong tries (threat 1); the app has the 15-minute lock and a limit of 30 tries a minute.
@@ -33,7 +33,7 @@ Run the Terraform commands in `infra/`, and first `export AWS_REGION=ap-south-1`
 7. In GitHub, Settings, Environments, make `staging` with `AWS_REGION` = `ap-south-1`, `AWS_RELEASE_ROLE` = the `release_role` output, `AWS_NAME` = `room-booking-staging`, `PRODUCT_URL` = the `address` output, `TASK_COUNT` = `1`. Set who may approve, if your plan offers it.
 8. Actions, **Release**, Run workflow from `main`, environment `staging`, `version` empty. It worked when the run is green, including the readiness check and the scan. If the app doesn't start, read the log group `/room-booking-staging` in CloudWatch. If the log names `btree_gist`, stop and get a developer: the database has no public address, and no way to run SQL by hand is set up.
 9. Check stickiness: `aws elbv2 describe-target-groups --names room-booking-staging --query 'TargetGroups[0].TargetGroupArn' --output text`, then `aws elbv2 describe-target-group-attributes --target-group-arn THAT_ARN`. `stickiness.enabled` must be `true`.
-10. **Manager, at once (not done):** read the first password with `aws secretsmanager get-secret-value --secret-id room-booking-staging/FIRST_ADMIN_PASSWORD --query SecretString --output text` (on your own screen only). Sign in at the address, open People, **Set password** on your own account. You are signed out; the new password works and the first one is refused. Keep the new one safe: nobody else can reset the manager's password in the app.
+10. **Release owner and manager, at once (not done):** the release owner reads the first password with `aws secretsmanager get-secret-value --region ap-south-1 --secret-id room-booking-staging/FIRST_ADMIN_PASSWORD --query SecretString --output text` (on their own screen only) and gives it to the manager in person, or through a password manager's one-person share, never by mail or chat. The manager needs no AWS access. The manager then signs in at the address with `first_admin_email`, open People, **Set password** on your own account. You are signed out; the new password works and the first one is refused. Keep the new one safe: nobody else can reset the manager's password in the app.
 11. Try it, on a laptop and on a phone, as these screens were never checked in a real browser. Neem (4), Tulsi (8) and Banyan (20) show. Add a made-up person. As that person, book a room; booking an overlapping time says it is taken; cancel the booking. Add and remove a test room. No screen needs sideways scrolling of the page.
 12. **Not done:** try a restore once, after the first backup exists, before staff are invited.
     - `aws rds describe-db-instances --db-instance-identifier room-booking-staging --query 'DBInstances[0].LatestRestorableTime'`: pick a minute at or before this.
@@ -50,7 +50,7 @@ The database is new and empty. At the first start the app runs `V1` to `V5`: `V1
 | What | What happens | Why |
 | --- | --- | --- |
 | Load balancer target group (`infra/web.tf`) | Changed in this run: stickiness with the load balancer's cookie | Sessions are in one container's memory; during a release two containers run |
-| Everything else in `infra/` (network, CloudFront, firewall, load balancer, one container, PostgreSQL, secrets, logs, alarms) | Created new by step 4, files unchanged | Nothing exists yet |
+| Everything else in `infra/` (network, CloudFront, firewall, load balancer, one container, PostgreSQL, secrets, logs, alarms) | Created new by step 4; apart from the Terraform minimum in `versions.tf`, files unchanged | Nothing exists yet |
 
 ## Watch
 Watch for the first working day, and after each later release.
@@ -63,7 +63,7 @@ Watch for the first working day, and after each later release.
 | Bookings of one room at the same time | None | Any |
 | Who can see and do what | Signed out: only the sign-in page. Staff: no manager pages | Anyone gets further than that |
 | Alarm `room-booking-staging-database-space` | Quiet | No going back: free space under 2 GiB needs a look |
-| Response time in CloudWatch | Day, book, cancel under 500 ms and sign-in under 2 s (95 of 100) | No going back: tell a developer. The load targets with 50 people were not tested |
+| `TargetResponseTime`, p95 over 5 minutes, all requests together (CloudWatch, Metrics, ApplicationELB, load balancer `room-booking-staging`; shown in seconds) | Under 2 s. Times for each action (day, book, cancel, sign-in) are **not measured**, so their targets can't be checked here | No going back: over 2 s for 15 minutes, tell a developer. The load targets with 50 people were not tested |
 
 Not faults: "That time is taken", "Too many tries. Wait a minute.", a locked account, the limits of 2 hours, 3 bookings and 14 days, and signing in again after a restart.
 

@@ -1,3 +1,27 @@
+diff --git a/infra/README.md b/infra/README.md
+index 46a21d1..2472d30 100644
+--- a/infra/README.md
++++ b/infra/README.md
+@@ -30,7 +30,7 @@ two added. `terraform destroy` stops the charges of a staging setup.
+ 
+ ## Set it up (once for each of staging and production)
+ 
+-You need Terraform 1.9 or newer and the AWS CLI, signed in to your AWS account.
++You need Terraform 1.11 or newer and the AWS CLI, signed in to your AWS account.
+ 
+ 1. Make an S3 bucket for Terraform's notes, with versioning on and no public access. The
+    notes hold passwords, so only the people who run Terraform may read the bucket.
+diff --git a/infra/versions.tf b/infra/versions.tf
+index e474583..856cac5 100644
+--- a/infra/versions.tf
++++ b/infra/versions.tf
+@@ -1,5 +1,5 @@
+ terraform {
+-  required_version = ">= 1.9"
++  required_version = ">= 1.11"
+   required_providers {
+     aws    = { source = "hashicorp/aws", version = "~> 6.0" }
+     random = { source = "hashicorp/random", version = "~> 3.7" }
 diff --git a/infra/web.tf b/infra/web.tf
 index ca95d23..590f0b9 100644
 --- a/infra/web.tf
