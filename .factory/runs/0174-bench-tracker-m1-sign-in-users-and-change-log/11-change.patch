@@ -1,0 +1,132 @@
+diff --git a/infra/README.md b/infra/README.md
+index 46a21d1..b588781 100644
+--- a/infra/README.md
++++ b/infra/README.md
+@@ -47,8 +47,16 @@ You need Terraform 1.9 or newer and the AWS CLI, signed in to your AWS account.
+    `TASK_COUNT` (2 for production). Set who may approve, where your plan offers it.
+ 8. Actions, Release, Run workflow.
+ 
+-The admin's first password is in Secrets Manager, under the name in the output
+-`first_admin_password_secret`. You change it at the first sign-in.
++A normal start on AWS creates no user. After the first release, create the users once:
++
++1. `terraform apply -var-file=staging.tfvars -var="setup_image_tag=FULL-COMMIT"`.
++2. By hand, put 8 different temporary passwords into the secret `NAME/setup-passwords`, as
++   one JSON object from email to password. The emails are in `SampleUsers.java`.
++3. Start the task `NAME-setup` once with `aws ecs run-task`, on the service's network. Its
++   log must say `Setup made 8 users.`
++4. Delete the secret, and have both admins sign in right away.
++
++The secret under the output `first_admin_password_secret` is not used on AWS any more.
+ 
+ For production, use `production.tfvars` with `environment = "production"`,
+ `task_count = 2`, and its own state key.
+diff --git a/infra/app.tf b/infra/app.tf
+index 40c912d..c3d9939 100644
+--- a/infra/app.tf
++++ b/infra/app.tf
+@@ -77,7 +77,6 @@ resource "aws_ecs_task_definition" "app" {
+       { name = "DB_OWNER_USER", value = "dbowner" },
+       { name = "DB_APP_USER", value = "app" },
+       { name = "FIRST_COMPANY", value = var.first_company },
+-      { name = "FIRST_ADMIN_EMAIL", value = var.first_admin_email },
+       { name = "JAVA_TOOL_OPTIONS", value = "-XX:MaxRAMPercentage=70" },
+     ])
+     secrets = concat(
+diff --git a/infra/example.tfvars b/infra/example.tfvars
+index 1569f9f..58713db 100644
+--- a/infra/example.tfvars
++++ b/infra/example.tfvars
+@@ -2,6 +2,5 @@
+ product           = "bench-tracker"
+ environment       = "staging"
+ first_company     = "My company"
+-first_admin_email = "you@example.com"
+ alarm_email       = "you@example.com"
+ github_subject    = "repo:OWNER/NAME"
+diff --git a/infra/setup.tf b/infra/setup.tf
+new file mode 100644
+index 0000000..7c306ef
+--- /dev/null
++++ b/infra/setup.tf
+@@ -0,0 +1,65 @@
++# The one-off task that creates the first users. A person starts it once in each
++# environment; see docs in README.md here. Its passwords are put into the secret by
++# hand, so that Terraform's notes never hold them.
++
++variable "setup_image_tag" {
++  description = "The released version (full commit) that the setup task runs."
++  type        = string
++  default     = "none"
++}
++
++resource "aws_secretsmanager_secret" "setup" {
++  name                    = "${local.name}/setup-passwords"
++  recovery_window_in_days = 0 # temporary passwords: gone as soon as they are deleted
++}
++
++resource "aws_iam_role_policy" "read_setup_secret" {
++  name = "read-setup-passwords"
++  role = aws_iam_role.execution.id
++  policy = jsonencode({
++    Version = "2012-10-17"
++    Statement = [{
++      Effect   = "Allow"
++      Action   = "secretsmanager:GetSecretValue"
++      Resource = aws_secretsmanager_secret.setup.arn
++    }]
++  })
++}
++
++# The app's settings and secrets (see app.tf), with the argument "setup".
++resource "aws_ecs_task_definition" "setup" {
++  family                   = "${local.name}-setup"
++  requires_compatibilities = ["FARGATE"]
++  network_mode             = "awsvpc"
++  cpu                      = var.task_cpu
++  memory                   = var.task_memory
++  execution_role_arn       = aws_iam_role.execution.arn
++  task_role_arn            = aws_iam_role.app.arn
++  container_definitions = jsonencode([{
++    name      = "app"
++    image     = "${aws_ecr_repository.app.repository_url}:${var.setup_image_tag}"
++    essential = true
++    user      = "10001"
++    command   = ["setup"]
++    environment = concat([for name, value in var.extra_environment : { name = name, value = value }], [
++      { name = "DB_URL", value = "jdbc:postgresql://${aws_db_instance.main.address}:5432/product?sslmode=require" },
++      { name = "DB_OWNER_USER", value = "dbowner" },
++      { name = "DB_APP_USER", value = "app" },
++      { name = "FIRST_COMPANY", value = var.first_company },
++      { name = "JAVA_TOOL_OPTIONS", value = "-XX:MaxRAMPercentage=70" },
++    ])
++    secrets = concat(
++      [for name, secret in aws_secretsmanager_secret.app : { name = name, valueFrom = secret.arn }],
++      [for name, arn in var.extra_secrets : { name = name, valueFrom = arn }],
++      [{ name = "SETUP_PASSWORDS", valueFrom = aws_secretsmanager_secret.setup.arn }],
++    )
++    logConfiguration = {
++      logDriver = "awslogs"
++      options = {
++        "awslogs-group"         = aws_cloudwatch_log_group.app.name
++        "awslogs-region"        = var.region
++        "awslogs-stream-prefix" = "setup"
++      }
++    }
++  }])
++}
+diff --git a/infra/variables.tf b/infra/variables.tf
+index edf3a7c..be46f8b 100644
+--- a/infra/variables.tf
++++ b/infra/variables.tf
+@@ -72,10 +72,6 @@ variable "first_company" {
+   default = "My company"
+ }
+ 
+-variable "first_admin_email" {
+-  type = string
+-}
+-
+ variable "alarm_email" {
+   description = "Gets a mail when the app fails."
+   type        = string
