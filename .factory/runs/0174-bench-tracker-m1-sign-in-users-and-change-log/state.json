@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 16,
- "status": "working",
+ "position": 15,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1456,14 +1456,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T15:36:21+00:00",
+   "usd": 0.5675872,
+   "turns": 41,
+   "session": "86250d0f-3efb-4064-8f31-88e7b4d42cfd",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/10-verification.yaml": "1b9b2ac33a69d7748464fc3328fc931391e5eab756590ff2a4cdba63612b5a6d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1640,12 +1642,24 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "builder and verifier T-002": 1
+ },
+ "failures": {
+  "verifier: backend/src/main/java/com/wissen/product/auth/passwordresetcontroller.java: the task's done_when says records that hold passwords hide them when printed. `record reset(@notblank @size(max = #) string ": 1,
+  "verifier: req-#.b: expected: when the list can't be loaded, the page says so. steps: open user management, go to home, cut the connection, open user management again. the cached table shows with no message, bec": 1,
+  "verifier: req-#.c: expected: the page says what to correct, as in the prototype (\"enter a name.\"). steps: add user, type three spaces as name (the browser's `required` accepts it), fill the rest validly, save u": 1
+ },
+ "to_fix": [
+  "REQ-12.c: Expected: the page says what to correct, as in the prototype (\"Enter a name.\"). Steps: Add user, type three spaces as Name (the browser's `required` accepts it), fill the rest validly, Save user. The server strips the name, @NotBlank fails, and the page shows only \"Could not save. Invalid request content.\" The same happens with the email a..b@example.com, which the browser accepts and @Email refuses. ApiErrors gives no field message; req_12_c checks only the status.",
+  "REQ-11.b: Expected: when the list can't be loaded, the page says so. Steps: open User management, go to Home, cut the connection, open User management again. The cached table shows with no message, because the error is shown only when `!team.data`. The same happens if the reload after Deactivate fails: the user still shows as Active and nothing says why. The old screen showed `team.error` above the list; this change removed that.",
+  "backend/src/main/java/com/wissen/product/auth/PasswordResetController.java: The task's done_when says records that hold passwords hide them when printed. `record Reset(@NotBlank @Size(max = 100) String token, @NotBlank @Size(max = 200) String password)` has no toString override, so printing it, for example with String.valueOf(body), shows the new password and the reset token. The change fixed Credentials, NewPassword, NewMember and TeamController.Reset but missed this one."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L63"
+ ],
  "warned": [],
  "log": [
   {

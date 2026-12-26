@@ -1,0 +1,102 @@
+summary: 'I checked T-002''s 14 checks against the change, the code around it, the
+  listed acceptance tests and the prototype; I ran nothing myself. The verdict is
+  fix: some refused input shows only "Invalid request content.", a failed reload of
+  the user list is silent, and one password record still prints its password. Not
+  T-002 failures: the "Change log" link still opens a page headed "History" (HistoryPage.tsx,
+  reworked in T-004), and the before_release items in 08-tasks.yaml remain open.'
+verdict: fix
+checks:
+- check: REQ-9.a
+  holds: 'yes'
+  proof: test
+  where: 'req9-home.test.tsx: [REQ-9.a] a recruiter sees name, role and sign-out,
+    and no admin links'
+  words: ''
+- check: REQ-9.b
+  holds: 'yes'
+  proof: test
+  where: 'req9-home.test.tsx: [REQ-9.b] an admin also sees links to user management
+    and the change log'
+  words: ''
+- check: REQ-10.a
+  holds: 'yes'
+  proof: test
+  where: 'Req10AdminOnlyTest: req_10_a_a_recruiter_is_refused_every_list_and_file'
+  words: ''
+- check: REQ-10.b
+  holds: 'yes'
+  proof: test
+  where: 'Req10AdminOnlyTest: req_10_b_without_sign_in_every_list_and_file_is_refused'
+  words: ''
+- check: REQ-10.c
+  holds: 'yes'
+  proof: test
+  where: 'Req10AdminOnlyTest: req_10_c_a_delivery_manager_cannot_add_or_change_a_user'
+  words: ''
+- check: REQ-11.a
+  holds: 'yes'
+  proof: test
+  where: 'Req11UserListTest: req_11_a_thirty_users_are_listed_by_name_with_role_and_state'
+  words: ''
+- check: REQ-11.b
+  holds: 'no'
+  proof: code
+  where: frontend/src/features/team/MemberList.tsx
+  words: '  if (!team.data) {'
+- check: REQ-12.a
+  holds: 'yes'
+  proof: test
+  where: 'Req12AddUserTest: req_12_a_a_delivery_manager_is_added_as_active'
+  words: ''
+- check: REQ-12.b
+  holds: 'yes'
+  proof: test
+  where: 'Req12AddUserTest: req_12_b_an_email_in_other_capitals_is_in_use'
+  words: ''
+- check: REQ-12.c
+  holds: 'no'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/account/TeamController.java
+  words: '            @NotBlank @Size(max = 100) String name,'
+- check: REQ-12.d
+  holds: 'yes'
+  proof: code
+  where: frontend/src/api/client.ts
+  words: '    throw new ApiError(0, "There is no connection. Check it and try again.");'
+- check: REQ-19.a
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/team/TeamPage.tsx
+  words: '        Users are never deleted. To take away someone&apos;s access, deactivate
+    them.'
+- check: REQ-19.b
+  holds: 'yes'
+  proof: test
+  where: 'Req19NoDeleteTest: req_19_b_a_request_to_delete_a_user_is_refused'
+  words: ''
+- check: REQ-30.b
+  holds: 'yes'
+  proof: test
+  where: 'Req30NoSignUpTest: req_30_b_a_stranger_cannot_create_a_user'
+  words: ''
+issues:
+- where: REQ-12.c
+  what: 'Expected: the page says what to correct, as in the prototype ("Enter a name.").
+    Steps: Add user, type three spaces as Name (the browser''s `required` accepts
+    it), fill the rest validly, Save user. The server strips the name, @NotBlank fails,
+    and the page shows only "Could not save. Invalid request content." The same happens
+    with the email a..b@example.com, which the browser accepts and @Email refuses.
+    ApiErrors gives no field message; req_12_c checks only the status.'
+- where: REQ-11.b
+  what: 'Expected: when the list can''t be loaded, the page says so. Steps: open User
+    management, go to Home, cut the connection, open User management again. The cached
+    table shows with no message, because the error is shown only when `!team.data`.
+    The same happens if the reload after Deactivate fails: the user still shows as
+    Active and nothing says why. The old screen showed `team.error` above the list;
+    this change removed that.'
+- where: backend/src/main/java/com/wissen/product/auth/PasswordResetController.java
+  what: The task's done_when says records that hold passwords hide them when printed.
+    `record Reset(@NotBlank @Size(max = 100) String token, @NotBlank @Size(max = 200)
+    String password)` has no toString override, so printing it, for example with String.valueOf(body),
+    shows the new password and the reset token. The change fixed Credentials, NewPassword,
+    NewMember and TeamController.Reset but missed this one.
