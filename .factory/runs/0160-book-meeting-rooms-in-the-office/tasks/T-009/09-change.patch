@@ -1,0 +1,353 @@
+diff --git a/backend/src/main/java/com/wissen/product/room/RoomController.java b/backend/src/main/java/com/wissen/product/room/RoomController.java
+index d0cab16..247c744 100644
+--- a/backend/src/main/java/com/wissen/product/room/RoomController.java
++++ b/backend/src/main/java/com/wissen/product/room/RoomController.java
+@@ -4,12 +4,15 @@ import com.wissen.product.web.AppException;
+ import com.wissen.product.web.Input;
+ import java.math.BigDecimal;
+ import java.time.Clock;
++import java.time.OffsetDateTime;
+ import java.time.ZoneOffset;
+ import java.util.List;
+ import org.springframework.dao.DuplicateKeyException;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.transaction.annotation.Transactional;
+ import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+ import org.springframework.web.bind.annotation.RestController;
+@@ -32,6 +35,17 @@ class RoomController {
+     record RoomInUse(long id, String name, int size, int futureBookings, boolean goingOn) {
+     }
+ 
++    /** How many bookings the manager was shown, and agreed to cancel. */
++    record Confirmed(Integer bookings) {
++    }
++
++    /** What to say on the screen. */
++    record Removed(String message) {
++    }
++
++    private record Found(String name, boolean removed) {
++    }
++
+     private final JdbcClient database;
+     private final Clock clock;
+ 
+@@ -74,6 +88,56 @@ class RoomController {
+         }
+     }
+ 
++    /**
++     * The room is locked, then its bookings to come, in the order of their numbers. The room is only marked
++     * as removed. Bookings that have started are left as they are.
++     */
++    @Transactional
++    @PostMapping("/api/rooms/{id}/remove")
++    Removed remove(@PathVariable long id, @RequestBody Confirmed confirmed) {
++        Found room = database.sql("""
++                        SELECT name, removed_at IS NOT NULL AS removed FROM room WHERE id = :id FOR NO KEY UPDATE
++                        """)
++                .param("id", id)
++                .query((row, number) -> new Found(row.getString("name"), row.getBoolean("removed")))
++                .optional()
++                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "There is no such room."));
++        if (room.removed()) {
++            throw new AppException(HttpStatus.CONFLICT, room.name() + " is removed already.");
++        }
++        // Read after the lock: nobody can book the room now.
++        OffsetDateTime now = clock.instant().atOffset(ZoneOffset.UTC);
++        List<Long> toCome = database.sql("""
++                        SELECT id FROM booking
++                        WHERE room_id = :room AND cancelled_at IS NULL AND starts_at > :now
++                        ORDER BY id
++                        FOR NO KEY UPDATE
++                        """)
++                .param("room", id)
++                .param("now", now)
++                .query(Long.class)
++                .list();
++        if (confirmed.bookings() == null || confirmed.bookings() != toCome.size()) {
++            throw new AppException(HttpStatus.CONFLICT, "Nothing was removed. " + room.name() + " now has "
++                    + bookings(toCome.size()) + " to cancel. Check this and confirm again.");
++        }
++        for (long booking : toCome) {
++            database.sql("UPDATE booking SET cancelled_at = :now, cancel_reason = 'room_removed' WHERE id = :id")
++                    .param("now", now)
++                    .param("id", booking)
++                    .update();
++        }
++        database.sql("UPDATE room SET removed_at = :now WHERE id = :id")
++                .param("now", now)
++                .param("id", id)
++                .update();
++        return new Removed(room.name() + " is removed. " + bookings(toCome.size()) + " cancelled.");
++    }
++
++    private static String bookings(int count) {
++        return count + (count == 1 ? " booking" : " bookings");
++    }
++
+     private static int size(BigDecimal given) {
+         if (given == null || given.compareTo(BigDecimal.ONE) < 0 || given.compareTo(LARGEST_SIZE) > 0
+                 || given.stripTrailingZeros().scale() > 0) {
+diff --git a/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java b/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java
+index 64219d6..7e2e8e8 100644
+--- a/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java
++++ b/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java
+@@ -1,6 +1,7 @@
+ package com.wissen.product.room;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+@@ -89,6 +90,27 @@ class RoomControllerTest extends ApiTest {
+         assertThat(rooms.inUse()).noneMatch(room -> room.id() == removed);
+     }
+ 
++    @Test
++    void removingCancelsOnlyTheBookingsThatHaveNotStarted() {
++        long person = person(Role.STAFF).id();
++        long room = room();
++        booking(room, person, -120, false); // ended
++        booking(room, person, 0, false); // starts now, so it is going on
++        booking(room, person, 60, false);
++        booking(room, person, 180, true);
++
++        assertThatThrownBy(() -> rooms.remove(room, new RoomController.Confirmed(2)))
++                .hasMessageContaining("1 booking to cancel");
++        assertThat(rooms.remove(room, new RoomController.Confirmed(1)).message()).endsWith("1 booking cancelled.");
++        assertThatThrownBy(() -> rooms.remove(room, new RoomController.Confirmed(0)))
++                .hasMessageEndingWith("is removed already.");
++
++        assertThat(database.sql("SELECT coalesce(cancel_reason, '-') FROM booking WHERE room_id = :room ORDER BY starts_at")
++                .param("room", room)
++                .query(String.class)
++                .list()).containsExactly("-", "-", "room_removed", "owner");
++    }
++
+     @Test
+     void theListIsOnlyForTheManagerAndThePageHoldsNoData() throws Exception {
+         api.perform(get("/api/rooms")).andExpect(status().isUnauthorized());
+diff --git a/frontend/src/components/Button.tsx b/frontend/src/components/Button.tsx
+index 994037d..75a6919 100644
+--- a/frontend/src/components/Button.tsx
++++ b/frontend/src/components/Button.tsx
+@@ -4,6 +4,8 @@ const LOOKS = {
+   main: "bg-brand text-white hover:bg-brand-dark",
+   /** For what takes something away. */
+   danger: "border border-danger bg-white text-danger",
++  /** For the yes that takes it away. */
++  confirm: "border border-danger bg-danger text-white",
+ };
+ 
+ export function Button({
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.test.tsx b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+index 7ef1f4e..bfd8bec 100644
+--- a/frontend/src/features/rooms/ManageRoomsPage.test.tsx
++++ b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+@@ -56,4 +56,41 @@ describe("manage rooms", () => {
+     expect((await screen.findByRole("alert")).textContent).toBe("Enter the room name. No room was added.");
+     expect(sent).toEqual([{ name: "", size: null }]);
+   });
++
++  it("asks again with the new number, and then removes the room", async () => {
++    // jsdom has no dialogs.
++    HTMLDialogElement.prototype.showModal = function () {
++      this.open = true;
++    };
++    let rooms = [NEEM];
++    const sent: unknown[] = [];
++    vi.stubGlobal("fetch", vi.fn((path: string, init: RequestInit) => {
++      if (path !== "/api/rooms/1/remove") {
++        return Promise.resolve(new Response(JSON.stringify(rooms)));
++      }
++      sent.push(JSON.parse(init.body as string));
++      if (sent.length === 1) {
++        rooms = [{ ...NEEM, futureBookings: 2 }];
++        return Promise.resolve(new Response(JSON.stringify({ detail: "Nothing was removed." }), { status: 409 }));
++      }
++      rooms = [];
++      return Promise.resolve(new Response(JSON.stringify({ message: "Neem is removed. 2 bookings cancelled." })));
++    }));
++    render(
++      <QueryClientProvider client={new QueryClient()}>
++        <ManageRoomsPage />
++      </QueryClientProvider>,
++    );
++
++    await userEvent.click(await screen.findByRole("button", { name: "Remove Neem" }));
++    expect(screen.getByText("1 booking will be cancelled.")).toBeDefined();
++    await userEvent.click(screen.getByRole("button", { name: "Yes, remove Neem" }));
++    expect(await screen.findByText("2 bookings will be cancelled.")).toBeDefined();
++    expect(screen.getByRole("alert").textContent).toBe("Nothing was removed.");
++    await userEvent.click(screen.getByRole("button", { name: "Yes, remove Neem" }));
++
++    expect((await screen.findByRole("status")).textContent).toBe("Neem is removed. 2 bookings cancelled.");
++    expect(screen.queryByRole("dialog")).toBeNull();
++    expect(sent).toEqual([{ bookings: 1 }, { bookings: 2 }]);
++  });
+ });
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.tsx b/frontend/src/features/rooms/ManageRoomsPage.tsx
+index 5d769a3..b59ebef 100644
+--- a/frontend/src/features/rooms/ManageRoomsPage.tsx
++++ b/frontend/src/features/rooms/ManageRoomsPage.tsx
+@@ -1,10 +1,11 @@
+ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+-import type { FormEvent } from "react";
++import { useState, type FormEvent } from "react";
+ import { ApiError, get, post } from "../../api/client";
+ import type { RoomInUse } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
++import { RemoveRoomDialog, removalProblem, useRemoveRoom } from "./removeRoom";
+ 
+ /** A refusal means that nothing was saved. Any other failure doesn't tell. */
+ function refusal(error: Error | null): Error | null {
+@@ -61,9 +62,24 @@ export function ManageRoomsPage() {
+     retry: false,
+     networkMode: "always",
+   });
++  // The number of the room that the manager is asked about.
++  const [asked, setAsked] = useState<number>();
++  const remove = useRemoveRoom(() => setAsked(undefined));
++  // Gone from the list means that there is nothing left to ask.
++  const room = rooms.data?.find((one) => one.id === asked);
++  const ask = (id: number) => {
++    remove.reset();
++    setAsked(id);
++  };
+   return (
+     <>
+       <h1 className="text-2xl font-semibold">Manage rooms</h1>
++      {!room && <Problem error={removalProblem(remove.error)} />}
++      {remove.data && (
++        <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
++          {remove.data.message}
++        </p>
++      )}
+       <div className="mt-4 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_20rem]">
+         <div className="rounded-md border border-line bg-white px-4 py-2">
+           {rooms.isPending && <p>Loading…</p>}
+@@ -71,19 +87,25 @@ export function ManageRoomsPage() {
+           {rooms.data?.length === 0 && <h2 className="py-2 text-lg font-semibold">No rooms yet</h2>}
+           <ul className="divide-y divide-line">
+             {rooms.data?.map((room) => (
+-              <li key={room.id} className="py-2 wrap-anywhere">
+-                <strong>{room.name}</strong>
+-                <br />
+-                <span className="text-sm text-soft">
+-                  For {people(room.size)} · {room.futureBookings}{" "}
+-                  {room.futureBookings === 1 ? "booking" : "bookings"} to come
++              <li key={room.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
++                <span className="min-w-0 flex-1 basis-48 wrap-anywhere">
++                  <strong>{room.name}</strong>
++                  <br />
++                  <span className="text-sm text-soft">
++                    For {people(room.size)} · {room.futureBookings}{" "}
++                    {room.futureBookings === 1 ? "booking" : "bookings"} to come
++                  </span>
+                 </span>
++                <Button type="button" look="danger" aria-label={`Remove ${room.name}`} onClick={() => ask(room.id)}>
++                  Remove
++                </Button>
+               </li>
+             ))}
+           </ul>
+         </div>
+         <AddRoom />
+       </div>
++      {room && <RemoveRoomDialog room={room} remove={remove} onClose={() => setAsked(undefined)} />}
+     </>
+   );
+ }
+diff --git a/frontend/src/features/rooms/removeRoom.tsx b/frontend/src/features/rooms/removeRoom.tsx
+new file mode 100644
+index 0000000..4a8b9d2
+--- /dev/null
++++ b/frontend/src/features/rooms/removeRoom.tsx
+@@ -0,0 +1,79 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { useEffect, useRef } from "react";
++import { ApiError, post } from "../../api/client";
++import type { RoomInUse } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Problem } from "../../components/Problem";
++
++/** Removes a room, with the number of bookings that the manager was shown. */
++export function useRemoveRoom(onRemoved: () => void) {
++  const queries = useQueryClient();
++  return useMutation({
++    mutationFn: (room: RoomInUse) =>
++      post<{ message: string }>(`/api/rooms/${room.id}/remove`, { bookings: room.futureBookings }),
++    onSuccess: onRemoved,
++    // Loads the rooms again: after a refusal they show the number to confirm now.
++    onSettled: () => {
++      void queries.invalidateQueries({ queryKey: ["rooms"] });
++      void queries.invalidateQueries({ queryKey: ["day"] });
++      void queries.invalidateQueries({ queryKey: ["my-bookings"] });
++    },
++    networkMode: "always",
++  });
++}
++
++/** Only a refusal tells that nothing changed. After any other failure the room may be gone. */
++export function removalProblem(error: Error | null): Error | null {
++  if (!error || (error instanceof ApiError && (error.status === 404 || error.status === 409))) {
++    return error;
++  }
++  return new Error("We can't say that the room is removed. Check your connection and the list, then try again.");
++}
++
++interface Props {
++  room: RoomInUse;
++  remove: ReturnType<typeof useRemoveRoom>;
++  onClose: () => void;
++}
++
++export function RemoveRoomDialog({ room, remove, onClose }: Props) {
++  const dialog = useRef<HTMLDialogElement>(null);
++  useEffect(() => dialog.current?.showModal(), []);
++  return (
++    <dialog
++      ref={dialog}
++      aria-labelledby="remove-heading"
++      onClose={onClose}
++      // The answer of a running call must not get lost.
++      onCancel={(event) => remove.isPending && event.preventDefault()}
++      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-md bg-white p-5 text-ink backdrop:bg-ink/55"
++    >
++      <div className="grid gap-3 wrap-anywhere">
++        <h2 id="remove-heading" className="text-lg font-semibold">
++          Remove {room.name}?
++        </h2>
++        <Problem error={removalProblem(remove.error)} />
++        <p className="font-semibold">
++          {room.futureBookings} {room.futureBookings === 1 ? "booking" : "bookings"} will be cancelled.
++        </p>
++        <p className="text-sm text-soft">
++          {room.goingOn && "The booking going on now is left to run. "}
++          Past bookings are kept. This can't be undone.
++        </p>
++        <div className="flex flex-wrap gap-2">
++          <Button type="button" look="confirm" disabled={remove.isPending} onClick={() => remove.mutate(room)}>
++            Yes, remove {room.name}
++          </Button>
++          <button
++            type="button"
++            onClick={onClose}
++            disabled={remove.isPending}
++            className="rounded border border-brand bg-white px-4 py-2 font-medium text-brand disabled:opacity-60"
++          >
++            Keep {room.name}
++          </button>
++        </div>
++      </div>
++    </dialog>
++  );
++}
