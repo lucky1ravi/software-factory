@@ -196,7 +196,7 @@
   }
  ],
  "position": 7,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -566,6 +566,26 @@
    "problems": [
     "Sort the tasks by what they depend on: T-001, T-003, T-002."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 7,
+   "token": "7cc9e0711604b021",
+   "started_at": "2026-12-26T23:37:06+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
