@@ -1,17 +1,11 @@
-summary: 'I read both patches and checked the plan against the workflows, infra/README.md,
-  the storage code and the calculations in its test steps: the release commands, the
-  way back and the expected amounts fit, but step 5 can pass without ever showing
-  the long list with numbers (REQ-5.d). Still open before release, as the plan says,
-  are the browser test from before_release (not in e2e/journey.spec.ts and never run)
-  and the check on real phones; I ran nothing.'
-verdict: fix
+summary: 'I checked the plan against both merged changes, the release, UAT and test
+  workflows and the storage code, and found nothing that would break the release,
+  lose data or leave the person stuck: the workflow names and inputs exist, the step
+  amounts are right, and going back to the old page still opens saved bills (it splits
+  equally, as the plan says). Still open, and correctly listed in the plan before
+  production, are the browser test from before_release and the check by hand at 360
+  px on two phones. I ran nothing, so neither that browser test nor the gh command
+  has been tried.'
+verdict: pass
 checks: []
-issues:
-- where: Steps
-  what: 'Step 5 checks REQ-5.d but never says to give anyone a different number and
-    tap "Save dish". Followed as written (20 people with 30-character names all ticked,
-    all at 1), the dish list shows "All 20 people", so the tester passes it without
-    seeing the long list with numbers. Expected: give one person 2, save, then check
-    at 360 px that all 20 names with ×numbers show without sideways scrolling or cut-off
-    text. Also say to Clear or rename first: Asha and Ravi from step 2 are still there,
-    and a bill holds only 20 people.'
+issues: []

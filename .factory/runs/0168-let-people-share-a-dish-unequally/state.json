@@ -260,14 +260,21 @@
    "app": null
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 21,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
  "fresh_from": 29,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-26T13:37:57+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1064,14 +1071,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:37:57+00:00",
+   "usd": 0.3424948,
+   "turns": 26,
+   "session": "d28f27c2-0fdd-4379-8b91-13db82ff0b17",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "991574d9e964cac5c6bfd91311310c15f5ddcbea42ec412cc1340971e3b859e3"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1382,6 +1391,11 @@
    "at": "2026-12-26T13:28:04+00:00",
    "by": "control program",
    "what": "looks whether the plan works again"
+  },
+  {
+   "at": "2026-12-26T13:37:57+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
   }
  ],
  "pulls": {
