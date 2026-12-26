@@ -1,0 +1,617 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/AccountRepository.java b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+index ddbb3fc..75aeefc 100644
+--- a/backend/src/main/java/com/wissen/product/account/AccountRepository.java
++++ b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+@@ -102,13 +102,11 @@ public class AccountRepository {
+                 .update();
+     }
+ 
+-    /** As new: a temporary password, no second factor, and every session over. */
+-    public void resetSignIn(UUID id, String passwordHash) {
++    /** A password to be replaced at the next sign-in. Every session ends. */
++    public void setTemporaryPassword(UUID id, String passwordHash) {
+         database.sql("""
+                         UPDATE users SET password_hash = :hash, must_change_password = true,
+-                               second_factor_secret = NULL, second_factor_confirmed = false,
+-                               second_factor_last_step = 0, failed_sign_ins = 0,
+-                               locked_until = NULL, sign_in_resets = sign_in_resets + 1
++                               sign_in_resets = sign_in_resets + 1
+                         WHERE id = :id
+                         """)
+                 .param("hash", passwordHash)
+@@ -116,6 +114,17 @@ public class AccountRepository {
+                 .update();
+     }
+ 
++    /** The next sign-in sets up a new authenticator. Every session ends. */
++    public void removeSecondFactor(UUID id) {
++        database.sql("""
++                        UPDATE users SET second_factor_secret = NULL, second_factor_confirmed = false,
++                               second_factor_last_step = 0, sign_in_resets = sign_in_resets + 1
++                        WHERE id = :id
++                        """)
++                .param("id", id)
++                .update();
++    }
++
+     /** Also remembers the code's time step, so that no code works twice. */
+     public void acceptSecondFactor(UUID id, long step) {
+         database.sql("""
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamController.java b/backend/src/main/java/com/wissen/product/account/TeamController.java
+index 732c9ab..4256b87 100644
+--- a/backend/src/main/java/com/wissen/product/account/TeamController.java
++++ b/backend/src/main/java/com/wissen/product/account/TeamController.java
+@@ -35,7 +35,8 @@ import org.springframework.web.bind.annotation.RestController;
+ @RequiredArgsConstructor
+ public class TeamController {
+ 
+-    record Member(UUID id, String email, String name, Role role, boolean active) {
++    record Member(UUID id, String email, String name, Role role, boolean active,
++            boolean authenticatorSetUp) {
+     }
+ 
+     // The page shows these as they are, so they say what to correct and never repeat what was typed.
+@@ -85,11 +86,11 @@ public class TeamController {
+     record Added(UUID id) {
+     }
+ 
+-    record Reset(@NotNull(message = NO_PASSWORD) String temporaryPassword) {
++    record Temporary(@NotNull(message = NO_PASSWORD) String temporaryPassword) {
+ 
+         @Override
+         public String toString() {
+-            return "Reset[]";
++            return "Temporary[]";
+         }
+     }
+ 
+@@ -110,7 +111,8 @@ public class TeamController {
+     @GetMapping
+     List<Member> members(@AuthenticationPrincipal SignedInUser user) {
+         return team.members(user.companyId()).stream()
+-                .map(a -> new Member(a.id(), a.email(), a.name(), a.role(), a.active()))
++                .map(a -> new Member(a.id(), a.email(), a.name(), a.role(), a.active(),
++                        a.secondFactorConfirmed()))
+                 .toList();
+     }
+ 
+@@ -138,11 +140,17 @@ public class TeamController {
+         team.edit(user.companyId(), user.id(), id, changes.email(), changes.name(), changes.role());
+     }
+ 
+-    @PostMapping("/{id}/reset-sign-in")
++    @PostMapping("/{id}/temporary-password")
+     @ResponseStatus(HttpStatus.NO_CONTENT)
+-    void resetSignIn(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+-            @Valid @RequestBody Reset reset) {
+-        team.resetSignIn(user.companyId(), user.id(), id, reset.temporaryPassword());
++    void setTemporaryPassword(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
++            @Valid @RequestBody Temporary temporary) {
++        team.setTemporaryPassword(user.companyId(), user.id(), id, temporary.temporaryPassword());
++    }
++
++    @PostMapping("/{id}/reset-authenticator")
++    @ResponseStatus(HttpStatus.NO_CONTENT)
++    void resetAuthenticator(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
++        team.resetAuthenticator(user.companyId(), user.id(), id);
+     }
+ 
+     @PostMapping("/{id}/deactivate")
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamService.java b/backend/src/main/java/com/wissen/product/account/TeamService.java
+index e58d964..b10d121 100644
+--- a/backend/src/main/java/com/wissen/product/account/TeamService.java
++++ b/backend/src/main/java/com/wissen/product/account/TeamService.java
+@@ -87,25 +87,33 @@ public class TeamService {
+         }
+     }
+ 
+-    /** For a forgotten password or a lost phone without recovery codes. */
+-    public void resetSignIn(UUID company, UUID actor, UUID user, String temporary) {
+-        if (actor.equals(user)) {
+-            throw new AppException(HttpStatus.BAD_REQUEST,
+-                    "Another admin has to reset your own sign-in.");
+-        }
++    /** For a forgotten password. The authenticator and a running lock stay as they are. */
++    public void setTemporaryPassword(UUID company, UUID actor, UUID user, String temporary) {
++        refuseOwn(actor, user, "Another admin has to set a temporary password for you.");
+         PasswordRules.check(temporary);
+         String hash = passwords.encode(temporary);
+         scope.run(company, () -> {
+             lockAdmins(actor);
+             Account account = locked(user);
+-            accounts.resetSignIn(user, hash);
+-            recoveryCodes.removeAll(user);
+-            History.Who admin = who(actor);
+-            history.add(company, admin, account.asSubject(), "Password", null, "Password changed");
+-            if (account.secondFactorConfirmed()) {
+-                history.add(company, admin, account.asSubject(), "Sign-in reset",
+-                        "Authenticator set up", "Reset");
++            accounts.setTemporaryPassword(user, hash);
++            history.add(company, who(actor), account.asSubject(), "Password",
++                    null, "Password changed");
++        });
++    }
++
++    /** For a lost phone. The password and a running lock stay as they are. */
++    public void resetAuthenticator(UUID company, UUID actor, UUID user) {
++        refuseOwn(actor, user, "Another admin has to reset your own authenticator.");
++        scope.run(company, () -> {
++            lockAdmins(actor);
++            Account account = locked(user);
++            if (!account.secondFactorConfirmed()) {
++                return;
+             }
++            accounts.removeSecondFactor(user);
++            recoveryCodes.removeAll(user);
++            history.add(company, who(actor), account.asSubject(), "Sign-in reset",
++                    "Authenticator set up", "Reset");
+         });
+     }
+ 
+@@ -136,6 +144,13 @@ public class TeamService {
+         });
+     }
+ 
++    // What admins would do to their own sign-in goes through another admin.
++    private static void refuseOwn(UUID actor, UUID user, String message) {
++        if (actor.equals(user)) {
++            throw new AppException(HttpStatus.CONFLICT, "OWN_ACCOUNT", message);
++        }
++    }
++
+     private static void checkRole(Role role) {
+         if (role == Role.MEMBER) {
+             throw new AppException(HttpStatus.BAD_REQUEST, "Choose a role.");
+diff --git a/backend/src/test/java/com/wissen/product/account/CompanySeparationTest.java b/backend/src/test/java/com/wissen/product/account/CompanySeparationTest.java
+index d92e421..0b38bbb 100644
+--- a/backend/src/test/java/com/wissen/product/account/CompanySeparationTest.java
++++ b/backend/src/test/java/com/wissen/product/account/CompanySeparationTest.java
+@@ -47,10 +47,12 @@ class CompanySeparationTest extends ApiTest {
+     void anotherCompanysSignInCannotBeReset() throws Exception {
+         SignedInUser ours = company("Ours");
+         SignedInUser theirs = company("Theirs");
+-        api.perform(post("/api/team/" + theirs.id() + "/reset-sign-in").with(as(ours)).with(csrf())
++        api.perform(post("/api/team/" + theirs.id() + "/temporary-password").with(as(ours)).with(csrf())
+                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                         .content("{\"temporaryPassword\":\"temporary-words-4\"}"))
+                 .andExpect(status().isNotFound());
++        api.perform(post("/api/team/" + theirs.id() + "/reset-authenticator").with(as(ours)).with(csrf()))
++                .andExpect(status().isNotFound());
+         api.perform(get("/api/me").with(as(theirs))).andExpect(status().isOk());
+     }
+ 
+diff --git a/backend/src/test/java/com/wissen/product/account/TeamTest.java b/backend/src/test/java/com/wissen/product/account/TeamTest.java
+index a7ea9f2..a990717 100644
+--- a/backend/src/test/java/com/wissen/product/account/TeamTest.java
++++ b/backend/src/test/java/com/wissen/product/account/TeamTest.java
+@@ -85,36 +85,74 @@ class TeamTest extends ApiTest {
+         api.perform(get("/api/me").with(as(member))).andExpect(status().isOk());
+     }
+ 
+-    private ResultActions reset(SignedInUser admin, UUID user, String temporary) throws Exception {
+-        return api.perform(post("/api/team/" + user + "/reset-sign-in").with(as(admin)).with(csrf())
+-                .contentType(MediaType.APPLICATION_JSON)
++    private ResultActions temporaryPassword(SignedInUser admin, UUID user, String temporary)
++            throws Exception {
++        return api.perform(post("/api/team/" + user + "/temporary-password").with(as(admin))
++                .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                 .content("{\"temporaryPassword\":\"" + temporary + "\"}"));
+     }
+ 
++    private ResultActions resetAuthenticator(SignedInUser admin, UUID user) throws Exception {
++        return api.perform(post("/api/team/" + user + "/reset-authenticator").with(as(admin))
++                .with(csrf()));
++    }
++
+     @Test
+-    void anAdminResetsSomeonesSignInAndTheirSessionEnds() throws Exception {
++    void aTemporaryPasswordEndsTheSessionAndMustBeReplaced() throws Exception {
+         SignedInUser admin = company("Reset");
+         SignedInUser member = user(admin.companyId(), Role.MEMBER);
+         api.perform(get("/api/me").with(as(member))).andExpect(status().isOk());
+-        reset(admin, member.id(), "short").andExpect(status().isBadRequest());
+-        reset(admin, member.id(), "temporary-words-2").andExpect(status().isNoContent());
++        temporaryPassword(admin, member.id(), "short").andExpect(status().isBadRequest());
++        temporaryPassword(admin, member.id(), "temporary-words-2").andExpect(status().isNoContent());
+ 
+         api.perform(get("/api/me").with(as(member))).andExpect(status().isUnauthorized());
+         Account after = scope.call(admin.companyId(), () -> accounts.byId(member.id()).orElseThrow());
+         assertThat(after.mustChangePassword()).isTrue();
+-        assertThat(after.secondFactorConfirmed()).isFalse();
+         assertThat(passwords.matches("temporary-words-2", after.passwordHash())).isTrue();
+         api.perform(get("/api/history").with(as(admin)))
+                 .andExpect(jsonPath("$.entries[0].field").value("Password"))
+                 .andExpect(jsonPath("$.entries[0].newValue").value("Password changed"));
+     }
+ 
++    @Test
++    void resettingWithNoAuthenticatorChangesNothing() throws Exception {
++        SignedInUser admin = company("None set up");
++        SignedInUser member = user(admin.companyId(), Role.MEMBER);
++        resetAuthenticator(admin, member.id()).andExpect(status().isNoContent());
++
++        api.perform(get("/api/me").with(as(member))).andExpect(status().isOk());
++        api.perform(get("/api/history").with(as(admin))).andExpect(jsonPath("$.total").value(0));
++    }
++
++    @Test
++    void theListSaysWhoHasAnAuthenticatorAndAResetRemovesItOnly() throws Exception {
++        SignedInUser admin = company("Phone");
++        SignedInUser member = user(admin.companyId(), Role.MEMBER);
++        scope.run(admin.companyId(), () -> {
++            accounts.setSecondFactorSecret(member.id(), "locked secret");
++            accounts.acceptSecondFactor(member.id(), 1);
++        });
++        String listed = "$[?(@.id == '" + member.id() + "')].authenticatorSetUp";
++        api.perform(get("/api/team").with(as(admin))).andExpect(jsonPath(listed).value(true));
++        Account before = scope.call(admin.companyId(), () -> accounts.byId(member.id()).orElseThrow());
++
++        resetAuthenticator(admin, member.id()).andExpect(status().isNoContent());
++
++        api.perform(get("/api/team").with(as(admin))).andExpect(jsonPath(listed).value(false));
++        Account after = scope.call(admin.companyId(), () -> accounts.byId(member.id()).orElseThrow());
++        assertThat(after.passwordHash()).isEqualTo(before.passwordHash());
++        assertThat(after.mustChangePassword()).isEqualTo(before.mustChangePassword());
++        assertThat(after.secondFactorSecret()).isNull();
++    }
++
+     @Test
+     void nobodyResetsTheirOwnSignInAndAMemberResetsNobody() throws Exception {
+         SignedInUser admin = company("Own");
+         SignedInUser member = user(admin.companyId(), Role.MEMBER);
+-        reset(admin, admin.id(), "temporary-words-3").andExpect(status().isBadRequest());
+-        reset(member, admin.id(), "temporary-words-3").andExpect(status().isForbidden());
++        temporaryPassword(admin, admin.id(), "temporary-words-3").andExpect(status().isConflict());
++        resetAuthenticator(admin, admin.id()).andExpect(status().isConflict());
++        temporaryPassword(member, admin.id(), "temporary-words-3").andExpect(status().isForbidden());
++        resetAuthenticator(member, admin.id()).andExpect(status().isForbidden());
+     }
+ 
+     @Test
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index b92dae5..e7341e2 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -27,6 +27,7 @@ export interface Member {
+   name: string;
+   role: Role;
+   active: boolean;
++  authenticatorSetUp: boolean;
+ }
+ 
+ /** One changed field. A value is null when there was none. */
+diff --git a/frontend/src/features/team/AccountHelp.test.tsx b/frontend/src/features/team/AccountHelp.test.tsx
+new file mode 100644
+index 0000000..3999cc3
+--- /dev/null
++++ b/frontend/src/features/team/AccountHelp.test.tsx
+@@ -0,0 +1,62 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { render, screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, it, vi } from "vitest";
++import type { Member } from "../../api/types";
++import { ResetAuthenticator } from "./ResetAuthenticator";
++import { TemporaryPassword } from "./TemporaryPassword";
++
++const member: Member = {
++  id: "1",
++  name: "Lena Fischer",
++  email: "lena@example.com",
++  role: "RECRUITER",
++  active: true,
++  authenticatorSetUp: true,
++};
++
++function show(page: React.ReactNode) {
++  render(<QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>);
++}
++
++function offline() {
++  const fetch = vi.fn(() => Promise.reject(new TypeError("offline")));
++  vi.stubGlobal("fetch", fetch);
++  return fetch;
++}
++
++// The test environment has no modal dialogs of its own.
++HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
++  this.open = true;
++};
++
++it("says that a temporary password was not saved without a connection", async () => {
++  const fetch = offline();
++  show(<TemporaryPassword member={member} own={false} />);
++  await userEvent.type(screen.getByLabelText("New temporary password"), "welcome-lena-2026");
++  await userEvent.click(screen.getByRole("button", { name: "Set temporary password" }));
++  expect((await screen.findByRole("alert")).textContent).toContain("Could not save.");
++  expect(fetch).toHaveBeenCalledTimes(1);
++});
++
++it("resets the authenticator only after a yes, and says when that fails", async () => {
++  const fetch = offline();
++  show(<ResetAuthenticator member={member} own={false} />);
++  await userEvent.click(screen.getByRole("button", { name: "Reset authenticator" }));
++  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
++  expect(fetch).not.toHaveBeenCalled();
++  await userEvent.click(screen.getByRole("button", { name: "Reset authenticator" }));
++  await userEvent.click(screen.getByRole("button", { name: "Yes, reset" }));
++  expect((await screen.findByRole("alert")).textContent).toContain("Could not save.");
++  expect(fetch).toHaveBeenCalledTimes(1);
++});
++
++it("offers nothing for one's own account", () => {
++  show(
++    <>
++      <TemporaryPassword member={member} own />
++      <ResetAuthenticator member={member} own />
++    </>,
++  );
++  expect(screen.queryByRole("button")).toBeNull();
++});
+diff --git a/frontend/src/features/team/EditUserPage.tsx b/frontend/src/features/team/EditUserPage.tsx
+index 9183c61..9bcd05a 100644
+--- a/frontend/src/features/team/EditUserPage.tsx
++++ b/frontend/src/features/team/EditUserPage.tsx
+@@ -7,7 +7,9 @@ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
+ import { Reactivate } from "./Reactivate";
++import { ResetAuthenticator } from "./ResetAuthenticator";
+ import { ROLE_NAMES } from "./roles";
++import { TemporaryPassword } from "./TemporaryPassword";
+ 
+ type Details = Pick<Member, "name" | "email" | "role">;
+ 
+@@ -129,6 +131,16 @@ export function EditUserPage({ myEmail }: { myEmail: string }) {
+             </p>
+           )}
+           <DetailsForm key={member.id} member={member} />
++          <TemporaryPassword
++            key={`password-${member.id}`}
++            member={member}
++            own={member.email === myEmail}
++          />
++          <ResetAuthenticator
++            key={`phone-${member.id}`}
++            member={member}
++            own={member.email === myEmail}
++          />
+           <Reactivate key={`access-${member.id}`} member={member} />
+         </>
+       )}
+diff --git a/frontend/src/features/team/MemberList.tsx b/frontend/src/features/team/MemberList.tsx
+index 9730767..413afa9 100644
+--- a/frontend/src/features/team/MemberList.tsx
++++ b/frontend/src/features/team/MemberList.tsx
+@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+ import { Link } from "react-router-dom";
+ import { get, post } from "../../api/client";
+ import type { Member } from "../../api/types";
+-import { ResetSignIn } from "./ResetSignIn";
+ import { ROLE_NAMES } from "./roles";
+ 
+ // On a phone each user is a card, and each value carries its column's name.
+@@ -72,16 +71,13 @@ export function MemberList({ myEmail }: { myEmail: string }) {
+                     Edit {member.name}
+                   </Link>
+                   {member.active && member.email !== myEmail && (
+-                    <>
+-                      <button
+-                        type="button"
+-                        className="underline"
+-                        onClick={() => deactivate.mutate(member.id)}
+-                      >
+-                        Deactivate {member.name}
+-                      </button>
+-                      <ResetSignIn member={member} />
+-                    </>
++                    <button
++                      type="button"
++                      className="underline"
++                      onClick={() => deactivate.mutate(member.id)}
++                    >
++                      Deactivate {member.name}
++                    </button>
+                   )}
+                 </div>
+               </td>
+diff --git a/frontend/src/features/team/ResetAuthenticator.tsx b/frontend/src/features/team/ResetAuthenticator.tsx
+new file mode 100644
+index 0000000..a4d1e74
+--- /dev/null
++++ b/frontend/src/features/team/ResetAuthenticator.tsx
+@@ -0,0 +1,73 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { useState } from "react";
++import { post } from "../../api/client";
++import type { Member } from "../../api/types";
++import { Button } from "../../components/Button";
++
++/** For a lost phone. Asks first, because the person is signed out at once. */
++export function ResetAuthenticator({ member, own }: { member: Member; own: boolean }) {
++  const queries = useQueryClient();
++  const [asking, setAsking] = useState(false);
++  const reset = useMutation({
++    mutationFn: () => post(`/api/team/${member.id}/reset-authenticator`),
++    onSuccess: () => queries.invalidateQueries({ queryKey: ["team"] }),
++    // Offline, say that saving failed instead of waiting.
++    networkMode: "always",
++  });
++  const title = `Reset the sign-in for ${member.name}?`;
++  const confirm = () => {
++    setAsking(false);
++    reset.mutate();
++  };
++  return (
++    <section className="space-y-4">
++      <h2 className="text-lg font-semibold">Lost phone</h2>
++      {own && <p>You cannot reset your own authenticator. Another admin does it.</p>}
++      {!own && member.authenticatorSetUp && (
++        <>
++          <p>Resetting removes their authenticator and recovery codes.</p>
++          <Button onClick={() => setAsking(true)} disabled={reset.isPending}>
++            Reset authenticator
++          </Button>
++        </>
++      )}
++      {!own && !member.authenticatorSetUp && (
++        <p>No authenticator is set up. This person sets one up at the next sign-in.</p>
++      )}
++      {asking && (
++        <dialog
++          ref={(dialog) => {
++            if (dialog && !dialog.open) {
++              dialog.showModal();
++            }
++          }}
++          aria-label={title}
++          onClose={() => setAsking(false)}
++          className="m-auto w-[min(28rem,calc(100%-2rem))] space-y-4 rounded border border-line p-4 [overflow-wrap:anywhere] backdrop:bg-black/50"
++        >
++          <h2 className="text-lg font-semibold">{title}</h2>
++          <p>
++            Their authenticator and old recovery codes stop working and they are signed out. Their
++            password stays. They set up a new authenticator at the next sign-in.
++          </p>
++          <div className="flex flex-wrap items-center gap-4">
++            <Button onClick={confirm}>Yes, reset</Button>
++            <button type="button" className="underline" autoFocus onClick={() => setAsking(false)}>
++              Cancel
++            </button>
++          </div>
++        </dialog>
++      )}
++      {reset.error && (
++        <p role="alert" className="text-danger">
++          Could not save. {reset.error.message}
++        </p>
++      )}
++      {reset.isSuccess && (
++        <p role="status" className="[overflow-wrap:anywhere]">
++          The sign-in for {member.name} was reset and they were signed out.
++        </p>
++      )}
++    </section>
++  );
++}
+diff --git a/frontend/src/features/team/ResetSignIn.tsx b/frontend/src/features/team/ResetSignIn.tsx
+deleted file mode 100644
+index 1d58fd5..0000000
+--- a/frontend/src/features/team/ResetSignIn.tsx
++++ /dev/null
+@@ -1,53 +0,0 @@
+-import { useMutation } from "@tanstack/react-query";
+-import { useState, type FormEvent } from "react";
+-import { post } from "../../api/client";
+-import type { Member } from "../../api/types";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { Problem } from "../../components/Problem";
+-
+-/** For a forgotten password or a lost phone: the person starts again. */
+-export function ResetSignIn({ member }: { member: Member }) {
+-  const [open, setOpen] = useState(false);
+-  const reset = useMutation({
+-    mutationFn: (temporaryPassword: string) =>
+-      post(`/api/team/${member.id}/reset-sign-in`, { temporaryPassword }),
+-    onSuccess: () => setOpen(false),
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    reset.mutate(String(new FormData(event.currentTarget).get("temporaryPassword")));
+-  };
+-  if (!open) {
+-    return (
+-      <>
+-        <button type="button" className="underline" onClick={() => setOpen(true)}>
+-          Reset sign-in of {member.name}
+-        </button>
+-        {reset.isSuccess && <span role="status">Sign-in reset</span>}
+-      </>
+-    );
+-  }
+-  return (
+-    <form onSubmit={submit} className="w-full space-y-3">
+-      <Field
+-        label={`Temporary password for ${member.name}`}
+-        name="temporaryPassword"
+-        type="password"
+-        autoComplete="new-password"
+-        minLength={12}
+-        hint="They choose their own password and set up their phone again at the next sign-in."
+-        required
+-      />
+-      <Problem error={reset.error} />
+-      <div className="flex gap-3">
+-        <Button type="submit" disabled={reset.isPending}>
+-          Reset
+-        </Button>
+-        <button type="button" className="underline" onClick={() => setOpen(false)}>
+-          Cancel
+-        </button>
+-      </div>
+-    </form>
+-  );
+-}
+diff --git a/frontend/src/features/team/TemporaryPassword.tsx b/frontend/src/features/team/TemporaryPassword.tsx
+new file mode 100644
+index 0000000..6223872
+--- /dev/null
++++ b/frontend/src/features/team/TemporaryPassword.tsx
+@@ -0,0 +1,56 @@
++import { useMutation } from "@tanstack/react-query";
++import type { FormEvent } from "react";
++import { post } from "../../api/client";
++import type { Member } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++
++/** For a forgotten password. */
++export function TemporaryPassword({ member, own }: { member: Member; own: boolean }) {
++  const save = useMutation({
++    mutationFn: ({ password }: { password: string; form: HTMLFormElement }) =>
++      post(`/api/team/${member.id}/temporary-password`, { temporaryPassword: password }),
++    onSuccess: (_, { form }) => form.reset(),
++    // Offline, say that saving failed instead of waiting.
++    networkMode: "always",
++  });
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    const form = event.currentTarget;
++    save.mutate({ password: String(new FormData(form).get("temporaryPassword")), form });
++  };
++  return (
++    <section className="space-y-4">
++      <h2 className="text-lg font-semibold">Temporary password</h2>
++      {own ? (
++        <p>You cannot set a temporary password for your own account. Another admin does it.</p>
++      ) : (
++        <form onSubmit={submit} className="space-y-4">
++          <Field
++            label="New temporary password"
++            name="temporaryPassword"
++            type="password"
++            autoComplete="new-password"
++            minLength={12}
++            hint="At least 12 characters. It signs the person out, and they must replace it at the next sign-in. A locked account stays locked until its 15 minutes end."
++            required
++          />
++          <Button type="submit" disabled={save.isPending}>
++            Set temporary password
++          </Button>
++        </form>
++      )}
++      {save.error && (
++        <p role="alert" className="text-danger">
++          Could not save. {save.error.message}
++        </p>
++      )}
++      {save.isSuccess && (
++        <p role="status" className="[overflow-wrap:anywhere]">
++          Temporary password set. {member.name} was signed out and must replace it at the next
++          sign-in.
++        </p>
++      )}
++    </section>
++  );
++}

@@ -569,7 +569,7 @@
   }
  ],
  "position": 39,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2350,12 +2350,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T20:41:16+00:00",
+   "usd": 0.7461911000000001,
+   "turns": 31,
+   "session": "27bc16f6-f3ae-4921-a66d-47c9e10c2ec5",
+   "outcome": "failed",
+   "problems": [
+    "Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -3317,9 +3319,12 @@
  "failures": {
   "builder: a security check fails. backend/src/main/java/com/wissen/product/history/history.java line #: a database query is put together from text. use named parameters [query-built-from-text-java]. change the ": 1,
   "verifier: frontend/src/features/history/logfilters.tsx: a mistyped year with more than four digits, which chrome's date field allows, should not break the page. from reading the code (not run): from date with y": 1,
-  "verifier: frontend/src/features/history/historypage.tsx: expected, as in the prototype: with from after to, only \"the dates are wrong\". instead `asked` becomes \"\", so the query key is that of the unfiltered log": 1
+  "verifier: frontend/src/features/history/historypage.tsx: expected, as in the prototype: with from after to, only \"the dates are wrong\". instead `asked` becomes \"\", so the query key is that of the unfiltered log": 1,
+  "builder: offer only choices that you can carry out yourself once one is picked. nobody can change or skip a test from your question, or judge it after a later task.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
