@@ -340,3 +340,27 @@ def test_a_table_may_name_the_test_file_with_its_folders(folder: Path) -> None:
     with_folders = text.replace("`list.req_1_a", "`src/acceptance/list.req_1_a")
     plan.write_text(with_folders, encoding="utf-8")
     assert problems(folder) == ""
+
+
+def test_a_table_may_give_a_java_class_with_its_package(folder: Path) -> None:
+    plan = folder / PLAN
+    text = plan.read_text(encoding="utf-8")
+    plan.write_text(
+        text.replace("`list.req_1_a", "`acceptance.list.req_1_a"), encoding="utf-8"
+    )
+    assert problems(folder) == ""
+
+
+@pytest.mark.parametrize("front", ["list.test ", "list.test: "])
+def test_a_table_may_leave_out_the_blocks_around_a_screen_test(
+    folder: Path, front: str
+) -> None:
+    plan = folder / PLAN
+    text = plan.read_text(encoding="utf-8")
+    title = "req_1_a shows the list (all of it)"
+    assert "`list.req_1_a_shows_the_list`" in text
+    text = text.replace("`list.req_1_a_shows_the_list`", f"`{front}{title}`")
+    plan.write_text(text, encoding="utf-8")
+    run = run_of(TestResult(f"list: home page > {title}", "failed", "gone"), MENU, MORE)
+
+    assert problems(folder, run, run, run) == ""

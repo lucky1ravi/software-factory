@@ -190,19 +190,28 @@ def _rows(text: str) -> list[list[str]]:
 
 def _is(name: str, test: TestResult) -> bool:
     """Whether a name in a table means this test, or one round of it."""
-    group, _, title = test.name.partition(": ")
-    title = ROUND.split(title)[0].strip()
-    if name == title:
+    group, _, full = test.name.partition(": ")
+    titles = set()
+    for title in (full.strip(), ROUND.split(full)[0].strip()):
+        # A report of screen tests puts the blocks around a test in front of its title,
+        # with ">" between. A table may leave them out.
+        blocks = title.split(" > ")
+        titles |= {" > ".join(blocks[start:]) for start in range(len(blocks))}
+    if name in titles:
         return True
     # A table may put the file in front of the title, with a space or a colon between.
     # The colon is how this check itself names a test that no table lists.
     file, _, rest = name.partition(" ")
     file = file.rstrip(":")
-    if group in (Path(file).name, Path(file).stem) and rest.strip() == title:
+    if group in (Path(file).name, Path(file).stem) and rest.strip() in titles:
         return True
     own_group, _, own_title = name.rpartition(".")
-    # A table may name the test's file with its folders. A report names only the file.
-    return own_title == title and Path(own_group).name == group.replace("$", ".")
+    # A table may name a test file with its folders, or a Java class with its package.
+    # A report gives only the file or the class.
+    own_group, group = Path(own_group).name, group.replace("$", ".")
+    return own_title in titles and (
+        own_group == group or own_group.endswith(f".{group}")
+    )
 
 
 def _read(path: Path) -> str:
