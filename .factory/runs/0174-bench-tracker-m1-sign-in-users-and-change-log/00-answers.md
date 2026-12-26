@@ -19,3 +19,10 @@
 
 Answer: Use your suggested answers.
 
+## 2026-12-26T15:03:51+00:00, lucky1ravi
+
+1. The design says the new setup command replaces the starter's first-admin setting. CI's browser test signs in with that setting, and the Builder may not change CI. Should the code keep it for local runs and CI, and remove it only from the AWS settings before release? If it stays on AWS, setup would find a user and create no sample users. (suggested: Keep it for local and CI; remove it from AWS before release)
+   - Choose one: Keep it for local and CI; remove it from AWS before release | Remove it; a person changes CI, compose and the browser test to use setup
+
+Answer: Use your suggested answers.
+
