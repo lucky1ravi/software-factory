@@ -271,8 +271,8 @@
    "app": null
   }
  ],
- "position": 8,
- "status": "working",
+ "position": 9,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -681,16 +681,33 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T23:49:48+00:00",
+   "usd": 0.39572170000000007,
+   "turns": 25,
+   "session": "15dade6f-85d1-4368-8194-afe59adff22b",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/09-build-log.md": "dca3ce5202f9b33f6268e3b3487792f3a9dc1056e1bd60414693ec6475f0dcd2",
+    "tasks/T-001/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-001/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-001/screens/change-log-desktop.png": "2f83cad61518dc522f3affebb729007b1cbd7664669a649dc832fba4c17e2232",
+    "tasks/T-001/screens/change-log-phone.png": "5b67b5d36adb681961baf3e9f24915ee94d048c90279d4d8fb2ccaf34ec20ebf",
+    "tasks/T-001/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-001/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-001/screens/user-management-desktop.png": "0f21e1c328d22d02771720c2e5f556ee22cbd00a78f8be4fdc954a5cdc0c157c",
+    "tasks/T-001/screens/user-management-phone.png": "d686b120a8a5f2c65a371a92cf7214cda0831b884c307209f28d8bc1154aef84",
+    "tasks/T-001/09-change.patch": "4fb30116f6650bacf391c6b61d9a7a05a00fb3a51a56114201c4d1a8f8f4be8e",
+    "tasks/T-001/09-test-results.md": "4b5db87896b4c8cfb9a9cf0125eb599a1549f87c430b432d29015e1bca76e346",
+    "tasks/T-001/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: grep -v '^{' \"$TMPDIR/mvn.log\" | grep -E \"Tests run:|Tests in error|^\\[ERROR\\]   |Failures|MockMaker|AttachNot|Could not self\" | cut -c1-200 | tail -40; tail -40 \"$TMPDIR/npm.log\" | cut -c1-300",
+    "Read: /tmp/claude-1001/npm.log"
+   ],
    "spare_seconds": 2700
   }
  ],

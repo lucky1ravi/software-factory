@@ -1,0 +1,171 @@
+diff --git a/frontend/src/features/team/MemberList.tsx b/frontend/src/features/team/MemberList.tsx
+index 413afa9..1646be4 100644
+--- a/frontend/src/features/team/MemberList.tsx
++++ b/frontend/src/features/team/MemberList.tsx
+@@ -1,15 +1,21 @@
+ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import { useState } from "react";
+ import { Link } from "react-router-dom";
+ import { get, post } from "../../api/client";
+ import type { Member } from "../../api/types";
++import { Field } from "../../components/Field";
+ import { ROLE_NAMES } from "./roles";
+ 
++// The same accented letter can be stored in two ways, so both sides are brought to one.
++const comparable = (value: string) => value.normalize("NFC").toLowerCase();
++
+ // On a phone each user is a card, and each value carries its column's name.
+ const CELL =
+   "p-3 max-sm:flex max-sm:gap-3 max-sm:py-1 max-sm:before:w-24 max-sm:before:shrink-0 max-sm:before:text-soft max-sm:before:content-[attr(data-label)]";
+ 
+ export function MemberList({ myEmail }: { myEmail: string }) {
+   const queries = useQueryClient();
++  const [search, setSearch] = useState("");
+   const team = useQuery({ queryKey: ["team"], queryFn: () => get<Member[]>("/api/team") });
+   const deactivate = useMutation({
+     mutationFn: (id: string) => post(`/api/team/${id}/deactivate`),
+@@ -30,6 +36,10 @@ export function MemberList({ myEmail }: { myEmail: string }) {
+   if (!team.data) {
+     return loadError;
+   }
++  const words = comparable(search.trim());
++  const found = team.data.filter(
++    (member) => comparable(member.name).includes(words) || comparable(member.email).includes(words),
++  );
+   return (
+     <>
+       {loadError}
+@@ -38,53 +48,66 @@ export function MemberList({ myEmail }: { myEmail: string }) {
+           Could not save. {deactivate.error.message}
+         </p>
+       )}
+-      <table className="w-full border border-line bg-white text-left max-sm:block">
+-        <thead className="max-sm:hidden">
+-          <tr className="border-b border-line">
+-            <th className="p-3">Name</th>
+-            <th className="p-3">Work email</th>
+-            <th className="p-3">Role</th>
+-            <th className="p-3">Status</th>
+-            <th className="p-3">
+-              <span className="sr-only">Action</span>
+-            </th>
+-          </tr>
+-        </thead>
+-        <tbody className="max-sm:block">
+-          {team.data.map((member) => (
+-            <tr key={member.id} className="border-b border-line max-sm:block max-sm:py-2">
+-              <td data-label="Name" className={`${CELL} font-medium [overflow-wrap:anywhere]`}>
+-                {member.name}
+-              </td>
+-              <td data-label="Work email" className={`${CELL} [overflow-wrap:anywhere]`}>
+-                {member.email}
+-              </td>
+-              <td data-label="Role" className={CELL}>
+-                {ROLE_NAMES[member.role]}
+-              </td>
+-              <td data-label="Status" className={CELL}>
+-                {member.active ? "Active" : "Deactivated"}
+-              </td>
+-              <td className="p-3 max-sm:block max-sm:py-1">
+-                <div className="flex flex-wrap gap-3">
+-                  <Link to={`/team/${member.id}`} className="underline">
+-                    Edit {member.name}
+-                  </Link>
+-                  {member.active && member.email !== myEmail && (
+-                    <button
+-                      type="button"
+-                      className="underline"
+-                      onClick={() => deactivate.mutate(member.id)}
+-                    >
+-                      Deactivate {member.name}
+-                    </button>
+-                  )}
+-                </div>
+-              </td>
++      <Field
++        label="Search by name or email"
++        type="search"
++        autoComplete="off"
++        value={search}
++        onChange={(event) => setSearch(event.target.value)}
++      />
++      {words && found.length === 0 ? (
++        <p role="status" className="border border-line bg-white p-3">
++          No users match
++        </p>
++      ) : (
++        <table className="w-full border border-line bg-white text-left max-sm:block">
++          <thead className="max-sm:hidden">
++            <tr className="border-b border-line">
++              <th className="p-3">Name</th>
++              <th className="p-3">Work email</th>
++              <th className="p-3">Role</th>
++              <th className="p-3">Status</th>
++              <th className="p-3">
++                <span className="sr-only">Action</span>
++              </th>
+             </tr>
+-          ))}
+-        </tbody>
+-      </table>
++          </thead>
++          <tbody className="max-sm:block">
++            {found.map((member) => (
++              <tr key={member.id} className="border-b border-line max-sm:block max-sm:py-2">
++                <td data-label="Name" className={`${CELL} font-medium [overflow-wrap:anywhere]`}>
++                  {member.name}
++                </td>
++                <td data-label="Work email" className={`${CELL} [overflow-wrap:anywhere]`}>
++                  {member.email}
++                </td>
++                <td data-label="Role" className={CELL}>
++                  {ROLE_NAMES[member.role]}
++                </td>
++                <td data-label="Status" className={CELL}>
++                  {member.active ? "Active" : "Deactivated"}
++                </td>
++                <td className="p-3 max-sm:block max-sm:py-1">
++                  <div className="flex flex-wrap gap-3">
++                    <Link to={`/team/${member.id}`} className="underline">
++                      Edit {member.name}
++                    </Link>
++                    {member.active && member.email !== myEmail && (
++                      <button
++                        type="button"
++                        className="underline"
++                        onClick={() => deactivate.mutate(member.id)}
++                      >
++                        Deactivate {member.name}
++                      </button>
++                    )}
++                  </div>
++                </td>
++              </tr>
++            ))}
++          </tbody>
++        </table>
++      )}
+     </>
+   );
+ }
+diff --git a/frontend/src/features/team/TeamPage.test.tsx b/frontend/src/features/team/TeamPage.test.tsx
+index e9d1d56..ecb3a9d 100644
+--- a/frontend/src/features/team/TeamPage.test.tsx
++++ b/frontend/src/features/team/TeamPage.test.tsx
+@@ -64,3 +64,16 @@ it("says that the download of the user list failed", async () => {
+   await userEvent.click(screen.getByRole("button", { name: "Download CSV" }));
+   expect((await screen.findByRole("alert")).textContent).toContain("The download failed.");
+ });
++
++it("finds a name whose accent is stored as a separate mark, and not without the accent", async () => {
++  const name = "Jose\u0301 Lima";
++  const member = { id: "1", name, email: "jlima@example.com", role: "RECRUITER", active: true };
++  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([member]))));
++  show(<TeamPage myEmail="admin@example.com" />);
++  const box = await screen.findByLabelText("Search by name or email");
++  await userEvent.type(box, "jos\u00e9");
++  expect(screen.getByText("jlima@example.com")).toBeTruthy();
++  await userEvent.clear(box);
++  await userEvent.type(box, "jose");
++  expect(screen.getByRole("status").textContent).toBe("No users match");
++});
