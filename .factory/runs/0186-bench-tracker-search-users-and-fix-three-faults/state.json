@@ -196,13 +196,20 @@
   }
  ],
  "position": 6,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "test-designer",
+  "since": "2026-12-26T22:54:54+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 11:20pm (UTC)",
+  "back_to": 6,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -511,12 +518,14 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
+   "ended_at": "2026-12-26T22:54:54+00:00",
    "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "turns": 1,
+   "session": "5ab7113a-c36d-444e-a386-eef2aafc6487",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 11:20pm (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -619,6 +628,11 @@
    "at": "2026-12-26T22:18:45+00:00",
    "by": "lucky1ravi",
    "what": "approved gate-1"
+  },
+  {
+   "at": "2026-12-26T22:54:54+00:00",
+   "by": "control program",
+   "what": "waits: plan test-designer"
   }
  ],
  "pulls": {},
