@@ -95,59 +95,135 @@
    "app": null
   },
   {
-   "kind": "each_task",
-   "name": "each_task",
+   "kind": "agent",
+   "name": "builder",
    "reviews": null,
    "rounds": 0,
    "after_rounds": "ask",
    "when": null,
-   "task": null,
-   "steps": [
-    {
-     "kind": "agent",
-     "name": "builder",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": null
-    },
-    {
-     "kind": "agent",
-     "name": "verifier",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": null
-    },
-    {
-     "kind": "agent",
-     "name": "security-reviewer",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": "risk",
-     "task": null,
-     "steps": [],
-     "app": null
-    },
-    {
-     "kind": "gate",
-     "name": "gate-3",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": null
-    }
-   ],
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-003",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
    "app": null
   },
   {
@@ -195,8 +271,8 @@
    "app": null
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 8,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -580,14 +656,19 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T23:38:34+00:00",
+   "usd": 0.0646714,
+   "turns": 6,
+   "session": "571c0b56-92fc-43d3-8e9e-488ab3aee300",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Before a release: A person checks on a 360 px screen, with a user whose name is 100 characters without a space and whose email is 254 characters, that no page of any role and no sign-in page scrolls sideways, also User management, Edit user, the Deactivate confirmation and the Change log with its filters (REQ-5.a to REQ-5.d).",
+    "Before a release: In the same check, a person confirms that the names and emails are readable in full on wrapped lines and that both buttons of the confirmation can be reached (REQ-6.a to REQ-6.d)."
+   ],
+   "files": {
+    "08-tasks.yaml": "f12e91a0deabf18dd6f64cb4ab11a2d54e5045ca5c427387787bc8b64a52b07b"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -646,9 +727,7 @@
  "failures": {
   "task-planner: sort the tasks by what they depend on: t-#, t-#, t-#.": 1
  },
- "to_fix": [
-  "Sort the tasks by what they depend on: T-001, T-003, T-002."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],

@@ -26,34 +26,6 @@ tasks:
       - The search text lives only in the screen's state (not in the address or browser storage), so it is empty each time User management is opened.
       - When nobody matches, the page says "No users match". Download CSV still holds all users of the company.
 
-  - id: T-002
-    title: Ask before deactivating, and wrap long names and emails
-    goal: >-
-      An admin who presses Deactivate is asked to confirm first, and very long names and emails
-      wrap onto more lines without any page scrolling sideways on a phone.
-    checks: [REQ-9.a, REQ-9.b, REQ-9.c, REQ-9.d, REQ-9.e, REQ-9.f, REQ-9.g, REQ-5.a, REQ-5.b, REQ-5.c, REQ-5.d, REQ-6.a, REQ-6.b, REQ-6.c, REQ-6.d]
-    tests:
-      - frontend/src/acceptance/confirm-req9.test.tsx
-      - frontend/src/acceptance/long-name-req6.test.tsx
-    depends_on: [T-001]
-    files:
-      - frontend/src/features/team/MemberList.tsx
-      - frontend/src/features/team/ConfirmDeactivate.tsx
-      - frontend/src/features/team/TeamPage.test.tsx
-      - frontend/src/features/team/EditUserPage.tsx
-      - frontend/src/features/team/Reactivate.tsx
-      - frontend/src/features/history/LogFilters.tsx
-      - frontend/src/index.css
-      - e2e/tour-data.mjs
-    lines: 120
-    done_when:
-      - The tests in confirm-req9, long-name-req6 and TeamPage.test pass. TeamPage.test now confirms before it expects the deactivation.
-      - 'Deactivate in a row opens a modal dialog, as ResetAuthenticator does, with "Deactivate <name>? They will be signed out and can''t sign in until reactivated." and the buttons "Cancel" and "Deactivate". Only the latter sends the call, and only once.'
-      - Without a connection the page says "Could not save." and does not wait to send later (networkMode "always"). The server's last-admin and own-account rules are unchanged.
-      - Displayed names and emails wrap in full, with no "…". This includes "Edit <name>" and "Deactivate <name>" in the user list and the status messages on Edit user.
-      - Input fields and the closed "changed by" filter don't make their page wider than a 360 px screen.
-      - tour-data.mjs adds one invented user with a 100-character name without a space and a 254-character @example.com email, for the check at 360 px.
-
   - id: T-003
     title: Ask the authenticator or recovery code before the new password
     goal: >-
@@ -81,3 +53,31 @@ tasks:
       - An account that got locked after the code step can't save the new password or sign in this way, so the lock still holds. Wrong codes are counted as today.
       - Without an authenticator the order stays new password, then setup. Company sign-in still asks no new password, also for a user whose password is temporary.
       - The screens follow the server's next step, including after a recovery code and after a reload.
+
+  - id: T-002
+    title: Ask before deactivating, and wrap long names and emails
+    goal: >-
+      An admin who presses Deactivate is asked to confirm first, and very long names and emails
+      wrap onto more lines without any page scrolling sideways on a phone.
+    checks: [REQ-9.a, REQ-9.b, REQ-9.c, REQ-9.d, REQ-9.e, REQ-9.f, REQ-9.g, REQ-5.a, REQ-5.b, REQ-5.c, REQ-5.d, REQ-6.a, REQ-6.b, REQ-6.c, REQ-6.d]
+    tests:
+      - frontend/src/acceptance/confirm-req9.test.tsx
+      - frontend/src/acceptance/long-name-req6.test.tsx
+    depends_on: [T-001]
+    files:
+      - frontend/src/features/team/MemberList.tsx
+      - frontend/src/features/team/ConfirmDeactivate.tsx
+      - frontend/src/features/team/TeamPage.test.tsx
+      - frontend/src/features/team/EditUserPage.tsx
+      - frontend/src/features/team/Reactivate.tsx
+      - frontend/src/features/history/LogFilters.tsx
+      - frontend/src/index.css
+      - e2e/tour-data.mjs
+    lines: 120
+    done_when:
+      - The tests in confirm-req9, long-name-req6 and TeamPage.test pass. TeamPage.test now confirms before it expects the deactivation.
+      - 'Deactivate in a row opens a modal dialog, as ResetAuthenticator does, with "Deactivate <name>? They will be signed out and can''t sign in until reactivated." and the buttons "Cancel" and "Deactivate". Only the latter sends the call, and only once.'
+      - Without a connection the page says "Could not save." and does not wait to send later (networkMode "always"). The server's last-admin and own-account rules are unchanged.
+      - Displayed names and emails wrap in full, with no "…". This includes "Edit <name>" and "Deactivate <name>" in the user list and the status messages on Edit user.
+      - Input fields and the closed "changed by" filter don't make their page wider than a 360 px screen.
+      - tour-data.mjs adds one invented user with a 100-character name without a space and a 254-character @example.com email, for the check at 360 px.
