@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 51,
- "status": "working",
+ "position": 52,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2804,16 +2804,41 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-011",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T16:09:43+00:00",
+   "usd": 0.45558770000000004,
+   "turns": 45,
+   "session": "9876fcc4-2acc-430e-a4fd-5afa32035a4b",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/components/Button.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/people/PeoplePage.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/people/setPassword.tsx has changed, but it isn't in the plan for this task."
+   ],
+   "files": {
+    "tasks/T-011/09-build-log.md": "1309cdd91b18a33e13ea70cb4c95dd4f4135c95589fc7f240463b862c0d2b8ff",
+    "tasks/T-011/screens/desktop.png": "1b1e813e57c419c117094b308926c2a3a71bee456cc58f422155b75bafb50a56",
+    "tasks/T-011/screens/phone.png": "a92e691483962ad4db7399208c147172f69b674b7a5978c16119be6e782c3136",
+    "tasks/T-011/screens/manage-rooms-desktop.png": "bbad1d8bc1e54ae0bbaa49f4fd14b5750fced645284fe10fa05f399ca6bc8549",
+    "tasks/T-011/screens/manage-rooms-phone.png": "d917bb9e27d924cc5738d9956529d6d41aab132c4648d9299f5513ae1af3587f",
+    "tasks/T-011/screens/my-bookings-desktop.png": "513b70dafceef0489a306cccc1206f388dab47936c8424e8662dd8f17a111646",
+    "tasks/T-011/screens/my-bookings-phone.png": "0ba6d1695a1a1324c8e06958a4869894af1739b34bff564a8c8b0764c6693010",
+    "tasks/T-011/screens/people-desktop.png": "dcfaf35ecb0881f927b990a5ae58e9a8d78b4551a971012e0f336172e391ac20",
+    "tasks/T-011/screens/people-phone.png": "4a6fb3a6cde8544826dc2de294f54a464d06afdd7040bcdb105a6a1656aa4c0f",
+    "tasks/T-011/screens/rooms-desktop.png": "d9a99b0b256c8d757c9aca013a8096ebfc73c315fca7e19da24b91d3f4f6102e",
+    "tasks/T-011/screens/rooms-phone.png": "cf606bc34b1e732d6037108fdacb9c92c5ad391c8d268105f4773a131b3e0739",
+    "tasks/T-011/screens/rooms-with-bookings-desktop.png": "6455b6025dce961c91155e8eefeb58e81362e203faecea50aec479c3446e98dd",
+    "tasks/T-011/screens/rooms-with-bookings-phone.png": "c2036c3018222839e046b6341562f6afc5d1626c76e6f6890241797e3cc5cdc9",
+    "tasks/T-011/09-change.patch": "e68a6b216b499ac5dceb5fdf80c4161ce53866c4bb2b3c5f44aa3abc04b08a05",
+    "tasks/T-011/09-test-results.md": "f5da19c5989f04f0f9e7b1ceb47454b830957150dd5a43641bc75472ecbc2262",
+    "tasks/T-011/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-011/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: python3 -I -c \"\nimport re;s=open('08-tasks.yaml').read();i=s.find('id: T-011');print(s[i-4:])\"; cat 00-answers.md | head -5; cat lessons/builder.md; grep -nE \"REQ-(19|2[0-9])\" 07-test-plan.md | head -60",
+    "Bash: head -40 \"$TMPDIR/fe.log\"; grep -n \"Error\\|\u2717\\|\u00d7\\|FAIL\\|Unhandled\" \"$TMPDIR/fe.log\" | head -30; grep -o 'Tests run: [0-9]*, Failures: [0-9]*, Errors: [0-9]*, Skipped: [0-9]*' app/backend/target/surefire-reports/*.txt | awk -F'[:,]' '{r+=$3;f+=$4;e+=$5;s+=$6}END{print r,f,e,s}'; ls -a app/fronte"
+   ],
    "spare_seconds": 2700
   }
  ],

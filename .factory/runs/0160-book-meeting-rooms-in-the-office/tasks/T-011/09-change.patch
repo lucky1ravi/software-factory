@@ -1,0 +1,370 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/AccountRepository.java b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+index a156dbb..d892363 100644
+--- a/backend/src/main/java/com/wissen/product/account/AccountRepository.java
++++ b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+@@ -91,6 +91,21 @@ public class AccountRepository {
+                 .update();
+     }
+ 
++    /**
++     * Saves a new password, which also ends a lock. The new version ends the older sessions. False
++     * when there is no active account with this number.
++     */
++    public boolean setPassword(long id, String passwordHash) {
++        return database.sql("""
++                        UPDATE app_user SET password_hash = :hash, password_version = password_version + 1,
++                            failed_sign_ins = 0, locked_until = NULL
++                        WHERE id = :id AND switched_off_at IS NULL
++                        """)
++                .param("hash", passwordHash)
++                .param("id", id)
++                .update() == 1;
++    }
++
+     private Account account(ResultSet row, int number) throws SQLException {
+         Timestamp locked = row.getTimestamp("locked_until");
+         return new Account(
+diff --git a/backend/src/main/java/com/wissen/product/account/PeopleController.java b/backend/src/main/java/com/wissen/product/account/PeopleController.java
+index dcd4a7d..5cd76f9 100644
+--- a/backend/src/main/java/com/wissen/product/account/PeopleController.java
++++ b/backend/src/main/java/com/wissen/product/account/PeopleController.java
+@@ -41,6 +41,13 @@ class PeopleController {
+     record NewPerson(String name, String email, String password) {
+     }
+ 
++    record NewPassword(String password) {
++    }
++
++    /** What to say on the screen. */
++    record PasswordSet(String message) {
++    }
++
+     /** How many bookings the manager was shown, and agreed to cancel. */
+     record Confirmed(Integer bookings) {
+     }
+@@ -92,6 +99,22 @@ class PeopleController {
+         return new Person(id, name, email, Role.STAFF.value(), true, 0, false);
+     }
+ 
++    /** The person is signed out everywhere, also the manager after setting their own. */
++    @PostMapping("/api/people/{id}/password")
++    PasswordSet setPassword(@PathVariable long id, @RequestBody NewPassword wanted,
++            @AuthenticationPrincipal SignedInUser manager) {
++        PasswordRules.check(wanted.password());
++        boolean saved = accounts.setPassword(id, passwords.encode(wanted.password()));
++        Account person = accounts.byId(id)
++                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "There is no such account."));
++        if (!saved) {
++            throw new AppException(HttpStatus.CONFLICT,
++                    person.name() + " is switched off. No password was saved.");
++        }
++        log.info("Account {} was given a new password by account {}", id, manager.id());
++        return new PasswordSet("New password saved for " + person.name() + ".");
++    }
++
+     /**
+      * The person is locked, then their bookings to come, in the order of their numbers. Bookings that
+      * have started are left as they are.
+diff --git a/backend/src/test/java/com/wissen/product/account/PeopleControllerTest.java b/backend/src/test/java/com/wissen/product/account/PeopleControllerTest.java
+index 10dd8b3..857059d 100644
+--- a/backend/src/test/java/com/wissen/product/account/PeopleControllerTest.java
++++ b/backend/src/test/java/com/wissen/product/account/PeopleControllerTest.java
+@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.boot.test.context.TestConfiguration;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Primary;
++import org.springframework.http.HttpStatus;
+ 
+ class PeopleControllerTest extends ApiTest {
+ 
+@@ -47,6 +48,32 @@ class PeopleControllerTest extends ApiTest {
+                 .update();
+     }
+ 
++    @Test
++    void aNewPasswordEndsALockAndASwitchedOffAccountGetsNone() {
++        Account boss = person(Role.MANAGER);
++        SignedInUser manager = new SignedInUser(boss.id(), Role.MANAGER, boss.passwordVersion());
++        Account staff = person(Role.STAFF);
++        accounts.recordFailure(staff.id(), 1, NOW.plusSeconds(900)); // locks at once
++        accounts.recordFailure(staff.id(), 5, NOW.plusSeconds(900)); // one wrong try counted
++
++        people.setPassword(staff.id(), new PeopleController.NewPassword("banyan-2027"), manager);
++
++        Account after = accounts.byId(staff.id()).orElseThrow();
++        assertThat(after.isLocked(NOW)).isFalse();
++        assertThat(after.failedSignIns()).isZero();
++        assertThat(after.passwordVersion()).isEqualTo(staff.passwordVersion() + 1);
++
++        database.sql("UPDATE app_user SET switched_off_at = now() WHERE id = :id")
++                .param("id", staff.id())
++                .update();
++        assertThatThrownBy(() -> people.setPassword(staff.id(),
++                new PeopleController.NewPassword("tulsi-2027"), manager))
++                .hasMessageEndingWith("is switched off. No password was saved.")
++                .extracting("status")
++                .isEqualTo(HttpStatus.CONFLICT);
++        assertThat(accounts.byId(staff.id()).orElseThrow().passwordHash()).isEqualTo(after.passwordHash());
++    }
++
+     @Test
+     void switchingOffCancelsOnlyTheBookingsThatHaveNotStarted() {
+         Account boss = person(Role.MANAGER);
+diff --git a/frontend/src/components/Button.tsx b/frontend/src/components/Button.tsx
+index 75a6919..1bf5111 100644
+--- a/frontend/src/components/Button.tsx
++++ b/frontend/src/components/Button.tsx
+@@ -2,6 +2,8 @@ import type { ButtonHTMLAttributes } from "react";
+ 
+ const LOOKS = {
+   main: "bg-brand text-white hover:bg-brand-dark",
++  /** For a step beside the main one. */
++  plain: "border border-brand bg-white text-brand",
+   /** For what takes something away. */
+   danger: "border border-danger bg-white text-danger",
+   /** For the yes that takes it away. */
+diff --git a/frontend/src/features/people/PeoplePage.test.tsx b/frontend/src/features/people/PeoplePage.test.tsx
+index aa43884..57991a7 100644
+--- a/frontend/src/features/people/PeoplePage.test.tsx
++++ b/frontend/src/features/people/PeoplePage.test.tsx
+@@ -10,6 +10,40 @@ const ARJUN = { id: 2, name: "Arjun", email: "a@example.com", role: "staff", act
+ describe("people", () => {
+   afterEach(() => vi.unstubAllGlobals());
+ 
++  it("says why a new password is refused, and then saves it", async () => {
++    HTMLDialogElement.prototype.showModal = function () {
++      this.open = true;
++    };
++    const sent: unknown[] = [];
++    vi.stubGlobal("fetch", vi.fn((path: string, init: RequestInit) => {
++      if (path !== "/api/people/2/password") {
++        return Promise.resolve(new Response(JSON.stringify([BOSS, ARJUN])));
++      }
++      sent.push(JSON.parse(init.body as string));
++      return Promise.resolve(
++        sent.length === 1
++          ? new Response(JSON.stringify({ detail: "Too short." }), { status: 400 })
++          : new Response(JSON.stringify({ message: "New password saved for Arjun." })),
++      );
++    }));
++    render(
++      <QueryClientProvider client={new QueryClient()}>
++        <PeoplePage />
++      </QueryClientProvider>,
++    );
++
++    await userEvent.click(await screen.findByRole("button", { name: "Set password for Arjun" }));
++    await userEvent.type(screen.getByLabelText("New password", { selector: "input" }), "seven77");
++    await userEvent.click(screen.getByRole("button", { name: "Save password" }));
++    expect((await screen.findByRole("alert")).textContent).toBe("Too short. The old password still works.");
++    await userEvent.type(screen.getByLabelText("New password", { selector: "input" }), "8");
++    await userEvent.click(screen.getByRole("button", { name: "Save password" }));
++
++    expect((await screen.findByRole("status")).textContent).toBe("New password saved for Arjun.");
++    expect(screen.queryByRole("dialog")).toBeNull();
++    expect(sent).toEqual([{ password: "seven77" }, { password: "seven778" }]);
++  });
++
+   it("asks again with the new number, and then switches the account off", async () => {
+     // jsdom has no dialogs.
+     HTMLDialogElement.prototype.showModal = function () {
+diff --git a/frontend/src/features/people/PeoplePage.tsx b/frontend/src/features/people/PeoplePage.tsx
+index 03a0e9a..9f21d51 100644
+--- a/frontend/src/features/people/PeoplePage.tsx
++++ b/frontend/src/features/people/PeoplePage.tsx
+@@ -5,6 +5,7 @@ import type { Person } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
++import { passwordProblem, SetPasswordDialog, useSetPassword } from "./setPassword";
+ import { SwitchOffDialog, switchOffProblem, useSwitchOff } from "./switchOff";
+ 
+ /** A refusal means that nothing was saved. Any other failure doesn't tell. */
+@@ -63,18 +64,39 @@ export function PeoplePage() {
+   const switchOff = useSwitchOff(() => setAsked(undefined));
+   // Switched off in the meantime means that there is nothing left to ask.
+   const leaver = people.data?.find((one) => one.id === asked && one.active);
+-  const ask = (id: number) => {
++  // The number of the account that gets a new password.
++  const [renewed, setRenewed] = useState<number>();
++  const setPassword = useSetPassword(() => setRenewed(undefined));
++  const forgetful = people.data?.find((one) => one.id === renewed && one.active);
++  // Takes away what the last step said, before the next one.
++  const clear = () => {
+     switchOff.reset();
++    setPassword.reset();
++  };
++  const ask = (id: number) => {
++    clear();
+     setAsked(id);
+   };
++  const askPassword = (id: number) => {
++    clear();
++    setRenewed(id);
++  };
+   return (
+     <>
+       <h1 className="text-2xl font-semibold">People</h1>
+       {!leaver && <Problem error={switchOffProblem(switchOff.error)} />}
+-      {switchOff.data && (
+-        <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
+-          {switchOff.data.message}
+-        </p>
++      {!forgetful && <Problem error={passwordProblem(setPassword.error)} />}
++      {[switchOff.data, setPassword.data].map(
++        (done) =>
++          done && (
++            <p
++              key={done.message}
++              role="status"
++              className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere"
++            >
++              {done.message}
++            </p>
++          ),
+       )}
+       <div className="mt-4 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_20rem]">
+         <div className="rounded-md border border-line bg-white px-4 py-2">
+@@ -92,19 +114,30 @@ export function PeoplePage() {
+                     {person.role === "manager" && " · Office manager"}
+                   </span>
+                 </span>
+-                {person.active &&
+-                  (person.self ? (
+-                    <span className="text-sm text-soft">You can't switch off your own account</span>
+-                  ) : (
++                {person.active && (
++                  <span className="flex flex-wrap items-center gap-2">
+                     <Button
+                       type="button"
+-                      look="danger"
+-                      aria-label={`Switch off ${person.name}`}
+-                      onClick={() => ask(person.id)}
++                      look="plain"
++                      aria-label={`Set password for ${person.name}`}
++                      onClick={() => askPassword(person.id)}
+                     >
+-                      Switch off
++                      Set password
+                     </Button>
+-                  ))}
++                    {person.self ? (
++                      <span className="text-sm text-soft">You can't switch off your own account</span>
++                    ) : (
++                      <Button
++                        type="button"
++                        look="danger"
++                        aria-label={`Switch off ${person.name}`}
++                        onClick={() => ask(person.id)}
++                      >
++                        Switch off
++                      </Button>
++                    )}
++                  </span>
++                )}
+               </li>
+             ))}
+           </ul>
+@@ -112,6 +145,9 @@ export function PeoplePage() {
+         <AddPerson />
+       </div>
+       {leaver && <SwitchOffDialog person={leaver} switchOff={switchOff} onClose={() => setAsked(undefined)} />}
++      {forgetful && (
++        <SetPasswordDialog person={forgetful} setPassword={setPassword} onClose={() => setRenewed(undefined)} />
++      )}
+     </>
+   );
+ }
+diff --git a/frontend/src/features/people/setPassword.tsx b/frontend/src/features/people/setPassword.tsx
+new file mode 100644
+index 0000000..59ee304
+--- /dev/null
++++ b/frontend/src/features/people/setPassword.tsx
+@@ -0,0 +1,87 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { useEffect, useRef, type FormEvent } from "react";
++import { ApiError, post } from "../../api/client";
++import type { Person } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++import { Problem } from "../../components/Problem";
++
++/** Sets a new password for someone, who is then signed out everywhere. */
++export function useSetPassword(onDone: () => void) {
++  const queries = useQueryClient();
++  return useMutation({
++    mutationFn: ({ person, password }: { person: Person; password: string }) =>
++      post<{ message: string }>(`/api/people/${person.id}/password`, { password }),
++    onSuccess: onDone,
++    // After the manager's own password this call finds the session ended, and shows the sign-in page.
++    onSettled: () => void queries.invalidateQueries({ queryKey: ["people"] }),
++    networkMode: "always",
++  });
++}
++
++/** Only a refusal tells that nothing changed. After any other failure the password may be new. */
++export function passwordProblem(error: Error | null): Error | null {
++  if (!error) {
++    return null;
++  }
++  if (error instanceof ApiError && error.status === 400) {
++    return new Error(`${error.message} The old password still works.`);
++  }
++  if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
++    return error;
++  }
++  return new Error("We can't say that the new password is saved. Check your connection, then save it again.");
++}
++
++interface Props {
++  person: Person;
++  setPassword: ReturnType<typeof useSetPassword>;
++  onClose: () => void;
++}
++
++export function SetPasswordDialog({ person, setPassword, onClose }: Props) {
++  const dialog = useRef<HTMLDialogElement>(null);
++  useEffect(() => dialog.current?.showModal(), []);
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    const password = new FormData(event.currentTarget).get("password") as string;
++    setPassword.mutate({ person, password });
++  };
++  return (
++    <dialog
++      ref={dialog}
++      aria-labelledby="set-password-heading"
++      onClose={onClose}
++      // The answer of a running call must not get lost.
++      onCancel={(event) => setPassword.isPending && event.preventDefault()}
++      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-md bg-white p-5 text-ink backdrop:bg-ink/55"
++    >
++      {/* The server says what is wrong, so the browser's own checks are off. */}
++      <form noValidate onSubmit={submit} className="grid gap-3 wrap-anywhere">
++        <h2 id="set-password-heading" className="text-lg font-semibold">
++          New password for {person.name}
++        </h2>
++        <Problem error={passwordProblem(setPassword.error)} />
++        <Field label="New password" name="password" autoComplete="off" />
++        <p className="text-sm text-soft">
++          {person.self
++            ? "At least 8 characters. You are signed out everywhere, and sign in again with the new password."
++            : "At least 8 characters. The person is signed out everywhere. Give them the password yourself."}
++        </p>
++        <div className="flex flex-wrap gap-2">
++          <Button type="submit" disabled={setPassword.isPending}>
++            Save password
++          </Button>
++          <button
++            type="button"
++            onClick={onClose}
++            disabled={setPassword.isPending}
++            className="rounded border border-brand bg-white px-4 py-2 font-medium text-brand disabled:opacity-60"
++          >
++            Close
++          </button>
++        </div>
++      </form>
++    </dialog>
++  );
++}
