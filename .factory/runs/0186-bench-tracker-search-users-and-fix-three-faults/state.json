@@ -196,7 +196,7 @@
   }
  ],
  "position": 6,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -501,6 +501,26 @@
    "denied": [
     "Bash: sed -i -E 's/`(heldout\\/)?[a-z0-9-]+(-req[0-9])?\\.test\\.tsx: /`/' 07-test-plan.md 07-held-out.md; grep -c '^| REQ' 07-test-plan.md 07-held-out.md; grep -m3 '\\[REQ' 07-test-plan.md; grep '\\[REQ' 07-held-out.md"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "test-designer",
+   "position": 6,
+   "token": "3036768856fe02b6",
+   "started_at": "2026-12-26T22:46:08+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
