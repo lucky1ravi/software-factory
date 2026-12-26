@@ -196,7 +196,7 @@
   }
  ],
  "position": 6,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -484,16 +484,23 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T22:45:39+00:00",
+   "usd": 1.3429364000000006,
+   "turns": 47,
+   "session": "a051d36d-e517-429a-a2d1-76054a31bfba",
+   "outcome": "failed",
+   "problems": [
+    "Req16TemporaryPasswordTest: req_16_b_eleven_characters_are_refused_and_the_old_password_works isn't in 07-test-plan.md or 07-held-out.md.",
+    "Req16TemporaryPasswordTest: req_16_c_an_admin_cannot_set_their_own_temporary_password isn't in 07-test-plan.md or 07-held-out.md.",
+    "Req16TemporaryPasswordTest: req_16_a_the_old_password_stops_and_the_temporary_one_must_be_replaced isn't in 07-test-plan.md or 07-held-out.md.",
+    "07-test-plan.md mentions search.test.tsx. Take it out, because the Builder reads that file."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: sed -i -E 's/`(heldout\\/)?[a-z0-9-]+(-req[0-9])?\\.test\\.tsx: /`/' 07-test-plan.md 07-held-out.md; grep -c '^| REQ' 07-test-plan.md 07-held-out.md; grep -m3 '\\[REQ' 07-test-plan.md; grep '\\[REQ' 07-held-out.md"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -551,9 +558,18 @@
  },
  "failures": {
   "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1,
-  "prototype-builder: the path \"find a user and deactivate her\": step #, \"click: deactivate\", doesn't work.": 1
+  "prototype-builder: the path \"find a user and deactivate her\": step #, \"click: deactivate\", doesn't work.": 1,
+  "test-designer: #-test-plan.md mentions search.test.tsx. take it out, because the builder reads that file.": 1,
+  "test-designer: req#temporarypasswordtest: req_#_b_eleven_characters_are_refused_and_the_old_password_works isn't in #-test-plan.md or #-held-out.md.": 1,
+  "test-designer: req#temporarypasswordtest: req_#_a_the_old_password_stops_and_the_temporary_one_must_be_replaced isn't in #-test-plan.md or #-held-out.md.": 1,
+  "test-designer: req#temporarypasswordtest: req_#_c_an_admin_cannot_set_their_own_temporary_password isn't in #-test-plan.md or #-held-out.md.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "Req16TemporaryPasswordTest: req_16_b_eleven_characters_are_refused_and_the_old_password_works isn't in 07-test-plan.md or 07-held-out.md.",
+  "Req16TemporaryPasswordTest: req_16_c_an_admin_cannot_set_their_own_temporary_password isn't in 07-test-plan.md or 07-held-out.md.",
+  "Req16TemporaryPasswordTest: req_16_a_the_old_password_stops_and_the_temporary_one_must_be_replaced isn't in 07-test-plan.md or 07-held-out.md.",
+  "07-test-plan.md mentions search.test.tsx. Take it out, because the Builder reads that file."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],

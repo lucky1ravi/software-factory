@@ -1,0 +1,886 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/CodeBeforePasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/CodeBeforePasswordTest.java
+new file mode 100644
+index 0000000..bc978c7
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/CodeBeforePasswordTest.java
+@@ -0,0 +1,113 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-7: the authenticator code is asked before the new password. */
++class CodeBeforePasswordTest extends TemporaryWithAuthenticator {
++
++    @Test
++    void req_7_a_after_the_temporary_password_comes_the_code() throws Exception {
++        SignedInUser admin = company("Code first");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(me(session)).isEqualTo(401);
++    }
++
++    @Test
++    void req_7_a_without_an_authenticator_the_new_password_still_comes_first() throws Exception {
++        SignedInUser admin = company("Reset");
++        SignedInUser user = staff(admin);
++        signUp(user);
++        assertThat(action(admin, user.id(), "reset-authenticator").ok()).isTrue();
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        MockHttpSession session = accepted(email(user), TEMPORARY, "NEW_PASSWORD");
++        Answer saved = newPassword(session, CHOSEN);
++        assertThat(saved.status()).isEqualTo(200);
++        assertThat(saved.body()).contains("SET_UP_CODE");
++    }
++
++    @Test
++    void req_7_b_code_then_new_password_signs_in_without_a_second_code() throws Exception {
++        SignedInUser admin = company("Then password");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++        assertThat(me(session)).as("not signed in before the new password").isEqualTo(401);
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(session)).isEqualTo(200);
++        assertThat(passwordStatus(person.email(), TEMPORARY)).isEqualTo(401);
++        accepted(person.email(), CHOSEN, "CODE");
++    }
++
++    @Test
++    void req_7_c_a_wrong_code_does_not_open_the_new_password_and_is_counted() throws Exception {
++        SignedInUser admin = company("Wrong code");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(code(session, wrongCode(person)).status()).isEqualTo(401);
++        assertThat(failedTries(user)).isEqualTo(1);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_7_d_a_new_password_without_the_code_is_refused() throws Exception {
++        SignedInUser admin = company("Skipped");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        assertThat(passwordStatus(person.email(), CHOSEN)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_7_e_stopping_after_the_code_signs_nobody_in_and_asks_again() throws Exception {
++        SignedInUser admin = company("Stopped");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++        assertThat(me(session)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_7_g_deactivated_after_the_code_the_new_password_is_not_saved() throws Exception {
++        SignedInUser admin = company("Gone");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        assertThat(action(admin, user.id(), "reactivate").ok()).isTrue();
++        assertThat(passwordStatus(person.email(), CHOSEN)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_7_h_a_refused_password_can_be_corrected_without_another_code() throws Exception {
++        SignedInUser admin = company("Corrected");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++        assertThat(newPassword(session, "eleven char").status()).isEqualTo(400);
++        assertThat(newPassword(session, "a".repeat(129)).status()).isEqualTo(400);
++        assertThat(newPassword(session, TEMPORARY).status()).isEqualTo(400);
++        assertThat(me(session)).isEqualTo(401);
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(session)).isEqualTo(200);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RecoveryBeforePasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/RecoveryBeforePasswordTest.java
+new file mode 100644
+index 0000000..c1e46ef
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RecoveryBeforePasswordTest.java
+@@ -0,0 +1,61 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-8: a recovery code may take the place of the code before the new password. */
++class RecoveryBeforePasswordTest extends TemporaryWithAuthenticator {
++
++    @Test
++    void req_8_a_a_recovery_code_leads_to_the_new_password_and_then_signs_in() throws Exception {
++        SignedInUser admin = company("No phone");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(recovery(session, person.recoveryCodes().get(0)).ok()).isTrue();
++        assertThat(me(session)).as("not signed in before the new password").isEqualTo(401);
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(session)).isEqualTo(200);
++    }
++
++    @Test
++    void req_8_b_a_recovery_code_is_spent_even_when_the_user_stops() throws Exception {
++        SignedInUser admin = company("Spent");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        String one = person.recoveryCodes().get(0);
++        MockHttpSession first = atCodeStep(person);
++        assertThat(recovery(first, one).ok()).isTrue();
++        assertThat(me(first)).isEqualTo(401);
++        // The temporary password still works, and the code does not.
++        assertThat(recovery(atCodeStep(person), one).status()).isEqualTo(401);
++    }
++
++    @Test
++    void req_8_c_a_wrong_recovery_code_does_not_open_the_new_password() throws Exception {
++        SignedInUser admin = company("Wrong recovery");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(recovery(session, "AAAA-AAAA-AAAA-AAAA").status()).isEqualTo(401);
++        assertThat(failedTries(user)).isEqualTo(1);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_8_d_a_refused_password_needs_no_second_recovery_code() throws Exception {
++        SignedInUser admin = company("One code");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(recovery(session, person.recoveryCodes().get(0)).ok()).isTrue();
++        assertThat(newPassword(session, "eleven char").status()).isEqualTo(400);
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(session)).isEqualTo(200);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
+index b26af12..914dd37 100644
+--- a/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
+@@ -22,7 +22,9 @@ class Req16TemporaryPasswordTest extends Acceptance {
+         assertThat(temporaryPassword(admin, user.id(), "twelve chars").ok()).isTrue();
+         assertThat(password(new MockHttpSession(), person.email(), OWN_PASSWORD).status())
+                 .isEqualTo(401);
+-        accepted(person.email(), "twelve chars", "NEW_PASSWORD");
++        // Which step comes next is REQ-7's business (CodeBeforePasswordTest).
++        assertThat(password(new MockHttpSession(), person.email(), "twelve chars").status())
++                .isEqualTo(200);
+     }
+ 
+     @Test
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/TemporaryWithAuthenticator.java b/backend/src/test/java/com/wissen/product/acceptance/TemporaryWithAuthenticator.java
+new file mode 100644
+index 0000000..d96ba20
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/TemporaryWithAuthenticator.java
+@@ -0,0 +1,43 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.auth.SignedInUser;
++import org.springframework.mock.web.MockHttpSession;
++
++/** What the tests of a sign-in with a temporary password and an authenticator share. */
++public abstract class TemporaryWithAuthenticator extends Acceptance {
++
++    protected static final String CHOSEN = "the password chosen later";
++
++    /** A user who had set up an authenticator and was then given a temporary password. */
++    protected Person withTemporaryPassword(SignedInUser admin, SignedInUser user) throws Exception {
++        Person person = signUp(user);
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        forgetUsedCode(user);
++        return person;
++    }
++
++    /** The session after the temporary password, which must lead to the code step. */
++    protected MockHttpSession atCodeStep(Person person) throws Exception {
++        return accepted(person.email(), TEMPORARY, "CODE");
++    }
++
++    protected void rightCode(MockHttpSession session, Person person) throws Exception {
++        assertThat(code(session, totp(person.secret())).ok()).as("the right code").isTrue();
++    }
++
++    /** Six digits that the authenticator does not show now. */
++    protected static String wrongCode(Person person) throws Exception {
++        return "%06d".formatted((Integer.parseInt(totp(person.secret())) + 500_000) % 1_000_000);
++    }
++
++    protected int failedTries(SignedInUser user) {
++        return scope.call(user.companyId(),
++                () -> accounts.byId(user.id()).orElseThrow().failedSignIns());
++    }
++
++    protected int passwordStatus(String email, String password) throws Exception {
++        return password(new MockHttpSession(), email, password).status();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/CodeBeforePasswordHeldOutTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/CodeBeforePasswordHeldOutTest.java
+new file mode 100644
+index 0000000..880f60d
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/CodeBeforePasswordHeldOutTest.java
+@@ -0,0 +1,56 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.TemporaryWithAuthenticator;
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++class CodeBeforePasswordHeldOutTest extends TemporaryWithAuthenticator {
++
++    @Test
++    void req_7_c_five_wrong_codes_lock_the_temporary_password_too() throws Exception {
++        SignedInUser admin = company("Five codes");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        for (int i = 0; i < 5; i++) {
++            assertThat(code(session, wrongCode(person)).status()).isEqualTo(401);
++        }
++        assertThat(code(session, totp(person.secret())).status()).isEqualTo(401);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(passwordStatus(person.email(), TEMPORARY)).isEqualTo(401);
++    }
++
++    @Test
++    void req_7_d_an_admin_with_a_temporary_password_cannot_skip_the_code() throws Exception {
++        SignedInUser admin = company("Admin skips");
++        SignedInUser other = user(admin.companyId(), admin.role());
++        Person person = withTemporaryPassword(admin, other);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        // The code still leads on, in a new sign-in.
++        MockHttpSession again = atCodeStep(person);
++        rightCode(again, person);
++        assertThat(newPassword(again, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(again)).isEqualTo(200);
++    }
++
++    @Test
++    void req_8_c_a_used_recovery_code_does_not_open_the_new_password() throws Exception {
++        SignedInUser admin = company("Used before");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        String one = person.recoveryCodes().get(3);
++        assertThat(recovery(accepted(person.email(), OWN_PASSWORD, "CODE"), one).status())
++                .isEqualTo(200);
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        MockHttpSession session = atCodeStep(person);
++        assertThat(recovery(session, one).status()).isEqualTo(401);
++        assertThat(failedTries(user)).isEqualTo(1);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        atCodeStep(person);
++    }
++}
+diff --git a/frontend/src/acceptance/confirm-req9.test.tsx b/frontend/src/acceptance/confirm-req9.test.tsx
+new file mode 100644
+index 0000000..fd14aa6
+--- /dev/null
++++ b/frontend/src/acceptance/confirm-req9.test.tsx
+@@ -0,0 +1,93 @@
++import { waitFor, within } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, it } from "vitest";
++import {
++  ASHA,
++  button,
++  confirmation,
++  deactivations,
++  expectListed,
++  noConfirmation,
++  openUsers,
++  pressDeactivate,
++  row,
++  search,
++  searchBox,
++  teamServer,
++  text,
++} from "./users";
++
++const active = () => within(row(ASHA)).queryByText("Active");
++const deactivated = () => within(row(ASHA)).queryByText("Deactivated");
++
++/** The words of the page, with one kind of space and of apostrophe. */
++const plain = (words: string | null) => (words ?? "").replace(/\s+/g, " ").replace(/’/g, "'");
++
++it("[REQ-9.a] Deactivate asks first, and nothing happens yet", async () => {
++  const server = teamServer();
++  await openUsers();
++  await pressDeactivate(ASHA);
++  const asked = plain((await confirmation()).textContent);
++  expect(asked).toContain("Deactivate Asha Rao?");
++  expect(asked).toContain("They will be signed out and can't sign in until reactivated.");
++  expect(deactivations(server)).toEqual([]);
++  expect(active()).not.toBeNull();
++}, 30000);
++
++it("[REQ-9.b] the confirmation's Deactivate deactivates that user", async () => {
++  const server = teamServer();
++  await openUsers();
++  await pressDeactivate(ASHA);
++  await userEvent.click(button(await confirmation(), "Deactivate"));
++  await waitFor(() => expect(deactivated()).not.toBeNull());
++  expect(deactivations(server)).toEqual(["POST /api/team/1/deactivate"]);
++  await noConfirmation();
++}, 30000);
++
++it("[REQ-9.c] Cancel closes the confirmation and changes nothing", async () => {
++  const server = teamServer();
++  await openUsers();
++  await pressDeactivate(ASHA);
++  await userEvent.click(button(await confirmation(), "Cancel"));
++  await noConfirmation();
++  expect(deactivations(server)).toEqual([]);
++  expect(active()).not.toBeNull();
++}, 30000);
++
++it("[REQ-9.d] pressing Deactivate twice in the confirmation sends it once", async () => {
++  const server = teamServer();
++  await openUsers();
++  await pressDeactivate(ASHA);
++  await userEvent.dblClick(button(await confirmation(), "Deactivate"));
++  await waitFor(() => expect(deactivated()).not.toBeNull());
++  expect(deactivations(server)).toHaveLength(1);
++}, 30000);
++
++it("[REQ-9.e] without a connection the page says saving failed, and she stays active", async () => {
++  const server = teamServer();
++  await openUsers();
++  await pressDeactivate(ASHA);
++  const asked = await confirmation();
++  server.offline = true;
++  await userEvent.click(button(asked, "Deactivate"));
++  await waitFor(() => expect(text()).toMatch(/could not save|saving failed/i));
++  expect(active()).not.toBeNull();
++  expect(deactivated()).toBeNull();
++}, 30000);
++
++it("[REQ-9.g] the search stays after Cancel and after Deactivate", async () => {
++  teamServer();
++  await openUsers();
++  await search("asha");
++  await expectListed([ASHA]);
++  await pressDeactivate(ASHA);
++  await userEvent.click(button(await confirmation(), "Cancel"));
++  await noConfirmation();
++  expect((await searchBox()).value).toBe("asha");
++  await expectListed([ASHA]);
++  await pressDeactivate(ASHA);
++  await userEvent.click(button(await confirmation(), "Deactivate"));
++  await waitFor(() => expect(deactivated()).not.toBeNull());
++  expect((await searchBox()).value).toBe("asha");
++  await expectListed([ASHA]);
++}, 30000);
+diff --git a/frontend/src/acceptance/heldout/search.test.tsx b/frontend/src/acceptance/heldout/search.test.tsx
+new file mode 100644
+index 0000000..a40073f
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/search.test.tsx
+@@ -0,0 +1,73 @@
++import { waitFor, within } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, it } from "vitest";
++import {
++  ASHA,
++  EVERYONE,
++  JOSE,
++  KIRAN,
++  MEERA,
++  NEIL,
++  SUNITA,
++  button,
++  confirmation,
++  deactivations,
++  expectListed,
++  noConfirmation,
++  openUsers,
++  pressDeactivate,
++  row,
++  search,
++  teamServer,
++  text,
++} from "../users";
++
++it("[REQ-1.a] the text must be one piece, not words in any order", async () => {
++  teamServer();
++  await openUsers();
++  await search("rao asha");
++  await expectListed([]);
++  await search("ha Ra");
++  await expectListed([ASHA]);
++}, 30000);
++
++it("[REQ-1.b] the end of an email matches too", async () => {
++  teamServer();
++  await openUsers();
++  await search("EXAMPLE.ORG");
++  await expectListed([KIRAN]);
++}, 30000);
++
++it("[REQ-1.c] the accented name finds him, in small or capital letters", async () => {
++  teamServer();
++  await openUsers();
++  await search("JOSÉ l");
++  await expectListed([JOSE]);
++}, 30000);
++
++it("[REQ-2.b] after No users match, another text lists its users without the message", async () => {
++  teamServer();
++  await openUsers();
++  await search("zzz");
++  await waitFor(() => expect(text()).toContain("No users match"));
++  await search("iyer");
++  await expectListed([MEERA], EVERYONE);
++  expect(text()).not.toContain("No users match");
++}, 30000);
++
++it("[REQ-9.c] after Cancel, the next confirmation is for the user then chosen", async () => {
++  const server = teamServer();
++  await openUsers();
++  await pressDeactivate(SUNITA);
++  await userEvent.click(button(await confirmation(), "Cancel"));
++  await noConfirmation();
++  await pressDeactivate(NEIL);
++  const asked = await confirmation();
++  expect(asked.textContent).toContain("Neil Dsouza");
++  expect(asked.textContent).not.toContain("Sunita Bose");
++  expect(deactivations(server)).toEqual([]);
++  await userEvent.click(button(asked, "Deactivate"));
++  await waitFor(() => expect(within(row(NEIL)).queryByText("Deactivated")).not.toBeNull());
++  expect(deactivations(server)).toEqual(["POST /api/team/4/deactivate"]);
++  expect(within(row(SUNITA)).queryByText("Active")).not.toBeNull();
++}, 30000);
+diff --git a/frontend/src/acceptance/long-name-req6.test.tsx b/frontend/src/acceptance/long-name-req6.test.tsx
+new file mode 100644
+index 0000000..f686e27
+--- /dev/null
++++ b/frontend/src/acceptance/long-name-req6.test.tsx
+@@ -0,0 +1,24 @@
++import { expect, it } from "vitest";
++import {
++  PRIYA,
++  button,
++  confirmation,
++  openUsers,
++  pressDeactivate,
++  teamServer,
++  user,
++} from "./users";
++
++// 100 characters without a space.
++const LONG_NAME = "Venkatanarasimharaju".repeat(5);
++
++it("[REQ-6.c] the confirmation shows a very long name in full, with both buttons", async () => {
++  const long = user("9", LONG_NAME, "long.name@example.com");
++  teamServer([PRIYA, long]);
++  await openUsers(long);
++  await pressDeactivate(long);
++  const asked = await confirmation();
++  expect(asked.textContent).toContain(LONG_NAME);
++  expect(button(asked, "Cancel")).toBeDefined();
++  expect(button(asked, "Deactivate")).toBeDefined();
++}, 30000);
+diff --git a/frontend/src/acceptance/search-req1.test.tsx b/frontend/src/acceptance/search-req1.test.tsx
+new file mode 100644
+index 0000000..463623d
+--- /dev/null
++++ b/frontend/src/acceptance/search-req1.test.tsx
+@@ -0,0 +1,76 @@
++import { screen, waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "./app";
++import {
++  ASHA,
++  EVERYONE,
++  JOSE,
++  MEERA,
++  VIKRAM,
++  expectListed,
++  openUsers,
++  row,
++  search,
++  start,
++  teamServer,
++  text,
++} from "./users";
++
++it("[REQ-1.a] part of a name lists only that user, while typing", async () => {
++  teamServer();
++  await openUsers();
++  await search("sha r");
++  await expectListed([ASHA]);
++}, 30000);
++
++it("[REQ-1.b] part of an email matches, whatever the capitals and the spaces at the ends", async () => {
++  teamServer();
++  await openUsers();
++  await search("  VIKRAM.S@  ");
++  await expectListed([VIKRAM]);
++}, 30000);
++
++it("[REQ-1.c] accents count: Jose does not find José", async () => {
++  teamServer();
++  await openUsers();
++  // His email has no "jose" in it, so only the name could match.
++  await search("Jose");
++  await expectListed([]);
++  expect(text()).not.toContain(JOSE.name);
++}, 30000);
++
++it("[REQ-1.d] a deactivated user is found and shown as Deactivated", async () => {
++  teamServer();
++  await openUsers();
++  await search("meera");
++  await expectListed([MEERA]);
++  expect(row(MEERA).textContent).toContain("Deactivated");
++}, 30000);
++
++it("[REQ-1.e] an emptied box, or one with only spaces, lists everyone again", async () => {
++  teamServer();
++  await openUsers();
++  await search("asha");
++  await expectListed([ASHA]);
++  await search("");
++  await expectListed(EVERYONE);
++  await search("asha");
++  await expectListed([ASHA]);
++  await search("   ");
++  await expectListed(EVERYONE);
++}, 30000);
++
++it("[REQ-1.g] a recruiter gets no search box and no user", async () => {
++  teamServer(EVERYONE, "RECRUITER");
++  await start("#/team");
++  await screen.findByText("You can't open this page", {}, WAIT);
++  expect(screen.queryByLabelText(/search/i)).toBeNull();
++  expect(text()).not.toContain(ASHA.email);
++}, 30000);
++
++it("[REQ-1.h] without a connection the page says that loading failed", async () => {
++  const server = teamServer();
++  server.listLost = true;
++  await start("#/team");
++  await waitFor(() => expect(text()).toMatch(/could not load|loading failed/i), WAIT);
++}, 30000);
+diff --git a/frontend/src/acceptance/search-req2.test.tsx b/frontend/src/acceptance/search-req2.test.tsx
+new file mode 100644
+index 0000000..fea1d45
+--- /dev/null
++++ b/frontend/src/acceptance/search-req2.test.tsx
+@@ -0,0 +1,22 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { EVERYONE, expectListed, openUsers, search, teamServer, text } from "./users";
++
++it("[REQ-2.a] a search that matches nobody says No users match", async () => {
++  teamServer();
++  await openUsers();
++  expect(text()).not.toContain("No users match");
++  await search("zzz");
++  await expectListed([]);
++  await waitFor(() => expect(text()).toContain("No users match"));
++}, 30000);
++
++it("[REQ-2.b] emptying the box takes the message away and lists everyone", async () => {
++  teamServer();
++  await openUsers();
++  await search("zzz");
++  await waitFor(() => expect(text()).toContain("No users match"));
++  await search("");
++  await expectListed(EVERYONE);
++  expect(text()).not.toContain("No users match");
++}, 30000);
+diff --git a/frontend/src/acceptance/search-req3.test.tsx b/frontend/src/acceptance/search-req3.test.tsx
+new file mode 100644
+index 0000000..586003a
+--- /dev/null
++++ b/frontend/src/acceptance/search-req3.test.tsx
+@@ -0,0 +1,37 @@
++import { screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, it } from "vitest";
++import { WAIT } from "./app";
++import {
++  ASHA,
++  EVERYONE,
++  expectListed,
++  openUsers,
++  row,
++  search,
++  searchBox,
++  teamServer,
++} from "./users";
++
++it("[REQ-3.a] after the Edit page the box is empty and everyone is listed", async () => {
++  teamServer();
++  await openUsers();
++  await search("asha");
++  await expectListed([ASHA]);
++  const edit = [...row(ASHA).querySelectorAll("a")].find((a) => /edit/i.test(a.textContent ?? ""));
++  await userEvent.click(edit!);
++  await screen.findByLabelText("Work email", {}, WAIT);
++  await userEvent.click(screen.getByRole("link", { name: "User management" }));
++  await waitFor(async () => expect((await searchBox()).value).toBe(""));
++  await expectListed(EVERYONE);
++}, 30000);
++
++it("[REQ-3.b] after a reload the box is empty and everyone is listed", async () => {
++  teamServer();
++  await openUsers();
++  await search("asha");
++  await expectListed([ASHA]);
++  await openUsers();
++  expect((await searchBox()).value).toBe("");
++  await expectListed(EVERYONE);
++}, 30000);
+diff --git a/frontend/src/acceptance/search-req4.test.tsx b/frontend/src/acceptance/search-req4.test.tsx
+new file mode 100644
+index 0000000..78a3632
+--- /dev/null
++++ b/frontend/src/acceptance/search-req4.test.tsx
+@@ -0,0 +1,37 @@
++import { screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, it } from "vitest";
++import { ASHA, expectListed, openUsers, search, teamServer, text } from "./users";
++
++const download = () => userEvent.click(screen.getByRole("button", { name: "Download CSV" }));
++const downloads = (calls: string[]) => calls.filter((call) => call.includes("/api/team/csv"));
++
++it("[REQ-4.a] during a search, Download CSV asks for the whole list", async () => {
++  const server = teamServer();
++  await openUsers();
++  await search("asha");
++  await expectListed([ASHA]);
++  await download();
++  // The address without a filter is the one that gives all users.
++  await waitFor(() => expect(downloads(server.calls)).toEqual(["GET /api/team/csv"]));
++}, 30000);
++
++it("[REQ-4.b] with No users match, Download CSV still asks for the whole list", async () => {
++  const server = teamServer();
++  await openUsers();
++  await search("zzz");
++  await expectListed([]);
++  await download();
++  await waitFor(() => expect(downloads(server.calls)).toEqual(["GET /api/team/csv"]));
++  expect(text()).not.toMatch(/download failed/i);
++}, 30000);
++
++it("[REQ-4.c] without a connection during a search, the page says the download failed", async () => {
++  const server = teamServer();
++  await openUsers();
++  await search("asha");
++  await expectListed([ASHA]);
++  server.offline = true;
++  await download();
++  await waitFor(() => expect(text()).toMatch(/download failed/i));
++}, 30000);
+diff --git a/frontend/src/acceptance/users.tsx b/frontend/src/acceptance/users.tsx
+new file mode 100644
+index 0000000..8ef6c51
+--- /dev/null
++++ b/frontend/src/acceptance/users.tsx
+@@ -0,0 +1,164 @@
++import { screen, waitFor, within } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, vi } from "vitest";
++import { WAIT } from "./app";
++
++/*
++ * What the tests of User management share. The pretend server answers GET /api/team with
++ * every user of the company, as the server does today: the screen does the searching.
++ */
++
++// The test environment may have no modal dialogs of its own.
++const dialogs = HTMLDialogElement.prototype;
++dialogs.showModal ??= function (this: HTMLDialogElement) {
++  this.open = true;
++};
++dialogs.close ??= function (this: HTMLDialogElement) {
++  this.open = false;
++  this.dispatchEvent(new Event("close"));
++};
++
++export interface User {
++  id: string;
++  name: string;
++  email: string;
++  role: "ADMIN" | "RECRUITER" | "DELIVERY_MANAGER";
++  active: boolean;
++  authenticatorSetUp: boolean;
++}
++
++export function user(
++  id: string,
++  name: string,
++  email: string,
++  role: User["role"] = "RECRUITER",
++  active = true,
++): User {
++  return { id, name, email, role, active, authenticatorSetUp: true };
++}
++
++/** The signed-in admin. */
++export const PRIYA = user("5", "Priya Menon", "priya.menon@example.com", "ADMIN");
++export const ASHA = user("1", "Asha Rao", "asha.rao@example.com");
++export const JOSE = user("2", "José Lima", "jlima@example.com", "DELIVERY_MANAGER");
++export const MEERA = user("3", "Meera Iyer", "meera.iyer@example.com", "RECRUITER", false);
++export const NEIL = user("4", "Neil Dsouza", "neil.dsouza@example.com", "ADMIN");
++export const SUNITA = user("6", "Sunita Bose", "sunita.bose@example.com");
++export const KIRAN = user("7", "Kiran Das", "kiran.das@example.org");
++export const VIKRAM = user("8", "Vikram Shah", "vikram.s@example.com", "DELIVERY_MANAGER");
++export const EVERYONE = [ASHA, JOSE, MEERA, NEIL, PRIYA, SUNITA, KIRAN, VIKRAM];
++
++export function teamServer(people: User[] = EVERYONE, role: User["role"] = "ADMIN") {
++  const state = {
++    offline: false,
++    listLost: false,
++    users: people.map((one) => ({ ...one })),
++    calls: [] as string[],
++  };
++  const answer = (status: number, body: unknown) =>
++    new Response(status === 204 ? null : JSON.stringify(body), { status });
++  vi.stubGlobal(
++    "fetch",
++    vi.fn(async (input: unknown, init?: RequestInit) => {
++      const url = String(input);
++      const path = url.split("?")[0] ?? "";
++      const method = init?.method ?? "GET";
++      state.calls.push(`${method} ${url}`);
++      if (state.offline || (state.listLost && path === "/api/team")) {
++        throw new TypeError("offline");
++      }
++      if (path === "/api/sign-in/options") {
++        return answer(200, { passwordReset: false, companySignIn: false, next: null });
++      }
++      if (path === "/api/me") {
++        return answer(200, { name: PRIYA.name, email: PRIYA.email, role });
++      }
++      if (path === "/api/team/csv") {
++        return new Response("Name,Work email,Role,Status\r\n", { status: 200 });
++      }
++      if (path === "/api/team" && method === "GET") {
++        return answer(200, state.users);
++      }
++      const off = path.match(/^\/api\/team\/([^/]+)\/deactivate$/);
++      const found = state.users.find((one) => one.id === off?.[1]);
++      if (method === "POST" && found) {
++        found.active = false;
++        return answer(204, null);
++      }
++      return answer(404, { detail: "Not found." });
++    }),
++  );
++  // The test environment can't make addresses for files.
++  URL.createObjectURL = () => "blob:users";
++  URL.revokeObjectURL = () => {};
++  HTMLAnchorElement.prototype.click = function () {};
++  return state;
++}
++
++/** Starts the whole app at this address, as opening or reloading it in the browser does. */
++export async function start(address: string) {
++  window.location.hash = address;
++  document.body.innerHTML = '<div id="root"></div>';
++  vi.resetModules();
++  await import("../main");
++}
++
++export const text = () => document.body.textContent ?? "";
++
++/** Opens User management as a reload of that address does, and waits for the list. */
++export async function openUsers(shown: User = ASHA) {
++  await start("#/team");
++  await waitFor(() => expect(text()).toContain(shown.email), WAIT);
++}
++
++export const searchBox = () =>
++  screen.findByLabelText<HTMLInputElement>(/search by name or email/i, {}, { timeout: 3000 });
++
++export async function search(words: string) {
++  const box = await searchBox();
++  await userEvent.clear(box);
++  if (words) {
++    await userEvent.type(box, words);
++  }
++}
++
++/** The names of those users who are on the page. */
++export const listed = (people: User[] = EVERYONE) =>
++  people.filter((one) => text().includes(one.email)).map((one) => one.name);
++
++export const names = (people: User[]) => people.map((one) => one.name);
++
++export async function expectListed(expected: User[], people: User[] = EVERYONE) {
++  await waitFor(() => expect(listed(people)).toEqual(names(expected)));
++}
++
++export function row(one: User): HTMLElement {
++  const found = [...document.querySelectorAll<HTMLElement>("tr, li")].find((element) =>
++    element.textContent?.includes(one.email),
++  );
++  expect(found, `the row of ${one.name}`).toBeDefined();
++  return found as HTMLElement;
++}
++
++export const pressDeactivate = (one: User) =>
++  userEvent.click(within(row(one)).getByRole("button", { name: /deactivate/i }));
++
++const asking = () => screen.queryByRole("dialog") ?? screen.queryByRole("alertdialog");
++
++export const confirmation = () =>
++  waitFor(
++    () => {
++      const found = asking();
++      expect(found, "a confirmation").not.toBeNull();
++      return found as HTMLElement;
++    },
++    { timeout: 3000 },
++  );
++
++export const noConfirmation = () => waitFor(() => expect(asking()).toBeNull());
++
++export const button = (inside: HTMLElement, name: "Cancel" | "Deactivate") =>
++  within(inside).getByRole("button", { name });
++
++export const deactivations = (state: { calls: string[] }) =>
++  state.calls.filter((call) => /\/deactivate$/.test(call));
