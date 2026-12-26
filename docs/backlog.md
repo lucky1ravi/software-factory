@@ -31,12 +31,13 @@ for, and the old features and saved data are checked.
 
 - Bill splitter (simple): done. Built, then changed (share a dish unequally). Old amounts and
   a bill saved before the change stayed right. Nothing was published.
-- Meeting room booking (medium, with sign-in and a database): 8 of 11 tasks merged.
-  Its design was made before the factory showed the Architect what a new app starts with, so
-  it left out protections the app already had; the Task Planner asked, and the lock after
-  wrong passwords was kept.
-- Hiring and bench tracker (complex): plan of 6 modules saved; module 1 has passed Gate 2
-  (design) and its tests are being written.
+- Meeting room booking (medium, with sign-in and a database): built, all 11 tasks, release
+  plan and documents (US$30.63, about 5 hours of agent time). Nothing was published. Its
+  design was made before the factory showed the Architect what a new app starts with, so it
+  left out protections the app already had; the Task Planner asked, and the lock after wrong
+  passwords was kept. Its change request is still to do.
+- Hiring and bench tracker (complex): plan of 6 modules saved; module 1 is being built, 4 of
+  9 tasks merged.
 
 Found while building them:
 - Fixed: the factory skipped the steps a person must do before the first task when the Task Planner had already asked a question of its own. The Verifier then sent the Builder back for files it may not change.
@@ -46,6 +47,11 @@ Found while building them:
 - Fixed: after the Claude limit reset, runs could stay asleep for hours, because GitHub ran the wake-up timer late. A job now sleeps until the reset.
 - Fixed: the check of the Test Designer refused a test that its table named with the Java
   package, or without the blocks around a screen test.
+- Fixed: a package server that answered "too many requests" stopped a step, because the
+  next try came at once. Setting up an app now waits and tries again.
+- Fixed: a finished run showed an error as the picture of the first page, taken without a
+  server. Pictures taken with the server running now replace it, and new apps also get a
+  picture of the sign-in page.
 - Open: the Builder keeps saying that `npm test` fails in the app's top folder. The cause is an
   empty `package.json` that Claude Code leaves there. The app's own tests are not affected.
 - Open: the approval screen lists many files as "not in the plan for this task", because the
