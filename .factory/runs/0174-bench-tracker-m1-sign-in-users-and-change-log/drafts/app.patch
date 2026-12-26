@@ -1,0 +1,648 @@
+diff --git a/backend/src/main/java/com/wissen/product/history/History.java b/backend/src/main/java/com/wissen/product/history/History.java
+index 6cf540f..c1a4bcd 100644
+--- a/backend/src/main/java/com/wissen/product/history/History.java
++++ b/backend/src/main/java/com/wissen/product/history/History.java
+@@ -1,7 +1,11 @@
+ package com.wissen.product.history;
+ 
++import java.sql.Timestamp;
+ import java.time.Instant;
++import java.util.ArrayList;
++import java.util.HashMap;
+ import java.util.List;
++import java.util.Map;
+ import java.util.Objects;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+@@ -35,7 +39,15 @@ public class History {
+     public record Page(List<Entry> entries, long total, long pages) {
+     }
+ 
++    /**
++     * Which entries to show; null leaves one open. from is included and before is not.
++     * who is the person's id, or "system".
++     */
++    public record Filter(Instant from, Instant before, String who, String kind) {
++    }
++
+     private static final int PAGE = 50;
++    private static final String NEWEST_FIRST = " ORDER BY h.happened_at DESC, h.id DESC";
+ 
+     private final JdbcClient database;
+ 
+@@ -69,23 +81,60 @@ public class History {
+                 .update();
+     }
+ 
+-    /** Newest first. The first page is 1. */
+-    public Page page(int number) {
+-        long total = database.sql("SELECT count(*) FROM history").query(Long.class).single();
++    /** The matching entries, newest first. The first page is 1. */
++    public Page page(int number, Filter filter) {
++        Map<String, Object> values = new HashMap<>();
++        String where = where(filter, values);
++        long total = database.sql("SELECT count(*) FROM history h" + where)
++                .params(values).query(Long.class).single();
++        values.put("size", PAGE);
++        values.put("skip", (number - 1L) * PAGE);
++        List<Entry> entries = entries(where + NEWEST_FIRST + " LIMIT :size OFFSET :skip", values);
++        return new Page(entries, total, (total + PAGE - 1) / PAGE);
++    }
++
++    /** Every matching entry, newest first. */
++    public List<Entry> all(Filter filter) {
++        Map<String, Object> values = new HashMap<>();
++        return entries(where(filter, values) + NEWEST_FIRST, values);
++    }
++
++    private List<Entry> entries(String rest, Map<String, Object> values) {
+         // The starter's lines have only an action and a subject, and no name of who.
+-        List<Entry> entries = database.sql("""
++        return database.sql("""
+                         SELECT h.id, coalesce(h.who_name, u.name), h.kind,
+                                coalesce(h.record_name, h.subject), coalesce(h.field, h.action),
+                                h.old_value, h.new_value, h.happened_at
+                         FROM history h LEFT JOIN users u ON u.id = h.actor_id
+-                        ORDER BY h.happened_at DESC, h.id DESC LIMIT :size OFFSET :skip
+-                        """)
+-                .param("size", PAGE)
+-                .param("skip", (number - 1L) * PAGE)
++                        """ + rest)
++                .params(values)
+                 .query((row, index) -> new Entry(row.getLong(1), row.getString(2), row.getString(3),
+                         row.getString(4), row.getString(5), row.getString(6), row.getString(7),
+                         row.getTimestamp(8).toInstant()))
+                 .list();
+-        return new Page(entries, total, (total + PAGE - 1) / PAGE);
++    }
++
++    // Only fixed text goes into the query; what was typed goes into the values.
++    private static String where(Filter filter, Map<String, Object> values) {
++        List<String> rules = new ArrayList<>();
++        if (filter.from() != null) {
++            rules.add("h.happened_at >= :from");
++            values.put("from", Timestamp.from(filter.from()));
++        }
++        if (filter.before() != null) {
++            rules.add("h.happened_at < :before");
++            values.put("before", Timestamp.from(filter.before()));
++        }
++        if ("system".equals(filter.who())) {
++            rules.add("h.actor_id IS NULL");
++        } else if (filter.who() != null) {
++            rules.add("h.actor_id = :who");
++            values.put("who", UUID.fromString(filter.who()));
++        }
++        if (filter.kind() != null) {
++            rules.add("h.kind = :kind");
++            values.put("kind", filter.kind());
++        }
++        return rules.isEmpty() ? "" : " WHERE " + String.join(" AND ", rules);
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/history/HistoryController.java b/backend/src/main/java/com/wissen/product/history/HistoryController.java
+index fc44e04..6966b49 100644
+--- a/backend/src/main/java/com/wissen/product/history/HistoryController.java
++++ b/backend/src/main/java/com/wissen/product/history/HistoryController.java
+@@ -3,8 +3,16 @@ package com.wissen.product.history;
+ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.data.CompanyScope;
+ import com.wissen.product.web.AppException;
++import com.wissen.product.web.CsvDownload;
++import java.time.Instant;
++import java.time.format.DateTimeParseException;
++import java.time.temporal.ChronoUnit;
++import java.util.Arrays;
++import java.util.List;
++import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.http.HttpStatus;
++import org.springframework.http.ResponseEntity;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.RequestParam;
+@@ -14,15 +22,90 @@ import org.springframework.web.bind.annotation.RestController;
+ @RequiredArgsConstructor
+ public class HistoryController {
+ 
++    // What the database can compare. A browser can name days far outside of it.
++    private static final Instant EARLIEST = Instant.parse("0000-01-01T00:00:00Z");
++    private static final Instant LATEST = Instant.parse("+10001-01-01T00:00:00Z");
++
+     private final CompanyScope scope;
+     private final History history;
+ 
+     @GetMapping("/api/history")
+     History.Page history(@AuthenticationPrincipal SignedInUser user,
+-            @RequestParam(defaultValue = "1") int page) {
++            @RequestParam(defaultValue = "1") int page,
++            @RequestParam(required = false) String from,
++            @RequestParam(required = false) String before,
++            @RequestParam(required = false) String who,
++            @RequestParam(required = false) String kind) {
+         if (page < 1) {
+             throw new AppException(HttpStatus.BAD_REQUEST, "There is no such page.");
+         }
+-        return scope.call(user.companyId(), () -> history.page(page));
++        History.Filter filter = filter(from, before, who, kind);
++        return scope.call(user.companyId(), () -> history.page(page, filter));
++    }
++
++    @GetMapping("/api/history/csv")
++    ResponseEntity<byte[]> csv(@AuthenticationPrincipal SignedInUser user,
++            @RequestParam(required = false) String from,
++            @RequestParam(required = false) String before,
++            @RequestParam(required = false) String who,
++            @RequestParam(required = false) String kind) {
++        History.Filter filter = filter(from, before, who, kind);
++        List<List<String>> rows = scope.call(user.companyId(), () -> history.all(filter)).stream()
++                .map(HistoryController::row)
++                .toList();
++        return CsvDownload.of("change-log.csv", List.of("Time (UTC)", "Changed by",
++                "Kind of record", "Record", "Field", "Old value", "New value"), rows);
++    }
++
++    private static List<String> row(History.Entry entry) {
++        // Arrays.asList, unlike List.of, takes the empty values.
++        return Arrays.asList(entry.when().truncatedTo(ChronoUnit.SECONDS).toString(),
++                entry.who(), entry.kind(), entry.record(), entry.field(),
++                entry.oldValue(), entry.newValue());
++    }
++
++    /** An empty value filters nothing, like a missing one. */
++    private static History.Filter filter(String from, String before, String who, String kind) {
++        Instant start = moment(from);
++        Instant end = moment(before);
++        if (start != null && end != null && !start.isBefore(end)) {
++            throw wrongDates();
++        }
++        return new History.Filter(start, end, person(who), given(kind));
++    }
++
++    private static String given(String value) {
++        return value == null || value.isEmpty() ? null : value;
++    }
++
++    private static Instant moment(String value) {
++        if (given(value) == null) {
++            return null;
++        }
++        try {
++            Instant moment = Instant.parse(value);
++            if (moment.isBefore(EARLIEST) || moment.isAfter(LATEST)) {
++                throw wrongDates();
++            }
++            return moment;
++        } catch (DateTimeParseException unreadable) {
++            throw wrongDates();
++        }
++    }
++
++    private static String person(String who) {
++        if (given(who) == null || who.equals("system")) {
++            return given(who);
++        }
++        try {
++            return UUID.fromString(who).toString();
++        } catch (IllegalArgumentException unreadable) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "There is no such person.");
++        }
++    }
++
++    private static AppException wrongDates() {
++        return new AppException(HttpStatus.BAD_REQUEST, "DATES_WRONG",
++                "The dates are wrong: the from date is after the to date.");
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/web/CsvDownload.java b/backend/src/main/java/com/wissen/product/web/CsvDownload.java
+new file mode 100644
+index 0000000..8d01e7e
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/web/CsvDownload.java
+@@ -0,0 +1,45 @@
++package com.wissen.product.web;
++
++import java.nio.charset.StandardCharsets;
++import java.util.List;
++import java.util.regex.Pattern;
++import java.util.stream.Collectors;
++import org.springframework.http.ContentDisposition;
++import org.springframework.http.HttpHeaders;
++import org.springframework.http.MediaType;
++import org.springframework.http.ResponseEntity;
++
++/** The one place that writes CSV files. A spreadsheet must never run a cell as a formula. */
++public final class CsvDownload {
++
++    private static final Pattern FORMULA = Pattern.compile("^ *[=+\\-@\\t\\r\\n]");
++
++    private CsvDownload() {
++    }
++
++    /** The whole file, built before anything is sent. A null cell is left empty. */
++    public static ResponseEntity<byte[]> of(String filename, List<String> header,
++            List<List<String>> rows) {
++        StringBuilder text = new StringBuilder("\uFEFF");
++        line(text, header);
++        rows.forEach(row -> line(text, row));
++        return ResponseEntity.ok()
++                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
++                .header(HttpHeaders.CONTENT_DISPOSITION,
++                        ContentDisposition.attachment().filename(filename).build().toString())
++                .body(text.toString().getBytes(StandardCharsets.UTF_8));
++    }
++
++    private static void line(StringBuilder text, List<String> cells) {
++        text.append(cells.stream().map(CsvDownload::cell).collect(Collectors.joining(",")))
++                .append("\r\n");
++    }
++
++    private static String cell(String value) {
++        String safe = value == null ? "" : value;
++        if (FORMULA.matcher(safe).find()) {
++            safe = "'" + safe;
++        }
++        return '"' + safe.replace("\"", "\"\"") + '"';
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/history/HistoryTest.java b/backend/src/test/java/com/wissen/product/history/HistoryTest.java
+index b96bae0..9f3b0db 100644
+--- a/backend/src/test/java/com/wissen/product/history/HistoryTest.java
++++ b/backend/src/test/java/com/wissen/product/history/HistoryTest.java
+@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
+ 
+ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.support.ApiTest;
++import java.net.URI;
++import java.nio.charset.StandardCharsets;
+ import java.util.UUID;
+ import org.junit.jupiter.api.Test;
+ import org.springframework.beans.factory.annotation.Autowired;
+@@ -65,6 +67,32 @@ class HistoryTest extends ApiTest {
+                 .andExpect(jsonPath("$.entries[0].newValue").value("Deactivated"));
+     }
+ 
++    @Test
++    void aNewKindIsFoundByItsFilterAndItsFileRunsNoFormula() throws Exception {
++        SignedInUser admin = company("Kinds");
++        scope.run(admin.companyId(), () -> {
++            history.add(admin.companyId(), History.Who.SYSTEM,
++                    new History.Subject("Invoice", UUID.randomUUID(), "=1+1"), "Note",
++                    null, "  @say \"hi\", Chloé");
++            history.add(admin.companyId(), History.Who.SYSTEM,
++                    new History.Subject("Thing", UUID.randomUUID(), "A thing"), "Note", null, "x");
++        });
++        api.perform(get("/api/history?kind=Invoice&who=system").with(as(admin)))
++                .andExpect(jsonPath("$.total").value(1))
++                .andExpect(jsonPath("$.entries[0].record").value("=1+1"));
++        String file = api.perform(get("/api/history/csv?kind=Invoice").with(as(admin)))
++                .andExpect(status().isOk())
++                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
++        assertThat(file).startsWith("\uFEFF\"Time (UTC)\",")
++                .contains("\"Invoice\",\"'=1+1\",\"Note\",\"\",\"'  @say \"\"hi\"\", Chloé\"\r\n")
++                .doesNotContain("Thing");
++        for (String wrong : new String[] {"from=yesterday", "before=%2B999999-01-01T00:00:00Z",
++            "from=2020-01-01T00:00:00Z&before=2020-01-01T00:00:00Z"}) {
++            api.perform(get(URI.create("/api/history?" + wrong)).with(as(admin)))
++                    .andExpect(jsonPath("$.code").value("DATES_WRONG"));
++        }
++    }
++
+     @Test
+     void aLockIsLoggedOnceAsTheSystemAndRefusedTriesAreNot() throws Exception {
+         SignedInUser admin = company("Locks");
+diff --git a/frontend/src/api/client.ts b/frontend/src/api/client.ts
+index b24f153..5db0910 100644
+--- a/frontend/src/api/client.ts
++++ b/frontend/src/api/client.ts
+@@ -25,17 +25,24 @@ export function whenSignedOut(listener: () => void): () => void {
+   };
+ }
+ 
+-async function call(path: string, init: RequestInit): Promise<unknown> {
++const NO_CONNECTION = "There is no connection. Check it and try again.";
++
++async function request(path: string, init: RequestInit): Promise<Response> {
+   let response: Response;
+   try {
+     response = await fetch(path, { credentials: "same-origin", ...init });
+   } catch {
+-    throw new ApiError(0, "There is no connection. Check it and try again.");
++    throw new ApiError(0, NO_CONNECTION);
+   }
+   // At the sign-in steps, 401 means a refused try, which the step shows itself.
+   if (response.status === 401 && !path.startsWith("/api/sign-in")) {
+     signedOut();
+   }
++  return response;
++}
++
++async function call(path: string, init: RequestInit): Promise<unknown> {
++  const response = await request(path, init);
+   const text = await response.text();
+   const body: unknown = text ? JSON.parse(text) : null;
+   if (!response.ok) {
+@@ -45,6 +52,25 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
+   return body;
+ }
+ 
++/** Saves a file from the server, and only when all of it has arrived. */
++export async function download(path: string, filename: string): Promise<void> {
++  const response = await request(path, {});
++  if (!response.ok) {
++    throw new ApiError(response.status, "That didn't work. Try again.");
++  }
++  let file: Blob;
++  try {
++    file = await response.blob();
++  } catch {
++    throw new ApiError(0, NO_CONNECTION);
++  }
++  const link = document.createElement("a");
++  link.href = URL.createObjectURL(file);
++  link.download = filename;
++  link.click();
++  URL.revokeObjectURL(link.href);
++}
++
+ export async function get<T>(path: string): Promise<T> {
+   return (await call(path, {})) as T;
+ }
+diff --git a/frontend/src/features/history/HistoryPage.test.tsx b/frontend/src/features/history/HistoryPage.test.tsx
+index 028306e..5aa41d5 100644
+--- a/frontend/src/features/history/HistoryPage.test.tsx
++++ b/frontend/src/features/history/HistoryPage.test.tsx
+@@ -1,5 +1,5 @@
+ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+-import { render, screen } from "@testing-library/react";
++import { fireEvent, render, screen } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+ import { expect, it, vi } from "vitest";
+ import { HistoryPage } from "./HistoryPage";
+@@ -28,11 +28,18 @@ it("shows an entry in local time, with a dash for no value, and turns the pages"
+   const fetch = vi.fn((path: unknown) =>
+     Promise.resolve(
+       new Response(
+-        JSON.stringify({
+-          entries: [{ ...entry, record: String(path).endsWith("2") ? "Older" : "Lena Fischer" }],
+-          total: 51,
+-          pages: 2,
+-        }),
++        JSON.stringify(
++          // The "Changed by" filter lists the team.
++          path === "/api/team"
++            ? []
++            : {
++                entries: [
++                  { ...entry, record: String(path).endsWith("2") ? "Older" : "Lena Fischer" },
++                ],
++                total: 51,
++                pages: 2,
++              },
++        ),
+       ),
+     ),
+   );
+@@ -54,6 +61,47 @@ it("shows an entry in local time, with a dash for no value, and turns the pages"
+   expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
+ });
+ 
++it("filters by whole local days and person, says when nothing matches or a download fails", async () => {
++  const asked: string[] = [];
++  vi.stubGlobal(
++    "fetch",
++    vi.fn((path: string) => {
++      asked.push(path);
++      if (path.startsWith("/api/history/csv")) {
++        return Promise.reject(new TypeError("offline"));
++      }
++      const two = [
++        { id: "a1", name: "Asha Rao", email: "asha@example.com" },
++        { id: "a2", name: "Asha Rao", email: "rao@example.com" },
++      ];
++      const body = path === "/api/team" ? two : { entries: [], total: 0, pages: 0 };
++      return Promise.resolve(new Response(JSON.stringify(body)));
++    }),
++  );
++  show();
++  await screen.findByRole("option", { name: "Asha Rao (rao@example.com)" });
++  fireEvent.change(screen.getByLabelText("From date"), { target: { value: "2026-03-10" } });
++  fireEvent.change(screen.getByLabelText("To date"), { target: { value: "2026-03-10" } });
++  await userEvent.selectOptions(screen.getByLabelText("Changed by"), "a2");
++  await userEvent.click(screen.getByRole("button", { name: "Apply filters" }));
++  expect(await screen.findByText(/No entries match these filters/)).toBeTruthy();
++  const filter = new URLSearchParams({
++    from: new Date(2026, 2, 10).toISOString(),
++    before: new Date(2026, 2, 11).toISOString(),
++    who: "a2",
++  });
++  expect(asked).toContain(`/api/history?page=1&${filter}`);
++
++  await userEvent.click(screen.getByRole("button", { name: "Download CSV" }));
++  expect((await screen.findByRole("alert")).textContent).toContain("The download failed.");
++  expect(asked).toContain(`/api/history/csv?${filter}`);
++
++  fireEvent.change(screen.getByLabelText("From date"), { target: { value: "2026-03-11" } });
++  await userEvent.click(screen.getByRole("button", { name: "Apply filters" }));
++  expect(screen.getByRole("alert").textContent).toContain("The dates are wrong");
++  expect(screen.getByRole("button", { name: "Download CSV" })).toHaveProperty("disabled", true);
++});
++
+ it("says when the change log cannot be loaded", async () => {
+   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
+   show();
+diff --git a/frontend/src/features/history/HistoryPage.tsx b/frontend/src/features/history/HistoryPage.tsx
+index 37d5295..20d327d 100644
+--- a/frontend/src/features/history/HistoryPage.tsx
++++ b/frontend/src/features/history/HistoryPage.tsx
+@@ -1,8 +1,9 @@
+-import { useQuery } from "@tanstack/react-query";
++import { useMutation, useQuery } from "@tanstack/react-query";
+ import { useState } from "react";
+-import { get } from "../../api/client";
++import { download, get } from "../../api/client";
+ import type { LogEntry, LogPage } from "../../api/types";
+ import { Button } from "../../components/Button";
++import { datesWrong, type Filters, LogFilters, NO_FILTERS, query } from "./LogFilters";
+ 
+ // On a phone each entry is a card, and each value carries its column's name.
+ const CELL =
+@@ -30,15 +31,54 @@ const COLUMNS: [string, (entry: LogEntry) => string][] = [
+ 
+ export function HistoryPage() {
+   const [page, setPage] = useState(1);
++  const [filters, setFilters] = useState(NO_FILTERS);
++  const wrong = datesWrong(filters);
++  const asked = wrong ? "" : query(filters).toString();
+   const log = useQuery({
+-    queryKey: ["history", page],
+-    queryFn: () => get<LogPage>(`/api/history?page=${page}`),
++    queryKey: ["history", page, asked],
++    queryFn: () => get<LogPage>(`/api/history?page=${page}${asked && `&${asked}`}`),
++    enabled: !wrong,
+     // Offline, say that loading failed instead of waiting.
+     networkMode: "always",
+   });
++  // The file holds what the applied filters match, not only the page on the screen.
++  const file = useMutation({
++    mutationFn: () => download(`/api/history/csv${asked && `?${asked}`}`, "change-log.csv"),
++    networkMode: "always",
++  });
++
++  function apply(chosen: Filters) {
++    setFilters(chosen);
++    setPage(1);
++    file.reset();
++  }
++
+   return (
+     <div className="space-y-4">
+-      <h1 className="text-2xl font-semibold">Change log</h1>
++      <div className="flex flex-wrap items-center justify-between gap-3">
++        <h1 className="text-2xl font-semibold">Change log</h1>
++        <Button onClick={() => file.mutate()} disabled={wrong || file.isPending}>
++          Download CSV
++        </Button>
++      </div>
++      {file.isError && (
++        <p role="alert" className="text-danger">
++          The download failed. Check your connection and try again.
++        </p>
++      )}
++      {file.isSuccess && (
++        <p role="status">
++          {log.data?.total === 0
++            ? "Saved change-log.csv with the header row only, because no entries match."
++            : "Saved change-log.csv with all matching entries, newest first, times in UTC."}
++        </p>
++      )}
++      <LogFilters onApply={apply} />
++      {wrong && (
++        <p role="alert" className="text-danger">
++          The dates are wrong: the from date is after the to date.
++        </p>
++      )}
+       {log.error && (
+         <div role="alert" className="space-y-2">
+           <p className="text-danger">Loading the change log failed. {log.error.message}</p>
+@@ -47,8 +87,14 @@ export function HistoryPage() {
+           </button>
+         </div>
+       )}
+-      {log.isPending && <p>Loading…</p>}
+-      {log.data && log.data.total === 0 && <p>There are no entries yet.</p>}
++      {!wrong && log.isPending && <p>Loading…</p>}
++      {log.data && log.data.total === 0 && (
++        <p>
++          {asked
++            ? "No entries match these filters. Change the filters and apply them again."
++            : "There are no entries yet."}
++        </p>
++      )}
+       {log.data && log.data.total > 0 && (
+         <>
+           <p className="text-soft">Newest first. Times are your local time.</p>
+diff --git a/frontend/src/features/history/LogFilters.tsx b/frontend/src/features/history/LogFilters.tsx
+new file mode 100644
+index 0000000..86a3fcc
+--- /dev/null
++++ b/frontend/src/features/history/LogFilters.tsx
+@@ -0,0 +1,98 @@
++import { useQuery } from "@tanstack/react-query";
++import type { FormEvent } from "react";
++import { get } from "../../api/client";
++import type { Member } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++
++/** The chosen filters. The days are the viewer's own, as "2026-03-10"; "" filters nothing. */
++export interface Filters {
++  from: string;
++  to: string;
++  who: string;
++  kind: string;
++}
++
++export const NO_FILTERS: Filters = { from: "", to: "", who: "", kind: "" };
++
++export function datesWrong({ from, to }: Filters): boolean {
++  return from !== "" && to !== "" && from > to;
++}
++
++/** The start of a day where the viewer is, as a moment in UTC. */
++function startOfDay(day: string, daysLater = 0): string {
++  const start = new Date(`${day}T00:00:00`);
++  start.setDate(start.getDate() + daysLater);
++  return start.toISOString();
++}
++
++/** What the server is asked: from the start of the first day to the end of the last. */
++export function query({ from, to, who, kind }: Filters): URLSearchParams {
++  const asked = new URLSearchParams();
++  if (from) asked.set("from", startOfDay(from));
++  if (to) asked.set("before", startOfDay(to, 1));
++  if (who) asked.set("who", who);
++  if (kind) asked.set("kind", kind);
++  return asked;
++}
++
++export function LogFilters({ onApply }: { onApply: (filters: Filters) => void }) {
++  const team = useQuery({
++    queryKey: ["team"],
++    queryFn: () => get<Member[]>("/api/team"),
++    networkMode: "always",
++  });
++  const members = team.data ?? [];
++  // The email tells two people with one name apart.
++  const label = (member: Member) =>
++    members.some((other) => other.id !== member.id && other.name === member.name)
++      ? `${member.name} (${member.email})`
++      : member.name;
++
++  function apply(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault();
++    const form = new FormData(event.currentTarget);
++    const value = (name: keyof Filters) => String(form.get(name) ?? "");
++    onApply({ from: value("from"), to: value("to"), who: value("who"), kind: value("kind") });
++  }
++
++  return (
++    <form
++      onSubmit={apply}
++      noValidate
++      className="grid items-end gap-3 rounded border border-line bg-white p-3 sm:grid-cols-2 lg:grid-cols-5"
++    >
++      <Field label="From date" name="from" type="date" />
++      <Field label="To date" name="to" type="date" />
++      <div className="space-y-1">
++        <label htmlFor="who" className="block font-medium">
++          Changed by
++        </label>
++        <select id="who" name="who">
++          <option value="">Anyone</option>
++          <option value="system">System</option>
++          {members.map((member) => (
++            <option key={member.id} value={member.id}>
++              {label(member)}
++            </option>
++          ))}
++        </select>
++      </div>
++      <div className="space-y-1">
++        <label htmlFor="kind" className="block font-medium">
++          Kind of record
++        </label>
++        <select id="kind" name="kind">
++          <option value="">Any kind</option>
++          <option>User</option>
++        </select>
++      </div>
++      <Button type="submit">Apply filters</Button>
++      {team.error && (
++        <p className="text-danger sm:col-span-2 lg:col-span-5">
++          Loading the people for “Changed by” failed. {team.error.message}
++        </p>
++      )}
++    </form>
++  );
++}

@@ -569,7 +569,7 @@
   }
  ],
  "position": 31,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2072,16 +2072,25 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T19:43:49+00:00",
+   "usd": 0.7716172,
+   "turns": 65,
+   "session": "a1e3e48a-b033-4f28-9182-f89738929e4d",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-17.a fails.",
+    "A hidden test for REQ-17.a fails.",
+    "A security check fails. backend/src/main/java/com/wissen/product/history/History.java line 88: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect.",
+    "A security check fails. backend/src/main/java/com/wissen/product/history/History.java line 104: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cat 00-answers.md lessons/builder.md 08-tasks.yaml 07-test-plan.md; ls . app app/backend app/frontend app/frontend/src; ls /tmp/before 2>/dev/null | head",
+    "Bash: cd app/backend/src && cat main/java/com/wissen/product/history/*.java test/java/com/wissen/product/history/HistoryTest.java",
+    "Bash: grep -n -E \"Caused by\" \"$TMPDIR/be.log\" \"$TMPDIR/app-none\" 2>/dev/null | cut -c1-300 | tail -8; grep -rh -E \"Caused by\" /tmp/tmp_cydts4h/work/app/reports/backend/TEST-com.wissen.product.auth.PasswordResetTest.xml | cut -c1-250 | tail -4; grep -n -E \"Unhandled|Error:|\u23af|\u2717|\u00d7|FAIL\" \"$TMPDIR/fe.log"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -2711,8 +2720,16 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "builder: a hidden test for req-#.a fails.": 1,
+  "builder: a security check fails. backend/src/main/java/com/wissen/product/history/history.java line #: a database query is put together from text. use named parameters [query-built-from-text-java]. change the ": 1
+ },
+ "to_fix": [
+  "A hidden test for REQ-17.a fails.",
+  "A hidden test for REQ-17.a fails.",
+  "A security check fails. backend/src/main/java/com/wissen/product/history/History.java line 88: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect.",
+  "A security check fails. backend/src/main/java/com/wissen/product/history/History.java line 104: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],

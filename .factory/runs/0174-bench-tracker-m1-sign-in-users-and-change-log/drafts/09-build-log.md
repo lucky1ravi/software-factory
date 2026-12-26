@@ -1,0 +1,35 @@
+# The change log can be filtered and downloaded (T-006)
+
+## Why
+The admin could only page through the whole log. There was no filter and no CSV file.
+
+## Plan
+1. Add a filter (dates, person, kind) to `History` and its page call.
+2. Add `CsvDownload` and `GET /api/history/csv`.
+3. Add the filter form, messages and download to the change log screen.
+4. Add unit tests, then run all tests.
+
+## What changed
+| File | Change |
+| --- | --- |
+| `history/History.java` | Filter for pages; `all()` for the file |
+| `history/HistoryController.java` | Filter values, `DATES_WRONG`, `change-log.csv` (7 columns, times in UTC) |
+| `web/CsvDownload.java` (new) | Quotes every cell, stops formulas, UTF-8 with byte order mark |
+| `features/history/LogFilters.tsx` (new), `HistoryPage.tsx` | Filters, Download CSV, messages for no match, wrong dates and failed download |
+| `api/client.ts` | `download()`, which saves a file only when all of it has arrived |
+
+A second deactivation already gave 204 and no entry, so `TeamService` did not change.
+
+## How it was tested
+- Before the change, 5 of the 6 tests in `Req14`, `Req23` and `Req24` failed.
+- Backend: 89 tests ran. 84 passed in the full run. The 5 in `PasswordResetTest` could not start Mockito in this sandbox; run again with Mockito's agent set in `JAVA_TOOL_OPTIONS`, all 5 passed.
+- Frontend: all 33 tests passed and the type check is clean. The command still ends with exit code 1 here: the sandbox puts an empty `package.json` above `app/`, and Vitest prints an error about it.
+- New unit tests: `HistoryTest.aNewKindIsFoundByItsFilterAndItsFileRunsNoFormula` and one in `HistoryPage.test.tsx` (local days, wrong dates, no match, failed download).
+- In the older `HistoryPage.test.tsx` test, only the fake server changed: it now also answers `/api/team`, which fills "Changed by". Its checks are the same.
+- Not checked: the screen and the download in a real browser, also at 360 px.
+
+## Risk
+Low to medium. The CSV is built in memory; the planned load test with 100,000 entries (before release) would show if that is too slow.
+
+## What I noticed
+Nothing.
