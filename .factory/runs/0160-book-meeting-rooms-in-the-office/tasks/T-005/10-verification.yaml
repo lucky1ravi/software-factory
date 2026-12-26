@@ -1,0 +1,30 @@
+summary: 'I read the T-005 change, its locking, the booking dialog''s handling of
+  a refusal and the four acceptance tests; all four checks hold and both `first` changes
+  in e2e are there. Not run or rendered here: the new "taken" text includes the room
+  name and `Problem.tsx` doesn''t break long words, so a very long room name without
+  spaces might widen the dialog on a phone. The `before_release` items in 08-tasks.yaml
+  (stickiness, the e2e journey, manager setup, restore, limits) stay for the release,
+  and I did not check them.'
+verdict: pass
+checks:
+- check: REQ-8.a
+  holds: 'yes'
+  proof: test
+  where: 'NoOverlapTest: req_8_a_an_overlapping_time_is_refused_as_taken'
+  words: ''
+- check: REQ-8.b
+  holds: 'yes'
+  proof: test
+  where: 'NoOverlapTest: req_8_b_one_booking_may_start_when_another_ends'
+  words: ''
+- check: REQ-8.c
+  holds: 'yes'
+  proof: test
+  where: 'NoOverlapTest: req_8_c_of_two_people_at_the_same_moment_exactly_one_gets_the_room'
+  words: ''
+- check: REQ-8.d
+  holds: 'yes'
+  proof: test
+  where: 'NoOverlapTest: req_8_d_pressing_book_twice_makes_one_booking'
+  words: ''
+issues: []
