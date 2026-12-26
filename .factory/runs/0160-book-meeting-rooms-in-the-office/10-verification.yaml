@@ -1,29 +1,10 @@
-summary: 'I checked the plan''s commands, names and settings against merged app/infra,
-  the release and CI workflows, the settings and the sign-in code; nothing was run.
-  The resource names, the stickiness change and the off/on way back match the files,
-  but the Terraform version is wrong, one Watch number can''t be seen, and the manager''s
-  first sign-in assumes AWS access that no step gives. Not in the plan either: step
-  11 leaves its made-up person active with a working password on a public address.'
-verdict: fix
+summary: 'I checked the plan''s commands, names, variables, watch numbers and way
+  back against the Terraform, workflows and app code, and found nothing that would
+  break this first release or lose data. I ran nothing, so Terraform, the AWS commands
+  and the CI checks are untested, and the plan''s "not done" items are still open.
+  Two small points: Undo doesn''t repeat `export AWS_REGION=ap-south-1` for a new
+  shell, and step 13 should say to add staff only with made-up names and addresses,
+  as the PRD keeps real personal data out.'
+verdict: pass
 checks: []
-issues:
-- where: Before
-  what: The plan says Terraform 1.9 or newer, but app/infra/versions.tf sets `use_lockfile
-    = true` in the S3 backend, which Terraform only knows from 1.10 (to my knowledge;
-    not run here). With 1.9.x, step 3 `terraform init` should fail on an unknown argument,
-    although the person followed the list. The same wrong minimum is in infra/README.md
-    and versions.tf. State 1.11 or newer, where this locking is no longer experimental.
-- where: Watch
-  what: '''Response time in CloudWatch: Day, book, cancel under 500 ms and sign-in
-    under 2 s'' can''t be seen. The load balancer''s TargetResponseTime mixes all
-    addresses together, and infra/ and the app set up no access logs or per-call timing.
-    A person looking in CloudWatch cannot tell sign-in from booking, so cannot apply
-    either limit. Name the overall ALB metric with a limit it can show, or say that
-    per-action times are not measured.'
-- where: Steps
-  what: Step 10 has the office manager run `aws secretsmanager get-secret-value`,
-    but only the release owner is asked to have the AWS CLI signed in, and `export
-    AWS_REGION=ap-south-1` is set only for the release owner's shell. A manager without
-    AWS access, or with another default region, can't get the first password or sign
-    in. Say who reads it and how it reaches the manager safely, or require that access
-    under Before; add `--region ap-south-1`.
+issues: []
