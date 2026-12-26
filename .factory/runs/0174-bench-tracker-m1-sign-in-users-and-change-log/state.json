@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1567,16 +1567,41 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T16:00:37+00:00",
+   "usd": 0.9586796999999999,
+   "turns": 41,
+   "session": "5fe93f61-9188-408e-a9b3-ae4ed8e684d7",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "backend/src/main/java/com/wissen/product/auth/PasswordReset.java has changed, but it isn't in the plan for this task.",
+    "This is a big change, with 467 lines.",
+    "The Builder noticed this and left it as it is: - The \"account locked\" log entry, and moving sign-in lines out of the change log, belong to T-004 and are not done. - `SignInPage.test.tsx` still mocks the old message; it passes, as the screen shows what the server sends."
+   ],
+   "files": {
+    "tasks/T-003/09-build-log.md": "34d2fdabdd21f48b820cf838c6d58eb0f5718d1df3f4124f71950c3861a0a7eb",
+    "tasks/T-003/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-003/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-003/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-003/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-003/screens/change-log-desktop.png": "504ea2a059a6613b42bcfb4ce6c805a96769a75bf379e0c37b696dd07357da7f",
+    "tasks/T-003/screens/change-log-phone.png": "eaa5365bd7700618ec2629b697727c3f88c524eaf7a98100f0c35501fe0e767d",
+    "tasks/T-003/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-003/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-003/screens/user-management-desktop.png": "c2c6f88d764e875c72e906b5daf2c6e6065692d8d435ddad2b3547e31924b49a",
+    "tasks/T-003/screens/user-management-phone.png": "3d07001fb45aa5e2c17446a1f77012fe417b7b5543f48d74019af808d68f5022",
+    "tasks/T-003/09-change.patch": "96dfada58a11d5fb6d5fe3392ea8892f0f10c2922f3439f9848b7e292b077504",
+    "tasks/T-003/09-test-results.md": "81603396525540fbc2cc979fe194d0106033399d291523392cdce6b6c6a3aeee",
+    "tasks/T-003/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-003/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd_=app/backend/src/main/java/com/wissen/product; cat $cd_/data/CompanyScope.java $cd_/history/History.java $cd_/setup/FirstAdmin.java $cd_/account/TeamController.java; cat app/backend/src/main/resources/db/migration/V4*; cat app/backend/src/test/java/com/wissen/product/auth/PasswordResetTest.",
+    "Bash: grep -E \"^\\[ERROR\\]|^\\[WARNING\\] Tests\" \"$TMPDIR/mvn.log\" | head -30; grep -c MockMaker \"$TMPDIR/mvn.log\"; grep -o 'Caused by: [^\\\\]\\{0,200\\}' \"$TMPDIR/mvn.log\" | sort | uniq -c | head; app/frontend/node_modules/.bin/tsc --noEmit -p app/frontend && echo typed",
+    "Bash: grep -E \"^\\[ERROR\\]|Tests run:.*FAIL\" \"$TMPDIR/mvn.log\"",
+    "Bash: ls /home/runner/.m2/repository/org/mockito/mockito-core/"
+   ],
    "spare_seconds": 2700
   }
  ],

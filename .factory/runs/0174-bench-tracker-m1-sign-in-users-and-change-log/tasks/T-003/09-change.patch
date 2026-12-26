@@ -1,0 +1,815 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/AccountRepository.java b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+index 4403a06..982f220 100644
+--- a/backend/src/main/java/com/wissen/product/account/AccountRepository.java
++++ b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+@@ -47,6 +47,14 @@ public class AccountRepository {
+                 .optional();
+     }
+ 
++    /** Holds the user's row until the transaction ends, so that changes to it take turns. */
++    public Optional<Account> lockById(UUID id) {
++        return database.sql(COLUMNS + "WHERE id = :id FOR UPDATE")
++                .param("id", id)
++                .query(this::account)
++                .optional();
++    }
++
+     public List<Account> all() {
+         return database.sql(COLUMNS + "ORDER BY name, email").query(this::account).list();
+     }
+@@ -94,12 +102,6 @@ public class AccountRepository {
+                 .update();
+     }
+ 
+-    public void clearFailures(UUID id) {
+-        database.sql("UPDATE users SET failed_sign_ins = 0, locked_until = NULL WHERE id = :id")
+-                .param("id", id)
+-                .update();
+-    }
+-
+     /** As new: a temporary password, no second factor, and every session over. */
+     public void resetSignIn(UUID id, String passwordHash) {
+         database.sql("""
+diff --git a/backend/src/main/java/com/wissen/product/account/PasswordRules.java b/backend/src/main/java/com/wissen/product/account/PasswordRules.java
+index 26238c1..5068c20 100644
+--- a/backend/src/main/java/com/wissen/product/account/PasswordRules.java
++++ b/backend/src/main/java/com/wissen/product/account/PasswordRules.java
+@@ -1,25 +1,21 @@
+ package com.wissen.product.account;
+ 
+ import com.wissen.product.web.AppException;
+-import java.nio.charset.StandardCharsets;
+ import org.springframework.http.HttpStatus;
+ 
+ /** Long passwords, without rules about which signs they need (NIST SP 800-63B). */
+ public final class PasswordRules {
+ 
+     private static final int SHORTEST = 12;
+-    // BCrypt reads no further than this.
+-    private static final int MOST_BYTES = 72;
++    private static final int LONGEST = 128;
+ 
+     private PasswordRules() {
+     }
+ 
+     public static void check(String password) {
+-        if (password == null
+-                || password.codePointCount(0, password.length()) < SHORTEST
+-                || password.getBytes(StandardCharsets.UTF_8).length > MOST_BYTES) {
+-            throw new AppException(HttpStatus.BAD_REQUEST,
+-                    "Use a password of at least 12 characters and at most 72 bytes.");
++        int length = password == null ? 0 : password.codePointCount(0, password.length());
++        if (length < SHORTEST || length > LONGEST) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "Use a password of 12 to 128 characters.");
+         }
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamService.java b/backend/src/main/java/com/wissen/product/account/TeamService.java
+index 2fde429..a164d93 100644
+--- a/backend/src/main/java/com/wissen/product/account/TeamService.java
++++ b/backend/src/main/java/com/wissen/product/account/TeamService.java
+@@ -1,5 +1,6 @@
+ package com.wissen.product.account;
+ 
++import com.wissen.product.auth.PasswordWork;
+ import com.wissen.product.data.CompanyScope;
+ import com.wissen.product.history.History;
+ import com.wissen.product.web.AppException;
+@@ -11,7 +12,6 @@ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.dao.DuplicateKeyException;
+ import org.springframework.http.HttpStatus;
+-import org.springframework.security.crypto.password.PasswordEncoder;
+ import org.springframework.stereotype.Service;
+ 
+ /** The users of one company, as its admins look after them. */
+@@ -23,7 +23,7 @@ public class TeamService {
+     private final AccountRepository accounts;
+     private final RecoveryCodeRepository recoveryCodes;
+     private final History history;
+-    private final PasswordEncoder passwords;
++    private final PasswordWork passwords;
+ 
+     /** By name, as people read it: an accent or a small letter doesn't move a name to the end. */
+     public List<Account> members(UUID company) {
+diff --git a/backend/src/main/java/com/wissen/product/auth/PasswordReset.java b/backend/src/main/java/com/wissen/product/auth/PasswordReset.java
+index c0b3a72..8cb3f7b 100644
+--- a/backend/src/main/java/com/wissen/product/auth/PasswordReset.java
++++ b/backend/src/main/java/com/wissen/product/auth/PasswordReset.java
+@@ -29,7 +29,6 @@ import org.springframework.http.HttpStatus;
+ import org.springframework.mail.MailException;
+ import org.springframework.mail.SimpleMailMessage;
+ import org.springframework.mail.javamail.JavaMailSender;
+-import org.springframework.security.crypto.password.PasswordEncoder;
+ import org.springframework.stereotype.Service;
+ import org.springframework.util.StringUtils;
+ 
+@@ -50,7 +49,7 @@ public class PasswordReset {
+     private final AccountRepository accounts;
+     private final PasswordResetRepository resets;
+     private final History history;
+-    private final PasswordEncoder passwords;
++    private final PasswordWork passwords;
+     private final ProductProperties settings;
+     private final JavaMailSender mail;
+     private final SecureRandom random = new SecureRandom();
+@@ -59,7 +58,7 @@ public class PasswordReset {
+             new ArrayBlockingQueue<>(WAITING), new ThreadPoolExecutor.DiscardPolicy());
+ 
+     public PasswordReset(CompanyScope scope, AccountRepository accounts, PasswordResetRepository resets,
+-            History history, PasswordEncoder passwords, ProductProperties settings,
++            History history, PasswordWork passwords, ProductProperties settings,
+             ObjectProvider<JavaMailSender> mail) {
+         this.scope = scope;
+         this.accounts = accounts;
+diff --git a/backend/src/main/java/com/wissen/product/auth/PasswordWork.java b/backend/src/main/java/com/wissen/product/auth/PasswordWork.java
+new file mode 100644
+index 0000000..97fa16f
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/auth/PasswordWork.java
+@@ -0,0 +1,77 @@
++package com.wissen.product.auth;
++
++import com.wissen.product.web.AppException;
++import java.util.concurrent.Semaphore;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.function.Supplier;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.http.HttpStatus;
++import org.springframework.security.crypto.password.PasswordEncoder;
++import org.springframework.stereotype.Component;
++
++/**
++ * Every password calculation goes through here. It is slow on purpose, so only a few run
++ * at once and a few more wait for a moment; the rest are told to try again. Call it
++ * before a transaction starts, never inside one.
++ */
++@Component
++public class PasswordWork {
++
++    private static final int AT_ONCE = 4;
++    private static final int WAITING = 50;
++    private static final long WAIT_MILLIS = 2000;
++
++    private final PasswordEncoder passwords;
++    // Fair, so that a newcomer doesn't get in before those who wait.
++    private final Semaphore places = new Semaphore(AT_ONCE, true);
++    private final AtomicInteger waiting = new AtomicInteger();
++    private final long waitMillis;
++
++    @Autowired
++    public PasswordWork(PasswordEncoder passwords) {
++        this(passwords, WAIT_MILLIS);
++    }
++
++    PasswordWork(PasswordEncoder passwords, long waitMillis) {
++        this.passwords = passwords;
++        this.waitMillis = waitMillis;
++    }
++
++    public String encode(String password) {
++        return calculate(() -> passwords.encode(password));
++    }
++
++    public boolean matches(String password, String hash) {
++        return calculate(() -> passwords.matches(password, hash));
++    }
++
++    <T> T calculate(Supplier<T> work) {
++        takePlace();
++        try {
++            return work.get();
++        } finally {
++            places.release();
++        }
++    }
++
++    private void takePlace() {
++        try {
++            if (places.tryAcquire(0, TimeUnit.MILLISECONDS)) {
++                return;
++            }
++            try {
++                if (waiting.incrementAndGet() <= WAITING
++                        && places.tryAcquire(waitMillis, TimeUnit.MILLISECONDS)) {
++                    return;
++                }
++            } finally {
++                waiting.decrementAndGet();
++            }
++        } catch (InterruptedException stopped) {
++            Thread.currentThread().interrupt();
++        }
++        throw new AppException(HttpStatus.SERVICE_UNAVAILABLE, "BUSY",
++                "The app is busy. Please try again in a moment.");
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInController.java b/backend/src/main/java/com/wissen/product/auth/SignInController.java
+index eb5d7ab..7cb34ec 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignInController.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignInController.java
+@@ -2,7 +2,6 @@ package com.wissen.product.auth;
+ 
+ import com.wissen.product.account.Account;
+ import com.wissen.product.config.ProductProperties;
+-import com.wissen.product.web.AppException;
+ import jakarta.servlet.http.HttpServletRequest;
+ import jakarta.servlet.http.HttpServletResponse;
+ import jakarta.servlet.http.HttpSession;
+@@ -13,9 +12,9 @@ import jakarta.validation.constraints.Size;
+ import java.io.Serializable;
+ import java.time.Instant;
+ import java.util.List;
++import java.util.Objects;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+-import org.springframework.http.HttpStatus;
+ import org.springframework.util.StringUtils;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PostMapping;
+@@ -32,11 +31,26 @@ public class SignInController {
+      * Between the password and the code, a person isn't signed in yet. A new key waits
+      * here until it has given a right code.
+      */
+-    record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until, String newSecret)
++    record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until, String newSecret,
++            Proof proof) implements Serializable {
++
++        @Override
++        public String toString() {
++            return "Pending[next=" + next + "]";
++        }
++    }
++
++    /** The account as it was when the password was accepted. */
++    record Proof(String passwordHash, int signInResets, String secondFactorSecret)
+             implements Serializable {
++
++        @Override
++        public String toString() {
++            return "Proof[]";
++        }
+     }
+ 
+-    record Credentials(@NotBlank @Size(max = 200) String email, @NotBlank @Size(max = 200) String password) {
++    record Credentials(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 256) String password) {
+ 
+         @Override
+         public String toString() {
+@@ -44,7 +58,7 @@ public class SignInController {
+         }
+     }
+ 
+-    record NewPassword(@NotBlank @Size(max = 200) String password) {
++    record NewPassword(@NotBlank @Size(max = 256) String password) {
+ 
+         @Override
+         public String toString() {
+@@ -104,9 +118,9 @@ public class SignInController {
+     @PostMapping("/new-password")
+     Step newPassword(@Valid @RequestBody NewPassword body, HttpSession session) {
+         Account account = waiting(session, SignInService.Next.NEW_PASSWORD);
+-        signIn.changePassword(account, body.password());
+-        SignInService.Next next = codeStep(account);
+-        keep(session, account, next);
++        Account changed = signIn.changePassword(account, body.password());
++        SignInService.Next next = codeStep(changed);
++        keep(session, changed, next);
+         return new Step(next);
+     }
+ 
+@@ -116,7 +130,7 @@ public class SignInController {
+         SignInService.Setup setup = signIn.newSecondFactor(account);
+         Pending pending = (Pending) session.getAttribute(PENDING);
+         session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.next(),
+-                pending.until(), setup.secret()));
++                pending.until(), setup.secret(), pending.proof()));
+         return setup;
+     }
+ 
+@@ -132,7 +146,7 @@ public class SignInController {
+         } else if (pending.newSecret() != null) {
+             recoveryCodes = signIn.confirmSecondFactor(account, pending.newSecret(), body.code());
+         } else {
+-            throw startAgain();
++            throw SignInService.startAgain();
+         }
+         session.removeAttribute(PENDING);
+         sessions.open(account, request, response);
+@@ -153,7 +167,9 @@ public class SignInController {
+ 
+     static void keep(HttpSession session, Account account, SignInService.Next next) {
+         Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
+-        session.setAttribute(PENDING, new Pending(account.companyId(), account.id(), next, until, null));
++        Proof proof = new Proof(account.passwordHash(), account.signInResets(), account.secondFactorSecret());
++        session.setAttribute(PENDING,
++                new Pending(account.companyId(), account.id(), next, until, null, proof));
+     }
+ 
+     private Account waiting(HttpSession session, SignInService.Next... allowed) {
+@@ -161,13 +177,16 @@ public class SignInController {
+         if (stored instanceof Pending pending
+                 && pending.until().isAfter(Instant.now())
+                 && List.of(allowed).contains(pending.next())) {
+-            return signIn.current(pending.companyId(), pending.id())
+-                    .orElseThrow(SignInController::startAgain);
++            Account account = signIn.current(pending.companyId(), pending.id())
++                    .orElseThrow(SignInService::startAgain);
++            Proof proof = pending.proof();
++            if (account.signInResets() != proof.signInResets()
++                    || !account.passwordHash().equals(proof.passwordHash())
++                    || !Objects.equals(account.secondFactorSecret(), proof.secondFactorSecret())) {
++                throw SignInService.startAgain();
++            }
++            return account;
+         }
+-        throw startAgain();
+-    }
+-
+-    private static AppException startAgain() {
+-        return new AppException(HttpStatus.UNAUTHORIZED, "Sign in with your password again.");
++        throw SignInService.startAgain();
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInService.java b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+index 2260309..56922f5 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignInService.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+@@ -14,9 +14,11 @@ import java.time.Duration;
+ import java.time.Instant;
+ import java.util.List;
+ import java.util.Locale;
++import java.util.Objects;
+ import java.util.Optional;
+ import java.util.OptionalLong;
+ import java.util.UUID;
++import java.util.function.Function;
+ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.http.HttpStatus;
+@@ -43,13 +45,14 @@ public class SignInService {
+ 
+     private static final int TRIES = 5;
+     private static final Duration LOCKED_FOR = Duration.ofMinutes(15);
+-    private static final String REFUSED = "That is wrong, or the account is locked for a while.";
++    private static final String REFUSED = 
++            "Sign-in failed. Check your details, or try again in 15 minutes.";
+ 
+     private final CompanyScope scope;
+     private final AccountRepository accounts;
+     private final RecoveryCodeRepository recoveryCodes;
+     private final History history;
+-    private final PasswordEncoder passwords;
++    private final PasswordWork passwordWork;
+     private final SecretCipher cipher;
+     private final Clock clock = Clock.systemUTC();
+     // What the authenticator app shows next to the code.
+@@ -59,13 +62,13 @@ public class SignInService {
+ 
+     public SignInService(CompanyScope scope, AccountRepository accounts,
+             RecoveryCodeRepository recoveryCodes, History history,
+-            PasswordEncoder passwords, SecretCipher cipher,
++            PasswordEncoder passwords, PasswordWork passwordWork, SecretCipher cipher,
+             @Value("${spring.application.name}") String product) {
+         this.scope = scope;
+         this.accounts = accounts;
+         this.recoveryCodes = recoveryCodes;
+         this.history = history;
+-        this.passwords = passwords;
++        this.passwordWork = passwordWork;
+         this.cipher = cipher;
+         this.product = URLEncoder.encode(product, StandardCharsets.UTF_8).replace("+", "%20");
+         this.nobody = passwords.encode(UUID.randomUUID().toString());
+@@ -75,28 +78,34 @@ public class SignInService {
+         String address = email.strip().toLowerCase(Locale.ROOT);
+         Optional<Account> found = accounts.companyOfEmail(address)
+                 .flatMap(company -> scope.call(company, () -> accounts.byEmail(address)));
+-        boolean right = passwords.matches(password, found.map(Account::passwordHash).orElse(nobody));
+-        Account account = found.filter(Account::active)
+-                .orElseThrow(() -> refused("an unknown or switched-off account"));
+-        if (account.isLocked(clock.instant())) {
+-            throw refused("a locked account " + account.id());
+-        }
+-        if (!right) {
+-            countFailure(account);
+-            throw refused("a wrong password for " + account.id());
+-        }
+-        return account;
++        // Unknown, locked and switched-off accounts cost one calculation too.
++        boolean right = passwordWork.matches(password, found.map(Account::passwordHash).orElse(nobody));
++        Account seen = found.orElseThrow(() -> refused("an unknown account"));
++        return underLock(seen, account -> {
++            // The calculation was about old data, so it counts for nothing.
++            if (!account.email().equals(address) || !account.passwordHash().equals(seen.passwordHash())) {
++                return "a changed account";
++            }
++            if (!right) {
++                countFailure(account);
++                return "a wrong password";
++            }
++            return account.active() ? null : "a switched-off account";
++        });
+     }
+ 
+-    public void changePassword(Account account, String newPassword) {
++    /** Saves the person's own password, unless the temporary one was changed meanwhile. */
++    public Account changePassword(Account seen, String newPassword) {
+         PasswordRules.check(newPassword);
+-        if (passwords.matches(newPassword, account.passwordHash())) {
++        if (passwordWork.matches(newPassword, seen.passwordHash())) {
+             throw new AppException(HttpStatus.BAD_REQUEST, "Choose a different password.");
+         }
+-        String hash = passwords.encode(newPassword);
+-        scope.run(account.companyId(), () -> {
+-            accounts.setPassword(account.id(), hash);
+-            history.add(account.companyId(), account.id(), "changed their password", account.email());
++        String hash = passwordWork.encode(newPassword);
++        return scope.call(seen.companyId(), () -> {
++            unchanged(seen, accounts.lockById(seen.id()).orElseThrow());
++            accounts.setPassword(seen.id(), hash);
++            history.add(seen.companyId(), seen.id(), "changed their password", seen.email());
++            return accounts.byId(seen.id()).orElseThrow();
+         });
+     }
+ 
+@@ -109,48 +118,58 @@ public class SignInService {
+     }
+ 
+     /** Saves the new key once it has given a right code, and returns new recovery codes. */
+-    public List<String> confirmSecondFactor(Account account, String secret, String code) {
+-        // A new key has no used time step yet.
+-        long step = accept(account, secret, code, 0);
++    public List<String> confirmSecondFactor(Account seen, String secret, String code) {
+         List<String> codes = RecoveryCodes.fresh();
+-        scope.run(account.companyId(), () -> {
++        underLock(seen, account -> {
++            unchanged(seen, account);
++            // A new key has no used time step yet.
++            OptionalLong step = Totp.accept(secret, code, clock.instant(), 0);
++            // Not counted: the key is on this person's screen, so there is nothing to guess.
++            if (step.isEmpty()) {
++                throw new AppException(HttpStatus.BAD_REQUEST,
++                        "That code is wrong. Enter the one your app shows now.");
++            }
+             accounts.setSecondFactorSecret(account.id(), cipher.lock(secret));
+-            accounts.acceptSecondFactor(account.id(), step);
++            accounts.acceptSecondFactor(account.id(), step.getAsLong());
+             recoveryCodes.replace(account.companyId(), account.id(),
+                     codes.stream().map(RecoveryCodes::hash).toList());
+             history.add(account.companyId(), account.id(), "set up a second factor", account.email());
+             history.add(account.companyId(), account.id(), "signed in", account.email());
++            return null;
+         });
+         return codes;
+     }
+ 
+-    public void checkCode(Account account, String code) {
+-        if (account.secondFactorSecret() == null) {
+-            throw refused("a code for account " + account.id());
++    public void checkCode(Account seen, String code) {
++        if (seen.secondFactorSecret() == null) {
++            throw refused("a code for account " + seen.id());
+         }
+-        long step = accept(account, cipher.open(account.secondFactorSecret()), code,
+-                account.secondFactorLastStep());
+-        scope.run(account.companyId(), () -> {
+-            accounts.acceptSecondFactor(account.id(), step);
++        String secret = cipher.open(seen.secondFactorSecret());
++        underLock(seen, account -> {
++            unchanged(seen, account);
++            // The last used step is read under the lock, so that no code works twice.
++            OptionalLong step = Totp.accept(secret, code, clock.instant(), account.secondFactorLastStep());
++            if (step.isEmpty()) {
++                countFailure(account);
++                return "a wrong code";
++            }
++            accounts.acceptSecondFactor(account.id(), step.getAsLong());
+             history.add(account.companyId(), account.id(), "signed in", account.email());
++            return null;
+         });
+     }
+ 
+     /** Uses up one recovery code. The person then sets up a new phone. */
+-    public void useRecoveryCode(Account account, String code) {
+-        refuseIfLocked(account);
+-        boolean right = scope.call(account.companyId(), () -> {
+-            boolean found = recoveryCodes.use(account.id(), RecoveryCodes.hash(code));
+-            if (found) {
+-                accounts.clearFailures(account.id());
+-                history.add(account.companyId(), account.id(), "used a recovery code", account.email());
++    public void useRecoveryCode(Account seen, String code) {
++        underLock(seen, account -> {
++            unchanged(seen, account);
++            if (!recoveryCodes.use(account.id(), RecoveryCodes.hash(code))) {
++                countFailure(account);
++                return "a wrong recovery code";
+             }
+-            return found;
++            history.add(account.companyId(), account.id(), "used a recovery code", account.email());
++            return null;
+         });
+-        if (!right) {
+-            countFailure(account);
+-            throw refused("a wrong recovery code for " + account.id());
+-        }
+     }
+ 
+     /** The account as it is now, or nothing when it was switched off in the meantime. */
+@@ -158,32 +177,49 @@ public class SignInService {
+         return scope.call(company, () -> accounts.byId(id).filter(Account::active));
+     }
+ 
+-    private long accept(Account account, String secret, String code, long lastStep) {
+-        refuseIfLocked(account);
+-        OptionalLong step = Totp.accept(secret, code, clock.instant(), lastStep);
+-        if (step.isEmpty()) {
+-            countFailure(account);
+-            throw refused("a wrong code for " + account.id());
++    /**
++     * One short transaction with the user's row locked, so that tries at the same moment
++     * all count. The check returns why it refuses, or null. A refusal is thrown only after
++     * the commit, so that the count and the lock stay.
++     */
++    private Account underLock(Account seen, Function<Account, String> check) {
++        Decision decision = scope.call(seen.companyId(), () -> {
++            Account account = accounts.lockById(seen.id()).orElseThrow();
++            // Tries during a lock are not counted.
++            return new Decision(account,
++                    account.isLocked(clock.instant()) ? "a locked account" : check.apply(account));
++        });
++        if (decision.refusal() != null) {
++            throw refused(decision.refusal() + " " + seen.id());
+         }
+-        return step.getAsLong();
++        return decision.account();
++    }
++
++    private record Decision(Account account, String refusal) {
+     }
+ 
+-    private void refuseIfLocked(Account account) {
+-        if (account.isLocked(clock.instant())) {
+-            throw refused("a locked account " + account.id());
++    /** A half-finished sign-in ends when the account changed since its password was accepted. */
++    private static void unchanged(Account seen, Account now) {
++        if (!now.active() || now.signInResets() != seen.signInResets()
++                || !now.passwordHash().equals(seen.passwordHash())
++                || !Objects.equals(now.secondFactorSecret(), seen.secondFactorSecret())) {
++            throw startAgain();
+         }
+     }
+ 
++    static AppException startAgain() {
++        return new AppException(HttpStatus.UNAUTHORIZED, "Sign in with your password again.");
++    }
++
+     private void countFailure(Account account) {
+         int failures = account.failedSignIns() + 1;
+         Instant until = failures >= TRIES ? clock.instant().plus(LOCKED_FOR) : null;
+         // After a lock, counting starts again.
+-        scope.run(account.companyId(),
+-                () -> accounts.recordFailure(account.id(), until == null ? failures : 0, until));
++        accounts.recordFailure(account.id(), until == null ? failures : 0, until);
+     }
+ 
+     private AppException refused(String what) {
+         log.warn("Sign-in refused: {}", what);
+-        return new AppException(HttpStatus.UNAUTHORIZED, REFUSED);
++        return new AppException(HttpStatus.UNAUTHORIZED, "SIGN_IN_FAILED", REFUSED);
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index da868fe..85cb776 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -8,8 +8,8 @@ import org.springframework.context.annotation.Configuration;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+ import org.springframework.security.core.userdetails.UserDetailsService;
+-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+ import org.springframework.security.crypto.password.PasswordEncoder;
++import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
+ import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+ import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
+@@ -76,7 +76,8 @@ public class SecurityConfig {
+ 
+     @Bean
+     PasswordEncoder passwordEncoder() {
+-        return new BCryptPasswordEncoder(12);
++        // PBKDF2 reads the whole password. BCrypt stops after 72 bytes.
++        return Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+     }
+ 
+     /** Signing in is done by SignInService. This stops Spring from making a default user. */
+diff --git a/backend/src/test/java/com/wissen/product/auth/PasswordWorkTest.java b/backend/src/test/java/com/wissen/product/auth/PasswordWorkTest.java
+new file mode 100644
+index 0000000..f82c139
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/auth/PasswordWorkTest.java
+@@ -0,0 +1,47 @@
++package com.wissen.product.auth;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.wissen.product.web.AppException;
++import java.util.concurrent.CountDownLatch;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import org.junit.jupiter.api.Test;
++import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
++
++class PasswordWorkTest {
++
++    private final PasswordWork work =
++            new PasswordWork(Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8(), 50);
++
++    @Test
++    void withAllPlacesTakenATryIsToldThatTheAppIsBusy() throws Exception {
++        CountDownLatch taken = new CountDownLatch(4);
++        CountDownLatch done = new CountDownLatch(1);
++        try (ExecutorService others = Executors.newFixedThreadPool(4)) {
++            for (int place = 0; place < 4; place++) {
++                others.submit(() -> work.calculate(() -> {
++                    taken.countDown();
++                    await(done);
++                    return null;
++                }));
++            }
++            await(taken);
++
++            assertThatThrownBy(() -> work.calculate(() -> "fifth"))
++                    .isInstanceOfSatisfying(AppException.class,
++                            busy -> assertThat(busy.getCode()).isEqualTo("BUSY"));
++            done.countDown();
++        }
++        assertThat(work.calculate(() -> "after")).isEqualTo("after");
++    }
++
++    private static void await(CountDownLatch latch) {
++        try {
++            latch.await();
++        } catch (InterruptedException stopped) {
++            throw new IllegalStateException(stopped);
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/auth/SignInTest.java b/backend/src/test/java/com/wissen/product/auth/SignInTest.java
+index be9a4f4..ff48b85 100644
+--- a/backend/src/test/java/com/wissen/product/auth/SignInTest.java
++++ b/backend/src/test/java/com/wissen/product/auth/SignInTest.java
+@@ -11,7 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
+ import com.jayway.jsonpath.JsonPath;
+ import com.wissen.product.support.ApiTest;
+ import java.time.Instant;
++import java.util.Collections;
+ import java.util.List;
++import java.util.concurrent.Callable;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
+ import org.junit.jupiter.api.Test;
+ import org.springframework.http.MediaType;
+ import org.springframework.mock.web.MockHttpSession;
+@@ -173,6 +177,62 @@ class SignInTest extends ApiTest {
+                 .isEqualTo(JsonPath.<String>read(unknown, "$.detail"));
+     }
+ 
++    @Test
++    void wrongPasswordsAtTheSameMomentAllCount() throws Exception {
++        SignedInUser admin = company("Together");
++        String address = email(admin);
++        // Four, as many as are calculated at once. The fifth then has to start the lock.
++        try (ExecutorService others = Executors.newFixedThreadPool(4)) {
++            List<Callable<ResultActions>> tries = Collections.nCopies(4,
++                    () -> password(new MockHttpSession(), address, "a wrong password"));
++            for (var answer : others.invokeAll(tries)) {
++                answer.get().andExpect(status().isUnauthorized());
++            }
++        }
++        password(new MockHttpSession(), address, "a wrong password").andExpect(status().isUnauthorized());
++        password(new MockHttpSession(), address, PASSWORD).andExpect(status().isUnauthorized());
++    }
++
++    @Test
++    void theCorrectPasswordAloneDoesNotStartTheCountAgain() throws Exception {
++        SignedInUser admin = company("No restart");
++        String address = email(admin);
++        for (int attempt = 0; attempt < 4; attempt++) {
++            password(new MockHttpSession(), address, "a wrong password").andExpect(status().isUnauthorized());
++        }
++        password(new MockHttpSession(), address, PASSWORD).andExpect(status().isOk());
++        password(new MockHttpSession(), address, "a wrong password").andExpect(status().isUnauthorized());
++        password(new MockHttpSession(), address, PASSWORD).andExpect(status().isUnauthorized());
++    }
++
++    @Test
++    void longPasswordsThatDifferOnlyAtTheEndAreToldApart() throws Exception {
++        SignedInUser admin = company("Long");
++        String address = email(admin);
++        MockHttpSession session = (MockHttpSession) password(new MockHttpSession(), address, PASSWORD)
++                .andReturn().getRequest().getSession(false);
++        String chosen = "a".repeat(127) + "b";
++        send(session, "/api/sign-in/new-password", "{\"password\":\"" + chosen + "\"}")
++                .andExpect(status().isOk());
++        password(new MockHttpSession(), address, "a".repeat(127) + "c").andExpect(status().isUnauthorized());
++        password(new MockHttpSession(), address, chosen).andExpect(status().isOk());
++    }
++
++    @Test
++    void aHalfFinishedSignInEndsWhenTheAccountChanges() throws Exception {
++        SignedInUser admin = company("Changed meanwhile");
++        String address = email(admin);
++        setUpPhone(address);
++        MockHttpSession session = atTheCodeStep(address);
++        scope.run(admin.companyId(), () -> database
++                .sql("UPDATE users SET sign_in_resets = sign_in_resets + 1 WHERE id = :id")
++                .param("id", admin.id())
++                .update());
++        send(session, "/api/sign-in/code", "{\"code\":\"000000\"}")
++                .andExpect(status().isUnauthorized())
++                .andExpect(jsonPath("$.detail").value("Sign in with your password again."));
++    }
++
+     @Test
+     void aRequestFromAnotherSiteIsRefused() throws Exception {
+         api.perform(post("/api/sign-in").contentType(MediaType.APPLICATION_JSON).content("{}"))
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 943e08f..6b94874 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,7 +1,7 @@
+ import { useQuery, useQueryClient } from "@tanstack/react-query";
+-import { useState } from "react";
++import { useCallback, useEffect, useState } from "react";
+ import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+-import { ApiError, get, post } from "./api/client";
++import { ApiError, get, post, whenSignedOut } from "./api/client";
+ import type { Me } from "./api/types";
+ import { Layout } from "./components/Layout";
+ import { NotAllowed } from "./components/NotAllowed";
+@@ -23,6 +23,22 @@ export function App() {
+     queryFn: () => get<Me>("/api/me"),
+     retry: false,
+   });
++  // Nothing of the person stays behind. Asking again who is there leads to the sign-in page.
++  const forget = useCallback(async () => {
++    queries.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
++    queries.getMutationCache().clear();
++    await queries.resetQueries({ queryKey: ["me"] });
++  }, [queries]);
++  useEffect(
++    () =>
++      whenSignedOut(() => {
++        // Only while somebody is shown as signed in, so that this can't repeat itself.
++        if (queries.getQueryData(["me"])) {
++          void forget();
++        }
++      }),
++    [queries, forget],
++  );
+   if (resetToken) {
+     const leave = () => {
+       window.history.replaceState(null, "", window.location.pathname);
+@@ -42,7 +58,7 @@ export function App() {
+   }
+   const signOut = async () => {
+     await post("/api/sign-out");
+-    await queries.resetQueries();
++    await forget();
+   };
+   return (
+     <HashRouter>
+diff --git a/frontend/src/api/client.ts b/frontend/src/api/client.ts
+index 7224b86..889d221 100644
+--- a/frontend/src/api/client.ts
++++ b/frontend/src/api/client.ts
+@@ -15,6 +15,16 @@ function antiForgeryToken(): string {
+   return found?.[1] ? decodeURIComponent(found[1]) : "";
+ }
+ 
++let signedOut = () => {};
++
++/** Tells the app when the server says that the sign-in has ended. Returns how to stop. */
++export function whenSignedOut(listener: () => void): () => void {
++  signedOut = listener;
++  return () => {
++    signedOut = () => {};
++  };
++}
++
+ async function call(path: string, init: RequestInit): Promise<unknown> {
+   let response: Response;
+   try {
+@@ -22,6 +32,10 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
+   } catch {
+     throw new ApiError(0, "There is no connection. Check it and try again.");
+   }
++  // At the sign-in steps, 401 means a refused try, which the step shows itself.
++  if (response.status === 401 && !path.startsWith("/api/sign-in")) {
++    signedOut();
++  }
+   const text = await response.text();
+   const body: unknown = text ? JSON.parse(text) : null;
+   if (!response.ok) {
