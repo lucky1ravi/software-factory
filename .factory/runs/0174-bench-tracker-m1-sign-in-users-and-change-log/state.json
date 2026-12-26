@@ -569,7 +569,7 @@
   }
  ],
  "position": 35,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2251,6 +2251,26 @@
    "problems": [
     "A hidden test for REQ-17.a fails."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 35,
+   "token": "40b3f7ca1071ba4c",
+   "started_at": "2026-12-26T20:17:40+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-007",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
