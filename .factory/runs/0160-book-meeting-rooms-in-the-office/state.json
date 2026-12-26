@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 31,
- "status": "working",
+ "position": 32,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2212,16 +2212,40 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:53:57+00:00",
+   "usd": 0.8222832999999999,
+   "turns": 72,
+   "session": "4ba3362f-4864-464c-9159-e8faadeddbda",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/api/types.ts has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/BookingDialog.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/RoomCard.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/RoomsPage.tsx has changed, but it isn't in the plan for this task."
+   ],
+   "files": {
+    "tasks/T-006/09-build-log.md": "a42baa12c798808112b5c5779c9eec5b6c35cc1ab7e75c91d64f0d768d8e696e",
+    "tasks/T-006/screens/desktop.png": "1b1e813e57c419c117094b308926c2a3a71bee456cc58f422155b75bafb50a56",
+    "tasks/T-006/screens/phone.png": "a92e691483962ad4db7399208c147172f69b674b7a5978c16119be6e782c3136",
+    "tasks/T-006/screens/people-desktop.png": "641f1c2ecae7852b5c85cb7fe5c335de392bcd80502a71174660b7bd5475b587",
+    "tasks/T-006/screens/people-phone.png": "0f4e75119438ee1cc7b0769125669bc242936dc931995d832bb582794223ead9",
+    "tasks/T-006/screens/rooms-desktop.png": "6c2962666ff455f2a97187b57391befaeb0bbe74781394cbce1380aa91a7b00f",
+    "tasks/T-006/screens/rooms-phone.png": "7b53ccabc7450c3b8a27f38488b97a3e05d99bc4854f313069e11ec1f608f6a3",
+    "tasks/T-006/screens/rooms-with-bookings-desktop.png": "d085b0d968814e6e9456ab284b7c23a085bb5bee340e5ba9a30b47742967b5f7",
+    "tasks/T-006/screens/rooms-with-bookings-phone.png": "5a7bf897f629585a441c08896a9cb4344dc30ac44cfb86c1fc667f33b137851c",
+    "tasks/T-006/09-change.patch": "2199e98cd77be9fd15bf8ffe42f0a4bc8936e8a0bd03122399032b9c5ef724e3",
+    "tasks/T-006/09-test-results.md": "a5d572c03a4c48d0962307b554210be842c86e78ff68ebb36bc2a0acff120c7e",
+    "tasks/T-006/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-006/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: t=app/backend/src/test/java/com/wissen/product; cat $t/booking/DayControllerTest.java; sed -n '/private void waitUntilA/,$p' $t/booking/BookingControllerTest.java; sed -n 30,80p $t/acceptance/DaysToBookTest.java",
+    "Bash: sed -i 's/^import com.wissen.product.auth.SignedInUser;/import com.wissen.product.auth.SignedInUser;\\nimport com.wissen.product.web.AppException;/; s/^import java.time.LocalDate;/import java.time.LocalDate;\\nimport java.time.LocalDateTime;/; /^import java.time.LocalTime;/d; s/^import java.util",
+    "Bash: sed -i 's/^import com.wissen.product.web.AppException;/import com.wissen.product.web.AppException;\\nimport java.time.Clock;\\nimport java.time.Duration;/; s/^import java.time.LocalDate;/import java.time.LocalDate;\\nimport java.time.LocalDateTime;/' app/backend/src/main/java/com/wissen/product/b",
+    "Bash: f=app/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java; sed -i 's/^import java.sql.Statement;/import java.sql.Statement;\\nimport java.time.Clock;\\nimport java.time.Instant;/; s/^import java.time.LocalTime;/import java.time.LocalTime;\\nimport java.time.ZoneId;\\nimport"
+   ],
    "spare_seconds": 2700
   }
  ],

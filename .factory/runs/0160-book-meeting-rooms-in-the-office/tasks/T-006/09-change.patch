@@ -1,0 +1,620 @@
+diff --git a/backend/src/main/java/com/wissen/product/booking/BookingController.java b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+index 0211e82..cad195e 100644
+--- a/backend/src/main/java/com/wissen/product/booking/BookingController.java
++++ b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+@@ -5,7 +5,10 @@ import static com.wissen.product.config.TimeConfig.OFFICE;
+ 
+ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.web.AppException;
++import java.time.Clock;
++import java.time.Duration;
+ import java.time.LocalDate;
++import java.time.LocalDateTime;
+ import java.time.LocalTime;
+ import java.time.OffsetDateTime;
+ import java.util.Optional;
+@@ -26,6 +29,7 @@ class BookingController {
+     private static final LocalTime CLOSES = LocalTime.of(20, 0);
+     private static final int STEP_MINUTES = 30;
+     private static final int LONGEST_TITLE = 100;
++    private static final Duration LONGEST_BOOKING = Duration.ofHours(2);
+ 
+     record NewBooking(Long room, LocalDate day, LocalTime start, LocalTime end, String title) {
+     }
+@@ -37,9 +41,11 @@ class BookingController {
+     }
+ 
+     private final JdbcClient database;
++    private final Clock clock;
+ 
+-    BookingController(JdbcClient database) {
++    BookingController(JdbcClient database, Clock clock) {
+         this.database = database;
++        this.clock = clock;
+     }
+ 
+     /**
+@@ -63,6 +69,8 @@ class BookingController {
+         if (same.isPresent()) {
+             return new Booked(same.get());
+         }
++        // Read after the locks: the wait for them may have taken this call past the start.
++        checkStillToCome(wanted.day(), wanted.start(), LocalDateTime.ofInstant(clock.instant(), OFFICE));
+         if (room.isEmpty() || !room.get().inUse()) {
+             throw new AppException(HttpStatus.CONFLICT, "That room was removed by the office manager.");
+         }
+@@ -164,6 +172,34 @@ class BookingController {
+         if (!end.isAfter(start)) {
+             throw refused("The end must be after the start.");
+         }
++        if (Duration.between(start, end).compareTo(LONGEST_BOOKING) > 0) {
++            throw refused("The limit is " + LONGEST_BOOKING.toHours() + " hours for one booking.");
++        }
++    }
++
++    /** Refuses a day that can't be booked, and a time today that has started. */
++    private static void checkStillToCome(LocalDate day, LocalTime start, LocalDateTime now) {
++        DayController.checkDay(day, now.toLocalDate());
++        if (day.equals(now.toLocalDate()) && !start.isAfter(now.toLocalTime())) {
++            LocalTime next = firstOpenStart(now.toLocalTime());
++            throw refused(start + " today has already started. "
++                    + (next.isBefore(CLOSES) ? "Pick " + next + " or later." : "Pick another day."));
++        }
++    }
++
++    /**
++     * The first start of a day that is still to come at this time: a start has passed when it is
++     * now or earlier. {@code CLOSES} or later means that there is none.
++     */
++    static LocalTime firstOpenStart(LocalTime now) {
++        if (now.isBefore(OPENS)) {
++            return OPENS;
++        }
++        if (!now.isBefore(CLOSES)) {
++            return CLOSES;
++        }
++        int minutes = now.getHour() * 60 + now.getMinute();
++        return LocalTime.MIN.plusMinutes((minutes / STEP_MINUTES + 1L) * STEP_MINUTES);
+     }
+ 
+     private static boolean onAStep(LocalTime time) {
+diff --git a/backend/src/main/java/com/wissen/product/booking/DayController.java b/backend/src/main/java/com/wissen/product/booking/DayController.java
+index 88df6b3..fb76f47 100644
+--- a/backend/src/main/java/com/wissen/product/booking/DayController.java
++++ b/backend/src/main/java/com/wissen/product/booking/DayController.java
+@@ -3,15 +3,18 @@ package com.wissen.product.booking;
+ import static com.wissen.product.config.TimeConfig.OFFICE;
+ 
+ import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.web.AppException;
+ import java.time.Clock;
+ import java.time.LocalDate;
+-import java.time.LocalTime;
++import java.time.LocalDateTime;
+ import java.time.OffsetDateTime;
+ import java.time.format.DateTimeFormatter;
+ import java.util.List;
++import java.util.Locale;
+ import java.util.Map;
+ import java.util.stream.Collectors;
+ import org.springframework.format.annotation.DateTimeFormat;
++import org.springframework.http.HttpStatus;
+ import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.web.bind.annotation.GetMapping;
+@@ -22,8 +25,9 @@ import org.springframework.web.bind.annotation.RestController;
+ @RestController
+ class DayController {
+ 
+-    private static final int DAYS_AHEAD = 14;
++    static final int DAYS_AHEAD = 14;
+     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
++    private static final DateTimeFormatter DAY_NAME = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK);
+ 
+     /** A booking that counts, as everyone signed in sees it. */
+     record Booking(long id, String start, String end, String title, String bookedBy, boolean mine) {
+@@ -32,7 +36,8 @@ class DayController {
+     record Room(long id, String name, int size, List<Booking> bookings) {
+     }
+ 
+-    record Day(LocalDate day, LocalDate today, LocalDate lastDay, String now, List<Room> rooms) {
++    /** "firstStart" is the first start today that hasn't passed; "20:00" when there is none. */
++    record Day(LocalDate day, LocalDate today, LocalDate lastDay, String now, String firstStart, List<Room> rooms) {
+     }
+ 
+     private final JdbcClient database;
+@@ -46,20 +51,40 @@ class DayController {
+     /** The screens don't use the device's date, so they ask for "today" by that word. */
+     @GetMapping("/api/days/today")
+     Day today(@AuthenticationPrincipal SignedInUser person) {
+-        return show(LocalDate.now(clock.withZone(OFFICE)), person);
++        LocalDateTime now = now();
++        return day(now.toLocalDate(), now, person);
+     }
+ 
+     @GetMapping("/api/days/{day}")
+     Day show(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day,
+             @AuthenticationPrincipal SignedInUser person) {
+-        LocalDate today = LocalDate.now(clock.withZone(OFFICE));
++        LocalDateTime now = now();
++        checkDay(day, now.toLocalDate());
++        return day(day, now, person);
++    }
++
++    private LocalDateTime now() {
++        return LocalDateTime.ofInstant(clock.instant(), OFFICE);
++    }
++
++    /** Refuses a day that can't be booked: one before today, or too far ahead. */
++    static void checkDay(LocalDate day, LocalDate today) {
++        LocalDate lastDay = today.plusDays(DAYS_AHEAD);
++        if (day.isBefore(today) || day.isAfter(lastDay)) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "You can book today and the next " + DAYS_AHEAD
++                    + " days, up to " + DAY_NAME.format(lastDay) + ".");
++        }
++    }
++
++    private Day day(LocalDate day, LocalDateTime now, SignedInUser person) {
++        LocalDate today = now.toLocalDate();
+         Map<Long, List<Booking>> bookings = bookingsOn(day, person.id());
+         List<Room> rooms = database.sql("SELECT id, name, size FROM room WHERE removed_at IS NULL ORDER BY id")
+                 .query((row, number) -> new Room(row.getLong("id"), row.getString("name"), row.getInt("size"),
+                         bookings.getOrDefault(row.getLong("id"), List.of())))
+                 .list();
+-        return new Day(day, today, today.plusDays(DAYS_AHEAD),
+-                LocalTime.now(clock.withZone(OFFICE)).format(TIME), rooms);
++        return new Day(day, today, today.plusDays(DAYS_AHEAD), now.format(TIME),
++                BookingController.firstOpenStart(now.toLocalTime()).format(TIME), rooms);
+     }
+ 
+     /** The day's bookings of each room, by the room's number, earliest first. */
+diff --git a/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+index 7ff1f47..107ac17 100644
+--- a/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
++++ b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+@@ -12,8 +12,12 @@ import java.sql.Connection;
+ import java.sql.DriverManager;
+ import java.sql.SQLException;
+ import java.sql.Statement;
++import java.time.Clock;
++import java.time.Instant;
+ import java.time.LocalDate;
+ import java.time.LocalTime;
++import java.time.ZoneId;
++import java.time.ZoneOffset;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.UUID;
+@@ -23,12 +27,54 @@ import java.util.concurrent.ExecutorService;
+ import java.util.concurrent.Executors;
+ import java.util.concurrent.Future;
+ import java.util.concurrent.TimeUnit;
++import org.junit.jupiter.api.AfterEach;
+ import org.junit.jupiter.api.Test;
+ import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.TestConfiguration;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Primary;
+ 
+ class BookingControllerTest extends ApiTest {
+ 
+     private static final LocalDate DAY = LocalDate.parse("2030-03-04");
++    /** 10:15 in India on the Friday before DAY. A test may move it, and it is put back. */
++    private static final Instant NOW = Instant.parse("2030-03-01T04:45:00Z");
++    private static final SetClock CLOCK = new SetClock();
++
++    private static class SetClock extends Clock {
++
++        private volatile Instant now = NOW;
++
++        @Override
++        public Instant instant() {
++            return now;
++        }
++
++        @Override
++        public ZoneId getZone() {
++            return ZoneOffset.UTC;
++        }
++
++        @Override
++        public Clock withZone(ZoneId zone) {
++            return Clock.fixed(now, zone);
++        }
++    }
++
++    @TestConfiguration
++    static class TheTime {
++
++        @Bean
++        @Primary
++        Clock setClock() {
++            return CLOCK;
++        }
++    }
++
++    @AfterEach
++    void putTheClockBack() {
++        CLOCK.now = NOW;
++    }
+ 
+     @Autowired
+     private BookingController bookings;
+@@ -128,6 +174,69 @@ class BookingControllerTest extends ApiTest {
+         assertThat(saved(room)).isEqualTo(1);
+     }
+ 
++    private static BookingController.NewBooking at(long room, String day, String start, String end) {
++        return new BookingController.NewBooking(room, LocalDate.parse(day), LocalTime.parse(start),
++                LocalTime.parse(end), "Plan");
++    }
++
++    @Test
++    void atQuarterPastTenATenOClockStartIsRefusedAndHalfPastIsBooked() {
++        long room = room();
++        SignedInUser person = staff();
++
++        assertThatThrownBy(() -> bookings.book(at(room, "2030-03-01", "10:00", "11:00"), person))
++                .hasMessage("10:00 today has already started. Pick 10:30 or later.");
++        bookings.book(at(room, "2030-03-01", "10:30", "11:00"), person);
++
++        assertThat(saved(room)).isEqualTo(1);
++    }
++
++    @Test
++    void theLastDayIsTheFourteenthAndNoDayBeforeToday() {
++        long room = room();
++        SignedInUser person = staff();
++
++        for (String day : new String[] {"2030-02-28", "2030-03-16"}) {
++            assertThatThrownBy(() -> bookings.book(at(room, day, "11:00", "12:00"), person))
++                    .hasMessage("You can book today and the next 14 days, up to Fri 15 Mar.");
++        }
++        bookings.book(at(room, "2030-03-15", "11:00", "12:00"), person);
++
++        assertThat(saved(room)).isEqualTo(1);
++    }
++
++    @Test
++    void theTimeIsReadAfterTheLocks() throws Exception {
++        long room = room();
++        SignedInUser person = staff();
++        try (Connection other = DriverManager.getConnection(
++                "jdbc:postgresql://localhost:" + databasePort() + "/postgres", "postgres", "postgres");
++                Statement lock = other.createStatement()) {
++            other.setAutoCommit(false);
++            lock.execute("SELECT id FROM room WHERE id = " + room + " FOR UPDATE");
++
++            // 10:30 is still to come when the call is made.
++            CompletableFuture<BookingController.Booked> call = CompletableFuture.supplyAsync(
++                    () -> bookings.book(at(room, "2030-03-01", "10:30", "11:00"), person));
++            waitUntilACallWaits();
++            CLOCK.now = NOW.plusSeconds(15 * 60);
++            other.commit();
++
++            assertThatThrownBy(() -> call.get(30, TimeUnit.SECONDS))
++                    .cause()
++                    .hasMessage("10:30 today has already started. Pick 11:00 or later.");
++        }
++        assertThat(saved(room)).isZero();
++    }
++
++    @Test
++    void theFirstOpenStartIsTheNextHalfHourWithinTheOpeningHours() {
++        assertThat(BookingController.firstOpenStart(LocalTime.parse("00:10"))).hasToString("08:00");
++        assertThat(BookingController.firstOpenStart(LocalTime.parse("08:00"))).hasToString("08:30");
++        assertThat(BookingController.firstOpenStart(LocalTime.parse("09:59:59"))).hasToString("10:00");
++        assertThat(BookingController.firstOpenStart(LocalTime.parse("23:45"))).hasToString("20:00");
++    }
++
+     private void waitUntilACallWaits() throws InterruptedException, SQLException {
+         long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+         try (Connection owner = DriverManager.getConnection(
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index 2afcc54..1da2f45 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -27,6 +27,8 @@ export interface Day {
+   today: string;
+   lastDay: string;
+   now: string;
++  /** The first start today that hasn't passed; "20:00" when there is none. */
++  firstStart: string;
+   rooms: Room[];
+ }
+ 
+diff --git a/frontend/src/features/rooms/BookingDialog.tsx b/frontend/src/features/rooms/BookingDialog.tsx
+index c71563f..7e17131 100644
+--- a/frontend/src/features/rooms/BookingDialog.tsx
++++ b/frontend/src/features/rooms/BookingDialog.tsx
+@@ -1,5 +1,5 @@
+ import { useMutation, useQueryClient } from "@tanstack/react-query";
+-import { useEffect, useRef, type FormEvent, type SelectHTMLAttributes } from "react";
++import { useEffect, useRef, useState, type FormEvent, type SelectHTMLAttributes } from "react";
+ import { ApiError, post } from "../../api/client";
+ import type { Room } from "../../api/types";
+ import { Button } from "../../components/Button";
+@@ -24,8 +24,8 @@ interface Props {
+   room: number;
+   day: string;
+   calendar: { today: string; lastDay: string };
+-  /** The server's time now, never the device's. */
+-  now: string;
++  /** Today's first start that hasn't passed, by the server's time, never the device's. */
++  firstStart: string;
+   onBooked: (made: Made) => void;
+   onClose: () => void;
+ }
+@@ -42,10 +42,9 @@ function problem(error: Error | null): Error | null {
+   return new Error(`${why}, so we can't say that this is booked. Check the day's bookings, then try again.`);
+ }
+ 
+-/** The start that the form opens with: 09:00, or later today, and past what is booked. */
+-function firstStart(room: Room | undefined, today: boolean, now: string): number {
+-  let start = today ? Math.max(OPENS, (Math.floor(minutes(now) / STEP) + 1) * STEP) : OPENS + 60;
+-  start = Math.min(start, CLOSES - STEP);
++/** The start that the form opens with: 09:00, or today's first open one, and past what is booked. */
++function suggestedStart(room: Room | undefined, today: boolean, open: number): number {
++  let start = today ? open : OPENS + 60;
+   const taken = () =>
+     room?.bookings.some((b) => minutes(b.start) < start + STEP && minutes(b.end) > start);
+   while (start < CLOSES - STEP && taken()) {
+@@ -80,7 +79,15 @@ function times(first: number, last: number) {
+   return all;
+ }
+ 
+-export function BookingDialog({ rooms, room, day, calendar, now, onBooked, onClose }: Props) {
++export function BookingDialog({ rooms, room, day, calendar, firstStart, onBooked, onClose }: Props) {
++  const [pickedDay, setPickedDay] = useState(day);
++  const open = minutes(firstStart);
++  // Today is left out once its last start has passed.
++  const days = daysFrom(calendar.today, calendar.lastDay).filter(
++    (one) => one !== calendar.today || open < CLOSES,
++  );
++  const bookingDay = days.includes(pickedDay) ? pickedDay : (days[0] ?? pickedDay);
++  const from = bookingDay === calendar.today ? open : OPENS;
+   const dialog = useRef<HTMLDialogElement>(null);
+   useEffect(() => dialog.current?.showModal(), []);
+   const queries = useQueryClient();
+@@ -115,10 +122,10 @@ export function BookingDialog({ rooms, room, day, calendar, now, onBooked, onClo
+       title: String(form.get("title")).trim(),
+     });
+   };
+-  const start = firstStart(
++  const start = suggestedStart(
+     rooms.find((one) => one.id === room),
+     day === calendar.today,
+-    now,
++    open,
+   );
+   return (
+     <dialog
+@@ -142,8 +149,13 @@ export function BookingDialog({ rooms, room, day, calendar, now, onBooked, onClo
+             </option>
+           ))}
+         </Choice>
+-        <Choice label="Booking day" name="day" defaultValue={day}>
+-          {daysFrom(calendar.today, calendar.lastDay).map((one) => (
++        <Choice
++          label="Booking day"
++          name="day"
++          value={bookingDay}
++          onChange={(event) => setPickedDay(event.target.value)}
++        >
++          {days.map((one) => (
+             <option key={one} value={one}>
+               {one === calendar.today ? `Today, ${dayName(one)}` : dayName(one)}
+             </option>
+@@ -151,14 +163,14 @@ export function BookingDialog({ rooms, room, day, calendar, now, onBooked, onClo
+         </Choice>
+         <div className="grid grid-cols-2 gap-3">
+           <Choice label="Start" name="start" defaultValue={clockTime(start)}>
+-            {times(OPENS, CLOSES - STEP)}
++            {times(from, CLOSES - STEP)}
+           </Choice>
+           <Choice label="End" name="end" defaultValue={clockTime(Math.min(start + 60, CLOSES))}>
+-            {times(OPENS + STEP, CLOSES)}
++            {times(from + STEP, CLOSES)}
+           </Choice>
+         </div>
+         <Field label="Title" name="title" autoComplete="off" />
+-        <p className="text-sm text-soft">All times are India time (IST).</p>
++        <p className="text-sm text-soft">At most 2 hours. All times are India time (IST).</p>
+         <div className="flex flex-wrap gap-2">
+           <Button type="submit" disabled={book.isPending}>
+             Book room
+diff --git a/frontend/src/features/rooms/RoomCard.tsx b/frontend/src/features/rooms/RoomCard.tsx
+index 8d49f33..094b488 100644
+--- a/frontend/src/features/rooms/RoomCard.tsx
++++ b/frontend/src/features/rooms/RoomCard.tsx
+@@ -6,10 +6,9 @@ import { clockTime, minutes } from "./days";
+ export const OPENS = 8 * 60;
+ export const CLOSES = 20 * 60;
+ 
+-/** The free times between the bookings, which come earliest first. */
+-function freeTimes(bookings: Booking[]) {
++/** The free times from then on, between the bookings, which come earliest first. */
++function freeTimes(bookings: Booking[], from: number) {
+   const free: { start: number; end: number }[] = [];
+-  let from = OPENS;
+   for (const booking of bookings) {
+     if (minutes(booking.start) > from) {
+       free.push({ start: from, end: minutes(booking.start) });
+@@ -25,8 +24,15 @@ function freeTimes(bookings: Booking[]) {
+ /** Where a time sits on the room's bar, in percent. */
+ const share = (time: number) => ((time - OPENS) / (CLOSES - OPENS)) * 100;
+ 
+-export function RoomCard({ room, onBook }: { room: Room; onBook: () => void }) {
+-  const free = freeTimes(room.bookings);
++interface Props {
++  room: Room;
++  /** The first time of the day that can still be booked: later than 08:00 only today. */
++  from: number;
++  onBook: () => void;
++}
++
++export function RoomCard({ room, from, onBook }: Props) {
++  const free = freeTimes(room.bookings, from);
+   const rows = [
+     ...room.bookings.map((booking) => ({
+       start: minutes(booking.start),
+@@ -77,6 +83,12 @@ export function RoomCard({ room, onBook }: { room: Room; onBook: () => void }) {
+         )}
+       </div>
+       <div aria-hidden="true" className="relative mt-3 h-4 overflow-hidden rounded border border-brand/30 bg-tint">
++        {from > OPENS && (
++          <i
++            className="absolute inset-y-0 left-0 bg-[repeating-linear-gradient(45deg,#cdd4d1_0_4px,#e9edeb_4px_8px)]"
++            style={{ width: `${share(from)}%` }}
++          />
++        )}
+         {room.bookings.map((booking) => (
+           <i
+             key={booking.id}
+@@ -94,7 +106,15 @@ export function RoomCard({ room, onBook }: { room: Room; onBook: () => void }) {
+         <span>16:00</span>
+         <span>20:00</span>
+       </div>
+-      <ul className="mt-2">{rows.map((row) => row.row)}</ul>
++      <ul className="mt-2">
++        {from > OPENS && (
++          <li className="flex flex-wrap gap-x-4 border-t border-line py-2 text-sm text-soft">
++            <span className="w-full font-semibold md:w-28">Before {clockTime(from)}</span>
++            <span>Already started, can't be booked</span>
++          </li>
++        )}
++        {rows.map((row) => row.row)}
++      </ul>
+     </section>
+   );
+ }
+diff --git a/frontend/src/features/rooms/RoomsPage.test.tsx b/frontend/src/features/rooms/RoomsPage.test.tsx
+index 1f56ed2..2d1f73f 100644
+--- a/frontend/src/features/rooms/RoomsPage.test.tsx
++++ b/frontend/src/features/rooms/RoomsPage.test.tsx
+@@ -9,6 +9,7 @@ const TODAY = {
+   today: "2026-12-25",
+   lastDay: "2027-01-08",
+   now: "10:15",
++  firstStart: "10:30",
+   rooms: [{ id: 1, name: "Neem", size: 4, bookings: [] }],
+ };
+ 
+@@ -58,6 +59,35 @@ describe("the rooms for a day", () => {
+     expect(screen.queryByText("Free")).toBeNull();
+   });
+ 
++  it("offers no time today that has started, and all of them tomorrow", async () => {
++    open(() => ok(TODAY));
++    const user = userEvent.setup();
++    await user.click(await screen.findByRole("button", { name: "Book Neem" }));
++    expect(screen.getByText("Before 10:30")).toBeDefined();
++    const first = () => (screen.getByLabelText("Start") as HTMLSelectElement).options[0]?.value;
++    expect(first()).toBe("10:30");
++    await user.selectOptions(screen.getByLabelText("Booking day"), "2026-12-26");
++    expect(first()).toBe("08:00");
++    await user.selectOptions(screen.getByLabelText("Booking day"), "2026-12-25");
++    expect(first()).toBe("10:30");
++  });
++
++  it("offers no booking today once the last start has passed", async () => {
++    open(() => ok({ ...TODAY, now: "19:40", firstStart: "20:00" }));
++    expect(await screen.findByText("No free time left")).toBeDefined();
++    expect(screen.queryByRole("button", { name: "Book Neem" })).toBeNull();
++  });
++
++  it("goes to today when the address names a day that can't be booked", async () => {
++    window.history.replaceState(null, "", "/?day=2026-12-01");
++    open((path) =>
++      path.endsWith("today")
++        ? ok(TODAY)
++        : Promise.resolve(new Response('{"detail":"Not that day."}', { status: 400 })),
++    );
++    expect(await screen.findByRole("heading", { name: "Neem" })).toBeDefined();
++  });
++
+   async function fillIn(post: () => Promise<Response>) {
+     open((path) => (path === "/api/bookings" ? post() : ok(TODAY)));
+     const user = userEvent.setup();
+diff --git a/frontend/src/features/rooms/RoomsPage.tsx b/frontend/src/features/rooms/RoomsPage.tsx
+index 234159a..88cd80c 100644
+--- a/frontend/src/features/rooms/RoomsPage.tsx
++++ b/frontend/src/features/rooms/RoomsPage.tsx
+@@ -1,11 +1,11 @@
+ import { useQuery } from "@tanstack/react-query";
+ import { useState } from "react";
+-import { get } from "../../api/client";
++import { ApiError, get } from "../../api/client";
+ import type { Day } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { BookingDialog, type Made } from "./BookingDialog";
+-import { dayName, daysFrom } from "./days";
+-import { RoomCard } from "./RoomCard";
++import { dayName, daysFrom, minutes } from "./days";
++import { OPENS, RoomCard } from "./RoomCard";
+ 
+ /** The day in the page's address, such as /?day=2026-12-26, or today. */
+ function dayInAddress(): string {
+@@ -23,13 +23,17 @@ export function RoomsPage() {
+   const day = useQuery({
+     queryKey: ["day", picked],
+     queryFn: async () => {
+-      const found = await get<Day>(`/api/days/${picked}`);
+-      setCalendar({ today: found.today, lastDay: found.lastDay });
+-      // An old address may name a day that can't be picked any more.
+-      if (found.day < found.today || found.day > found.lastDay) {
+-        setPicked("today");
++      try {
++        const found = await get<Day>(`/api/days/${picked}`);
++        setCalendar({ today: found.today, lastDay: found.lastDay });
++        return found;
++      } catch (error) {
++        // An old address may name a day that can't be picked any more.
++        if (picked !== "today" && error instanceof ApiError && error.status === 400) {
++          setPicked("today");
++        }
++        throw error;
+       }
+-      return found;
+     },
+     retry: false,
+     // Nothing old is shown for a day, and a lost connection is an error, not a long wait.
+@@ -76,6 +80,13 @@ export function RoomsPage() {
+           </select>
+         </div>
+       )}
++      {calendar && (
++        <p className="mt-2 text-sm text-soft">
++          You can book today and the next 14 days, up to {dayName(calendar.lastDay)}.
++          <br />
++          Up to 2 hours at a time.
++        </p>
++      )}
+       {made && (
+         <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
+           Booked {made.room}, {dayName(made.day)}, {made.start}–{made.end}: {made.title}
+@@ -94,7 +105,14 @@ export function RoomsPage() {
+           </Button>
+         </div>
+       )}
+-      {found?.rooms.map((room) => <RoomCard key={room.id} room={room} onBook={() => open(room.id)} />)}
++      {found?.rooms.map((room) => (
++        <RoomCard
++          key={room.id}
++          room={room}
++          from={found.day === found.today ? minutes(found.firstStart) : OPENS}
++          onBook={() => open(room.id)}
++        />
++      ))}
+       {found?.rooms.length === 0 && (
+         <div className="mt-4 rounded-md border border-line bg-white p-4">
+           <h2 className="text-lg font-semibold">No rooms yet</h2>
+@@ -108,7 +126,7 @@ export function RoomsPage() {
+           room={booking}
+           day={shown}
+           calendar={calendar}
+-          now={day.data.now}
++          firstStart={day.data.firstStart}
+           onBooked={booked}
+           onClose={() => setBooking(undefined)}
+         />
