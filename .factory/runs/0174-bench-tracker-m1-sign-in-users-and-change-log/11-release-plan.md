@@ -17,14 +17,14 @@ This is the first release of Bench Tracker: sign-in with an authenticator code, 
 - [ ] **Partly done:** first-admin settings. `FIRST_ADMIN_EMAIL`, its variable and its line in `example.tfvars` are removed, so AWS creates no first user. Local runs and CI are unchanged. **Still there:** `random_password.first_admin` and `FIRST_ADMIN_PASSWORD` in `infra/secrets.tf` and the output `first_admin_password_secret` in `infra/outputs.tf`. The app does not use the password without the email. I did not remove a secret's definition. Before the first `terraform apply`, a person can remove `secrets.tf` lines 5 to 10 and 17 and that output, which deletes nothing that exists.
 - [ ] **Done in `infra/setup.tf`, never applied or validated:** the setup secret, its read right and the one-off task. The secret is named per environment (`bench-tracker-staging/setup-passwords`, `bench-tracker-production/setup-passwords`), so both can share one account. A person runs `terraform validate` in `infra/` before the first apply.
 - [ ] **Not done:** 8 different temporary passwords, the setup task, and both admins signing in (steps 3 to 5, and again in step 11).
-- [ ] The person who approves accepts the monthly AWS cost (`infra/README.md`: about US$80 for one copy with firewall, US$122 for production with two; the design's estimate for both environments is about US$137).
+- [ ] The person who approves accepts the monthly AWS cost (`infra/README.md`: about US$80 for each environment with one copy and firewall, which is what this plan sets up, so about US$160 for both; the design's estimate for both is about US$137).
 - [ ] An AWS account, Terraform 1.9 or newer, the AWS CLI, and the GitHub environments, as in `infra/README.md`, "Set it up".
 - [ ] The commit to release is on `main` with these `infra/` changes, and its checks `tests` and `journey` have passed (all tests pass).
 
 ## Steps
 In the commands, `NAME` is `bench-tracker-staging` (later `bench-tracker-production`). Set it first: `NAME=bench-tracker-staging`.
 
-1. Create staging: follow `infra/README.md`, "Set it up", steps 1 to 7 (`terraform apply -var-file=staging.tfvars`). `staging.tfvars` needs no `first_admin_email`. It worked when the apply ends without errors, the alarm mail is confirmed and the GitHub environment has its variables.
+1. Create staging: follow `infra/README.md`, "Set it up", steps 1 to 7 (`terraform apply -var-file=staging.tfvars`). For its step 4 run `terraform init -backend-config="bucket=YOUR-BUCKET" -backend-config="key=bench-tracker/staging.tfstate"`. `staging.tfvars` needs no `first_admin_email`. It worked when the apply ends without errors, the alarm mail is confirmed and the GitHub environment has its variables.
 2. Release: GitHub, Actions, Release, Run workflow, environment `staging`, version = the full commit. It worked when the run is green, including the readiness check and the scan.
 3. Point the setup task at that commit, in `infra/`: `terraform apply -var-file=staging.tfvars -var="setup_image_tag=<full commit>"`. Read the list first: only `aws_ecs_task_definition.setup` should be replaced. If anything else would be deleted or replaced, answer no.
 4. Write `passwords.json` outside the repository: one JSON object from email to password, 8 different passwords of 12 to 128 characters, for `helen.okafor`, `daniel.reyes` (admins), `lena.fischer`, `nadia.kowalski`, `hannah.cohen`, `fatima.elamrani`, `marco.silva` and `owen.price` (starts deactivated), each `@example.com`. Keep the passwords somewhere safe to hand out. Then `aws secretsmanager put-secret-value --secret-id $NAME/setup-passwords --secret-string file://passwords.json > /dev/null && rm passwords.json`.
@@ -41,7 +41,11 @@ In the commands, `NAME` is `bench-tracker-staging` (later `bench-tracker-product
 8. Backup trial on staging: `aws rds restore-db-instance-to-point-in-time --source-db-instance-identifier $NAME --target-db-instance-identifier $NAME-restore-test --use-latest-restorable-time --db-subnet-group-name $NAME --no-publicly-accessible`, then `aws rds wait db-instance-available --db-instance-identifier $NAME-restore-test`. This shows only that a restore completes. The database is private and `infra/` gives no way in to read the copy, so a person has to arrange that to check the rows. Delete the copy afterwards (it costs money), and only that one.
 9. Set up an outside check on the `PRODUCT_URL` path `/actuator/health/readiness` with an alarm. `infra/` has none. See it send an alarm once.
 10. Sign off: Actions, **UAT sign-off**, with the full commit, `passed` or `failed`, and one line on what was tried. Go on only with `passed`.
-11. Production: repeat steps 1 to 5 with `production.tfvars` (its own state key, `task_count = 2`, `create_github_provider = false` if staging is in the same account), `NAME=bench-tracker-production` and the same commit, with **new** passwords. Then step 9 for production. The design assumed 1 copy and I did not check sign-in with 2, so try several sign-ins and page loads before handing out passwords.
+11. Production: **1 copy only.** Sign-in sessions are kept in each copy's memory and the load balancer does not keep a person on one copy, so with 2 copies sign-in fails at random. In `production.tfvars` set `environment = "production"`, `task_count = 1` and, if staging is in the same account, `create_github_provider = false`. In the GitHub environment `production` set `TASK_COUNT` to `1`. This replaces the 2 that `infra/README.md` gives. **It also drops the database standby** (`database.tf` turns it on only above 1 copy), so a failure of the database or its zone means an outage. A restart or release signs everyone out.
+    - **Before anything else in Terraform,** switch the same `infra/` folder to production's state, with the bucket from step 1: `terraform init -reconfigure -backend-config="bucket=YOUR-BUCKET" -backend-config="key=bench-tracker/production.tfstate"`. Use this in place of the `init` in `infra/README.md`. **Never choose `-migrate-state`:** it carries staging's state into production, and the apply would then replace staging's resources.
+    - Then repeat steps 1 to 5 for production: `production.tfvars`, Release environment `production`, `NAME=bench-tracker-production`, the same commit and **new** passwords. In the first apply's list, everything should be new. If anything would be changed, replaced or deleted, or is named `bench-tracker-staging`, answer no.
+    - Then step 9 for production.
+    - Before **any later staging apply**, switch back: `terraform init -reconfigure -backend-config="bucket=YOUR-BUCKET" -backend-config="key=bench-tracker/staging.tfstate"`. Before a later production apply, run the production `init` again.
 12. Hand each user their temporary password. It does not expire, and whoever has it can take the account until it is first used.
 
 ## Database
@@ -74,7 +78,8 @@ The app creates its tables at the first start on an empty database. The new step
 4. Nothing is lost by stopping. Users and log entries made by a faulty version stay, because neither can be deleted.
 
 ## Afterwards
-- After setup: check that the setup secret is gone. A later `terraform apply` creates it again, empty, which is harmless.
+- After setup: check that the setup secret is gone. A later `terraform apply` creates it again, empty, which is harmless. Run the matching `terraform init -reconfigure` first (step 11).
+- Before production ever gets 2 copies: shared or sticky sessions, in a later release.
 - In a later release: remove `setup.tf` and the unused first-admin password, if still there.
 - Before any real person's data: rules for deleting data, a limit per sender for sign-in tries, another look at "no early unlock" and at temporary passwords that never expire, and a security test by people.
 - Not checked here: nothing was run, and I did not read the `FirstAdmin` code. That it does nothing without `FIRST_ADMIN_EMAIL` comes from the task list; step 5 shows it.
