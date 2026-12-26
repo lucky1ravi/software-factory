@@ -33,3 +33,10 @@ Answer: Use your suggested answers.
 
 Answer: 1: My choice: It is done
 
+## 2026-12-26T19:13:24+00:00, lucky1ravi
+
+1. The app's own test TeamTest.aSwitchedOffPersonIsOutAtOnce (backend/src/test/java/com/wissen/product/account/TeamTest.java, line 128) expects 400 when the only admin deactivates themselves. REQ-18 and the approved design want 409 LAST_ADMIN. May I change that one line from status().isBadRequest() to status().isConflict()? With other active admins, deactivating yourself stays refused with 400, as today. (suggested: Yes, change that line to expect 409)
+   - Choose one: Yes, change that line to expect 409 | No, leave it; I will change the request or stop the run
+
+Answer: Use your suggested answers.
+
