@@ -1,0 +1,22 @@
+diff --git a/README.md b/README.md
+index 573ee7f..478c22a 100644
+--- a/README.md
++++ b/README.md
+@@ -10,7 +10,7 @@ You need Docker.
+ 2. `docker compose up --build`
+ 3. Open http://localhost:8080 and sign in with the first admin's email and password. You choose a new password, scan a code with an authenticator app, and save the recovery codes.
+ 
+-Add a second admin soon: an admin can reset another person's sign-in, but not their own.
++Add a second admin soon: an admin can set a temporary password for another person or reset their authenticator, but not their own.
+ 
+ ## Test it
+ 
+@@ -36,7 +36,7 @@ Both are off until you set them. The settings are at the end of `.env.example`.
+ | Risk | What stops it |
+ | --- | --- |
+ | A stolen or guessed password | Second factor, 12 characters or more, a lock after five wrong tries |
+-| A lost phone or a forgotten password | Ten recovery codes, each good once; only their hashes are kept. An admin can reset a person's sign-in, which ends their sessions. A password can also be reset by email, when that is set up |
++| A lost phone or a forgotten password | Ten recovery codes, each good once; only their hashes are kept. An admin can set a temporary password or reset the authenticator of another person; either ends their sessions. A password can also be reset by email, when that is set up |
+ | One company reading another's data | Row level security in the database. The app's login can't get around it, and the app refuses to start with a login that could |
+ | A forged request from another site | Anti-forgery value, and cookies that stay on this site (`lax` with company sign-in) |
+ | A script planted in a page | Strict content security policy |
