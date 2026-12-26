@@ -13,8 +13,8 @@ See 02-prd.md.
 | REQ-4.a | `Req04ResetAuthenticatorTest.req_4_a_reset_removes_authenticator_and_codes_and_keeps_the_password` | fails: there is no reset-authenticator call |
 | REQ-4.b | `Req04ResetAuthenticatorTest.req_4_b_reset_ends_the_signed_in_session` | fails: there is no reset-authenticator call |
 | REQ-4.c | `Req04ResetAuthenticatorTest.req_4_c_an_admin_cannot_reset_their_own_authenticator` | fails: 404, there is no such call |
-| REQ-5.a | `req5-sign-out.test.tsx` [REQ-5.a] shows the sign-in page and no data of the person | passes: sign-out, this must stay |
-| REQ-6.a | `req6-ended.test.tsx` [REQ-6.a] the next action shows the sign-in page | fails: the page stays and shows an error |
+| REQ-5.a | `[REQ-5.a] shows the sign-in page and no data of the person | passes: sign-out, this must stay |
+| REQ-6.a | `[REQ-6.a] the next action shows the sign-in page | fails: the page stays and shows an error |
 | REQ-7.a | `Req07LockTest.req_7_a_after_five_wrong_tries_the_correct_password_is_refused` | passes: the lock, this must stay |
 | REQ-7.d | `Req07LockTest.req_7_d_a_temporary_password_does_not_end_the_lock` | fails: there is no temporary-password call |
 | REQ-7.e | `Req07LockTest.req_7_e_tries_during_a_lock_change_nothing_and_one_lock_is_logged` | fails: there is no change log file |
@@ -22,9 +22,8 @@ See 02-prd.md.
 | REQ-8.a | `Req08NewPasswordTest.req_8_a_twelve_characters_are_accepted_and_the_temporary_one_stops` | passes: the new password step, this must stay |
 | REQ-8.b | `Req08NewPasswordTest.req_8_b_eleven_characters_the_temporary_one_and_129_are_refused` | passes: the new password step, this must stay |
 | REQ-8.c | `Req08NewPasswordTest.req_8_c_nothing_else_works_before_the_new_password` | passes: the new password step, this must stay |
-| REQ-9.a | `Req09MeTest.req_9_a_a_recruiter_and_a_delivery_manager_get_their_name_and_role` | fails: the recruiter role does not exist |
-| REQ-9.a | `req9-home.test.tsx` [REQ-9.a] a recruiter sees name, role and sign-out, and no admin links | fails: the role is not shown |
-| REQ-9.b | `req9-home.test.tsx` [REQ-9.b] an admin also sees links to user management and the change log | passes: the admin links, this must stay |
+| REQ-9.a | `[REQ-9.a] a recruiter sees name, role and sign-out, and no admin links | fails: the role is not shown |
+| REQ-9.b | `[REQ-9.b] an admin also sees links to user management and the change log | passes: the admin links, this must stay |
 | REQ-10.a | `Req10AdminOnlyTest.req_10_a_a_recruiter_is_refused_every_list_and_file` | fails: the role can not be given |
 | REQ-10.b | `Req10AdminOnlyTest.req_10_b_without_sign_in_every_list_and_file_is_refused` | passes: refused without sign-in, this must stay |
 | REQ-10.c | `Req10AdminOnlyTest.req_10_c_a_delivery_manager_cannot_add_or_change_a_user` | fails: the role can not be given |
@@ -65,11 +64,11 @@ See 02-prd.md.
 | REQ-27.b | `Req27UnchangedLogTest.req_27_b_no_request_edits_or_deletes_an_entry` | passes: entries stay, this must stay |
 | REQ-29.a | `Req29SetupTest.req_29_a_b_d_setup_makes_the_eight_users_with_the_supplied_passwords` | fails: there is no setup command; the app keeps running |
 | REQ-29.c | `Req29SetupTest.req_29_c_running_setup_again_adds_nobody_and_keeps_changes` | fails: there is no setup command; the app keeps running |
-| REQ-30.a | `req30-no-sign-up.test.tsx` [REQ-30.a] has no way to register | passes: no self sign-up, this must stay |
+| REQ-30.a | `[REQ-30.a] has no way to register | passes: no self sign-up, this must stay |
 | REQ-30.b | `Req30NoSignUpTest.req_30_b_a_stranger_cannot_create_a_user` | passes: no self sign-up, this must stay |
 
 ## Not tested
-- REQ-1.a: no own test. The app's `SignInTest` signs in all the way, and the tests for REQ-9.a and REQ-4.a do too.
+- REQ-1.a: no own test. The app's `SignInTest` signs in all the way, and the test for REQ-4.a does too.
 - REQ-2.a: no own test. The app's `SignInTest` and the test for REQ-8.c cover that nothing works before the steps are done.
 - REQ-2.b: no own test. The app's `SignInTest` covers refused codes, and a reviewer checks the code step.
 - REQ-3.a: no own test. The test for REQ-3.b checks that setup gives 10 recovery codes.
