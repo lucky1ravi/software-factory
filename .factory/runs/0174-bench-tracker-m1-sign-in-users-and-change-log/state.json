@@ -229,7 +229,7 @@
   }
  ],
  "position": 9,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -788,6 +788,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "test-designer",
+   "position": 9,
+   "token": "e9b1879d11621617",
+   "started_at": "2026-12-26T14:02:41+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
