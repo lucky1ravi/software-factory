@@ -196,7 +196,7 @@
   }
  ],
  "position": 7,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -558,12 +558,14 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T23:36:47+00:00",
+   "usd": 0.4577723,
+   "turns": 44,
+   "session": "9d10b0a5-b773-4573-9aa7-7c25c3256163",
+   "outcome": "failed",
+   "problems": [
+    "Sort the tasks by what they depend on: T-001, T-003, T-002."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -621,8 +623,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "task-planner: sort the tasks by what they depend on: t-#, t-#, t-#.": 1
+ },
+ "to_fix": [
+  "Sort the tasks by what they depend on: T-001, T-003, T-002."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
