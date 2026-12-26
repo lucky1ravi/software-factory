@@ -8,6 +8,7 @@ There was no way to change a name, email or role, and nothing protected the last
 2. Start every user change by locking the active admins in id order.
 3. Count a role or email change and a deactivation as a sign-in reset.
 4. Add the edit screen with its Details form.
+5. After your answer: change the one line in `TeamTest` to expect 409.
 
 ## What changed
 | File | Change |
@@ -15,18 +16,25 @@ There was no way to change a name, email or role, and nothing protected the last
 | `TeamController`, `TeamService`, `AccountRepository` | Edit call, admin lock, `409 LAST_ADMIN`, sign-ins ended |
 | `EditUserPage.tsx`, `App.tsx`, `MemberList.tsx` | Edit screen and an "Edit" link for each user |
 | `api/client.ts` | `patch` |
-| `EditUserTest.java`, `EditUserPage.test.tsx` | New unit tests |
+| `TeamTest.java` | The only admin deactivating themselves now expects 409, as you approved |
+| `EditUserTest.java`, `EditUserPage.test.tsx` | New unit tests, one of them that with another admin left, deactivating yourself is still refused (400) |
 
 ## How it was tested
-- Frontend: 31 of 31 tests pass, and the build with type check succeeds. `npm test` still exits with an error here, because the sandbox leaves an empty `package.json` in the folder above `app/`.
-- Backend: 81 tests, with the T-005 acceptance tests and `EditUserTest` passing.
-  - `TeamTest.aSwitchedOffPersonIsOutAtOnce` fails at line 128. It expects 400 when the only admin deactivates themselves; REQ-18 and the design want 409 `LAST_ADMIN`. It is left unchanged until you answer.
-  - The 5 tests of `PasswordResetTest` cannot start here (Mockito can't attach to the Java process). They fail the same way without my change.
+- Backend: 82 tests, 77 pass, including `TeamTest` and the T-005 acceptance tests. The 5 tests of `PasswordResetTest` could not start here (the application context does not load; earlier traced to Mockito not attaching). They were not among the failures on the clean machine.
+- Frontend: 31 of 31 pass. `npm test` still exits with an error here, from an empty `package.json` in the folder above `app/`.
 - Not checked: the screens in a real browser.
+
+## Hidden tests
+A hidden test for REQ-17.a fails (reported twice). I found no fault and changed no code. With temporary tests (removed afterwards), a signed-in person's next call was refused (401) after: an email change, a role change of a delivery manager and of another admin, an admin's change of their own email, and "Reset sign-in".
+
+What I think it waits for: REQ-17.a also covers a **new password**. The design does that with `POST /api/team/{id}/temporary-password`, which does not exist yet; T-008 builds it (REQ-16).
+
+This time: backend 82 tests, the same 5 `PasswordResetTest` errors as above, the rest pass; frontend 31 of 31 pass.
 
 ## Risk
 Low to medium. User changes now wait for each other, which is unnoticeable with a few admins. A user whose role or email changes is signed out; the screen says so.
 
 ## What I noticed
-- An admin still can't deactivate their own account, even when other admins exist (400, as before). The prototype shows that button; I kept the protection.
+- The prototype lets an admin deactivate themselves when another admin exists; the app refuses it, as you chose.
 - "Deactivate" and "Reset sign-in" are still in the user list, not on the edit screen as in the prototype.
+- A password link already sent by email is not cancelled when the admin changes that user's email. Password reset by email is off in this release.

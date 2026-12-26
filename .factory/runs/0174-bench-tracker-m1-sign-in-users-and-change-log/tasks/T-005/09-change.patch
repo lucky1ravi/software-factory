@@ -250,15 +250,16 @@ index 443efa9..5c300bf 100644
                  () -> new AppException(HttpStatus.NOT_FOUND, "There is no such user."));
 diff --git a/backend/src/test/java/com/wissen/product/account/EditUserTest.java b/backend/src/test/java/com/wissen/product/account/EditUserTest.java
 new file mode 100644
-index 0000000..c804241
+index 0000000..f63e4c8
 --- /dev/null
 +++ b/backend/src/test/java/com/wissen/product/account/EditUserTest.java
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,58 @@
 +package com.wissen.product.account;
 +
 +import static org.assertj.core.api.Assertions.assertThat;
 +import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 +import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 +import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 +
 +import com.wissen.product.auth.SignedInUser;
@@ -291,6 +292,15 @@ index 0000000..c804241
 +    }
 +
 +    @Test
++    void withAnotherAdminLeftNobodyDeactivatesThemselves() throws Exception {
++        SignedInUser admin = company("Self");
++        user(admin.companyId(), Role.ADMIN);
++        api.perform(post("/api/team/" + admin.id() + "/deactivate").with(as(admin)).with(csrf()))
++                .andExpect(status().isBadRequest());
++        assertThat(account(admin).active()).isTrue();
++    }
++
++    @Test
 +    void wrongValuesChangeNothing() throws Exception {
 +        SignedInUser admin = company("Wrong values");
 +        SignedInUser user = user(admin.companyId(), Role.RECRUITER);
@@ -302,6 +312,18 @@ index 0000000..c804241
 +        assertThat(account(user)).isEqualTo(before);
 +    }
 +}
+diff --git a/backend/src/test/java/com/wissen/product/account/TeamTest.java b/backend/src/test/java/com/wissen/product/account/TeamTest.java
+index d201603..a7ea9f2 100644
+--- a/backend/src/test/java/com/wissen/product/account/TeamTest.java
++++ b/backend/src/test/java/com/wissen/product/account/TeamTest.java
+@@ -125,6 +125,6 @@ class TeamTest extends ApiTest {
+                 .andExpect(status().isNoContent());
+         api.perform(get("/api/me").with(as(member))).andExpect(status().isUnauthorized());
+         api.perform(post("/api/team/" + admin.id() + "/deactivate").with(as(admin)).with(csrf()))
+-                .andExpect(status().isBadRequest());
++                .andExpect(status().isConflict());
+     }
+ }
 diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
 index 616c435..cc846d7 100644
 --- a/frontend/src/App.tsx

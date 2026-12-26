@@ -2,8 +2,9 @@
 
 The control program ran all tests of the app on a clean machine.
 
-- All tests: 113 of 116 passed
-- Tests that the Builder never saw: 2 of 4 passed
+- All tests: 114 of 114 passed
+- Tests that the Builder never saw: 1 of 1 passed
+- Hidden tests that run again with a later task: 3
 
 ## Acceptance tests
 
@@ -20,4 +21,4 @@ The control program ran all tests of the app on a clean machine.
 
 ## Failed tests
 
-- TeamTest: aSwitchedOffPersonIsOutAtOnce: Status expected:<400> but was:<409>
+None

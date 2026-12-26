@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 27,
- "status": "working",
+ "position": 28,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1986,14 +1986,36 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T19:25:43+00:00",
+   "usd": 0.30744759999999993,
+   "turns": 18,
+   "session": "d36e47e0-67ba-455a-b1fe-ea86f3b161b8",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/App.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/api/client.ts has changed, but it isn't in the plan for this task.",
+    "backend/src/test/java/com/wissen/product/account/TeamTest.java is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 449 lines.",
+    "The Builder noticed this and left it as it is: - The prototype lets an admin deactivate themselves when another admin exists; the app refuses it, as you chose. - \"Deactivate\" and \"Reset sign-in\" are still in the user list, not on the edit screen as in the prototype. - A password link already sent by email is not cancelled when the admin changes that user's email. Password reset by email is off in this release.",
+    "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-006. It has to pass before the run ends.",
+    "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-006. It has to pass before the run ends."
+   ],
+   "files": {
+    "tasks/T-005/09-build-log.md": "15eb237847672baf2804dca59d2b8fae9866c1def9f4f2cc515fdd084e2871f8",
+    "tasks/T-005/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-005/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-005/screens/change-log-desktop.png": "9ecac45f98f4b12547b78b82c6134859cc8c3d060641faaa8429b8c9c56d0786",
+    "tasks/T-005/screens/change-log-phone.png": "8f63aec760d9bb4fa74e34f1736eddef1c4adc9b47719db8596791e2234d603e",
+    "tasks/T-005/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-005/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-005/screens/user-management-desktop.png": "2db8b3a3a2128e54a85de445d63221c92531976c2a3e1dd17b56aae957dd3f73",
+    "tasks/T-005/screens/user-management-phone.png": "32a9e7a75c9ecc0f67aed919f64a62d4074ecfe3e52e08c6e6a732077edbbc2c",
+    "tasks/T-005/09-change.patch": "ee0480af5b47afa003be159eb4ef6eba03c4ba92a43de277883d23028d5fd90e",
+    "tasks/T-005/09-test-results.md": "144b03a928c2638a2c60d963b4eb383b594c9a66695d82fa30aa5e2c525a2ae8",
+    "tasks/T-005/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-005/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2486,14 +2508,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "builder: a hidden test for req-#.a fails.": 1
- },
- "to_fix": [
-  "A hidden test for REQ-17.a fails.",
-  "A hidden test for REQ-17.a fails."
+ "failures": {},
+ "to_fix": [],
+ "open_points": [
+  "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-006. It has to pass before the run ends.",
+  "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-006. It has to pass before the run ends."
  ],
- "open_points": [],
  "broke": [],
  "learning": [],
  "warned": [],
