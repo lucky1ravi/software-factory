@@ -818,14 +818,14 @@ index be9a4f4..75ef475 100644
          api.perform(post("/api/sign-in").contentType(MediaType.APPLICATION_JSON).content("{}"))
 diff --git a/frontend/src/App.test.tsx b/frontend/src/App.test.tsx
 new file mode 100644
-index 0000000..5207d65
+index 0000000..1dd0262
 --- /dev/null
 +++ b/frontend/src/App.test.tsx
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,117 @@
 +import { screen } from "@testing-library/react";
 +import userEvent from "@testing-library/user-event";
-+import { expect, it } from "vitest";
-+import { server, start, signInShown, WAIT, ways, USERS } from "./acceptance/app";
++import { expect, it, vi } from "vitest";
++import { server, start, signInShown, WAIT, ways, USERS, type Person } from "./acceptance/app";
 +
 +const ENDED = "Your sign-in has ended. Please sign in again.";
 +const ADMIN = { name: "Asha Rao", email: "asha@example.com", role: "ADMIN" } as const;
@@ -847,8 +847,100 @@ index 0000000..5207d65
 +  await signInShown();
 +  expect(screen.queryByText(ENDED)).toBeNull();
 +}, 40000);
++
++const RECRUITER = { name: "Ben Ito", email: "ben@example.com", role: "RECRUITER" } as const;
++
++/** Signs in on the shown sign-in page as this person, on the same tab. */
++async function signInAs(person: Person) {
++  vi.stubGlobal(
++    "fetch",
++    vi.fn((input: unknown) => {
++      const path = String(input);
++      const body =
++        path === "/api/me"
++          ? person
++          : path === "/api/sign-in"
++            ? { next: "CODE" }
++            : { recoveryCodes: [] };
++      return Promise.resolve(new Response(JSON.stringify(body)));
++    }),
++  );
++  await userEvent.type(screen.getByLabelText("Email"), person.email);
++  await userEvent.type(screen.getByLabelText("Password"), "a made-up password");
++  await userEvent.click(screen.getByRole("button", { name: /continue/i }));
++  await userEvent.type(await screen.findByLabelText(/six-digit code/i, {}, WAIT), "123456");
++  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
++  await screen.findByRole("heading", { name: `Welcome, ${person.name}` }, WAIT);
++}
++
++async function onUserManagement() {
++  const app = server(ADMIN);
++  await start();
++  await screen.findByRole("button", { name: /sign out/i }, WAIT);
++  await userEvent.click(screen.getAllByRole("link", { name: "User management" })[0]!);
++  await screen.findByRole("heading", { name: /user management|team|users/i }, WAIT);
++  return app;
++}
++
++it("shows the next person their home page after a sign-out on an admin's screen", async () => {
++  await onUserManagement();
++  await userEvent.click(screen.getByRole("button", { name: /sign out/i }));
++  await signInShown();
++  expect(window.location.hash).toBe("");
++  await signInAs(RECRUITER);
++}, 40000);
++
++it("shows the next person their home page after an ended sign-in", async () => {
++  const app = await onUserManagement();
++  app.end();
++  await userEvent.click(screen.getByRole("link", { name: "Change log" }));
++  await signInShown();
++  await signInAs(RECRUITER);
++}, 40000);
++
++it("shows the home page after signing in on an old address", async () => {
++  server(ADMIN).end();
++  await start();
++  window.location.hash = "#/team";
++  await signInShown();
++  await signInAs(RECRUITER);
++}, 40000);
++
++it.each([ADMIN, RECRUITER])(
++  "shows the sign-in page when $role goes to a screen that loads nothing",
++  async (person) => {
++    const app = server(person);
++    await start();
++    await screen.findByRole("button", { name: /sign out/i }, WAIT);
++    app.end();
++    await userEvent.click(screen.getByRole("link", { name: "Home" }));
++    await signInShown();
++    expect(screen.getByText(ENDED)).toBeDefined();
++  },
++  40000,
++);
++
++it("shows the sign-in page on a button that only opens something", async () => {
++  const member = { ...RECRUITER, id: "1", status: "ACTIVE", active: true, you: false };
++  let ended = false;
++  vi.stubGlobal(
++    "fetch",
++    vi.fn((input: unknown) => {
++      const path = String(input);
++      const body = path === "/api/me" ? ADMIN : path === "/api/team" ? [member] : {};
++      return Promise.resolve(new Response(JSON.stringify(body), { status: ended ? 401 : 200 }));
++    }),
++  );
++  await start();
++  const links = await screen.findAllByRole("link", { name: "User management" }, WAIT);
++  await userEvent.click(links[0]!);
++  const open = await screen.findByRole("button", { name: /reset sign-in/i }, WAIT);
++  ended = true;
++  await userEvent.click(open);
++  await signInShown();
++}, 40000);
 diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
-index 943e08f..699f687 100644
+index 943e08f..616c435 100644
 --- a/frontend/src/App.tsx
 +++ b/frontend/src/App.tsx
 @@ -1,7 +1,7 @@
@@ -861,7 +953,17 @@ index 943e08f..699f687 100644
  import type { Me } from "./api/types";
  import { Layout } from "./components/Layout";
  import { NotAllowed } from "./components/NotAllowed";
-@@ -18,11 +18,30 @@ export function App() {
+@@ -13,19 +13,44 @@ import { SignInPage } from "./features/signin/SignInPage";
+ import { AddUserPage } from "./features/team/AddUserPage";
+ import { TeamPage } from "./features/team/TeamPage";
+ 
++/** So that whoever signs in next starts on their home page, not on the screen left open. */
++function toHome() {
++  window.history.replaceState(null, "", window.location.pathname);
++}
++
+ export function App() {
+   const queries = useQueryClient();
    const [resetToken, setResetToken] = useState(
      () => window.location.hash.match(/^#reset=(.+)$/)?.[1],
    );
@@ -874,6 +976,7 @@ index 943e08f..699f687 100644
    });
 +  // Nothing of the person stays behind. Asking again who is there leads to the sign-in page.
 +  const forget = useCallback(async () => {
++    toHome();
 +    queries.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
 +    queries.getMutationCache().clear();
 +    await queries.resetQueries({ queryKey: ["me"] });
@@ -891,13 +994,19 @@ index 943e08f..699f687 100644
 +  );
    if (resetToken) {
      const leave = () => {
-       window.history.replaceState(null, "", window.location.pathname);
-@@ -35,14 +54,20 @@ export function App() {
+-      window.history.replaceState(null, "", window.location.pathname);
++      toHome();
+       setResetToken(undefined);
+       void queries.resetQueries();
+     };
+@@ -35,14 +60,22 @@ export function App() {
      return <p className="p-6">Loading…</p>;
    }
    if (me.error instanceof ApiError && me.error.status === 401) {
 -    return <SignInPage onDone={() => queries.resetQueries()} />;
 +    const signedIn = () => {
++      // Also after a reload, which leaves the old address and nothing to forget.
++      toHome();
 +      setEnded(false);
 +      void queries.resetQueries();
 +    };
@@ -947,6 +1056,49 @@ index 7224b86..889d221 100644
    const text = await response.text();
    const body: unknown = text ? JSON.parse(text) : null;
    if (!response.ok) {
+diff --git a/frontend/src/components/Layout.tsx b/frontend/src/components/Layout.tsx
+index cb3c597..29221b9 100644
+--- a/frontend/src/components/Layout.tsx
++++ b/frontend/src/components/Layout.tsx
+@@ -1,4 +1,6 @@
+-import { NavLink, Outlet } from "react-router-dom";
++import { useQueryClient } from "@tanstack/react-query";
++import { useCallback, useEffect } from "react";
++import { NavLink, Outlet, useLocation } from "react-router-dom";
+ import type { Me } from "../api/types";
+ import { ErrorBoundary } from "./ErrorBoundary";
+ 
+@@ -10,6 +12,13 @@ interface Props {
+ export function Layout({ me, onSignOut }: Props) {
+   const link = ({ isActive }: { isActive: boolean }) =>
+     isActive ? "font-semibold text-brand underline underline-offset-8" : "text-soft";
++  // Some actions load nothing, so ask who is there: the answer to an ended sign-in is a 401.
++  const queries = useQueryClient();
++  const check = useCallback(() => {
++    void queries.refetchQueries({ queryKey: ["me"] }, { cancelRefetch: false });
++  }, [queries]);
++  const { key: visit } = useLocation();
++  useEffect(check, [check, visit]);
+   return (
+     <>
+       <header className="border-b border-line bg-white">
+@@ -34,7 +43,15 @@ export function Layout({ me, onSignOut }: Props) {
+           </button>
+         </nav>
+       </header>
+-      <main className="mx-auto max-w-4xl px-4 py-8">
++      <main
++        className="mx-auto max-w-4xl px-4 py-8"
++        onClickCapture={(event) => {
++          // Links change the screen, which is seen above. A button may only open something.
++          if ((event.target as Element).closest("button")) {
++            check();
++          }
++        }}
++      >
+         <ErrorBoundary>
+           <Outlet />
+         </ErrorBoundary>
 diff --git a/frontend/src/features/signin/RecoveryStep.tsx b/frontend/src/features/signin/RecoveryStep.tsx
 index e0c65dd..b41818f 100644
 --- a/frontend/src/features/signin/RecoveryStep.tsx

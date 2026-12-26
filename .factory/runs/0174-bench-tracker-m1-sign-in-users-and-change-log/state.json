@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1727,14 +1727,38 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T18:34:54+00:00",
+   "usd": 0.33778,
+   "turns": 12,
+   "session": "02e6cf6c-8425-495a-949d-1903566db7a0",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "backend/src/main/java/com/wissen/product/auth/PasswordReset.java has changed, but it isn't in the plan for this task.",
+    "frontend/src/App.test.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/components/Layout.tsx has changed, but it isn't in the plan for this task.",
+    "backend/src/test/java/com/wissen/product/auth/SignInTest.java is an old test, and 11 of its lines are gone or different. Is it still as strict as before?",
+    "frontend/src/features/signin/SignInPage.test.tsx is an old test, and 8 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 706 lines.",
+    "The Builder noticed this and left it as it is: - If another person signs in on a second tab, this tab can show their name with the first person's cached lists until they reload. - A change to the account in the middle of a sign-in shows \"Sign in with your password again\", but a reload returns to the same step for up to 10 minutes. - Sign-in screen labels differ from the prototype (\"I don't have my phone\" for \"Use a recovery code instead\"). - \u2026"
+   ],
+   "files": {
+    "tasks/T-003/09-build-log.md": "d2cc8f9a562fc17d67a261039a58d38c0c19eddd37e25f395b3a31236f3f3063",
+    "tasks/T-003/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-003/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-003/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-003/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-003/screens/change-log-desktop.png": "4c09cdce665d0a21889dabe293a75f0a8e97c009ec4cfc24c326ebf9581c4e88",
+    "tasks/T-003/screens/change-log-phone.png": "3d583d61ccd42a1d14228cbb5460053e46af73a3022835377720ea34dc14249f",
+    "tasks/T-003/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-003/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-003/screens/user-management-desktop.png": "fc94be38ac151b0624a44b020c3515f8e4457d80b280e1e5249b60b4c006eadf",
+    "tasks/T-003/screens/user-management-phone.png": "2ec6fb7707b18aafdfeeb3ca92c7ad2ccc795ba4e043688a557da3ce732c4e8a",
+    "tasks/T-003/09-change.patch": "1c5c1a7f1e090f96caf293600860831962e9a48bdcd3b4b8a3a55afef40f76dd",
+    "tasks/T-003/09-test-results.md": "aced02a94b61f5a7d14d7d61f9836f7df78f3008bc0d6762c5e9426667d27610",
+    "tasks/T-003/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-003/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2006,15 +2030,10 @@
   "verifier: req-#.a: expected: after signing in, the person sees their home page. instead the old address stays in the url through sign-out. steps: an admin opens user management (#/team), clicks sign out, then s": 1,
   "verifier: req-#.a: expected: after more than # idle minutes, anything the person does shows the sign-in page. only actions that call the server do. steps: an admin on user management leaves the tab open and vis": 1
  },
- "to_fix": [
-  "REQ-1.a: Expected: after signing in, the person sees their home page. Instead the old address stays in the URL through sign-out. Steps: an admin opens User management (#/team), clicks Sign out, then signs in again and sees the user list. If a recruiter signs in on that tab instead, they see the \"not allowed\" page, not their name and role. Signing out (frontend/src/App.tsx) should lead back to \"/\". Check the case where another person signs in after an ended sign-in too.",
-  "REQ-6.a: Expected: after more than 30 idle minutes, anything the person does shows the sign-in page. Only actions that call the server do. Steps: an admin on User management leaves the tab open and visible for 31 minutes, then clicks Home: the home page with name and role appears, and \"Add user\" then opens an empty form. The sign-in page comes only on a later server call, such as saving, and what was typed is lost. A recruiter clicking Home also stays. The acceptance test only clicks a link that loads data. Asking /api/me again on each screen change would cover it."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L65"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
