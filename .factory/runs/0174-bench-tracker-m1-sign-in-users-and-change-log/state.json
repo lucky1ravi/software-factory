@@ -229,7 +229,7 @@
   }
  ],
  "position": 9,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -851,6 +851,26 @@
     "Bash: sed -n '/\"paths\"/,$p' prototype/index.html | head -330",
     "Bash: ls app/backend/src/test/java/com/wissen/product/ app/frontend/src/acceptance app/backend/src/test/java/com/wissen/product/acceptance 2>&1; ls ~/.m2/repository/org/apache/commons 2>/dev/null; cat app/frontend/package.json"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "test-designer",
+   "position": 9,
+   "token": "379988bf44b15085",
+   "started_at": "2026-12-26T14:41:54+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
