@@ -261,7 +261,7 @@
   }
  ],
  "position": 19,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -984,6 +984,26 @@
    "problems": [
     "You've hit your weekly limit \u00b7 resets 8am (UTC)"
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "release-engineer",
+   "position": 19,
+   "token": "7557d547b3082cc5",
+   "started_at": "2026-12-26T13:28:48+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
