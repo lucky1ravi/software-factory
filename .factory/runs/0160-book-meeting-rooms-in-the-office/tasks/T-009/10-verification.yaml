@@ -1,9 +1,12 @@
-summary: I checked T-009's eight checks against the patch, the code around it, its
-  tests and the prototype; the server side of removing a room holds, and both `first`
-  changes are in. The verdict is fix because of the booking dialog on an old screen
-  after a room is removed (traced in the code, not run in a browser). REQ-19.b needs
-  a person to look, and the `before_release` items are still for the release.
-verdict: fix
+summary: 'I checked the REQ-16, 18 and 19.b behaviour in the code, the two new acceptance
+  test classes, the locking, the screens against the prototype and both `first` changes,
+  and found nothing that blocks; only the 1366 px layout needs a person''s eye. Two
+  small leftovers: after adding and then removing a room without reloading, the old
+  "… is added … Everyone can book it now" message stays, and after a refused removal
+  followed by "Keep", the "confirm again" message stays on the page. The `before_release`
+  items (stickiness, a new browser journey, first manager settings and password, restore
+  trial, limits and retention) are still for the release.'
+verdict: pass
 checks:
 - check: REQ-16.a
   holds: 'yes'
@@ -44,15 +47,7 @@ checks:
   holds: a person must look
   proof: none
   where: frontend/src/features/rooms/ManageRoomsPage.tsx
-  words: 'At 1366 px wide, as the manager: add a room with a 50-character name without
-    spaces, remove it (look at the dialog and the message after), and add a person
-    with a long name and email. The page must not scroll sideways.'
-issues:
-- where: REQ-18.d, frontend/src/features/rooms/BookingDialog.tsx
-  what: 'Open Book on room B (with A also listed), let the manager remove B, press
-    Book room. Expected, as in prototype book-removed: B stays picked and the message
-    names it. Instead the message is "That room was removed by the office manager.
-    Nothing was booked." The day reloads without B, so the uncontrolled Room select
-    drops it and shows A. The person can''t tell which room was removed, and pressing
-    Book room again books A. BookingController has the name (room.get().name()) but
-    leaves it out.'
+  words: At 1366 px, signed in as the manager, add a room, remove it through the dialog
+    and add a person under People, also with long names without spaces, and check
+    that the page never scrolls sideways.
+issues: []

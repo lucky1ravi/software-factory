@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 44,
- "status": "working",
+ "position": 45,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2672,14 +2672,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-009",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T15:32:43+00:00",
+   "usd": 0.5049639,
+   "turns": 30,
+   "session": "9f2469b2-4961-4609-a42f-7834512d2b36",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-19.b yourself: At 1366 px, signed in as the manager, add a room, remove it through the dialog and add a person under People, also with long names without spaces, and check that the page never scrolls sideways."
+   ],
+   "files": {
+    "tasks/T-009/10-verification.yaml": "abdba217111f7a5b5ac0262b04763a4229d75011c76959489ba03a1086c62510"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
