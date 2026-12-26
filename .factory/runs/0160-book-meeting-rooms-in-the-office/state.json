@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 35,
- "status": "working",
+ "position": 36,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2374,14 +2374,42 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-007",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T14:21:47+00:00",
+   "usd": 0.1762442,
+   "turns": 17,
+   "session": "88ec579f-816d-4410-b822-fc30f14c3d59",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "backend/src/main/java/com/wissen/product/config/SecurityConfig.java has changed, but it isn't in the plan for this task.",
+    "frontend/src/api/types.ts has changed, but it isn't in the plan for this task.",
+    "frontend/src/components/Button.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/components/Layout.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/bookings/MyBookingsPage.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/bookings/cancel.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/BookingDialog.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/RoomCard.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/RoomsPage.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/rooms/RoomsPage.test.tsx is an old test, and 3 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 534 lines."
+   ],
+   "files": {
+    "tasks/T-007/09-build-log.md": "c34ca3f93597a180a725e3cbde3200db33833bc0092f5577dde31c202d95c856",
+    "tasks/T-007/screens/desktop.png": "1b1e813e57c419c117094b308926c2a3a71bee456cc58f422155b75bafb50a56",
+    "tasks/T-007/screens/phone.png": "a92e691483962ad4db7399208c147172f69b674b7a5978c16119be6e782c3136",
+    "tasks/T-007/screens/my-bookings-desktop.png": "04396194d1a340def406f0a721d541a463001e561630d6d59636f8d46dfcd4bf",
+    "tasks/T-007/screens/my-bookings-phone.png": "d78530890e96e85851416385238fd74e2988cf0427e9450a418f1a522ebba3f1",
+    "tasks/T-007/screens/people-desktop.png": "46b5352837415bc24a31a5c275afea39b0eb2f7acfd7a4021b4684b79448b146",
+    "tasks/T-007/screens/people-phone.png": "c071b8e4ef2692b5d638f9fefd71efbbd4ed42145c3aaf95308222e236bb37d5",
+    "tasks/T-007/screens/rooms-desktop.png": "2c4b3091126eb52093b00ec1b8368f91001d356fb7bc78e82821fa63656c3bdd",
+    "tasks/T-007/screens/rooms-phone.png": "889af60458d2da2a5c88f166e07a76887a68791f92775954e872c4650c96a501",
+    "tasks/T-007/screens/rooms-with-bookings-desktop.png": "0652a77ebea56c2c0f7f59cfdb1a5d335ad1c86da6dd0dbcacd7ae4d5ecd89e1",
+    "tasks/T-007/screens/rooms-with-bookings-phone.png": "3e7e47c230118a272a62fe62b8aa9ba7755ec55899e3544f262f43667c1bae81",
+    "tasks/T-007/09-change.patch": "c9165e7b83b8ca2f31ce5ba85e5e30b10578c9aa839a2a287c34508331414f09",
+    "tasks/T-007/09-test-results.md": "8cfb24aa0e011b122ccc4d1fabb2797126d4779cd3a26fd403bfe466176f8197",
+    "tasks/T-007/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-007/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -3130,14 +3158,10 @@
  "failures": {
   "verifier: frontend/src/components/layout.tsx: expected, as in prototype/index.html at # px and below: the menu on its own full-width row, items side by side, also at # px. the nav is still `flex flex-# flex-wra": 1
  },
- "to_fix": [
-  "frontend/src/components/Layout.tsx: Expected, as in prototype/index.html at 760 px and below: the menu on its own full-width row, items side by side, also at 360 px. The nav is still `flex flex-1 flex-wrap` next to the brand. To see it: 360 px wide, sign in as staff. By my width estimate (not rendered), about 155 px are left beside 'Room Booking', too little for 'Rooms' plus the new 'My bookings', so they stack in two rows; the manager gets three, and 'Manage rooms' (T-008) adds another. Give the nav its own row on narrow screens."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L60"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

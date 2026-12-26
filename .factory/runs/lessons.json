@@ -1598,7 +1598,7 @@
    "agent": "builder",
    "app": "Room Booking",
    "kind": "avoid",
-   "text": "frontend/src/components/Layout.tsx: Expected, as in prototype/index.html at 760 px and below: the menu on its own full-width row, items side by side, also at 360 px. The nav is still `flex flex-1 flex-wrap` next to the brand. To see it: 360 px wide, sign in as staff. By my width estimate (not rendered), about 155 px are left beside 'Room Booking', too little for 'Rooms' plus the new 'My bookings', so they stack in two rows; the manager gets three, and 'Manage rooms' (T-008) adds another. Give the nav its own row on narrow screens.",
+   "text": "When building a screen from an approved design, carry over its rules for narrow screens (breakpoints, rows, order, wrapping), not only the wide layout, and check each at the smallest required width with the longest menu or content any role gets.",
    "said": "frontend/src/components/Layout.tsx: Expected, as in prototype/index.html at 760 px and below: the menu on its own full-width row, items side by side, also at 360 px. The nav is still `flex flex-1 flex-wrap` next to the brand. To see it: 360 px wide, sign in as staff. By my width estimate (not rendered), about 155 px are left beside 'Room Booking', too little for 'Rooms' plus the new 'My bookings', so they stack in two rows; the manager gets three, and 'Manage rooms' (T-008) adds another. Give the nav its own row on narrow screens.",
    "by": "verifier",
    "at": "2026-12-26T14:13:34+00:00",

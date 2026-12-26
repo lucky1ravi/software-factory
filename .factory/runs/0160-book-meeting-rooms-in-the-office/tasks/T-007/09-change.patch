@@ -423,10 +423,10 @@ index 0565c4c..994037d 100644
 +  return <button {...props} className={`rounded px-4 py-2 font-medium disabled:opacity-60 ${LOOKS[look]}`} />;
  }
 diff --git a/frontend/src/components/Layout.tsx b/frontend/src/components/Layout.tsx
-index 1aa53bf..13ad7d0 100644
+index 1aa53bf..df9329d 100644
 --- a/frontend/src/components/Layout.tsx
 +++ b/frontend/src/components/Layout.tsx
-@@ -10,18 +10,23 @@ interface Props {
+@@ -10,24 +10,33 @@ interface Props {
  }
  
  export function Layout({ me, onSignOut, children }: Props) {
@@ -446,13 +446,24 @@ index 1aa53bf..13ad7d0 100644
          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
            <Brand />
 -          <nav aria-label="Main" className="flex flex-1 gap-1">
-+          <nav aria-label="Main" className="flex flex-1 flex-wrap gap-1">
++          {/* On narrow screens the menu has its own full-width row, after the brand and the name. */}
++          <nav
++            aria-label="Main"
++            className="flex flex-1 flex-wrap gap-1 max-[761px]:order-1 max-[761px]:-mx-2 max-[761px]:flex-[0_0_calc(100%+16px)] max-[761px]:flex-nowrap max-[761px]:justify-between max-[761px]:gap-0"
++          >
              {pages.map(([address, name]) => {
 -              const current = address === (window.location.pathname === "/people" ? "/people" : "/");
 +              const current = address === shown;
                return (
                  <a
                    key={address}
+                   href={address}
+                   aria-current={current ? "page" : undefined}
+-                  className={`rounded-md px-3 py-2 ${current ? "bg-tint font-semibold text-brand" : ""}`}
++                  className={`rounded-md px-3 py-2 max-[761px]:min-w-0 max-[761px]:flex-auto max-[761px]:px-0.5 max-[761px]:text-center max-[761px]:text-sm max-[761px]:whitespace-nowrap ${current ? "bg-tint font-semibold text-brand" : ""}`}
+                 >
+                   {name}
+                 </a>
 diff --git a/frontend/src/features/bookings/MyBookingsPage.test.tsx b/frontend/src/features/bookings/MyBookingsPage.test.tsx
 new file mode 100644
 index 0000000..5c5f244
