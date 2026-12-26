@@ -657,7 +657,7 @@
   }
  ],
  "position": 40,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2506,6 +2506,26 @@
     "Bash: cd /tmp/tmpmp_420r9/work/app/frontend/src; cat App.tsx components/Layout.tsx components/Field.tsx components/Button.tsx components/Problem.tsx features/people/*.tsx features/rooms/RoomsPage.tsx api/client.ts api/types.ts",
     "Bash: cd /tmp/tmpmp_420r9/work; grep -n -i -B3 -A25 'manage rooms\\|addroom\\|add-room\\|add a room' prototype/index.html | head -200; grep -rn \"rooms\" app/e2e/tour-data.mjs app/backend/src/test/java/com/wissen/product/tour/ScreenTour.java | head"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 40,
+   "token": "a43609bdacc7064c",
+   "started_at": "2026-12-26T14:39:54+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-008",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
