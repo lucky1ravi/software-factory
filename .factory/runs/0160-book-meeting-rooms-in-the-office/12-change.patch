@@ -1,0 +1,84 @@
+diff --git a/README.md b/README.md
+index e4fb82b..427ac2f 100644
+--- a/README.md
++++ b/README.md
+@@ -1,16 +1,24 @@
+ # Room Booking
+ 
+-A secure start for a web product: sign-in with a second factor, roles, companies kept apart by the database, and a history of changes. Spring Boot, React and PostgreSQL.
++A small web app for an office to book meeting rooms. Staff see the rooms for a day, book one and cancel their own bookings. An office manager also adds and removes rooms, looks after accounts and can cancel any booking. It is a test app: put only made-up data in it. Spring Boot, React and PostgreSQL.
+ 
+ ## Run it on your computer
+ 
+ You need Docker.
+ 
+-1. Copy `.env.example` to `.env` and fill it in.
++1. Copy `.env.example` to `.env` and fill it in. `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_PASSWORD` (at least 8 characters) make the first office manager. `compose.yaml` still asks for `APP_SECRET_KEY`, although the app no longer uses it.
+ 2. `docker compose up --build`
+-3. Open http://localhost:8080 and sign in with the first admin's email and password. You choose a new password, scan a code with an authenticator app, and save the recovery codes.
++3. Open http://localhost:8080 and sign in with the manager's email and password.
+ 
+-Add a second admin soon: an admin can reset another person's sign-in, but not their own.
++The app doesn't ask you to change that first password. To change it, open **People** and choose **Set password** on your own account. Do this soon: the settings are used only once, and nobody else can set the manager's password in the app.
++
++## The office's rules
++
++- Three rooms to start with: Neem (4 people), Tulsi (8) and Banyan (20). The size is information only.
++- Bookings are in steps of 30 minutes between 08:00 and 20:00, India time, on any day of the week: today (times not yet started) and the next 14 days.
++- One booking is at most 2 hours, and one person has at most 3 bookings still to come. This applies to the office manager too.
++- Two bookings of one room never overlap.
++- A booking can be cancelled until it starts.
+ 
+ ## Test it
+ 
+@@ -19,28 +27,19 @@ mvn -f backend/pom.xml test          # needs Java 21; must not run as root
+ cd frontend && npm ci && npm test    # needs Node 22
+ ```
+ 
+-The pipeline also starts the whole product and goes through it in a browser (`e2e/`), checks every screen on the way for accessibility (WCAG 2.2 AA, as far as a program can tell), and runs a small load test against the targets in `e2e/targets.json`. `e2e/tour.mjs` photographs every screen in the menu with made-up records (`e2e/tour-data.mjs`), so that a person sees a change before approving it.
+-
+-## Forgotten passwords and company sign-in
+-
+-Both are off until you set them. The settings are at the end of `.env.example`.
+-
+-- **Password by email.** Needs `PUBLIC_ADDRESS`, `MAIL_FROM` and a mail server with TLS. The link works once, for 30 minutes, and ends the person's open sessions. The second factor is still asked for.
+-- **Company sign-in** (OpenID Connect, such as Microsoft Entra ID, Google Workspace or Okta). An admin still adds each person first: a company login alone creates no account. Only addresses of `SSO_EMAIL_DOMAIN` can use it, and the product still asks for its own second factor. It needs `COOKIE_SAME_SITE=lax`, and the app won't start with half of the settings.
+-  - `SSO_TRUST_EMAIL=true` is for a login that doesn't say whether it checked the address, as Entra ID doesn't. Use it only with your own company's issuer address, never a shared one.
+-  - `SSO_TRUST_SECOND_FACTOR=true` skips the product's code. Use it only when the company login always asks for a second factor.
+-  - There is one company login for the whole product, so don't switch it on when several customer companies share it.
++The pipeline also starts the whole product and opens it in a browser (`e2e/`), and runs a small load test against the targets in `e2e/targets.json`. A browser journey through Room Booking's screens, with its accessibility check, is not written yet: the old one is skipped. `e2e/tour.mjs` photographs every screen in the menu with made-up records (`e2e/tour-data.mjs`), so that a person sees a change before approving it.
+ 
+ ## What is protected, and how
+ 
+ | Risk | What stops it |
+ | --- | --- |
+-| A stolen or guessed password | Second factor, 12 characters or more, a lock after five wrong tries |
+-| A lost phone or a forgotten password | Ten recovery codes, each good once; only their hashes are kept. An admin can reset a person's sign-in, which ends their sessions. A password can also be reset by email, when that is set up |
+-| One company reading another's data | Row level security in the database. The app's login can't get around it, and the app refuses to start with a login that could |
+-| A forged request from another site | Anti-forgery value, and cookies that stay on this site (`lax` with company sign-in) |
++| A stolen or guessed password | 8 characters or more, a 15-minute lock after five wrong tries, and at most 30 sign-in tries a minute from one address |
++| A forgotten password | The office manager sets a new one, which ends that person's sessions |
++| Someone who has left | The office manager switches the account off, which ends its sessions and cancels its bookings to come |
++| Two bookings of a room at once | The database refuses bookings that overlap |
++| The app deleting people, rooms or bookings | The app's login may not delete them, and the app refuses to start with a superuser or the owner of the tables |
++| A forged request from another site | Anti-forgery value, and cookies that stay on this site |
+ | A script planted in a page | Strict content security policy |
+-| Changing the record of who did what | The database refuses to change or delete history |
+ | An update that breaks or loses data | A test runs the database changes one at a time on a database with rows in it |
+ | Secrets in the code | All come from settings. There is no default password |
+ 
+@@ -51,11 +50,12 @@ Both are off until you set them. The settings are at the end of `.env.example`.
+ ## Before real users
+ 
+ - Serve it over HTTPS only, and leave `COOKIE_SECURE` at its default.
+-- Keep `APP_SECRET_KEY` and the passwords in a secrets store.
++- Keep the passwords in a secrets store.
+ - Put a rate limit in front of it. The AWS setup in `infra/` has one.
+ - Try restoring a backup of the database.
+ - Have people test its security.
++- Decide how long data is kept.
+ 
+ ## Not there yet
+ 
+-Password reset by email and company sign-in have been tested only against stand-ins, not a real mail server or company login. If the only admin loses the phone and every recovery code, someone with access to the database has to help.
++People can't change their own password. No email is sent. A switched-off account can't be switched on again, and a room's name or size can't be changed. If the only office manager forgets the password, someone with access to the database has to help.
