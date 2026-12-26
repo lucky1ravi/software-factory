@@ -1727,6 +1727,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L65",
+   "agent": "builder",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "REQ-1.a: Expected: after signing in, the person sees their home page. Instead the old address stays in the URL through sign-out. Steps: an admin opens User management (#/team), clicks Sign out, then signs in again and sees the user list. If a recruiter signs in on that tab instead, they see the \"not allowed\" page, not their name and role. Signing out (frontend/src/App.tsx) should lead back to \"/\". Check the case where another person signs in after an ended sign-in too.; REQ-6.a: Expected: after more than 30 idle minutes, anything the person does shows the sign-in page. Only actions that call t",
+   "said": "REQ-1.a: Expected: after signing in, the person sees their home page. Instead the old address stays in the URL through sign-out. Steps: an admin opens User management (#/team), clicks Sign out, then signs in again and sees the user list. If a recruiter signs in on that tab instead, they see the \"not allowed\" page, not their name and role. Signing out (frontend/src/App.tsx) should lead back to \"/\". Check the case where another person signs in after an ended sign-in too.; REQ-6.a: Expected: after more than 30 idle minutes, anything the person does shows the sign-in page. Only actions that call the server do. Steps: an admin on User management leaves the tab open and visible for 31 minutes, then clicks Home: the home page with name and role appears, and \"Add user\" then opens an empty form. The sign-in page comes only on a later server call, such as saving, and what was typed is lost. A recruiter clicking Home also stays. The acceptance test only clicks a link that loads data. Asking /api/me again on each screen change would cover it.",
+   "by": "verifier",
+   "at": "2026-12-26T18:25:55+00:00",
+   "run_id": "0174-bench-tracker-m1-sign-in-users-and-change-log",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#.a: expected: after signing in, the person sees their home page. instead the old address stays in the url through sign-out. steps: an admin opens user management (#/team), clicks sign out, then s",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

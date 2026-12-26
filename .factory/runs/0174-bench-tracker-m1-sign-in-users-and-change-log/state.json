@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 19,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1703,14 +1703,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T18:25:55+00:00",
+   "usd": 0.7452634,
+   "turns": 55,
+   "session": "a8cab7c8-2639-4c64-8ed9-8eb4ea14a048",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-5.b yourself: In a real browser, sign out and press Back. The sign-in page should show, with no name, user list or log."
+   ],
+   "files": {
+    "tasks/T-003/10-verification.yaml": "b062c9f720515419f4c594c8d32e43d56c0cecbe5a612d3d9067d73bbe61e4d9"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1975,12 +1979,22 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "builder and verifier T-003": 1
+ },
+ "failures": {
+  "verifier: req-#.a: expected: after signing in, the person sees their home page. instead the old address stays in the url through sign-out. steps: an admin opens user management (#/team), clicks sign out, then s": 1,
+  "verifier: req-#.a: expected: after more than # idle minutes, anything the person does shows the sign-in page. only actions that call the server do. steps: an admin on user management leaves the tab open and vis": 1
+ },
+ "to_fix": [
+  "REQ-1.a: Expected: after signing in, the person sees their home page. Instead the old address stays in the URL through sign-out. Steps: an admin opens User management (#/team), clicks Sign out, then signs in again and sees the user list. If a recruiter signs in on that tab instead, they see the \"not allowed\" page, not their name and role. Signing out (frontend/src/App.tsx) should lead back to \"/\". Check the case where another person signs in after an ended sign-in too.",
+  "REQ-6.a: Expected: after more than 30 idle minutes, anything the person does shows the sign-in page. Only actions that call the server do. Steps: an admin on User management leaves the tab open and visible for 31 minutes, then clicks Home: the home page with name and role appears, and \"Add user\" then opens an empty form. The sign-in page comes only on a later server call, such as saving, and what was typed is lost. A recruiter clicking Home also stays. The acceptance test only clicks a link that loads data. Asking /api/me again on each screen change would cover it."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L65"
+ ],
  "warned": [],
  "log": [
   {

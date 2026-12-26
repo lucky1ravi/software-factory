@@ -1,16 +1,15 @@
-summary: 'I read the T-003 change, the code around it, the tests named below and the
-  prototype; I ran nothing myself. It fails because a recovery code does not sign
-  the user in (REQ-3.b; the test asserts only a 200), and the approved "sign-in has
-  ended" message is missing. Also worth fixing: if the account changes mid-sign-in,
-  "Sign in with your password again" shows, but even a reload returns to the same
-  step for up to 10 minutes.'
+summary: I read the T-003 change, the code around it and the acceptance tests; I ran
+  nothing myself. The server-side sign-in, lock and password rules hold in the code,
+  but the screens miss REQ-1.a after a sign-out and REQ-6.a for clicks that never
+  reach the server. The infra, journey-test, load-test and manual items under before_release
+  are still to do before release and don't count against this task.
 verdict: fix
 checks:
 - check: REQ-1.a
-  holds: 'yes'
+  holds: 'no'
   proof: code
-  where: backend/src/main/java/com/wissen/product/auth/SignInController.java
-  words: sessions.open(account, request, response);
+  where: frontend/src/App.tsx
+  words: void queries.resetQueries();
 - check: REQ-1.b
   holds: 'yes'
   proof: test
@@ -37,10 +36,10 @@ checks:
   where: 'Req03RecoveryCodeTest: req_3_b_an_unused_recovery_code_signs_in_past_the_code_step'
   words: ''
 - check: REQ-3.b
-  holds: 'no'
-  proof: code
-  where: backend/src/main/java/com/wissen/product/auth/SignInController.java
-  words: keep(session, account, SignInService.Next.SET_UP_CODE);
+  holds: 'yes'
+  proof: test
+  where: 'Req03RecoveryCodeTest: req_3_b_an_unused_recovery_code_signs_in_past_the_code_step'
+  words: ''
 - check: REQ-3.c
   holds: 'yes'
   proof: test
@@ -56,13 +55,13 @@ checks:
   holds: a person must look
   proof: none
   where: frontend/src/App.tsx
-  words: 'In a real browser, sign out and press Back, also from user management and
-    the change log: only the sign-in page and no data should show.'
+  words: In a real browser, sign out and press Back. The sign-in page should show,
+    with no name, user list or log.
 - check: REQ-6.a
-  holds: 'yes'
-  proof: test
-  where: 'req6-ended.test.tsx: [REQ-6.a] the next action shows the sign-in page'
-  words: ''
+  holds: 'no'
+  proof: code
+  where: frontend/src/App.tsx
+  words: <Route index element={<HomePage me={me.data} />} />
 - check: REQ-6.b
   holds: 'yes'
   proof: code
@@ -109,18 +108,19 @@ checks:
   where: 'req30-no-sign-up.test.tsx: [REQ-30.a] has no way to register'
   words: ''
 issues:
-- where: REQ-3.b
-  what: 'Expected (PRD, and the prototype flow "Sign in with a recovery code"): password,
-    then an unused recovery code, then signed in on the home page. Instead /api/sign-in/recovery
-    answers SET_UP_CODE and /api/me stays 401 until a new authenticator is scanned
-    and confirmed, which replaces the old one and the other codes. Someone who left
-    the phone at home and has no second device can''t get in. To see: use a saved
-    code at the code step. SignInTest.aRecoveryCodeWorksOnceAndLeadsToANewPhone expects
-    the old flow and needs updating.'
-- where: frontend/src/App.tsx
-  what: 'The approved screen "Sign-in ended" (signin-ended, for REQ-6, 17 and 4) shows
-    "Your sign-in has ended. Please sign in again." on the sign-in page. The app shows
-    the plain sign-in page with no message, so a person whose work just vanished isn''t
-    told why. To see: sign in as admin, let the session end (30 minutes, or deactivate
-    that admin from another), then open the user list. A deliberate sign-out should
-    not show the message.'
+- where: REQ-1.a
+  what: 'Expected: after signing in, the person sees their home page. Instead the
+    old address stays in the URL through sign-out. Steps: an admin opens User management
+    (#/team), clicks Sign out, then signs in again and sees the user list. If a recruiter
+    signs in on that tab instead, they see the "not allowed" page, not their name
+    and role. Signing out (frontend/src/App.tsx) should lead back to "/". Check the
+    case where another person signs in after an ended sign-in too.'
+- where: REQ-6.a
+  what: 'Expected: after more than 30 idle minutes, anything the person does shows
+    the sign-in page. Only actions that call the server do. Steps: an admin on User
+    management leaves the tab open and visible for 31 minutes, then clicks Home: the
+    home page with name and role appears, and "Add user" then opens an empty form.
+    The sign-in page comes only on a later server call, such as saving, and what was
+    typed is lost. A recruiter clicking Home also stays. The acceptance test only
+    clicks a link that loads data. Asking /api/me again on each screen change would
+    cover it.'
