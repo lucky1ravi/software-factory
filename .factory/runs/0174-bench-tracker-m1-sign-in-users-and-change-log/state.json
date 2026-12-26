@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -749,14 +749,20 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:50:19+00:00",
+   "usd": 0.5607104,
+   "turns": 30,
+   "session": "d4c48e7b-c8d5-43e4-8978-8a6dbf444836",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$137.47 more a month, or between US$69.15 and US$230.55.",
+    "Without a price: The yearly fee for a domain name, if a new one is bought: the person who manages our domains knows the price.",
+    "Without a price: A NAT gateway, only if the starter's infra/ contains one: the person who runs our AWS account can look up its price."
+   ],
+   "files": {
+    "05-architecture.md": "476e6d5d1cf65e8844df2e21664e80d3b226bdbfae4cdff358fb239b49c5dd03"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -827,15 +833,10 @@
   "security-reviewer: \"get /api/history*\" is missing in the table under \"## ways in\".": 1,
   "security-reviewer: \"get /api/team/csv*\" is missing in the table under \"## ways in\".": 1
  },
- "to_fix": [
-  "Threat 1: Many sign-in tries at once hold database connections and the user's row lock during the slow password calculation, which can stall the whole app. Calculate with no transaction or connection held, then lock, recheck and count in a short transaction, and cap calculations running at once (further tries wait at most 2 s without a connection, then get 503 and are not counted).",
-  "Threat 2: A badly typed `SETUP_PASSWORDS` can put a password into the program log through the JSON reader's error text. Setup catches every reading error and reports only \"SETUP_PASSWORDS is not valid JSON\", without the reader's message or cause, and never logs the value."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L57"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
