@@ -1,3 +1,21 @@
+diff --git a/backend/src/main/java/com/wissen/product/booking/BookingController.java b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+index 84cdda5..2cd94d6 100644
+--- a/backend/src/main/java/com/wissen/product/booking/BookingController.java
++++ b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+@@ -75,9 +75,12 @@ class BookingController {
+         // Read after the locks: the wait for them may have taken this call past the start.
+         Instant now = clock.instant();
+         checkStillToCome(wanted.day(), wanted.start(), LocalDateTime.ofInstant(now, OFFICE));
+-        if (room.isEmpty() || !room.get().inUse()) {
++        if (room.isEmpty()) {
+             throw new AppException(HttpStatus.CONFLICT, "That room was removed by the office manager.");
+         }
++        if (!room.get().inUse()) {
++            throw new AppException(HttpStatus.CONFLICT, room.get().name() + " was removed by the office manager.");
++        }
+         checkFree(wanted.room(), room.get().name(), start, end);
+         // Counted under the lock on the person, so two bookings at once can't both be the third.
+         if (toCome(database, person.id(), now) >= MOST_TO_COME) {
 diff --git a/backend/src/main/java/com/wissen/product/room/RoomController.java b/backend/src/main/java/com/wissen/product/room/RoomController.java
 index d0cab16..247c744 100644
 --- a/backend/src/main/java/com/wissen/product/room/RoomController.java
@@ -93,6 +111,29 @@ index d0cab16..247c744 100644
      private static int size(BigDecimal given) {
          if (given == null || given.compareTo(BigDecimal.ONE) < 0 || given.compareTo(LARGEST_SIZE) > 0
                  || given.stripTrailingZeros().scale() > 0) {
+diff --git a/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+index 76f3ef0..02aa237 100644
+--- a/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
++++ b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+@@ -185,6 +185,18 @@ class BookingControllerTest extends ApiTest {
+         assertThat(saved(room)).isEqualTo(1);
+     }
+ 
++    @Test
++    void aRemovedRoomIsNamedInTheRefusal() {
++        long room = room();
++        database.sql("UPDATE room SET name = :name, removed_at = now() WHERE id = :id")
++                .param("name", "Gone " + room)
++                .param("id", room)
++                .update();
++
++        assertThatThrownBy(() -> bookings.book(wanted(room), staff()))
++                .hasMessage("Gone " + room + " was removed by the office manager.");
++    }
++
+     @Test
+     void aRefusalByTheDatabasesOwnGuardReadsAsTaken() throws Exception {
+         long room = room();
 diff --git a/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java b/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java
 index 64219d6..7e2e8e8 100644
 --- a/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java
@@ -146,6 +187,49 @@ index 994037d..75a6919 100644
  };
  
  export function Button({
+diff --git a/frontend/src/features/rooms/BookingDialog.tsx b/frontend/src/features/rooms/BookingDialog.tsx
+index 3a0590d..0093ec7 100644
+--- a/frontend/src/features/rooms/BookingDialog.tsx
++++ b/frontend/src/features/rooms/BookingDialog.tsx
+@@ -93,6 +93,11 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome,
+   const dialog = useRef<HTMLDialogElement>(null);
+   useEffect(() => dialog.current?.showModal(), []);
+   const queries = useQueryClient();
++  // Stays picked and listed also when the day is loaded again without it, so that it is never
++  // swapped for another room unnoticed.
++  const [pickedRoom, setPickedRoom] = useState(() => rooms.find((one) => one.id === room));
++  const listed =
++    !pickedRoom || rooms.some((one) => one.id === pickedRoom.id) ? rooms : [...rooms, pickedRoom];
+   const book = useMutation({
+     mutationFn: (wanted: Made & { roomId: number }) =>
+       post("/api/bookings", {
+@@ -118,7 +123,7 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome,
+     const roomId = Number(form.get("room"));
+     book.mutate({
+       roomId,
+-      room: rooms.find((one) => one.id === roomId)?.name ?? "",
++      room: listed.find((one) => one.id === roomId)?.name ?? "",
+       day: String(form.get("day")),
+       start: String(form.get("start")),
+       end: String(form.get("end")),
+@@ -145,8 +150,15 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome,
+           Book a room
+         </h2>
+         <Problem error={problem(book.error)} />
+-        <Choice label="Room" name="room" defaultValue={room}>
+-          {rooms.map((one) => (
++        <Choice
++          label="Room"
++          name="room"
++          value={pickedRoom?.id}
++          onChange={(event) =>
++            setPickedRoom(rooms.find((one) => one.id === Number(event.target.value)))
++          }
++        >
++          {listed.map((one) => (
+             <option key={one.id} value={one.id}>
+               {one.name}
+             </option>
 diff --git a/frontend/src/features/rooms/ManageRoomsPage.test.tsx b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
 index 7ef1f4e..bfd8bec 100644
 --- a/frontend/src/features/rooms/ManageRoomsPage.test.tsx
@@ -266,6 +350,58 @@ index 5d769a3..b59ebef 100644
      </>
    );
  }
+diff --git a/frontend/src/features/rooms/RoomsPage.test.tsx b/frontend/src/features/rooms/RoomsPage.test.tsx
+index 7ae7d96..aa6b651 100644
+--- a/frontend/src/features/rooms/RoomsPage.test.tsx
++++ b/frontend/src/features/rooms/RoomsPage.test.tsx
+@@ -1,5 +1,5 @@
+ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+-import { render, screen } from "@testing-library/react";
++import { render, screen, waitFor } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+ import { RoomsPage } from "./RoomsPage";
+@@ -145,6 +145,40 @@ describe("the rooms for a day", () => {
+     );
+   });
+ 
++  it("keeps a removed room picked, so that pressing again can't book another", async () => {
++    const neem = TODAY.rooms[0];
++    const tulsi = { id: 2, name: "Tulsi", size: 6, bookings: [] };
++    let rooms = [neem, tulsi];
++    const sent: unknown[] = [];
++    vi.stubGlobal(
++      "fetch",
++      vi.fn((path: string, init?: RequestInit) => {
++        if (path !== "/api/bookings") {
++          return ok({ ...TODAY, rooms });
++        }
++        sent.push(JSON.parse(String(init?.body)).room);
++        rooms = [neem];
++        const refusal = '{"detail":"Tulsi was removed by the office manager."}';
++        return Promise.resolve(new Response(refusal, { status: 409 }));
++      }),
++    );
++    render(
++      <QueryClientProvider client={new QueryClient()}>
++        <RoomsPage />
++      </QueryClientProvider>,
++    );
++    const user = userEvent.setup();
++    await user.click(await screen.findByRole("button", { name: "Book Tulsi" }));
++    await user.click(screen.getByRole("button", { name: "Book room" }));
++    expect((await screen.findByRole("alert")).textContent).toBe(
++      "Tulsi was removed by the office manager. Nothing was booked.",
++    );
++    await waitFor(() => expect(screen.queryByRole("heading", { name: "Tulsi" })).toBeNull());
++    expect((screen.getByLabelText("Room") as HTMLSelectElement).value).toBe("2");
++    await user.click(screen.getByRole("button", { name: "Book room" }));
++    await waitFor(() => expect(sent).toEqual([2, 2]));
++  });
++
+   const BOOKED = {
+     ...TODAY,
+     rooms: [
 diff --git a/frontend/src/features/rooms/removeRoom.tsx b/frontend/src/features/rooms/removeRoom.tsx
 new file mode 100644
 index 0000000..4a8b9d2

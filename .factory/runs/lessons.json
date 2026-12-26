@@ -1652,7 +1652,7 @@
    "agent": "builder",
    "app": "Room Booking",
    "kind": "avoid",
-   "text": "REQ-18.d, frontend/src/features/rooms/BookingDialog.tsx: Open Book on room B (with A also listed), let the manager remove B, press Book room. Expected, as in prototype book-removed: B stays picked and the message names it. Instead the message is \"That room was removed by the office manager. Nothing was booked.\" The day reloads without B, so the uncontrolled Room select drops it and shows A. The person can't tell which room was removed, and pressing Book room again books A. BookingController has the name (room.get().name()) but leaves it out.",
+   "text": "When an action is refused because the thing a user picked no longer exists, name it in the message and keep it picked after the list reloads; never let a form silently fall back to another option. Test with more than one option and submit again.",
    "said": "REQ-18.d, frontend/src/features/rooms/BookingDialog.tsx: Open Book on room B (with A also listed), let the manager remove B, press Book room. Expected, as in prototype book-removed: B stays picked and the message names it. Instead the message is \"That room was removed by the office manager. Nothing was booked.\" The day reloads without B, so the uncontrolled Room select drops it and shows A. The person can't tell which room was removed, and pressing Book room again books A. BookingController has the name (room.get().name()) but leaves it out.",
    "by": "verifier",
    "at": "2026-12-26T15:17:50+00:00",
