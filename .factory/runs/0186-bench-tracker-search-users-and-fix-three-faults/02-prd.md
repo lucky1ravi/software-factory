@@ -66,15 +66,18 @@ Wherever a page shows a name or an email, a very long one is shown in full and w
 - Source: 00-answers.md, "In full, wrapping onto more lines"
 - Source: 00-answers.md, "This would apply on every page."
 - Source: 00-answers.md, "Use your suggested answers."
+- Suggested: this covers displayed text; input fields and the closed "changed by" filter may show only part of a long value, without making the page scroll sideways
 - Screen: yes
 - REQ-6.a: Given a name of 100 characters without a space, when the user list is shown on a 360 px screen, then all 100 characters are readable on two or more lines.
 - REQ-6.b: Given an email of 254 characters, when the user list is shown on a 360 px screen, then the whole email is readable and none of it is replaced by "…".
 - REQ-6.c: Given a user with a very long name, when the admin opens the Deactivate confirmation on a 360 px screen, then the whole name is readable and both buttons can be reached.
+- REQ-6.d: Given a user with a very long name and email, when the admin opens Edit user or picks that user in the "changed by" filter and closes it on a 360 px screen, then the fields and the filter may show only part of the value and the page does not scroll sideways.
 
 ### REQ-7: Ask the authenticator code before the new password
 A user with a temporary password and an authenticator enters the password, then the authenticator code, and only then the new password.
 - Source: 00-request.md, "a user with a temporary password and an authenticator is asked for the new password before the authenticator code. The code must be asked first."
 - Suggested: after saving the new password the user is signed in and is not asked for a code a second time
+- Suggested: a refused new password leaves the user on the new-password step, where an allowed one can be saved without another code within the 10-minute limit
 - Screen: yes
 - REQ-7.a: Given a user with a temporary password and an authenticator, when they enter the right temporary password, then they are asked for the authenticator code and not yet for a new password.
 - REQ-7.b: Given that user has entered a right code, when they save an allowed new password, then they are signed in without a second code, and only the new password works afterwards.
@@ -83,16 +86,19 @@ A user with a temporary password and an authenticator enters the password, then 
 - REQ-7.e: Given a right code was entered, when the user stops before saving a new password, then they are not signed in, and the next sign-in asks for the temporary password and then a code.
 - REQ-7.f: Given a right code was entered more than 10 minutes ago, when the user saves a new password, then it is not saved and they have to sign in again.
 - REQ-7.g: Given a right code was entered, when an admin deactivates the user before the new password is saved, then the new password is not saved and the user is not signed in.
+- REQ-7.h: Given a right code was entered, when the user tries to save a new password of 11 or 129 characters, or the temporary password again, then it is refused and they stay on the new-password step, and an allowed one saved within the 10-minute limit signs them in without another code.
 
 ### REQ-8: Use a recovery code before the new password
 A user with a temporary password and an authenticator may give a recovery code instead of the authenticator code, and is then asked for the new password. The recovery code is spent even if the user stops there. The temporary password stays until a new one is saved.
 - Source: 00-answers.md, "may a recovery code take the place of the authenticator code, also before the new password?"
 - Source: 00-answers.md, "A used recovery code would be spent even if the person then stops, and the temporary password stays until a new one is saved."
 - Source: 00-answers.md, "Use your suggested answers."
+- Suggested: after a recovery code, a refused new password leaves the user on the new-password step, where an allowed one can be saved without another code within the 10-minute limit
 - Screen: yes
 - REQ-8.a: Given that user is at the code step, when they choose "I don't have my phone" and enter an unused recovery code, then they are asked for the new password, and after saving it they are signed in.
 - REQ-8.b: Given that user entered an unused recovery code, when they stop before saving a new password, then that recovery code is refused from then on and the temporary password still works.
 - REQ-8.c: Given that user is at the code step, when they enter a wrong or already used recovery code, then they are not asked for a new password, and the try counts towards the lock, as today.
+- REQ-8.d: Given that user entered an unused recovery code, when their new password is refused and they then save an allowed one within the 10-minute limit, then they are signed in without spending a second recovery code.
 
 ### REQ-9: Confirm before deactivating
 Pressing Deactivate in the user list first shows "Deactivate <name>? They will be signed out and can't sign in until reactivated." with the buttons "Cancel" and "Deactivate". Only the confirmation's "Deactivate" button deactivates the user.
@@ -136,3 +142,5 @@ Pressing Deactivate in the user list first shows "Deactivate <name>? They will b
 
 ## Changes
 - REQ-7: removed the source line that named product-plan.md, which a requirement can't come from. The requirement rests on the request; its checks are unchanged, since REQ-7.d checks that the code really comes first.
+- REQ-6: added a "Suggested" line that the rule covers displayed text, while input fields and the closed "changed by" filter may show part of a long value without sideways scroll; added REQ-6.d.
+- REQ-7, REQ-8: added "Suggested" lines that a refused new password keeps the person on the new-password step, with no second code within the 10-minute limit; added REQ-7.h and REQ-8.d.

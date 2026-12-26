@@ -195,8 +195,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -336,14 +336,22 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T22:00:36+00:00",
+   "usd": 0.10507330000000001,
+   "turns": 16,
+   "session": "33baea46-0fd5-4d26-a71f-1013ecc52e96",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-6, Show long names and emails in full: this covers displayed text; input fields and the closed \"changed by\" filter may show only part of a long value, without making the page scroll sideways",
+    "REQ-7, Ask the authenticator code before the new password: after saving the new password the user is signed in and is not asked for a code a second time",
+    "REQ-7, Ask the authenticator code before the new password: a refused new password leaves the user on the new-password step, where an allowed one can be saved without another code within the 10-minute limit",
+    "REQ-8, Use a recovery code before the new password: after a recovery code, a refused new password leaves the user on the new-password step, where an allowed one can be saved without another code within the 10-minute limit",
+    "REQ-9, Confirm before deactivating: after Cancel or Deactivate the search text and the matching list stay as they were"
+   ],
+   "files": {
+    "02-prd.md": "055cf70cddaf8580e7991b96c218c6fe031ce421491732a980d8f848b21609a8"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -357,15 +365,10 @@
  "failures": {
   "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [
-  "REQ-6: Names and emails also appear in one-line places, such as the Edit user fields and probably the \"changed by\" filter, which normally can't wrap, so REQ-6 as written would fail there. Add a \"Suggested\" line that REQ-6 covers displayed text, while fields and the closed filter may show part of a long value without causing sideways scroll.",
-  "REQ-7, REQ-8: Nothing says what happens when the new password is refused after the code was accepted, and ending the sign-in there could cost another recovery code. Add a check on a \"Suggested\" line that the person stays on the new-password step and can save an allowed password without another code within the 10-minute limit."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L77"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
