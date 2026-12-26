@@ -1,0 +1,226 @@
+{
+ "screens": [
+  {
+   "name": "users",
+   "title": "User management",
+   "role": "Admin",
+   "tags": [
+    "REQ-1",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "users-nomatch",
+   "title": "User management: nobody matches",
+   "role": "Admin",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "users-confirm",
+   "title": "Deactivate: confirm (very long name)",
+   "role": "Admin",
+   "tags": [
+    "REQ-1",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "users-save-failed",
+   "title": "Deactivate: saving failed",
+   "role": "Admin",
+   "tags": [
+    "REQ-1",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "users-download-failed",
+   "title": "Download CSV: failed",
+   "role": "Admin",
+   "tags": [
+    "REQ-1",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "users-load-failed",
+   "title": "User management: loading failed",
+   "role": "Admin",
+   "tags": [
+    "REQ-1",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "edit-user",
+   "title": "Edit user (very long name)",
+   "role": "Admin",
+   "tags": [
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "add-user",
+   "title": "Add user",
+   "role": "Admin",
+   "tags": [
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "change-log",
+   "title": "Change log",
+   "role": "Admin",
+   "tags": [
+    "REQ-5",
+    "REQ-6",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "home-long",
+   "title": "Home (very long name)",
+   "role": "Admin",
+   "tags": [
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "signin",
+   "title": "Sign in with a temporary password",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "signin-code",
+   "title": "Sign in: authenticator code",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "signin-code-wrong",
+   "title": "Sign in: wrong code",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "signin-recovery",
+   "title": "Sign in: recovery code",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "signin-recovery-used",
+   "title": "Sign in: recovery code already used",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "signin-password",
+   "title": "Sign in: new password",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "signin-password-refused",
+   "title": "Sign in: new password refused",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "signin-expired",
+   "title": "Sign in: took over 10 minutes",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "home",
+   "title": "Home",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "no-access",
+   "title": "User management: not allowed",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-6"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-2",
+  "REQ-3",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8",
+  "REQ-9"
+ ],
+ "paths": [
+  "Find a user and deactivate her: type: Search by name or email = asha rao; click: Deactivate; click: Deactivate; see: Deactivated",
+  "Search for someone who isn't there: type: Search by name or email = zzz; see: No users match",
+  "Sign in with a temporary password: click: Sign in; type: Authenticator code = 482913; click: Continue; type: New password = Monsoon-lantern-2026; click: Save password; see: Asha Rao",
+  "Sign in with a recovery code instead: click: Sign in; click: I don't have my phone; type: Recovery code = R4TN-8WQE; click: Continue; click: Save password; see: Asha Rao"
+ ],
+ "problems": [
+  "The path \"Find a user and deactivate her\": step 3, \"click: Deactivate\", doesn't work."
+ ]
+}

@@ -196,7 +196,7 @@
   }
  ],
  "position": 3,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -386,12 +386,14 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T22:06:41+00:00",
+   "usd": 0.38303,
+   "turns": 13,
+   "session": "132f1880-1e6a-4ce7-add6-fa2f82c3cf28",
+   "outcome": "failed",
+   "problems": [
+    "The path \"Find a user and deactivate her\": step 3, \"click: Deactivate\", doesn't work."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -405,9 +407,12 @@
   "product-analyst and spec-critic": 1
  },
  "failures": {
-  "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1
+  "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1,
+  "prototype-builder: the path \"find a user and deactivate her\": step #, \"click: deactivate\", doesn't work.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "The path \"Find a user and deactivate her\": step 3, \"click: Deactivate\", doesn't work."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],

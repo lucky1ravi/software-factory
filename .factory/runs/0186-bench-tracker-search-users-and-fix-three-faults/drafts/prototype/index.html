@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Bench Tracker, user search and three fixes</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "users", "title": "User management", "role": "Admin" },
+    { "id": "users-nomatch", "title": "User management: nobody matches", "role": "Admin" },
+    { "id": "users-confirm", "title": "Deactivate: confirm (very long name)", "role": "Admin" },
+    { "id": "users-save-failed", "title": "Deactivate: saving failed", "role": "Admin" },
+    { "id": "users-download-failed", "title": "Download CSV: failed", "role": "Admin" },
+    { "id": "users-load-failed", "title": "User management: loading failed", "role": "Admin" },
+    { "id": "edit-user", "title": "Edit user (very long name)", "role": "Admin" },
+    { "id": "add-user", "title": "Add user", "role": "Admin" },
+    { "id": "change-log", "title": "Change log", "role": "Admin" },
+    { "id": "home-long", "title": "Home (very long name)", "role": "Admin" },
+    { "id": "signin", "title": "Sign in with a temporary password", "role": "Recruiter" },
+    { "id": "signin-code", "title": "Sign in: authenticator code", "role": "Recruiter" },
+    { "id": "signin-code-wrong", "title": "Sign in: wrong code", "role": "Recruiter" },
+    { "id": "signin-recovery", "title": "Sign in: recovery code", "role": "Recruiter" },
+    { "id": "signin-recovery-used", "title": "Sign in: recovery code already used", "role": "Recruiter" },
+    { "id": "signin-password", "title": "Sign in: new password", "role": "Recruiter" },
+    { "id": "signin-password-refused", "title": "Sign in: new password refused", "role": "Recruiter" },
+    { "id": "signin-expired", "title": "Sign in: took over 10 minutes", "role": "Recruiter" },
+    { "id": "home", "title": "Home", "role": "Recruiter" },
+    { "id": "no-access", "title": "User management: not allowed", "role": "Recruiter" }
+  ],
+  "paths": [
+    { "title": "Find a user and deactivate her", "start": "users",
+      "steps": ["type: Search by name or email = asha rao","click: Deactivate", "click: Deactivate", "see: Deactivated"] },
+    { "title": "Search for someone who isn't there", "start": "users",
+      "steps": ["type: Search by name or email = zzz", "see: No users match"] },
+    { "title": "Sign in with a temporary password", "start": "signin",
+      "steps": ["click: Sign in", "type: Authenticator code = 482913", "click: Continue", "type: New password = Monsoon-lantern-2026", "click: Save password", "see: Asha Rao"] },
+    { "title": "Sign in with a recovery code instead", "start": "signin",
+      "steps": ["click: Sign in", "click: I don't have my phone", "type: Recovery code = R4TN-8WQE", "click: Continue", "click: Save password", "see: Asha Rao"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #1D4F91; --hover: #163C6E; --text: #17202E; --quiet: #586174; --line: #D5D9E2; --page: #F6F7F9; --bad: #A32020; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--page); }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+
+  /* Long names and emails wrap, on every page */
+  #app { overflow-wrap: anywhere; }
+  .top { background: #fff; border-bottom: 1px solid var(--line); }
+  .top div { max-width: 900px; margin: 0 auto; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+  .top .who { margin-left: auto; min-width: 0; max-width: 100%; color: var(--quiet); }
+  .column { max-width: 900px; margin: 0 auto; padding: 16px; }
+  .narrow { max-width: 420px; }
+  h1 { font-size: 24px; margin: 8px 0 16px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 16px; margin-bottom: 16px; min-width: 0; }
+  #app label { display: block; margin: 0 0 4px; font-weight: 600; }
+  #app input, #app select { width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; margin: 0 0 12px; font: inherit;
+         color: inherit; background: #fff; border: 1px solid #8a93a5; border-radius: 4px; }
+  #app button { font: inherit; min-height: 42px; padding: 8px 16px; border-radius: 4px; cursor: pointer;
+         background: var(--main); color: #fff; border: 1px solid var(--main); }
+  #app button:hover { background: var(--hover); }
+  #app button.plain { background: #fff; color: var(--main); }
+  #app button.plain:hover { background: var(--page); }
+  #app button.link { background: none; border: 0; color: var(--main); text-decoration: underline; padding: 8px 4px; }
+  #app button.link[aria-current] { color: var(--text); font-weight: 600; text-decoration: none; cursor: default; }
+  :focus-visible { outline: 3px solid #E08A00; outline-offset: 2px; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .head h1 { margin: 0; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .problem { color: var(--bad); border: 1px solid var(--bad); border-radius: 4px; padding: 8px 12px; background: #fff; }
+  .note { border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; background: #fff; }
+  .quiet { color: var(--quiet); }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); table-layout: fixed; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 14px; color: var(--quiet); }
+  .log th, .log td { font-size: 14px; }
+  .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; }
+  .veil { position: fixed; inset: 0; background: rgba(23, 32, 46, .5); display: flex; padding: 16px; overflow-y: auto; z-index: 5; }
+  .dialog { margin: auto; width: 100%; max-width: 440px; background: #fff; border-radius: 4px; border: 1px solid var(--line); padding: 20px; min-width: 0; }
+  .dialog .buttons { justify-content: flex-end; }
+  @media (max-width: 700px) {
+    table, tbody, tr, td { display: block; width: 100% !important; }
+    table { border: 0; background: none; }
+    thead { display: none; }
+    tr { background: #fff; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 8px; padding: 8px 12px; }
+    td { border: 0; padding: 2px 0; }
+    td[data-l]::before { content: attr(data-l) ": "; color: var(--quiet); }
+    .filters { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+  // Made-up sample data. The long name has 100 characters and the long email 254, both without a space.
+  const longName = 'Venkatanarasimharajuvaripetasubrahmanyeswaravenkataramanamurthyanantapadmanabhasuryaprakashachandra'.padEnd(100, 'sekhara').slice(0, 100);
+  const fill = (word, n) => word.repeat(20).slice(0, n);
+  const longEmail = fill('venkatanarasimha', 64) + '@' + fill('subrahmanyeswara', 63) + '.' + fill('ramanamurthy', 63) + '.' + fill('padmanabha', 49) + '.example.com';
+  const user = (id, name, email, role, active = true) => ({ id, name, email, role, active });
+  const data = {
+    users: [
+      user(1, 'Asha Rao', 'asha.rao@example.com', 'Recruiter'),
+      user(2, 'José Lima', 'jlima@example.com', 'Delivery manager'),
+      user(3, 'Meera Iyer', 'meera.iyer@example.com', 'Recruiter', false),
+      user(4, 'Neil Dsouza', 'neil.dsouza@example.com', 'Admin'),
+      user(5, 'Priya Menon', 'priya.menon@example.com', 'Admin'),
+      user(6, 'Sunita Bose', 'sunita.bose@example.com', 'Recruiter'),
+      user(7, longName, longEmail, 'Admin'),
+      user(8, 'Vikram Shah', 'vikram.s@example.com', 'Delivery manager'),
+    ],
+    log: [
+      { time: '26 Dec 2026, 11:20', by: longName, record: longName, field: 'Name', old: longName.slice(0, 99) + 'x', now: longName },
+      { time: '24 Dec 2026, 16:05', by: longName, record: longName, field: 'Work email', old: 'old.' + longEmail.slice(4), now: longEmail },
+      { time: '22 Dec 2026, 10:42', by: 'Priya Menon', record: 'Meera Iyer', field: 'Status', old: 'Active', now: 'Deactivated' },
+      { time: '18 Dec 2026, 09:15', by: 'Neil Dsouza', record: 'Vikram Shah', field: 'Role', old: 'Recruiter', now: 'Delivery manager' },
+    ],
+    q: '', ask: null, edit: 7, me: 'Asha Rao', said: '', bad: '', offline: false, resetAsk: false,
+    spent: [], form: {}, who: 'Anyone', from: '', to: '', kind: 'All kinds',
+  };
+  const TEMP = 'Temp-orange-river-42';
+  const FAILED = 'Sign-in failed. Check your details, or try again in 15 minutes.';
+  const ENDED = 'Your sign-in ended. Please sign in again.';
+  const SAVE_FAILED = 'Saving failed. Check your connection and try again.';
+  const LOAD_FAILED = 'Loading failed. Check your connection and try again.';
+  const DOWN_FAILED = 'The download failed. Check your connection and try again.';
+
+  const signinValues = () => ({ email: 'asha.rao@example.com', password: TEMP, code: '482913', recovery: 'R4TN-8WQE', newpw: 'Monsoon-lantern-2026' });
+  function clear() {
+    Object.assign(data, { q: '', ask: null, edit: 7, me: 'Asha Rao', said: '', bad: '', offline: false, resetAsk: false, spent: [], who: 'Anyone', from: '', to: '', kind: 'All kinds' });
+    data.form = signinValues();
+  }
+  // What a screen needs when someone opens it directly.
+  const prepare = {
+    'users-nomatch': () => { data.q = 'zzz'; },
+    'users-confirm': () => { data.ask = 7; },
+    'users-save-failed': () => { data.ask = 1; data.offline = true; data.bad = SAVE_FAILED; },
+    'users-download-failed': () => { data.q = 'asha rao'; data.offline = true; data.bad = DOWN_FAILED; },
+    'add-user': () => { Object.assign(data.form, { aname: '', aemail: '', arole: 'Recruiter', atemp: '' }); },
+    'edit-user': () => { fillEdit(7); },
+    'signin-code-wrong': () => { data.form.code = '000000'; data.bad = FAILED; },
+    'signin-recovery-used': () => { data.form.recovery = 'K7PD-2MXQ'; data.spent = ['K7PD-2MXQ']; data.bad = FAILED; },
+    'signin-password-refused': () => { data.form.newpw = 'short-pass1'; data.bad = FAILED; },
+    'signin-expired': () => { data.bad = ENDED; },
+    'home-long': () => { data.me = longName; },
+  };
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const byId = (id) => data.users.find((u) => u.id === id);
+  const sorted = () => [...data.users].sort((a, b) => a.name.localeCompare(b.name));
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const messages = () => `${data.said ? `<p class="note" role="status">${esc(data.said)}</p>` : ''}${data.bad && data.ask === null ? `<p class="problem" role="alert">${esc(data.bad)}</p>` : ''}`;
+
+  const navButton = (text, to, current) => `<button class="link" data-do="nav" data-n="${to}"${current ? ' aria-current="page"' : ''}>${text}</button>`;
+  function page(name, admin, current, body) {
+    return `<header class="top"><div><strong>Bench Tracker</strong>
+      ${admin ? navButton('User management', 'users', current === 'users') + navButton('Change log', 'change-log', current === 'log') : ''}
+      <span class="who" data-req="REQ-6">${esc(name)}</span><button class="link" data-do="signout">Sign out</button></div></header>
+      <div class="column">${body}</div>`;
+  }
+  const field = (key, label, type = 'text', extra = '') => `<label for="f-${key}">${label}</label>
+    <input id="f-${key}" data-f="${key}" type="${type}" value="${esc(data.form[key] ?? '')}" autocomplete="off" ${extra}>`;
+  const roleSelect = (key) => `<label for="f-${key}">Role</label><select id="f-${key}" data-f="${key}">
+    ${['Recruiter', 'Delivery manager', 'Admin'].map((r) => `<option${data.form[key] === r ? ' selected' : ''}>${r}</option>`).join('')}</select>`;
+
+  function userList() {
+    const q = data.q.trim().toLowerCase();
+    const found = sorted().filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+    if (!found.length) return '<p class="box" data-req="REQ-2" role="status">No users match</p>';
+    return `<table data-req="REQ-5 REQ-6"><thead><tr><th style="width:26%">Name</th><th style="width:28%">Work email</th><th style="width:14%">Role</th><th style="width:14%">Status</th><th style="width:18%"></th></tr></thead><tbody>
+      ${found.map((u) => `<tr><td><strong>${esc(u.name)}</strong></td><td>${esc(u.email)}</td><td>${u.role}</td>
+        <td data-l="Status">${u.active ? 'Active' : 'Deactivated'}</td>
+        <td><div class="buttons"><button class="plain" data-do="edit" data-n="${u.id}">Edit</button>
+        ${u.active && u.id !== 5 ? `<button class="plain" data-do="ask" data-n="${u.id}" data-req="REQ-9">Deactivate</button>` : ''}</div></td></tr>`).join('')}
+      </tbody></table>`;
+  }
+  function confirmBox() {
+    if (data.ask === null) return '';
+    return `<div class="veil"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ask-text" data-req="REQ-9 REQ-6">
+      <p id="ask-text">Deactivate ${esc(byId(data.ask).name)}? They will be signed out and can't sign in until reactivated.</p>
+      ${data.bad ? `<p class="problem" role="alert">${data.bad}</p>` : ''}
+      <div class="buttons"><button class="plain" data-do="cancel">Cancel</button><button data-do="deactivate">Deactivate</button></div></div></div>`;
+  }
+  function usersView() {
+    return page('Priya Menon', true, 'users', `
+      <div class="head"><h1>User management</h1><div class="buttons">
+        <button class="plain" data-do="csv" data-req="REQ-4">Download CSV</button><button data-do="nav" data-n="add-user">Add user</button></div></div>
+      ${messages()}
+      <div data-req="REQ-1 REQ-3"><label for="search">Search by name or email</label>
+      <input id="search" type="search" value="${esc(data.q)}" autocomplete="off"></div>
+      <div id="list">${userList()}</div>${confirmBox()}`);
+  }
+
+  const signPage = (req, body) => `<div class="column narrow" data-req="${req} REQ-5"><p><strong>Bench Tracker</strong></p><div class="box">${body}</div></div>`;
+  const signIn = (req) => signPage(req, `<h1>Sign in</h1>${messages()}${field('email', 'Email', 'email')}${field('password', 'Password', 'password')}
+    <button data-do="signin">Sign in</button>`);
+  const codeStep = () => signPage('REQ-7', `<h1>Enter your code</h1>${messages()}${field('code', 'Authenticator code', 'text', 'inputmode="numeric"')}
+    <div class="buttons"><button data-do="code">Continue</button><button class="link" data-do="nav" data-n="signin-recovery">I don't have my phone</button></div>`);
+  const recoveryStep = () => signPage('REQ-8', `<h1>Use a recovery code</h1>${messages()}${field('recovery', 'Recovery code')}
+    <button data-do="recovery">Continue</button>`);
+  const passwordStep = () => signPage('REQ-7 REQ-8', `<h1>Choose a new password</h1>${messages()}${field('newpw', 'New password', 'password')}
+    <button data-do="save-password">Save password</button>`);
+
+  function home(admin) {
+    return page(data.me, admin, 'home', `<div class="box" data-req="REQ-5 REQ-6"><h1>${esc(data.me)}</h1><p>${admin ? 'Admin' : 'Recruiter'}</p>
+      ${admin ? `<div class="buttons">${navButton('User management', 'users')}${navButton('Change log', 'change-log')}</div>` : ''}</div>`);
+  }
+
+  const views = {
+    users: usersView, 'users-nomatch': usersView, 'users-confirm': usersView, 'users-save-failed': usersView, 'users-download-failed': usersView,
+    'users-load-failed': () => page('Priya Menon', true, 'users', `<h1>User management</h1><p class="problem" role="alert" data-req="REQ-1">${LOAD_FAILED}</p>`),
+    'edit-user': () => {
+      const u = byId(data.edit), self = u.id === 5;
+      return page('Priya Menon', true, '', `<h1>Edit user</h1>${messages()}
+        <div class="box" data-req="REQ-5 REQ-6">${field('ename', 'Name', 'text', 'maxlength="100"')}${field('eemail', 'Work email', 'email', 'maxlength="254"')}${roleSelect('erole')}
+          <button data-do="save-user">Save</button></div>
+        ${self ? '' : `<div class="box">${field('etemp', 'Temporary password', 'password')}
+          <div class="buttons"><button class="plain" data-do="set-temp">Set temporary password</button><button class="plain" data-do="reset-ask">Reset authenticator</button></div></div>`}
+        ${u.active ? '' : '<div class="box"><button class="plain" data-do="reactivate">Reactivate</button></div>'}
+        ${data.resetAsk ? `<div class="veil"><div class="dialog" role="dialog" aria-modal="true"><p>Reset the authenticator of ${esc(u.name)}?</p>
+          <div class="buttons"><button class="plain" data-do="reset-no">Cancel</button><button data-do="reset-yes">Reset</button></div></div></div>` : ''}`);
+    },
+    'add-user': () => page('Priya Menon', true, '', `<h1>Add user</h1>${messages()}
+      <div class="box" data-req="REQ-5">${field('aname', 'Name', 'text', 'maxlength="100"')}${field('aemail', 'Work email', 'email', 'maxlength="254"')}${roleSelect('arole')}${field('atemp', 'Temporary password', 'password')}
+      <button data-do="add">Add user</button></div>`),
+    'change-log': () => {
+      const people = ['Anyone', 'System', ...sorted().map((u) => u.name)];
+      const day = (t) => new Date(t.split(',')[0] + ' 12:00 UTC').toISOString().slice(0, 10);
+      const rows = data.log.filter((e) => (data.who === 'Anyone' || e.by === data.who) && (!data.from || day(e.time) >= data.from) && (!data.to || day(e.time) <= data.to));
+      return page('Priya Menon', true, 'log', `<div class="head"><h1>Change log</h1><button class="plain" data-do="log-csv">Download CSV</button></div>${messages()}
+        <div class="filters" data-req="REQ-5 REQ-6">
+          <div><label for="from">From date</label><input id="from" type="date" data-filter="from" value="${data.from}"></div>
+          <div><label for="to">To date</label><input id="to" type="date" data-filter="to" value="${data.to}"></div>
+          <div><label for="who">Changed by</label><select id="who" data-filter="who">${people.map((p) => `<option${p === data.who ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
+          <div><label for="kind">Kind of record</label><select id="kind" data-filter="kind">${['All kinds', 'User'].map((k) => `<option${k === data.kind ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
+        </div>
+        ${rows.length ? `<table class="log" data-req="REQ-5 REQ-6 REQ-9"><thead><tr><th>Time</th><th>Changed by</th><th>Record</th><th style="width:12%">Field</th><th>Old value</th><th>New value</th></tr></thead><tbody>
+          ${rows.map((e) => `<tr><td>${e.time}</td><td data-l="Changed by">${esc(e.by)}</td><td data-l="Record">${esc(e.record)}</td><td data-l="Field">${e.field}</td><td data-l="Old value">${esc(e.old)}</td><td data-l="New value">${esc(e.now)}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="box">No entries.</p>'}`);
+    },
+    'home-long': () => home(true),
+    signin: () => signIn('REQ-7'),
+    'signin-code': codeStep, 'signin-code-wrong': codeStep,
+    'signin-recovery': recoveryStep, 'signin-recovery-used': recoveryStep,
+    'signin-password': passwordStep, 'signin-password-refused': passwordStep,
+    'signin-expired': () => signIn('REQ-7'),
+    home: () => home(false),
+    'no-access': () => page('Asha Rao', false, '', '<p class="box" data-req="REQ-1">You can\'t open this page</p>'),
+  };
+
+  const go = (id) => { location.hash = id; };
+  const open = (id) => { data.said = ''; data.bad = ''; data.ask = null; data.resetAsk = false; data.offline = false; go(id); };
+  // Shows a message. If the same one is there already, it goes and comes back, so the new try is seen.
+  function tell(key, text) {
+    if (data[key] !== text) { data.said = ''; data.bad = ''; data[key] = text; return; }
+    data[key] = key === 'said' ? 'Working…' : 'Trying again…';
+    setTimeout(() => { data[key] = text; draw(); }, 400);
+  }
+  function fillEdit(id) {
+    const u = byId(id);
+    data.edit = id;
+    Object.assign(data.form, { ename: u.name, eemail: u.email, erole: u.role, etemp: '' });
+  }
+  const log = (record, field, old, now) => data.log.unshift({ time: '26 Dec 2026, 15:30', by: 'Priya Menon', record, field, old, now });
+
+  const actions = {
+    nav: (to) => {
+      if (to === 'users') data.q = '';
+      if (to === 'add-user') prepare['add-user']();
+      open(to);
+    },
+    signout: () => { data.form = signinValues(); open('signin'); },
+    csv: () => (data.offline ? tell('bad', DOWN_FAILED) : tell('said', `users.csv downloaded with all ${data.users.length} users.`)),
+    'log-csv': () => tell('said', 'change-log.csv downloaded.'),
+    edit: (n) => { fillEdit(Number(n)); open('edit-user'); },
+    ask: (n) => { data.said = ''; data.bad = ''; data.ask = Number(n); },
+    cancel: () => { data.ask = null; data.bad = ''; },
+    deactivate: () => {
+      if (data.offline) return tell('bad', SAVE_FAILED);
+      const u = byId(data.ask);
+      if (u.active) { u.active = false; log(u.name, 'Status', 'Active', 'Deactivated'); }
+      data.ask = null;
+    },
+    'save-user': () => {
+      const u = byId(data.edit), f = data.form;
+      if (!f.ename.trim() || !f.eemail.trim()) return tell('bad', 'Enter a name and a work email.');
+      [['ename', 'name', 'Name'], ['eemail', 'email', 'Work email'], ['erole', 'role', 'Role']].forEach(([from, to, label]) => {
+        if (f[from] !== u[to]) { log(f.ename, label, u[to], f[from]); u[to] = f[from]; }
+      });
+      tell('said', 'Saved.');
+    },
+    'set-temp': () => {
+      const n = (data.form.etemp || '').length;
+      if (n < 12 || n > 128) return tell('bad', 'Use 12 to 128 characters.');
+      log(byId(data.edit).name, 'Password changed', '', ''); data.form.etemp = ''; tell('said', 'Temporary password set.');
+    },
+    'reset-ask': () => { data.said = ''; data.bad = ''; data.resetAsk = true; },
+    'reset-no': () => { data.resetAsk = false; },
+    'reset-yes': () => { data.resetAsk = false; log(byId(data.edit).name, 'Sign-in reset', '', ''); tell('said', 'Authenticator reset.'); },
+    reactivate: () => { const u = byId(data.edit); u.active = true; log(u.name, 'Status', 'Deactivated', 'Active'); tell('said', 'Reactivated.'); },
+    add: () => {
+      const f = data.form;
+      if (!f.aname.trim() || !f.aemail.trim() || f.atemp.length < 12) return tell('bad', 'Enter a name, a work email and a temporary password of 12 characters or more.');
+      if (data.users.some((u) => u.email.toLowerCase() === f.aemail.trim().toLowerCase())) return tell('bad', 'That email is already in use.');
+      data.users.push(user(data.users.length + 1, f.aname.trim(), f.aemail.trim().toLowerCase(), f.arole));
+      log(f.aname.trim(), 'User added', '', f.aname.trim()); data.q = ''; open('users');
+    },
+    signin: () => (data.form.email.trim() && data.form.password.length >= 12 ? open('signin-code') : tell('bad', FAILED)),
+    code: () => (/^\d{6}$/.test(data.form.code.trim()) && data.form.code.trim() !== '000000' ? open('signin-password') : tell('bad', FAILED)),
+    recovery: () => {
+      const code = data.form.recovery.trim().toUpperCase();
+      if (code.length < 8 || data.spent.includes(code)) return tell('bad', FAILED);
+      data.spent.push(code); open('signin-password');
+    },
+    'save-password': () => {
+      const p = data.form.newpw;
+      if (p.length < 12 || p.length > 128 || p === TEMP) return tell('bad', FAILED);
+      data.me = 'Asha Rao'; open('home');
+    },
+  };
+
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  function draw() {
+    const now = here();
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+  }
+  function jump(id) { clear(); prepare[id]?.(); go(id); draw(); }
+  document.getElementById('role').onchange = (event) => jump(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => jump(event.target.value);
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (button && !button.hasAttribute('aria-current')) { actions[button.dataset.do](button.dataset.n); draw(); }
+  });
+  // Typing changes only the list, so the search box keeps the cursor.
+  document.addEventListener('input', (event) => {
+    const t = event.target;
+    if (t.id === 'search') { data.q = t.value; data.said = ''; document.getElementById('list').innerHTML = userList(); }
+    if (t.dataset.f) data.form[t.dataset.f] = t.value;
+  });
+  document.addEventListener('change', (event) => {
+    const key = event.target.dataset.filter;
+    if (key) { data[key] = event.target.value; data.said = ''; draw(); }
+  });
+  addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
+  clear();
+  prepare[here().id]?.();
+  draw();
+</script>
+</body>
+</html>
