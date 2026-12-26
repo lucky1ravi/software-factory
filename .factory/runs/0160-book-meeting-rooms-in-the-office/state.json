@@ -657,7 +657,7 @@
   }
  ],
  "position": 53,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2879,6 +2879,26 @@
    "problems": [
     "You've hit your 5-hour limit \u00b7 resets 6:20pm (UTC)"
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 53,
+   "token": "6922b56afa4d0673",
+   "started_at": "2026-12-26T18:22:49+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-011",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
