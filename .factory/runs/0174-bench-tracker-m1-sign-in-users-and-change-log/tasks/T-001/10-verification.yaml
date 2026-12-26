@@ -1,0 +1,13 @@
+summary: 'I read V4 against 05-data-model.md, the V1 grants and the code that writes
+  users and history, and found no issue in T-001 (which lists no checks): the app
+  login never had the rights to delete or empty users or to change history, no old
+  test is weakened, and the results show 45 of 45 passing without naming them. For
+  later: until T-002 adds input checks, a name or email over the new limits (name
+  101–200 characters) is still let through by TeamController and then refused by the
+  database, probably as a general server error rather than a clear message. Kept for
+  the release by the task list and not judged here: the `before_release` items (AWS
+  first-admin settings, setup task and passwords, browser tests, load tests, backup
+  restore and alarm, manual checks).'
+verdict: pass
+checks: []
+issues: []
