@@ -1,0 +1,903 @@
+diff --git a/backend/src/main/java/com/wissen/product/booking/BookingController.java b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+index cad195e..84cdda5 100644
+--- a/backend/src/main/java/com/wissen/product/booking/BookingController.java
++++ b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+@@ -7,10 +7,12 @@ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.web.AppException;
+ import java.time.Clock;
+ import java.time.Duration;
++import java.time.Instant;
+ import java.time.LocalDate;
+ import java.time.LocalDateTime;
+ import java.time.LocalTime;
+ import java.time.OffsetDateTime;
++import java.time.ZoneOffset;
+ import java.util.Optional;
+ import org.springframework.dao.DataIntegrityViolationException;
+ import org.springframework.http.HttpStatus;
+@@ -30,6 +32,7 @@ class BookingController {
+     private static final int STEP_MINUTES = 30;
+     private static final int LONGEST_TITLE = 100;
+     private static final Duration LONGEST_BOOKING = Duration.ofHours(2);
++    private static final int MOST_TO_COME = 3;
+ 
+     record NewBooking(Long room, LocalDate day, LocalTime start, LocalTime end, String title) {
+     }
+@@ -70,11 +73,17 @@ class BookingController {
+             return new Booked(same.get());
+         }
+         // Read after the locks: the wait for them may have taken this call past the start.
+-        checkStillToCome(wanted.day(), wanted.start(), LocalDateTime.ofInstant(clock.instant(), OFFICE));
++        Instant now = clock.instant();
++        checkStillToCome(wanted.day(), wanted.start(), LocalDateTime.ofInstant(now, OFFICE));
+         if (room.isEmpty() || !room.get().inUse()) {
+             throw new AppException(HttpStatus.CONFLICT, "That room was removed by the office manager.");
+         }
+         checkFree(wanted.room(), room.get().name(), start, end);
++        // Counted under the lock on the person, so two bookings at once can't both be the third.
++        if (toCome(database, person.id(), now) >= MOST_TO_COME) {
++            throw new AppException(HttpStatus.CONFLICT, "You already have " + MOST_TO_COME
++                    + " bookings to come. The limit is " + MOST_TO_COME + ".");
++        }
+         try {
+             return new Booked(database.sql("""
+                             INSERT INTO booking (room_id, user_id, title, starts_at, ends_at)
+@@ -98,6 +107,18 @@ class BookingController {
+         }
+     }
+ 
++    /** How many bookings of a person count towards the limit: not cancelled, and not ended. */
++    static int toCome(JdbcClient database, long person, Instant now) {
++        return database.sql("""
++                        SELECT count(*) FROM booking
++                        WHERE user_id = :person AND cancelled_at IS NULL AND ends_at > :now
++                        """)
++                .param("person", person)
++                .param("now", now.atOffset(ZoneOffset.UTC))
++                .query(Integer.class)
++                .single();
++    }
++
+     private void lockPerson(long person) {
+         database.sql("SELECT id FROM app_user WHERE id = :id FOR NO KEY UPDATE")
+                 .param("id", person)
+diff --git a/backend/src/main/java/com/wissen/product/booking/DayController.java b/backend/src/main/java/com/wissen/product/booking/DayController.java
+index fb76f47..1e49c87 100644
+--- a/backend/src/main/java/com/wissen/product/booking/DayController.java
++++ b/backend/src/main/java/com/wissen/product/booking/DayController.java
+@@ -30,14 +30,16 @@ class DayController {
+     private static final DateTimeFormatter DAY_NAME = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK);
+ 
+     /** A booking that counts, as everyone signed in sees it. */
+-    record Booking(long id, String start, String end, String title, String bookedBy, boolean mine) {
++    record Booking(long id, String start, String end, String title, String bookedBy, boolean mine,
++            boolean started) {
+     }
+ 
+     record Room(long id, String name, int size, List<Booking> bookings) {
+     }
+ 
+     /** "firstStart" is the first start today that hasn't passed; "20:00" when there is none. */
+-    record Day(LocalDate day, LocalDate today, LocalDate lastDay, String now, String firstStart, List<Room> rooms) {
++    record Day(LocalDate day, LocalDate today, LocalDate lastDay, String now, String firstStart, int toCome,
++            List<Room> rooms) {
+     }
+ 
+     private final JdbcClient database;
+@@ -78,17 +80,19 @@ class DayController {
+ 
+     private Day day(LocalDate day, LocalDateTime now, SignedInUser person) {
+         LocalDate today = now.toLocalDate();
+-        Map<Long, List<Booking>> bookings = bookingsOn(day, person.id());
++        Map<Long, List<Booking>> bookings = bookingsOn(day, person.id(), now);
+         List<Room> rooms = database.sql("SELECT id, name, size FROM room WHERE removed_at IS NULL ORDER BY id")
+                 .query((row, number) -> new Room(row.getLong("id"), row.getString("name"), row.getInt("size"),
+                         bookings.getOrDefault(row.getLong("id"), List.of())))
+                 .list();
+         return new Day(day, today, today.plusDays(DAYS_AHEAD), now.format(TIME),
+-                BookingController.firstOpenStart(now.toLocalTime()).format(TIME), rooms);
++                BookingController.firstOpenStart(now.toLocalTime()).format(TIME),
++                BookingController.toCome(database, person.id(), now.atZone(OFFICE).toInstant()), rooms);
+     }
+ 
+     /** The day's bookings of each room, by the room's number, earliest first. */
+-    private Map<Long, List<Booking>> bookingsOn(LocalDate day, long reader) {
++    private Map<Long, List<Booking>> bookingsOn(LocalDate day, long reader, LocalDateTime now) {
++        OffsetDateTime moment = now.atZone(OFFICE).toOffsetDateTime();
+         return database.sql("""
+                         SELECT b.id, b.room_id, b.user_id, b.title, b.starts_at, b.ends_at, p.name
+                         FROM booking b JOIN app_user p ON p.id = b.user_id
+@@ -100,7 +104,8 @@ class DayController {
+                 .query((row, number) -> Map.entry(row.getLong("room_id"), new Booking(row.getLong("id"),
+                         time(row.getObject("starts_at", OffsetDateTime.class)),
+                         time(row.getObject("ends_at", OffsetDateTime.class)),
+-                        row.getString("title"), row.getString("name"), row.getLong("user_id") == reader)))
++                        row.getString("title"), row.getString("name"), row.getLong("user_id") == reader,
++                        !row.getObject("starts_at", OffsetDateTime.class).isAfter(moment))))
+                 .list()
+                 .stream()
+                 .collect(Collectors.groupingBy(Map.Entry::getKey,
+diff --git a/backend/src/main/java/com/wissen/product/booking/MyBookingsController.java b/backend/src/main/java/com/wissen/product/booking/MyBookingsController.java
+new file mode 100644
+index 0000000..c3e0785
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/booking/MyBookingsController.java
+@@ -0,0 +1,113 @@
++package com.wissen.product.booking;
++
++import static com.wissen.product.booking.DayController.time;
++import static com.wissen.product.config.TimeConfig.OFFICE;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.web.AppException;
++import java.time.Clock;
++import java.time.Instant;
++import java.time.LocalDate;
++import java.time.OffsetDateTime;
++import java.time.ZoneOffset;
++import java.util.List;
++import org.springframework.http.HttpStatus;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.transaction.annotation.Transactional;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PathVariable;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++/** A person's own bookings, and cancelling: your own, or any booking for the office manager. */
++@RestController
++class MyBookingsController {
++
++    /** "cancelReason" is null while the booking counts. */
++    record Mine(long id, LocalDate day, String start, String end, String room, String title, String cancelReason,
++            boolean started) {
++    }
++
++    record MyBookings(LocalDate today, int toCome, List<Mine> bookings) {
++    }
++
++    /** What to say on the screen. */
++    record Cancelled(String message) {
++    }
++
++    private record Found(long owner, String title, String room, OffsetDateTime start, OffsetDateTime end,
++            boolean cancelled) {
++    }
++
++    private final JdbcClient database;
++    private final Clock clock;
++
++    MyBookingsController(JdbcClient database, Clock clock) {
++        this.database = database;
++        this.clock = clock;
++    }
++
++    /** From today on, also the cancelled ones, so that their owner sees what happened. */
++    @GetMapping("/api/my-bookings")
++    MyBookings mine(@AuthenticationPrincipal SignedInUser person) {
++        Instant now = clock.instant();
++        LocalDate today = LocalDate.ofInstant(now, OFFICE);
++        List<Mine> bookings = database.sql("""
++                        SELECT b.id, b.title, b.starts_at, b.ends_at, b.cancel_reason, r.name
++                        FROM booking b JOIN room r ON r.id = b.room_id
++                        WHERE b.user_id = :person AND b.starts_at >= :from
++                        ORDER BY b.starts_at, b.id
++                        """)
++                .param("person", person.id())
++                .param("from", today.atStartOfDay(OFFICE).toOffsetDateTime())
++                .query((row, number) -> {
++                    OffsetDateTime start = row.getObject("starts_at", OffsetDateTime.class);
++                    return new Mine(row.getLong("id"), start.atZoneSameInstant(OFFICE).toLocalDate(), time(start),
++                            time(row.getObject("ends_at", OffsetDateTime.class)), row.getString("name"),
++                            row.getString("title"), row.getString("cancel_reason"), !start.toInstant().isAfter(now));
++                })
++                .list();
++        return new MyBookings(today, BookingController.toCome(database, person.id(), now), bookings);
++    }
++
++    /** The booking is locked, then checked: whose it is, cancelled already, started, in this order. */
++    @Transactional
++    @PostMapping("/api/bookings/{id}/cancel")
++    Cancelled cancel(@PathVariable long id, @AuthenticationPrincipal SignedInUser person) {
++        Found booking = database.sql("""
++                        SELECT b.user_id, b.title, b.starts_at, b.ends_at, b.cancelled_at, r.name
++                        FROM booking b JOIN room r ON r.id = b.room_id
++                        WHERE b.id = :id
++                        FOR NO KEY UPDATE OF b
++                        """)
++                .param("id", id)
++                .query((row, number) -> new Found(row.getLong("user_id"), row.getString("title"),
++                        row.getString("name"), row.getObject("starts_at", OffsetDateTime.class),
++                        row.getObject("ends_at", OffsetDateTime.class),
++                        row.getObject("cancelled_at") != null))
++                .optional()
++                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "There is no such booking."));
++        boolean own = booking.owner() == person.id();
++        if (!own && person.role() != Role.MANAGER) {
++            throw new AppException(HttpStatus.FORBIDDEN, "You can only cancel your own bookings.");
++        }
++        if (booking.cancelled()) {
++            return new Cancelled(booking.title() + " is cancelled already. Nothing else changed.");
++        }
++        // Read after the lock: the wait for it may have taken this call past the start.
++        Instant now = clock.instant();
++        if (!booking.start().toInstant().isAfter(now)) {
++            throw new AppException(HttpStatus.CONFLICT,
++                    booking.title() + " has already started, so it can't be cancelled.");
++        }
++        database.sql("UPDATE booking SET cancelled_at = :now, cancel_reason = :reason WHERE id = :id")
++                .param("now", now.atOffset(ZoneOffset.UTC))
++                .param("reason", own ? "owner" : "manager")
++                .param("id", id)
++                .update();
++        return new Cancelled(booking.title() + " is cancelled. " + booking.room() + " is free again from "
++                + time(booking.start()) + " to " + time(booking.end()) + ".");
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/booking/MyBookingsPage.java b/backend/src/main/java/com/wissen/product/booking/MyBookingsPage.java
+new file mode 100644
+index 0000000..75f86ad
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/booking/MyBookingsPage.java
+@@ -0,0 +1,14 @@
++package com.wissen.product.booking;
++
++import org.springframework.stereotype.Controller;
++import org.springframework.web.bind.annotation.GetMapping;
++
++/** Sends the address of the My bookings screen to the app, which then asks for the data. */
++@Controller
++class MyBookingsPage {
++
++    @GetMapping("/my-bookings")
++    String page() {
++        return "forward:/index.html";
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 15557e3..8161d71 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -38,7 +38,7 @@ public class SecurityConfig {
+                         .requestMatchers("/api/people/**", "/api/rooms/**").hasRole("MANAGER")
+                         .requestMatchers("/api/**").hasAnyRole("MANAGER", "STAFF")
+                         .requestMatchers("/health", "/actuator/health/**").permitAll()
+-                        .requestMatchers("/", "/people", "/index.html", "/assets/**", "/favicon.svg").permitAll()
++                        .requestMatchers("/", "/people", "/my-bookings", "/index.html", "/assets/**", "/favicon.svg").permitAll()
+                         .anyRequest().denyAll())
+                 // Nothing is kept for someone who isn't signed in.
+                 .requestCache(cache -> cache.disable())
+diff --git a/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+index 107ac17..76f3ef0 100644
+--- a/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
++++ b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+@@ -79,6 +79,9 @@ class BookingControllerTest extends ApiTest {
+     @Autowired
+     private BookingController bookings;
+ 
++    @Autowired
++    private MyBookingsController mine;
++
+     private long room() {
+         return database.sql("INSERT INTO room (name, size) VALUES (:name, 4) RETURNING id")
+                 .param("name", "Room " + UUID.randomUUID())
+@@ -102,6 +105,35 @@ class BookingControllerTest extends ApiTest {
+                 .single();
+     }
+ 
++    @Test
++    void aBookingCanBeCancelledUntilTheMomentItStarts() {
++        SignedInUser person = staff();
++        long booking = bookings.book(wanted(room()), person).id();
++        CLOCK.now = Instant.parse("2030-03-04T04:30:00Z"); // 10:00 in India on DAY
++
++        assertThatThrownBy(() -> mine.cancel(booking, person))
++                .isInstanceOf(AppException.class)
++                .hasMessage("Plan has already started, so it can't be cancelled.");
++        assertThat(mine.mine(person).bookings()).singleElement()
++                .satisfies(shown -> assertThat(shown.started()).isTrue());
++
++        CLOCK.now = CLOCK.now.minusSeconds(1);
++        assertThat(mine.cancel(booking, person).message()).startsWith("Plan is cancelled.");
++    }
++
++    @Test
++    void anEndedBookingStopsCountingAndLeavesTheListTheNextDay() {
++        SignedInUser person = staff();
++        bookings.book(wanted(room()), person);
++        CLOCK.now = Instant.parse("2030-03-04T05:30:00Z"); // 11:00 in India, when it ends
++
++        assertThat(mine.mine(person).toCome()).isZero();
++        assertThat(mine.mine(person).bookings()).hasSize(1);
++
++        CLOCK.now = Instant.parse("2030-03-04T18:30:00Z"); // midnight in India
++        assertThat(mine.mine(person).bookings()).isEmpty();
++    }
++
+     @Test
+     void ofTwentyCallsAtTheSameMomentExactlyOneIsBookedFiftyTimesOver() throws Exception {
+         List<SignedInUser> people = new ArrayList<>();
+@@ -132,6 +164,10 @@ class BookingControllerTest extends ApiTest {
+                 }
+                 assertThat(booked).isEqualTo(1);
+                 assertThat(saved(room)).isEqualTo(1);
++                // So that no winner reaches the limit of 3 bookings in a later round.
++                database.sql("UPDATE booking SET cancelled_at = now(), cancel_reason = 'owner' WHERE room_id = :room")
++                        .param("room", room)
++                        .update();
+             }
+         } finally {
+             threads.shutdownNow();
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 01d3e8b..19a25b3 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -4,6 +4,7 @@ import { ApiError, get, post } from "./api/client";
+ import type { Me, Role } from "./api/types";
+ import { Layout } from "./components/Layout";
+ import { Problem } from "./components/Problem";
++import { MyBookingsPage } from "./features/bookings/MyBookingsPage";
+ import { NoAccess } from "./features/people/NoAccess";
+ import { PeoplePage } from "./features/people/PeoplePage";
+ import { RoomsPage } from "./features/rooms/RoomsPage";
+@@ -14,7 +15,10 @@ function Screen({ role }: { role: Role }) {
+   if (window.location.pathname === "/people") {
+     return role === "manager" ? <PeoplePage /> : <NoAccess />;
+   }
+-  return <RoomsPage />;
++  if (window.location.pathname === "/my-bookings") {
++    return <MyBookingsPage />;
++  }
++  return <RoomsPage manager={role === "manager"} />;
+ }
+ 
+ export function App() {
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index 1da2f45..6c982fe 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -12,6 +12,7 @@ export interface Booking {
+   title: string;
+   bookedBy: string;
+   mine: boolean;
++  started: boolean;
+ }
+ 
+ export interface Room {
+@@ -29,9 +30,29 @@ export interface Day {
+   now: string;
+   /** The first start today that hasn't passed; "20:00" when there is none. */
+   firstStart: string;
++  /** How many bookings of my own are still to come. */
++  toCome: number;
+   rooms: Room[];
+ }
+ 
++export interface MyBooking {
++  id: number;
++  day: string;
++  start: string;
++  end: string;
++  room: string;
++  title: string;
++  /** null while the booking counts. */
++  cancelReason: "owner" | "manager" | "room_removed" | "account_off" | null;
++  started: boolean;
++}
++
++export interface MyBookings {
++  today: string;
++  toCome: number;
++  bookings: MyBooking[];
++}
++
+ export interface Person {
+   id: number;
+   name: string;
+diff --git a/frontend/src/components/Button.tsx b/frontend/src/components/Button.tsx
+index 0565c4c..994037d 100644
+--- a/frontend/src/components/Button.tsx
++++ b/frontend/src/components/Button.tsx
+@@ -1,10 +1,14 @@
+ import type { ButtonHTMLAttributes } from "react";
+ 
+-export function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+-  return (
+-    <button
+-      {...props}
+-      className="rounded bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark disabled:opacity-60"
+-    />
+-  );
++const LOOKS = {
++  main: "bg-brand text-white hover:bg-brand-dark",
++  /** For what takes something away. */
++  danger: "border border-danger bg-white text-danger",
++};
++
++export function Button({
++  look = "main",
++  ...props
++}: ButtonHTMLAttributes<HTMLButtonElement> & { look?: keyof typeof LOOKS }) {
++  return <button {...props} className={`rounded px-4 py-2 font-medium disabled:opacity-60 ${LOOKS[look]}`} />;
+ }
+diff --git a/frontend/src/components/Layout.tsx b/frontend/src/components/Layout.tsx
+index 1aa53bf..13ad7d0 100644
+--- a/frontend/src/components/Layout.tsx
++++ b/frontend/src/components/Layout.tsx
+@@ -10,18 +10,23 @@ interface Props {
+ }
+ 
+ export function Layout({ me, onSignOut, children }: Props) {
+-  const pages = [["/", "Rooms"]];
++  const pages = [
++    ["/", "Rooms"],
++    ["/my-bookings", "My bookings"],
++  ];
+   if (me.role === "manager") {
+     pages.push(["/people", "People"]);
+   }
++  const path = window.location.pathname;
++  const shown = pages.some(([address]) => address === path) ? path : "/";
+   return (
+     <>
+       <header className="border-b border-line bg-white">
+         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
+           <Brand />
+-          <nav aria-label="Main" className="flex flex-1 gap-1">
++          <nav aria-label="Main" className="flex flex-1 flex-wrap gap-1">
+             {pages.map(([address, name]) => {
+-              const current = address === (window.location.pathname === "/people" ? "/people" : "/");
++              const current = address === shown;
+               return (
+                 <a
+                   key={address}
+diff --git a/frontend/src/features/bookings/MyBookingsPage.test.tsx b/frontend/src/features/bookings/MyBookingsPage.test.tsx
+new file mode 100644
+index 0000000..5c5f244
+--- /dev/null
++++ b/frontend/src/features/bookings/MyBookingsPage.test.tsx
+@@ -0,0 +1,43 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { render, screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { describe, expect, it, vi } from "vitest";
++import { MyBookingsPage } from "./MyBookingsPage";
++
++const BOOKING = { id: 7, day: "2026-12-26", start: "09:00", end: "10:00", room: "Neem", title: "Design review" };
++
++function open(answer: (path: string) => unknown) {
++  vi.stubGlobal(
++    "fetch",
++    vi.fn((path: string) => Promise.resolve(new Response(JSON.stringify(answer(path))))),
++  );
++  render(
++    <QueryClientProvider client={new QueryClient()}>
++      <MyBookingsPage />
++    </QueryClientProvider>,
++  );
++}
++
++describe("my bookings", () => {
++  it("cancels a booking, and then shows it as cancelled", async () => {
++    let reason: string | null = null;
++    open((path) => {
++      if (path === "/api/bookings/7/cancel") {
++        reason = "owner";
++        return { message: "Design review is cancelled." };
++      }
++      const bookings = [{ ...BOOKING, cancelReason: reason, started: false }];
++      return { today: "2026-12-25", toCome: reason ? 0 : 1, bookings };
++    });
++    await userEvent.setup().click(await screen.findByRole("button", { name: "Cancel Design review" }));
++    expect(await screen.findByText("Cancelled by you")).toBeDefined();
++    expect(screen.getByRole("status").textContent).toBe("Design review is cancelled.");
++    expect(screen.getByText(/0 of 3 bookings still to come/)).toBeDefined();
++    expect(screen.queryByRole("button", { name: "Cancel Design review" })).toBeNull();
++  });
++
++  it("says when there are none", async () => {
++    open(() => ({ today: "2026-12-25", toCome: 0, bookings: [] }));
++    expect(await screen.findByRole("heading", { name: "You have no bookings" })).toBeDefined();
++  });
++});
+diff --git a/frontend/src/features/bookings/MyBookingsPage.tsx b/frontend/src/features/bookings/MyBookingsPage.tsx
+new file mode 100644
+index 0000000..9f0cabe
+--- /dev/null
++++ b/frontend/src/features/bookings/MyBookingsPage.tsx
+@@ -0,0 +1,92 @@
++import { useQuery } from "@tanstack/react-query";
++import { get } from "../../api/client";
++import type { MyBooking, MyBookings } from "../../api/types";
++import { Button } from "../../components/Button";
++import { dayName } from "../rooms/days";
++import { CancelAnswer, CancelButton, useCancel } from "./cancel";
++
++const WHY: Record<NonNullable<MyBooking["cancelReason"]>, string> = {
++  owner: "Cancelled by you",
++  manager: "Cancelled by the office manager",
++  room_removed: "Cancelled: the room was removed",
++  account_off: "Cancelled: the account was switched off",
++};
++
++export function MyBookingsPage() {
++  const cancel = useCancel();
++  const mine = useQuery({
++    queryKey: ["my-bookings"],
++    queryFn: () => get<MyBookings>("/api/my-bookings"),
++    retry: false,
++    gcTime: 0,
++    networkMode: "always",
++  });
++  const found = mine.isError ? undefined : mine.data;
++  return (
++    <>
++      <h1 className="text-2xl font-semibold">My bookings</h1>
++      <p className="text-sm text-soft">
++        {found && `${found.toCome} of 3 bookings still to come. `}
++        Times are India time (IST). You can cancel until a booking starts.
++      </p>
++      <CancelAnswer cancel={cancel} />
++      {mine.isPending && <p className="mt-4">Loading…</p>}
++      {mine.isError && (
++        <div className="mt-4 space-y-3">
++          <p role="alert" className="text-danger">
++            <strong>Your bookings could not be loaded.</strong>
++            <br />
++            Check your connection.
++          </p>
++          <Button type="button" onClick={() => mine.refetch()}>
++            Try again
++          </Button>
++        </div>
++      )}
++      {found && found.bookings.length > 0 && (
++        <ul className="mt-4 divide-y divide-line rounded-md border border-line bg-white px-4">
++          {found.bookings.map((booking) => (
++            <li key={booking.id} className="flex flex-wrap gap-x-4 gap-y-1 py-2">
++              <span className="w-full font-semibold md:w-28">
++                {booking.day === found.today && (
++                  <>
++                    Today
++                    <br />
++                  </>
++                )}
++                {dayName(booking.day)}
++                <br />
++                {booking.start}–{booking.end}
++              </span>
++              <span className="min-w-0 flex-1 basis-48 wrap-anywhere">
++                <strong className={booking.cancelReason ? "text-soft line-through" : ""}>{booking.title}</strong>
++                <br />
++                <span className="text-sm text-soft">{booking.room}</span>
++                {booking.cancelReason && (
++                  <>
++                    <br />
++                    <span className="rounded bg-tint px-2 text-sm font-semibold text-danger">
++                      {WHY[booking.cancelReason]}
++                    </span>
++                  </>
++                )}
++              </span>
++              {!booking.cancelReason && (
++                <CancelButton id={booking.id} title={booking.title} started={booking.started} cancel={cancel} />
++              )}
++            </li>
++          ))}
++        </ul>
++      )}
++      {found?.bookings.length === 0 && (
++        <div className="mt-4 rounded-md border border-line bg-white p-4">
++          <h2 className="text-lg font-semibold">You have no bookings</h2>
++          <p className="text-sm text-soft">Bookings for today and later days show here.</p>
++          <a href="/" className="text-brand underline">
++            See free rooms
++          </a>
++        </div>
++      )}
++    </>
++  );
++}
+diff --git a/frontend/src/features/bookings/cancel.tsx b/frontend/src/features/bookings/cancel.tsx
+new file mode 100644
+index 0000000..d2a5e00
+--- /dev/null
++++ b/frontend/src/features/bookings/cancel.tsx
+@@ -0,0 +1,60 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { post } from "../../api/client";
++import { Button } from "../../components/Button";
++import { Problem } from "../../components/Problem";
++
++/** Cancels a booking, and then loads again what shows bookings, also after a refusal. */
++export function useCancel(onStart?: () => void) {
++  const queries = useQueryClient();
++  return useMutation({
++    mutationFn: (id: number) => post<{ message: string }>(`/api/bookings/${id}/cancel`),
++    onMutate: () => onStart?.(),
++    onSettled: () => {
++      void queries.invalidateQueries({ queryKey: ["day"] });
++      void queries.invalidateQueries({ queryKey: ["my-bookings"] });
++    },
++    networkMode: "always",
++  });
++}
++
++export type Cancel = ReturnType<typeof useCancel>;
++
++export function CancelAnswer({ cancel }: { cancel: Cancel }) {
++  return (
++    <>
++      <Problem error={cancel.error} />
++      {cancel.data && (
++        <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
++          {cancel.data.message}
++        </p>
++      )}
++    </>
++  );
++}
++
++/** The cancel button of a booking, or why there is none. */
++interface Props {
++  id: number;
++  title: string;
++  started: boolean;
++  cancel: Cancel;
++}
++
++export function CancelButton({ id, title, started, cancel }: Props) {
++  if (started) {
++    return <span className="self-center text-sm text-soft">Started, can't be cancelled</span>;
++  }
++  return (
++    <span className="self-center">
++      <Button
++        type="button"
++        look="danger"
++        aria-label={`Cancel ${title}`}
++        disabled={cancel.isPending}
++        onClick={() => cancel.mutate(id)}
++      >
++        Cancel
++      </Button>
++    </span>
++  );
++}
+diff --git a/frontend/src/features/rooms/BookingDialog.tsx b/frontend/src/features/rooms/BookingDialog.tsx
+index 7e17131..3a0590d 100644
+--- a/frontend/src/features/rooms/BookingDialog.tsx
++++ b/frontend/src/features/rooms/BookingDialog.tsx
+@@ -26,6 +26,8 @@ interface Props {
+   calendar: { today: string; lastDay: string };
+   /** Today's first start that hasn't passed, by the server's time, never the device's. */
+   firstStart: string;
++  /** How many bookings of my own are still to come. */
++  toCome: number;
+   onBooked: (made: Made) => void;
+   onClose: () => void;
+ }
+@@ -39,7 +41,7 @@ function problem(error: Error | null): Error | null {
+     return new Error(`${error.message} Nothing was booked.`);
+   }
+   const why = error instanceof ApiError && error.status === 0 ? "The connection was lost" : "Something went wrong";
+-  return new Error(`${why}, so we can't say that this is booked. Check the day's bookings, then try again.`);
++  return new Error(`${why}, so we can't say that this is booked. Check My bookings, then try again.`);
+ }
+ 
+ /** The start that the form opens with: 09:00, or today's first open one, and past what is booked. */
+@@ -79,7 +81,7 @@ function times(first: number, last: number) {
+   return all;
+ }
+ 
+-export function BookingDialog({ rooms, room, day, calendar, firstStart, onBooked, onClose }: Props) {
++export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome, onBooked, onClose }: Props) {
+   const [pickedDay, setPickedDay] = useState(day);
+   const open = minutes(firstStart);
+   // Today is left out once its last start has passed.
+@@ -106,6 +108,7 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, onBooked
+     // Not waited for, so that a slow connection doesn't hold back the answer.
+     onSettled: () => {
+       void queries.invalidateQueries({ queryKey: ["day"] });
++      void queries.invalidateQueries({ queryKey: ["my-bookings"] });
+     },
+     networkMode: "always",
+   });
+@@ -170,7 +173,7 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, onBooked
+           </Choice>
+         </div>
+         <Field label="Title" name="title" autoComplete="off" />
+-        <p className="text-sm text-soft">At most 2 hours. All times are India time (IST).</p>
++        <p className="text-sm text-soft">At most 2 hours. You have {toCome} of 3 bookings to come. India time (IST).</p>
+         <div className="flex flex-wrap gap-2">
+           <Button type="submit" disabled={book.isPending}>
+             Book room
+diff --git a/frontend/src/features/rooms/RoomCard.tsx b/frontend/src/features/rooms/RoomCard.tsx
+index 094b488..e0297d0 100644
+--- a/frontend/src/features/rooms/RoomCard.tsx
++++ b/frontend/src/features/rooms/RoomCard.tsx
+@@ -1,5 +1,6 @@
+ import type { Booking, Room } from "../../api/types";
+ import { Button } from "../../components/Button";
++import { CancelButton, type Cancel } from "../bookings/cancel";
+ import { clockTime, minutes } from "./days";
+ 
+ /** Rooms are booked between 08:00 and 20:00, in minutes after midnight. */
+@@ -29,9 +30,11 @@ interface Props {
+   /** The first time of the day that can still be booked: later than 08:00 only today. */
+   from: number;
+   onBook: () => void;
++  /** Given to the office manager, who may cancel any booking. */
++  cancel?: Cancel;
+ }
+ 
+-export function RoomCard({ room, from, onBook }: Props) {
++export function RoomCard({ room, from, onBook, cancel }: Props) {
+   const free = freeTimes(room.bookings, from);
+   const rows = [
+     ...room.bookings.map((booking) => ({
+@@ -41,7 +44,7 @@ export function RoomCard({ room, from, onBook }: Props) {
+           <span className="w-full font-semibold md:w-28">
+             {booking.start}–{booking.end}
+           </span>
+-          <span className="min-w-0 flex-1 wrap-anywhere">
++          <span className="min-w-0 flex-1 basis-48 wrap-anywhere">
+             <strong>{booking.title}</strong>
+             <br />
+             <span className="text-sm text-soft">
+@@ -49,6 +52,9 @@ export function RoomCard({ room, from, onBook }: Props) {
+               {booking.mine && " (you)"}
+             </span>
+           </span>
++          {cancel && (
++            <CancelButton id={booking.id} title={booking.title} started={booking.started} cancel={cancel} />
++          )}
+         </li>
+       ),
+     })),
+diff --git a/frontend/src/features/rooms/RoomsPage.test.tsx b/frontend/src/features/rooms/RoomsPage.test.tsx
+index 2d1f73f..7ae7d96 100644
+--- a/frontend/src/features/rooms/RoomsPage.test.tsx
++++ b/frontend/src/features/rooms/RoomsPage.test.tsx
+@@ -10,14 +10,15 @@ const TODAY = {
+   lastDay: "2027-01-08",
+   now: "10:15",
+   firstStart: "10:30",
++  toCome: 0,
+   rooms: [{ id: 1, name: "Neem", size: 4, bookings: [] }],
+ };
+ 
+-function open(answer: (path: string) => Promise<Response>) {
++function open(answer: (path: string) => Promise<Response>, manager = false) {
+   vi.stubGlobal("fetch", vi.fn(answer));
+   render(
+     <QueryClientProvider client={new QueryClient()}>
+-      <RoomsPage />
++      <RoomsPage manager={manager} />
+     </QueryClientProvider>,
+   );
+ }
+@@ -112,7 +113,7 @@ describe("the rooms for a day", () => {
+   it("says to check and try again when the connection is lost", async () => {
+     await fillIn(() => Promise.reject(new TypeError("offline")));
+     expect((await screen.findByRole("alert")).textContent).toBe(
+-      "The connection was lost, so we can't say that this is booked. Check the day's bookings, then try again.",
++      "The connection was lost, so we can't say that this is booked. Check My bookings, then try again.",
+     );
+     expect(screen.queryByRole("status")).toBeNull();
+   });
+@@ -143,4 +144,38 @@ describe("the rooms for a day", () => {
+       "Give the booking a title. Nothing was booked.",
+     );
+   });
++
++  const BOOKED = {
++    ...TODAY,
++    rooms: [
++      {
++        id: 1,
++        name: "Neem",
++        size: 4,
++        bookings: [
++          { id: 4, start: "09:00", end: "10:30", title: "Going on", bookedBy: "Priya", mine: false, started: true },
++          { id: 5, start: "11:00", end: "12:00", title: "Demo", bookedBy: "Arjun", mine: false, started: false },
++        ],
++      },
++    ],
++  };
++
++  it("lets the office manager cancel a booking that hasn't started", async () => {
++    const paths: string[] = [];
++    open((path) => {
++      paths.push(path);
++      return ok(path.endsWith("cancel") ? { message: "Demo is cancelled." } : BOOKED);
++    }, true);
++    await userEvent.setup().click(await screen.findByRole("button", { name: "Cancel Demo" }));
++    expect((await screen.findByRole("status")).textContent).toBe("Demo is cancelled.");
++    expect(paths).toContain("/api/bookings/5/cancel");
++    expect(screen.queryByRole("button", { name: "Cancel Going on" })).toBeNull();
++    expect(screen.getByText("Started, can't be cancelled")).toBeDefined();
++  });
++
++  it("gives staff no cancel button on the day", async () => {
++    open(() => ok(BOOKED));
++    expect(await screen.findByText("Demo")).toBeDefined();
++    expect(screen.queryByRole("button", { name: "Cancel Demo" })).toBeNull();
++  });
+ });
+diff --git a/frontend/src/features/rooms/RoomsPage.tsx b/frontend/src/features/rooms/RoomsPage.tsx
+index 88cd80c..07ee84d 100644
+--- a/frontend/src/features/rooms/RoomsPage.tsx
++++ b/frontend/src/features/rooms/RoomsPage.tsx
+@@ -3,6 +3,7 @@ import { useState } from "react";
+ import { ApiError, get } from "../../api/client";
+ import type { Day } from "../../api/types";
+ import { Button } from "../../components/Button";
++import { CancelAnswer, useCancel } from "../bookings/cancel";
+ import { BookingDialog, type Made } from "./BookingDialog";
+ import { dayName, daysFrom, minutes } from "./days";
+ import { OPENS, RoomCard } from "./RoomCard";
+@@ -13,13 +14,15 @@ function dayInAddress(): string {
+   return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "today";
+ }
+ 
+-export function RoomsPage() {
++export function RoomsPage({ manager = false }: { manager?: boolean }) {
+   const [picked, setPicked] = useState(dayInAddress);
+   // Kept while another day loads or fails, so that a day can still be picked.
+   const [calendar, setCalendar] = useState<{ today: string; lastDay: string }>();
+   // The room that the booking dialog was opened for, and the last booking made there.
+   const [booking, setBooking] = useState<number>();
+   const [made, setMade] = useState<Made>();
++  // What a cancel says takes the place of the last booking's message.
++  const cancel = useCancel(() => setMade(undefined));
+   const day = useQuery({
+     queryKey: ["day", picked],
+     queryFn: async () => {
+@@ -44,9 +47,11 @@ export function RoomsPage() {
+     window.history.replaceState(null, "", `/?day=${next}`);
+     setPicked(next);
+     setMade(undefined);
++    cancel.reset();
+   };
+   const open = (room: number) => {
+     setMade(undefined);
++    cancel.reset();
+     setBooking(room);
+   };
+   const booked = (done: Made) => {
+@@ -84,7 +89,7 @@ export function RoomsPage() {
+         <p className="mt-2 text-sm text-soft">
+           You can book today and the next 14 days, up to {dayName(calendar.lastDay)}.
+           <br />
+-          Up to 2 hours at a time.
++          Up to 2 hours at a time, at most 3 bookings to come.
+         </p>
+       )}
+       {made && (
+@@ -92,6 +97,7 @@ export function RoomsPage() {
+           Booked {made.room}, {dayName(made.day)}, {made.start}–{made.end}: {made.title}
+         </p>
+       )}
++      <CancelAnswer cancel={cancel} />
+       {day.isPending && <p className="mt-4">Loading…</p>}
+       {day.isError && (
+         <div className="mt-4 space-y-3">
+@@ -111,6 +117,7 @@ export function RoomsPage() {
+           room={room}
+           from={found.day === found.today ? minutes(found.firstStart) : OPENS}
+           onBook={() => open(room.id)}
++          cancel={manager ? cancel : undefined}
+         />
+       ))}
+       {found?.rooms.length === 0 && (
+@@ -127,6 +134,7 @@ export function RoomsPage() {
+           day={shown}
+           calendar={calendar}
+           firstStart={day.data.firstStart}
++          toCome={day.data.toCome}
+           onBooked={booked}
+           onClose={() => setBooking(undefined)}
+         />
