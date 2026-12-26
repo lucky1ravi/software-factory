@@ -569,7 +569,7 @@
   }
  ],
  "position": 40,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2427,6 +2427,26 @@
    "denied": [
     "Bash: cd /tmp/tmpyeb7pl_9/work 2>/dev/null; cat app/frontend/src/features/team/ResetAuthenticator.tsx app/frontend/src/features/team/AccountHelp.test.tsx app/frontend/src/features/team/EditUserPage.tsx"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 40,
+   "token": "6e1a9dd090ba6dbf",
+   "started_at": "2026-12-26T20:55:08+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-008",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
