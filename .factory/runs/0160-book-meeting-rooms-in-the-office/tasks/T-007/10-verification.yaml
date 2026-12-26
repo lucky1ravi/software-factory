@@ -1,9 +1,10 @@
-summary: 'I read the T-007 change, its acceptance tests and the code around it; the
-  limit of 3, cancelling and My bookings hold, both `first` changes are in place,
-  and the `before_release` items remain for the release. One thing decides it: from
-  the code and CSS widths (not rendered here), the menu on a 360 px phone stacks beside
-  the app name instead of having its own row as in the approved prototype.'
-verdict: fix
+summary: 'I read the T-007 change, the code around it and its acceptance tests; the
+  checks hold except REQ-19.a, which needs a person to look, and both `first` changes
+  are in. Minor, not failed: the cancel refusal (Problem.tsx) doesn''t wrap long words,
+  so a 100-character title without spaces on an out-of-date page could cause sideways
+  scrolling at 360 px. The `before_release` items, such as replacing the skipped journey
+  test and adding stickiness, are still for the release.'
+verdict: pass
 checks:
 - check: REQ-10.a
   holds: 'yes'
@@ -13,7 +14,7 @@ checks:
 - check: REQ-10.b
   holds: 'yes'
   proof: test
-  where: 'ThreeToComeTest: req_10_b_a_cancelled_booking_no_longer_counts'
+  where: 'ThreeToComeTest: req_10_b_an_ended_booking_no_longer_counts'
   words: ''
 - check: REQ-10.c
   holds: 'yes'
@@ -37,9 +38,9 @@ checks:
   words: ''
 - check: REQ-14.b
   holds: 'yes'
-  proof: code
-  where: backend/src/main/java/com/wissen/product/booking/MyBookingsController.java
-  words: booking.title() + " has already started, so it can't be cancelled.");
+  proof: test
+  where: 'CancelOwnTest: req_14_b_a_started_booking_stays'
+  words: ''
 - check: REQ-14.c
   holds: 'yes'
   proof: test
@@ -63,16 +64,9 @@ checks:
 - check: REQ-19.a
   holds: a person must look
   proof: none
-  where: ''
-  words: At 360 px, sign in, view a day, book and cancel (on Rooms and My bookings),
-    with a long name and a long title, and see that the page never scrolls sideways.
-    Look at the header menu too.
-issues:
-- where: frontend/src/components/Layout.tsx
-  what: 'Expected, as in prototype/index.html at 760 px and below: the menu on its
-    own full-width row, items side by side, also at 360 px. The nav is still `flex
-    flex-1 flex-wrap` next to the brand. To see it: 360 px wide, sign in as staff.
-    By my width estimate (not rendered), about 155 px are left beside ''Room Booking'',
-    too little for ''Rooms'' plus the new ''My bookings'', so they stack in two rows;
-    the manager gets three, and ''Manage rooms'' (T-008) adds another. Give the nav
-    its own row on narrow screens.'
+  where: 'frontend: sign-in, Rooms, booking dialog, My bookings and the menu'
+  words: 'At 360 px wide, sign in, view a day, book and cancel, with long names and
+    titles, as staff and as manager, and check the page never scrolls sideways. Also
+    compare the Cancel button''s place with the prototype: there the title takes the
+    full width and the button goes below it, while here it can sit beside the title.'
+issues: []

@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 36,
- "status": "working",
+ "position": 37,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2422,14 +2422,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-007",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T14:24:01+00:00",
+   "usd": 0.5200075,
+   "turns": 31,
+   "session": "ad1730ca-2467-4229-a925-140fa24cadc6",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-19.a yourself: At 360 px wide, sign in, view a day, book and cancel, with long names and titles, as staff and as manager, and check the page never scrolls sideways. Also compare the Cancel button's place with the prototype: there the title takes the full width and the button goes below it, while here it can sit beside the title."
+   ],
+   "files": {
+    "tasks/T-007/10-verification.yaml": "cd64785731ccbed4056340ea3816bad5fea4670ce219f40231e2c4c937f45677"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
