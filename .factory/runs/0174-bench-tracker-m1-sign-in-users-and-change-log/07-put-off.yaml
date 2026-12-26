@@ -1,2 +1,2 @@
-backend/src/test/java/com/wissen/product/acceptance/heldout/Req17EmailChangeTest.java: T-006
-backend/src/test/java/com/wissen/product/acceptance/heldout/Req17OldSessionTest.java: T-006
+backend/src/test/java/com/wissen/product/acceptance/heldout/Req17EmailChangeTest.java: T-007
+backend/src/test/java/com/wissen/product/acceptance/heldout/Req17OldSessionTest.java: T-007

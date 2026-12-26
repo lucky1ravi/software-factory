@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 31,
- "status": "working",
+ "position": 32,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2101,14 +2101,33 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T19:49:57+00:00",
+   "usd": 0.46220720000000004,
+   "turns": 21,
+   "session": "ebafbd56-69c9-486f-9baf-70d00ff71bff",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/history/HistoryPage.test.tsx is an old test, and 6 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 472 lines.",
+    "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends.",
+    "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends."
+   ],
+   "files": {
+    "tasks/T-006/09-build-log.md": "59e4e26ac0a81d520d5f9a2f727b1a4df8fde73d819116010aa13ece3f038839",
+    "tasks/T-006/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-006/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-006/screens/change-log-desktop.png": "60eac294ded4bc3759b2000d0dc6ea180efd73e98f0ac1e9b035576690d80729",
+    "tasks/T-006/screens/change-log-phone.png": "c3abff3db2a80ef104cbc29daca6b8b0d761c874b66a69b36df4c70bdec54311",
+    "tasks/T-006/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-006/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-006/screens/user-management-desktop.png": "6657334bb1cf739494ad1d8bdb2b5173881f0f0a3610e7b6a7e4de6c7110103b",
+    "tasks/T-006/screens/user-management-phone.png": "f3d14b592da62cae76f155242bdb856be794dfdf1757992b56eca0cb45d5950a",
+    "tasks/T-006/09-change.patch": "feb7599d5e19a60dbf44822309543a9c605cd0f0f85f0b488d80b2456c01670c",
+    "tasks/T-006/09-test-results.md": "11b02ac88771d8f037e38d72a3a91a59a95aa5815d913e0f4c72609c836b5921",
+    "tasks/T-006/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-006/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2741,16 +2760,13 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {
-  "builder: a hidden test for req-#.a fails.": 1,
   "builder: a security check fails. backend/src/main/java/com/wissen/product/history/history.java line #: a database query is put together from text. use named parameters [query-built-from-text-java]. change the ": 1
  },
- "to_fix": [
-  "A hidden test for REQ-17.a fails.",
-  "A hidden test for REQ-17.a fails.",
-  "A security check fails. backend/src/main/java/com/wissen/product/history/History.java line 88: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect.",
-  "A security check fails. backend/src/main/java/com/wissen/product/history/History.java line 104: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect."
+ "to_fix": [],
+ "open_points": [
+  "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends.",
+  "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends."
  ],
- "open_points": [],
  "broke": [],
  "learning": [],
  "warned": [],

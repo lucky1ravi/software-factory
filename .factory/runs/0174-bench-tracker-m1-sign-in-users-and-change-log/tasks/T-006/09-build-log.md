@@ -12,7 +12,7 @@ The admin could only page through the whole log. There was no filter and no CSV 
 ## What changed
 | File | Change |
 | --- | --- |
-| `history/History.java` | Filter for pages; `all()` for the file |
+| `history/History.java` | Filter for pages; `all()` for the file. Both queries are fixed text with named parameters; a null value leaves its condition open |
 | `history/HistoryController.java` | Filter values, `DATES_WRONG`, `change-log.csv` (7 columns, times in UTC) |
 | `web/CsvDownload.java` (new) | Quotes every cell, stops formulas, UTF-8 with byte order mark |
 | `features/history/LogFilters.tsx` (new), `HistoryPage.tsx` | Filters, Download CSV, messages for no match, wrong dates and failed download |
@@ -22,11 +22,15 @@ A second deactivation already gave 204 and no entry, so `TeamService` did not ch
 
 ## How it was tested
 - Before the change, 5 of the 6 tests in `Req14`, `Req23` and `Req24` failed.
-- Backend: 89 tests ran. 84 passed in the full run. The 5 in `PasswordResetTest` could not start Mockito in this sandbox; run again with Mockito's agent set in `JAVA_TOOL_OPTIONS`, all 5 passed.
+- Backend: 89 tests. 84 passed in the full run. The 5 in `PasswordResetTest` could not start Mockito in this sandbox; with Mockito's agent in `JAVA_TOOL_OPTIONS`, all 5 passed.
 - Frontend: all 33 tests passed and the type check is clean. The command still ends with exit code 1 here: the sandbox puts an empty `package.json` above `app/`, and Vitest prints an error about it.
 - New unit tests: `HistoryTest.aNewKindIsFoundByItsFilterAndItsFileRunsNoFormula` and one in `HistoryPage.test.tsx` (local days, wrong dates, no match, failed download).
 - In the older `HistoryPage.test.tsx` test, only the fake server changed: it now also answers `/api/team`, which fills "Changed by". Its checks are the same.
+- The two security findings (query built from text) are corrected. The security check itself was not run here.
 - Not checked: the screen and the download in a real browser, also at 360 px.
+
+## Hidden tests for REQ-17.a
+I found no fault. A temporary test showed that a changed email and the current sign-in reset both end an open session (401); the acceptance test covers a changed role. The design's `temporary-password` call answers 404: T-008 builds it. I think the two hidden tests wait for that call, but I can't see them.
 
 ## Risk
 Low to medium. The CSV is built in memory; the planned load test with 100,000 entries (before release) would show if that is too slow.

@@ -1,20 +1,19 @@
 diff --git a/backend/src/main/java/com/wissen/product/history/History.java b/backend/src/main/java/com/wissen/product/history/History.java
-index 6cf540f..c1a4bcd 100644
+index 6cf540f..2bdea1a 100644
 --- a/backend/src/main/java/com/wissen/product/history/History.java
 +++ b/backend/src/main/java/com/wissen/product/history/History.java
-@@ -1,7 +1,11 @@
+@@ -1,7 +1,10 @@
  package com.wissen.product.history;
  
 +import java.sql.Timestamp;
  import java.time.Instant;
-+import java.util.ArrayList;
 +import java.util.HashMap;
  import java.util.List;
 +import java.util.Map;
  import java.util.Objects;
  import java.util.UUID;
  import lombok.RequiredArgsConstructor;
-@@ -35,7 +39,15 @@ public class History {
+@@ -35,6 +38,13 @@ public class History {
      public record Page(List<Entry> entries, long total, long pages) {
      }
  
@@ -26,11 +25,9 @@ index 6cf540f..c1a4bcd 100644
 +    }
 +
      private static final int PAGE = 50;
-+    private static final String NEWEST_FIRST = " ORDER BY h.happened_at DESC, h.id DESC";
  
      private final JdbcClient database;
- 
-@@ -69,23 +81,60 @@ public class History {
+@@ -69,23 +79,61 @@ public class History {
                  .update();
      }
  
@@ -39,23 +36,27 @@ index 6cf540f..c1a4bcd 100644
 -        long total = database.sql("SELECT count(*) FROM history").query(Long.class).single();
 +    /** The matching entries, newest first. The first page is 1. */
 +    public Page page(int number, Filter filter) {
-+        Map<String, Object> values = new HashMap<>();
-+        String where = where(filter, values);
-+        long total = database.sql("SELECT count(*) FROM history h" + where)
++        Map<String, Object> values = values(filter);
++        // The same conditions as in entries(): change both together.
++        long total = database.sql("""
++                        SELECT count(*) FROM history h
++                        WHERE (CAST(:from AS timestamptz) IS NULL OR h.happened_at >= :from)
++                          AND (CAST(:before AS timestamptz) IS NULL OR h.happened_at < :before)
++                          AND (NOT :system OR h.actor_id IS NULL)
++                          AND (CAST(:who AS uuid) IS NULL OR h.actor_id = :who)
++                          AND (CAST(:kind AS text) IS NULL OR h.kind = :kind)
++                        """)
 +                .params(values).query(Long.class).single();
-+        values.put("size", PAGE);
-+        values.put("skip", (number - 1L) * PAGE);
-+        List<Entry> entries = entries(where + NEWEST_FIRST + " LIMIT :size OFFSET :skip", values);
-+        return new Page(entries, total, (total + PAGE - 1) / PAGE);
++        return new Page(entries(values, PAGE, (number - 1L) * PAGE), total, (total + PAGE - 1) / PAGE);
 +    }
 +
 +    /** Every matching entry, newest first. */
 +    public List<Entry> all(Filter filter) {
-+        Map<String, Object> values = new HashMap<>();
-+        return entries(where(filter, values) + NEWEST_FIRST, values);
++        return entries(values(filter), null, 0);
 +    }
 +
-+    private List<Entry> entries(String rest, Map<String, Object> values) {
++    /** A size of null gives every entry. */
++    private List<Entry> entries(Map<String, Object> values, Integer size, long skip) {
          // The starter's lines have only an action and a subject, and no name of who.
 -        List<Entry> entries = database.sql("""
 +        return database.sql("""
@@ -64,11 +65,19 @@ index 6cf540f..c1a4bcd 100644
                                 h.old_value, h.new_value, h.happened_at
                          FROM history h LEFT JOIN users u ON u.id = h.actor_id
 -                        ORDER BY h.happened_at DESC, h.id DESC LIMIT :size OFFSET :skip
--                        """)
++                        WHERE (CAST(:from AS timestamptz) IS NULL OR h.happened_at >= :from)
++                          AND (CAST(:before AS timestamptz) IS NULL OR h.happened_at < :before)
++                          AND (NOT :system OR h.actor_id IS NULL)
++                          AND (CAST(:who AS uuid) IS NULL OR h.actor_id = :who)
++                          AND (CAST(:kind AS text) IS NULL OR h.kind = :kind)
++                        ORDER BY h.happened_at DESC, h.id DESC
++                        LIMIT CAST(:size AS bigint) OFFSET :skip
+                         """)
 -                .param("size", PAGE)
 -                .param("skip", (number - 1L) * PAGE)
-+                        """ + rest)
 +                .params(values)
++                .param("size", size)
++                .param("skip", skip)
                  .query((row, index) -> new Entry(row.getLong(1), row.getString(2), row.getString(3),
                          row.getString(4), row.getString(5), row.getString(6), row.getString(7),
                          row.getTimestamp(8).toInstant()))
@@ -76,28 +85,16 @@ index 6cf540f..c1a4bcd 100644
 -        return new Page(entries, total, (total + PAGE - 1) / PAGE);
 +    }
 +
-+    // Only fixed text goes into the query; what was typed goes into the values.
-+    private static String where(Filter filter, Map<String, Object> values) {
-+        List<String> rules = new ArrayList<>();
-+        if (filter.from() != null) {
-+            rules.add("h.happened_at >= :from");
-+            values.put("from", Timestamp.from(filter.from()));
-+        }
-+        if (filter.before() != null) {
-+            rules.add("h.happened_at < :before");
-+            values.put("before", Timestamp.from(filter.before()));
-+        }
-+        if ("system".equals(filter.who())) {
-+            rules.add("h.actor_id IS NULL");
-+        } else if (filter.who() != null) {
-+            rules.add("h.actor_id = :who");
-+            values.put("who", UUID.fromString(filter.who()));
-+        }
-+        if (filter.kind() != null) {
-+            rules.add("h.kind = :kind");
-+            values.put("kind", filter.kind());
-+        }
-+        return rules.isEmpty() ? "" : " WHERE " + String.join(" AND ", rules);
++    // A null value leaves its condition open.
++    private static Map<String, Object> values(Filter filter) {
++        boolean system = "system".equals(filter.who());
++        Map<String, Object> values = new HashMap<>();
++        values.put("from", filter.from() == null ? null : Timestamp.from(filter.from()));
++        values.put("before", filter.before() == null ? null : Timestamp.from(filter.before()));
++        values.put("system", system);
++        values.put("who", system || filter.who() == null ? null : UUID.fromString(filter.who()));
++        values.put("kind", filter.kind());
++        return values;
      }
  }
 diff --git a/backend/src/main/java/com/wissen/product/history/HistoryController.java b/backend/src/main/java/com/wissen/product/history/HistoryController.java
