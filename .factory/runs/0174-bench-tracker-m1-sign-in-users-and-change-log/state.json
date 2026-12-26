@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 43,
- "status": "working",
+ "position": 44,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2483,16 +2483,33 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-009",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T21:12:51+00:00",
+   "usd": 0.5151893,
+   "turns": 22,
+   "session": "3257afc1-0e53-4ac3-827a-51499c5b5f73",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-009/09-build-log.md": "c08acf574ee0822edac451ff7df3c62139a21dbee7ced9383f3dc4e2d7b95a6b",
+    "tasks/T-009/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-009/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-009/screens/change-log-desktop.png": "23f32f27b2b90f7992b777c873fae2ba35703d8021eb21e6d4712ce3802aff8c",
+    "tasks/T-009/screens/change-log-phone.png": "cc07062acb00a89b20e48a44949bbca2d97912347e9bb4430ac4a5542ff49dd0",
+    "tasks/T-009/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-009/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-009/screens/user-management-desktop.png": "037c7f3fbb4cf40dd0a287a5122b51beca6b31f1ef9ea37ae35a942deac4aa11",
+    "tasks/T-009/screens/user-management-phone.png": "fe7419d09321c3a48e566e44298855d1fb7bb6fe03f025d82a5bc8d437bf9071",
+    "tasks/T-009/09-change.patch": "03111056a339d0c6e1f8256a4e767d7f4f9b7eb5e23fe62a2b9ef6097580a324",
+    "tasks/T-009/09-test-results.md": "a9d693a9f64f0b44049fdce53ac4e5edfc72ce8dc90de51b86bce1d170c8ce7a",
+    "tasks/T-009/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-009/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmpyjqvhpe_/work; sed -n 215,275p prototype/index.html; grep -n FIRST_COMPANY -A4 app/infra/variables.tf; grep -n 'first_company' -A4 app/infra/variables.tf app/infra/example.tfvars; ls ~/.m2/repository/tools/jackson/core/jackson-databind/",
+    "Bash: cd /tmp/tmpyjqvhpe_/work; grep -n -E \"Helen Okafor|Daniel Reyes|users: ?\\[|'Recruiter'|'Delivery manager'|'Admin'\" prototype/index.html | head -30; grep -n -E 'artifactId|<version>' app/backend/pom.xml | head -40"
+   ],
    "spare_seconds": 2700
   }
  ],
