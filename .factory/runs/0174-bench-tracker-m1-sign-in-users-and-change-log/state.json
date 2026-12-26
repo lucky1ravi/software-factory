@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 21,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1771,14 +1771,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T18:38:23+00:00",
+   "usd": 0.7281147,
+   "turns": 47,
+   "session": "b12093a0-6715-4450-8993-59155b701f27",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-5.b yourself: In a real browser, sign in as an admin, open User management and the change log, sign out, then press Back several times. Each time the sign-in page should show, with no data."
+   ],
+   "files": {
+    "tasks/T-003/10-verification.yaml": "8c903adb1b9bc3edb727391af43fb9d5a1f3425c782cf9238d320367db7dfd1b"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

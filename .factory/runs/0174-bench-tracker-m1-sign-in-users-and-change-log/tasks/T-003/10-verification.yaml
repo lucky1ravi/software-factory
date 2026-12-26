@@ -1,15 +1,18 @@
-summary: I read the T-003 change, the code around it and the acceptance tests; I ran
-  nothing myself. The server-side sign-in, lock and password rules hold in the code,
-  but the screens miss REQ-1.a after a sign-out and REQ-6.a for clicks that never
-  reach the server. The infra, journey-test, load-test and manual items under before_release
-  are still to do before release and don't count against this task.
-verdict: fix
+summary: 'All 20 checks of T-003 hold in the tests or code (REQ-5.b still needs a
+  real browser), I found no issue in this change that blocks it, and the lock rules
+  rest on reading the code. Not blocking: the prototype''s "You have signed out."
+  and "Accounts are created by your admin" lines are not on the sign-in page, and
+  a database with old BCrypt passwords could no longer sign in (the design says no
+  real data exists). Likely an older fault, read but not run: returning to the tab
+  while the recovery codes show can replace them with the home page, as the "who am
+  I" query reloads on focus.'
+verdict: pass
 checks:
 - check: REQ-1.a
-  holds: 'no'
+  holds: 'yes'
   proof: code
-  where: frontend/src/App.tsx
-  words: void queries.resetQueries();
+  where: backend/src/main/java/com/wissen/product/auth/SignInController.java
+  words: sessions.open(account, request, response);
 - check: REQ-1.b
   holds: 'yes'
   proof: test
@@ -55,13 +58,14 @@ checks:
   holds: a person must look
   proof: none
   where: frontend/src/App.tsx
-  words: In a real browser, sign out and press Back. The sign-in page should show,
-    with no name, user list or log.
+  words: In a real browser, sign in as an admin, open User management and the change
+    log, sign out, then press Back several times. Each time the sign-in page should
+    show, with no data.
 - check: REQ-6.a
-  holds: 'no'
-  proof: code
-  where: frontend/src/App.tsx
-  words: <Route index element={<HomePage me={me.data} />} />
+  holds: 'yes'
+  proof: test
+  where: 'req6-ended.test.tsx: [REQ-6.a] the next action shows the sign-in page'
+  words: ''
 - check: REQ-6.b
   holds: 'yes'
   proof: code
@@ -100,27 +104,11 @@ checks:
 - check: REQ-8.d
   holds: 'yes'
   proof: code
-  where: backend/src/main/java/com/wissen/product/auth/SignInController.java
-  words: SignInService.Next next = account.mustChangePassword()
+  where: backend/src/main/java/com/wissen/product/auth/SignInService.java
+  words: 'return account.active() ? null : "a switched-off account";'
 - check: REQ-30.a
   holds: 'yes'
   proof: test
   where: 'req30-no-sign-up.test.tsx: [REQ-30.a] has no way to register'
   words: ''
-issues:
-- where: REQ-1.a
-  what: 'Expected: after signing in, the person sees their home page. Instead the
-    old address stays in the URL through sign-out. Steps: an admin opens User management
-    (#/team), clicks Sign out, then signs in again and sees the user list. If a recruiter
-    signs in on that tab instead, they see the "not allowed" page, not their name
-    and role. Signing out (frontend/src/App.tsx) should lead back to "/". Check the
-    case where another person signs in after an ended sign-in too.'
-- where: REQ-6.a
-  what: 'Expected: after more than 30 idle minutes, anything the person does shows
-    the sign-in page. Only actions that call the server do. Steps: an admin on User
-    management leaves the tab open and visible for 31 minutes, then clicks Home: the
-    home page with name and role appears, and "Add user" then opens an empty form.
-    The sign-in page comes only on a later server call, such as saving, and what was
-    typed is lost. A recruiter clicking Home also stays. The acceptance test only
-    clicks a link that loads data. Asking /api/me again on each screen change would
-    cover it.'
+issues: []
