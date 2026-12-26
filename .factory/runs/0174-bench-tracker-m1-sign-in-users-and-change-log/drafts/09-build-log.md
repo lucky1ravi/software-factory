@@ -22,7 +22,7 @@ The one "reset sign-in" call changed the password, removed the authenticator and
 ## How it was tested
 - All acceptance tests of the backend and frontend pass, as do `TeamTest` and `CompanySeparationTest`.
 - New unit tests: `AccountHelp.test.tsx`, and two in `TeamTest` (nothing to reset; a reset keeps the password). The frontend build succeeds.
-- Frontend, all tests: 38 pass, 1 fails (`App.test.tsx`, "shows the sign-in page on a button that only opens something"). With the change asked for tried out and then undone, all 39 passed.
+- Frontend, all tests: 38 pass, 1 fails (`App.test.tsx`, "shows the sign-in page on a button that only opens something"). It waits for the button the design removed. The change asked for (open "Edit Ben Ito", click "Reset authenticator"; test member with an authenticator; a stand-in for `showModal`) passed all 8 tests of that file in a temporary copy, since deleted.
 - Backend, all tests: 111 pass. The 5 in `PasswordResetTest` can't start here (Mockito can't attach in this closed box), with or without my change.
 - npm ends with an error here even when tests pass, because of an empty `package.json` in the run's folder, outside the app.
 - Not checked: the 360 px layout and the dialog in a real browser.

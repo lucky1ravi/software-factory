@@ -569,13 +569,20 @@
   }
  ],
  "position": 39,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 46,
- "waiting": null,
+ "waiting": {
+  "kind": "decision",
+  "what": "builder",
+  "since": "2026-12-26T20:46:25+00:00",
+  "note": "The same failure came back:\n- Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task.",
+  "back_to": 39,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2372,12 +2379,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T20:46:25+00:00",
+   "usd": 0.2127101,
+   "turns": 11,
+   "session": "e466aa49-767d-496c-9931-990d6e8aac8d",
+   "outcome": "failed",
+   "problems": [
+    "Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -3340,7 +3349,7 @@
   "builder: a security check fails. backend/src/main/java/com/wissen/product/history/history.java line #: a database query is put together from text. use named parameters [query-built-from-text-java]. change the ": 1,
   "verifier: frontend/src/features/history/logfilters.tsx: a mistyped year with more than four digits, which chrome's date field allows, should not break the page. from reading the code (not run): from date with y": 1,
   "verifier: frontend/src/features/history/historypage.tsx: expected, as in the prototype: with from after to, only \"the dates are wrong\". instead `asked` becomes \"\", so the query key is that of the unfiltered log": 1,
-  "builder: offer only choices that you can carry out yourself once one is picked. nobody can change or skip a test from your question, or judge it after a later task.": 1
+  "builder: offer only choices that you can carry out yourself once one is picked. nobody can change or skip a test from your question, or judge it after a later task.": 2
  },
  "to_fix": [
   "Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task."
@@ -3629,6 +3638,11 @@
    "at": "2026-12-26T20:30:19+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/bench-tracker/pull/8"
+  },
+  {
+   "at": "2026-12-26T20:46:25+00:00",
+   "by": "control program",
+   "what": "waits: decision builder"
   }
  ],
  "pulls": {
