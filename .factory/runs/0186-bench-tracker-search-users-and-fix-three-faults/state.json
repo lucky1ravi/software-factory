@@ -196,20 +196,13 @@
   }
  ],
  "position": 6,
- "status": "waiting",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
- "fresh_from": 2,
- "waiting": {
-  "kind": "plan",
-  "what": "test-designer",
-  "since": "2026-12-26T22:54:54+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 11:20pm (UTC)",
-  "back_to": 6,
-  "reminded": []
- },
+ "fresh_from": 12,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -582,17 +575,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1
- },
- "failures": {
-  "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1,
-  "prototype-builder: the path \"find a user and deactivate her\": step #, \"click: deactivate\", doesn't work.": 1,
-  "test-designer: #-test-plan.md mentions search.test.tsx. take it out, because the builder reads that file.": 1,
-  "test-designer: req#temporarypasswordtest: req_#_b_eleven_characters_are_refused_and_the_old_password_works isn't in #-test-plan.md or #-held-out.md.": 1,
-  "test-designer: req#temporarypasswordtest: req_#_a_the_old_password_stops_and_the_temporary_one_must_be_replaced isn't in #-test-plan.md or #-held-out.md.": 1,
-  "test-designer: req#temporarypasswordtest: req_#_c_an_admin_cannot_set_their_own_temporary_password isn't in #-test-plan.md or #-held-out.md.": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [
   "Req16TemporaryPasswordTest: req_16_b_eleven_characters_are_refused_and_the_old_password_works isn't in 07-test-plan.md or 07-held-out.md.",
   "Req16TemporaryPasswordTest: req_16_c_an_admin_cannot_set_their_own_temporary_password isn't in 07-test-plan.md or 07-held-out.md.",
@@ -633,6 +617,11 @@
    "at": "2026-12-26T22:54:54+00:00",
    "by": "control program",
    "what": "waits: plan test-designer"
+  },
+  {
+   "at": "2026-12-26T23:23:17+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {},
