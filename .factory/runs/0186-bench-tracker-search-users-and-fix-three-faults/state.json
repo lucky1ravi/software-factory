@@ -196,7 +196,7 @@
   }
  ],
  "position": 2,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -302,6 +302,26 @@
     "02-brief.md": "4a92be997b6f42d9100a7d84bf65aec01b33616c3ad0872553e7ba17cc1297b2",
     "02-prd.md": "af2b96acfac93002541e575fb31230bfe9ef8edcb32ef96ae0471d2dd84902c1"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 2,
+   "token": "499937540c928386",
+   "started_at": "2026-12-26T21:57:40+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
