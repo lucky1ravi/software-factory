@@ -1,0 +1,50 @@
+summary: 'I checked T-005''s eight checks and done-when lines in the code, the acceptance
+  tests and the edit screen (not run in a browser), and found nothing that blocks
+  it; the changed TeamTest line is the one the person approved. For T-008''s 360 px
+  check: the list''s new "Edit <name>" link has no line-breaking rule, so a very long
+  name without spaces could widen a phone screen. The release still needs the before_release
+  items (AWS first-admin settings and setup task, browser and load tests, backup and
+  alarm, manual checks).'
+verdict: pass
+checks:
+- check: REQ-13.a
+  holds: 'yes'
+  proof: test
+  where: 'Req13EditUserTest: req_13_a_a_new_name_shows_and_the_user_stays_signed_in'
+  words: ''
+- check: REQ-13.b
+  holds: 'yes'
+  proof: test
+  where: 'Req13EditUserTest: req_13_b_an_email_in_use_is_refused_and_nothing_changes'
+  words: ''
+- check: REQ-13.c
+  holds: 'yes'
+  proof: test
+  where: 'Req13EditUserTest: req_13_c_after_an_email_change_only_the_new_one_signs_in'
+  words: ''
+- check: REQ-17.a
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/account/TeamService.java
+  words: newRole != before.role() || !newEmail.equals(before.email()));
+- check: REQ-18.a
+  holds: 'yes'
+  proof: test
+  where: 'Req18LastAdminTest: req_18_a_the_only_admin_cannot_be_deactivated_or_given_another_role'
+  words: ''
+- check: REQ-18.b
+  holds: 'yes'
+  proof: test
+  where: 'Req18LastAdminTest: req_18_b_two_admins_deactivating_each_other_leave_one'
+  words: ''
+- check: REQ-18.c
+  holds: 'yes'
+  proof: test
+  where: 'Req18LastAdminTest: req_18_c_a_deactivated_admin_does_not_count'
+  words: ''
+- check: REQ-22.a
+  holds: 'yes'
+  proof: test
+  where: 'Req22PagesTest: req_22_a_120_entries_come_newest_first_in_pages_of_50'
+  words: ''
+issues: []
