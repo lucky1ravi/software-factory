@@ -82,6 +82,33 @@ def test_the_builder_may_not_offer_what_no_answer_can_do(
     assert tried == ["failed", "passed"]
 
 
+@pytest.mark.parametrize(
+    "named, waits_for",
+    [
+        ("app/frontend/src/App.test.tsx", "answer"),
+        ("app/backend/src/test/java/a/TeamTest.java", "answer"),
+        ("app/backend/src/test/java/a/acceptance/Req01Test.java", "gate"),
+        ("the sign-in test", "gate"),
+    ],
+)
+def test_the_builder_may_ask_to_change_a_test_of_the_app(
+    bench: Bench, named: str, waits_for: str
+) -> None:
+    question = {
+        "question": f"{named} clicks a button that is gone. May I change it?",
+        "choices": ["Yes, change that test", "No, keep the button"],
+        "suggested": "Yes, change that test",
+    }
+    asks = {"status": "needs_answer", "summary": "A test.", "questions": [question]}
+    bench.play({"builder": [{"answer": asks, "writes": False}]})
+    bench.start()
+    bench.go()
+    bench.approve("gate-1")
+    waiting = bench.go().waiting
+    # Turned down, the next try does the work, and the run goes on to a gate.
+    assert waiting is not None and waiting.kind == waits_for
+
+
 def test_the_builder_may_still_ask_a_real_question(bench: Bench) -> None:
     question = {"question": "Which colour?", "suggested": "Use the test's colour."}
     asks = {"status": "needs_answer", "summary": "A colour.", "questions": [question]}

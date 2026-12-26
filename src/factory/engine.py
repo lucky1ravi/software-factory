@@ -97,10 +97,13 @@ BUILDER = "builder"
 # What the Builder has offered to a person who had no way to do it.
 CANT_HAPPEN = re.compile(
     r"\b(after|with|at) (the next|a later) task\b"
-    r"|\b(skip|change|edit|delete|remove|disable|fix) (the|this|that) "
-    r"(hidden |acceptance )?test\b",
+    r"|\b(skip|delete|remove|disable) (the|this|that) (hidden |acceptance )?test\b"
+    r"|\b(change|edit|fix) (the|this|that) (hidden|acceptance) test\b",
     re.IGNORECASE,
 )
+# Possible only for a test of the app itself, which the question then names by its file.
+CHANGE_A_TEST = re.compile(r"\b(change|edit|fix) (the|this|that) test\b", re.IGNORECASE)
+TEST_FILE = re.compile(r"[\w./-]*(\.(test|spec)\.[jt]sx?|Tests?\.java|_test\.py)\b")
 OFFER_WHAT_CAN_HAPPEN = (
     "Offer only choices that you can carry out yourself once one is picked. Nobody "
     "can change or skip a test from your question, or judge it after a later task."
@@ -1108,9 +1111,17 @@ def is_overdue(attempt: Attempt, now: datetime) -> bool:
 
 
 def _cant_happen(question: Mapping[str, Any]) -> bool:
-    """Whether an answer on offer asks for something that no answer can bring about."""
+    """Whether an answer on offer asks for something that no answer can bring about.
+
+    The Builder may change one of the app's own tests once a person says so. It may
+    not change the tests that were written for the task, or the hidden ones.
+    """
     offered = [question.get("suggested", ""), *question.get("choices", [])]
-    return any(CANT_HAPPEN.search(text) for text in offered)
+    if any(CANT_HAPPEN.search(text) for text in offered):
+        return True
+    named = TEST_FILE.finditer(str(question.get("question", "")))
+    own = any(not re.search("acceptance|heldout", found.group()) for found in named)
+    return not own and any(CHANGE_A_TEST.search(text) for text in offered)
 
 
 def _hand_over_findings(
