@@ -196,7 +196,7 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -266,12 +266,14 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T21:52:07+00:00",
+   "usd": 0.1707591,
+   "turns": 12,
+   "session": "dc438431-dbc3-4ab9-8b9b-3efcbc25b5df",
+   "outcome": "failed",
+   "problems": [
+    "REQ-7: product-plan.md isn't a file that a requirement can come from."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -282,8 +284,12 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1
+ },
+ "to_fix": [
+  "REQ-7: product-plan.md isn't a file that a requirement can come from."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
