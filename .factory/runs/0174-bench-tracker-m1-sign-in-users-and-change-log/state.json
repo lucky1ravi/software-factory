@@ -569,7 +569,7 @@
   }
  ],
  "position": 44,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2510,6 +2510,26 @@
     "Bash: cd /tmp/tmpyjqvhpe_/work; sed -n 215,275p prototype/index.html; grep -n FIRST_COMPANY -A4 app/infra/variables.tf; grep -n 'first_company' -A4 app/infra/variables.tf app/infra/example.tfvars; ls ~/.m2/repository/tools/jackson/core/jackson-databind/",
     "Bash: cd /tmp/tmpyjqvhpe_/work; grep -n -E \"Helen Okafor|Daniel Reyes|users: ?\\[|'Recruiter'|'Delivery manager'|'Admin'\" prototype/index.html | head -30; grep -n -E 'artifactId|<version>' app/backend/pom.xml | head -40"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 44,
+   "token": "aa9262d9861c7480",
+   "started_at": "2026-12-26T21:13:08+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-009",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
