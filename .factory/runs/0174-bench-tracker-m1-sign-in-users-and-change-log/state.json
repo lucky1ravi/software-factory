@@ -569,7 +569,7 @@
   }
  ],
  "position": 24,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1859,12 +1859,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-004",
-   "ended_at": null,
+   "ended_at": "2026-12-26T18:53:44+00:00",
    "usd": 0.0,
    "turns": 0,
    "session": null,
-   "outcome": null,
-   "problems": [],
+   "outcome": "broken",
+   "problems": [
+    "The app can't be set up: uld not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.2.1 (absent): Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.2.1 from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429 and 'parent.relativePath' points at no local POM @ line 7, column 11 -> [Help 2]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException\n[ERROR] [Help 2] http://cwiki.apache.org/confluence/display/MAVEN/UnresolvableModelException\n"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
