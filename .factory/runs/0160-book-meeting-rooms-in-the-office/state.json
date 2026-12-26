@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 56,
- "status": "working",
+ "position": 55,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2940,14 +2940,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T18:45:32+00:00",
+   "usd": 0.4029013,
+   "turns": 47,
+   "session": "fd2ca42f-65a6-4b5d-8d9a-49c0e6f6319f",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "bcf9ef888429194a59cee7a03757b7fedcd4f09b6bd05acfd2e558992894882a"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -4675,12 +4677,24 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "release-engineer and verifier": 1
+ },
+ "failures": {
+  "verifier: watch: 'response time in cloudwatch: day, book, cancel under # ms and sign-in under # s' can't be seen. the load balancer's targetresponsetime mixes all addresses together, and infra/ and the app set ": 1,
+  "verifier: steps: step # has the office manager run `aws secretsmanager get-secret-value`, but only the release owner is asked to have the aws cli signed in, and `export aws_region=ap-south-#` is set only for th": 1,
+  "verifier: before: the plan says terraform #.# or newer, but app/infra/versions.tf sets `use_lockfile = true` in the s# backend, which terraform only knows from #.# (to my knowledge; not run here). with #.#.x, s": 1
+ },
+ "to_fix": [
+  "Before: The plan says Terraform 1.9 or newer, but app/infra/versions.tf sets `use_lockfile = true` in the S3 backend, which Terraform only knows from 1.10 (to my knowledge; not run here). With 1.9.x, step 3 `terraform init` should fail on an unknown argument, although the person followed the list. The same wrong minimum is in infra/README.md and versions.tf. State 1.11 or newer, where this locking is no longer experimental.",
+  "Watch: 'Response time in CloudWatch: Day, book, cancel under 500 ms and sign-in under 2 s' can't be seen. The load balancer's TargetResponseTime mixes all addresses together, and infra/ and the app set up no access logs or per-call timing. A person looking in CloudWatch cannot tell sign-in from booking, so cannot apply either limit. Name the overall ALB metric with a limit it can show, or say that per-action times are not measured.",
+  "Steps: Step 10 has the office manager run `aws secretsmanager get-secret-value`, but only the release owner is asked to have the AWS CLI signed in, and `export AWS_REGION=ap-south-1` is set only for the release owner's shell. A manager without AWS access, or with another default region, can't get the first password or sign in. Say who reads it and how it reaches the manager safely, or require that access under Before; add `--region ap-south-1`."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L66"
+ ],
  "warned": [],
  "log": [
   {
