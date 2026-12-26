@@ -1,0 +1,723 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/Account.java b/backend/src/main/java/com/wissen/product/account/Account.java
+index 19bfc5d..95d1547 100644
+--- a/backend/src/main/java/com/wissen/product/account/Account.java
++++ b/backend/src/main/java/com/wissen/product/account/Account.java
+@@ -1,5 +1,6 @@
+ package com.wissen.product.account;
+ 
++import com.wissen.product.history.History;
+ import java.time.Instant;
+ import java.util.UUID;
+ 
+@@ -23,4 +24,14 @@ public record Account(
+     public boolean isLocked(Instant now) {
+         return lockedUntil != null && lockedUntil.isAfter(now);
+     }
++
++    /** As the change log names who did something: the email tells equal names apart. */
++    public History.Who asWho() {
++        return new History.Who(id, name + " (" + email + ")");
++    }
++
++    /** As the change log names the record that was changed. */
++    public History.Subject asSubject() {
++        return new History.Subject("User", id, name);
++    }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/account/Role.java b/backend/src/main/java/com/wissen/product/account/Role.java
+index 4d18f4c..ba1ce55 100644
+--- a/backend/src/main/java/com/wissen/product/account/Role.java
++++ b/backend/src/main/java/com/wissen/product/account/Role.java
+@@ -1,9 +1,20 @@
+ package com.wissen.product.account;
+ 
+ public enum Role {
+-    ADMIN,
+-    RECRUITER,
+-    DELIVERY_MANAGER,
++    ADMIN("Admin"),
++    RECRUITER("Recruiter"),
++    DELIVERY_MANAGER("Delivery manager"),
+     /** From the starter. Rows may hold it, but no call gives it. */
+-    MEMBER
++    MEMBER("Member");
++
++    private final String label;
++
++    Role(String label) {
++        this.label = label;
++    }
++
++    /** As people read it. */
++    public String label() {
++        return label;
++    }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamService.java b/backend/src/main/java/com/wissen/product/account/TeamService.java
+index a164d93..443efa9 100644
+--- a/backend/src/main/java/com/wissen/product/account/TeamService.java
++++ b/backend/src/main/java/com/wissen/product/account/TeamService.java
+@@ -47,7 +47,8 @@ public class TeamService {
+         try {
+             scope.run(company, () -> {
+                 accounts.add(id, company, email, name, role, hash);
+-                history.add(company, actor, "added a user", email + " as " + role);
++                history.add(company, who(actor), new History.Subject("User", id, name), "User",
++                        null, "Added as " + role.label());
+             });
+         } catch (DuplicateKeyException duplicate) {
+             throw new AppException(HttpStatus.CONFLICT, "EMAIL_IN_USE",
+@@ -65,11 +66,15 @@ public class TeamService {
+         PasswordRules.check(temporary);
+         String hash = passwords.encode(temporary);
+         scope.run(company, () -> {
+-            Account account = accounts.byId(user).orElseThrow(
+-                    () -> new AppException(HttpStatus.NOT_FOUND, "There is no such user."));
++            Account account = locked(user);
+             accounts.resetSignIn(user, hash);
+             recoveryCodes.removeAll(user);
+-            history.add(company, actor, "reset a user's sign-in", account.email());
++            History.Who admin = who(actor);
++            history.add(company, admin, account.asSubject(), "Password", null, "Password changed");
++            if (account.secondFactorConfirmed()) {
++                history.add(company, admin, account.asSubject(), "Sign-in reset",
++                        "Authenticator set up", "Reset");
++            }
+         });
+     }
+ 
+@@ -78,10 +83,20 @@ public class TeamService {
+             throw new AppException(HttpStatus.BAD_REQUEST, "You can't switch off your own account.");
+         }
+         scope.run(company, () -> {
+-            Account account = accounts.byId(user).orElseThrow(
+-                    () -> new AppException(HttpStatus.NOT_FOUND, "There is no such user."));
++            Account account = locked(user);
+             accounts.deactivate(user);
+-            history.add(company, actor, "switched off a user", account.email());
++            history.add(company, who(actor), account.asSubject(), "Status",
++                    account.active() ? "Active" : "Deactivated", "Deactivated");
+         });
+     }
++
++    /** The user with their row held, so that the old values in the log are the true ones. */
++    private Account locked(UUID user) {
++        return accounts.lockById(user).orElseThrow(
++                () -> new AppException(HttpStatus.NOT_FOUND, "There is no such user."));
++    }
++
++    private History.Who who(UUID actor) {
++        return accounts.byId(actor).orElseThrow().asWho();
++    }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java b/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
+index 3ac3896..77841a9 100644
+--- a/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
++++ b/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
+@@ -4,7 +4,6 @@ import com.wissen.product.account.Account;
+ import com.wissen.product.account.AccountRepository;
+ import com.wissen.product.config.ProductProperties;
+ import com.wissen.product.data.CompanyScope;
+-import com.wissen.product.history.History;
+ import jakarta.servlet.http.HttpServletRequest;
+ import jakarta.servlet.http.HttpServletResponse;
+ import jakarta.servlet.http.HttpSession;
+@@ -32,7 +31,6 @@ public class CompanySignIn implements AuthenticationSuccessHandler {
+ 
+     private final CompanyScope scope;
+     private final AccountRepository accounts;
+-    private final History history;
+     private final SignedInSessions sessions;
+     private final ProductProperties settings;
+ 
+@@ -56,8 +54,7 @@ public class CompanySignIn implements AuthenticationSuccessHandler {
+         request.getSession(true);
+         if (settings.sso().trustSecondFactor()) {
+             sessions.open(account, request, response);
+-            scope.run(account.companyId(), () -> history.add(account.companyId(), account.id(),
+-                    "signed in with the company login", account.email()));
++            log.info("Signed in with the company login: account {}", account.id());
+         } else {
+             SignInController.keep(request.getSession(), account, SignInController.codeStep(account));
+         }
+diff --git a/backend/src/main/java/com/wissen/product/auth/PasswordReset.java b/backend/src/main/java/com/wissen/product/auth/PasswordReset.java
+index 8cb3f7b..9898d25 100644
+--- a/backend/src/main/java/com/wissen/product/auth/PasswordReset.java
++++ b/backend/src/main/java/com/wissen/product/auth/PasswordReset.java
+@@ -95,7 +95,8 @@ public class PasswordReset {
+             Account account = accounts.byId(user).filter(Account::active)
+                     .orElseThrow(PasswordReset::tooOld);
+             accounts.replaceForgottenPassword(account.id(), password);
+-            history.add(company, account.id(), "set a new password from an email link", account.email());
++            history.add(company, account.asWho(), account.asSubject(), "Password",
++                    null, "Password changed");
+         });
+     }
+ 
+@@ -109,12 +110,12 @@ public class PasswordReset {
+             }
+             resets.deleteFor(account.id());
+             resets.add(account.companyId(), account.id(), hash(token), Instant.now().plus(GOOD_FOR));
+-            history.add(account.companyId(), account.id(), "asked for a password link", account.email());
+             return true;
+         });
+         if (!send) {
+             return;
+         }
++        log.info("Password link asked for: account {}", account.id());
+         SimpleMailMessage message = new SimpleMailMessage();
+         message.setFrom(settings.mailFrom());
+         message.setTo(account.email());
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInService.java b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+index 246ea85..94e6b68 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignInService.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+@@ -104,8 +104,10 @@ public class SignInService {
+         return scope.call(seen.companyId(), () -> {
+             unchanged(seen, accounts.lockById(seen.id()).orElseThrow());
+             accounts.setPassword(seen.id(), hash);
+-            history.add(seen.companyId(), seen.id(), "changed their password", seen.email());
+-            return accounts.byId(seen.id()).orElseThrow();
++            Account account = accounts.byId(seen.id()).orElseThrow();
++            history.add(account.companyId(), account.asWho(), account.asSubject(), "Password",
++                    null, "Password changed");
++            return account;
+         });
+     }
+ 
+@@ -133,10 +135,11 @@ public class SignInService {
+             accounts.acceptSecondFactor(account.id(), step.getAsLong());
+             recoveryCodes.replace(account.companyId(), account.id(),
+                     codes.stream().map(RecoveryCodes::hash).toList());
+-            history.add(account.companyId(), account.id(), "set up a second factor", account.email());
+-            history.add(account.companyId(), account.id(), "signed in", account.email());
++            history.add(account.companyId(), account.asWho(), account.asSubject(), "Authenticator",
++                    "Not set up", "Set up");
+             return null;
+         });
++        signedIn(seen);
+         return codes;
+     }
+ 
+@@ -154,9 +157,9 @@ public class SignInService {
+                 return "a wrong code";
+             }
+             accounts.acceptSecondFactor(account.id(), step.getAsLong());
+-            history.add(account.companyId(), account.id(), "signed in", account.email());
+             return null;
+         });
++        signedIn(seen);
+     }
+ 
+     /** Uses up one recovery code in place of the authenticator's, which stays as it is. */
+@@ -168,10 +171,15 @@ public class SignInService {
+                 return "a wrong recovery code";
+             }
+             accounts.clearFailures(account.id());
+-            history.add(account.companyId(), account.id(), "used a recovery code", account.email());
+-            history.add(account.companyId(), account.id(), "signed in", account.email());
+             return null;
+         });
++        log.info("Recovery code used: account {}", seen.id());
++        signedIn(seen);
++    }
++
++    // Sign-ins are not changes: they go to the program log, not to the change log.
++    private static void signedIn(Account account) {
++        log.info("Signed in: account {}", account.id());
+     }
+ 
+     /** The account as it is now, or nothing when it was switched off in the meantime. */
+@@ -218,6 +226,10 @@ public class SignInService {
+         Instant until = failures >= TRIES ? clock.instant().plus(LOCKED_FOR) : null;
+         // After a lock, counting starts again.
+         accounts.recordFailure(account.id(), until == null ? failures : 0, until);
++        if (until != null) {
++            history.add(account.companyId(), History.Who.SYSTEM, account.asSubject(), "Account",
++                    "Open", "Locked for " + LOCKED_FOR.toMinutes() + " minutes");
++        }
+     }
+ 
+     private AppException refused(String what) {
+diff --git a/backend/src/main/java/com/wissen/product/history/History.java b/backend/src/main/java/com/wissen/product/history/History.java
+index f6eba2f..6cf540f 100644
+--- a/backend/src/main/java/com/wissen/product/history/History.java
++++ b/backend/src/main/java/com/wissen/product/history/History.java
+@@ -2,48 +2,90 @@ package com.wissen.product.history;
+ 
+ import java.time.Instant;
+ import java.util.List;
++import java.util.Objects;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.stereotype.Repository;
+ 
+ /**
+- * Who did what, and when. Lines are only ever added: the database refuses anything
+- * else. Record every change of data here, inside the same CompanyScope as the change.
++ * The change log: who changed what, from which value to which, and when. Entries are only
++ * ever added: the database refuses anything else. Record every change of data here, inside
++ * the same CompanyScope as the change. Never pass a password, a hash, a key or a code.
+  */
+ @Repository
+ @RequiredArgsConstructor
+ public class History {
+ 
+-    public record Line(long id, String who, String action, String subject, Instant when) {
++    /** Who made a change, with the name as it is at that time. */
++    public record Who(UUID id, String name) {
++        /** For what the app does by itself. */
++        public static final Who SYSTEM = new Who(null, "System");
++    }
++
++    /** The record that was changed, such as a user, with its name after the change. */
++    public record Subject(String kind, UUID id, String name) {
++    }
++
++    /** One entry. A value is null when there was none. */
++    public record Entry(long id, String who, String kind, String record, String field,
++            String oldValue, String newValue, Instant when) {
++    }
++
++    public record Page(List<Entry> entries, long total, long pages) {
+     }
+ 
+     private static final int PAGE = 50;
+ 
+     private final JdbcClient database;
+ 
+-    public void add(UUID company, UUID actor, String action, String subject) {
++    /** Adds an entry for one field. A field that didn't change gets none. */
++    public void add(UUID company, Who who, Subject subject, String field,
++            String oldValue, String newValue) {
++        if (Objects.equals(oldValue, newValue)) {
++            return;
++        }
++        Objects.requireNonNull(who.name(), "who");
++        Objects.requireNonNull(subject.kind(), "kind");
++        Objects.requireNonNull(subject.id(), "record");
++        Objects.requireNonNull(subject.name(), "record name");
++        Objects.requireNonNull(field, "field");
++        // "action" and "subject" are the starter's columns, which must not be empty.
+         database.sql("""
+-                        INSERT INTO history (company_id, actor_id, action, subject)
+-                        VALUES (:company, :actor, :action, :subject)
++                        INSERT INTO history (company_id, actor_id, action, subject, who_name,
++                               kind, record_id, record_name, field, old_value, new_value)
++                        VALUES (:company, :actor, :field, :name, :who,
++                               :kind, :record, :name, :field, :old, :new)
+                         """)
+                 .param("company", company)
+-                .param("actor", actor)
+-                .param("action", action)
+-                .param("subject", subject)
++                .param("actor", who.id())
++                .param("who", who.name())
++                .param("kind", subject.kind())
++                .param("record", subject.id())
++                .param("name", subject.name())
++                .param("field", field)
++                .param("old", oldValue)
++                .param("new", newValue)
+                 .update();
+     }
+ 
+-    public List<Line> before(long id) {
+-        return database.sql("""
+-                        SELECT h.id, u.name, h.action, h.subject, h.happened_at
+-                        FROM history h JOIN users u ON u.id = h.actor_id
+-                        WHERE h.id < :before ORDER BY h.id DESC LIMIT :page
++    /** Newest first. The first page is 1. */
++    public Page page(int number) {
++        long total = database.sql("SELECT count(*) FROM history").query(Long.class).single();
++        // The starter's lines have only an action and a subject, and no name of who.
++        List<Entry> entries = database.sql("""
++                        SELECT h.id, coalesce(h.who_name, u.name), h.kind,
++                               coalesce(h.record_name, h.subject), coalesce(h.field, h.action),
++                               h.old_value, h.new_value, h.happened_at
++                        FROM history h LEFT JOIN users u ON u.id = h.actor_id
++                        ORDER BY h.happened_at DESC, h.id DESC LIMIT :size OFFSET :skip
+                         """)
+-                .param("before", id)
+-                .param("page", PAGE)
+-                .query((row, number) -> new Line(row.getLong(1), row.getString(2), row.getString(3),
+-                        row.getString(4), row.getTimestamp(5).toInstant()))
++                .param("size", PAGE)
++                .param("skip", (number - 1L) * PAGE)
++                .query((row, index) -> new Entry(row.getLong(1), row.getString(2), row.getString(3),
++                        row.getString(4), row.getString(5), row.getString(6), row.getString(7),
++                        row.getTimestamp(8).toInstant()))
+                 .list();
++        return new Page(entries, total, (total + PAGE - 1) / PAGE);
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/history/HistoryController.java b/backend/src/main/java/com/wissen/product/history/HistoryController.java
+index 5a2126e..fc44e04 100644
+--- a/backend/src/main/java/com/wissen/product/history/HistoryController.java
++++ b/backend/src/main/java/com/wissen/product/history/HistoryController.java
+@@ -2,8 +2,9 @@ package com.wissen.product.history;
+ 
+ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.data.CompanyScope;
+-import java.util.List;
++import com.wissen.product.web.AppException;
+ import lombok.RequiredArgsConstructor;
++import org.springframework.http.HttpStatus;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.RequestParam;
+@@ -17,9 +18,11 @@ public class HistoryController {
+     private final History history;
+ 
+     @GetMapping("/api/history")
+-    List<History.Line> history(@AuthenticationPrincipal SignedInUser user,
+-            @RequestParam(required = false) Long before) {
+-        long from = before == null ? Long.MAX_VALUE : before;
+-        return scope.call(user.companyId(), () -> history.before(from));
++    History.Page history(@AuthenticationPrincipal SignedInUser user,
++            @RequestParam(defaultValue = "1") int page) {
++        if (page < 1) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "There is no such page.");
++        }
++        return scope.call(user.companyId(), () -> history.page(page));
+     }
+ }
+diff --git a/backend/src/test/java/com/wissen/product/account/TeamTest.java b/backend/src/test/java/com/wissen/product/account/TeamTest.java
+index 5b8a727..d201603 100644
+--- a/backend/src/test/java/com/wissen/product/account/TeamTest.java
++++ b/backend/src/test/java/com/wissen/product/account/TeamTest.java
+@@ -32,8 +32,8 @@ class TeamTest extends ApiTest {
+         add(admin, email).andExpect(status().isConflict());
+         api.perform(get("/api/team").with(as(admin))).andExpect(jsonPath("$.length()").value(2));
+         api.perform(get("/api/history").with(as(admin)))
+-                .andExpect(jsonPath("$.length()").value(1))
+-                .andExpect(jsonPath("$[0].action").value("added a user"));
++                .andExpect(jsonPath("$.total").value(1))
++                .andExpect(jsonPath("$.entries[0].newValue").value("Added as Recruiter"));
+     }
+ 
+     @Test
+@@ -105,7 +105,8 @@ class TeamTest extends ApiTest {
+         assertThat(after.secondFactorConfirmed()).isFalse();
+         assertThat(passwords.matches("temporary-words-2", after.passwordHash())).isTrue();
+         api.perform(get("/api/history").with(as(admin)))
+-                .andExpect(jsonPath("$[0].action").value("reset a user's sign-in"));
++                .andExpect(jsonPath("$.entries[0].field").value("Password"))
++                .andExpect(jsonPath("$.entries[0].newValue").value("Password changed"));
+     }
+ 
+     @Test
+diff --git a/backend/src/test/java/com/wissen/product/history/HistoryTest.java b/backend/src/test/java/com/wissen/product/history/HistoryTest.java
+new file mode 100644
+index 0000000..b96bae0
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/history/HistoryTest.java
+@@ -0,0 +1,85 @@
++package com.wissen.product.history;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.support.ApiTest;
++import java.util.UUID;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.http.MediaType;
++
++class HistoryTest extends ApiTest {
++
++    @Autowired
++    private History history;
++
++    private void deactivate(SignedInUser admin, UUID user) throws Exception {
++        api.perform(post("/api/team/" + user + "/deactivate").with(as(admin)).with(csrf()))
++                .andExpect(status().isNoContent());
++    }
++
++    @Test
++    void entriesComeFiftyToAPageAndUnchangedFieldsGetNone() throws Exception {
++        SignedInUser admin = company("Pages");
++        History.Subject subject = new History.Subject("Thing", UUID.randomUUID(), "A thing");
++        scope.run(admin.companyId(), () -> {
++            for (int i = 1; i <= 51; i++) {
++                history.add(admin.companyId(), History.Who.SYSTEM, subject, "Number", null, "" + i);
++            }
++            history.add(admin.companyId(), History.Who.SYSTEM, subject, "Number", "51", "51");
++        });
++        api.perform(get("/api/history").with(as(admin)))
++                .andExpect(jsonPath("$.total").value(51))
++                .andExpect(jsonPath("$.pages").value(2))
++                .andExpect(jsonPath("$.entries.length()").value(50))
++                .andExpect(jsonPath("$.entries[0].newValue").value("51"));
++        api.perform(get("/api/history?page=2").with(as(admin)))
++                .andExpect(jsonPath("$.entries.length()").value(1))
++                .andExpect(jsonPath("$.entries[0].newValue").value("1"));
++        api.perform(get("/api/history?page=0").with(as(admin))).andExpect(status().isBadRequest());
++    }
++
++    @Test
++    void theEmailTellsTwoAdminsWithOneNameApartAndASecondDeactivationAddsNothing() throws Exception {
++        SignedInUser first = company("Names");
++        SignedInUser second = user(first.companyId(), first.role());
++        SignedInUser one = user(first.companyId(), com.wissen.product.account.Role.RECRUITER);
++        SignedInUser two = user(first.companyId(), com.wissen.product.account.Role.RECRUITER);
++        deactivate(first, one.id());
++        deactivate(second, two.id());
++        deactivate(second, two.id());
++        api.perform(get("/api/history").with(as(first)))
++                .andExpect(jsonPath("$.total").value(2))
++                .andExpect(jsonPath("$.entries[0].who").value("ADMIN (" + email(second) + ")"))
++                .andExpect(jsonPath("$.entries[1].who").value("ADMIN (" + email(first) + ")"))
++                .andExpect(jsonPath("$.entries[0].kind").value("User"))
++                .andExpect(jsonPath("$.entries[0].record").value("RECRUITER"))
++                .andExpect(jsonPath("$.entries[0].field").value("Status"))
++                .andExpect(jsonPath("$.entries[0].oldValue").value("Active"))
++                .andExpect(jsonPath("$.entries[0].newValue").value("Deactivated"));
++    }
++
++    @Test
++    void aLockIsLoggedOnceAsTheSystemAndRefusedTriesAreNot() throws Exception {
++        SignedInUser admin = company("Locks");
++        SignedInUser person = user(admin.companyId(), com.wissen.product.account.Role.RECRUITER);
++        String body = "{\"email\":\"" + email(person) + "\",\"password\":\"wrong password here\"}";
++        for (int i = 0; i < 6; i++) {
++            api.perform(post("/api/sign-in").with(csrf())
++                    .contentType(MediaType.APPLICATION_JSON).content(body))
++                    .andExpect(status().isUnauthorized());
++        }
++        api.perform(get("/api/history").with(as(admin)))
++                .andExpect(jsonPath("$.total").value(1))
++                .andExpect(jsonPath("$.entries[0].who").value("System"))
++                .andExpect(jsonPath("$.entries[0].field").value("Account"))
++                .andExpect(jsonPath("$.entries[0].oldValue").value("Open"))
++                .andExpect(jsonPath("$.entries[0].newValue").value("Locked for 15 minutes"));
++    }
++}
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index f244ecd..b92dae5 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -29,10 +29,21 @@ export interface Member {
+   active: boolean;
+ }
+ 
+-export interface HistoryLine {
++/** One changed field. A value is null when there was none. */
++export interface LogEntry {
+   id: number;
+   who: string;
+-  action: string;
+-  subject: string;
++  /** Null, like record names of the starter's lines, only in entries from before the change log. */
++  kind: string | null;
++  record: string;
++  field: string;
++  oldValue: string | null;
++  newValue: string | null;
+   when: string;
+ }
++
++export interface LogPage {
++  entries: LogEntry[];
++  total: number;
++  pages: number;
++}
+diff --git a/frontend/src/features/history/HistoryPage.test.tsx b/frontend/src/features/history/HistoryPage.test.tsx
+new file mode 100644
+index 0000000..028306e
+--- /dev/null
++++ b/frontend/src/features/history/HistoryPage.test.tsx
+@@ -0,0 +1,61 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { render, screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, it, vi } from "vitest";
++import { HistoryPage } from "./HistoryPage";
++
++function show() {
++  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
++  render(
++    <QueryClientProvider client={client}>
++      <HistoryPage />
++    </QueryClientProvider>,
++  );
++}
++
++const entry = {
++  id: 1,
++  who: "System",
++  kind: "User",
++  record: "Lena Fischer",
++  field: "Account",
++  oldValue: null,
++  newValue: "Locked for 15 minutes",
++  when: "2026-03-10T12:00:00Z",
++};
++
++it("shows an entry in local time, with a dash for no value, and turns the pages", async () => {
++  const fetch = vi.fn((path: unknown) =>
++    Promise.resolve(
++      new Response(
++        JSON.stringify({
++          entries: [{ ...entry, record: String(path).endsWith("2") ? "Older" : "Lena Fischer" }],
++          total: 51,
++          pages: 2,
++        }),
++      ),
++    ),
++  );
++  vi.stubGlobal("fetch", fetch);
++  show();
++  expect(await screen.findByText("User: Lena Fischer")).toBeTruthy();
++  expect(screen.getByText("—")).toBeTruthy();
++  const local = new Date(entry.when).toLocaleString("en-GB", {
++    day: "numeric",
++    month: "short",
++    year: "numeric",
++    hour: "2-digit",
++    minute: "2-digit",
++  });
++  expect(screen.getByText(local)).toBeTruthy();
++  await userEvent.click(screen.getByRole("button", { name: "Next page" }));
++  expect(await screen.findByText("User: Older")).toBeTruthy();
++  expect(screen.getByText("Page 2 of 2, 51 entries")).toBeTruthy();
++  expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
++});
++
++it("says when the change log cannot be loaded", async () => {
++  vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
++  show();
++  expect((await screen.findByRole("alert")).textContent).toContain("Loading the change log failed.");
++});
+diff --git a/frontend/src/features/history/HistoryPage.tsx b/frontend/src/features/history/HistoryPage.tsx
+index ef0ba64..37d5295 100644
+--- a/frontend/src/features/history/HistoryPage.tsx
++++ b/frontend/src/features/history/HistoryPage.tsx
+@@ -1,38 +1,93 @@
+ import { useQuery } from "@tanstack/react-query";
++import { useState } from "react";
+ import { get } from "../../api/client";
+-import type { HistoryLine } from "../../api/types";
+-import { Problem } from "../../components/Problem";
++import type { LogEntry, LogPage } from "../../api/types";
++import { Button } from "../../components/Button";
++
++// On a phone each entry is a card, and each value carries its column's name.
++const CELL =
++  "p-3 [overflow-wrap:anywhere] max-sm:flex max-sm:gap-3 max-sm:py-1 max-sm:before:w-24 max-sm:before:shrink-0 max-sm:before:text-soft max-sm:before:content-[attr(data-label)]";
++
++/** In the viewer's own time zone. */
++function localTime(when: string) {
++  return new Date(when).toLocaleString("en-GB", {
++    day: "numeric",
++    month: "short",
++    year: "numeric",
++    hour: "2-digit",
++    minute: "2-digit",
++  });
++}
++
++const COLUMNS: [string, (entry: LogEntry) => string][] = [
++  ["Time", (entry) => localTime(entry.when)],
++  ["Changed by", (entry) => entry.who],
++  ["Record", (entry) => (entry.kind ? `${entry.kind}: ${entry.record}` : entry.record)],
++  ["Field", (entry) => entry.field],
++  ["Old value", (entry) => entry.oldValue || "—"],
++  ["New value", (entry) => entry.newValue || "—"],
++];
+ 
+ export function HistoryPage() {
+-  const history = useQuery({
+-    queryKey: ["history"],
+-    queryFn: () => get<HistoryLine[]>("/api/history"),
++  const [page, setPage] = useState(1);
++  const log = useQuery({
++    queryKey: ["history", page],
++    queryFn: () => get<LogPage>(`/api/history?page=${page}`),
++    // Offline, say that loading failed instead of waiting.
++    networkMode: "always",
+   });
+   return (
+     <div className="space-y-4">
+-      <h1 className="text-2xl font-semibold">History</h1>
+-      <Problem error={history.error} />
+-      <table className="w-full border border-line bg-white text-left">
+-        <thead>
+-          <tr className="border-b border-line">
+-            <th className="p-3">When</th>
+-            <th className="p-3">Who</th>
+-            <th className="p-3">What</th>
+-          </tr>
+-        </thead>
+-        <tbody>
+-          {history.data?.map((line) => (
+-            <tr key={line.id} className="border-b border-line">
+-              <td className="p-3">{new Date(line.when).toLocaleString()}</td>
+-              <td className="p-3">{line.who}</td>
+-              {/* E-mail addresses are long words: they break instead of widening a phone's screen. */}
+-              <td className="p-3 [overflow-wrap:anywhere]">
+-                {line.action}: {line.subject}
+-              </td>
+-            </tr>
+-          ))}
+-        </tbody>
+-      </table>
++      <h1 className="text-2xl font-semibold">Change log</h1>
++      {log.error && (
++        <div role="alert" className="space-y-2">
++          <p className="text-danger">Loading the change log failed. {log.error.message}</p>
++          <button type="button" className="underline" onClick={() => void log.refetch()}>
++            Try again
++          </button>
++        </div>
++      )}
++      {log.isPending && <p>Loading…</p>}
++      {log.data && log.data.total === 0 && <p>There are no entries yet.</p>}
++      {log.data && log.data.total > 0 && (
++        <>
++          <p className="text-soft">Newest first. Times are your local time.</p>
++          <table className="w-full border border-line bg-white text-left max-sm:block">
++            <thead className="max-sm:hidden">
++              <tr className="border-b border-line">
++                {COLUMNS.map(([name]) => (
++                  <th key={name} className="p-3">
++                    {name}
++                  </th>
++                ))}
++              </tr>
++            </thead>
++            <tbody className="max-sm:block">
++              {log.data.entries.map((entry) => (
++                <tr key={entry.id} className="border-b border-line max-sm:block max-sm:py-2">
++                  {COLUMNS.map(([name, value]) => (
++                    <td key={name} data-label={name} className={CELL}>
++                      {value(entry)}
++                    </td>
++                  ))}
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </>
++      )}
++      {/* Also after a page failed to load, so that the way back stays. */}
++      <div className="flex flex-wrap items-center gap-3">
++        {page > 1 && <Button onClick={() => setPage(page - 1)}>Previous page</Button>}
++        {log.data && log.data.total > 0 && (
++          <span>
++            Page {page} of {log.data.pages}, {log.data.total} entries
++          </span>
++        )}
++        {log.data && page < log.data.pages && (
++          <Button onClick={() => setPage(page + 1)}>Next page</Button>
++        )}
++      </div>
+     </div>
+   );
+ }
