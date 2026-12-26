@@ -29,18 +29,14 @@ Last updated: 25 December 2026.
 Made-up data only, because this repository is public. After each app, one change is asked
 for, and the old features and saved data are checked.
 
-- Bill splitter (simple): first build finished; a change (share a dish unequally) has both
-  its tasks merged, and its release and documents steps are still to run.
-- Meeting room booking (medium, with sign-in and a database): 4 of 11 tasks merged.
+- Bill splitter (simple): done. Built, then changed (share a dish unequally). Old amounts and
+  a bill saved before the change stayed right. Nothing was published.
+- Meeting room booking (medium, with sign-in and a database): 8 of 11 tasks merged.
   Its design was made before the factory showed the Architect what a new app starts with, so
   it left out protections the app already had; the Task Planner asked, and the lock after
   wrong passwords was kept.
-- Hiring and bench tracker (complex): plan of 6 modules saved; module 1 has its requirements
-  and prototype, and is not yet at Gate 1.
-
-Paused on 25 December: the factory reached the weekly Claude limit (it resets on 26 December
-at 1:30 PM IST) and was stopped with "Stop the whole factory". To go on, press "Start
-everything again" on the Today screen after that time.
+- Hiring and bench tracker (complex): plan of 6 modules saved; module 1 has passed Gate 2
+  (design) and its tests are being written.
 
 Found while building them:
 - Fixed: the factory skipped the steps a person must do before the first task when the Task Planner had already asked a question of its own. The Verifier then sent the Builder back for files it may not change.
@@ -48,6 +44,12 @@ Found while building them:
 - Fixed: changing an existing app, an old comment that named a check of the first build stopped the Task Planner.
 - Fixed: the approved plan of a brand-new product was not saved, so the runs for its modules could not read it.
 - Fixed: after the Claude limit reset, runs could stay asleep for hours, because GitHub ran the wake-up timer late. A job now sleeps until the reset.
+- Fixed: the check of the Test Designer refused a test that its table named with the Java
+  package, or without the blocks around a screen test.
+- Open: the Builder keeps saying that `npm test` fails in the app's top folder. The cause is an
+  empty `package.json` that Claude Code leaves there. The app's own tests are not affected.
+- Open: the approval screen lists many files as "not in the plan for this task", because the
+  plan names few of the screen files that a task has to change.
 - Open: in the room booking app, the build could not edit `compose.yaml`, `.env.example`, the
   README or the server setup, which still speak of the sign-in that was removed.
 - Open: a run page still lists notes "before the first task" after they are done.
