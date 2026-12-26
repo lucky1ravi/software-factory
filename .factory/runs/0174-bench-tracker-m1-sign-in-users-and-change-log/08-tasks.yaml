@@ -1,7 +1,7 @@
 first:
   - "In app/e2e/journey.spec.ts, which the Builder may not change and which clicks the old Team and History screens, delete lines 60 to 77 (from `await page.getByRole(\"link\", { name: \"Team\" }).click();` through `await accessible(page, \"history\");`), so that it still signs in, checks the home page and signs out."
 before_release:
-  - "In infra/, remove the first-admin settings so that a normal start on AWS creates no user before setup runs: the FIRST_ADMIN_EMAIL line (app.tf line 80) and its variable, every use of the FIRST_ADMIN_PASSWORD secret (secrets.tf line 17, outputs.tf line 15, and app.tf if it reads it) and random_password.first_admin."
+  - "In infra/, remove the first-admin settings so that a normal start on AWS creates no user before setup runs (keep them for local runs and CI): app.tf line 80 (FIRST_ADMIN_EMAIL), variable \"first_admin_email\" (the block at variables.tf line 75), example.tfvars line 5, secrets.tf lines 5 to 10 (random_password.first_admin) and line 17 (FIRST_ADMIN_PASSWORD), and the whole output first_admin_password_secret (from outputs.tf line 14)."
   - "In infra/, add `resource \"aws_secretsmanager_secret\" \"setup\" { name = \"bench-tracker/setup-passwords\" }` and a one-off task definition copied from the app's, with `command = [\"setup\"]`, `secrets = [{ name = \"SETUP_PASSWORDS\", valueFrom = aws_secretsmanager_secret.setup.arn }]` and the right for its execution role to read that secret."
   - "Put 8 different temporary passwords into that secret by hand as one JSON object from email to password, run the setup task, delete the secret, and have both admins sign in right afterwards."
   - "In app/e2e/journey.spec.ts, add browser and accessibility checks for user management and the change log again, in place of the removed lines."
@@ -61,7 +61,7 @@ tasks:
       - e2e/tour-data.mjs
     lines: 200
     done_when:
-      - "The listed tests pass. /api/** allows the new roles, and /api/team/** and /api/history/** stay admin only."
+      - "The listed tests pass. /api/** allows the new roles as well as MEMBER (the starter's tests use it), and /api/team/** and /api/history/** stay admin only."
       - "No call can give MEMBER. Name (at most 100, not \"System\"), email (at most 254, saved in small letters), role and password are checked; a used email gives 409 EMAIL_IN_USE."
       - "The list is ordered by name with Java's language rules, shows its own message when loading fails, and has no delete."
       - "Saves try at once when offline (networkMode 'always'), are never repeated by themselves, and say that saving failed."
@@ -73,7 +73,7 @@ tasks:
     goal: >-
       Every refused sign-in shows the same message, wrong tries are counted correctly
       even when they arrive together, and an ended sign-in leads to the sign-in page.
-    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-2.a, REQ-2.b, REQ-3.a, REQ-3.b, REQ-3.c, REQ-5.a, REQ-5.b, REQ-6.a, REQ-6.b, REQ-7.a, REQ-7.b, REQ-7.c, REQ-7.f, REQ-7.g, REQ-8.a, REQ-8.b, REQ-8.c, REQ-8.d, REQ-30.a]
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-2.a, REQ-2.b, REQ-3.a, REQ-3.b, REQ-3.c, REQ-5.a, REQ-5.b, REQ-6.a, REQ-6.b, REQ-7.b, REQ-7.c, REQ-7.f, REQ-8.a, REQ-8.b, REQ-8.c, REQ-8.d, REQ-30.a]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/Req01SignInMessageTest.java
       - backend/src/test/java/com/wissen/product/acceptance/Req03RecoveryCodeTest.java
@@ -98,7 +98,7 @@ tasks:
     done_when:
       - "Every refusal says \"Sign-in failed. Check your details, or try again in 15 minutes.\"; unknown, locked and deactivated accounts cost one password calculation too."
       - "Passwords are calculated with no connection or lock held, at most 4 at once, 50 waiting for at most 2 seconds, else 503 BUSY and not counted. A short transaction with the user's row locked then decides, and a failed try stays committed."
-      - "One count for password, code and recovery code; zero only after a complete sign-in; tries during a lock are not counted; 5 tries and 15 minutes stay."
+      - "One count for password, code and recovery code; zero only after a complete sign-in; tries during a lock are not counted; 5 tries and 15 minutes stay (the tests req_7_a and req_7_g in Req07LockTest still pass)."
       - "PBKDF2 replaces BCrypt, and two 128-character passwords that differ in the last one are told apart. A code's time step still can't be used twice (test it)."
       - "The last sign-in step, under the row lock, refuses if sign_in_resets, the password or the active state changed since the password was accepted."
       - "A 401 or sign-out empties stored data and opens the sign-in page, also after Back; answers are not stored; no screen refreshes on a timer; the session stays 30 minutes."
@@ -135,7 +135,7 @@ tasks:
     goal: >-
       The admin changes a user's name, email or role. A changed role or email signs
       that person out, and the last active admin can't be removed.
-    checks: [REQ-13.a, REQ-13.b, REQ-13.c, REQ-18.a, REQ-18.b, REQ-18.c, REQ-22.a]
+    checks: [REQ-13.a, REQ-13.b, REQ-13.c, REQ-17.a, REQ-18.a, REQ-18.b, REQ-18.c, REQ-22.a]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/Req13EditUserTest.java
       - backend/src/test/java/com/wissen/product/acceptance/Req17SignOutOnChangeTest.java
@@ -151,7 +151,7 @@ tasks:
     done_when:
       - "PATCH /api/team/{id} changes only the sent fields, with the same input rules as adding, and logs one entry per changed field; an unchanged save logs nothing."
       - "Every user-management change locks all active admins in id order, then the user, and checks that the acting admin is still active and one admin remains, else 409 LAST_ADMIN."
-      - A change of role or email ends all the user's sign-ins, half-finished ones too; a name change doesn't.
+      - "A change of role or email and a deactivation add one to sign_in_resets, so the user's sign-ins, half-finished ones too, stay ended even after a role is changed back or the user is reactivated; a name change doesn't."
       - "The edit form sends only changed fields, and shows the reason for a refusal."
 
   - id: T-006
@@ -210,7 +210,7 @@ tasks:
     goal: >-
       The admin helps a user who forgot the password or lost the phone, each on its
       own, and every account event shows in the change log.
-    checks: [REQ-4.a, REQ-4.b, REQ-4.c, REQ-7.d, REQ-7.e, REQ-16.a, REQ-16.b, REQ-16.c, REQ-17.a, REQ-17.b, REQ-21.a, REQ-21.b, REQ-21.c, REQ-21.d, REQ-31.a, REQ-31.b]
+    checks: [REQ-4.a, REQ-4.b, REQ-4.c, REQ-7.a, REQ-7.d, REQ-7.e, REQ-7.g, REQ-16.a, REQ-16.b, REQ-16.c, REQ-17.b, REQ-21.a, REQ-21.b, REQ-21.c, REQ-21.d, REQ-31.a, REQ-31.b]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/Req04ResetAuthenticatorTest.java
       - backend/src/test/java/com/wissen/product/acceptance/Req07LockTest.java

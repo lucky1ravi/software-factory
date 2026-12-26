@@ -229,13 +229,20 @@
   }
  ],
  "position": 10,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 22,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "task-planner",
+  "since": "2026-12-26T15:08:36+00:00",
+  "note": "1. Do this before the first task, then say so: In app/e2e/journey.spec.ts, which the Builder may not change and which clicks the old Team and History screens, delete lines 60 to 77 (from `await page.getByRole(\"link\", { name: \"Team\" }).click();` through `await accessible(page, \"history\");`), so that it still signs in, checks the home page and signs out.\n   - Choose one: It is done | Not done yet: go on without it",
+  "back_to": 10,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -936,14 +943,18 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T15:08:36+00:00",
+   "usd": 0.0961576,
+   "turns": 12,
+   "session": "f98f2063-f2da-42a9-b205-48355b7a52ff",
+   "outcome": "asked",
+   "problems": [
+    "Do this before the first task, then say so: In app/e2e/journey.spec.ts, which the Builder may not change and which clicks the old Team and History screens, delete lines 60 to 77 (from `await page.getByRole(\"link\", { name: \"Team\" }).click();` through `await accessible(page, \"history\");`), so that it still signs in, checks the home page and signs out.\n   - Choose one: It is done | Not done yet: go on without it"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "08-tasks.yaml": "e68f6672e831f8fdbbfb2f0c62ca388141147b7fffa2ed1557c54012bb4e2e59"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1139,6 +1150,11 @@
    "at": "2026-12-26T15:03:51+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-26T15:08:36+00:00",
+   "by": "control program",
+   "what": "waits: answer task-planner"
   }
  ],
  "pulls": {},
