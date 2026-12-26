@@ -1,0 +1,95 @@
+summary: 'I checked T-001''s 15 checks against the change, the code around it and
+  the text of the four search test files, and found nothing that blocks it: the screen
+  filters only what GET /api/team returns, and Download CSV is untouched. I ran no
+  tests myself and relied on the results file. The 360 px layout checks (REQ-5.a to
+  5.d, REQ-6.a to 6.d) are kept for before the release and were not judged here.'
+verdict: pass
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'search-req1.test.tsx: [REQ-1.a] part of a name lists only that user, while
+    typing'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'search-req1.test.tsx: [REQ-1.b] part of an email matches, whatever the capitals
+    and the spaces at the ends'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'search-req1.test.tsx: [REQ-1.c] accents count: Jose does not find José'
+  words: ''
+- check: REQ-1.d
+  holds: 'yes'
+  proof: test
+  where: 'search-req1.test.tsx: [REQ-1.d] a deactivated user is found and shown as
+    Deactivated'
+  words: ''
+- check: REQ-1.e
+  holds: 'yes'
+  proof: test
+  where: 'search-req1.test.tsx: [REQ-1.e] an emptied box, or one with only spaces,
+    lists everyone again'
+  words: ''
+- check: REQ-1.f
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/team/MemberList.tsx
+  words: 'const team = useQuery({ queryKey: ["team"], queryFn: () => get<Member[]>("/api/team")
+    });'
+- check: REQ-1.g
+  holds: 'yes'
+  proof: test
+  where: 'search-req1.test.tsx: [REQ-1.g] a recruiter gets no search box and no user'
+  words: ''
+- check: REQ-1.h
+  holds: 'yes'
+  proof: test
+  where: 'search-req1.test.tsx: [REQ-1.h] without a connection the page says that
+    loading failed'
+  words: ''
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'search-req2.test.tsx: [REQ-2.a] a search that matches nobody says No users
+    match'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'search-req2.test.tsx: [REQ-2.b] emptying the box takes the message away
+    and lists everyone'
+  words: ''
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'search-req3.test.tsx: [REQ-3.a] after the Edit page the box is empty and
+    everyone is listed'
+  words: ''
+- check: REQ-3.b
+  holds: 'yes'
+  proof: test
+  where: 'search-req3.test.tsx: [REQ-3.b] after a reload the box is empty and everyone
+    is listed'
+  words: ''
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'search-req4.test.tsx: [REQ-4.a] during a search, Download CSV asks for the
+    whole list'
+  words: ''
+- check: REQ-4.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/account/TeamController.java
+  words: List<List<String>> rows = team.members(user.companyId()).stream()
+- check: REQ-4.c
+  holds: 'yes'
+  proof: test
+  where: 'search-req4.test.tsx: [REQ-4.c] without a connection during a search, the
+    page says the download failed'
+  words: ''
+issues: []
