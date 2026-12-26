@@ -657,20 +657,13 @@
   }
  ],
  "position": 53,
- "status": "waiting",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 49,
- "waiting": {
-  "kind": "plan",
-  "what": "security-reviewer",
-  "since": "2026-12-26T16:13:53+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 6:20pm (UTC)",
-  "back_to": 53,
-  "reminded": []
- },
+ "fresh_from": 74,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -4380,14 +4373,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "builder and verifier T-007": 1,
-  "builder and verifier T-009": 1
- },
- "failures": {
-  "verifier: frontend/src/components/layout.tsx: expected, as in prototype/index.html at # px and below: the menu on its own full-width row, items side by side, also at # px. the nav is still `flex flex-# flex-wra": 1,
-  "verifier: req-#.d, frontend/src/features/rooms/bookingdialog.tsx: open book on room b (with a also listed), let the manager remove b, press book room. expected, as in prototype book-removed: b stays picked and ": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [],
@@ -4773,6 +4760,11 @@
    "at": "2026-12-26T16:13:53+00:00",
    "by": "control program",
    "what": "waits: plan security-reviewer"
+  },
+  {
+   "at": "2026-12-26T18:22:26+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {

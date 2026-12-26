@@ -569,20 +569,13 @@
   }
  ],
  "position": 20,
- "status": "waiting",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
- "fresh_from": 24,
- "waiting": {
-  "kind": "plan",
-  "what": "verifier",
-  "since": "2026-12-26T16:13:03+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 6:20pm (UTC)",
-  "back_to": 20,
-  "reminded": []
- },
+ "fresh_from": 37,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1962,17 +1955,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "builder and verifier T-002": 1,
-  "builder and verifier T-003": 1
- },
- "failures": {
-  "verifier: backend/src/main/java/com/wissen/product/auth/passwordresetcontroller.java: the task's done_when says records that hold passwords hide them when printed. `record reset(@notblank @size(max = #) string ": 1,
-  "verifier: req-#.b: expected: when the list can't be loaded, the page says so. steps: open user management, go to home, cut the connection, open user management again. the cached table shows with no message, bec": 1,
-  "verifier: req-#.c: expected: the page says what to correct, as in the prototype (\"enter a name.\"). steps: add user, type three spaces as name (the browser's `required` accepts it), fill the rest validly, save u": 1,
-  "verifier: req-#.b: expected (prd, and the prototype flow \"sign in with a recovery code\"): password, then an unused recovery code, then signed in on the home page. instead /api/sign-in/recovery answers set_up_co": 1,
-  "verifier: frontend/src/app.tsx: the approved screen \"sign-in ended\" (signin-ended, for req-#, # and #) shows \"your sign-in has ended. please sign in again.\" on the sign-in page. the app shows the plain sign-in ": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [],
@@ -2118,6 +2102,11 @@
    "at": "2026-12-26T16:13:03+00:00",
    "by": "control program",
    "what": "waits: plan verifier"
+  },
+  {
+   "at": "2026-12-26T18:22:26+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {
