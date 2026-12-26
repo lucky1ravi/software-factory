@@ -657,7 +657,7 @@
   }
  ],
  "position": 32,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2246,6 +2246,26 @@
     "Bash: sed -i 's/^import com.wissen.product.web.AppException;/import com.wissen.product.web.AppException;\\nimport java.time.Clock;\\nimport java.time.Duration;/; s/^import java.time.LocalDate;/import java.time.LocalDate;\\nimport java.time.LocalDateTime;/' app/backend/src/main/java/com/wissen/product/b",
     "Bash: f=app/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java; sed -i 's/^import java.sql.Statement;/import java.sql.Statement;\\nimport java.time.Clock;\\nimport java.time.Instant;/; s/^import java.time.LocalTime;/import java.time.LocalTime;\\nimport java.time.ZoneId;\\nimport"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 32,
+   "token": "bbd2d53eb925d913",
+   "started_at": "2026-12-26T13:54:19+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-006",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
