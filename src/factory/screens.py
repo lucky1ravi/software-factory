@@ -65,9 +65,12 @@ class ScreenLook:
         """Add what the app's own tour left in this folder.
 
         The app's code wrote these files, so only what looks like a screen's picture
-        is taken, and no link to a file elsewhere.
+        is taken, and no link to a file elsewhere. When the tour left pictures, they
+        replace the ones taken without a server: there a page that asks its server
+        for something only shows that it got no answer.
         """
-        pictures, problems, notes = dict(self.pictures), [], list(self.notes)
+        pictures: dict[str, str] = {}
+        problems, notes = [], list(self.notes)
         for path in sorted(folder.glob("*.png")):
             name = path.stem
             if len(pictures) >= 2 * MOST_SCREENS or not _is_name(name):
@@ -86,7 +89,11 @@ class ScreenLook:
                 "The app couldn't be started to photograph all its screens: "
                 f"{' '.join(log.split())[-200:]}"
             )
-        return ScreenLook((*self.problems, *problems), pictures, tuple(notes))
+        return ScreenLook(
+            (*self.problems, *problems),
+            pictures or dict(self.pictures),
+            tuple(notes),
+        )
 
     def write_pictures(self, folder: Path) -> list[str]:
         """Keep each picture as a file. Returns their names in the folder."""

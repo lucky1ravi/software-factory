@@ -49,11 +49,18 @@ def test_the_apps_own_tour_adds_every_screen(tmp_path: Path) -> None:
 
     looked = ScreenLook((), {"phone": GOOD}).and_tour(tmp_path, 0, "")
 
-    assert sorted(looked.pictures) == ["phone", "team-desktop", "team-phone"]
+    # The picture taken without a server is left out.
+    assert sorted(looked.pictures) == ["team-desktop", "team-phone"]
     assert looked.problems == ("Team: too wide.",)
     assert not looked.notes
     assert title_of("screens/team-phone.png") == "Team: on a phone"
     assert ScreenLook.from_data(looked.as_data()) == looked
+
+
+def test_without_tour_pictures_the_first_page_stays(tmp_path: Path) -> None:
+    looked = ScreenLook((), {"phone": GOOD}).and_tour(tmp_path, 1, "no database")
+
+    assert looked.pictures == {"phone": GOOD}
 
 
 def test_a_tour_that_fails_is_told_to_the_person_not_the_agent(tmp_path: Path) -> None:

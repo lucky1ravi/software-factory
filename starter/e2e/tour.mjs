@@ -1,5 +1,5 @@
 /**
- * Photographs every screen in the menu, on a computer and on a phone, into SCREENS_DIR.
+ * Photographs the sign-in page and every screen in the menu, on a computer and on a phone, into SCREENS_DIR.
  * The screen test on the backend (ScreenTour) starts the app and runs this.
  */
 import { createHmac } from "node:crypto";
@@ -74,6 +74,14 @@ try {
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error).slice(0, 200)));
+  // The page people meet first, before anybody is signed in.
+  await page.goto(BASE_URL);
+  await page.getByLabel("Email").waitFor();
+  for (const [size, viewport] of Object.entries(SIZES)) {
+    await page.setViewportSize(viewport);
+    await page.screenshot({ path: `${SCREENS_DIR}/sign-in-${size}.png`, fullPage: true });
+  }
+  await page.setViewportSize(SIZES.desktop);
   await signIn(page);
   try {
     await addRecords(caller(page));
