@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 27,
- "status": "working",
+ "position": 28,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2131,16 +2131,33 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:35:33+00:00",
+   "usd": 0.436406,
+   "turns": 22,
+   "session": "5ca15b57-0530-46d1-980b-d606f5d6e592",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-005/09-build-log.md": "944517d5eacd593ba0a4983b449b99b4f2f4f09e76c0a162bc1190acf57bd82c",
+    "tasks/T-005/screens/desktop.png": "1b1e813e57c419c117094b308926c2a3a71bee456cc58f422155b75bafb50a56",
+    "tasks/T-005/screens/phone.png": "a92e691483962ad4db7399208c147172f69b674b7a5978c16119be6e782c3136",
+    "tasks/T-005/screens/people-desktop.png": "641f1c2ecae7852b5c85cb7fe5c335de392bcd80502a71174660b7bd5475b587",
+    "tasks/T-005/screens/people-phone.png": "0f4e75119438ee1cc7b0769125669bc242936dc931995d832bb582794223ead9",
+    "tasks/T-005/screens/rooms-desktop.png": "ed33dc60de1633dd4de1d4e54e5fbd1ab5326365448687327a2f1be7187ef121",
+    "tasks/T-005/screens/rooms-phone.png": "2084bf7eae7f532d85cbed4cad07ec2c9fb22a5cc7e5419d214a9cb7160fc917",
+    "tasks/T-005/screens/rooms-with-bookings-desktop.png": "d5109d4fc316097a26f4be5daf48f8c8fe6189b0630c128ace90112efbd7753d",
+    "tasks/T-005/screens/rooms-with-bookings-phone.png": "df014f9a2944c9664d10c7ad4e28c8b47c0e482b1e59617a9f7a3f5a1a5ee6ba",
+    "tasks/T-005/09-change.patch": "e475ef5b9a2d0d4ff05d252c0cf2e69a96c455be99b515d464d44ad89f2af6db",
+    "tasks/T-005/09-test-results.md": "c8e25e30c4dbe246b04ce710a78bc53d5c9e2c9f185acb6f6a1cec4075508820",
+    "tasks/T-005/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-005/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cat lessons/builder.md; cat 00-answers.md | tail -c 3000; cd . ; cat 09-build-log.md 2>/dev/null | head -50; find app -type f -not -path '*/node_modules/*' -not -path '*/target/*' -not -path '*/dist/*'",
+    "Bash: sed -n '/## API/,$p' 05-architecture.md; cat 05-data-model.md"
+   ],
    "spare_seconds": 2700
   }
  ],

@@ -1,0 +1,319 @@
+diff --git a/backend/src/main/java/com/wissen/product/booking/BookingController.java b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+index ba496c3..0211e82 100644
+--- a/backend/src/main/java/com/wissen/product/booking/BookingController.java
++++ b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+@@ -1,5 +1,6 @@
+ package com.wissen.product.booking;
+ 
++import static com.wissen.product.booking.DayController.time;
+ import static com.wissen.product.config.TimeConfig.OFFICE;
+ 
+ import com.wissen.product.auth.SignedInUser;
+@@ -7,9 +8,12 @@ import com.wissen.product.web.AppException;
+ import java.time.LocalDate;
+ import java.time.LocalTime;
+ import java.time.OffsetDateTime;
++import java.util.Optional;
++import org.springframework.dao.DataIntegrityViolationException;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.transaction.annotation.Transactional;
+ import org.springframework.web.bind.annotation.PostMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+ import org.springframework.web.bind.annotation.RestController;
+@@ -29,12 +33,20 @@ class BookingController {
+     record Booked(long id) {
+     }
+ 
++    private record Room(String name, boolean inUse) {
++    }
++
+     private final JdbcClient database;
+ 
+     BookingController(JdbcClient database) {
+         this.database = database;
+     }
+ 
++    /**
++     * Bookings of a room are made one by one: the person is locked, then the room, always in this
++     * order, and what is there is read after the locks.
++     */
++    @Transactional
+     @PostMapping("/api/bookings")
+     Booked book(@RequestBody NewBooking wanted, @AuthenticationPrincipal SignedInUser person) {
+         if (wanted.room() == null || wanted.day() == null || wanted.start() == null || wanted.end() == null) {
+@@ -42,26 +54,90 @@ class BookingController {
+         }
+         String title = title(wanted.title());
+         checkTimes(wanted.start(), wanted.end());
+-        boolean inUse = database.sql("SELECT EXISTS (SELECT 1 FROM room WHERE id = :id AND removed_at IS NULL)")
+-                .param("id", wanted.room())
+-                .query(Boolean.class)
+-                .single();
+-        if (!inUse) {
++        OffsetDateTime start = moment(wanted.day(), wanted.start());
++        OffsetDateTime end = moment(wanted.day(), wanted.end());
++        lockPerson(person.id());
++        Optional<Room> room = lockRoom(wanted.room());
++        // Book pressed twice, or tried again: the answer is the booking that is there.
++        Optional<Long> same = sameBooking(wanted.room(), person.id(), title, start, end);
++        if (same.isPresent()) {
++            return new Booked(same.get());
++        }
++        if (room.isEmpty() || !room.get().inUse()) {
+             throw new AppException(HttpStatus.CONFLICT, "That room was removed by the office manager.");
+         }
+-        long id = database.sql("""
+-                        INSERT INTO booking (room_id, user_id, title, starts_at, ends_at)
+-                        VALUES (:room, :person, :title, :start, :end)
+-                        RETURNING id
++        checkFree(wanted.room(), room.get().name(), start, end);
++        try {
++            return new Booked(database.sql("""
++                            INSERT INTO booking (room_id, user_id, title, starts_at, ends_at)
++                            VALUES (:room, :person, :title, :start, :end)
++                            RETURNING id
++                            """)
++                    .param("room", wanted.room())
++                    .param("person", person.id())
++                    .param("title", title)
++                    .param("start", start)
++                    .param("end", end)
++                    .query(Long.class)
++                    .single());
++        } catch (DataIntegrityViolationException refusal) {
++            // The database's own guard, for a booking that was saved without the lock on the room.
++            String why = refusal.getMostSpecificCause().getMessage();
++            if (why != null && why.contains("booking_no_overlap")) {
++                throw new AppException(HttpStatus.CONFLICT, "That time is taken.");
++            }
++            throw refusal;
++        }
++    }
++
++    private void lockPerson(long person) {
++        database.sql("SELECT id FROM app_user WHERE id = :id FOR NO KEY UPDATE")
++                .param("id", person)
++                .query(Long.class)
++                .single();
++    }
++
++    private Optional<Room> lockRoom(long room) {
++        return database.sql("SELECT name, removed_at IS NULL AS in_use FROM room WHERE id = :id FOR NO KEY UPDATE")
++                .param("id", room)
++                .query((row, number) -> new Room(row.getString("name"), row.getBoolean("in_use")))
++                .optional();
++    }
++
++    private Optional<Long> sameBooking(long room, long person, String title, OffsetDateTime start,
++            OffsetDateTime end) {
++        return database.sql("""
++                        SELECT id FROM booking
++                        WHERE room_id = :room AND user_id = :person AND title = :title
++                          AND starts_at = :start AND ends_at = :end AND cancelled_at IS NULL
+                         """)
+-                .param("room", wanted.room())
+-                .param("person", person.id())
++                .param("room", room)
++                .param("person", person)
+                 .param("title", title)
+-                .param("start", moment(wanted.day(), wanted.start()))
+-                .param("end", moment(wanted.day(), wanted.end()))
++                .param("start", start)
++                .param("end", end)
+                 .query(Long.class)
+-                .single();
+-        return new Booked(id);
++                .optional();
++    }
++
++    /** Refuses a time that overlaps a booking. One may start when another ends. */
++    private void checkFree(long room, String name, OffsetDateTime start, OffsetDateTime end) {
++        database.sql("""
++                        SELECT starts_at, ends_at FROM booking
++                        WHERE room_id = :room AND cancelled_at IS NULL AND starts_at < :end AND ends_at > :start
++                        ORDER BY starts_at
++                        LIMIT 1
++                        """)
++                .param("room", room)
++                .param("start", start)
++                .param("end", end)
++                .query((row, number) -> "That time is taken: " + name + " is booked "
++                        + time(row.getObject("starts_at", OffsetDateTime.class)) + "–"
++                        + time(row.getObject("ends_at", OffsetDateTime.class)) + ".")
++                .optional()
++                .ifPresent(taken -> {
++                    throw new AppException(HttpStatus.CONFLICT, taken);
++                });
+     }
+ 
+     private static String title(String given) {
+diff --git a/backend/src/main/java/com/wissen/product/booking/DayController.java b/backend/src/main/java/com/wissen/product/booking/DayController.java
+index 1550b94..88df6b3 100644
+--- a/backend/src/main/java/com/wissen/product/booking/DayController.java
++++ b/backend/src/main/java/com/wissen/product/booking/DayController.java
+@@ -82,7 +82,8 @@ class DayController {
+                         Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
+     }
+ 
+-    private static String time(OffsetDateTime moment) {
++    /** A moment as the office's clock shows it. */
++    static String time(OffsetDateTime moment) {
+         return moment.atZoneSameInstant(OFFICE).format(TIME);
+     }
+ }
+diff --git a/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+new file mode 100644
+index 0000000..7ff1f47
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+@@ -0,0 +1,148 @@
++package com.wissen.product.booking;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.wissen.product.account.Account;
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.support.ApiTest;
++import com.wissen.product.web.AppException;
++import java.sql.Connection;
++import java.sql.DriverManager;
++import java.sql.SQLException;
++import java.sql.Statement;
++import java.time.LocalDate;
++import java.time.LocalTime;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.UUID;
++import java.util.concurrent.CompletableFuture;
++import java.util.concurrent.CyclicBarrier;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.Future;
++import java.util.concurrent.TimeUnit;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++
++class BookingControllerTest extends ApiTest {
++
++    private static final LocalDate DAY = LocalDate.parse("2030-03-04");
++
++    @Autowired
++    private BookingController bookings;
++
++    private long room() {
++        return database.sql("INSERT INTO room (name, size) VALUES (:name, 4) RETURNING id")
++                .param("name", "Room " + UUID.randomUUID())
++                .query(Long.class)
++                .single();
++    }
++
++    private SignedInUser staff() {
++        Account account = person(Role.STAFF);
++        return new SignedInUser(account.id(), Role.STAFF, 1);
++    }
++
++    private static BookingController.NewBooking wanted(long room) {
++        return new BookingController.NewBooking(room, DAY, LocalTime.of(10, 0), LocalTime.of(11, 0), "Plan");
++    }
++
++    private long saved(long room) {
++        return database.sql("SELECT count(*) FROM booking WHERE room_id = :room")
++                .param("room", room)
++                .query(Long.class)
++                .single();
++    }
++
++    @Test
++    void ofTwentyCallsAtTheSameMomentExactlyOneIsBookedFiftyTimesOver() throws Exception {
++        List<SignedInUser> people = new ArrayList<>();
++        for (int i = 0; i < 20; i++) {
++            people.add(staff());
++        }
++        ExecutorService threads = Executors.newFixedThreadPool(20);
++        try {
++            for (int round = 0; round < 50; round++) {
++                long room = room();
++                CyclicBarrier together = new CyclicBarrier(20);
++                List<Future<Boolean>> calls = new ArrayList<>();
++                for (SignedInUser person : people) {
++                    calls.add(threads.submit(() -> {
++                        together.await(30, TimeUnit.SECONDS);
++                        try {
++                            bookings.book(wanted(room), person);
++                            return true;
++                        } catch (AppException refused) {
++                            assertThat(refused.getMessage()).startsWith("That time is taken");
++                            return false;
++                        }
++                    }));
++                }
++                int booked = 0;
++                for (Future<Boolean> call : calls) {
++                    booked += call.get() ? 1 : 0;
++                }
++                assertThat(booked).isEqualTo(1);
++                assertThat(saved(room)).isEqualTo(1);
++            }
++        } finally {
++            threads.shutdownNow();
++        }
++    }
++
++    @Test
++    void theSameBookingAgainIsAnsweredWithTheOneThatIsThere() {
++        long room = room();
++        SignedInUser person = staff();
++
++        long first = bookings.book(wanted(room), person).id();
++
++        assertThat(bookings.book(wanted(room), person).id()).isEqualTo(first);
++        assertThat(saved(room)).isEqualTo(1);
++    }
++
++    @Test
++    void aRefusalByTheDatabasesOwnGuardReadsAsTaken() throws Exception {
++        long room = room();
++        SignedInUser person = staff();
++        // Saved without the lock and not yet committed: the app's own look can't see it.
++        try (Connection other = DriverManager.getConnection(
++                "jdbc:postgresql://localhost:" + databasePort() + "/postgres", "postgres", "postgres");
++                Statement insert = other.createStatement()) {
++            other.setAutoCommit(false);
++            insert.execute("INSERT INTO booking (room_id, user_id, title, starts_at, ends_at) VALUES (" + room + ", "
++                    + staff().id() + ", 'Other', '2030-03-04 10:30+05:30', '2030-03-04 11:30+05:30')");
++
++            CompletableFuture<BookingController.Booked> call =
++                    CompletableFuture.supplyAsync(() -> bookings.book(wanted(room), person));
++            waitUntilACallWaits();
++            other.commit();
++
++            assertThatThrownBy(() -> call.get(30, TimeUnit.SECONDS))
++                    .cause()
++                    .isInstanceOf(AppException.class)
++                    .hasMessage("That time is taken.");
++        }
++        assertThat(saved(room)).isEqualTo(1);
++    }
++
++    private void waitUntilACallWaits() throws InterruptedException, SQLException {
++        long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
++        try (Connection owner = DriverManager.getConnection(
++                "jdbc:postgresql://localhost:" + databasePort() + "/postgres", "postgres", "postgres");
++                Statement look = owner.createStatement()) {
++            while (System.nanoTime() < giveUp) {
++                try (var found = look.executeQuery("SELECT count(*) FROM pg_locks WHERE NOT granted")) {
++                    found.next();
++                    if (found.getInt(1) > 0) {
++                        return;
++                    }
++                }
++                Thread.sleep(20);
++            }
++        }
++        throw new AssertionError("The call never waited for the other booking.");
++    }
++}
