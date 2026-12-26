@@ -228,14 +228,21 @@
    "app": null
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 8,
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": null,
  "client_work": false,
  "fresh_from": 11,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-2",
+  "since": "2026-12-26T13:51:58+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -775,14 +782,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:51:58+00:00",
+   "usd": 0.18808239999999998,
+   "turns": 13,
+   "session": "781917aa-384e-4a41-9f8f-8aac2d1e4f98",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "06-threat-model.md": "44128650edc16cf66df7d5f92c81ee77a41218dd9897b945afc8ef06e81c79fe"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -903,6 +912,11 @@
    "at": "2026-12-26T13:38:27+00:00",
    "by": "lucky1ravi",
    "what": "approved gate-1"
+  },
+  {
+   "at": "2026-12-26T13:51:58+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-2"
   }
  ],
  "pulls": {},
