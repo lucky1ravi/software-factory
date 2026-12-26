@@ -1,5 +1,5 @@
 diff --git a/backend/src/main/java/com/wissen/product/account/AccountRepository.java b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
-index 4403a06..982f220 100644
+index 4403a06..507fddd 100644
 --- a/backend/src/main/java/com/wissen/product/account/AccountRepository.java
 +++ b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
 @@ -47,6 +47,14 @@ public class AccountRepository {
@@ -30,6 +30,20 @@ index 4403a06..982f220 100644
      /** As new: a temporary password, no second factor, and every session over. */
      public void resetSignIn(UUID id, String passwordHash) {
          database.sql("""
+@@ -127,6 +129,13 @@ public class AccountRepository {
+                 .update();
+     }
+ 
++    /** After a complete sign-in, wrong tries count from zero. */
++    public void clearFailures(UUID id) {
++        database.sql("UPDATE users SET failed_sign_ins = 0, locked_until = NULL WHERE id = :id")
++                .param("id", id)
++                .update();
++    }
++
+     public void recordFailure(UUID id, int failures, Instant lockedUntil) {
+         database.sql("UPDATE users SET failed_sign_ins = :failures, locked_until = :until WHERE id = :id")
+                 .param("failures", failures)
 diff --git a/backend/src/main/java/com/wissen/product/account/PasswordRules.java b/backend/src/main/java/com/wissen/product/account/PasswordRules.java
 index 26238c1..5068c20 100644
 --- a/backend/src/main/java/com/wissen/product/account/PasswordRules.java
@@ -206,7 +220,7 @@ index 0000000..97fa16f
 +    }
 +}
 diff --git a/backend/src/main/java/com/wissen/product/auth/SignInController.java b/backend/src/main/java/com/wissen/product/auth/SignInController.java
-index eb5d7ab..7cb34ec 100644
+index eb5d7ab..d9845e4 100644
 --- a/backend/src/main/java/com/wissen/product/auth/SignInController.java
 +++ b/backend/src/main/java/com/wissen/product/auth/SignInController.java
 @@ -2,7 +2,6 @@ package com.wissen.product.auth;
@@ -297,7 +311,25 @@ index eb5d7ab..7cb34ec 100644
          }
          session.removeAttribute(PENDING);
          sessions.open(account, request, response);
-@@ -153,7 +167,9 @@ public class SignInController {
+@@ -140,11 +154,14 @@ public class SignInController {
+     }
+ 
+     @PostMapping("/recovery")
+-    Step recovery(@Valid @RequestBody Recovery body, HttpSession session) {
++    SignedIn recovery(@Valid @RequestBody Recovery body, HttpServletRequest request,
++            HttpServletResponse response) {
++        HttpSession session = request.getSession(false);
+         Account account = waiting(session, SignInService.Next.CODE);
+         signIn.useRecoveryCode(account, body.code());
+-        keep(session, account, SignInService.Next.SET_UP_CODE);
+-        return new Step(SignInService.Next.SET_UP_CODE);
++        session.removeAttribute(PENDING);
++        sessions.open(account, request, response);
++        return new SignedIn(List.of());
+     }
+ 
+     static SignInService.Next codeStep(Account account) {
+@@ -153,7 +170,9 @@ public class SignInController {
  
      static void keep(HttpSession session, Account account, SignInService.Next next) {
          Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
@@ -308,7 +340,7 @@ index eb5d7ab..7cb34ec 100644
      }
  
      private Account waiting(HttpSession session, SignInService.Next... allowed) {
-@@ -161,13 +177,16 @@ public class SignInController {
+@@ -161,13 +180,16 @@ public class SignInController {
          if (stored instanceof Pending pending
                  && pending.until().isAfter(Instant.now())
                  && List.of(allowed).contains(pending.next())) {
@@ -333,7 +365,7 @@ index eb5d7ab..7cb34ec 100644
      }
  }
 diff --git a/backend/src/main/java/com/wissen/product/auth/SignInService.java b/backend/src/main/java/com/wissen/product/auth/SignInService.java
-index 2260309..56922f5 100644
+index 2260309..246ea85 100644
 --- a/backend/src/main/java/com/wissen/product/auth/SignInService.java
 +++ b/backend/src/main/java/com/wissen/product/auth/SignInService.java
 @@ -14,9 +14,11 @@ import java.time.Duration;
@@ -433,7 +465,7 @@ index 2260309..56922f5 100644
          });
      }
  
-@@ -109,48 +118,58 @@ public class SignInService {
+@@ -109,48 +118,60 @@ public class SignInService {
      }
  
      /** Saves the new key once it has given a right code, and returns new recovery codes. */
@@ -490,7 +522,7 @@ index 2260309..56922f5 100644
          });
      }
  
-     /** Uses up one recovery code. The person then sets up a new phone. */
+-    /** Uses up one recovery code. The person then sets up a new phone. */
 -    public void useRecoveryCode(Account account, String code) {
 -        refuseIfLocked(account);
 -        boolean right = scope.call(account.companyId(), () -> {
@@ -498,6 +530,7 @@ index 2260309..56922f5 100644
 -            if (found) {
 -                accounts.clearFailures(account.id());
 -                history.add(account.companyId(), account.id(), "used a recovery code", account.email());
++    /** Uses up one recovery code in place of the authenticator's, which stays as it is. */
 +    public void useRecoveryCode(Account seen, String code) {
 +        underLock(seen, account -> {
 +            unchanged(seen, account);
@@ -506,7 +539,9 @@ index 2260309..56922f5 100644
 +                return "a wrong recovery code";
              }
 -            return found;
++            accounts.clearFailures(account.id());
 +            history.add(account.companyId(), account.id(), "used a recovery code", account.email());
++            history.add(account.companyId(), account.id(), "signed in", account.email());
 +            return null;
          });
 -        if (!right) {
@@ -516,7 +551,7 @@ index 2260309..56922f5 100644
      }
  
      /** The account as it is now, or nothing when it was switched off in the meantime. */
-@@ -158,32 +177,49 @@ public class SignInService {
+@@ -158,32 +179,49 @@ public class SignInService {
          return scope.call(company, () -> accounts.byId(id).filter(Account::active));
      }
  
@@ -543,14 +578,14 @@ index 2260309..56922f5 100644
          }
 -        return step.getAsLong();
 +        return decision.account();
-+    }
-+
-+    private record Decision(Account account, String refusal) {
      }
  
 -    private void refuseIfLocked(Account account) {
 -        if (account.isLocked(clock.instant())) {
 -            throw refused("a locked account " + account.id());
++    private record Decision(Account account, String refusal) {
++    }
++
 +    /** A half-finished sign-in ends when the account changed since its password was accepted. */
 +    private static void unchanged(Account seen, Account now) {
 +        if (!now.active() || now.signInResets() != seen.signInResets()
@@ -657,7 +692,7 @@ index 0000000..f82c139
 +    }
 +}
 diff --git a/backend/src/test/java/com/wissen/product/auth/SignInTest.java b/backend/src/test/java/com/wissen/product/auth/SignInTest.java
-index be9a4f4..ff48b85 100644
+index be9a4f4..75ef475 100644
 --- a/backend/src/test/java/com/wissen/product/auth/SignInTest.java
 +++ b/backend/src/test/java/com/wissen/product/auth/SignInTest.java
 @@ -11,7 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
@@ -672,7 +707,53 @@ index be9a4f4..ff48b85 100644
  import org.junit.jupiter.api.Test;
  import org.springframework.http.MediaType;
  import org.springframework.mock.web.MockHttpSession;
-@@ -173,6 +177,62 @@ class SignInTest extends ApiTest {
+@@ -94,7 +98,7 @@ class SignInTest extends ApiTest {
+     }
+ 
+     @Test
+-    void aRecoveryCodeWorksOnceAndLeadsToANewPhone() throws Exception {
++    void aRecoveryCodeWorksOnceAndSignsIn() throws Exception {
+         SignedInUser admin = company("Lost phone");
+         String address = email(admin);
+         List<String> codes = setUpPhone(address);
+@@ -109,19 +113,26 @@ class SignInTest extends ApiTest {
+ 
+         MockHttpSession session = atTheCodeStep(address);
+         recover(session, codes.getFirst().toLowerCase().replace("-", " "))
+-                .andExpect(jsonPath("$.next").value("SET_UP_CODE"));
+-        // Not signed in yet: the new phone comes first.
+-        api.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+-        String setup = api.perform(get("/api/sign-in/code-setup").session(session))
+-                .andReturn().getResponse().getContentAsString();
+-        send(session, "/api/sign-in/code",
+-                "{\"code\":\"" + currentCode(JsonPath.read(setup, "$.secret")) + "\"}")
+-                .andExpect(jsonPath("$.recoveryCodes.length()").value(10));
++                .andExpect(status().isOk());
+         api.perform(get("/api/me").session(session)).andExpect(status().isOk());
+ 
+-        // The used code and the other old ones are worth nothing now.
++        // The used code is worth nothing now. The others and the authenticator stay.
+         recover(atTheCodeStep(address), codes.getFirst()).andExpect(status().isUnauthorized());
+-        recover(atTheCodeStep(address), codes.get(1)).andExpect(status().isUnauthorized());
++        recover(atTheCodeStep(address), codes.get(1)).andExpect(status().isOk());
++    }
++
++    @Test
++    void aSignInWithARecoveryCodeStartsTheCountAgain() throws Exception {
++        SignedInUser admin = company("Count after code");
++        String address = email(admin);
++        List<String> codes = setUpPhone(address);
++        MockHttpSession session = atTheCodeStep(address);
++        for (int attempt = 0; attempt < 4; attempt++) {
++            recover(session, "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
++        }
++        recover(session, codes.getFirst()).andExpect(status().isOk());
++        recover(atTheCodeStep(address), "AAAA-AAAA-AAAA-AAAA").andExpect(status().isUnauthorized());
++        recover(atTheCodeStep(address), codes.get(1)).andExpect(status().isOk());
+     }
+ 
+     @Test
+@@ -173,6 +184,62 @@ class SignInTest extends ApiTest {
                  .isEqualTo(JsonPath.<String>read(unknown, "$.detail"));
      }
  
@@ -735,8 +816,39 @@ index be9a4f4..ff48b85 100644
      @Test
      void aRequestFromAnotherSiteIsRefused() throws Exception {
          api.perform(post("/api/sign-in").contentType(MediaType.APPLICATION_JSON).content("{}"))
+diff --git a/frontend/src/App.test.tsx b/frontend/src/App.test.tsx
+new file mode 100644
+index 0000000..5207d65
+--- /dev/null
++++ b/frontend/src/App.test.tsx
+@@ -0,0 +1,25 @@
++import { screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, it } from "vitest";
++import { server, start, signInShown, WAIT, ways, USERS } from "./acceptance/app";
++
++const ENDED = "Your sign-in has ended. Please sign in again.";
++const ADMIN = { name: "Asha Rao", email: "asha@example.com", role: "ADMIN" } as const;
++
++it("says on the sign-in page that the sign-in has ended", async () => {
++  const app = server(ADMIN);
++  await start();
++  await screen.findByRole("button", { name: /sign out/i }, WAIT);
++  app.end();
++  await userEvent.click(ways(USERS)[0]!);
++  await signInShown();
++  expect(screen.getByText(ENDED)).toBeDefined();
++}, 40000);
++
++it("says nothing of the kind after signing out", async () => {
++  server(ADMIN);
++  await start();
++  await userEvent.click(await screen.findByRole("button", { name: /sign out/i }, WAIT));
++  await signInShown();
++  expect(screen.queryByText(ENDED)).toBeNull();
++}, 40000);
 diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
-index 943e08f..6b94874 100644
+index 943e08f..699f687 100644
 --- a/frontend/src/App.tsx
 +++ b/frontend/src/App.tsx
 @@ -1,7 +1,7 @@
@@ -749,7 +861,14 @@ index 943e08f..6b94874 100644
  import type { Me } from "./api/types";
  import { Layout } from "./components/Layout";
  import { NotAllowed } from "./components/NotAllowed";
-@@ -23,6 +23,22 @@ export function App() {
+@@ -18,11 +18,30 @@ export function App() {
+   const [resetToken, setResetToken] = useState(
+     () => window.location.hash.match(/^#reset=(.+)$/)?.[1],
+   );
++  // Set when the server ended the sign-in, so that the sign-in page can say why.
++  const [ended, setEnded] = useState(false);
+   const me = useQuery({
+     queryKey: ["me"],
      queryFn: () => get<Me>("/api/me"),
      retry: false,
    });
@@ -764,6 +883,7 @@ index 943e08f..6b94874 100644
 +      whenSignedOut(() => {
 +        // Only while somebody is shown as signed in, so that this can't repeat itself.
 +        if (queries.getQueryData(["me"])) {
++          setEnded(true);
 +          void forget();
 +        }
 +      }),
@@ -772,11 +892,25 @@ index 943e08f..6b94874 100644
    if (resetToken) {
      const leave = () => {
        window.history.replaceState(null, "", window.location.pathname);
-@@ -42,7 +58,7 @@ export function App() {
+@@ -35,14 +54,20 @@ export function App() {
+     return <p className="p-6">Loading…</p>;
+   }
+   if (me.error instanceof ApiError && me.error.status === 401) {
+-    return <SignInPage onDone={() => queries.resetQueries()} />;
++    const signedIn = () => {
++      setEnded(false);
++      void queries.resetQueries();
++    };
++    return <SignInPage ended={ended} onDone={signedIn} />;
+   }
+   if (!me.data) {
+     return <Problem error={me.error} />;
    }
    const signOut = async () => {
      await post("/api/sign-out");
 -    await queries.resetQueries();
++    // Also when another call was refused while signing out.
++    setEnded(false);
 +    await forget();
    };
    return (
@@ -813,3 +947,95 @@ index 7224b86..889d221 100644
    const text = await response.text();
    const body: unknown = text ? JSON.parse(text) : null;
    if (!response.ok) {
+diff --git a/frontend/src/features/signin/RecoveryStep.tsx b/frontend/src/features/signin/RecoveryStep.tsx
+index e0c65dd..b41818f 100644
+--- a/frontend/src/features/signin/RecoveryStep.tsx
++++ b/frontend/src/features/signin/RecoveryStep.tsx
+@@ -1,16 +1,16 @@
+ import { useMutation } from "@tanstack/react-query";
+ import type { FormEvent } from "react";
+ import { post } from "../../api/client";
+-import type { NextStep } from "../../api/types";
++import type { SignedIn } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
+ 
+-/** For a lost phone: one saved code, and then the new phone is set up. */
+-export function RecoveryStep({ onNext }: { onNext: (next: NextStep) => void }) {
++/** Without the phone: one saved code signs in. */
++export function RecoveryStep({ onDone }: { onDone: (answer: SignedIn) => void }) {
+   const recover = useMutation({
+-    mutationFn: (code: string) => post<{ next: NextStep }>("/api/sign-in/recovery", { code }),
+-    onSuccess: (answer) => onNext(answer.next),
++    mutationFn: (code: string) => post<SignedIn>("/api/sign-in/recovery", { code }),
++    onSuccess: onDone,
+   });
+   const submit = (event: FormEvent<HTMLFormElement>) => {
+     event.preventDefault();
+diff --git a/frontend/src/features/signin/SignInPage.test.tsx b/frontend/src/features/signin/SignInPage.test.tsx
+index 218c532..7c8cd2d 100644
+--- a/frontend/src/features/signin/SignInPage.test.tsx
++++ b/frontend/src/features/signin/SignInPage.test.tsx
+@@ -45,17 +45,14 @@ describe("signing in", () => {
+     expect(await screen.findByLabelText("Six-digit code from your app")).toBeDefined();
+   });
+ 
+-  it("leads from a recovery code to setting up the new phone", async () => {
+-    server(
+-      [200, { next: "CODE" }],
+-      [200, { next: "SET_UP_CODE" }],
+-      [200, { secret: "ABC234", address: "otpauth://totp/x?secret=ABC234" }],
+-    );
+-    const user = await signIn();
++  it("signs in with a recovery code", async () => {
++    const done = vi.fn();
++    server([200, { next: "CODE" }], [200, { recoveryCodes: [] }]);
++    const user = await signIn(done);
+     await user.click(await screen.findByRole("button", { name: "I don't have my phone" }));
+     await user.type(screen.getByLabelText("Recovery code"), "AAAA-BBBB-CCCC-DDDD");
+     await user.click(screen.getByRole("button", { name: "Use this code" }));
+-    expect(await screen.findByText(/Or type this key/)).toBeDefined();
++    await vi.waitFor(() => expect(done).toHaveBeenCalled());
+   });
+ 
+   it("shows new recovery codes once, before going on", async () => {
+diff --git a/frontend/src/features/signin/SignInPage.tsx b/frontend/src/features/signin/SignInPage.tsx
+index 3675999..ed0c642 100644
+--- a/frontend/src/features/signin/SignInPage.tsx
++++ b/frontend/src/features/signin/SignInPage.tsx
+@@ -12,7 +12,7 @@ import { RecoveryStep } from "./RecoveryStep";
+ 
+ type Step = NextStep | "PASSWORD" | "RECOVERY" | "FORGOT";
+ 
+-export function SignInPage({ onDone }: { onDone: () => void }) {
++export function SignInPage({ ended, onDone }: { ended?: boolean; onDone: () => void }) {
+   const options = useQuery({
+     queryKey: ["sign-in-options"],
+     queryFn: () => get<SignInOptions>("/api/sign-in/options"),
+@@ -41,12 +41,16 @@ export function SignInPage({ onDone }: { onDone: () => void }) {
+         <>
+           {step === "PASSWORD" && (
+             <>
++              {ended && <p role="status">Your sign-in has ended. Please sign in again.</p>}
+               {companyRefused && (
+                 <p role="alert" className="text-danger">
+                   Your company sign-in didn't work. Ask an admin to add you.
+                 </p>
+               )}
+               <PasswordStep onNext={setStep} />
++              {ended && (
++                <p className="text-sm text-soft">A sign-in ends after 30 minutes without use.</p>
++              )}
+               {options.data?.passwordReset && (
+                 <button type="button" className="underline" onClick={() => setStep("FORGOT")}>
+                   Forgot your password?
+@@ -77,7 +81,7 @@ export function SignInPage({ onDone }: { onDone: () => void }) {
+           )}
+           {step === "RECOVERY" && (
+             <>
+-              <RecoveryStep onNext={setStep} />
++              <RecoveryStep onDone={signedIn} />
+               <p className="text-sm text-soft">No codes either? Ask an admin to reset your sign-in.</p>
+             </>
+           )}

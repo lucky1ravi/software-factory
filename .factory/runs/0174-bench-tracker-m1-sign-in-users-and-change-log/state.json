@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1636,16 +1636,41 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T16:11:12+00:00",
+   "usd": 0.4765998,
+   "turns": 17,
+   "session": "ff90a44a-3234-4269-8c31-b2397ee7a3b2",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "backend/src/main/java/com/wissen/product/auth/PasswordReset.java has changed, but it isn't in the plan for this task.",
+    "frontend/src/App.test.tsx has changed, but it isn't in the plan for this task.",
+    "backend/src/test/java/com/wissen/product/auth/SignInTest.java is an old test, and 11 of its lines are gone or different. Is it still as strict as before?",
+    "frontend/src/features/signin/SignInPage.test.tsx is an old test, and 8 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 583 lines.",
+    "The Builder noticed this and left it as it is: - If the account changes in the middle of a sign-in, \"Sign in with your password again\" shows, but a reload returns to the same step for up to 10 minutes. - The sign-in screens' labels differ from the prototype (\"I don't have my phone\" for \"Use a recovery code instead\"). - The \"account locked\" log entry, and moving sign-in lines out of the change log, belong to T-004."
+   ],
+   "files": {
+    "tasks/T-003/09-build-log.md": "9bda42eb00d75f02727cc3fa3e2286cc844b891d9c327e8883f78cd2b2bc6dcb",
+    "tasks/T-003/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-003/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-003/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-003/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-003/screens/change-log-desktop.png": "a6dbc5f0b2dc710ea4c711ae1a046cce340cd2007f8fb95a7c70429751672ebf",
+    "tasks/T-003/screens/change-log-phone.png": "a3543c53f2faa01d6cc1e5f6452f89b6b6a0ec7eef24a792e3bde6e13b93259f",
+    "tasks/T-003/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-003/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-003/screens/user-management-desktop.png": "79e522a02835b69b75be34526b0202348ad82c7be617e399ee27b40670463bf5",
+    "tasks/T-003/screens/user-management-phone.png": "95f7b368f9ac696adce5309b49f11df7f70dbd50bea75c959f88eea4bbed10ea",
+    "tasks/T-003/09-change.patch": "5e8eff2443e2ec753ac271e2d95f390e3a8c3bdb5a9827e12b46988d0c9b2655",
+    "tasks/T-003/09-test-results.md": "c5647d6285821386b9ade157fa130b8b6dee2a72e97c58a638a9272b41f34972",
+    "tasks/T-003/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-003/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmpoe60daq5/work; cat 05-architecture.md; grep -n -i -B2 -A8 'recovery\\|session\\|sign-in ended\\|REQ-3\\b\\|REQ-3\\.' 02-prd.md | head -150"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -1919,15 +1944,10 @@
   "verifier: req-#.b: expected (prd, and the prototype flow \"sign in with a recovery code\"): password, then an unused recovery code, then signed in on the home page. instead /api/sign-in/recovery answers set_up_co": 1,
   "verifier: frontend/src/app.tsx: the approved screen \"sign-in ended\" (signin-ended, for req-#, # and #) shows \"your sign-in has ended. please sign in again.\" on the sign-in page. the app shows the plain sign-in ": 1
  },
- "to_fix": [
-  "REQ-3.b: Expected (PRD, and the prototype flow \"Sign in with a recovery code\"): password, then an unused recovery code, then signed in on the home page. Instead /api/sign-in/recovery answers SET_UP_CODE and /api/me stays 401 until a new authenticator is scanned and confirmed, which replaces the old one and the other codes. Someone who left the phone at home and has no second device can't get in. To see: use a saved code at the code step. SignInTest.aRecoveryCodeWorksOnceAndLeadsToANewPhone expects the old flow and needs updating.",
-  "frontend/src/App.tsx: The approved screen \"Sign-in ended\" (signin-ended, for REQ-6, 17 and 4) shows \"Your sign-in has ended. Please sign in again.\" on the sign-in page. The app shows the plain sign-in page with no message, so a person whose work just vanished isn't told why. To see: sign in as admin, let the session end (30 minutes, or deactivate that admin from another), then open the user list. A deliberate sign-out should not show the message."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L64"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

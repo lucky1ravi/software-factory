@@ -1,43 +1,38 @@
-# Sign-in, lock and sign-out now work as required
+# A recovery code signs you in, and an ended sign-in is explained
 
 ## Why
-- Refused sign-ins showed the old message.
-- Wrong tries were counted from data read before the password calculation, so tries arriving together could be lost.
-- A recovery code set the count to zero before the sign-in was complete.
-- BCrypt limited passwords to 72 bytes.
-- A sign-in that had ended showed an error instead of the sign-in page.
+Came back with two faults:
+- REQ-3.b: after a recovery code the app demanded a new authenticator before letting the person in, so someone without their phone and a second device was shut out. I had kept the starter's flow.
+- The approved "Sign-in ended" message was missing.
+
+The rest of T-003 (one refusal message, counting under a row lock, PBKDF2, 12 to 128 characters, sign-out and 401 empty stored data) is unchanged from the first hand-over.
 
 ## Plan
-1. `PasswordWork`: at most 4 password calculations at once, else BUSY.
-2. `SignInService`: calculate first, then decide in a short transaction with the user's row locked.
-3. PBKDF2, and 12 to 128 characters.
-4. Screen: a 401 or sign-out drops stored data and shows the sign-in page.
+1. Tests first: recovery code signs in; the ended message shows, but not after sign-out.
+2. A right recovery code zeroes the count and opens the session.
+3. The app remembers that the server ended the sign-in and tells the sign-in page.
 
 ## What changed
 | File | Change |
 | --- | --- |
-| `auth/PasswordWork.java` (new) | 4 at once, 50 waiting at most 2 s, else 503 `BUSY`, not counted |
-| `auth/SignInService.java` | One message (`SIGN_IN_FAILED`); count and lock under the row lock; a failed try stays committed; the code's time step is checked under the lock |
-| `auth/SignInController.java` | A half-finished sign-in ends if the password, `sign_in_resets`, active state or authenticator changed; password fields take 128 characters |
-| `account/AccountRepository.java` | `lockById`; unused `clearFailures` removed |
-| `account/PasswordRules.java`, `config/SecurityConfig.java` | 12 to 128 characters; PBKDF2 |
-| `account/TeamService.java`, `auth/PasswordReset.java` | Hash through `PasswordWork` |
-| `frontend/src/App.tsx`, `api/client.ts` | Any 401 outside the sign-in steps, and sign-out, empty stored data |
-
-As the design says, a wrong code **while setting up** the authenticator now gets 400 and no longer counts towards the lock: the key is on that screen.
+| `auth/SignInController.java`, `SignInService.java` | `/recovery` signs in; the authenticator and the other codes stay |
+| `account/AccountRepository.java` | `clearFailures` |
+| `features/signin/RecoveryStep.tsx`, `SignInPage.tsx` | Signs in after a code; shows the two "sign-in ended" texts |
+| `App.tsx` | Marks a sign-in ended by a 401, not by sign-out |
 
 ## How it was tested
-- Before the change, the tests for REQ-1.b, 1.c and 6.a failed.
-- Full back-end run: all pass, acceptance and hidden-folder tests included, except the 5 in `PasswordResetTest`. Mockito could not attach to Java in the closed box, also with `-Djdk.attach.allowAttachSelf=true`. **They are not checked here**, and they cover `PasswordReset`, which I changed.
-- All front-end tests: 18 of 18 pass.
-- **Not run:** the TypeScript type check (the command was refused here) and the browser test. The line-by-line `diff` review was also not done.
-- New tests: `PasswordWorkTest`; in `SignInTest`: tries at the same moment all count, a correct password alone keeps the count, two 128-character passwords are told apart, a changed account ends a half-finished sign-in. The existing first-sign-in test covers that a code can't be used twice.
+- The new and updated tests failed before the change (2 back-end, 2 front-end).
+- Front end: 20 of 20 pass. TypeScript check: no errors.
+- Back end: 66 run, 61 pass, 5 errors, all in `PasswordResetTest`, whose setup does not load in the closed box (the same 5 as last time; the control program's earlier run passed all tests). **Not checked here.**
+- Updated: `SignInTest.aRecoveryCodeWorksOnceAndSignsIn` and the recovery test in `SignInPage.test.tsx`, which expected the old flow. New: `SignInTest.aSignInWithARecoveryCodeStartsTheCountAgain`, `App.test.tsx`.
+- Not run: the browser test.
 
 ## Risk
-- A database that already holds BCrypt hashes (a developer's local one) can no longer sign those users in; start it empty. The design says no real data exists yet.
-- 4 places and 50 waiting are untested under load (kept for the load test before release).
-- A person checks REQ-5.b (Back after sign-out).
+- Someone whose phone is really lost now uses up one code per sign-in, until an admin resets their sign-in.
+- The ended message appears only while the app is open. After a reload the plain sign-in page shows.
+- From before: old BCrypt hashes in a local database no longer work; the password limits (4 at once, 50 waiting) await the load test; a person checks REQ-5.b.
 
 ## What I noticed
-- The "account locked" log entry, and moving sign-in lines out of the change log, belong to T-004 and are not done.
-- `SignInPage.test.tsx` still mocks the old message; it passes, as the screen shows what the server sends.
+- If the account changes in the middle of a sign-in, "Sign in with your password again" shows, but a reload returns to the same step for up to 10 minutes.
+- The sign-in screens' labels differ from the prototype ("I don't have my phone" for "Use a recovery code instead").
+- The "account locked" log entry, and moving sign-in lines out of the change log, belong to T-004.
