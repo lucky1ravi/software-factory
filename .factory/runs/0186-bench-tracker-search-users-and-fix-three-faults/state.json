@@ -271,21 +271,14 @@
    "app": null
   }
  ],
- "position": 11,
- "status": "waiting",
+ "position": 12,
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 12,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-3",
-  "since": "2026-12-26T23:53:42+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -760,6 +753,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 12,
+   "token": "5790f1f980bcecf2",
+   "started_at": "2026-12-26T23:56:53+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-003",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -807,6 +820,72 @@
     "prototype/pictures/phone-4.png": "4f79fd4fc230eb81ea9c063ee6b1221fe8899266f8238342826d504638cac0be",
     "prototype/pictures/phone-5.png": "274fac90163472e86c161d0f0d828ac8106bb944923a4dcbdd7972049befacc6",
     "04-prototype-review.md": "bcb1112674acf5414083394eab14791a845298f79af92dccfd04c05ca5ef3b1e"
+   }
+  },
+  {
+   "gate": "gate-3",
+   "by": "lucky1ravi",
+   "at": "2026-12-26T23:56:49+00:00",
+   "task": "T-001",
+   "files": {
+    "01-intake.yaml": "238668bf91bc35d694af01c9cedb377b51beabd3be30788f996b9715ef677e9e",
+    "02-brief.md": "4a92be997b6f42d9100a7d84bf65aec01b33616c3ad0872553e7ba17cc1297b2",
+    "02-prd.md": "055cf70cddaf8580e7991b96c218c6fe031ce421491732a980d8f848b21609a8",
+    "03-spec-review.md": "7c930562b238f6a06c32c613196dc8bb671cb7b028f446875453e740dabb417b",
+    "04-prototype-notes.md": "4fbfda5a978d562eb2da3aeee8f5dccd954bf84ac90b23829199864f86a26c04",
+    "prototype/index.html": "38acc6978c0015ebc604981224ef0a1c85ddfa17c5ac70bf91d233eb878f2a31",
+    "prototype/pages.json": "eced650d3b0f7ff3e75d6bb37aa1702c8842917d03d2a072ad6fa030e8abd4e1",
+    "prototype/pictures/laptop-add-user.png": "eff70a206d404d8343c25ace9daf58a06998d64b8de7d10a2673a90bbacaccc7",
+    "prototype/pictures/laptop-change-log.png": "134351143efcc129a9fc125099d86b4e692b5059bfa25ffd10cf091704dd0c46",
+    "prototype/pictures/laptop-edit-user.png": "c275e34cd4fcdeefd5a9309e285dabab24a4d746b316e1bf0f8cacb9ea164459",
+    "prototype/pictures/laptop-home-long.png": "8b946ec5b05d9f8f0b12135e09ea18de84e6f2ddcf5335c98abb59fc483ce2d7",
+    "prototype/pictures/laptop-home.png": "e79a8b0554df96fbe8a60267596728a1e3add7b550dd6ea89f8f7875564ce15d",
+    "prototype/pictures/laptop-no-access.png": "8f9bd5c224e463a5a772238ccd830f58a16d23df6757304c33ad16ac23145956",
+    "prototype/pictures/laptop-signin-code-wrong.png": "dab09d87ae61991e19f330ee13f979c4cd42fc61e50eb7a73c2c4466685608e3",
+    "prototype/pictures/laptop-signin-code.png": "f39526c42b323cd9031070e0128cefd200ce2ad3243f715fae43ddbad9ad8a38",
+    "prototype/pictures/laptop-signin-expired.png": "1d60b08be8eccd35456dff0a9c44145cf01739d04af0217f7bfb08ba1cdef9bb",
+    "prototype/pictures/laptop-signin-password-refused.png": "84804059f66d1fa79f223609f560e2e46c90dcf14558dff09394e8adce916aee",
+    "prototype/pictures/laptop-signin-password.png": "4085ce944c314b9d9eaa114081280d53faf07e76f2026a3acf66c4ae3d1e8ced",
+    "prototype/pictures/laptop-signin-recovery-used.png": "67186f3bbe12d75b29e46556595328cde91acff156d54d8ba06b5f451179177b",
+    "prototype/pictures/laptop-signin-recovery.png": "edc3d62cacebb35b0bb7d8769c7c675e2698a8a675d3f7ea36cdef76974e9a33",
+    "prototype/pictures/laptop-signin.png": "9854a1158f6dcce355e8be644039d86f17e95f2f8d14894a0a17c715b2d9f029",
+    "prototype/pictures/laptop-users-confirm.png": "e6f8341487108e2ce93a5a956cd45a68ccf10282b4e736fb1dc980acfc9b25de",
+    "prototype/pictures/laptop-users-download-failed.png": "b51da7fa86421008391703847246c2c96d80de39d392e1e895d10952ba5bd327",
+    "prototype/pictures/laptop-users-load-failed.png": "59c25f5b642eb31dd3b017b8fc793536a667b8a6eee05ad978a9b8b726ce115b",
+    "prototype/pictures/laptop-users-nomatch.png": "3d2b938b878ba6ec9dbec0bb082d525c5d696e96d47aebc3a0c541e6dd421fdf",
+    "prototype/pictures/laptop-users-save-failed.png": "2e9be2c532c50bd78872c5fbab27d399e6c6e8ee2c000c876599885649854ea5",
+    "prototype/pictures/laptop-users.png": "d3be89cdd4b03ecabafec634d43e885e448f67de0d1959ee7371940e2488448f",
+    "prototype/pictures/overview-1.png": "f2af1b62785c8ad1a5d3562e9d87eeba99c8e62f07df8c63ba909eca13411e5d",
+    "prototype/pictures/overview-2.png": "76652f0a1e676325ba879d5eee0b68b5d2ac5ff004a05437f483198f8d0ed5b4",
+    "prototype/pictures/overview-3.png": "095c33299490a1e2be76ed426fac1bf6ba795d98570f13fd6051f50f3fceb95f",
+    "prototype/pictures/overview-4.png": "3e09f4de51ad82205f6d684571771204eccb0a208e9ec42f2149b0e5403f6cb7",
+    "prototype/pictures/overview-5.png": "1c365c9bbe290f66b147c330a587da11efc259cfb0aa1339e7c5ee95c285f13e",
+    "prototype/pictures/phone-1.png": "fdea3b490116d04af0a57d8c039d67e74b444ce6720aad635ebf6a144a7ec18b",
+    "prototype/pictures/phone-2.png": "12b424d8becf4fde635b7fea949e00795fc07c71fca8a0d603ea4636aa733729",
+    "prototype/pictures/phone-3.png": "65fd67d86f7ea34d6760e9faaaf1f9d519aa2245214476d6afa0f3977977febe",
+    "prototype/pictures/phone-4.png": "4f79fd4fc230eb81ea9c063ee6b1221fe8899266f8238342826d504638cac0be",
+    "prototype/pictures/phone-5.png": "274fac90163472e86c161d0f0d828ac8106bb944923a4dcbdd7972049befacc6",
+    "04-prototype-review.md": "bcb1112674acf5414083394eab14791a845298f79af92dccfd04c05ca5ef3b1e",
+    "07-held-out.md": "694b71f261f738bbad37760863ebb5c5af372cb746c7c1f77def04185b45b64e",
+    "07-test-plan.md": "6ce620f6c5242a2ba76d0786862339ae613a8ed16483dab408b194af222d423b",
+    "07-acceptance.patch": "d228b9e8d23ca1dc9e63be7f589faff76c453c3afb9819679edbc3c572426976",
+    "07-held-out.patch": "7ad39b8d2bf2764c22d7c3ab8b675017530064f3534de89521838c9217013195",
+    "08-tasks.yaml": "f12e91a0deabf18dd6f64cb4ab11a2d54e5045ca5c427387787bc8b64a52b07b",
+    "tasks/T-001/09-build-log.md": "dca3ce5202f9b33f6268e3b3487792f3a9dc1056e1bd60414693ec6475f0dcd2",
+    "tasks/T-001/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-001/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-001/screens/change-log-desktop.png": "2f83cad61518dc522f3affebb729007b1cbd7664669a649dc832fba4c17e2232",
+    "tasks/T-001/screens/change-log-phone.png": "5b67b5d36adb681961baf3e9f24915ee94d048c90279d4d8fb2ccaf34ec20ebf",
+    "tasks/T-001/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-001/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-001/screens/user-management-desktop.png": "0f21e1c328d22d02771720c2e5f556ee22cbd00a78f8be4fdc954a5cdc0c157c",
+    "tasks/T-001/screens/user-management-phone.png": "d686b120a8a5f2c65a371a92cf7214cda0831b884c307209f28d8bc1154aef84",
+    "tasks/T-001/09-change.patch": "4fb30116f6650bacf391c6b61d9a7a05a00fb3a51a56114201c4d1a8f8f4be8e",
+    "tasks/T-001/09-test-results.md": "4b5db87896b4c8cfb9a9cf0125eb599a1549f87c430b432d29015e1bca76e346",
+    "tasks/T-001/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c",
+    "tasks/T-001/10-verification.yaml": "cadeca6d21d1746fb1e48fadd207fc5309b4b222e4e2c3469eee5225a9a923de",
+    "tasks/T-001/06-security-review.md": "77c34ea8bbbef9b8df06427c7fecaa2e14209b62141b5b5964d702980b1b21c7"
    }
   }
  ],
@@ -870,6 +949,16 @@
    "at": "2026-12-26T23:54:17+00:00",
    "by": "control program",
    "what": "GitHub's tests on https://github.com/lucky1ravi/bench-tracker/pull/13: not-started"
+  },
+  {
+   "at": "2026-12-26T23:56:49+00:00",
+   "by": "lucky1ravi",
+   "what": "approved gate-3"
+  },
+  {
+   "at": "2026-12-26T23:56:53+00:00",
+   "by": "control program",
+   "what": "merged https://github.com/lucky1ravi/bench-tracker/pull/13"
   }
  ],
  "pulls": {
