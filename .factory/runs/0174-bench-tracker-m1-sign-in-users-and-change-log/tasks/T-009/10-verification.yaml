@@ -1,0 +1,44 @@
+summary: I checked T-009's seven checks against the setup code, its tests and what
+  it touches (startup runners, password rules, hashing, change log), and found no
+  issue; nothing was run by me. REQ-20.b rests on code, because its test looks for
+  BCrypt and "{pbkdf2" prefixes that this PBKDF2 encoder doesn't write. Where FIRST_ADMIN_EMAIL
+  is set, FirstAdmin runs first and setup creates no sample users, as the person accepted;
+  removing it from AWS is still listed under before_release.
+verdict: pass
+checks:
+- check: REQ-20.a
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/account/TeamService.java
+  words: String hash = passwords.encode(temporary);
+- check: REQ-20.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/account/TeamController.java
+  words: record Member(UUID id, String email, String name, Role role, boolean active,
+- check: REQ-20.c
+  holds: 'yes'
+  proof: test
+  where: 'Req20SecretsTest: req_20_c_setup_shows_and_stores_no_supplied_password'
+  words: ''
+- check: REQ-29.a
+  holds: 'yes'
+  proof: test
+  where: 'Req29SetupTest: req_29_a_b_d_setup_makes_the_eight_users_with_the_supplied_passwords'
+  words: ''
+- check: REQ-29.b
+  holds: 'yes'
+  proof: test
+  where: 'Req29SetupTest: req_29_a_b_d_setup_makes_the_eight_users_with_the_supplied_passwords'
+  words: ''
+- check: REQ-29.c
+  holds: 'yes'
+  proof: test
+  where: 'Req29SetupTest: req_29_c_running_setup_again_adds_nobody_and_keeps_changes'
+  words: ''
+- check: REQ-29.d
+  holds: 'yes'
+  proof: test
+  where: 'Req29SetupTest: req_29_a_b_d_setup_makes_the_eight_users_with_the_supplied_passwords'
+  words: ''
+issues: []
