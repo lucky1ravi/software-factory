@@ -229,7 +229,7 @@
   }
  ],
  "position": 10,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -878,6 +878,26 @@
    "denied": [
     "Bash: find app/backend/src/test app/frontend/src/acceptance -type f | xargs wc -l; ls app app/frontend app/frontend/src"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 10,
+   "token": "885d49e0a964d3d3",
+   "started_at": "2026-12-26T14:59:13+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
