@@ -23,6 +23,9 @@ See 02-prd.md.
 | REQ-6.c | `[REQ-6.c] the confirmation shows a very long name in full, with both buttons` | fails: Deactivate happens at once, no confirmation |
 | REQ-7.a | `CodeBeforePasswordTest.req_7_a_after_the_temporary_password_comes_the_code` | fails: the new password is asked before the code |
 | REQ-7.a | `CodeBeforePasswordTest.req_7_a_without_an_authenticator_the_new_password_still_comes_first` | passes: this must stay |
+| REQ-7.a | `Req16TemporaryPasswordTest.req_7_a_the_old_password_stops_and_the_temporary_one_is_taken` | passes: this must stay |
+| REQ-7.a | `Req16TemporaryPasswordTest.req_7_a_a_temporary_password_of_eleven_characters_is_refused` | passes: this must stay |
+| REQ-7.a | `Req16TemporaryPasswordTest.req_7_a_an_admin_cannot_set_their_own_temporary_password` | passes: this must stay |
 | REQ-7.b | `CodeBeforePasswordTest.req_7_b_code_then_new_password_signs_in_without_a_second_code` | fails: the new password is asked before the code |
 | REQ-7.c | `CodeBeforePasswordTest.req_7_c_a_wrong_code_does_not_open_the_new_password_and_is_counted` | fails: the new password is asked before the code |
 | REQ-7.d | `CodeBeforePasswordTest.req_7_d_a_new_password_without_the_code_is_refused` | fails: the new password is asked before the code |
