@@ -195,8 +195,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -314,14 +314,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T21:59:09+00:00",
+   "usd": 0.1482581,
+   "turns": 11,
+   "session": "c39bea85-50d1-493a-b093-ca001a407801",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "369b4ff480b437b62562e963cb0f8072b8a2acef80d158138bea1535791b1de5"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -329,14 +331,21 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {
   "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-6: Names and emails also appear in one-line places, such as the Edit user fields and probably the \"changed by\" filter, which normally can't wrap, so REQ-6 as written would fail there. Add a \"Suggested\" line that REQ-6 covers displayed text, while fields and the closed filter may show part of a long value without causing sideways scroll.",
+  "REQ-7, REQ-8: Nothing says what happens when the new password is refused after the code was accepted, and ending the sign-in there could cost another recovery code. Add a check on a \"Suggested\" line that the person stays on the new-password step and can save an allowed password without another code within the 10-minute limit."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L77"
+ ],
  "warned": [],
  "log": [
   {

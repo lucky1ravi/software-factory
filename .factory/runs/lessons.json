@@ -2051,6 +2051,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L77",
+   "agent": "product-analyst",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "REQ-6: Names and emails also appear in one-line places, such as the Edit user fields and probably the \"changed by\" filter, which normally can't wrap, so REQ-6 as written would fail there. Add a \"Suggested\" line that REQ-6 covers displayed text, while fields and the closed filter may show part of a long value without causing sideways scroll.; REQ-7, REQ-8: Nothing says what happens when the new password is refused after the code was accepted, and ending the sign-in there could cost another recovery code. Add a check on a \"Suggested\" line that the person stays on the new-password step and can sa",
+   "said": "REQ-6: Names and emails also appear in one-line places, such as the Edit user fields and probably the \"changed by\" filter, which normally can't wrap, so REQ-6 as written would fail there. Add a \"Suggested\" line that REQ-6 covers displayed text, while fields and the closed filter may show part of a long value without causing sideways scroll.; REQ-7, REQ-8: Nothing says what happens when the new password is refused after the code was accepted, and ending the sign-in there could cost another recovery code. Add a check on a \"Suggested\" line that the person stays on the new-password step and can save an allowed password without another code within the 10-minute limit.",
+   "by": "spec-critic",
+   "at": "2026-12-26T21:59:09+00:00",
+   "run_id": "0186-bench-tracker-search-users-and-fix-three-faults",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#: names and emails also appear in one-line places, such as the edit user fields and probably the \"changed by\" filter, which normally can't wrap, so req-# as written would fail there. add a \"sugge",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L77",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
