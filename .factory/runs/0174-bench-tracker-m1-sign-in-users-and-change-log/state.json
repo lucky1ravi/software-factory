@@ -569,7 +569,7 @@
   }
  ],
  "position": 20,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1671,6 +1671,26 @@
    "denied": [
     "Bash: cd /tmp/tmpoe60daq5/work; cat 05-architecture.md; grep -n -i -B2 -A8 'recovery\\|session\\|sign-in ended\\|REQ-3\\b\\|REQ-3\\.' 02-prd.md | head -150"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 20,
+   "token": "3846fa04ece39f11",
+   "started_at": "2026-12-26T16:11:30+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-003",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
