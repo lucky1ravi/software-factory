@@ -2,9 +2,8 @@
 
 The control program ran all tests of the app on a clean machine.
 
-- All tests: 124 of 124 passed
+- All tests: 125 of 125 passed
 - Tests that the Builder never saw: 2 of 2 passed
-- Hidden tests that run again with a later task: 3
 
 ## Acceptance tests
 

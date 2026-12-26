@@ -22,12 +22,16 @@ A second deactivation already gave 204 and no entry, so `TeamService` did not ch
 
 ## How it was tested
 - Before the change, 5 of the 6 tests in `Req14`, `Req23` and `Req24` failed.
-- Backend: 89 tests. 84 passed in the full run. The 5 in `PasswordResetTest` could not start Mockito in this sandbox; with Mockito's agent in `JAVA_TOOL_OPTIONS`, all 5 passed.
-- Frontend: all 33 tests passed and the type check is clean. The command still ends with exit code 1 here: the sandbox puts an empty `package.json` above `app/`, and Vitest prints an error about it.
-- New unit tests: `HistoryTest.aNewKindIsFoundByItsFilterAndItsFileRunsNoFormula` and one in `HistoryPage.test.tsx` (local days, wrong dates, no match, failed download).
+- Backend: all 89 tests passed with Mockito's agent in `JAVA_TOOL_OPTIONS` (without it, the 5 in `PasswordResetTest` cannot start Mockito in this sandbox).
+- Frontend: all 34 tests passed and the type check is clean. The command still ends with exit code 1 here: the sandbox puts an empty `package.json` above `app/`, and Vitest prints an error about it.
+- New unit tests: `HistoryTest.aNewKindIsFoundByItsFilterAndItsFileRunsNoFormula` and one in `HistoryPage.test.tsx` (local days, wrong dates, no match, failed download), plus one there that wrong dates hide loaded entries.
 - In the older `HistoryPage.test.tsx` test, only the fake server changed: it now also answers `/api/team`, which fills "Changed by". Its checks are the same.
 - The two security findings (query built from text) are corrected. The security check itself was not run here.
 - Not checked: the screen and the download in a real browser, also at 360 px.
+
+## Corrections after review
+- Wrong dates showed the unfiltered log from the cache under the message. They now have their own query key, so only the message shows.
+- A year of five digits broke the page. It is now refused with "The dates are wrong: a year has at most four digits.", and the fields have `max="9999-12-31"`.
 
 ## Hidden tests for REQ-17.a
 I found no fault. A temporary test showed that a changed email and the current sign-in reset both end an open session (401); the acceptance test covers a changed role. The design's `temporary-password` call answers 404: T-008 builds it. I think the two hidden tests wait for that call, but I can't see them.

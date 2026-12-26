@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 31,
- "status": "working",
+ "position": 32,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2162,14 +2162,31 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T19:59:04+00:00",
+   "usd": 0.2143884,
+   "turns": 18,
+   "session": "fa3db37e-a54e-47c6-8fcb-1495c4948a13",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/history/HistoryPage.test.tsx is an old test, and 6 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 509 lines."
+   ],
+   "files": {
+    "tasks/T-006/09-build-log.md": "a8930976a3135d8648597dbd1a5e2d9c86a92e130ae0d1f7cc937de828e27418",
+    "tasks/T-006/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-006/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-006/screens/change-log-desktop.png": "285cfa33f87188df2066592c20e773cda6abaa0a6808b72f6d2defaec686b904",
+    "tasks/T-006/screens/change-log-phone.png": "54fc5c6f2f47de551c962300094e5fffcc248f05aa4c85f0903e9f91c0473683",
+    "tasks/T-006/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-006/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-006/screens/user-management-desktop.png": "ad40e823db74c5e58b5b9b7f977913a37124f4f8a55550642bccc84a88203c95",
+    "tasks/T-006/screens/user-management-phone.png": "884039be19432ad1ce0101698ce8af8ff4ea67c2a00686eb4342ce1c159c6d8b",
+    "tasks/T-006/09-change.patch": "b3c13fa9a4aac4bde740bb1ebf93eaa3dc02e6bcbac24192bed594423fcc81d9",
+    "tasks/T-006/09-test-results.md": "25c5977dd5a0552b9d3af7a6024545af193166e8f1bc07c1622a6abbfcd968d6",
+    "tasks/T-006/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-006/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2808,18 +2825,13 @@
   "verifier: frontend/src/features/history/logfilters.tsx: a mistyped year with more than four digits, which chrome's date field allows, should not break the page. from reading the code (not run): from date with y": 1,
   "verifier: frontend/src/features/history/historypage.tsx: expected, as in the prototype: with from after to, only \"the dates are wrong\". instead `asked` becomes \"\", so the query key is that of the unfiltered log": 1
  },
- "to_fix": [
-  "frontend/src/features/history/HistoryPage.tsx: Expected, as in the prototype: with From after To, only \"The dates are wrong\". Instead `asked` becomes \"\", so the query key is that of the unfiltered log, and React Query returns its cached data although disabled. Steps: open Change log, set From 2026-03-11 and To 2026-03-10, Apply. The whole unfiltered table, count and pager appear under the error. With an empty log it says \"There are no entries yet.\" Hide results while the dates are wrong, and test this with entries present.",
-  "frontend/src/features/history/LogFilters.tsx: A mistyped year with more than four digits, which Chrome's date field allows, should not break the page. From reading the code (not run): From date with year 20266, then Apply. `new Date(\"20266-03-10T00:00:00\")` is an Invalid Date, so `toISOString()` in startOfDay throws a RangeError during render, and the error boundary replaces the change log. Treat such a date as wrong, or limit the field with max=\"9999-12-31\" and check it in code."
- ],
+ "to_fix": [],
  "open_points": [
   "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends.",
   "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends."
  ],
  "broke": [],
- "learning": [
-  "L71"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

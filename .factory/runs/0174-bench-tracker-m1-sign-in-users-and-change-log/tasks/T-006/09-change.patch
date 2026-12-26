@@ -366,7 +366,7 @@ index b24f153..5db0910 100644
    return (await call(path, {})) as T;
  }
 diff --git a/frontend/src/features/history/HistoryPage.test.tsx b/frontend/src/features/history/HistoryPage.test.tsx
-index 028306e..5aa41d5 100644
+index 028306e..3529c12 100644
 --- a/frontend/src/features/history/HistoryPage.test.tsx
 +++ b/frontend/src/features/history/HistoryPage.test.tsx
 @@ -1,5 +1,5 @@
@@ -400,7 +400,7 @@ index 028306e..5aa41d5 100644
        ),
      ),
    );
-@@ -54,6 +61,47 @@ it("shows an entry in local time, with a dash for no value, and turns the pages"
+@@ -54,8 +61,79 @@ it("shows an entry in local time, with a dash for no value, and turns the pages"
    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
  });
  
@@ -448,8 +448,40 @@ index 028306e..5aa41d5 100644
  it("says when the change log cannot be loaded", async () => {
    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
    show();
+   expect((await screen.findByRole("alert")).textContent).toContain("Loading the change log failed.");
+ });
++
++it("hides the entries while the dates are wrong, also with a year of five digits", async () => {
++  vi.stubGlobal(
++    "fetch",
++    vi.fn((path: string) => {
++      const body = path === "/api/team" ? [] : { entries: [entry], total: 1, pages: 1 };
++      return Promise.resolve(new Response(JSON.stringify(body)));
++    }),
++  );
++  show();
++  const from = screen.getByLabelText("From date");
++  const to = screen.getByLabelText("To date");
++  const apply = screen.getByRole("button", { name: "Apply filters" });
++  for (const [first, last] of [
++    ["2026-03-11", "2026-03-10"],
++    ["20266-03-10", ""],
++    ["", "20266-03-10"],
++  ]) {
++    fireEvent.change(from, { target: { value: "" } });
++    fireEvent.change(to, { target: { value: "" } });
++    await userEvent.click(apply);
++    expect(await screen.findByText("User: Lena Fischer")).toBeTruthy();
++    fireEvent.change(from, { target: { value: first } });
++    fireEvent.change(to, { target: { value: last } });
++    await userEvent.click(apply);
++    expect(screen.getByRole("alert").textContent).toContain("The dates are wrong");
++    expect(screen.queryByRole("table")).toBeNull();
++    expect(screen.queryByText(/Page 1 of|no entries|No entries|Loading/)).toBeNull();
++  }
++});
 diff --git a/frontend/src/features/history/HistoryPage.tsx b/frontend/src/features/history/HistoryPage.tsx
-index 37d5295..20d327d 100644
+index 37d5295..9b941c4 100644
 --- a/frontend/src/features/history/HistoryPage.tsx
 +++ b/frontend/src/features/history/HistoryPage.tsx
 @@ -1,8 +1,9 @@
@@ -460,21 +492,23 @@ index 37d5295..20d327d 100644
 +import { download, get } from "../../api/client";
  import type { LogEntry, LogPage } from "../../api/types";
  import { Button } from "../../components/Button";
-+import { datesWrong, type Filters, LogFilters, NO_FILTERS, query } from "./LogFilters";
++import { datesProblem, type Filters, LogFilters, NO_FILTERS, query } from "./LogFilters";
  
  // On a phone each entry is a card, and each value carries its column's name.
  const CELL =
-@@ -30,15 +31,54 @@ const COLUMNS: [string, (entry: LogEntry) => string][] = [
+@@ -30,15 +31,56 @@ const COLUMNS: [string, (entry: LogEntry) => string][] = [
  
  export function HistoryPage() {
    const [page, setPage] = useState(1);
 +  const [filters, setFilters] = useState(NO_FILTERS);
-+  const wrong = datesWrong(filters);
++  const problem = datesProblem(filters);
++  const wrong = problem !== null;
 +  const asked = wrong ? "" : query(filters).toString();
    const log = useQuery({
 -    queryKey: ["history", page],
 -    queryFn: () => get<LogPage>(`/api/history?page=${page}`),
-+    queryKey: ["history", page, asked],
++    // Wrong dates get a key of their own, or the unfiltered log would show from the cache.
++    queryKey: ["history", page, wrong ? null : asked],
 +    queryFn: () => get<LogPage>(`/api/history?page=${page}${asked && `&${asked}`}`),
 +    enabled: !wrong,
      // Offline, say that loading failed instead of waiting.
@@ -516,13 +550,13 @@ index 37d5295..20d327d 100644
 +      <LogFilters onApply={apply} />
 +      {wrong && (
 +        <p role="alert" className="text-danger">
-+          The dates are wrong: the from date is after the to date.
++          The dates are wrong: {problem}.
 +        </p>
 +      )}
        {log.error && (
          <div role="alert" className="space-y-2">
            <p className="text-danger">Loading the change log failed. {log.error.message}</p>
-@@ -47,8 +87,14 @@ export function HistoryPage() {
+@@ -47,8 +89,14 @@ export function HistoryPage() {
            </button>
          </div>
        )}
@@ -541,10 +575,10 @@ index 37d5295..20d327d 100644
            <p className="text-soft">Newest first. Times are your local time.</p>
 diff --git a/frontend/src/features/history/LogFilters.tsx b/frontend/src/features/history/LogFilters.tsx
 new file mode 100644
-index 0000000..86a3fcc
+index 0000000..69a2d52
 --- /dev/null
 +++ b/frontend/src/features/history/LogFilters.tsx
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,103 @@
 +import { useQuery } from "@tanstack/react-query";
 +import type { FormEvent } from "react";
 +import { get } from "../../api/client";
@@ -562,8 +596,13 @@ index 0000000..86a3fcc
 +
 +export const NO_FILTERS: Filters = { from: "", to: "", who: "", kind: "" };
 +
-+export function datesWrong({ from, to }: Filters): boolean {
-+  return from !== "" && to !== "" && from > to;
++const LAST_DAY = "9999-12-31";
++
++/** Why the chosen days can't be used, or null when they can. */
++export function datesProblem({ from, to }: Filters): string | null {
++  // A date field also takes longer years, which Date can't read as written here.
++  if ([from, to].some((day) => day.length > LAST_DAY.length)) return "a year has at most four digits";
++  return from !== "" && to !== "" && from > to ? "the from date is after the to date" : null;
 +}
 +
 +/** The start of a day where the viewer is, as a moment in UTC. */
@@ -609,8 +648,8 @@ index 0000000..86a3fcc
 +      noValidate
 +      className="grid items-end gap-3 rounded border border-line bg-white p-3 sm:grid-cols-2 lg:grid-cols-5"
 +    >
-+      <Field label="From date" name="from" type="date" />
-+      <Field label="To date" name="to" type="date" />
++      <Field label="From date" name="from" type="date" max={LAST_DAY} />
++      <Field label="To date" name="to" type="date" max={LAST_DAY} />
 +      <div className="space-y-1">
 +        <label htmlFor="who" className="block font-medium">
 +          Changed by
