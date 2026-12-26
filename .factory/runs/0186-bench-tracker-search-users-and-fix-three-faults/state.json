@@ -196,7 +196,7 @@
   }
  ],
  "position": 7,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -546,6 +546,26 @@
     "07-acceptance.patch": "d228b9e8d23ca1dc9e63be7f589faff76c453c3afb9819679edbc3c572426976",
     "07-held-out.patch": "7ad39b8d2bf2764c22d7c3ab8b675017530064f3534de89521838c9217013195"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "task-planner",
+   "position": 7,
+   "token": "c79ca5c14c9798e3",
+   "started_at": "2026-12-26T23:34:10+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 900,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
