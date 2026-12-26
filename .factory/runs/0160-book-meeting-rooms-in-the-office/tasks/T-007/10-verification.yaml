@@ -1,0 +1,78 @@
+summary: 'I read the T-007 change, its acceptance tests and the code around it; the
+  limit of 3, cancelling and My bookings hold, both `first` changes are in place,
+  and the `before_release` items remain for the release. One thing decides it: from
+  the code and CSS widths (not rendered here), the menu on a 360 px phone stacks beside
+  the app name instead of having its own row as in the approved prototype.'
+verdict: fix
+checks:
+- check: REQ-10.a
+  holds: 'yes'
+  proof: test
+  where: 'ThreeToComeTest: req_10_a_a_fourth_booking_is_refused'
+  words: ''
+- check: REQ-10.b
+  holds: 'yes'
+  proof: test
+  where: 'ThreeToComeTest: req_10_b_a_cancelled_booking_no_longer_counts'
+  words: ''
+- check: REQ-10.c
+  holds: 'yes'
+  proof: test
+  where: 'ThreeToComeTest: req_10_c_two_at_the_same_moment_with_2_bookings_make_only_one_more'
+  words: ''
+- check: REQ-13.a
+  holds: 'yes'
+  proof: test
+  where: 'MyBookingsTest: req_13_a_own_bookings_of_two_rooms_earliest_first_and_nobody_elses'
+  words: ''
+- check: REQ-13.b
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/bookings/MyBookingsPage.tsx
+  words: <h2 className="text-lg font-semibold">You have no bookings</h2>
+- check: REQ-14.a
+  holds: 'yes'
+  proof: test
+  where: 'CancelOwnTest: req_14_a_a_cancelled_booking_is_marked_and_the_time_is_free'
+  words: ''
+- check: REQ-14.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/booking/MyBookingsController.java
+  words: booking.title() + " has already started, so it can't be cancelled.");
+- check: REQ-14.c
+  holds: 'yes'
+  proof: test
+  where: 'CancelOwnTest: req_14_c_another_persons_booking_cannot_be_cancelled'
+  words: ''
+- check: REQ-14.d
+  holds: 'yes'
+  proof: test
+  where: 'CancelOwnTest: req_14_d_cancelling_again_changes_nothing_and_says_it_is_cancelled'
+  words: ''
+- check: REQ-15.a
+  holds: 'yes'
+  proof: test
+  where: 'ManagerCancelsTest: req_15_a_the_manager_cancels_a_staff_booking_and_the_time_is_free'
+  words: ''
+- check: REQ-15.b
+  holds: 'yes'
+  proof: test
+  where: 'ManagerCancelsTest: req_15_b_the_manager_cannot_cancel_a_started_booking'
+  words: ''
+- check: REQ-19.a
+  holds: a person must look
+  proof: none
+  where: ''
+  words: At 360 px, sign in, view a day, book and cancel (on Rooms and My bookings),
+    with a long name and a long title, and see that the page never scrolls sideways.
+    Look at the header menu too.
+issues:
+- where: frontend/src/components/Layout.tsx
+  what: 'Expected, as in prototype/index.html at 760 px and below: the menu on its
+    own full-width row, items side by side, also at 360 px. The nav is still `flex
+    flex-1 flex-wrap` next to the brand. To see it: 360 px wide, sign in as staff.
+    By my width estimate (not rendered), about 155 px are left beside ''Room Booking'',
+    too little for ''Rooms'' plus the new ''My bookings'', so they stack in two rows;
+    the manager gets three, and ''Manage rooms'' (T-008) adds another. Give the nav
+    its own row on narrow screens.'

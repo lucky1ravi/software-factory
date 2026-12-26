@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 36,
- "status": "working",
+ "position": 35,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2350,14 +2350,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-007",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T14:13:34+00:00",
+   "usd": 0.50741,
+   "turns": 34,
+   "session": "538105c2-2597-41a9-8ad6-2b36ca3ed5ed",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-19.a yourself: At 360 px, sign in, view a day, book and cancel (on Rooms and My bookings), with a long name and a long title, and see that the page never scrolls sideways. Look at the header menu too."
+   ],
+   "files": {
+    "tasks/T-007/10-verification.yaml": "c1d2505fab413237a87095221da93a5f8e0c8f57ace84c6b33c38089be5f63fd"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -3100,12 +3104,20 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "builder and verifier T-007": 1
+ },
+ "failures": {
+  "verifier: frontend/src/components/layout.tsx: expected, as in prototype/index.html at # px and below: the menu on its own full-width row, items side by side, also at # px. the nav is still `flex flex-# flex-wra": 1
+ },
+ "to_fix": [
+  "frontend/src/components/Layout.tsx: Expected, as in prototype/index.html at 760 px and below: the menu on its own full-width row, items side by side, also at 360 px. The nav is still `flex flex-1 flex-wrap` next to the brand. To see it: 360 px wide, sign in as staff. By my width estimate (not rendered), about 155 px are left beside 'Room Booking', too little for 'Rooms' plus the new 'My bookings', so they stack in two rows; the manager gets three, and 'Manage rooms' (T-008) adds another. Give the nav its own row on narrow screens."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L60"
+ ],
  "warned": [],
  "log": [
   {
