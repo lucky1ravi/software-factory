@@ -568,14 +568,21 @@
    "app": null
   }
  ],
- "position": 21,
- "status": "working",
+ "position": 22,
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 37,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-26T18:41:23+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1795,14 +1802,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T18:41:23+00:00",
+   "usd": 0.5792028,
+   "turns": 39,
+   "session": "82426157-ba42-48df-a47f-9b63f5f075b4",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-003/06-security-review.md": "5dcfd2ed45be05a5a3179c5576cc1aebe1089decab1c71f489b0ed01e96c3e56"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2224,19 +2233,32 @@
    "at": "2026-12-26T18:22:26+00:00",
    "by": "control program",
    "what": "looks whether the plan works again"
+  },
+  {
+   "at": "2026-12-26T18:41:23+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-26T18:41:29+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/bench-tracker/pull/4"
   }
  ],
  "pulls": {
   "T-001": "https://github.com/lucky1ravi/bench-tracker/pull/2",
-  "T-002": "https://github.com/lucky1ravi/bench-tracker/pull/3"
+  "T-002": "https://github.com/lucky1ravi/bench-tracker/pull/3",
+  "T-003": "https://github.com/lucky1ravi/bench-tracker/pull/4"
  },
  "tested": {
   "https://github.com/lucky1ravi/bench-tracker/pull/2": "baef412d6798e450e887ee76878ae17628939518",
-  "https://github.com/lucky1ravi/bench-tracker/pull/3": "de7a5d9423ac8e6db36eddedf4912c5e46692869"
+  "https://github.com/lucky1ravi/bench-tracker/pull/3": "de7a5d9423ac8e6db36eddedf4912c5e46692869",
+  "https://github.com/lucky1ravi/bench-tracker/pull/4": "6de41f3ef6a925870796da2d624946dbdda1f96f"
  },
  "app_tests": {
   "https://github.com/lucky1ravi/bench-tracker/pull/2": "not-started",
-  "https://github.com/lucky1ravi/bench-tracker/pull/3": "not-started"
+  "https://github.com/lucky1ravi/bench-tracker/pull/3": "not-started",
+  "https://github.com/lucky1ravi/bench-tracker/pull/4": "waiting"
  },
  "to_merge": null,
  "apps": []
