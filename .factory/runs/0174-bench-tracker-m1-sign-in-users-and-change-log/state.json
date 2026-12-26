@@ -569,7 +569,7 @@
   }
  ],
  "position": 36,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2296,6 +2296,26 @@
     "Bash: cd . ; find app -path '*heldout*' -type f; grep -rln \"REQ-17\\|req_17\" app/backend/src/test app/frontend/src",
     "Bash: cat /tmp/tmpunv733wh/work/app/frontend/src/main.tsx /tmp/tmpunv733wh/work/app/backend/src/test/java/com/wissen/product/account/EditUserTest.java; ls /home/runner/.m2/repository/net/bytebuddy/byte-buddy-agent/"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 36,
+   "token": "e03a02602e6cbeeb",
+   "started_at": "2026-12-26T20:23:42+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-007",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
