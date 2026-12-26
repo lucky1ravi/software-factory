@@ -1490,7 +1490,7 @@
    "agent": "release-engineer",
    "app": "Bill Splitter",
    "kind": "avoid",
-   "text": "Steps: Step 5 checks REQ-5.d but never says to give anyone a different number and tap \"Save dish\". Followed as written (20 people with 30-character names all ticked, all at 1), the dish list shows \"All 20 people\", so the tester passes it without seeing the long list with numbers. Expected: give one person 2, save, then check at 360 px that all 20 names with \u00d7numbers show without sideways scrolling or cut-off text. Also say to Clear or rename first: Asha and Ravi from step 2 are still there, and a bill holds only 20 people.",
+   "text": "For every manual test step that checks a requirement, write the actions that produce the state the requirement describes, including the input that triggers it and the save, so that the check cannot pass on a different screen. Start from a stated state: clear or account for data left by earlier steps, especially where the app has limits.",
    "said": "Steps: Step 5 checks REQ-5.d but never says to give anyone a different number and tap \"Save dish\". Followed as written (20 people with 30-character names all ticked, all at 1), the dish list shows \"All 20 people\", so the tester passes it without seeing the long list with numbers. Expected: give one person 2, save, then check at 360 px that all 20 names with \u00d7numbers show without sideways scrolling or cut-off text. Also say to Clear or rename first: Asha and Ravi from step 2 are still there, and a bill holds only 20 people.",
    "by": "verifier",
    "at": "2026-12-26T13:33:21+00:00",

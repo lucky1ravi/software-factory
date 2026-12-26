@@ -260,8 +260,8 @@
    "app": null
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -1042,14 +1042,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:35:14+00:00",
+   "usd": 0.1696621,
+   "turns": 10,
+   "session": "6f23869a-b45b-4abf-86a1-9bf3b9eb82be",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "11-release-plan.md": "4c99378a312341377f8f89b9bf55b5cd655dcb6950e0c31f03c17091a897d8d0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1240,14 +1242,10 @@
  "failures": {
   "verifier: steps: step # checks req-#.d but never says to give anyone a different number and tap \"save dish\". followed as written (# people with #-character names all ticked, all at #), the dish list shows \"all ": 1
  },
- "to_fix": [
-  "Steps: Step 5 checks REQ-5.d but never says to give anyone a different number and tap \"Save dish\". Followed as written (20 people with 30-character names all ticked, all at 1), the dish list shows \"All 20 people\", so the tester passes it without seeing the long list with numbers. Expected: give one person 2, save, then check at 360 px that all 20 names with \u00d7numbers show without sideways scrolling or cut-off text. Also say to Clear or rename first: Asha and Ravi from step 2 are still there, and a bill holds only 20 people."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L56"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
