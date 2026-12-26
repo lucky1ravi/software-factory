@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 55,
- "status": "working",
+ "position": 56,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2915,14 +2915,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T18:42:46+00:00",
+   "usd": 0.6276533,
+   "turns": 64,
+   "session": "22d0380e-2f46-45ca-8e71-5381a88595da",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "These files change servers: infra/web.tf. No program could look at what happens there, because this app has no command for that yet."
+   ],
+   "files": {
+    "11-release-plan.md": "08098ed1081e02739ea2060b04719a6626a9a51dfef7e063228b108b99a1524e",
+    "11-change.patch": "4710c8cdcbba36d561deda14f55a6eb236690f63c7b7d6009addca992ef62425"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
