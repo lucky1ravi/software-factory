@@ -196,7 +196,7 @@
   }
  ],
  "position": 3,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -394,6 +394,26 @@
    "problems": [
     "The path \"Find a user and deactivate her\": step 3, \"click: Deactivate\", doesn't work."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "prototype-builder",
+   "position": 3,
+   "token": "18f2964983cce1f9",
+   "started_at": "2026-12-26T22:07:01+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
