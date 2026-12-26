@@ -1,0 +1,29 @@
+summary: I checked REQ-3.a to 3.d against the tests, the switch-off and booking locks,
+  the session filter, the screen code and the prototype, and found nothing that would
+  stop T-010; both `first` changes are in place. I ran nothing and did not see the
+  screen in a browser, so its look at phone width is judged from the code only. The
+  `before_release` items, such as replacing the skipped journey test, stay open for
+  the release.
+verdict: pass
+checks:
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'SwitchOffTest: req_3_a_switching_off_cancels_the_future_bookings_and_stops_sign_in'
+  words: ''
+- check: REQ-3.b
+  holds: 'yes'
+  proof: test
+  where: 'SwitchOffTest: req_3_b_without_the_confirmed_number_nothing_changes'
+  words: ''
+- check: REQ-3.c
+  holds: 'yes'
+  proof: test
+  where: 'SwitchOffTest: req_3_c_a_switched_off_person_who_is_signed_in_cannot_book'
+  words: ''
+- check: REQ-3.d
+  holds: 'yes'
+  proof: test
+  where: 'SwitchOffTest: req_3_d_staff_cannot_switch_off_and_the_manager_not_their_own'
+  words: ''
+issues: []
