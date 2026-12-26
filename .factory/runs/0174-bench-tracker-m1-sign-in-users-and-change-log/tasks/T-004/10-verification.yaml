@@ -1,0 +1,30 @@
+summary: I checked T-004 against the request, the design's entry table and every current
+  path that changes a user, plus the log screen against the prototype, and found no
+  issue; I read the code and test results but ran nothing myself. Outside this task,
+  the starter's reset-sign-in call still clears a running lock (it was there before,
+  and T-008 replaces it). The release list is still open, including the AWS first-admin
+  and setup changes, the browser and load tests, backup and monitoring, and hand checks
+  such as REQ-22.b, 22.c and 27.a.
+verdict: pass
+checks:
+- check: REQ-22.b
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/history/HistoryPage.tsx
+  words: '["Time", (entry) => localTime(entry.when)],'
+- check: REQ-22.c
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/history/HistoryPage.tsx
+  words: <p className="text-danger">Loading the change log failed. {log.error.message}</p>
+- check: REQ-27.a
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/history/HistoryPage.tsx
+  words: '{COLUMNS.map(([name, value]) => ('
+- check: REQ-27.b
+  holds: 'yes'
+  proof: test
+  where: 'Req27UnchangedLogTest: req_27_b_no_request_edits_or_deletes_an_entry'
+  words: ''
+issues: []
