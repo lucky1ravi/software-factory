@@ -1614,6 +1614,11 @@
    "at": "2026-12-26T15:22:52+00:00",
    "by": "control program",
    "what": "opened https://github.com/lucky1ravi/bench-tracker/pull/2"
+  },
+  {
+   "at": "2026-12-26T15:23:18+00:00",
+   "by": "control program",
+   "what": "GitHub's tests on https://github.com/lucky1ravi/bench-tracker/pull/2: not-started"
   }
  ],
  "pulls": {
@@ -1623,7 +1628,7 @@
   "https://github.com/lucky1ravi/bench-tracker/pull/2": "baef412d6798e450e887ee76878ae17628939518"
  },
  "app_tests": {
-  "https://github.com/lucky1ravi/bench-tracker/pull/2": "waiting"
+  "https://github.com/lucky1ravi/bench-tracker/pull/2": "not-started"
  },
  "to_merge": null,
  "apps": []
