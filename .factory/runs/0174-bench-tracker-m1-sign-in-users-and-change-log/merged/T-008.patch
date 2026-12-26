@@ -1,3 +1,366 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req04ResetAuthenticatorTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req04ResetAuthenticatorTest.java
+new file mode 100644
+index 0000000..3bd09dd
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req04ResetAuthenticatorTest.java
+@@ -0,0 +1,47 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req04ResetAuthenticatorTest extends Acceptance {
++
++    @Test
++    void req_4_a_reset_removes_authenticator_and_codes_and_keeps_the_password() throws Exception {
++        SignedInUser admin = company("Lost");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(action(admin, user.id(), "reset-authenticator").ok()).isTrue();
++        MockHttpSession session = accepted(person.email(), OWN_PASSWORD, "SET_UP_CODE");
++        assertThat(recovery(session, person.recoveryCodes().getFirst()).status())
++                .isNotEqualTo(200);
++        Person fresh = setUp(session, person.email());
++        assertThat(fresh.secret()).isNotEqualTo(person.secret());
++    }
++
++    @Test
++    void req_4_b_reset_ends_the_signed_in_session() throws Exception {
++        SignedInUser admin = company("Lost session");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(action(admin, user.id(), "reset-authenticator").ok()).isTrue();
++        assertThat(me(person.session())).isEqualTo(401);
++    }
++
++    @Test
++    void req_4_c_an_admin_cannot_reset_their_own_authenticator() throws Exception {
++        SignedInUser admin = company("Own reset");
++        Person person = signUp(admin);
++        assertThat(action(admin, admin.id(), "reset-authenticator").status()).isEqualTo(409);
++        assertThat(me(person.session())).isEqualTo(200);
++        accepted(person.email(), OWN_PASSWORD, "CODE");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req07LockTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req07LockTest.java
+new file mode 100644
+index 0000000..052ee86
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req07LockTest.java
+@@ -0,0 +1,77 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req07LockTest extends Acceptance {
++
++    private void wrongPasswords(String email, int times) throws Exception {
++        for (int i = 0; i < times; i++) {
++            assertThat(password(new MockHttpSession(), email, "a wrong password").status())
++                    .isEqualTo(401);
++        }
++    }
++
++    private Object lockedUntil(SignedInUser user) {
++        return scope.call(user.companyId(),
++                () -> accounts.byId(user.id()).orElseThrow().lockedUntil());
++    }
++
++    @Test
++    void req_7_a_after_five_wrong_tries_the_correct_password_is_refused() throws Exception {
++        SignedInUser admin = company("Five");
++        wrongPasswords(email(admin), 5);
++        assertThat(password(new MockHttpSession(), email(admin), PASSWORD).status()).isEqualTo(401);
++    }
++
++    @Test
++    void req_7_d_a_temporary_password_does_not_end_the_lock() throws Exception {
++        SignedInUser admin = company("No unlock");
++        SignedInUser user = staff(admin);
++        wrongPasswords(email(user), 5);
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        assertThat(password(new MockHttpSession(), email(user), TEMPORARY).status()).isEqualTo(401);
++    }
++
++    @Test
++    void req_7_e_tries_during_a_lock_change_nothing_and_one_lock_is_logged() throws Exception {
++        SignedInUser admin = company("During");
++        SignedInUser user = staff(admin);
++        wrongPasswords(email(user), 5);
++        Object until = lockedUntil(user);
++        wrongPasswords(email(user), 5);
++        assertThat(until).isNotNull();
++        assertThat(lockedUntil(user)).isEqualTo(until);
++        List<Entry> entries = log(admin);
++        assertThat(entries).hasSize(1);
++        assertThat(entries.getFirst().who()).isEqualTo("System");
++        assertThat(entries.getFirst().field()).containsIgnoringCase("account");
++        assertThat(entries.getFirst().newValue()).containsIgnoringCase("lock");
++    }
++
++    @Test
++    void req_7_g_after_a_lock_ends_four_wrong_tries_do_not_lock() throws Exception {
++        SignedInUser admin = company("Ended");
++        for (int i = 0; i < 5; i++) {
++            password(new MockHttpSession(), email(admin), "a wrong password");
++        }
++        // As if the 15 minutes had passed.
++        scope.run(admin.companyId(), () -> database
++                .sql("UPDATE users SET locked_until = now() - interval '1 minute' WHERE id = :id")
++                .param("id", admin.id())
++                .update());
++        for (int i = 0; i < 4; i++) {
++            password(new MockHttpSession(), email(admin), "a wrong password");
++        }
++        accepted(email(admin), PASSWORD, "NEW_PASSWORD");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
+new file mode 100644
+index 0000000..b26af12
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
+@@ -0,0 +1,42 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req16TemporaryPasswordTest extends Acceptance {
++
++    @Test
++    void req_16_a_the_old_password_stops_and_the_temporary_one_must_be_replaced() throws Exception {
++        SignedInUser admin = company("Temp");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(temporaryPassword(admin, user.id(), "twelve chars").ok()).isTrue();
++        assertThat(password(new MockHttpSession(), person.email(), OWN_PASSWORD).status())
++                .isEqualTo(401);
++        accepted(person.email(), "twelve chars", "NEW_PASSWORD");
++    }
++
++    @Test
++    void req_16_b_eleven_characters_are_refused_and_the_old_password_works() throws Exception {
++        SignedInUser admin = company("Temp short");
++        SignedInUser user = staff(admin);
++        assertThat(temporaryPassword(admin, user.id(), "eleven char").status()).isEqualTo(400);
++        accepted(email(user), PASSWORD, "NEW_PASSWORD");
++    }
++
++    @Test
++    void req_16_c_an_admin_cannot_set_their_own_temporary_password() throws Exception {
++        SignedInUser admin = company("Temp own");
++        assertThat(temporaryPassword(admin, admin.id(), TEMPORARY).status()).isEqualTo(409);
++        accepted(email(admin), PASSWORD, "NEW_PASSWORD");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req21EntriesTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req21EntriesTest.java
+new file mode 100644
+index 0000000..8c5d6e5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req21EntriesTest.java
+@@ -0,0 +1,94 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req21EntriesTest extends Acceptance {
++
++    @Test
++    void req_21_a_a_role_change_holds_who_whom_old_new_and_time() throws Exception {
++        SignedInUser admin = company("Entry");
++        assertThat(change(admin, admin.id(), Map.of("name", "Ada Admin")).ok()).isTrue();
++        Answer added = add(admin, "Ravi Kumar", newEmail(), "RECRUITER", TEMPORARY);
++        UUID id = UUID.fromString(JsonPath.read(added.body(), "$.id"));
++        assertThat(change(admin, id, Map.of("role", "DELIVERY_MANAGER")).ok()).isTrue();
++        Entry entry = log(admin).getFirst();
++        assertThat(entry.who()).contains("Ada Admin");
++        assertThat(entry.record()).contains("Ravi Kumar");
++        assertThat(entry.kind()).isEqualToIgnoringCase("User");
++        assertThat(entry.field()).containsIgnoringCase("role");
++        assertThat(entry.oldValue()).containsIgnoringCase("recruiter");
++        assertThat(entry.newValue().replace('_', ' ')).containsIgnoringCase("delivery manager");
++        assertThat(entry.time()).matches("\\d{4}-\\d{2}-\\d{2}.*(Z|UTC)");
++    }
++
++    @Test
++    void req_21_b_account_events_are_logged() throws Exception {
++        SignedInUser admin = company("Events");
++        SignedInUser user = staff(admin);
++        signUp(user);
++        assertThat(action(admin, user.id(), "reset-authenticator").ok()).isTrue();
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
++        assertThat(action(admin, user.id(), "reactivate").ok()).isTrue();
++        List<String> fields = log(admin).stream()
++                .map(e -> e.field().toLowerCase(Locale.ROOT)).toList().reversed();
++        // Replaced password, authenticator setup, reset, temporary password, off, on.
++        assertThat(fields).hasSize(6);
++        assertThat(fields.get(0)).contains("password");
++        assertThat(fields.get(1)).contains("authenticator");
++        assertThat(fields.get(2)).contains("reset");
++        assertThat(fields.get(3)).contains("password");
++        assertThat(fields.get(4)).contains("status");
++        assertThat(fields.get(5)).contains("status");
++    }
++
++    @Test
++    void req_21_c_sign_ins_failed_tries_downloads_and_empty_saves_add_nothing() throws Exception {
++        SignedInUser admin = company("Quiet");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        int before = log(admin).size();
++        signInAgain(user, person);
++        password(new MockHttpSession(), person.email(), "a wrong password");
++        csv(admin, "/api/team/csv", Map.of());
++        Map<String, Object> now = listed(admin, user.id());
++        assertThat(change(admin, user.id(), Map.of("name", (String) now.get("name"),
++                "email", (String) now.get("email"))).ok()).isTrue();
++        assertThat(log(admin)).hasSize(before);
++    }
++
++    @Test
++    void req_21_d_an_edit_that_cannot_be_logged_is_not_made() throws Exception {
++        SignedInUser admin = company("Broken log");
++        SignedInUser user = staff(admin);
++        assertThat(change(admin, user.id(), Map.of("name", "Before")).ok()).isTrue();
++        String name = "refuse_" + admin.companyId().toString().replace("-", "");
++        asOwner("CREATE FUNCTION " + name + "() RETURNS trigger LANGUAGE plpgsql AS "
++                + "$$ BEGIN RAISE EXCEPTION 'no log'; END $$");
++        asOwner("CREATE TRIGGER " + name + " BEFORE INSERT ON history FOR EACH ROW WHEN "
++                + "(NEW.company_id = '" + admin.companyId() + "') EXECUTE FUNCTION " + name + "()");
++        try {
++            boolean told;
++            try {
++                told = !change(admin, user.id(), Map.of("name", "After")).ok();
++            } catch (Exception failed) {
++                told = true;
++            }
++            assertThat(told).isTrue();
++            assertThat(listed(admin, user.id())).containsEntry("name", "Before");
++        } finally {
++            asOwner("DROP TRIGGER " + name + " ON history");
++            asOwner("DROP FUNCTION " + name + "()");
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req07CountTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req07CountTest.java
+new file mode 100644
+index 0000000..760add8
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req07CountTest.java
+@@ -0,0 +1,33 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req07CountTest extends Acceptance {
++
++    @Test
++    void req_7_a_wrong_passwords_and_codes_count_together() throws Exception {
++        SignedInUser admin = company("Together");
++        Person person = signUp(admin);
++        for (int i = 0; i < 3; i++) {
++            password(new MockHttpSession(), person.email(), "a wrong password");
++        }
++        MockHttpSession session = accepted(person.email(), OWN_PASSWORD, "CODE");
++        String right = totp(person.secret());
++        String wrong = "%06d".formatted((Integer.parseInt(right) + 500_000) % 1_000_000);
++        assertThat(code(session, wrong).status()).isEqualTo(401);
++        assertThat(code(session, wrong).status()).isEqualTo(401);
++        assertThat(password(new MockHttpSession(), person.email(), OWN_PASSWORD).status())
++                .isEqualTo(401);
++    }
++
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17EmailChangeTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17EmailChangeTest.java
+new file mode 100644
+index 0000000..0f84803
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17EmailChangeTest.java
+@@ -0,0 +1,34 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req17EmailChangeTest extends Acceptance {
++
++    @Test
++    void req_17_a_an_email_change_ends_the_session() throws Exception {
++        SignedInUser admin = company("Email out");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(change(admin, user.id(), Map.of("email", newEmail())).ok()).isTrue();
++        assertThat(me(person.session())).isEqualTo(401);
++    }
++
++    @Test
++    void req_17_a_a_temporary_password_ends_the_session() throws Exception {
++        SignedInUser admin = company("Password change");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        assertThat(me(person.session())).isEqualTo(401);
++    }
++}
 diff --git a/backend/src/main/java/com/wissen/product/account/AccountRepository.java b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
 index ddbb3fc..75aeefc 100644
 --- a/backend/src/main/java/com/wissen/product/account/AccountRepository.java
