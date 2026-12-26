@@ -569,7 +569,7 @@
   }
  ],
  "position": 13,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1378,6 +1378,26 @@
    "files": {
     "tasks/T-001/10-verification.yaml": "e357698a2b22c08aef731f64221a7c06a2b56a967d09a46e896b12a64f53e37b"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "security-reviewer",
+   "position": 13,
+   "token": "c475b85e253df8c5",
+   "started_at": "2026-12-26T15:20:58+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
