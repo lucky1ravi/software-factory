@@ -657,7 +657,7 @@
   }
  ],
  "position": 28,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2158,6 +2158,26 @@
     "Bash: cat lessons/builder.md; cat 00-answers.md | tail -c 3000; cd . ; cat 09-build-log.md 2>/dev/null | head -50; find app -type f -not -path '*/node_modules/*' -not -path '*/target/*' -not -path '*/dist/*'",
     "Bash: sed -n '/## API/,$p' 05-architecture.md; cat 05-data-model.md"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 28,
+   "token": "115e2bd875a885fd",
+   "started_at": "2026-12-26T13:36:24+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-005",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
