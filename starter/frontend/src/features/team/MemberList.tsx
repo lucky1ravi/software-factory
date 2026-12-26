@@ -19,7 +19,7 @@ export function MemberList({ myEmail }: { myEmail: string }) {
       <Problem error={team.error ?? switchOff.error} />
       <ul className="divide-y divide-line rounded border border-line bg-white">
         {team.data?.map((member) => (
-          <li key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <li key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3 [overflow-wrap:anywhere]">
             <span className="font-medium">{member.name}</span>
             <span className="text-soft">{member.email}</span>
             <span className="text-soft">{member.role === "ADMIN" ? "Admin" : "Member"}</span>

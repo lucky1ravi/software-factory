@@ -8,7 +8,7 @@ import { chromium } from "@playwright/test";
 import { addRecords, moreScreens } from "./tour-data.mjs";
 
 const { BASE_URL, E2E_EMAIL, E2E_PASSWORD, SCREENS_DIR, CHROMIUM_PATH } = process.env;
-const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
+const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 360, height: 740 } };
 const TALLEST = 4000;
 const MOST_SCREENS = 9;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
