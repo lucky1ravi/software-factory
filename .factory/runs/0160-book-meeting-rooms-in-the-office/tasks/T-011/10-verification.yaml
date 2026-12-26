@@ -1,0 +1,25 @@
+summary: I checked T-011 in the code, the tests, the prototype and the dialog's paths
+  (refusal, lost connection, switched-off account, the manager's own password), and
+  confirmed both `first` changes are in; I ran nothing and did not look at the screen
+  in a browser, and no issue came up. The dialog's hint differs from the prototype
+  only for the manager's own account, where it correctly says they are signed out.
+  The `before_release` items are still for the release, for example the load balancer
+  stickiness is not in app/infra and the browser journey test is still skipped.
+verdict: pass
+checks:
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'NewPasswordTest: req_4_a_only_the_new_password_works_and_old_sessions_end'
+  words: ''
+- check: REQ-4.b
+  holds: 'yes'
+  proof: test
+  where: 'NewPasswordTest: req_4_b_a_password_of_7_characters_is_refused_and_the_old_one_works'
+  words: ''
+- check: REQ-4.c
+  holds: 'yes'
+  proof: test
+  where: 'NewPasswordTest: req_4_c_staff_cannot_set_a_password'
+  words: ''
+issues: []
