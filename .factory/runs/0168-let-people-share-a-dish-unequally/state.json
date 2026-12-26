@@ -260,8 +260,8 @@
    "app": null
   }
  ],
- "position": 22,
- "status": "working",
+ "position": 23,
+ "status": "done",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
@@ -1086,14 +1086,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:47:49+00:00",
+   "usd": 0.5099557000000001,
+   "turns": 47,
+   "session": "c0c15002-a5b9-4ba0-9772-91f3132721c6",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "12-code-map.md": "59aaff9f7b92842e344f74f628b1925574e42c8fe4b611b333c551131520177b",
+    "12-handover.md": "3817ba5170fdbb5d9aaceae2b180c693f4c9a5eead875edaff4c0baa8589d630",
+    "12-lessons.md": "1df5357bd1f69e1c810436b3b1cefa51a30a3c61dfd6ff39c896f29ad3b5cca1"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1475,6 +1479,11 @@
    "at": "2026-12-26T13:45:13+00:00",
    "by": "lucky1ravi",
    "what": "approved gate-4"
+  },
+  {
+   "at": "2026-12-26T13:47:49+00:00",
+   "by": "control program",
+   "what": "finished"
   }
  ],
  "pulls": {
