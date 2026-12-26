@@ -1,5 +1,4 @@
-first:
-  - "In app/e2e/journey.spec.ts, which the Builder may not change and which clicks the old Team and History screens, delete lines 60 to 77 (from `await page.getByRole(\"link\", { name: \"Team\" }).click();` through `await accessible(page, \"history\");`), so that it still signs in, checks the home page and signs out."
+first: []
 before_release:
   - "In infra/, remove the first-admin settings so that a normal start on AWS creates no user before setup runs (keep them for local runs and CI): app.tf line 80 (FIRST_ADMIN_EMAIL), variable \"first_admin_email\" (the block at variables.tf line 75), example.tfvars line 5, secrets.tf lines 5 to 10 (random_password.first_admin) and line 17 (FIRST_ADMIN_PASSWORD), and the whole output first_admin_password_secret (from outputs.tf line 14)."
   - "In infra/, add `resource \"aws_secretsmanager_secret\" \"setup\" { name = \"bench-tracker/setup-passwords\" }` and a one-off task definition copied from the app's, with `command = [\"setup\"]`, `secrets = [{ name = \"SETUP_PASSWORDS\", valueFrom = aws_secretsmanager_secret.setup.arn }]` and the right for its execution role to read that secret."

@@ -1625,7 +1625,7 @@
    "agent": "task-planner",
    "app": "Bench Tracker",
    "kind": "avoid",
-   "text": "Asked: 1. Do this before the first task, then say so: In app/e2e/journey.spec.ts, which the Builder may not change and which clicks the old Team and History screens, delete lines 60 to 77 (from `await page.getByRole(\"link\", { name: \"Team\" }).click();` through `await accessible(page, \"history\");`), so that it still signs in, checks the home page and signs out. Answer: 1: My choice: It is done",
+   "text": "When a change replaces screens or behaviour, existing tests that the Builder may not edit should be updated or trimmed along with the new acceptance tests, before planning. Then nobody has to edit them by hand before the first task can start.",
    "said": "Asked: 1. Do this before the first task, then say so: In app/e2e/journey.spec.ts, which the Builder may not change and which clicks the old Team and History screens, delete lines 60 to 77 (from `await page.getByRole(\"link\", { name: \"Team\" }).click();` through `await accessible(page, \"history\");`), so that it still signs in, checks the home page and signs out. Answer: 1: My choice: It is done",
    "by": "lucky1ravi",
    "at": "2026-12-26T15:10:14+00:00",
