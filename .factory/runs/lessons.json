@@ -1889,6 +1889,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L71",
+   "agent": "builder",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "frontend/src/features/history/HistoryPage.tsx: Expected, as in the prototype: with From after To, only \"The dates are wrong\". Instead `asked` becomes \"\", so the query key is that of the unfiltered log, and React Query returns its cached data although disabled. Steps: open Change log, set From 2026-03-11 and To 2026-03-10, Apply. The whole unfiltered table, count and pager appear under the error. With an empty log it says \"There are no entries yet.\" Hide results while the dates are wrong, and test this with entries present.; frontend/src/features/history/LogFilters.tsx: A mistyped year with mor",
+   "said": "frontend/src/features/history/HistoryPage.tsx: Expected, as in the prototype: with From after To, only \"The dates are wrong\". Instead `asked` becomes \"\", so the query key is that of the unfiltered log, and React Query returns its cached data although disabled. Steps: open Change log, set From 2026-03-11 and To 2026-03-10, Apply. The whole unfiltered table, count and pager appear under the error. With an empty log it says \"There are no entries yet.\" Hide results while the dates are wrong, and test this with entries present.; frontend/src/features/history/LogFilters.tsx: A mistyped year with more than four digits, which Chrome's date field allows, should not break the page. From reading the code (not run): From date with year 20266, then Apply. `new Date(\"20266-03-10T00:00:00\")` is an Invalid Date, so `toISOString()` in startOfDay throws a RangeError during render, and the error boundary replaces the change log. Treat such a date as wrong, or limit the field with max=\"9999-12-31\" and check it in code.",
+   "by": "verifier",
+   "at": "2026-12-26T19:52:39+00:00",
+   "run_id": "0174-bench-tracker-m1-sign-in-users-and-change-log",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "frontend/src/features/history/historypage.tsx: expected, as in the prototype: with from after to, only \"the dates are wrong\". instead `asked` becomes \"\", so the query key is that of the unfiltered log",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

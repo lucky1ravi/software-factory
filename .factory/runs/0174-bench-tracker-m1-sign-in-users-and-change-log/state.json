@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 32,
- "status": "working",
+ "position": 31,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2140,14 +2140,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T19:52:39+00:00",
+   "usd": 0.4760102000000001,
+   "turns": 33,
+   "session": "baa7019f-71d0-47e8-845b-315b2f507d6e",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-006/10-verification.yaml": "bc3143fa83f6f4da35a92d132b34f280f88949bb7cb2e3a2acdbde5e35d3461f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2778,17 +2780,26 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {
-  "builder: a security check fails. backend/src/main/java/com/wissen/product/history/history.java line #: a database query is put together from text. use named parameters [query-built-from-text-java]. change the ": 1
+ "rounds": {
+  "builder and verifier T-006": 1
  },
- "to_fix": [],
+ "failures": {
+  "builder: a security check fails. backend/src/main/java/com/wissen/product/history/history.java line #: a database query is put together from text. use named parameters [query-built-from-text-java]. change the ": 1,
+  "verifier: frontend/src/features/history/logfilters.tsx: a mistyped year with more than four digits, which chrome's date field allows, should not break the page. from reading the code (not run): from date with y": 1,
+  "verifier: frontend/src/features/history/historypage.tsx: expected, as in the prototype: with from after to, only \"the dates are wrong\". instead `asked` becomes \"\", so the query key is that of the unfiltered log": 1
+ },
+ "to_fix": [
+  "frontend/src/features/history/HistoryPage.tsx: Expected, as in the prototype: with From after To, only \"The dates are wrong\". Instead `asked` becomes \"\", so the query key is that of the unfiltered log, and React Query returns its cached data although disabled. Steps: open Change log, set From 2026-03-11 and To 2026-03-10, Apply. The whole unfiltered table, count and pager appear under the error. With an empty log it says \"There are no entries yet.\" Hide results while the dates are wrong, and test this with entries present.",
+  "frontend/src/features/history/LogFilters.tsx: A mistyped year with more than four digits, which Chrome's date field allows, should not break the page. From reading the code (not run): From date with year 20266, then Apply. `new Date(\"20266-03-10T00:00:00\")` is an Invalid Date, so `toISOString()` in startOfDay throws a RangeError during render, and the error boundary replaces the change log. Treat such a date as wrong, or limit the field with max=\"9999-12-31\" and check it in code."
+ ],
  "open_points": [
   "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends.",
   "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends."
  ],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L71"
+ ],
  "warned": [],
  "log": [
   {
