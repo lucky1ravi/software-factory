@@ -1,0 +1,257 @@
+first:
+  - "In app/e2e/journey.spec.ts, which the Builder may not change and which clicks the old Team and History screens, delete lines 60 to 77 (from `await page.getByRole(\"link\", { name: \"Team\" }).click();` through `await accessible(page, \"history\");`), so that it still signs in, checks the home page and signs out."
+before_release:
+  - "In infra/, remove the first-admin settings so that a normal start on AWS creates no user before setup runs (keep them for local runs and CI): app.tf line 80 (FIRST_ADMIN_EMAIL), variable \"first_admin_email\" (the block at variables.tf line 75), example.tfvars line 5, secrets.tf lines 5 to 10 (random_password.first_admin) and line 17 (FIRST_ADMIN_PASSWORD), and the whole output first_admin_password_secret (from outputs.tf line 14)."
+  - "In infra/, add `resource \"aws_secretsmanager_secret\" \"setup\" { name = \"bench-tracker/setup-passwords\" }` and a one-off task definition copied from the app's, with `command = [\"setup\"]`, `secrets = [{ name = \"SETUP_PASSWORDS\", valueFrom = aws_secretsmanager_secret.setup.arn }]` and the right for its execution role to read that secret."
+  - "Put 8 different temporary passwords into that secret by hand as one JSON object from email to password, run the setup task, delete the secret, and have both admins sign in right afterwards."
+  - "In app/e2e/journey.spec.ts, add browser and accessibility checks for user management and the change log again, in place of the removed lines."
+  - "Run the load tests from the design's Targets (e2e/, which the Builder may not change), including 300 wrong tries at once, and confirm or change the 4 calculation places and 50 waiting tries."
+  - "Restore a backup into the test environment, and set up an outside check with an alarm on the app's address."
+  - "Check by hand what has no automated test: REQ-5.b, 11.b, 12.d, 19.a, 22.b, 22.c, 23.b, 24.c, 27.a, 31.a and 31.b."
+tasks:
+  - id: T-001
+    title: Prepare the database for the new roles and the change log
+    goal: >-
+      The app works as before, and the database can now hold recruiters, delivery
+      managers and log entries with old and new values.
+    checks: []
+    tests: []
+    depends_on: []
+    files:
+      - backend/src/main/resources/db/migration/V4__users_and_change_log.sql
+      - backend/src/test/resources/db/sample/V4.sql
+    lines: 40
+    done_when:
+      - "V4 follows 05-data-model.md: roles RECRUITER and DELIVERY_MANAGER (MEMBER stays allowed), name at most 100 and email at most 254 characters, unique index on lower(email)."
+      - "history gets the new nullable columns, and actor_id may be empty (System)."
+      - The app login cannot delete or empty users, or change, delete or empty history.
+      - UpgradeTest and all tests that pass today still pass.
+
+  - id: T-002
+    title: Add recruiters and delivery managers, who see their home page
+    goal: >-
+      An admin adds a recruiter, delivery manager or admin. That person signs in and
+      sees their name, role and sign-out. Only admins see and can use user management
+      and the change log.
+    checks: [REQ-9.a, REQ-9.b, REQ-10.a, REQ-10.b, REQ-10.c, REQ-11.a, REQ-11.b, REQ-12.a, REQ-12.b, REQ-12.c, REQ-12.d, REQ-19.a, REQ-19.b, REQ-30.b]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/Req10AdminOnlyTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req11UserListTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req12AddUserTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req19NoDeleteTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req30NoSignUpTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Acceptance.java
+      - frontend/src/acceptance/req9-home.test.tsx
+      - frontend/src/acceptance/app.tsx
+    depends_on: [T-001]
+    files:
+      - backend/src/main/java/com/wissen/product/account/Role.java
+      - backend/src/main/java/com/wissen/product/account/TeamController.java
+      - backend/src/main/java/com/wissen/product/account/TeamService.java
+      - backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+      - backend/src/main/java/com/wissen/product/web/AppException.java
+      - backend/src/main/java/com/wissen/product/web/ApiErrors.java
+      - backend/src/test/java/com/wissen/product/account/TeamTest.java
+      - frontend/src/App.tsx
+      - frontend/src/components/Layout.tsx
+      - frontend/src/features/home/HomePage.tsx
+      - frontend/src/features/team/*
+      - frontend/src/api/types.ts
+      - frontend/src/api/client.ts
+      - e2e/tour-data.mjs
+    lines: 200
+    done_when:
+      - "The listed tests pass. /api/** allows the new roles as well as MEMBER (the starter's tests use it), and /api/team/** and /api/history/** stay admin only."
+      - "No call can give MEMBER. Name (at most 100, not \"System\"), email (at most 254, saved in small letters), role and password are checked; a used email gives 409 EMAIL_IN_USE."
+      - "The list is ordered by name with Java's language rules, shows its own message when loading fails, and has no delete."
+      - "Saves try at once when offline (networkMode 'always'), are never repeated by themselves, and say that saving failed."
+      - "Error answers and logs never repeat a password or a request body; records that hold passwords hide them when printed."
+      - "The texts that e2e/journey.spec.ts uses up to the home page and at sign-out stay (Continue, Save password, Or type this key, I have saved them, a Welcome heading, Sign out)."
+
+  - id: T-003
+    title: Sign in, lock and sign-out exactly as required
+    goal: >-
+      Every refused sign-in shows the same message, wrong tries are counted correctly
+      even when they arrive together, and an ended sign-in leads to the sign-in page.
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-2.a, REQ-2.b, REQ-3.a, REQ-3.b, REQ-3.c, REQ-5.a, REQ-5.b, REQ-6.a, REQ-6.b, REQ-7.a, REQ-7.b, REQ-7.c, REQ-7.f, REQ-7.g, REQ-8.a, REQ-8.b, REQ-8.c, REQ-8.d, REQ-30.a]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/Req01SignInMessageTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req03RecoveryCodeTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req08NewPasswordTest.java
+      - frontend/src/acceptance/req5-sign-out.test.tsx
+      - frontend/src/acceptance/req6-ended.test.tsx
+      - frontend/src/acceptance/req30-no-sign-up.test.tsx
+    depends_on: [T-002]
+    files:
+      - backend/src/main/java/com/wissen/product/auth/SignInService.java
+      - backend/src/main/java/com/wissen/product/auth/SignInController.java
+      - backend/src/main/java/com/wissen/product/auth/PasswordWork.java
+      - backend/src/main/java/com/wissen/product/account/AccountRepository.java
+      - backend/src/main/java/com/wissen/product/account/TeamService.java
+      - backend/src/main/java/com/wissen/product/account/PasswordRules.java
+      - backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+      - backend/src/test/java/com/wissen/product/auth/SignInTest.java
+      - frontend/src/api/client.ts
+      - frontend/src/App.tsx
+      - frontend/src/features/signin/*
+    lines: 280
+    done_when:
+      - "Every refusal says \"Sign-in failed. Check your details, or try again in 15 minutes.\"; unknown, locked and deactivated accounts cost one password calculation too."
+      - "Passwords are calculated with no connection or lock held, at most 4 at once, 50 waiting for at most 2 seconds, else 503 BUSY and not counted. A short transaction with the user's row locked then decides, and a failed try stays committed."
+      - "One count for password, code and recovery code; zero only after a complete sign-in; tries during a lock are not counted; 5 tries and 15 minutes stay."
+      - "PBKDF2 replaces BCrypt, and two 128-character passwords that differ in the last one are told apart. A code's time step still can't be used twice (test it)."
+      - "The last sign-in step, under the row lock, refuses if sign_in_resets, the password or the active state changed since the password was accepted."
+      - "A 401 or sign-out empties stored data and opens the sign-in page, also after Back; answers are not stored; no screen refreshes on a timer; the session stays 30 minutes."
+
+  - id: T-004
+    title: Record changes with old and new values and read them in pages
+    goal: >-
+      The admin opens the change log and sees who changed which user, from what to
+      what and when, newest first, 50 per page.
+    checks: [REQ-22.b, REQ-22.c, REQ-27.a, REQ-27.b]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/Req27UnchangedLogTest.java
+    depends_on: [T-003]
+    files:
+      - backend/src/main/java/com/wissen/product/history/History.java
+      - backend/src/main/java/com/wissen/product/history/HistoryController.java
+      - backend/src/main/java/com/wissen/product/account/TeamService.java
+      - backend/src/main/java/com/wissen/product/auth/SignInService.java
+      - backend/src/main/java/com/wissen/product/auth/PasswordReset.java
+      - backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
+      - backend/src/test/java/com/wissen/product/account/TeamTest.java
+      - frontend/src/features/history/HistoryPage.tsx
+      - frontend/src/api/types.ts
+    lines: 250
+    done_when:
+      - "Entries match the design's table for added, deactivated, sign-in reset, password replaced, authenticator set up and account locked (System), written in the same transaction as the change."
+      - "Sign-ins and recovery codes used go to the program log with the user's id only, not to the change log."
+      - "who_name holds name and email for a person (threat 3; test two admins with the same name). No password, hash, key or code is in any entry."
+      - "GET /api/history gives 50 entries per page by time then id, with total and pages; the screen shows local time, \"—\" for empty values and its own message when loading fails."
+      - No call or button edits or deletes an entry.
+
+  - id: T-005
+    title: Edit a user and keep at least one active admin
+    goal: >-
+      The admin changes a user's name, email or role. A changed role or email signs
+      that person out, and the last active admin can't be removed.
+    checks: [REQ-13.a, REQ-13.b, REQ-13.c, REQ-18.a, REQ-18.b, REQ-18.c, REQ-22.a]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/Req13EditUserTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req17SignOutOnChangeTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req18LastAdminTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req22PagesTest.java
+    depends_on: [T-004]
+    files:
+      - backend/src/main/java/com/wissen/product/account/TeamController.java
+      - backend/src/main/java/com/wissen/product/account/TeamService.java
+      - backend/src/main/java/com/wissen/product/account/AccountRepository.java
+      - frontend/src/features/team/*
+    lines: 220
+    done_when:
+      - "PATCH /api/team/{id} changes only the sent fields, with the same input rules as adding, and logs one entry per changed field; an unchanged save logs nothing."
+      - "Every user-management change locks all active admins in id order, then the user, and checks that the acting admin is still active and one admin remains, else 409 LAST_ADMIN."
+      - "A change of role or email and a deactivation add one to sign_in_resets, so the user's sign-ins, half-finished ones too, stay ended even after a role is changed back or the user is reactivated; a name change doesn't."
+      - "The edit form sends only changed fields, and shows the reason for a refusal."
+
+  - id: T-006
+    title: Filter and download the change log
+    goal: >-
+      The admin filters the log by dates, person and kind of record, and downloads all
+      matching entries as CSV.
+    checks: [REQ-14.a, REQ-14.b, REQ-23.a, REQ-23.b, REQ-23.c, REQ-24.a, REQ-24.b, REQ-24.c, REQ-28.a]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/Req14DeactivateTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req23FilterTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req24LogCsvTest.java
+    depends_on: [T-005]
+    files:
+      - backend/src/main/java/com/wissen/product/web/CsvDownload.java
+      - backend/src/main/java/com/wissen/product/history/History.java
+      - backend/src/main/java/com/wissen/product/history/HistoryController.java
+      - backend/src/main/java/com/wissen/product/account/TeamService.java
+      - backend/src/test/java/com/wissen/product/history/*
+      - frontend/src/features/history/*
+      - frontend/src/api/client.ts
+    lines: 220
+    done_when:
+      - "from is included and before is not; the browser works them out from local days; who is a user's id or system; kind is free text; wrong dates give 400 DATES_WRONG."
+      - "change-log.csv has a header and 7 columns, all matching entries newest first, times in UTC."
+      - "CsvDownload quotes every cell, puts an apostrophe before =, +, -, @, tab or line break (also after spaces), and writes UTF-8 with a byte order mark."
+      - A second deactivation gives 204 and no entry.
+      - "A test logs a made-up kind through History and finds it by that filter."
+      - "The screen says when nothing matches and when a download fails."
+
+  - id: T-007
+    title: Reactivate users and download the user list
+    goal: >-
+      The admin gives a deactivated user access again, and downloads all users as CSV.
+    checks: [REQ-15.a, REQ-15.b, REQ-25.a, REQ-25.b, REQ-26.a, REQ-26.b, REQ-28.b]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/Req15ReactivateTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req25UserCsvTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req26FormulaTest.java
+    depends_on: [T-006]
+    files:
+      - backend/src/main/java/com/wissen/product/account/TeamController.java
+      - backend/src/main/java/com/wissen/product/account/TeamService.java
+      - backend/src/main/java/com/wissen/product/account/AccountRepository.java
+      - backend/src/main/java/com/wissen/product/web/CsvDownload.java
+      - backend/src/test/java/com/wissen/product/web/*
+      - frontend/src/features/team/*
+    lines: 120
+    done_when:
+      - "Reactivate changes only the status, never a running lock; old sign-ins stay ended; a second call gives 204 and no entry."
+      - "users.csv comes from the same query and order as the list: name, work email, role, status."
+      - A test downloads a made-up list through CsvDownload and finds formula cells harmless.
+
+  - id: T-008
+    title: Set a temporary password or reset the authenticator
+    goal: >-
+      The admin helps a user who forgot the password or lost the phone, each on its
+      own, and every account event shows in the change log.
+    checks: [REQ-4.a, REQ-4.b, REQ-4.c, REQ-7.d, REQ-7.e, REQ-16.a, REQ-16.b, REQ-16.c, REQ-17.a, REQ-17.b, REQ-21.a, REQ-21.b, REQ-21.c, REQ-21.d, REQ-31.a, REQ-31.b]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/Req04ResetAuthenticatorTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req07LockTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req21EntriesTest.java
+    depends_on: [T-007]
+    files:
+      - backend/src/main/java/com/wissen/product/account/TeamController.java
+      - backend/src/main/java/com/wissen/product/account/TeamService.java
+      - backend/src/main/java/com/wissen/product/account/AccountRepository.java
+      - backend/src/test/java/com/wissen/product/account/TeamTest.java
+      - backend/src/test/java/com/wissen/product/account/CompanySeparationTest.java
+      - frontend/src/features/team/*
+    lines: 200
+    done_when:
+      - "temporary-password and reset-authenticator replace reset-sign-in; both give 409 OWN_ACCOUNT for oneself and end all the user's sign-ins in the same transaction."
+      - "Neither touches the count or a running lock. Reset keeps the password and removes authenticator and recovery codes; with none set up it gives 204 and no entry."
+      - "The password hash is ready before the transaction starts (503 BUSY if no place is free), and no account change sends a message."
+      - The tests for the other company still show that its users can't be reached.
+      - "User management and the change log work at 360 px without sideways scrolling, and a failed save always shows a message."
+
+  - id: T-009
+    title: Set up the two admins and sample users
+    goal: >-
+      The person running setup supplies temporary passwords, and the app creates the
+      8 made-up users once.
+    checks: [REQ-20.a, REQ-20.b, REQ-20.c, REQ-29.a, REQ-29.b, REQ-29.c, REQ-29.d]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/Req20SecretsTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/Req29SetupTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/SetupRun.java
+    depends_on: [T-008]
+    files:
+      - backend/src/main/java/com/wissen/product/Application.java
+      - backend/src/main/java/com/wissen/product/setup/*
+      - backend/src/test/java/com/wissen/product/setup/*
+    lines: 160
+    done_when:
+      - "Started with the argument setup, the app creates 2 admins, 3 recruiters and 3 delivery managers (one of the last six deactivated), logs them as System and ends; a normal start never runs it."
+      - "It runs in one transaction with a database lock and changes nothing if any company has a user."
+      - "SETUP_PASSWORDS is read as plain text; a bad value only says \"SETUP_PASSWORDS is not valid JSON\"; a missing or broken password names the email from the code's list and creates nobody."
+      - "Two users with the same password are refused (threat 4, with a test)."
+      - "Tests with a missing quotation mark, and with a password in place of an email, create nobody and show no password in the output."
+      - "FirstAdmin stays as it is for local runs and the CI browser test, and does nothing without FIRST_ADMIN_EMAIL."
