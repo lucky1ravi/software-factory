@@ -1922,7 +1922,7 @@
    "agent": "builder",
    "app": "Bench Tracker",
    "kind": "avoid",
-   "text": "Yes, change the app's own test in App.test.tsx as your build log describes (open Edit Ben Ito and click Reset authenticator), and keep it just as strict. Then hand over as done without asking again.",
+   "text": "When an approved change removes something that an existing test relies on, and you are allowed to edit that test, move it to the new way of doing the same thing, keep its checks just as strict and say so in your report, instead of handing over unfinished to ask.",
    "said": "Yes, change the app's own test in App.test.tsx as your build log describes (open Edit Ben Ito and click Reset authenticator), and keep it just as strict. Then hand over as done without asking again.",
    "by": "lucky1ravi",
    "at": "2026-12-26T20:48:29+00:00",

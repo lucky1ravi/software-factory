@@ -268,6 +268,33 @@ index a7ea9f2..a990717 100644
      }
  
      @Test
+diff --git a/frontend/src/App.test.tsx b/frontend/src/App.test.tsx
+index 1dd0262..b60045b 100644
+--- a/frontend/src/App.test.tsx
++++ b/frontend/src/App.test.tsx
+@@ -97,7 +97,11 @@ it.each([ADMIN, RECRUITER])(
+ );
+ 
+ it("shows the sign-in page on a button that only opens something", async () => {
+-  const member = { ...RECRUITER, id: "1", status: "ACTIVE", active: true, you: false };
++  const member = { ...RECRUITER, id: "1", active: true, authenticatorSetUp: true };
++  // The test environment has no modal dialogs of its own.
++  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
++    this.open = true;
++  };
+   let ended = false;
+   vi.stubGlobal(
+     "fetch",
+@@ -110,7 +114,8 @@ it("shows the sign-in page on a button that only opens something", async () => {
+   await start();
+   const links = await screen.findAllByRole("link", { name: "User management" }, WAIT);
+   await userEvent.click(links[0]!);
+-  const open = await screen.findByRole("button", { name: /reset sign-in/i }, WAIT);
++  await userEvent.click(await screen.findByRole("link", { name: "Edit Ben Ito" }, WAIT));
++  const open = await screen.findByRole("button", { name: "Reset authenticator" }, WAIT);
+   ended = true;
+   await userEvent.click(open);
+   await signInShown();
 diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
 index b92dae5..e7341e2 100644
 --- a/frontend/src/api/types.ts
