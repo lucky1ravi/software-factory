@@ -220,7 +220,5 @@
   "Sign in with a temporary password: click: Sign in; type: Authenticator code = 482913; click: Continue; type: New password = Monsoon-lantern-2026; click: Save password; see: Asha Rao",
   "Sign in with a recovery code instead: click: Sign in; click: I don't have my phone; type: Recovery code = R4TN-8WQE; click: Continue; click: Save password; see: Asha Rao"
  ],
- "problems": [
-  "The path \"Find a user and deactivate her\": step 3, \"click: Deactivate\", doesn't work."
- ]
+ "problems": []
 }

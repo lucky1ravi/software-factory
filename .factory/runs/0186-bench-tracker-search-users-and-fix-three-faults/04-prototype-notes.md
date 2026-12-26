@@ -19,3 +19,4 @@
 
 ## Changes
 - First version.
+- Fixed the path "Find a user and deactivate her": while the confirmation is open, the list behind it can't be reached, so "Deactivate" means the confirmation's button. It looks the same.

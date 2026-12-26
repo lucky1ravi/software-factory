@@ -195,13 +195,15 @@
       <div class="buttons"><button class="plain" data-do="cancel">Cancel</button><button data-do="deactivate">Deactivate</button></div></div></div>`;
   }
   function usersView() {
-    return page('Priya Menon', true, 'users', `
+    const list = page('Priya Menon', true, 'users', `
       <div class="head"><h1>User management</h1><div class="buttons">
         <button class="plain" data-do="csv" data-req="REQ-4">Download CSV</button><button data-do="nav" data-n="add-user">Add user</button></div></div>
       ${messages()}
       <div data-req="REQ-1 REQ-3"><label for="search">Search by name or email</label>
       <input id="search" type="search" value="${esc(data.q)}" autocomplete="off"></div>
-      <div id="list">${userList()}</div>${confirmBox()}`);
+      <div id="list">${userList()}</div>`);
+    // An open confirmation comes first, and the page behind it can't be reached, so its "Deactivate" is the only one.
+    return data.ask === null ? list : `${confirmBox()}<div inert aria-hidden="true">${list}</div>`;
   }
 
   const signPage = (req, body) => `<div class="column narrow" data-req="${req} REQ-5"><p><strong>Bench Tracker</strong></p><div class="box">${body}</div></div>`;
