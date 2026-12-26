@@ -1,0 +1,31 @@
+summary: 'Three runs (0160, 0168, 0174) are still waiting after 15.9 hours, apparently
+  on the plan''s usage limit: check that they resume. Money is well within the day
+  limit, but the task-planner keeps failing the same check.'
+points:
+- kind: other
+  run: null
+  what: 0160, 0168 and 0174 have waited 15.9 hours on the plan (builder, release-engineer,
+    spec-critic), and each agent hit a weekly limit that "resets 8am (UTC)". If that
+    meant today, it had passed by 09:04, yet they still show as waiting and today's
+    spend is US$0.00. The likely cause is that they did not restart after the reset.
+  next_step: 'lucky1ravi: resume 0160, 0168 and 0174 now. If the limit is still on,
+    note the real reset time and check whether the plan is large enough for this many
+    runs.'
+- kind: same failure
+  run: null
+  what: 'The task-planner''s handover failed the same way in 0157, 0160 and 0168:
+    a task had a test file but did not list a check that the file tests. In 0168 it
+    also twice left frontend/src/acceptance/helpers.tsx in no task. The likely cause
+    is that it does not match each test file''s checks to its task before handing
+    over.'
+  next_step: 'lucky1ravi: decide on the proposed addition to the task-planner''s instructions.'
+rules:
+- where: skills/task-planner/SKILL.md
+  change: Before you hand over, go through every acceptance test file, shared helpers
+    such as helpers.tsx included. Each file must belong to a task. For each task,
+    open every test file it has, note every REQ check the file tests, and make sure
+    the task lists all of them.
+  because: 'The same check failed in three runs: 7 times in 0157, 8 times in 0160
+    and once in 0168, where helpers.tsx also belonged to no task (2 times). I have
+    not read the current instruction file.'
+goals: []
