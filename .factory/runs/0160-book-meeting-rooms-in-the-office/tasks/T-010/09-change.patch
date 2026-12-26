@@ -1,0 +1,529 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/PeopleController.java b/backend/src/main/java/com/wissen/product/account/PeopleController.java
+index 0af5584..dcd4a7d 100644
+--- a/backend/src/main/java/com/wissen/product/account/PeopleController.java
++++ b/backend/src/main/java/com/wissen/product/account/PeopleController.java
+@@ -3,15 +3,23 @@ package com.wissen.product.account;
+ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.web.AppException;
+ import com.wissen.product.web.Input;
++import java.time.Clock;
++import java.time.OffsetDateTime;
++import java.time.ZoneOffset;
+ import java.util.List;
+ import java.util.Locale;
++import java.util.Map;
++import java.util.stream.Collectors;
+ import lombok.RequiredArgsConstructor;
+ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.dao.DuplicateKeyException;
+ import org.springframework.http.HttpStatus;
++import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.security.crypto.password.PasswordEncoder;
++import org.springframework.transaction.annotation.Transactional;
+ import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+ import org.springframework.web.bind.annotation.RestController;
+@@ -25,19 +33,46 @@ class PeopleController {
+     private static final int LONGEST_NAME = 100;
+     private static final int LONGEST_EMAIL = 254;
+ 
+-    /** What the screen gets of an account. Never the hash. */
+-    record Person(long id, String name, String email, String role, boolean active) {
++    /** What the screen gets of an account. Never the hash. "self" is the one who asks. */
++    record Person(long id, String name, String email, String role, boolean active, int futureBookings,
++            boolean self) {
+     }
+ 
+     record NewPerson(String name, String email, String password) {
+     }
+ 
++    /** How many bookings the manager was shown, and agreed to cancel. */
++    record Confirmed(Integer bookings) {
++    }
++
++    /** What to say on the screen. */
++    record SwitchedOff(String message) {
++    }
++
++    private record Found(String name, boolean off) {
++    }
++
+     private final AccountRepository accounts;
+     private final PasswordEncoder passwords;
++    private final JdbcClient database;
++    private final Clock clock;
+ 
+     @GetMapping("/api/people")
+-    List<Person> everyone() {
+-        return accounts.all().stream().map(PeopleController::person).toList();
++    List<Person> everyone(@AuthenticationPrincipal SignedInUser manager) {
++        Map<Long, Integer> toCome = database.sql("""
++                        SELECT user_id, count(*) AS bookings FROM booking
++                        WHERE cancelled_at IS NULL AND starts_at > :now
++                        GROUP BY user_id
++                        """)
++                .param("now", now())
++                .query((row, number) -> Map.entry(row.getLong("user_id"), row.getInt("bookings")))
++                .list()
++                .stream()
++                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
++        return accounts.all().stream()
++                .map(account -> new Person(account.id(), account.name(), account.email(), account.role().value(),
++                        account.active(), toCome.getOrDefault(account.id(), 0), account.id() == manager.id()))
++                .toList();
+     }
+ 
+     /** A new account is always a staff account. */
+@@ -54,11 +89,66 @@ class PeopleController {
+             throw new AppException(HttpStatus.CONFLICT, "That email address is already used.");
+         }
+         log.info("Account {} was added by account {}", id, manager.id());
+-        return new Person(id, name, email, Role.STAFF.value(), true);
++        return new Person(id, name, email, Role.STAFF.value(), true, 0, false);
++    }
++
++    /**
++     * The person is locked, then their bookings to come, in the order of their numbers. Bookings that
++     * have started are left as they are.
++     */
++    @Transactional
++    @PostMapping("/api/people/{id}/switch-off")
++    SwitchedOff switchOff(@PathVariable long id, @RequestBody Confirmed confirmed,
++            @AuthenticationPrincipal SignedInUser manager) {
++        if (id == manager.id()) {
++            throw new AppException(HttpStatus.CONFLICT, "You can't switch off your own account.");
++        }
++        Found person = database.sql("""
++                        SELECT name, switched_off_at IS NOT NULL AS off FROM app_user
++                        WHERE id = :id FOR NO KEY UPDATE
++                        """)
++                .param("id", id)
++                .query((row, number) -> new Found(row.getString("name"), row.getBoolean("off")))
++                .optional()
++                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "There is no such account."));
++        if (person.off()) {
++            throw new AppException(HttpStatus.CONFLICT, person.name() + " is switched off already.");
++        }
++        // Read after the lock: the person can't book now.
++        OffsetDateTime now = now();
++        List<Long> toCome = database.sql("""
++                        SELECT id FROM booking
++                        WHERE user_id = :person AND cancelled_at IS NULL AND starts_at > :now
++                        ORDER BY id
++                        FOR NO KEY UPDATE
++                        """)
++                .param("person", id)
++                .param("now", now)
++                .query(Long.class)
++                .list();
++        if (confirmed.bookings() == null || confirmed.bookings() != toCome.size()) {
++            throw new AppException(HttpStatus.CONFLICT, "Nothing was changed. " + person.name() + " now has "
++                    + bookings(toCome.size()) + " to cancel. Check this and confirm again.");
++        }
++        for (long booking : toCome) {
++            database.sql("UPDATE booking SET cancelled_at = :now, cancel_reason = 'account_off' WHERE id = :id")
++                    .param("now", now)
++                    .param("id", booking)
++                    .update();
++        }
++        database.sql("UPDATE app_user SET switched_off_at = :now WHERE id = :id")
++                .param("now", now)
++                .param("id", id)
++                .update();
++        log.info("Account {} was switched off by account {}", id, manager.id());
++        return new SwitchedOff(person.name() + " is switched off. " + bookings(toCome.size()) + " cancelled.");
++    }
++
++    private OffsetDateTime now() {
++        return clock.instant().atOffset(ZoneOffset.UTC);
+     }
+ 
+-    private static Person person(Account account) {
+-        return new Person(account.id(), account.name(), account.email(), account.role().value(),
+-                account.active());
++    private static String bookings(int count) {
++        return count + (count == 1 ? " booking" : " bookings");
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/booking/BookingController.java b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+index 2cd94d6..9a81595 100644
+--- a/backend/src/main/java/com/wissen/product/booking/BookingController.java
++++ b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+@@ -122,11 +122,17 @@ class BookingController {
+                 .single();
+     }
+ 
++    /** A switch-off takes the same lock, so what is read here holds until the booking is saved. */
+     private void lockPerson(long person) {
+-        database.sql("SELECT id FROM app_user WHERE id = :id FOR NO KEY UPDATE")
++        boolean active = database.sql("""
++                        SELECT switched_off_at IS NULL FROM app_user WHERE id = :id FOR NO KEY UPDATE
++                        """)
+                 .param("id", person)
+-                .query(Long.class)
++                .query(Boolean.class)
+                 .single();
++        if (!active) {
++            throw new AppException(HttpStatus.UNAUTHORIZED, "This account is switched off. Nothing was booked.");
++        }
+     }
+ 
+     private Optional<Room> lockRoom(long room) {
+diff --git a/backend/src/test/java/com/wissen/product/account/PeopleControllerTest.java b/backend/src/test/java/com/wissen/product/account/PeopleControllerTest.java
+new file mode 100644
+index 0000000..10dd8b3
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/account/PeopleControllerTest.java
+@@ -0,0 +1,78 @@
++package com.wissen.product.account;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.support.ApiTest;
++import java.time.Clock;
++import java.time.Instant;
++import java.time.OffsetDateTime;
++import java.time.ZoneOffset;
++import java.util.UUID;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.TestConfiguration;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Primary;
++
++class PeopleControllerTest extends ApiTest {
++
++    private static final Instant NOW = Instant.parse("2030-03-01T04:45:00Z");
++
++    @TestConfiguration
++    static class TheTime {
++
++        @Bean
++        @Primary
++        Clock setClock() {
++            return Clock.fixed(NOW, ZoneOffset.UTC);
++        }
++    }
++
++    @Autowired
++    private PeopleController people;
++
++    /** A booking of one hour that starts this many minutes from now. */
++    private void booking(long room, long person, int minutes) {
++        OffsetDateTime start = NOW.plusSeconds(minutes * 60L).atOffset(ZoneOffset.UTC);
++        database.sql("""
++                        INSERT INTO booking (room_id, user_id, title, starts_at, ends_at)
++                        VALUES (:room, :person, 'Plan', :start, :end)
++                        """)
++                .param("room", room)
++                .param("person", person)
++                .param("start", start)
++                .param("end", start.plusHours(1))
++                .update();
++    }
++
++    @Test
++    void switchingOffCancelsOnlyTheBookingsThatHaveNotStarted() {
++        Account boss = person(Role.MANAGER);
++        SignedInUser manager = new SignedInUser(boss.id(), Role.MANAGER, boss.passwordVersion());
++        long leaver = person(Role.STAFF).id();
++        long room = database.sql("INSERT INTO room (name, size) VALUES (:name, 4) RETURNING id")
++                .param("name", "Room " + UUID.randomUUID())
++                .query(Long.class)
++                .single();
++        booking(room, leaver, -120); // ended
++        booking(room, leaver, 0); // starts now, so it has started
++        booking(room, leaver, 60);
++
++        assertThat(people.everyone(manager))
++                .filteredOn(person -> person.id() == leaver)
++                .singleElement()
++                .extracting(PeopleController.Person::futureBookings)
++                .isEqualTo(1);
++        assertThat(people.switchOff(leaver, new PeopleController.Confirmed(1), manager).message())
++                .endsWith("is switched off. 1 booking cancelled.");
++        assertThatThrownBy(() -> people.switchOff(leaver, new PeopleController.Confirmed(0), manager))
++                .hasMessageEndingWith("is switched off already.");
++
++        assertThat(database.sql("SELECT coalesce(cancel_reason, '-') FROM booking WHERE user_id = :person ORDER BY starts_at")
++                .param("person", leaver)
++                .query(String.class)
++                .list()).containsExactly("-", "-", "account_off");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+index 02aa237..42f1f46 100644
+--- a/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
++++ b/backend/src/test/java/com/wissen/product/booking/BookingControllerTest.java
+@@ -174,6 +174,18 @@ class BookingControllerTest extends ApiTest {
+         }
+     }
+ 
++    /** The session check ran before the switch-off; the check under the lock still refuses. */
++    @Test
++    void aSwitchedOffAccountCannotBookEvenPastTheSessionCheck() {
++        long room = room();
++        SignedInUser person = staff();
++        database.sql("UPDATE app_user SET switched_off_at = now() WHERE id = :id").param("id", person.id()).update();
++
++        assertThatThrownBy(() -> bookings.book(wanted(room), person))
++                .hasMessage("This account is switched off. Nothing was booked.");
++        assertThat(saved(room)).isZero();
++    }
++
+     @Test
+     void theSameBookingAgainIsAnsweredWithTheOneThatIsThere() {
+         long room = room();
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index 51c1a67..c944f3d 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -68,4 +68,7 @@ export interface Person {
+   email: string;
+   role: Role;
+   active: boolean;
++  futureBookings: number;
++  /** The signed-in manager's own account. */
++  self: boolean;
+ }
+diff --git a/frontend/src/features/people/PeoplePage.test.tsx b/frontend/src/features/people/PeoplePage.test.tsx
+new file mode 100644
+index 0000000..aa43884
+--- /dev/null
++++ b/frontend/src/features/people/PeoplePage.test.tsx
+@@ -0,0 +1,53 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { render, screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { PeoplePage } from "./PeoplePage";
++
++const BOSS = { id: 1, name: "Kavita", email: "k@example.com", role: "manager", active: true, futureBookings: 0, self: true };
++const ARJUN = { id: 2, name: "Arjun", email: "a@example.com", role: "staff", active: true, futureBookings: 1, self: false };
++
++describe("people", () => {
++  afterEach(() => vi.unstubAllGlobals());
++
++  it("asks again with the new number, and then switches the account off", async () => {
++    // jsdom has no dialogs.
++    HTMLDialogElement.prototype.showModal = function () {
++      this.open = true;
++    };
++    let arjun = ARJUN;
++    const sent: unknown[] = [];
++    vi.stubGlobal("fetch", vi.fn((path: string, init: RequestInit) => {
++      if (path !== "/api/people/2/switch-off") {
++        return Promise.resolve(new Response(JSON.stringify([BOSS, arjun])));
++      }
++      sent.push(JSON.parse(init.body as string));
++      if (sent.length === 1) {
++        arjun = { ...ARJUN, futureBookings: 2 };
++        return Promise.resolve(new Response(JSON.stringify({ detail: "Nothing was changed." }), { status: 409 }));
++      }
++      arjun = { ...ARJUN, active: false, futureBookings: 0 };
++      return Promise.resolve(new Response(JSON.stringify({ message: "Arjun is switched off. 2 bookings cancelled." })));
++    }));
++    render(
++      <QueryClientProvider client={new QueryClient()}>
++        <PeoplePage />
++      </QueryClientProvider>,
++    );
++
++    await userEvent.click(await screen.findByRole("button", { name: "Switch off Arjun" }));
++    expect(screen.queryByRole("button", { name: "Switch off Kavita" })).toBeNull();
++    expect(screen.getByText("You can't switch off your own account")).toBeDefined();
++    expect(screen.getByText("1 booking will be cancelled.")).toBeDefined();
++    await userEvent.click(screen.getByRole("button", { name: "Switch off account" }));
++    expect(await screen.findByText("2 bookings will be cancelled.")).toBeDefined();
++    expect(screen.getByRole("alert").textContent).toBe("Nothing was changed.");
++    await userEvent.click(screen.getByRole("button", { name: "Switch off account" }));
++
++    expect((await screen.findByRole("status")).textContent).toBe("Arjun is switched off. 2 bookings cancelled.");
++    expect(await screen.findByText("Switched off")).toBeDefined();
++    expect(screen.queryByRole("button", { name: "Switch off Arjun" })).toBeNull();
++    expect(screen.queryByRole("dialog")).toBeNull();
++    expect(sent).toEqual([{ bookings: 1 }, { bookings: 2 }]);
++  });
++});
+diff --git a/frontend/src/features/people/PeoplePage.tsx b/frontend/src/features/people/PeoplePage.tsx
+index f2e5227..03a0e9a 100644
+--- a/frontend/src/features/people/PeoplePage.tsx
++++ b/frontend/src/features/people/PeoplePage.tsx
+@@ -1,10 +1,11 @@
+ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+-import type { FormEvent } from "react";
++import { useState, type FormEvent } from "react";
+ import { ApiError, get, post } from "../../api/client";
+ import type { Person } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
++import { SwitchOffDialog, switchOffProblem, useSwitchOff } from "./switchOff";
+ 
+ /** A refusal means that nothing was saved. Any other failure doesn't tell. */
+ function refusal(error: Error | null): Error | null {
+@@ -57,29 +58,60 @@ export function PeoplePage() {
+     retry: false,
+     networkMode: "always",
+   });
++  // The number of the account that the manager is asked about.
++  const [asked, setAsked] = useState<number>();
++  const switchOff = useSwitchOff(() => setAsked(undefined));
++  // Switched off in the meantime means that there is nothing left to ask.
++  const leaver = people.data?.find((one) => one.id === asked && one.active);
++  const ask = (id: number) => {
++    switchOff.reset();
++    setAsked(id);
++  };
+   return (
+     <>
+       <h1 className="text-2xl font-semibold">People</h1>
++      {!leaver && <Problem error={switchOffProblem(switchOff.error)} />}
++      {switchOff.data && (
++        <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
++          {switchOff.data.message}
++        </p>
++      )}
+       <div className="mt-4 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_20rem]">
+         <div className="rounded-md border border-line bg-white px-4 py-2">
+           {people.isPending && <p>Loading…</p>}
+           <Problem error={people.error} />
+           <ul className="divide-y divide-line">
+             {people.data?.map((person) => (
+-              <li key={person.id} className="py-2 wrap-anywhere">
+-                <strong>{person.name}</strong>
+-                {!person.active && <span className="ml-2 text-sm text-danger">Switched off</span>}
+-                <br />
+-                <span className="text-sm text-soft">
+-                  {person.email}
+-                  {person.role === "manager" && " · Office manager"}
++              <li key={person.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
++                <span className="min-w-0 flex-1 basis-48 wrap-anywhere">
++                  <strong>{person.name}</strong>
++                  {!person.active && <span className="ml-2 text-sm text-danger">Switched off</span>}
++                  <br />
++                  <span className="text-sm text-soft">
++                    {person.email}
++                    {person.role === "manager" && " · Office manager"}
++                  </span>
+                 </span>
++                {person.active &&
++                  (person.self ? (
++                    <span className="text-sm text-soft">You can't switch off your own account</span>
++                  ) : (
++                    <Button
++                      type="button"
++                      look="danger"
++                      aria-label={`Switch off ${person.name}`}
++                      onClick={() => ask(person.id)}
++                    >
++                      Switch off
++                    </Button>
++                  ))}
+               </li>
+             ))}
+           </ul>
+         </div>
+         <AddPerson />
+       </div>
++      {leaver && <SwitchOffDialog person={leaver} switchOff={switchOff} onClose={() => setAsked(undefined)} />}
+     </>
+   );
+ }
+diff --git a/frontend/src/features/people/switchOff.tsx b/frontend/src/features/people/switchOff.tsx
+new file mode 100644
+index 0000000..6a54272
+--- /dev/null
++++ b/frontend/src/features/people/switchOff.tsx
+@@ -0,0 +1,86 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { useEffect, useRef } from "react";
++import { ApiError, post } from "../../api/client";
++import type { Person } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Problem } from "../../components/Problem";
++
++/** Switches off an account, with the number of bookings that the manager was shown. */
++export function useSwitchOff(onDone: () => void) {
++  const queries = useQueryClient();
++  return useMutation({
++    mutationFn: (person: Person) =>
++      post<{ message: string }>(`/api/people/${person.id}/switch-off`, { bookings: person.futureBookings }),
++    onSuccess: onDone,
++    // Loads the people again: after a refusal they show the number to confirm now.
++    onSettled: () => {
++      void queries.invalidateQueries({ queryKey: ["people"] });
++      void queries.invalidateQueries({ queryKey: ["rooms"] });
++      void queries.invalidateQueries({ queryKey: ["day"] });
++    },
++    networkMode: "always",
++  });
++}
++
++/** Only a refusal tells that nothing changed. After any other failure the account may be off. */
++export function switchOffProblem(error: Error | null): Error | null {
++  if (!error || (error instanceof ApiError && (error.status === 404 || error.status === 409))) {
++    return error;
++  }
++  return new Error(
++    "We can't say that the account is switched off. Check your connection and the list, then try again.",
++  );
++}
++
++interface Props {
++  person: Person;
++  switchOff: ReturnType<typeof useSwitchOff>;
++  onClose: () => void;
++}
++
++export function SwitchOffDialog({ person, switchOff, onClose }: Props) {
++  const dialog = useRef<HTMLDialogElement>(null);
++  useEffect(() => dialog.current?.showModal(), []);
++  return (
++    <dialog
++      ref={dialog}
++      aria-labelledby="switch-off-heading"
++      onClose={onClose}
++      // The answer of a running call must not get lost.
++      onCancel={(event) => switchOff.isPending && event.preventDefault()}
++      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-md bg-white p-5 text-ink backdrop:bg-ink/55"
++    >
++      <div className="grid gap-3 wrap-anywhere">
++        <h2 id="switch-off-heading" className="text-lg font-semibold">
++          Switch off {person.name}?
++        </h2>
++        <Problem error={switchOffProblem(switchOff.error)} />
++        <p className="font-semibold">
++          {person.futureBookings} {person.futureBookings === 1 ? "booking" : "bookings"} will be cancelled.
++        </p>
++        <p className="text-sm text-soft">
++          The person is signed out and can't sign in. Past and already started bookings are kept. This can't be
++          undone.
++        </p>
++        <div className="flex flex-wrap gap-2">
++          <Button
++            type="button"
++            look="confirm"
++            disabled={switchOff.isPending}
++            onClick={() => switchOff.mutate(person)}
++          >
++            Switch off account
++          </Button>
++          <button
++            type="button"
++            onClick={onClose}
++            disabled={switchOff.isPending}
++            className="rounded border border-brand bg-white px-4 py-2 font-medium text-brand disabled:opacity-60"
++          >
++            Keep account
++          </button>
++        </div>
++      </div>
++    </dialog>
++  );
++}
