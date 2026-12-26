@@ -1,0 +1,575 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req20SecretsTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req20SecretsTest.java
+new file mode 100644
+index 0000000..24db682
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req20SecretsTest.java
+@@ -0,0 +1,57 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.springframework.boot.test.system.OutputCaptureExtension;
++
++@ExtendWith(OutputCaptureExtension.class)
++class Req20SecretsTest extends Acceptance {
++
++    @Test
++    void req_20_b_no_password_or_hash_is_in_answers_log_files_or_program_log(
++            org.springframework.boot.test.system.CapturedOutput output) throws Exception {
++        SignedInUser admin = company("Secret");
++        String email = newEmail();
++        List<String> answers = new ArrayList<>();
++        Answer added = add(admin, "Asha", email, "RECRUITER", "first-secret-words");
++        assertThat(added.status()).isEqualTo(201);
++        UUID id = UUID.fromString(JsonPath.read(added.body(), "$.id"));
++        answers.add(added.body());
++        answers.add(temporaryPassword(admin, id, "second-secret-words").body());
++        answers.add(temporaryPassword(admin, id, "tooshortpw1").body());
++        MockHttpSession session = accepted(email, "second-secret-words", "NEW_PASSWORD");
++        answers.add(newPassword(session, "third-secret-words").body());
++        answers.add(download(admin, "/api/team", Map.of()).body());
++        for (String path : List.of("/api/team/csv", "/api/history", "/api/history/csv")) {
++            Answer answer = download(admin, path, Map.of());
++            assertThat(answer.status()).as(path).isEqualTo(200);
++            answers.add(answer.body());
++        }
++        answers.add(output.getAll());
++        for (String text : answers) {
++            assertThat(text).doesNotContain("first-secret-words", "second-secret-words",
++                    "third-secret-words", "tooshortpw1", "$2a$", "$2b$", "{pbkdf2");
++        }
++    }
++
++    @Test
++    void req_20_c_setup_shows_and_stores_no_supplied_password() throws Exception {
++        SetupRun run = SetupRun.fresh(databasePort());
++        Map<String, String> supplied = run.complete();
++        String stored = run.users().toString();
++        for (String password : supplied.values()) {
++            assertThat(run.allOutput()).doesNotContain(password);
++            assertThat(stored).doesNotContain(password);
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req29SetupTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req29SetupTest.java
+new file mode 100644
+index 0000000..1427a50
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req29SetupTest.java
+@@ -0,0 +1,47 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req29SetupTest extends Acceptance {
++
++    @Test
++    void req_29_a_b_d_setup_makes_the_eight_users_with_the_supplied_passwords() throws Exception {
++        SetupRun run = SetupRun.fresh(databasePort());
++        Map<String, String> supplied = run.complete();
++        List<Map<String, Object>> users = run.users();
++        assertThat(users).hasSize(8);
++        assertThat(users).filteredOn(u -> u.get("role").equals("ADMIN")).hasSize(2)
++                .allSatisfy(u -> assertThat(u.get("active")).isEqualTo(true));
++        assertThat(users).filteredOn(u -> u.get("role").equals("RECRUITER")).hasSize(3);
++        assertThat(users).filteredOn(u -> u.get("role").equals("DELIVERY_MANAGER")).hasSize(3);
++        assertThat(users).filteredOn(u -> u.get("active").equals(false)).hasSize(1);
++        assertThat(users).allSatisfy(u -> {
++            String email = (String) u.get("email");
++            assertThat(email).endsWith("@example.com");
++            assertThat((String) u.get("name")).isNotBlank();
++            assertThat(u.get("must_change_password")).isEqualTo(true);
++            assertThat(passwords.matches(supplied.get(email), (String) u.get("password_hash")))
++                    .isTrue();
++        });
++    }
++
++    @Test
++    void req_29_c_running_setup_again_adds_nobody_and_keeps_changes() throws Exception {
++        SetupRun run = SetupRun.fresh(databasePort());
++        Map<String, String> supplied = run.complete();
++        run.asOwner("UPDATE users SET name = 'Changed Since' WHERE role = 'ADMIN'");
++        List<Map<String, Object>> before = run.users();
++        run.start(json(supplied));
++        assertThat(run.users()).isEqualTo(before);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/SetupRun.java b/backend/src/test/java/com/wissen/product/acceptance/SetupRun.java
+new file mode 100644
+index 0000000..4f54952
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/SetupRun.java
+@@ -0,0 +1,151 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.sql.Connection;
++import java.sql.DriverManager;
++import java.sql.ResultSet;
++import java.sql.SQLException;
++import java.sql.Statement;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import java.util.concurrent.TimeUnit;
++import java.util.regex.Pattern;
++
++/**
++ * Starts the app as a person who sets it up does: its own process, the argument "setup"
++ * and the passwords in SETUP_PASSWORDS, against an empty database of its own.
++ */
++public final class SetupRun {
++
++    public record Result(boolean ended, int exit, String output) {
++    }
++
++    private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._+-]+@example\\.com");
++
++    private final int port;
++    private final String database;
++    private final StringBuilder all = new StringBuilder();
++
++    private SetupRun(int port, String database) {
++        this.port = port;
++        this.database = database;
++    }
++
++    public static SetupRun fresh(int port) throws SQLException {
++        String name = "setup_" + UUID.randomUUID().toString().replace("-", "");
++        try (Connection owner = connect(port, "postgres");
++                Statement statement = owner.createStatement()) {
++            statement.execute("CREATE DATABASE " + name);
++        }
++        return new SetupRun(port, name);
++    }
++
++    private static Connection connect(int port, String database) throws SQLException {
++        return DriverManager.getConnection(
++                "jdbc:postgresql://localhost:" + port + "/" + database, "postgres", "postgres");
++    }
++
++    public Result start(String passwords) throws IOException, InterruptedException {
++        Path log = Files.createTempFile("setup", ".log");
++        ProcessBuilder builder = new ProcessBuilder(
++                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
++                "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir"),
++                "-cp", System.getProperty("java.class.path"),
++                "com.wissen.product.Application", "setup");
++        Map<String, String> env = builder.environment();
++        env.put("DB_URL", "jdbc:postgresql://localhost:" + port + "/" + database);
++        env.put("DB_APP_USER", "app");
++        env.put("DB_APP_PASSWORD", "only-for-tests");
++        env.put("DB_OWNER_USER", "postgres");
++        env.put("DB_OWNER_PASSWORD", "postgres");
++        env.put("APP_SECRET_KEY", "dGVzdC1vbmx5LWtleS10aGlydHktdHdvLWJ5dGVzISE=");
++        env.put("SERVER_PORT", "0");
++        env.put("SETUP_PASSWORDS", passwords);
++        Process process = builder.redirectErrorStream(true).redirectOutput(log.toFile()).start();
++        // Setup ends by itself. An app that only starts and keeps serving is stopped.
++        boolean ended = false;
++        long limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(150);
++        long started = 0;
++        try {
++            while (!ended && System.nanoTime() < limit) {
++                ended = process.waitFor(500, TimeUnit.MILLISECONDS);
++                if (started == 0 && Files.readString(log, StandardCharsets.ISO_8859_1)
++                        .contains("Started Application")) {
++                    started = System.nanoTime();
++                }
++                if (started != 0 && System.nanoTime() - started > TimeUnit.SECONDS.toNanos(30)) {
++                    break;
++                }
++            }
++        } finally {
++            if (!ended) {
++                process.destroyForcibly().waitFor();
++            }
++        }
++        String output = Files.readString(log, StandardCharsets.ISO_8859_1);
++        all.append(output);
++        return new Result(ended, ended ? process.exitValue() : -1, output);
++    }
++
++    /**
++     * Supplies a password for every user that setup asks for, by the email it names, until
++     * it succeeds. Returns the passwords by email.
++     */
++    public Map<String, String> complete() throws Exception {
++        Map<String, String> supplied = new LinkedHashMap<>();
++        for (int run = 0; run < 10; run++) {
++            Result result = start(Acceptance.json(supplied));
++            assertThat(result.ended()).as("setup ends by itself").isTrue();
++            if (result.exit() == 0) {
++                return supplied;
++            }
++            int known = supplied.size();
++            EMAIL.matcher(result.output()).results().forEach(found -> supplied.putIfAbsent(
++                    found.group(), "supplied-secret-" + UUID.randomUUID()));
++            assertThat(supplied.size()).as("setup names the email that has no password:\n"
++                    + result.output()).isGreaterThan(known);
++        }
++        throw new AssertionError("Setup did not succeed with a password for every named email.");
++    }
++
++    public String allOutput() {
++        return all.toString();
++    }
++
++    public void asOwner(String sql) throws SQLException {
++        try (Connection owner = connect(port, database); Statement statement = owner.createStatement()) {
++            statement.execute(sql);
++        }
++    }
++
++    /** The users that are in the database, or none where setup never made the tables. */
++    public List<Map<String, Object>> users() throws SQLException {
++        List<Map<String, Object>> users = new ArrayList<>();
++        try (Connection owner = connect(port, database); Statement statement = owner.createStatement()) {
++            try (ResultSet there = statement.executeQuery("SELECT to_regclass('users') IS NOT NULL")) {
++                there.next();
++                if (!there.getBoolean(1)) {
++                    return users;
++                }
++            }
++            try (ResultSet rows = statement.executeQuery("SELECT * FROM users ORDER BY email")) {
++                while (rows.next()) {
++                    Map<String, Object> user = new LinkedHashMap<>();
++                    for (int column = 1; column <= rows.getMetaData().getColumnCount(); column++) {
++                        user.put(rows.getMetaData().getColumnName(column), rows.getObject(column));
++                    }
++                    users.add(user);
++                }
++            }
++        }
++        return users;
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req20BadInputTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req20BadInputTest.java
+new file mode 100644
+index 0000000..9ef5f5a
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req20BadInputTest.java
+@@ -0,0 +1,28 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import com.wissen.product.acceptance.SetupRun;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req20BadInputTest extends Acceptance {
++    @Test
++    void req_20_c_unreadable_passwords_stop_setup_without_showing_them() throws Exception {
++        SetupRun run = SetupRun.fresh(databasePort());
++        // A quotation mark is missing before the password.
++        SetupRun.Result result = run.start("{\"a@example.com\":known-secret-password-77\"}");
++        assertThat(result.ended()).as("setup ends by itself").isTrue();
++        assertThat(result.exit()).isNotZero();
++        assertThat(result.output()).contains("SETUP_PASSWORDS")
++                .doesNotContain("known-secret-password-77");
++        assertThat(run.users()).isEmpty();
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/Application.java b/backend/src/main/java/com/wissen/product/Application.java
+index a0e8f60..edccb5d 100644
+--- a/backend/src/main/java/com/wissen/product/Application.java
++++ b/backend/src/main/java/com/wissen/product/Application.java
+@@ -1,10 +1,15 @@
+ package com.wissen.product;
+ 
+ import com.wissen.product.config.ProductProperties;
++import com.wissen.product.setup.SampleUsers;
++import java.util.Arrays;
+ import java.util.TimeZone;
++import java.util.stream.Stream;
++import org.slf4j.LoggerFactory;
+ import org.springframework.boot.SpringApplication;
+ import org.springframework.boot.autoconfigure.SpringBootApplication;
+ import org.springframework.boot.context.properties.EnableConfigurationProperties;
++import org.springframework.context.ConfigurableApplicationContext;
+ 
+ @SpringBootApplication
+ @EnableConfigurationProperties(ProductProperties.class)
+@@ -14,6 +19,24 @@ public class Application {
+         // Times are kept in UTC wherever the app runs. The driver also tells the database
+         // this zone, and a database can refuse a computer's old name for it.
+         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
++        if (Arrays.asList(args).contains("setup")) {
++            System.exit(setUp(args));
++        }
+         SpringApplication.run(Application.class, args);
+     }
++
++    /** Creates the first users and ends. It answers no requests: the port stays closed. */
++    private static int setUp(String[] args) {
++        String[] withoutPort = Stream.concat(Arrays.stream(args), Stream.of("--server.port=-1"))
++                .toArray(String[]::new);
++        try (ConfigurableApplicationContext app =
++                SpringApplication.run(Application.class, withoutPort)) {
++            // Read here as plain text: errors of Spring's settings classes can show a value.
++            app.getBean(SampleUsers.class).create(System.getenv("SETUP_PASSWORDS"));
++            return 0;
++        } catch (SampleUsers.Refused refused) {
++            LoggerFactory.getLogger(Application.class).error(refused.getMessage());
++            return 1;
++        }
++    }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/setup/SampleUsers.java b/backend/src/main/java/com/wissen/product/setup/SampleUsers.java
+new file mode 100644
+index 0000000..1dcb72a
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/setup/SampleUsers.java
+@@ -0,0 +1,159 @@
++package com.wissen.product.setup;
++
++import com.wissen.product.account.AccountRepository;
++import com.wissen.product.account.PasswordRules;
++import com.wissen.product.account.Role;
++import com.wissen.product.config.ProductProperties;
++import com.wissen.product.data.CompanyScope;
++import com.wissen.product.history.History;
++import com.wissen.product.web.AppException;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Map;
++import java.util.Objects;
++import java.util.UUID;
++import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.security.crypto.password.PasswordEncoder;
++import org.springframework.stereotype.Component;
++import org.springframework.util.StringUtils;
++import tools.jackson.core.JacksonException;
++import tools.jackson.databind.DeserializationFeature;
++import tools.jackson.databind.JsonNode;
++import tools.jackson.databind.json.JsonMapper;
++
++/**
++ * Makes the company, its two admins and the sample users, once. Only the command "setup"
++ * calls it. The temporary passwords come from the person who runs it, so no message here
++ * may hold anything of what they typed.
++ */
++@Slf4j
++@Component
++@RequiredArgsConstructor
++public class SampleUsers {
++
++    /** Why setup made nobody. The message is safe to show: it never repeats the input. */
++    public static class Refused extends RuntimeException {
++        Refused(String message) {
++            super(message);
++        }
++    }
++
++    private record Sample(String email, String name, Role role, boolean active) {
++    }
++
++    private static final List<Sample> USERS = List.of(
++            new Sample("helen.okafor@example.com", "Helen Okafor", Role.ADMIN, true),
++            new Sample("daniel.reyes@example.com", "Daniel Reyes", Role.ADMIN, true),
++            new Sample("lena.fischer@example.com", "Lena Fischer", Role.RECRUITER, true),
++            new Sample("nadia.kowalski@example.com", "Nadia Kowalski", Role.RECRUITER, true),
++            new Sample("hannah.cohen@example.com", "Hannah Cohen", Role.RECRUITER, true),
++            new Sample("fatima.elamrani@example.com", "Fatima El Amrani", Role.DELIVERY_MANAGER, true),
++            new Sample("marco.silva@example.com", "Marco Silva", Role.DELIVERY_MANAGER, true),
++            new Sample("owen.price@example.com", "Owen Price", Role.DELIVERY_MANAGER, false));
++
++    // Any fixed number: it only has to be the same for every setup.
++    private static final long ONE_SETUP_AT_A_TIME = 7_305_001;
++
++    private final ProductProperties properties;
++    private final JdbcClient database;
++    private final CompanyScope scope;
++    private final AccountRepository accounts;
++    private final History history;
++    private final PasswordEncoder passwords;
++
++    /** Takes one JSON object from email to temporary password. */
++    public void create(String json) {
++        Map<String, String> supplied = read(json);
++        Map<String, String> hashes = new HashMap<>();
++        supplied.forEach((email, password) -> hashes.put(email, passwords.encode(password)));
++        String companyName = StringUtils.hasText(properties.firstCompany())
++                ? properties.firstCompany() : "Wissen";
++        UUID company = UUID.randomUUID();
++        scope.run(company, () -> {
++            database.sql("SELECT pg_advisory_xact_lock(:key)")
++                    .param("key", ONE_SETUP_AT_A_TIME)
++                    .query((row, number) -> number)
++                    .single();
++            if (database.sql("SELECT has_any_company()").query(Boolean.class).single()) {
++                log.info("There are users already, so setup changed nothing.");
++                return;
++            }
++            database.sql("INSERT INTO companies (id, name) VALUES (:id, :name)")
++                    .param("id", company)
++                    .param("name", companyName)
++                    .update();
++            USERS.forEach(user -> add(company, user, hashes.get(user.email())));
++            log.info("Setup made {} users.", USERS.size());
++        });
++    }
++
++    private void add(UUID company, Sample user, String hash) {
++        UUID id = UUID.randomUUID();
++        History.Subject subject = new History.Subject("User", id, user.name());
++        accounts.add(id, company, user.email(), user.name(), user.role(), hash);
++        history.add(company, History.Who.SYSTEM, subject, "User",
++                null, "Added as " + user.role().label());
++        if (!user.active()) {
++            accounts.deactivate(id);
++            history.add(company, History.Who.SYSTEM, subject, "Status", "Active", "Deactivated");
++        }
++    }
++
++    /** A password for each user of the list, all of them acceptable and no two alike. */
++    private static Map<String, String> read(String json) {
++        JsonNode object = parse(Objects.requireNonNullElse(json, ""));
++        Map<String, String> supplied = new HashMap<>();
++        List<String> problems = new ArrayList<>();
++        var used = new HashSet<String>();
++        for (Sample user : USERS) {
++            JsonNode value = object.get(user.email());
++            if (value == null) {
++                problems.add("no password for " + user.email());
++                continue;
++            }
++            String password = value.stringValue();
++            try {
++                PasswordRules.check(password);
++            } catch (AppException broken) {
++                problems.add("the password for " + user.email() + " must have 12 to 128 characters");
++                continue;
++            }
++            if (!used.add(password)) {
++                problems.add("the password for " + user.email() + " is already used for another user");
++            }
++            supplied.put(user.email(), password);
++        }
++        // An unknown name is not repeated: it could be a password typed in the wrong place.
++        if (object.propertyNames().stream()
++                .anyMatch(name -> USERS.stream().noneMatch(user -> user.email().equals(name)))) {
++            problems.add("it has a name that is not the email of a set-up user");
++        }
++        if (!problems.isEmpty()) {
++            throw new Refused("Setup made nobody. SETUP_PASSWORDS: " + String.join("; ", problems) + ".");
++        }
++        return supplied;
++    }
++
++    /** An object with text values only. The reader's own errors can show the input. */
++    private static JsonNode parse(String json) {
++        Refused unreadable = new Refused("SETUP_PASSWORDS is not valid JSON");
++        JsonNode tree;
++        try {
++            tree = JsonMapper.builder()
++                    .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
++                    .build()
++                    .readTree(json);
++        } catch (JacksonException problem) {
++            // Without its message and cause, on purpose.
++            throw unreadable;
++        }
++        if (!tree.isObject() || !tree.values().stream().allMatch(JsonNode::isString)) {
++            throw unreadable;
++        }
++        return tree;
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/setup/SetupRefusedTest.java b/backend/src/test/java/com/wissen/product/setup/SetupRefusedTest.java
+new file mode 100644
+index 0000000..61c12da
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/setup/SetupRefusedTest.java
+@@ -0,0 +1,52 @@
++package com.wissen.product.setup;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.SetupRun;
++import com.wissen.product.support.ApiTest;
++import java.util.LinkedHashMap;
++import java.util.Map;
++import java.util.stream.Collectors;
++import org.junit.jupiter.api.Test;
++
++/** Values of SETUP_PASSWORDS that must make nobody and show no password. */
++class SetupRefusedTest extends ApiTest {
++
++    private static final String SECRET = "never-to-be-shown-7351";
++
++    @Test
++    void aMissingQuotationMarkShowsNothingOfTheValue() throws Exception {
++        refused("{\"helen.okafor@example.com\":" + SECRET + "\"}",
++                "SETUP_PASSWORDS is not valid JSON");
++    }
++
++    @Test
++    void aPasswordInPlaceOfAnEmailIsNotRepeated() throws Exception {
++        refused("{\"" + SECRET + "\":\"helen.okafor@example.com\"}",
++                "a name that is not the email");
++    }
++
++    @Test
++    void twoUsersCannotHaveTheSamePassword() throws Exception {
++        Map<String, String> passwords = new LinkedHashMap<>();
++        for (String name : new String[] {"helen.okafor", "daniel.reyes", "lena.fischer",
++                "nadia.kowalski", "hannah.cohen", "fatima.elamrani", "marco.silva", "owen.price"}) {
++            passwords.put(name + "@example.com", "a-password-for-" + name);
++        }
++        passwords.put("daniel.reyes@example.com", SECRET);
++        passwords.put("owen.price@example.com", SECRET);
++        String json = passwords.entrySet().stream()
++                .map(entry -> "\"" + entry.getKey() + "\":\"" + entry.getValue() + "\"")
++                .collect(Collectors.joining(",", "{", "}"));
++        refused(json, "owen.price@example.com is already used");
++    }
++
++    private void refused(String passwords, String message) throws Exception {
++        SetupRun run = SetupRun.fresh(databasePort());
++        SetupRun.Result result = run.start(passwords);
++        assertThat(result.ended()).isTrue();
++        assertThat(result.exit()).isNotZero();
++        assertThat(result.output()).contains(message).doesNotContain(SECRET);
++        assertThat(run.users()).isEmpty();
++    }
++}
