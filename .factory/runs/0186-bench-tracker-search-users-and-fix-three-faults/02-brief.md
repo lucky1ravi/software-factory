@@ -10,12 +10,12 @@ Admins find a user by part of a name or email. Phone users, people signing in wi
 - Deactivate in the user list acts at once. It must first ask "are you sure", as the approved prototype did. The prototype is not in our files.
 - Everything that works today keeps working. Existing users, passwords, authenticator set-ups and history stay as they are.
 
-## Questions
-1. How exactly should the typed text match? (suggested: as one piece, anywhere in the name or in the email; spaces at its start and end are ignored; accents must match)
-2. How should the search behave? (suggested: the list changes while typing; deactivated users are included; if nobody matches it says "No users match"; the box is empty each time the screen is opened)
-3. While a search is active, what does Download CSV hold? (suggested: everyone, as today)
-4. How should very long names and emails show, so no page scrolls sideways? (suggested: in full, wrapping onto more lines, on every page)
-5. What is the narrowest screen that must not scroll sideways? (suggested: 360 px)
-6. What should the Deactivate confirmation say? Please correct this if the prototype differs. (suggested: "Deactivate <name>? They will be signed out and can't sign in until reactivated." Buttons: "Cancel" and "Deactivate")
-7. With a temporary password, may a recovery code take the place of the authenticator code, also before the new password? (suggested: yes; the used recovery code is spent even if the person then stops, and the temporary password stays until a new one is saved)
-8. A user with a temporary password but no authenticator yet (new, or reset) is asked for the new password, then sets up the authenticator. Keep that order? (suggested: yes, keep it)
+## Decisions
+- Matching: the text as one piece, anywhere in the name or the email; spaces at its ends are ignored; accents must match.
+- Search: the list changes while typing; deactivated users are included; no match shows "No users match"; the box is empty each time the screen is opened.
+- Download CSV holds everyone, also during a search.
+- Long names and emails show in full, wrapping onto more lines, on every page.
+- No page scrolls sideways at 360 px or wider.
+- Confirmation: "Deactivate <name>? They will be signed out and can't sign in until reactivated." Buttons "Cancel" and "Deactivate".
+- With a temporary password, a recovery code may replace the authenticator code before the new password. It is spent even if the person then stops; the temporary password stays until a new one is saved.
+- With a temporary password and no authenticator, the order stays: new password, then authenticator setup.

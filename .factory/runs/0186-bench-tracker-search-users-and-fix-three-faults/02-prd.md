@@ -74,7 +74,6 @@ Wherever a page shows a name or an email, a very long one is shown in full and w
 ### REQ-7: Ask the authenticator code before the new password
 A user with a temporary password and an authenticator enters the password, then the authenticator code, and only then the new password.
 - Source: 00-request.md, "a user with a temporary password and an authenticator is asked for the new password before the authenticator code. The code must be asked first."
-- Source: product-plan.md, "The server checks every right, not only the screen."
 - Suggested: after saving the new password the user is signed in and is not asked for a code a second time
 - Screen: yes
 - REQ-7.a: Given a user with a temporary password and an authenticator, when they enter the right temporary password, then they are asked for the authenticator code and not yet for a new password.
@@ -134,3 +133,6 @@ Pressing Deactivate in the user list first shows "Deactivate <name>? They will b
 
 ## Later
 - Matching that ignores accents, so "Jose" finds "José".
+
+## Changes
+- REQ-7: removed the source line that named product-plan.md, which a requirement can't come from. The requirement rests on the request; its checks are unchanged, since REQ-7.d checks that the code really comes first.
