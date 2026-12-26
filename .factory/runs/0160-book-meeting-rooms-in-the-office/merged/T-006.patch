@@ -1,3 +1,89 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/DaysToBookTest.java b/backend/src/test/java/com/wissen/product/acceptance/DaysToBookTest.java
+new file mode 100644
+index 0000000..c0779e5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/DaysToBookTest.java
+@@ -0,0 +1,44 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.time.DayOfWeek;
++import java.time.LocalDate;
++import java.time.temporal.TemporalAdjusters;
++import org.junit.jupiter.api.Test;
++
++/** REQ-11: days that can be booked. */
++class DaysToBookTest extends RoomBookingApi {
++
++    @Test
++    void req_11_a_the_14th_day_and_a_sunday_can_be_booked() throws Exception {
++        Person person = person();
++        Room room = room();
++        LocalDate sunday = day(1).with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
++
++        booked(person, room, day(14), "09:00", "10:00", "Day fourteen");
++        booked(person, room, sunday, "11:00", "12:00", "On a Sunday");
++
++        assertThat(bookingsIn(room)).isEqualTo(2);
++    }
++
++    @Test
++    void req_11_b_the_15th_day_and_yesterday_are_refused() throws Exception {
++        Person person = person();
++        Room room;
++        LocalDate today;
++        Reply later;
++        Reply earlier;
++        // Tried again if midnight in India passed during the calls.
++        do {
++            room = room();
++            today = day(0);
++            later = book(person, room, today.plusDays(15), "09:00", "10:00", "Too far");
++            earlier = book(person, room, today.minusDays(1), "09:00", "10:00", "Yesterday");
++        } while (!today.equals(day(0)));
++
++        assertRefused(later, 400, "");
++        assertThat(earlier.status()).as(earlier.body()).isEqualTo(400);
++        assertThat(bookingsIn(room)).isZero();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/LongestBookingTest.java b/backend/src/test/java/com/wissen/product/acceptance/LongestBookingTest.java
+new file mode 100644
+index 0000000..9dc5cfb
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/LongestBookingTest.java
+@@ -0,0 +1,30 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++
++/** REQ-9: one booking is at most 2 hours. */
++class LongestBookingTest extends RoomBookingApi {
++
++    @Test
++    void req_9_a_two_hours_can_be_booked() throws Exception {
++        Person person = person();
++        Room room = room();
++
++        booked(person, room, day(2), "18:00", "20:00", "Two hours");
++
++        assertThat(bookingsIn(room)).isEqualTo(1);
++    }
++
++    @Test
++    void req_9_b_two_and_a_half_hours_are_refused() throws Exception {
++        Person person = person();
++        Room room = room();
++
++        Reply reply = book(person, room, day(2), "09:00", "11:30", "Too long");
++
++        assertRefused(reply, 400, "2 hours");
++        assertThat(bookingsIn(room)).isZero();
++    }
++}
 diff --git a/backend/src/main/java/com/wissen/product/booking/BookingController.java b/backend/src/main/java/com/wissen/product/booking/BookingController.java
 index 0211e82..cad195e 100644
 --- a/backend/src/main/java/com/wissen/product/booking/BookingController.java
