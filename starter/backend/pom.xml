@@ -118,8 +118,9 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <reportsDirectory>${project.basedir}/../reports/backend</reportsDirectory>
-          <!-- The factory's agents can't write to /tmp: their box allows this folder only. -->
-          <argLine>-Djava.io.tmpdir=${project.build.directory}</argLine>
+          <!-- The factory's agents can't write to /tmp: their box allows this folder only.
+               There, Mockito also can't attach itself to Java, so Java loads it at the start. -->
+          <argLine>"-javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${byte-buddy.version}/byte-buddy-agent-${byte-buddy.version}.jar" -Djava.io.tmpdir=${project.build.directory}</argLine>
         </configuration>
       </plugin>
       <plugin>
