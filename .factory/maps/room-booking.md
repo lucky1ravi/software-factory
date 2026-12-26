@@ -1,52 +1,71 @@
-# Room Booking today
+# Room Booking
 
-Room Booking is new. It was made from the factory's starter kit, and has sign-in and team management, but none of its own features yet.
+A web app for one office to book meeting rooms. Test app with made-up data only. Spring Boot (Java 21), React, PostgreSQL 16; one container serves both the API and the screens. All days and times are India time (Asia/Kolkata), by the server's clock.
 
 ## People
-
-- **Admin:** adds people to their company, switches them off and reads the history of changes.
-- **Member:** signs in. Features come with their own roles.
-
-Each person belongs to one company. A company never sees another company's data.
+- **Staff member:** sees rooms and bookings, books, cancels their own bookings.
+- **Office manager:** all of that, plus rooms, accounts and cancelling anyone's booking. Made once from `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_PASSWORD` (name "Office manager"). The app can't add another manager. Accounts added in the app are always staff.
 
 ## What it does
 
-- **Sign-in:** email and password, a new password at the first sign-in, and a six-digit code from an authenticator app. Five wrong tries lock the account for 15 minutes. A session ends after 30 minutes without use. Ten recovery codes, shown once, stand in for a lost phone. When they are set up: a forgotten password is reset by a link in an email, and people can sign in through their company's login (accounts are still added by an admin).
-- **Team:** admins add people with a temporary password, reset a person's sign-in, and switch people off. A reset or switched-off person is out at once.
-- **History:** who did what and when. Lines are only ever added.
+### Sign in (not signed in)
+Email and password; no self sign-up. Every failure (wrong, unknown, switched off, locked) says "Email or password is wrong". 5 wrong passwords lock the account for 15 minutes; a correct sign-in resets the count. At most 30 tries a minute per caller address (second-to-last `X-Forwarded-For` entry), held in memory: "Too many tries. Wait a minute." Sign out is on every screen.
 
-## How it is built
+### Menu
+Rooms, My bookings; the manager also has Manage rooms and People. Staff who open `/rooms` or `/people` see "Only the office manager can use this page"; the API refuses them.
 
-- **Server:** Java 21 and Spring Boot, in `backend/`. Plain SQL with `JdbcClient`, no JPA. PostgreSQL, with the database changes in `backend/src/main/resources/db/migration/`.
-- **Screens:** React, TypeScript and Tailwind, in `frontend/`. One folder per feature in `src/features/`. Data from the server goes through TanStack Query, and every call through `src/api/client.ts`.
-- **Test results:** all go to `reports/`.
-- **AWS:** the server setup is in `infra/` (Terraform), and a person starts every release. A change there can change what the product costs, so say so.
+### Rooms (`/`, `?day=YYYY-MM-DD`)
+- Day picker: today and the next 14 days, all weekdays. Other days are refused and the screen goes to today.
+- Each room in use: name, size, a bar from 08:00 to 20:00, bookings with time, title, who booked ("(you)" on own), and free times. Today, past time shows as "Already started, can't be booked".
+- "No rooms yet" when there are none. If loading fails, nothing is shown as free.
+- **Book <room>** opens a dialog: room, day, start, end, title; shows "You have N of 3 bookings to come". No button when a room has no free time left.
+- The manager has **Cancel** on every booking that hasn't started.
 
-## How a new feature is added
+### My bookings (`/my-bookings`)
+Own bookings from today on, earliest first: day, time, title, room, and "N of 3 bookings still to come". Cancelled ones stay, struck through, with the reason: by you, by the office manager, room removed (or account switched off). **Cancel** until the start. "You have no bookings" when empty.
 
-Follow what the team feature does (`account/` and `features/team/`).
+### Manage rooms (`/rooms`, manager)
+- Rooms in use with size and number of bookings to come.
+- **Add a room:** name (1 to 50 characters, unique among rooms in use, ignoring case), size (whole number, 1 or more). A removed room's name can be used again. Names and sizes can't be changed.
+- **Remove:** shows how many bookings will be cancelled and asks to confirm, also for 0. If the number changed meanwhile, nothing happens and it asks again. Future bookings are cancelled; one going on and past ones are kept. Can't be undone.
 
-1. **A new migration** (the next free number, `V4__name.sql` or later). Every table of company data gets a `company_id`, row level security with the `own_company` policy, and only the grants that the app needs for `${appUser}`. Never change a migration that exists.
-   - Add made-up rows for a new table to `backend/src/test/resources/db/sample/V4.sql` (the same number as the migration). `UpgradeTest` runs the migrations one at a time on a database with these rows, and fails when a later one can't run on them, or loses or alters one. A migration that means to do that says so in its file: `-- changes data: <table>`.
-   - For a new screen with a list, add two or three made-up records to `e2e/tour-data.mjs`, through the app's own API. The person who approves sees pictures of every screen in the menu; a screen that the menu doesn't lead to goes in `moreScreens` there.
-2. **All database work runs inside `CompanyScope`.** The company comes from who is signed in, never from the request.
-3. **Every change of data adds a line to `History`,** in the same `CompanyScope`.
-4. **Who may call it** is set in `SecurityConfig`. What isn't named there is refused.
-5. **Errors** that a person may see are `AppException`. Input is checked with validation annotations on a record.
-6. **Screens** get a route in `App.tsx` and a link in `Layout.tsx`. Use `Field`, `Button` and `Problem`.
-7. **A test that another company can't see or change the new data,** like `CompanySeparationTest`.
+### People (`/people`, manager)
+- All accounts, switched-off ones marked.
+- **Add a person:** name (1 to 100 characters), email (up to 254, stored lower case, unique among active accounts), first password. The manager gives it to them outside the app.
+- **Set password:** for any active account, also their own. Ends all that person's sessions and any lock.
+- **Switch off:** not their own account. Shows how many future bookings will be cancelled and asks to confirm (asks again if the number changed). The person is signed out and can't sign in; started and past bookings are kept. Can't be undone; the email can be used for a new account.
 
-Don't add packages. If the feature can't be built without one, say so.
+## Rules
+- Passwords: at least 8 characters, at most 72 bytes; stored as BCrypt (cost 12).
+- Booking: steps of 30 minutes, 08:00 to 20:00, end after start, at most 2 hours, title 1 to 100 characters (spaces around it don't count).
+- Start must be later than now; today and up to 14 days ahead.
+- At most 3 bookings per person that are not cancelled and not ended. Same limits for the manager.
+- Bookings of one room never overlap (app check under locks, and a database exclusion constraint). One may start when another ends. A person may hold two rooms at the same time.
+- Sending the identical booking again returns the existing one.
+- Cancel: own, or any for the manager, until the start. Cancelling a cancelled booking changes nothing and says so.
+- Who sees what: everyone signed in sees all names and titles on the day view; signed out, no data. Only the manager sees email addresses and the account list.
+- Sessions: in memory, end after 8 hours unused, at restart, on switch-off or new password. Cookies are same-site strict; anti-forgery token on changes.
+- No email or other messages are sent.
 
-## Where tests go
+## Calls
+`POST /api/sign-in` (form), `POST /api/sign-out`, `GET /api/me`, `GET /api/days/today`, `GET /api/days/{day}`, `POST /api/bookings`, `POST /api/bookings/{id}/cancel`, `GET /api/my-bookings`; manager: `GET|POST /api/rooms`, `POST /api/rooms/{id}/remove`, `GET|POST /api/people`, `POST /api/people/{id}/password`, `POST /api/people/{id}/switch-off`. `/health` and `/actuator/health/**` are open.
 
-- A person's way through the product, accessibility (WCAG 2.2 AA) and load: `e2e/`, run by the app's own pipeline on every pull request.
-- Acceptance tests: `backend/src/test/java/com/wissen/product/acceptance/` (extend `ApiTest`) and `frontend/src/acceptance/`.
-- Unit tests: next to the others in `backend/src/test/java/`, and `*.test.tsx` next to the screen.
+## Data
+PostgreSQL, changes run by Flyway.
+- `app_user`: name, email, password hash and version, role (`staff`, `manager`), failed tries, lock, switched-off time.
+- `room`: name, size, removed time.
+- `booking`: room, person, title, start, end, cancelled time, reason (`owner`, `manager`, `room_removed`, `account_off`).
+- The app's database login can read, add and change these, not delete. Nothing is purged.
+- Tables from the starter (`V1` to `V3`: companies, users, history and so on) remain unused.
+- `V5` adds Neem (4), Tulsi (8), Banyan (20).
 
-The tests start their own PostgreSQL. They need no Docker and no network. Run them from the app's folder:
+## Running it
+Locally: `docker compose up --build`, port 8080. AWS: Terraform in `infra/` (CloudFront, firewall, load balancer with sticky sessions, ECS Fargate, RDS, secrets, logs, alarms; Terraform 1.11 or newer), released by a GitHub workflow. The sign-in limit and sessions assume one container.
 
-```
-mvn -o -q -B -f backend/pom.xml test
-npm --prefix frontend test
-```
+## What it can't do, and known gaps
+- No own password change, forgotten-password email, second factor, company sign-in, history of changes, switching an account on again, changing a room or a booking, seeing past days, or head counts.
+- A forgotten manager password needs database access. Anyone who knows an email can lock that account for 15 minutes.
+- No decision on how long data is kept; no cap on password checks at once.
+- The browser journey test is skipped and none covers the new screens.
+- `.env.example`, `compose.yaml` and `infra/README.md` still name starter settings and features (`APP_SECRET_KEY`, `FIRST_COMPANY`, 12 characters, mail, company sign-in). Unused mail and sign-in packages may remain.
+- Terraform not yet applied to a real account; load targets untested.
