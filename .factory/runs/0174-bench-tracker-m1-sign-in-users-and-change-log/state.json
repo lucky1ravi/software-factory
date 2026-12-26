@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 6,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -727,14 +727,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:47:20+00:00",
+   "usd": 0.07427460000000001,
+   "turns": 6,
+   "session": "22d1ef8d-85f6-4a1b-98ad-7fd156cb4e96",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "06-threat-model.md": "3ca52c8612abeb1b1f53fb25a17b84e2ecf876f4ba1cdcbc8072dc408ae64e49"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -790,7 +792,8 @@
  ],
  "first_approvals": [],
  "rounds": {
-  "prototype-builder and spec-critic": 1
+  "prototype-builder and spec-critic": 1,
+  "architect and security-reviewer": 1
  },
  "failures": {
   "security-reviewer: \"post /api/team/{id}/reactivate*\" is missing in the table under \"## ways in\".": 1,
@@ -805,20 +808,14 @@
   "security-reviewer: \"get /api/team/csv*\" is missing in the table under \"## ways in\".": 1
  },
  "to_fix": [
-  "\"GET /api/team*\" is missing in the table under \"## Ways in\".",
-  "\"POST /api/team*\" is missing in the table under \"## Ways in\".",
-  "\"PATCH /api/team/{id}*\" is missing in the table under \"## Ways in\".",
-  "\"POST /api/team/{id}/deactivate*\" is missing in the table under \"## Ways in\".",
-  "\"POST /api/team/{id}/reactivate*\" is missing in the table under \"## Ways in\".",
-  "\"POST /api/team/{id}/temporary-password*\" is missing in the table under \"## Ways in\".",
-  "\"POST /api/team/{id}/reset-authenticator*\" is missing in the table under \"## Ways in\".",
-  "\"GET /api/team/csv*\" is missing in the table under \"## Ways in\".",
-  "\"GET /api/history*\" is missing in the table under \"## Ways in\".",
-  "\"GET /api/history/csv*\" is missing in the table under \"## Ways in\"."
+  "Threat 1: Many sign-in tries at once hold database connections and the user's row lock during the slow password calculation, which can stall the whole app. Calculate with no transaction or connection held, then lock, recheck and count in a short transaction, and cap calculations running at once (further tries wait at most 2 s without a connection, then get 503 and are not counted).",
+  "Threat 2: A badly typed `SETUP_PASSWORDS` can put a password into the program log through the JSON reader's error text. Setup catches every reading error and reports only \"SETUP_PASSWORDS is not valid JSON\", without the reader's message or cause, and never logs the value."
  ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L57"
+ ],
  "warned": [],
  "log": [
   {

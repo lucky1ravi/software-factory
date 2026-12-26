@@ -1511,6 +1511,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L57",
+   "agent": "architect",
+   "app": null,
+   "kind": "avoid",
+   "text": "Threat 1: Many sign-in tries at once hold database connections and the user's row lock during the slow password calculation, which can stall the whole app. Calculate with no transaction or connection held, then lock, recheck and count in a short transaction, and cap calculations running at once (further tries wait at most 2 s without a connection, then get 503 and are not counted).; Threat 2: A badly typed `SETUP_PASSWORDS` can put a password into the program log through the JSON reader's error text. Setup catches every reading error and reports only \"SETUP_PASSWORDS is not valid JSON\", withou",
+   "said": "Threat 1: Many sign-in tries at once hold database connections and the user's row lock during the slow password calculation, which can stall the whole app. Calculate with no transaction or connection held, then lock, recheck and count in a short transaction, and cap calculations running at once (further tries wait at most 2 s without a connection, then get 503 and are not counted).; Threat 2: A badly typed `SETUP_PASSWORDS` can put a password into the program log through the JSON reader's error text. Setup catches every reading error and reports only \"SETUP_PASSWORDS is not valid JSON\", without the reader's message or cause, and never logs the value.",
+   "by": "security-reviewer",
+   "at": "2026-12-26T13:47:20+00:00",
+   "run_id": "0174-bench-tracker-m1-sign-in-users-and-change-log",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "threat #: many sign-in tries at once hold database connections and the user's row lock during the slow password calculation, which can stall the whole app. calculate with no transaction or connection ",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L57",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

@@ -10,16 +10,16 @@ The design protects accounts, admin rights and the change log well. The main hol
 | Authenticator or recovery code (starter's call, changed) | A person whose password was just accepted | Sign-ins, recovery codes, lock count | 6 |
 | New password (starter's call, changed) | A person signing in with a temporary password | Password hash | None: needs the accepted temporary password |
 | Authenticator setup, start and confirm (starter's calls, changed) | A person signing in without an authenticator | Authenticator key, recovery codes | 5 |
-| `GET /api/team` | Admin | All users | None: admin only, one company |
-| `POST /api/team` | Admin | New users | 4 |
-| `PATCH /api/team/{id}` | Admin | Name, email, role | 4 |
-| `POST /api/team/{id}/deactivate` | Admin | Access of a user | None: admin only, last admin protected, logged |
-| `POST /api/team/{id}/reactivate` | Admin | Access of a user | None: admin only, old sign-ins stay ended |
-| `POST /api/team/{id}/temporary-password` | Admin, not for themselves | Password of a user | None: admin only, ends sign-ins, logged |
-| `POST /api/team/{id}/reset-authenticator` | Admin, not for themselves | Authenticator of a user | None: admin only, ends sign-ins, logged |
-| `GET /api/team/csv` | Admin | Names, emails, roles | None: admin only, cells made harmless |
-| `GET /api/history` | Admin | Change log | 4 |
-| `GET /api/history/csv` | Admin | Change log as a file | None: admin only, cells made harmless |
+| `GET /api/team*` | Admin | All users | None: admin only, one company |
+| `POST /api/team*` | Admin | New users | 4 |
+| `PATCH /api/team/{id}*` | Admin | Name, email, role | 4 |
+| `POST /api/team/{id}/deactivate*` | Admin | Access of a user | None: admin only, last admin protected, logged |
+| `POST /api/team/{id}/reactivate*` | Admin | Access of a user | None: admin only, old sign-ins stay ended |
+| `POST /api/team/{id}/temporary-password*` | Admin, not for themselves | Password of a user | None: admin only, ends sign-ins, logged |
+| `POST /api/team/{id}/reset-authenticator*` | Admin, not for themselves | Authenticator of a user | None: admin only, ends sign-ins, logged |
+| `GET /api/team/csv*` | Admin | Names, emails, roles | None: admin only, cells made harmless |
+| `GET /api/history*` | Admin | Change log | 4 |
+| `GET /api/history/csv*` | Admin | Change log as a file | None: admin only, cells made harmless |
 | Sign out and "who am I" (starter's calls) | A person signing in or signed in | Own sign-in, name, role | None: own data only |
 | Password reset by email, company login (starter) | Nobody, not set up | Accounts | None: stay off |
 | Setup command and `SETUP_PASSWORDS` | The person running setup | All first accounts | 2, 5 |
