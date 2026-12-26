@@ -1,0 +1,126 @@
+summary: 'I read the T-003 change, the code around it, the tests named below and the
+  prototype; I ran nothing myself. It fails because a recovery code does not sign
+  the user in (REQ-3.b; the test asserts only a 200), and the approved "sign-in has
+  ended" message is missing. Also worth fixing: if the account changes mid-sign-in,
+  "Sign in with your password again" shows, but even a reload returns to the same
+  step for up to 10 minutes.'
+verdict: fix
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/auth/SignInController.java
+  words: sessions.open(account, request, response);
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'Req01SignInMessageTest: req_1_b_wrong_password_and_unknown_email_get_the_one_message'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'Req01SignInMessageTest: req_1_c_a_deactivated_user_gets_the_one_message'
+  words: ''
+- check: REQ-2.a
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/auth/SignInController.java
+  words: 'return account.secondFactorConfirmed() ? SignInService.Next.CODE : SignInService.Next.SET_UP_CODE;'
+- check: REQ-2.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/auth/SignInService.java
+  words: return "a wrong code";
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'Req03RecoveryCodeTest: req_3_b_an_unused_recovery_code_signs_in_past_the_code_step'
+  words: ''
+- check: REQ-3.b
+  holds: 'no'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/auth/SignInController.java
+  words: keep(session, account, SignInService.Next.SET_UP_CODE);
+- check: REQ-3.c
+  holds: 'yes'
+  proof: test
+  where: 'Req03RecoveryCodeTest: req_3_c_a_used_recovery_code_is_refused'
+  words: ''
+- check: REQ-5.a
+  holds: 'yes'
+  proof: test
+  where: 'req5-sign-out.test.tsx: [REQ-5.a] shows the sign-in page and no data of
+    the person'
+  words: ''
+- check: REQ-5.b
+  holds: a person must look
+  proof: none
+  where: frontend/src/App.tsx
+  words: 'In a real browser, sign out and press Back, also from user management and
+    the change log: only the sign-in page and no data should show.'
+- check: REQ-6.a
+  holds: 'yes'
+  proof: test
+  where: 'req6-ended.test.tsx: [REQ-6.a] the next action shows the sign-in page'
+  words: ''
+- check: REQ-6.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/resources/application.yml
+  words: 'timeout: 30m'
+- check: REQ-7.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/auth/SignInService.java
+  words: private static final Duration LOCKED_FOR = Duration.ofMinutes(15);
+- check: REQ-7.c
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/account/AccountRepository.java
+  words: failed_sign_ins = 0, locked_until = NULL
+- check: REQ-7.f
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/auth/SignInService.java
+  words: 'account.isLocked(clock.instant()) ? "a locked account" : check.apply(account));'
+- check: REQ-8.a
+  holds: 'yes'
+  proof: test
+  where: 'Req08NewPasswordTest: req_8_a_twelve_characters_are_accepted_and_the_temporary_one_stops'
+  words: ''
+- check: REQ-8.b
+  holds: 'yes'
+  proof: test
+  where: 'Req08NewPasswordTest: req_8_b_eleven_characters_the_temporary_one_and_129_are_refused'
+  words: ''
+- check: REQ-8.c
+  holds: 'yes'
+  proof: test
+  where: 'Req08NewPasswordTest: req_8_c_nothing_else_works_before_the_new_password'
+  words: ''
+- check: REQ-8.d
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/auth/SignInController.java
+  words: SignInService.Next next = account.mustChangePassword()
+- check: REQ-30.a
+  holds: 'yes'
+  proof: test
+  where: 'req30-no-sign-up.test.tsx: [REQ-30.a] has no way to register'
+  words: ''
+issues:
+- where: REQ-3.b
+  what: 'Expected (PRD, and the prototype flow "Sign in with a recovery code"): password,
+    then an unused recovery code, then signed in on the home page. Instead /api/sign-in/recovery
+    answers SET_UP_CODE and /api/me stays 401 until a new authenticator is scanned
+    and confirmed, which replaces the old one and the other codes. Someone who left
+    the phone at home and has no second device can''t get in. To see: use a saved
+    code at the code step. SignInTest.aRecoveryCodeWorksOnceAndLeadsToANewPhone expects
+    the old flow and needs updating.'
+- where: frontend/src/App.tsx
+  what: 'The approved screen "Sign-in ended" (signin-ended, for REQ-6, 17 and 4) shows
+    "Your sign-in has ended. Please sign in again." on the sign-in page. The app shows
+    the plain sign-in page with no message, so a person whose work just vanished isn''t
+    told why. To see: sign in as admin, let the session end (30 minutes, or deactivate
+    that admin from another), then open the user list. A deliberate sign-out should
+    not show the message.'

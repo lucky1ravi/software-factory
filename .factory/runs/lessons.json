@@ -1700,6 +1700,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L64",
+   "agent": "builder",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "REQ-3.b: Expected (PRD, and the prototype flow \"Sign in with a recovery code\"): password, then an unused recovery code, then signed in on the home page. Instead /api/sign-in/recovery answers SET_UP_CODE and /api/me stays 401 until a new authenticator is scanned and confirmed, which replaces the old one and the other codes. Someone who left the phone at home and has no second device can't get in. To see: use a saved code at the code step. SignInTest.aRecoveryCodeWorksOnceAndLeadsToANewPhone expects the old flow and needs updating.; frontend/src/App.tsx: The approved screen \"Sign-in ended\" (sign",
+   "said": "REQ-3.b: Expected (PRD, and the prototype flow \"Sign in with a recovery code\"): password, then an unused recovery code, then signed in on the home page. Instead /api/sign-in/recovery answers SET_UP_CODE and /api/me stays 401 until a new authenticator is scanned and confirmed, which replaces the old one and the other codes. Someone who left the phone at home and has no second device can't get in. To see: use a saved code at the code step. SignInTest.aRecoveryCodeWorksOnceAndLeadsToANewPhone expects the old flow and needs updating.; frontend/src/App.tsx: The approved screen \"Sign-in ended\" (signin-ended, for REQ-6, 17 and 4) shows \"Your sign-in has ended. Please sign in again.\" on the sign-in page. The app shows the plain sign-in page with no message, so a person whose work just vanished isn't told why. To see: sign in as admin, let the session end (30 minutes, or deactivate that admin from another), then open the user list. A deliberate sign-out should not show the message.",
+   "by": "verifier",
+   "at": "2026-12-26T16:04:33+00:00",
+   "run_id": "0174-bench-tracker-m1-sign-in-users-and-change-log",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#.b: expected (prd, and the prototype flow \"sign in with a recovery code\"): password, then an unused recovery code, then signed in on the home page. instead /api/sign-in/recovery answers set_up_co",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
