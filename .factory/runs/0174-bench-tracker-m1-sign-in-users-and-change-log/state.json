@@ -229,20 +229,13 @@
   }
  ],
  "position": 4,
- "status": "waiting",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
  "client_work": false,
- "fresh_from": 3,
- "waiting": {
-  "kind": "plan",
-  "what": "spec-critic",
-  "since": "2026-12-25T17:09:39+00:00",
-  "note": "You've hit your weekly limit \u00b7 resets 8am (UTC)",
-  "back_to": 4,
-  "reminded": []
- },
+ "fresh_from": 11,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -595,13 +588,8 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1
- },
- "failures": {
-  "product-analyst: req-# says \"several\". say how much, with a number.": 1,
-  "spec-critic: issue #: \"account locks and the initial setup show \\\"system\\\" as who\" isn't in #-prd.md. copy the words exactly.": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [],
@@ -637,6 +625,11 @@
    "at": "2026-12-25T17:09:39+00:00",
    "by": "control program",
    "what": "waits: plan spec-critic"
+  },
+  {
+   "at": "2026-12-26T13:28:04+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {},

@@ -657,20 +657,13 @@
   }
  ],
  "position": 27,
- "status": "waiting",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 46,
- "waiting": {
-  "kind": "plan",
-  "what": "builder",
-  "since": "2026-12-25T17:13:55+00:00",
-  "note": "You've hit your weekly limit \u00b7 resets 8am (UTC)",
-  "back_to": 27,
-  "reminded": []
- },
+ "fresh_from": 49,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -2826,6 +2819,11 @@
    "at": "2026-12-25T17:13:55+00:00",
    "by": "control program",
    "what": "waits: plan builder"
+  },
+  {
+   "at": "2026-12-26T13:28:04+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {

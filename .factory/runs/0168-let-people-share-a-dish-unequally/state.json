@@ -261,20 +261,13 @@
   }
  ],
  "position": 19,
- "status": "waiting",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bill Splitter",
  "client_work": false,
- "fresh_from": 24,
- "waiting": {
-  "kind": "plan",
-  "what": "release-engineer",
-  "since": "2026-12-25T17:09:21+00:00",
-  "note": "You've hit your weekly limit \u00b7 resets 8am (UTC)",
-  "back_to": 19,
-  "reminded": []
- },
+ "fresh_from": 29,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1177,12 +1170,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "builder and verifier T-002": 1
- },
- "failures": {
-  "verifier: frontend/src/features/bill/dishes.tsx: expected: after \"save dish\", focus returns to \"change <dish>\", as before. but the wide and narrow rows put the buttons at different places in the tree, so react ": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [],
@@ -1298,6 +1287,11 @@
    "at": "2026-12-25T17:09:21+00:00",
    "by": "control program",
    "what": "waits: plan release-engineer"
+  },
+  {
+   "at": "2026-12-26T13:28:04+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {
