@@ -1,7 +1,7 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 25 December 2026.
+Last updated: 27 December 2026.
 
 ## Waiting for you
 
@@ -36,10 +36,29 @@ for, and the old features and saved data are checked.
   design was made before the factory showed the Architect what a new app starts with, so it
   left out protections the app already had; the Task Planner asked, and the lock after wrong
   passwords was kept. Its change request is still to do.
-- Hiring and bench tracker (complex): plan of 6 modules saved; module 1 is being built, 4 of
-  9 tasks merged.
+- Hiring and bench tracker (complex): plan of 6 modules saved. Module 1 (sign-in, users and
+  change log) is built, all 9 tasks (US$31.08, about 5 hours of agent time). Its server and
+  screen tests, browser test and load test passed. Trying it by hand found three faults: a
+  very long name makes the user list scroll sideways on a phone; with a temporary password,
+  sign-in asks for the new password before the authenticator code; "Deactivate" in the list
+  asks nothing first. A change request fixes them and adds a user search. It is under way.
+  Modules 2 to 6 are still to build.
 
 Found while building them:
+- Fixed: the factory refused the Builder's question about changing an older test of the app,
+  so the task stopped twice.
+- Fixed: a new app's tests that use stand-in objects could not run in the agents' closed box.
+- Fixed: the check of phone screens used short names only, so it missed long ones. New apps
+  had this fault. They are now checked with very long values.
+- Fixed: new apps keep a sign-in in one copy's memory but run two copies in production. The
+  load balancer now keeps a browser on one copy. Not tried on AWS. Apps made before 27
+  December keep the old setup.
+- Open: a run is marked finished although its handover names a known fault. It should go to
+  you at a gate.
+- Open: a behaviour of the approved prototype (a confirmation) was not built, and no check
+  noticed.
+- Open: the Test Designer gave one hidden test to a task that could not pass it yet.
+- Open: the Task Planner leaves the app's older test files out of the files a task may change.
 - Fixed: the factory skipped the steps a person must do before the first task when the Task Planner had already asked a question of its own. The Verifier then sent the Builder back for files it may not change.
 - Fixed: setting up a full-stack app ran one sign-in test by name, so the task that removed that sign-in stopped the run.
 - Fixed: changing an existing app, an old comment that named a check of the first build stopped the Task Planner.
