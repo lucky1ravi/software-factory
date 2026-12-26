@@ -657,7 +657,7 @@
   }
  ],
  "position": 52,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2839,6 +2839,26 @@
     "Bash: python3 -I -c \"\nimport re;s=open('08-tasks.yaml').read();i=s.find('id: T-011');print(s[i-4:])\"; cat 00-answers.md | head -5; cat lessons/builder.md; grep -nE \"REQ-(19|2[0-9])\" 07-test-plan.md | head -60",
     "Bash: head -40 \"$TMPDIR/fe.log\"; grep -n \"Error\\|\u2717\\|\u00d7\\|FAIL\\|Unhandled\" \"$TMPDIR/fe.log\" | head -30; grep -o 'Tests run: [0-9]*, Failures: [0-9]*, Errors: [0-9]*, Skipped: [0-9]*' app/backend/target/surefire-reports/*.txt | awk -F'[:,]' '{r+=$3;f+=$4;e+=$5;s+=$6}END{print r,f,e,s}'; ls -a app/fronte"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 52,
+   "token": "6ad17a377741ec91",
+   "started_at": "2026-12-26T16:10:04+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-011",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
