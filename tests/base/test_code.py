@@ -27,6 +27,7 @@ from factory.code import (
     pack,
     read_results,
     run_tests,
+    set_up,
     unpack,
 )
 from factory.errors import NotAllowedError, RecordError
@@ -45,6 +46,45 @@ ORDER = CodeOrder(
     results=TINY.results,
 )
 KEY = "ghp_" + "a1B2" * 9
+
+
+def fails_once(said: str) -> CodeOrder:
+    """An app whose setting up says this and fails the first time only."""
+    command = f"test -f tried && exit 0; touch tried; echo '{said}'; exit 1"
+    return replace(ORDER, set_up=command)
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Could not transfer artifact from central: HTTP Status: 429",
+        "status code: 503, reason phrase: Service Unavailable",
+        "npm error code E429",
+        "429 Client Error: Too Many Requests for url",
+    ],
+)
+def test_setting_up_waits_and_tries_again_when_a_server_is_busy(
+    tmp_path: Path, said: str
+) -> None:
+    with patch("factory.code.time.sleep") as sleep:
+        set_up(tmp_path, fails_once(said), 60)
+    sleep.assert_called_once_with(60)
+
+
+def test_setting_up_gives_up_after_a_server_stays_busy(tmp_path: Path) -> None:
+    order = replace(ORDER, set_up="echo 'HTTP Status: 429'; exit 1")
+    sleeping = patch("factory.code.time.sleep")
+    with sleeping as sleep, pytest.raises(RecordError, match="429"):
+        set_up(tmp_path, order, 60)
+    assert [call.args[0] for call in sleep.call_args_list] == [60, 240]
+
+
+def test_setting_up_does_not_wait_for_a_fault_of_the_app(tmp_path: Path) -> None:
+    said = "[ERROR] pom.xml:[429,7] 'dependencies.dependency.version' is missing"
+    sleeping = patch("factory.code.time.sleep")
+    with sleeping as sleep, pytest.raises(RecordError, match="version"):
+        set_up(tmp_path, fails_once(said), 60)
+    sleep.assert_not_called()
 
 
 @pytest.fixture

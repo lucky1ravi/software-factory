@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import tarfile
+import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -315,14 +316,32 @@ def _version(jar: Path) -> list[tuple[int, str]]:
     return [(int(part), "") if part.isdigit() else (-1, part) for part in parts]
 
 
+# A package server that is busy or out of reach says so in words like these.
+SERVER_BUSY = re.compile(
+    r"Too Many Requests|Connection reset|Read timed out"
+    r"|\bE(429|50[234]|CONNRESET|TIMEDOUT|AI_AGAIN)\b"
+    r"|\b(status( code)?:?|HTTP( error)?) ?(429|50[234])\b"
+    r"|\b(429|50[234]) (Client|Server) Error",
+    re.IGNORECASE,
+)
+# Seconds to wait before each further try, when the server is busy.
+BUSY_WAITS = (60, 240)
+
+
 def set_up(folder: Path, order: CodeOrder, seconds: int) -> None:
     """Get the app's packages. This is the only command that reaches the internet."""
     # The app's settings may name a file that comes with the packages, so they wait.
     if not order.set_up:
         return
-    code, log = run_command(order.set_up, folder, machine(order), seconds)
-    if code:
-        raise RecordError(f"The app can't be set up: {log[-800:]}")
+    for wait in (*BUSY_WAITS, None):
+        code, log = run_command(order.set_up, folder, machine(order), seconds)
+        if not code:
+            return
+        if wait is None or not SERVER_BUSY.search(log):
+            break
+        # A second try at once would meet the same busy server.
+        time.sleep(wait)
+    raise RecordError(f"The app can't be set up: {log[-800:]}")
 
 
 def plan_servers(folder: Path, order: CodeOrder, seconds: int) -> ServerPlan:
