@@ -569,7 +569,7 @@
   }
  ],
  "position": 31,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2091,6 +2091,26 @@
     "Bash: cd app/backend/src && cat main/java/com/wissen/product/history/*.java test/java/com/wissen/product/history/HistoryTest.java",
     "Bash: grep -n -E \"Caused by\" \"$TMPDIR/be.log\" \"$TMPDIR/app-none\" 2>/dev/null | cut -c1-300 | tail -8; grep -rh -E \"Caused by\" /tmp/tmp_cydts4h/work/app/reports/backend/TEST-com.wissen.product.auth.PasswordResetTest.xml | cut -c1-250 | tail -4; grep -n -E \"Unhandled|Error:|\u23af|\u2717|\u00d7|FAIL\" \"$TMPDIR/fe.log"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 31,
+   "token": "bcf8d3ae96eaa768",
+   "started_at": "2026-12-26T19:44:08+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-006",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
