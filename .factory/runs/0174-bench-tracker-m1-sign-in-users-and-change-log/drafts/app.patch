@@ -1,0 +1,297 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/AccountRepository.java b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+index 23c68fe..ddbb3fc 100644
+--- a/backend/src/main/java/com/wissen/product/account/AccountRepository.java
++++ b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+@@ -154,6 +154,13 @@ public class AccountRepository {
+                 .update();
+     }
+ 
++    /** Gives access back and nothing else: a lock stays, and ended sign-ins stay ended. */
++    public void reactivate(UUID id) {
++        database.sql("UPDATE users SET active = true WHERE id = :id")
++                .param("id", id)
++                .update();
++    }
++
+     /**
+      * Holds every active admin until the transaction ends. Changes to users take them
+      * first and in id order, so that two admins can't remove each other at once.
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamController.java b/backend/src/main/java/com/wissen/product/account/TeamController.java
+index a654b45..732c9ab 100644
+--- a/backend/src/main/java/com/wissen/product/account/TeamController.java
++++ b/backend/src/main/java/com/wissen/product/account/TeamController.java
+@@ -1,6 +1,7 @@
+ package com.wissen.product.account;
+ 
+ import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.web.CsvDownload;
+ import jakarta.validation.Valid;
+ import jakarta.validation.constraints.Email;
+ import jakarta.validation.constraints.NotBlank;
+@@ -14,6 +15,7 @@ import java.util.stream.Stream;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.ProblemDetail;
++import org.springframework.http.ResponseEntity;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.validation.FieldError;
+ import org.springframework.web.bind.MethodArgumentNotValidException;
+@@ -112,6 +114,16 @@ public class TeamController {
+                 .toList();
+     }
+ 
++    /** The list as a file, in the same order. */
++    @GetMapping("/csv")
++    ResponseEntity<byte[]> csv(@AuthenticationPrincipal SignedInUser user) {
++        List<List<String>> rows = team.members(user.companyId()).stream()
++                .map(a -> List.of(a.name(), a.email(), a.role().label(),
++                        a.active() ? "Active" : "Deactivated"))
++                .toList();
++        return CsvDownload.of("users.csv", List.of("Name", "Work email", "Role", "Status"), rows);
++    }
++
+     @PostMapping
+     @ResponseStatus(HttpStatus.CREATED)
+     Added add(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody NewMember member) {
+@@ -138,4 +150,10 @@ public class TeamController {
+     void deactivate(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
+         team.deactivate(user.companyId(), user.id(), id);
+     }
++
++    @PostMapping("/{id}/reactivate")
++    @ResponseStatus(HttpStatus.NO_CONTENT)
++    void reactivate(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
++        team.reactivate(user.companyId(), user.id(), id);
++    }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamService.java b/backend/src/main/java/com/wissen/product/account/TeamService.java
+index 5c300bf..e58d964 100644
+--- a/backend/src/main/java/com/wissen/product/account/TeamService.java
++++ b/backend/src/main/java/com/wissen/product/account/TeamService.java
+@@ -125,6 +125,17 @@ public class TeamService {
+         });
+     }
+ 
++    /** The role, password and authenticator are still there. An active user stays as they are. */
++    public void reactivate(UUID company, UUID actor, UUID user) {
++        scope.run(company, () -> {
++            lockAdmins(actor);
++            Account account = locked(user);
++            accounts.reactivate(user);
++            history.add(company, who(actor), account.asSubject(), "Status",
++                    account.active() ? "Active" : "Deactivated", "Active");
++        });
++    }
++
+     private static void checkRole(Role role) {
+         if (role == Role.MEMBER) {
+             throw new AppException(HttpStatus.BAD_REQUEST, "Choose a role.");
+diff --git a/backend/src/test/java/com/wissen/product/web/CsvDownloadTest.java b/backend/src/test/java/com/wissen/product/web/CsvDownloadTest.java
+new file mode 100644
+index 0000000..69726e8
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/web/CsvDownloadTest.java
+@@ -0,0 +1,28 @@
++package com.wissen.product.web;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.nio.charset.StandardCharsets;
++import java.util.Arrays;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++
++class CsvDownloadTest {
++
++    /** A list that the app doesn't have: later lists get the same protection. */
++    @Test
++    void makes_formula_cells_of_any_list_harmless() {
++        var file = CsvDownload.of("parts.csv", List.of("Part", "Note"), List.of(
++                List.of("=2*3", "  +4"),
++                List.of("-5", "@here"),
++                List.of("\tindented", "\nsecond line"),
++                Arrays.asList("a \"b\", c", null)));
++
++        assertThat(new String(file.getBody(), StandardCharsets.UTF_8)).isEqualTo("\uFEFF"
++                + "\"Part\",\"Note\"\r\n"
++                + "\"'=2*3\",\"'  +4\"\r\n"
++                + "\"'-5\",\"'@here\"\r\n"
++                + "\"'\tindented\",\"'\nsecond line\"\r\n"
++                + "\"a \"\"b\"\", c\",\"\"\r\n");
++    }
++}
+diff --git a/frontend/src/features/team/EditUserPage.test.tsx b/frontend/src/features/team/EditUserPage.test.tsx
+index 3bb36c4..dba8b16 100644
+--- a/frontend/src/features/team/EditUserPage.test.tsx
++++ b/frontend/src/features/team/EditUserPage.test.tsx
+@@ -51,3 +51,14 @@ it("shows why a change was refused", async () => {
+   expect((await screen.findByRole("alert")).textContent).toBe("The app needs at least one active admin.");
+   expect(screen.getByText(/This is the only active admin/)).toBeTruthy();
+ });
++
++it("reactivates a deactivated user and says so", async () => {
++  const off = new Response(JSON.stringify([{ ...member, active: false }]));
++  const fetch = show(off, new Response(null, { status: 204 }));
++  await userEvent.click(await screen.findByRole("button", { name: "Reactivate user" }));
++  expect((await screen.findByRole("status")).textContent).toBe(
++    "Lena Fischer is active again and can sign in as before.",
++  );
++  expect(fetch.mock.calls[1]?.[0]).toBe("/api/team/1/reactivate");
++  expect(screen.queryByRole("button", { name: "Reactivate user" })).toBeNull();
++});
+diff --git a/frontend/src/features/team/EditUserPage.tsx b/frontend/src/features/team/EditUserPage.tsx
+index a631d58..9183c61 100644
+--- a/frontend/src/features/team/EditUserPage.tsx
++++ b/frontend/src/features/team/EditUserPage.tsx
+@@ -6,6 +6,7 @@ import type { Member } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
++import { Reactivate } from "./Reactivate";
+ import { ROLE_NAMES } from "./roles";
+ 
+ type Details = Pick<Member, "name" | "email" | "role">;
+@@ -128,6 +129,7 @@ export function EditUserPage({ myEmail }: { myEmail: string }) {
+             </p>
+           )}
+           <DetailsForm key={member.id} member={member} />
++          <Reactivate key={`access-${member.id}`} member={member} />
+         </>
+       )}
+     </div>
+diff --git a/frontend/src/features/team/Reactivate.tsx b/frontend/src/features/team/Reactivate.tsx
+new file mode 100644
+index 0000000..cb98fde
+--- /dev/null
++++ b/frontend/src/features/team/Reactivate.tsx
+@@ -0,0 +1,36 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { post } from "../../api/client";
++import type { Member } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Problem } from "../../components/Problem";
++
++/** Stays on the page for an active user too, so that the message of success stays. */
++export function Reactivate({ member }: { member: Member }) {
++  const queries = useQueryClient();
++  const reactivate = useMutation({
++    mutationFn: () => post(`/api/team/${member.id}/reactivate`),
++    onSuccess: () => queries.invalidateQueries({ queryKey: ["team"] }),
++    // Offline, say that saving failed instead of waiting.
++    networkMode: "always",
++  });
++  if (member.active && !reactivate.isSuccess) {
++    return null;
++  }
++  return (
++    <section className="space-y-4">
++      <h2 className="text-lg font-semibold">Access</h2>
++      {!member.active && (
++        <>
++          <p>They can be reactivated with the same role, password and authenticator.</p>
++          <Button onClick={() => reactivate.mutate()} disabled={reactivate.isPending}>
++            Reactivate user
++          </Button>
++        </>
++      )}
++      <Problem error={reactivate.error} />
++      {reactivate.isSuccess && member.active && (
++        <p role="status">{member.name} is active again and can sign in as before.</p>
++      )}
++    </section>
++  );
++}
+diff --git a/frontend/src/features/team/TeamPage.test.tsx b/frontend/src/features/team/TeamPage.test.tsx
+index 211e40d..e9d1d56 100644
+--- a/frontend/src/features/team/TeamPage.test.tsx
++++ b/frontend/src/features/team/TeamPage.test.tsx
+@@ -49,3 +49,18 @@ it("says that a new user was not saved without a connection, and sends once", as
+   expect((await screen.findByRole("alert")).textContent).toContain("Could not save.");
+   expect(fetch).toHaveBeenCalledTimes(1);
+ });
++
++it("says that the download of the user list failed", async () => {
++  vi.stubGlobal(
++    "fetch",
++    vi.fn(async (path: string) => {
++      if (path === "/api/team/csv") {
++        throw new TypeError("offline");
++      }
++      return new Response("[]");
++    }),
++  );
++  show(<TeamPage myEmail="admin@example.com" />);
++  await userEvent.click(screen.getByRole("button", { name: "Download CSV" }));
++  expect((await screen.findByRole("alert")).textContent).toContain("The download failed.");
++});
+diff --git a/frontend/src/features/team/TeamPage.tsx b/frontend/src/features/team/TeamPage.tsx
+index 2308803..2550cc5 100644
+--- a/frontend/src/features/team/TeamPage.tsx
++++ b/frontend/src/features/team/TeamPage.tsx
+@@ -1,5 +1,6 @@
+ import { Link, useLocation } from "react-router-dom";
+ import { MemberList } from "./MemberList";
++import { UserListDownload } from "./UserListDownload";
+ 
+ export function TeamPage({ myEmail }: { myEmail: string }) {
+   const added = (useLocation().state as { added?: string } | null)?.added;
+@@ -7,12 +8,15 @@ export function TeamPage({ myEmail }: { myEmail: string }) {
+     <div className="space-y-4">
+       <div className="flex flex-wrap items-center justify-between gap-3">
+         <h1 className="text-2xl font-semibold">User management</h1>
+-        <Link
+-          to="/team/add"
+-          className="rounded bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark"
+-        >
+-          Add user
+-        </Link>
++        <div className="flex flex-wrap items-center gap-3">
++          <UserListDownload />
++          <Link
++            to="/team/add"
++            className="rounded bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark"
++          >
++            Add user
++          </Link>
++        </div>
+       </div>
+       {added && (
+         <p role="status" className="[overflow-wrap:anywhere]">
+diff --git a/frontend/src/features/team/UserListDownload.tsx b/frontend/src/features/team/UserListDownload.tsx
+new file mode 100644
+index 0000000..a3034cb
+--- /dev/null
++++ b/frontend/src/features/team/UserListDownload.tsx
+@@ -0,0 +1,32 @@
++import { useMutation } from "@tanstack/react-query";
++import { download } from "../../api/client";
++
++export function UserListDownload() {
++  const file = useMutation({
++    mutationFn: () => download("/api/team/csv", "users.csv"),
++    // Offline, say that it failed instead of waiting.
++    networkMode: "always",
++  });
++  return (
++    <>
++      <button
++        type="button"
++        className="rounded border border-line bg-white px-4 py-2 font-medium disabled:opacity-60"
++        onClick={() => file.mutate()}
++        disabled={file.isPending}
++      >
++        Download CSV
++      </button>
++      {file.isError && (
++        <p role="alert" className="w-full text-danger">
++          The download failed. Check your connection and try again.
++        </p>
++      )}
++      {file.isSuccess && (
++        <p role="status" className="w-full">
++          Saved users.csv with all users: name, work email, role and status, ordered by name.
++        </p>
++      )}
++    </>
++  );
++}

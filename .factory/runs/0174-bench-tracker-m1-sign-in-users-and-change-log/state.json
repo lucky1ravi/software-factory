@@ -569,7 +569,7 @@
   }
  ],
  "position": 35,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2243,12 +2243,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-007",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T20:17:21+00:00",
+   "usd": 0.45204949999999994,
+   "turns": 28,
+   "session": "2201b4ac-5fd5-44cd-b1ea-0852d3420b72",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-17.a fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -3041,9 +3043,12 @@
  "failures": {
   "builder: a security check fails. backend/src/main/java/com/wissen/product/history/history.java line #: a database query is put together from text. use named parameters [query-built-from-text-java]. change the ": 1,
   "verifier: frontend/src/features/history/logfilters.tsx: a mistyped year with more than four digits, which chrome's date field allows, should not break the page. from reading the code (not run): from date with y": 1,
-  "verifier: frontend/src/features/history/historypage.tsx: expected, as in the prototype: with from after to, only \"the dates are wrong\". instead `asked` becomes \"\", so the query key is that of the unfiltered log": 1
+  "verifier: frontend/src/features/history/historypage.tsx: expected, as in the prototype: with from after to, only \"the dates are wrong\". instead `asked` becomes \"\", so the query key is that of the unfiltered log": 1,
+  "builder: a hidden test for req-#.a fails.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "A hidden test for REQ-17.a fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
