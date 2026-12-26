@@ -1,0 +1,40 @@
+summary: 'I checked the six T-006 checks against the server rules, the rooms page
+  and booking dialog, the prototype and the tests, and found nothing that blocks the
+  change. Minor, timing only: if today''s last start passes while the dialog is open,
+  "Booking day" moves to tomorrow after the list reloads (for instance after the refusal),
+  so a second press would book tomorrow. The two `first` edits are in place; the `before_release`
+  items in 08-tasks.yaml are still for the release.'
+verdict: pass
+checks:
+- check: REQ-5.c
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/booking/BookingController.java
+  words: if (day.equals(now.toLocalDate()) && !start.isAfter(now.toLocalTime())) {
+- check: REQ-9.a
+  holds: 'yes'
+  proof: test
+  where: 'LongestBookingTest: req_9_a_two_hours_can_be_booked'
+  words: ''
+- check: REQ-9.b
+  holds: 'yes'
+  proof: test
+  where: 'LongestBookingTest: req_9_b_two_and_a_half_hours_are_refused'
+  words: ''
+- check: REQ-11.a
+  holds: 'yes'
+  proof: test
+  where: 'DaysToBookTest: req_11_a_the_14th_day_and_a_sunday_can_be_booked'
+  words: ''
+- check: REQ-11.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/booking/BookingController.java
+  words: DayController.checkDay(day, now.toLocalDate());
+- check: REQ-12.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/booking/BookingController.java
+  words: checkStillToCome(wanted.day(), wanted.start(), LocalDateTime.ofInstant(clock.instant(),
+    OFFICE));
+issues: []

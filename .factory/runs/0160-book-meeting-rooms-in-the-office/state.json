@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 32,
- "status": "working",
+ "position": 33,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2256,14 +2256,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:56:32+00:00",
+   "usd": 0.34888620000000004,
+   "turns": 28,
+   "session": "580a8dd9-e9cf-4c8e-8355-cf327ab6f50a",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-006/10-verification.yaml": "840d64e6f6875c06a82859bf475c3490443bbc9dc89e3e399583534d9ef789f6"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
