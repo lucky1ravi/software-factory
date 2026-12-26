@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 40,
- "status": "working",
+ "position": 41,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2437,14 +2437,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T20:57:39+00:00",
+   "usd": 0.5595690999999999,
+   "turns": 43,
+   "session": "c9ad6a14-9782-436a-8af0-c349c3fe5262",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-31.a yourself: At 360 px, check the user list, add and edit user (with a long name and email, and the reset confirmation dialog) and the change log: everything reachable and readable, no sideways scrolling."
+   ],
+   "files": {
+    "tasks/T-008/10-verification.yaml": "6ea28c5d741a62b5241bed692a4d2977b38f5b3c1b655e3532aa84ffe6736956"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

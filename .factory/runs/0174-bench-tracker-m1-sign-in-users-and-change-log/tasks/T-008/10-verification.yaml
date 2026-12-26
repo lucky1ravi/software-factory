@@ -1,0 +1,97 @@
+summary: 'I checked T-008''s 17 checks against the patch, the server and screen code
+  and the acceptance tests, and found no real issue; only 31.a (360 px) needs a person.
+  The App.test.tsx change is the one the person allowed and is as strict as before.
+  Outside T-008 and not failed here: the prototype puts Deactivate, with a confirmation,
+  on the edit page, but the app still has it only in the user list without one; the
+  before_release items (infra first-admin settings, setup task, browser and load tests,
+  backup, hand checks) are still for the release.'
+verdict: pass
+checks:
+- check: REQ-4.a
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/account/TeamService.java
+  words: '            recoveryCodes.removeAll(user);'
+- check: REQ-4.b
+  holds: 'yes'
+  proof: test
+  where: 'Req04ResetAuthenticatorTest: req_4_b_reset_ends_the_signed_in_session'
+  words: ''
+- check: REQ-4.c
+  holds: 'yes'
+  proof: test
+  where: 'Req04ResetAuthenticatorTest: req_4_c_an_admin_cannot_reset_their_own_authenticator'
+  words: ''
+- check: REQ-7.a
+  holds: 'yes'
+  proof: test
+  where: 'Req07LockTest: req_7_a_after_five_wrong_tries_the_correct_password_is_refused'
+  words: ''
+- check: REQ-7.d
+  holds: 'yes'
+  proof: test
+  where: 'Req07LockTest: req_7_d_a_temporary_password_does_not_end_the_lock'
+  words: ''
+- check: REQ-7.e
+  holds: 'yes'
+  proof: test
+  where: 'Req07LockTest: req_7_e_tries_during_a_lock_change_nothing_and_one_lock_is_logged'
+  words: ''
+- check: REQ-7.g
+  holds: 'yes'
+  proof: test
+  where: 'Req07LockTest: req_7_g_after_a_lock_ends_four_wrong_tries_do_not_lock'
+  words: ''
+- check: REQ-16.a
+  holds: 'yes'
+  proof: test
+  where: 'Req16TemporaryPasswordTest: req_16_a_the_old_password_stops_and_the_temporary_one_must_be_replaced'
+  words: ''
+- check: REQ-16.b
+  holds: 'yes'
+  proof: test
+  where: 'Req16TemporaryPasswordTest: req_16_b_eleven_characters_are_refused_and_the_old_password_works'
+  words: ''
+- check: REQ-16.c
+  holds: 'yes'
+  proof: test
+  where: 'Req16TemporaryPasswordTest: req_16_c_an_admin_cannot_set_their_own_temporary_password'
+  words: ''
+- check: REQ-17.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/account/TeamService.java
+  words: '            accounts.setTemporaryPassword(user, hash);'
+- check: REQ-21.a
+  holds: 'yes'
+  proof: test
+  where: 'Req21EntriesTest: req_21_a_a_role_change_holds_who_whom_old_new_and_time'
+  words: ''
+- check: REQ-21.b
+  holds: 'yes'
+  proof: test
+  where: 'Req21EntriesTest: req_21_b_account_events_are_logged'
+  words: ''
+- check: REQ-21.c
+  holds: 'yes'
+  proof: test
+  where: 'Req21EntriesTest: req_21_c_sign_ins_failed_tries_downloads_and_empty_saves_add_nothing'
+  words: ''
+- check: REQ-21.d
+  holds: 'yes'
+  proof: test
+  where: 'Req21EntriesTest: req_21_d_an_edit_that_cannot_be_logged_is_not_made'
+  words: ''
+- check: REQ-31.a
+  holds: a person must look
+  proof: none
+  where: frontend/src/features/team/EditUserPage.tsx
+  words: 'At 360 px, check the user list, add and edit user (with a long name and
+    email, and the reset confirmation dialog) and the change log: everything reachable
+    and readable, no sideways scrolling.'
+- check: REQ-31.b
+  holds: 'yes'
+  proof: code
+  where: frontend/src/api/client.ts
+  words: '    throw new ApiError(0, NO_CONNECTION);'
+issues: []
