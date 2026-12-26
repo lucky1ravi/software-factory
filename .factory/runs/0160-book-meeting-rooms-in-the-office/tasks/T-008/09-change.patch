@@ -1,0 +1,419 @@
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 8161d71..47e829f 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -38,7 +38,7 @@ public class SecurityConfig {
+                         .requestMatchers("/api/people/**", "/api/rooms/**").hasRole("MANAGER")
+                         .requestMatchers("/api/**").hasAnyRole("MANAGER", "STAFF")
+                         .requestMatchers("/health", "/actuator/health/**").permitAll()
+-                        .requestMatchers("/", "/people", "/my-bookings", "/index.html", "/assets/**", "/favicon.svg").permitAll()
++                        .requestMatchers("/", "/people", "/rooms", "/my-bookings", "/index.html", "/assets/**", "/favicon.svg").permitAll()
+                         .anyRequest().denyAll())
+                 // Nothing is kept for someone who isn't signed in.
+                 .requestCache(cache -> cache.disable())
+diff --git a/backend/src/main/java/com/wissen/product/room/RoomController.java b/backend/src/main/java/com/wissen/product/room/RoomController.java
+index f5a65c3..d0cab16 100644
+--- a/backend/src/main/java/com/wissen/product/room/RoomController.java
++++ b/backend/src/main/java/com/wissen/product/room/RoomController.java
+@@ -3,9 +3,13 @@ package com.wissen.product.room;
+ import com.wissen.product.web.AppException;
+ import com.wissen.product.web.Input;
+ import java.math.BigDecimal;
++import java.time.Clock;
++import java.time.ZoneOffset;
++import java.util.List;
+ import org.springframework.dao.DuplicateKeyException;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PostMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+ import org.springframework.web.bind.annotation.RestController;
+@@ -24,10 +28,34 @@ class RoomController {
+     record Room(long id, String name, int size) {
+     }
+ 
++    /** A room in use, with its bookings to come and whether one is going on now. */
++    record RoomInUse(long id, String name, int size, int futureBookings, boolean goingOn) {
++    }
++
+     private final JdbcClient database;
++    private final Clock clock;
+ 
+-    RoomController(JdbcClient database) {
++    RoomController(JdbcClient database, Clock clock) {
+         this.database = database;
++        this.clock = clock;
++    }
++
++    /** A booking is to come until it starts, and going on until it ends. Cancelled ones don't count. */
++    @GetMapping("/api/rooms")
++    List<RoomInUse> inUse() {
++        return database.sql("""
++                        SELECT r.id, r.name, r.size,
++                          count(b.id) FILTER (WHERE b.starts_at > :now) AS future_bookings,
++                          count(b.id) FILTER (WHERE b.starts_at <= :now AND b.ends_at > :now) > 0 AS going_on
++                        FROM room r LEFT JOIN booking b ON b.room_id = r.id AND b.cancelled_at IS NULL
++                        WHERE r.removed_at IS NULL
++                        GROUP BY r.id
++                        ORDER BY r.id
++                        """)
++                .param("now", clock.instant().atOffset(ZoneOffset.UTC))
++                .query((row, number) -> new RoomInUse(row.getLong("id"), row.getString("name"), row.getInt("size"),
++                        row.getInt("future_bookings"), row.getBoolean("going_on")))
++                .list();
+     }
+ 
+     @PostMapping("/api/rooms")
+diff --git a/backend/src/main/java/com/wissen/product/room/RoomsPage.java b/backend/src/main/java/com/wissen/product/room/RoomsPage.java
+new file mode 100644
+index 0000000..ca65127
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/room/RoomsPage.java
+@@ -0,0 +1,14 @@
++package com.wissen.product.room;
++
++import org.springframework.stereotype.Controller;
++import org.springframework.web.bind.annotation.GetMapping;
++
++/** The Manage rooms screen's own address answers with the app's one page, which holds no data. */
++@Controller
++class RoomsPage {
++
++    @GetMapping("/rooms")
++    String page() {
++        return "forward:/index.html";
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java b/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java
+new file mode 100644
+index 0000000..64219d6
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/room/RoomControllerTest.java
+@@ -0,0 +1,98 @@
++package com.wissen.product.room;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.support.ApiTest;
++import java.time.Clock;
++import java.time.Instant;
++import java.time.OffsetDateTime;
++import java.time.ZoneOffset;
++import java.util.UUID;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.TestConfiguration;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Primary;
++
++class RoomControllerTest extends ApiTest {
++
++    private static final Instant NOW = Instant.parse("2030-03-01T04:45:00Z");
++
++    @TestConfiguration
++    static class TheTime {
++
++        @Bean
++        @Primary
++        Clock setClock() {
++            return Clock.fixed(NOW, ZoneOffset.UTC);
++        }
++    }
++
++    @Autowired
++    private RoomController rooms;
++
++    private long room() {
++        return database.sql("INSERT INTO room (name, size) VALUES (:name, 4) RETURNING id")
++                .param("name", "Room " + UUID.randomUUID())
++                .query(Long.class)
++                .single();
++    }
++
++    /** A booking of one hour that starts this many minutes from now. */
++    private void booking(long room, long person, int minutes, boolean cancelled) {
++        OffsetDateTime start = NOW.plusSeconds(minutes * 60L).atOffset(ZoneOffset.UTC);
++        database.sql("""
++                        INSERT INTO booking (room_id, user_id, title, starts_at, ends_at, cancelled_at, cancel_reason)
++                        VALUES (:room, :person, 'Plan', :start, :end, :cancelled, :reason)
++                        """)
++                .param("room", room)
++                .param("person", person)
++                .param("start", start)
++                .param("end", start.plusHours(1))
++                .param("cancelled", cancelled ? NOW.atOffset(ZoneOffset.UTC) : null, java.sql.Types.TIMESTAMP_WITH_TIMEZONE)
++                .param("reason", cancelled ? "owner" : null, java.sql.Types.VARCHAR)
++                .update();
++    }
++
++    private RoomController.RoomInUse shown(long id) {
++        return rooms.inUse().stream().filter(room -> room.id() == id).findFirst().orElseThrow();
++    }
++
++    @Test
++    void countsTheBookingsToComeAndSeesTheOneGoingOn() {
++        long person = person(Role.STAFF).id();
++        long busy = room();
++        booking(busy, person, -120, false); // ended
++        booking(busy, person, 0, false); // starts now, so it is going on
++        booking(busy, person, 60, false);
++        booking(busy, person, 1440, false);
++        booking(busy, person, 180, true);
++        long quiet = room();
++        booking(quiet, person, -60, false); // ends now
++
++        assertThat(shown(busy).futureBookings()).isEqualTo(2);
++        assertThat(shown(busy).goingOn()).isTrue();
++        assertThat(shown(quiet).futureBookings()).isZero();
++        assertThat(shown(quiet).goingOn()).isFalse();
++    }
++
++    @Test
++    void leavesOutRemovedRooms() {
++        long removed = room();
++        database.sql("UPDATE room SET removed_at = now() WHERE id = :id").param("id", removed).update();
++
++        assertThat(rooms.inUse()).noneMatch(room -> room.id() == removed);
++    }
++
++    @Test
++    void theListIsOnlyForTheManagerAndThePageHoldsNoData() throws Exception {
++        api.perform(get("/api/rooms")).andExpect(status().isUnauthorized());
++        api.perform(get("/api/rooms").with(user("someone").roles("STAFF"))).andExpect(status().isForbidden());
++        api.perform(get("/rooms")).andExpect(forwardedUrl("/index.html"));
++    }
++}
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 19a25b3..bb36b98 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -7,6 +7,7 @@ import { Problem } from "./components/Problem";
+ import { MyBookingsPage } from "./features/bookings/MyBookingsPage";
+ import { NoAccess } from "./features/people/NoAccess";
+ import { PeoplePage } from "./features/people/PeoplePage";
++import { ManageRoomsPage } from "./features/rooms/ManageRoomsPage";
+ import { RoomsPage } from "./features/rooms/RoomsPage";
+ import { SignInPage } from "./features/signin/SignInPage";
+ 
+@@ -15,6 +16,9 @@ function Screen({ role }: { role: Role }) {
+   if (window.location.pathname === "/people") {
+     return role === "manager" ? <PeoplePage /> : <NoAccess />;
+   }
++  if (window.location.pathname === "/rooms") {
++    return role === "manager" ? <ManageRoomsPage /> : <NoAccess />;
++  }
+   if (window.location.pathname === "/my-bookings") {
+     return <MyBookingsPage />;
+   }
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index 6c982fe..51c1a67 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -35,6 +35,15 @@ export interface Day {
+   rooms: Room[];
+ }
+ 
++/** A room as the office manager sees it under Manage rooms. */
++export interface RoomInUse {
++  id: number;
++  name: string;
++  size: number;
++  futureBookings: number;
++  goingOn: boolean;
++}
++
+ export interface MyBooking {
+   id: number;
+   day: string;
+diff --git a/frontend/src/components/Layout.tsx b/frontend/src/components/Layout.tsx
+index df9329d..e92989f 100644
+--- a/frontend/src/components/Layout.tsx
++++ b/frontend/src/components/Layout.tsx
+@@ -15,7 +15,7 @@ export function Layout({ me, onSignOut, children }: Props) {
+     ["/my-bookings", "My bookings"],
+   ];
+   if (me.role === "manager") {
+-    pages.push(["/people", "People"]);
++    pages.push(["/rooms", "Manage rooms"], ["/people", "People"]);
+   }
+   const path = window.location.pathname;
+   const shown = pages.some(([address]) => address === path) ? path : "/";
+diff --git a/frontend/src/features/people/NoAccess.tsx b/frontend/src/features/people/NoAccess.tsx
+index 7178c2a..8d4ab14 100644
+--- a/frontend/src/features/people/NoAccess.tsx
++++ b/frontend/src/features/people/NoAccess.tsx
+@@ -2,7 +2,7 @@ export function NoAccess() {
+   return (
+     <div className="rounded-md border border-line bg-white p-4">
+       <h1 className="text-2xl font-semibold">Only the office manager can use this page</h1>
+-      <p className="my-2">Adding people is refused for staff. Nothing was changed.</p>
++      <p className="my-2">Adding people and adding rooms are refused for staff. Nothing was changed.</p>
+       <a href="/" className="font-medium text-brand underline">
+         Back to rooms
+       </a>
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.test.tsx b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+new file mode 100644
+index 0000000..7ef1f4e
+--- /dev/null
++++ b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+@@ -0,0 +1,59 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { render, screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { ManageRoomsPage } from "./ManageRoomsPage";
++
++const NEEM = { id: 1, name: "Neem", size: 4, futureBookings: 1, goingOn: false };
++
++function open(add: () => Response) {
++  const sent: unknown[] = [];
++  vi.stubGlobal("fetch", vi.fn((_path: string, init: RequestInit) => {
++    if (init.method !== "POST") {
++      return Promise.resolve(new Response(JSON.stringify([NEEM])));
++    }
++    sent.push(JSON.parse(init.body as string));
++    return Promise.resolve(add());
++  }));
++  render(
++    <QueryClientProvider client={new QueryClient()}>
++      <ManageRoomsPage />
++    </QueryClientProvider>,
++  );
++  return sent;
++}
++
++async function fillIn(name: string, size: string) {
++  if (name) {
++    await userEvent.type(screen.getByLabelText("Room name"), name);
++  }
++  if (size) {
++    await userEvent.type(screen.getByLabelText("Number of people"), size);
++  }
++  await userEvent.click(screen.getByRole("button", { name: "Add room" }));
++}
++
++describe("manage rooms", () => {
++  afterEach(() => vi.unstubAllGlobals());
++
++  it("lists the rooms and says that a new one is added", async () => {
++    const sent = open(() => new Response(JSON.stringify({ id: 2, name: "Peepal", size: 6 })));
++    expect(await screen.findByText("For 4 people · 1 booking to come")).toBeDefined();
++
++    await fillIn("Peepal", "6");
++
++    expect((await screen.findByRole("status")).textContent).toBe(
++      "Peepal is added, for 6 people. Everyone can book it now.",
++    );
++    expect(sent).toEqual([{ name: "Peepal", size: 6 }]);
++  });
++
++  it("says why no room was added", async () => {
++    const sent = open(() => new Response(JSON.stringify({ detail: "Enter the room name." }), { status: 400 }));
++
++    await fillIn("", "");
++
++    expect((await screen.findByRole("alert")).textContent).toBe("Enter the room name. No room was added.");
++    expect(sent).toEqual([{ name: "", size: null }]);
++  });
++});
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.tsx b/frontend/src/features/rooms/ManageRoomsPage.tsx
+new file mode 100644
+index 0000000..5d769a3
+--- /dev/null
++++ b/frontend/src/features/rooms/ManageRoomsPage.tsx
+@@ -0,0 +1,89 @@
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import type { FormEvent } from "react";
++import { ApiError, get, post } from "../../api/client";
++import type { RoomInUse } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++import { Problem } from "../../components/Problem";
++
++/** A refusal means that nothing was saved. Any other failure doesn't tell. */
++function refusal(error: Error | null): Error | null {
++  if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
++    return new Error(`${error.message} No room was added.`);
++  }
++  return error;
++}
++
++const people = (size: number) => `${size} ${size === 1 ? "person" : "people"}`;
++
++function AddRoom() {
++  const queries = useQueryClient();
++  const add = useMutation({
++    mutationFn: (form: HTMLFormElement) => {
++      const data = new FormData(form);
++      const size = data.get("size");
++      return post<{ name: string; size: number }>("/api/rooms", {
++        name: data.get("name"),
++        size: size ? Number(size) : null,
++      });
++    },
++    onSuccess: (_room, form) => form.reset(),
++    onSettled: () => queries.invalidateQueries({ queryKey: ["rooms"] }),
++    networkMode: "always",
++  });
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    add.mutate(event.currentTarget);
++  };
++  return (
++    // The server says what is wrong, so the browser's own checks are off.
++    <form noValidate onSubmit={submit} className="grid gap-3 rounded-md border border-line bg-white p-4">
++      <h2 className="text-lg font-semibold">Add a room</h2>
++      <Field label="Room name" name="name" autoComplete="off" />
++      <Field label="Number of people" name="size" type="number" autoComplete="off" />
++      <Problem error={refusal(add.error)} />
++      {add.data && (
++        <p role="status" className="rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
++          {add.data.name} is added, for {people(add.data.size)}. Everyone can book it now.
++        </p>
++      )}
++      <Button type="submit" disabled={add.isPending}>
++        Add room
++      </Button>
++    </form>
++  );
++}
++
++export function ManageRoomsPage() {
++  const rooms = useQuery({
++    queryKey: ["rooms"],
++    queryFn: () => get<RoomInUse[]>("/api/rooms"),
++    retry: false,
++    networkMode: "always",
++  });
++  return (
++    <>
++      <h1 className="text-2xl font-semibold">Manage rooms</h1>
++      <div className="mt-4 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_20rem]">
++        <div className="rounded-md border border-line bg-white px-4 py-2">
++          {rooms.isPending && <p>Loading…</p>}
++          <Problem error={rooms.error} />
++          {rooms.data?.length === 0 && <h2 className="py-2 text-lg font-semibold">No rooms yet</h2>}
++          <ul className="divide-y divide-line">
++            {rooms.data?.map((room) => (
++              <li key={room.id} className="py-2 wrap-anywhere">
++                <strong>{room.name}</strong>
++                <br />
++                <span className="text-sm text-soft">
++                  For {people(room.size)} · {room.futureBookings}{" "}
++                  {room.futureBookings === 1 ? "booking" : "bookings"} to come
++                </span>
++              </li>
++            ))}
++          </ul>
++        </div>
++        <AddRoom />
++      </div>
++    </>
++  );
++}
