@@ -1,0 +1,25 @@
+summary: 'I read the T-008 change with the code around it and the three AddRoomTest
+  tests: all three checks hold, both `first` changes are in place, and I found no
+  issue. Screens weren''t run in a browser, so the four-item menu at 360 px is unseen;
+  some refusal wording, set before this change, differs slightly from the prototype.
+  Still open for release (`before_release`): load balancer stickiness, a journey test
+  replacing the skipped one, the manager''s email and password setup, a restore trial,
+  and the limits on password checks and data retention.'
+verdict: pass
+checks:
+- check: REQ-17.a
+  holds: 'yes'
+  proof: test
+  where: 'AddRoomTest: req_17_a_a_new_room_is_shown_to_everyone_and_can_be_booked'
+  words: ''
+- check: REQ-17.b
+  holds: 'yes'
+  proof: test
+  where: 'AddRoomTest: req_17_b_no_name_a_name_in_use_or_size_0_are_refused'
+  words: ''
+- check: REQ-17.c
+  holds: 'yes'
+  proof: test
+  where: 'AddRoomTest: req_17_c_staff_cannot_add_a_room'
+  words: ''
+issues: []
