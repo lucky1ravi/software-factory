@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -667,14 +667,23 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:43:14+00:00",
+   "usd": 1.147668,
+   "turns": 15,
+   "session": "13cd54b5-5b3f-476e-90fb-d91812fe4060",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$137.47 more a month, or between US$69.15 and US$230.55.",
+    "Without a price: The yearly fee for a domain name, if a new one is bought: the person who manages our domains knows the price.",
+    "Without a price: A NAT gateway, only if the starter's infra/ contains one: the person who runs our AWS account can look up its price."
+   ],
+   "files": {
+    "05-architecture.md": "42c9846adfe75b07fd9e267de71003099403622ff72024ed5df5fd65ba176887",
+    "05-cost-estimate.md": "bf19228cd02aa75827e46fd3df74b4e6a50c75817ccd7677a8735eb9115a2208",
+    "05-data-model.md": "aaffeabb9c41104fddd2f55b24ed9c571f95ee3a56c2c2f066a64b95b3ddf706",
+    "adr/1-one-shared-change-log.md": "18af1ac0c99f41a8db0d42d1e124a03e3571e560e82d0c476179b21baff6b006"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
