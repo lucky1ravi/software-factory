@@ -61,7 +61,7 @@
   #app .quiet { color: var(--quiet); font-size: 14px; }
   #app label { display: block; font-weight: 600; margin: 0 0 4px; font-size: 14px; }
   #app input, #app select { display: block; width: 100%; min-height: 42px; padding: 8px 10px; font: inherit; color: var(--text); background: #fff; border: 1px solid #8a9a9f; border-radius: 6px; margin: 0 0 14px; }
-  #app button { min-height: 42px; padding: 8px 16px; font: 600 15px/1.3 system-ui, sans-serif; border-radius: 6px; border: 1px solid var(--main); background: #fff; color: var(--main); cursor: pointer; }
+  #app button { min-height: 42px; padding: 8px 16px; font: 600 15px/1.3 system-ui, sans-serif; border-radius: 6px; border: 1px solid var(--main); background: #fff; color: var(--main); cursor: pointer; white-space: nowrap; }
   #app button.primary { background: var(--main); color: #fff; }
   #app button.primary:hover { background: var(--main-dark); }
   #app button.danger { border-color: var(--bad); color: var(--bad); }
@@ -97,9 +97,13 @@
   .tiles span { display: block; font-weight: 400; color: var(--quiet); font-size: 14px; }
 
   table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); }
-  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: break-word; }
+  .scroll { overflow-x: auto; }
+  @media (min-width: 761px) { .keep { white-space: nowrap; } .tight { width: 1%; min-width: 110px; } }
+  [data-note] { margin-top: 12px; }
+  #app [data-note] .msg { margin: 0; }
   th { font-size: 14px; color: var(--quiet); background: #f1f5f5; }
-  .tag { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 14px; background: #e5f3ea; color: var(--good); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 14px; white-space: nowrap; background: #e5f3ea; color: var(--good); }
   .tag.off { background: #eceeef; color: #46545a; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 0 12px; align-items: end; }
@@ -124,9 +128,9 @@
     table { background: none; border: 0; }
     thead { display: none; }
     tr { background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 10px; padding: 8px 0; }
-    td { border: 0; padding: 3px 12px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+    td { border: 0; padding: 3px 12px; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
     td::before { content: attr(data-label); color: var(--quiet); font-size: 14px; }
-    .codes { grid-template-columns: 1fr; }
+    .codes { grid-template-columns: 1fr; padding-left: 52px; }
   }
 </style>
 </head>
@@ -188,9 +192,28 @@ function fresh() {
     add(when, i % 2 ? 'Helen Okafor' : 'Daniel Reyes', u.name, 'Sign-in reset', 'Authenticator set up', 'Reset');
     add(when + 3600000, u.name, u.name, 'Authenticator', 'Not set up', 'Set up');
   }
-  for (let i = 0; log.length < 120; i++) {
-    add(Date.UTC(2026, 11, 9 + i, 7 + (i % 5), (i * 11) % 60), 'System', busy[(i * 7) % busy.length].name, 'Account', 'Open', 'Locked for 15 minutes');
-  }
+  // Recent changes, a mix of kinds. Each ends in the state that the user list shows.
+  const lock = (day, time, rec) => add(at(day, time), 'System', rec, 'Account', 'Open', 'Locked for 15 minutes');
+  const reset = (day, admin, rec) => {
+    add(at(day, '09:20'), admin, rec, 'Sign-in reset', 'Authenticator set up', 'Reset');
+    add(at(day, '09:48'), rec, rec, 'Authenticator', 'Not set up', 'Set up');
+  };
+  const temporary = (day, admin, rec) => {
+    add(at(day, '13:05'), admin, rec, 'Password', '—', 'Password changed');
+    add(at(day, '13:31'), rec, rec, 'Password', '—', 'Password changed');
+  };
+  lock('12-12', '08:52', 'Arjun Mehta');
+  add(at('12-14','10:12'), 'Helen Okafor', 'Fatima Zahra El Amrani', 'Work email', 'fatima.elamrani@example.com', 'fatima.zahra.el.amrani@example.com');
+  reset('12-15', 'Daniel Reyes', 'Sofia Marín');
+  add(at('12-16','11:40'), 'Helen Okafor', 'Olivia Brandt', 'Role', 'Recruiter', 'Delivery manager');
+  lock('12-17', '08:07', 'Kenji Watanabe');
+  temporary('12-18', 'Helen Okafor', 'Lucas Ferreira');
+  add(at('12-18','16:15'), 'Daniel Reyes', 'Olivia Brandt', 'Role', 'Delivery manager', 'Recruiter');
+  add(at('12-21','09:02'), 'Daniel Reyes', 'Elena Popescu', 'Status', 'Active', 'Deactivated');
+  temporary('12-22', 'Daniel Reyes', 'Chloé Dubois');
+  add(at('12-23','14:20'), 'Helen Okafor', 'Elena Popescu', 'Status', 'Deactivated', 'Active');
+  reset('12-24', 'Helen Okafor', 'Amara Nwosu');
+  lock('12-24', '11:36', 'Samir Haddad');
   return { users, log, me: 2, pending: 2, editing: 3, msg: null, form: {}, asks: null, signedOut: false,
     recovery: false, used: [], tries: {}, clock: Date.parse('2026-12-25T09:00:00Z'), filter: {}, page: 1, dmHome: false };
 }
@@ -222,6 +245,8 @@ function open_(id) { data = fresh(); prepare[id]?.(); }
 
 /* ---------- Helpers ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// An email may break before the "@".
+const em = (s) => esc(s).replace('@', '<wbr>@');
 const me = () => data.users[data.me];
 function record(who, rec, field, from, to) {
   data.clock += 60000;
@@ -272,11 +297,11 @@ function users() {
     <button data-do="csvUsers" data-req="REQ-25">Download CSV</button><button class="primary" data-do="nav" data-n="user-add">Add user</button></div></div>
     ${msg('REQ-25 REQ-12')}
     <p class="quiet" data-req="REQ-19">Users are never deleted. To take away someone's access, deactivate them.</p>
-    <table data-req="REQ-11"><thead><tr><th>Name</th><th>Work email</th><th>Role</th><th>Status</th><th><span class="vh">Action</span></th></tr></thead><tbody>
-    ${list.map((u) => `<tr><td data-label="Name"><strong>${esc(u.name)}</strong></td><td data-label="Work email">${esc(u.email)}</td><td data-label="Role">${u.role}</td>
-      <td data-label="Status"><span><span class="tag${u.active ? '' : ' off'}">${u.active ? 'Active' : 'Deactivated'}</span></span></td>
-      <td data-label=""><span><button data-do="edit" data-n="${u.id}">Edit <span class="vh">${esc(u.name)}</span></button></span></td></tr>`).join('')}
-    </tbody></table>`);
+    <div class="scroll"><table data-req="REQ-11"><thead><tr><th>Name</th><th>Work email</th><th>Role</th><th class="tight">Status</th><th class="tight"><span class="vh">Action</span></th></tr></thead><tbody>
+    ${list.map((u) => `<tr><td data-label="Name"><strong>${esc(u.name)}</strong></td><td data-label="Work email"><span>${em(u.email)}</span></td><td data-label="Role" class="keep">${u.role}</td>
+      <td data-label="Status" class="keep tight"><span><span class="tag${u.active ? '' : ' off'}">${u.active ? 'Active' : 'Deactivated'}</span></span></td>
+      <td data-label="" class="keep tight"><span><button data-do="edit" data-n="${u.id}">Edit <span class="vh">${esc(u.name)}</span></button></span></td></tr>`).join('')}
+    </tbody></table></div>`);
 }
 const roleSelect = (value, blank) => `<label for="role2">Role</label><select id="role2">${blank ? '<option value="">Choose a role</option>' : ''}${ROLES.map((r) => `<option${r === value ? ' selected' : ''}>${r}</option>`).join('')}</select>`;
 function userAdd() {
@@ -296,28 +321,29 @@ function userEdit() {
   const ask = data.asks === 'off'
     ? { t: `Deactivate ${u.name}?`, p: 'They lose access at once and cannot sign in until reactivated.', yes: 'Yes, deactivate', act: 'off' }
     : { t: `Reset the sign-in for ${u.name}?`, p: 'Their authenticator and old recovery codes stop working and they are signed out. Their password stays. They set up a new authenticator at the next sign-in.', yes: 'Yes, reset', act: 'reset' };
+  // A message stands under the button that caused it.
+  const note = (spot, req) => data.msg && data.spot === spot ? `<div data-note>${msg(req)}</div>` : '';
   return frame('user-edit', `<div class="narrow"><button class="link" data-do="nav" data-n="users">Back to all users</button>
     <h1 data-req="REQ-13">${esc(u.name)}</h1><p><span class="tag${u.active ? '' : ' off'}">${u.active ? 'Active' : 'Deactivated'}</span>${own ? ' This is your account.' : ''}</p>
     ${last ? '<p class="msg info" data-req="REQ-18">This is the only active admin. Their role cannot change and they cannot be deactivated until there is another active admin.</p>' : ''}
-    ${msg('REQ-13 REQ-17 REQ-18')}
     <div class="panel"><h2>Details</h2><form data-submit="saveUser" novalidate>
       ${field('name', 'Name', f.name ?? u.name, 'text', 'maxlength="100"')}
       ${field('email2', 'Work email', f.email ?? u.email, 'email', 'maxlength="254"')}
       ${roleSelect(f.role ?? u.role)}
       <p class="quiet" data-req="REQ-17">Changing the email or role signs this person out at once. Nobody is sent a message.</p>
-      <button class="primary">Save changes</button></form></div>
+      <button class="primary">Save changes</button></form>${note('details', 'REQ-13 REQ-17 REQ-18')}</div>
     <div class="panel" data-req="REQ-16"><h2>Temporary password</h2>
       ${own ? '<p>You cannot set a temporary password for your own account. Another admin does it.</p>' : `<form data-submit="setPw" novalidate>
       ${field('pw2', 'New temporary password', '', 'password', 'maxlength="128" autocomplete="new-password"')}
       <p class="quiet" data-req="REQ-7">At least 12 characters. It signs the person out, and they must replace it at the next sign-in. A locked account stays locked until its 15 minutes end.</p>
-      <button>Set temporary password</button></form>`}</div>
+      <button>Set temporary password</button></form>`}${note('pw', 'REQ-16 REQ-17')}</div>
     <div class="panel" data-req="REQ-4"><h2>Lost phone</h2>
       ${own ? '<p>You cannot reset your own authenticator. Another admin does it.</p>'
         : u.auth ? '<p class="quiet">Resetting removes their authenticator and recovery codes.</p><button data-do="ask" data-n="reset">Reset authenticator</button>'
-        : '<p>No authenticator is set up. This person sets one up at the next sign-in.</p>'}</div>
+        : '<p>No authenticator is set up. This person sets one up at the next sign-in.</p>'}${note('phone', 'REQ-4')}</div>
     <div class="panel" data-req="REQ-14 REQ-15 REQ-19"><h2>Access</h2><p class="quiet">Users cannot be deleted.</p>
       ${u.active ? '<button class="danger" data-do="ask" data-n="off">Deactivate user</button>'
-        : '<p>They can be reactivated with the same role, password and authenticator.</p><button data-do="on">Reactivate user</button>'}</div></div>
+        : '<p>They can be reactivated with the same role, password and authenticator.</p><button data-do="on">Reactivate user</button>'}${note('access', 'REQ-14 REQ-15 REQ-18')}</div></div>
     ${data.asks ? `<div class="shade"><div role="dialog" aria-modal="true" aria-label="${esc(ask.t)}"><h2>${esc(ask.t)}</h2><p>${ask.p}</p>
       <div class="row"><button class="primary" data-do="${ask.act}">${ask.yes}</button><button data-do="ask" data-n="">Cancel</button></div></div></div>` : ''}`);
 }
@@ -341,9 +367,9 @@ function logView() {
       <button class="primary">Apply filters</button></form>
     ${wrong ? '<p class="msg bad" role="alert" data-req="REQ-23">The dates are wrong: the from date is after the to date.</p>'
     : !all.length ? '<p class="panel" data-req="REQ-23">No entries match these filters. Change the filters and apply them again.</p>'
-    : `<p class="quiet">Newest first. Times are your local time.</p><table data-req="REQ-22"><thead><tr><th>Time</th><th>Changed by</th><th>Record</th><th>Field</th><th>Old value</th><th>New value</th></tr></thead><tbody>
-      ${rows.map((e) => `<tr><td data-label="Time">${time(e.at)}</td><td data-label="Changed by">${esc(e.who)}</td><td data-label="Record">${e.kind}: ${esc(e.rec)}</td><td data-label="Field">${e.field}</td><td data-label="Old value">${esc(e.from)}</td><td data-label="New value">${esc(e.to)}</td></tr>`).join('')}
-      </tbody></table>
+    : `<p class="quiet">Newest first. Times are your local time.</p><div class="scroll"><table data-req="REQ-22"><thead><tr><th>Time</th><th>Changed by</th><th>Record</th><th>Field</th><th>Old value</th><th>New value</th></tr></thead><tbody>
+      ${rows.map((e) => `<tr><td data-label="Time">${time(e.at)}</td><td data-label="Changed by">${esc(e.who)}</td><td data-label="Record">${e.kind}: ${esc(e.rec)}</td><td data-label="Field" class="keep">${e.field}</td><td data-label="Old value"><span>${em(e.from)}</span></td><td data-label="New value"><span>${em(e.to)}</span></td></tr>`).join('')}
+      </tbody></table></div>
       <div class="pager" data-req="REQ-22">${data.page > 1 ? '<button data-do="page" data-n="-1">Previous page</button>' : ''}<span>Page ${data.page} of ${pages}, ${all.length} entries</span>${data.page < pages ? '<button data-do="page" data-n="1">Next page</button>' : ''}</div>`}`);
 }
 const failedLoad = (id, title, what, req, extra) => frame(id, `<div class="head"><h1>${title}</h1>${extra}</div>${msg('REQ-24')}
@@ -466,6 +492,7 @@ const actions = {
     data.form = {}; go('users', good(`${f.name} was added. No email was sent: give them the temporary password yourself.`));
   },
   saveUser: () => {
+    data.spot = 'details';
     const u = data.users[data.editing];
     const f = { name: val('name').trim(), email: val('email2').trim().toLowerCase(), role: val('role2') };
     data.form = f;
@@ -483,6 +510,7 @@ const actions = {
     else data.msg = good('Saved.');
   },
   setPw: () => {
+    data.spot = 'pw';
     const u = data.users[data.editing], pw = val('pw2');
     if (pw.length < 12) { data.msg = bad('Not saved. The temporary password needs at least 12 characters. The old password still works.'); return; }
     u.password = pw; u.temp = true; record(me().name, u.name, 'Password', '—', 'Password changed');
@@ -490,17 +518,20 @@ const actions = {
   },
   ask: (n) => { data.asks = n || null; data.msg = null; },
   off: () => {
+    data.spot = 'access';
     const u = data.users[data.editing]; data.asks = null;
     if (lastAdmin(u)) { data.msg = bad('Not deactivated. This is the last active admin, and the app needs at least one.'); return; }
     u.active = false; record(me().name, u.name, 'Status', 'Active', 'Deactivated');
     changed(u, `${u.name} is deactivated and has lost access.`);
   },
   on: () => {
+    data.spot = 'access';
     const u = data.users[data.editing];
     u.active = true; record(me().name, u.name, 'Status', 'Deactivated', 'Active');
     data.msg = good(`${u.name} is active again and can sign in as before.`);
   },
   reset: () => {
+    data.spot = 'phone';
     const u = data.users[data.editing]; data.asks = null;
     u.auth = false; record(me().name, u.name, 'Sign-in reset', 'Authenticator set up', 'Reset');
     data.msg = good(`The sign-in for ${u.name} was reset and they were signed out.`);
@@ -539,13 +570,15 @@ document.getElementById('role').onchange = (event) => jump(screens.find((item) =
 document.getElementById('screen').onchange = (event) => jump(event.target.value);
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-do]');
-  if (button) { actions[button.dataset.do](button.dataset.n); draw(); }
+  if (button) { actions[button.dataset.do](button.dataset.n); draw(); showNote(); }
 });
 document.addEventListener('submit', (event) => {
   event.preventDefault();
   actions[event.target.dataset.submit]();
   draw();
+  showNote();
 });
+const showNote = () => document.querySelector('[data-note]')?.scrollIntoView({ block: 'nearest' });
 addEventListener('hashchange', () => { draw(); });
 open_(here().id);
 draw();

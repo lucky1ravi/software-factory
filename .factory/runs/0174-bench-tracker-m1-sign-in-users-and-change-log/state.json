@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": null,
@@ -615,14 +615,24 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T13:34:51+00:00",
+   "usd": 0.3445921,
+   "turns": 32,
+   "session": "f6e16429-86ad-4c86-b712-ede278089a94",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-notes.md": "8f624e9dfb54f216d53549a5b23c93d86d58f4b21e7908cf69560ac18abdd7ee",
+    "prototype/index.html": "3a8ff299c182a2ac355a3ee38fee5d1355551eed8f2ee44b7a7a3fe202624bab",
+    "prototype/pictures/laptop-log.png": "facad3d4c7238cf011a095cf789bb284b49fb1f2478496de84e24c336657a545",
+    "prototype/pictures/laptop-users.png": "5d430bdeff13fd932096089f6b626122d4460a41072a7c81aa16ffe0ea8670f2",
+    "prototype/pictures/overview-3.png": "f5f0dab03a2452c83c831c2dee376673748438e2d3d3c1038f71441312bc5c7f",
+    "prototype/pictures/overview-5.png": "4b7f70532f5cf03d8dd7a2afa163fdfa1fea4dec7ef6d95c75b11d5e3bab32f9",
+    "prototype/pictures/phone-2.png": "5508f9bf111465f217f69b70d45e4be70938a93f8cd5755183f5a20e3839d2b2",
+    "prototype/pictures/phone-3.png": "57e9f2bc60f7ebf5547df06c942ec9f9d26d1eefeae2686c6cd395f6cb740b97",
+    "prototype/pictures/phone-5.png": "8f7d0593ae4cc49970d97b634456a447dcdc65ceac3ffaf717c1a50edd55433b"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -634,18 +644,10 @@
   "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [
-  "REQ-11, REQ-22, REQ-31; screens users, log: On the laptop, \"Edit\", \"Deactivated\" and \"Authenticator\" break in the middle of the word, and the user list looks broken. Stop buttons, tags and short words from breaking, and give the Status and Action columns enough width.",
-  "REQ-4, REQ-16, REQ-31; screen user-edit: Messages for the temporary password, reset and deactivate actions appear at the top of the page, out of sight on a phone, so a tap seems to do nothing. Show each message next to its button, or scroll to it.",
-  "REQ-3, REQ-31; screen signin-codes: On a phone, \"10.\" in the recovery code list sticks out across the box border. Widen the left space in the list on small screens.",
-  "REQ-11, REQ-31; screen users: On a phone, several emails break so that the last \"m\" stands alone on the next line. Give the value more width, or let an email break before the \"@\".",
-  "REQ-22; screen log: The newest sample entries are mostly account locks, one a day, so a client would ask why people are locked out all the time. Keep two or three locks and fill the log with a mix of other changes."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L55"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

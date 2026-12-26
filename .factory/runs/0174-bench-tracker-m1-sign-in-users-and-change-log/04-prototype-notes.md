@@ -23,3 +23,7 @@
 
 ## Changes
 - First version.
+- User list and log: buttons, tags, roles and field names no longer break, and Status and Action have fixed room.
+- Edit user: each message now shows under its own button and scrolls into view.
+- Phone: more room for the recovery code numbers and for card values; emails break before the "@".
+- Change log: 3 account locks, and recent entries are a mix of other changes. Still 120 entries.
