@@ -569,7 +569,7 @@
   }
  ],
  "position": 12,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1358,6 +1358,26 @@
    "denied": [
     "Bash: sed -n '/Test.*Test\\|@Test/!p' /dev/null; grep -n \"Test\\b\\|@Test\" /dev/null; grep -nE \"surefire|argLine|<exclude|junit\" -A3 app/backend/pom.xml | head -30; ls -la package.json; sed -n 1,80p app/backend/src/test/java/com/wissen/product/support/ApiTest.java"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 12,
+   "token": "21e81a303a5dbb69",
+   "started_at": "2026-12-26T15:19:00+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
