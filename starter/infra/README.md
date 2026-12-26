@@ -14,6 +14,9 @@ prices in December 2026. Check them in the AWS Pricing Calculator before you say
 | Staging or production: 1 copy, with the web firewall | US$80 |
 | Production: 2 copies, database with a standby, web firewall | US$122 |
 
+With 2 copies, the load balancer sends a browser back to the copy it signed in at. A
+release or a restart of a copy still ends that copy's sign-ins.
+
 The biggest parts of the last one: app servers US$38, database US$36, load balancer
 US$19, public addresses US$15, web firewall US$9. Staging and production together are the
 two added. `terraform destroy` stops the charges of a staging setup.
