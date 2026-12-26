@@ -569,20 +569,13 @@
   }
  ],
  "position": 39,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
- "fresh_from": 46,
- "waiting": {
-  "kind": "decision",
-  "what": "builder",
-  "since": "2026-12-26T20:46:25+00:00",
-  "note": "The same failure came back:\n- Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task.",
-  "back_to": 39,
-  "reminded": []
- },
+ "fresh_from": 62,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -2392,6 +2385,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 39,
+   "token": "538518ee79fd8488",
+   "started_at": "2026-12-26T20:48:29+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-008",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -3342,21 +3355,16 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "builder and verifier T-006": 1
- },
- "failures": {
-  "builder: a security check fails. backend/src/main/java/com/wissen/product/history/history.java line #: a database query is put together from text. use named parameters [query-built-from-text-java]. change the ": 1,
-  "verifier: frontend/src/features/history/logfilters.tsx: a mistyped year with more than four digits, which chrome's date field allows, should not break the page. from reading the code (not run): from date with y": 1,
-  "verifier: frontend/src/features/history/historypage.tsx: expected, as in the prototype: with from after to, only \"the dates are wrong\". instead `asked` becomes \"\", so the query key is that of the unfiltered log": 1,
-  "builder: offer only choices that you can carry out yourself once one is picked. nobody can change or skip a test from your question, or judge it after a later task.": 2
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [
-  "Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task."
+  "Follow the comment in comments/again-1.md."
  ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L72"
+ ],
  "warned": [],
  "log": [
   {
@@ -3643,6 +3651,11 @@
    "at": "2026-12-26T20:46:25+00:00",
    "by": "control program",
    "what": "waits: decision builder"
+  },
+  {
+   "at": "2026-12-26T20:48:29+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {
