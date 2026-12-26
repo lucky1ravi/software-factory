@@ -1,0 +1,89 @@
+diff --git a/backend/src/main/resources/db/migration/V4__users_and_change_log.sql b/backend/src/main/resources/db/migration/V4__users_and_change_log.sql
+new file mode 100644
+index 0000000..499d740
+--- /dev/null
++++ b/backend/src/main/resources/db/migration/V4__users_and_change_log.sql
+@@ -0,0 +1,25 @@
++-- Recruiters and delivery managers, and a change log that holds old and new values.
++-- No row is changed or removed. The app's login needs no rights taken away here: it
++-- was never allowed to delete or empty users, or to change, delete or empty history.
++
++-- MEMBER stays allowed, for the rows that have it.
++ALTER TABLE users
++  DROP CONSTRAINT users_role_check,
++  ADD CONSTRAINT users_role_check
++    CHECK (role IN ('ADMIN', 'MEMBER', 'RECRUITER', 'DELIVERY_MANAGER')),
++  ADD CONSTRAINT users_name_length CHECK (length(name) <= 100),
++  ADD CONSTRAINT users_email_length CHECK (length(email) <= 254);
++
++CREATE UNIQUE INDEX users_email_any_case ON users (lower(email));
++
++-- An empty actor_id means that the system did it. The new columns stay empty in the
++-- lines that are there already.
++ALTER TABLE history
++  ALTER COLUMN actor_id DROP NOT NULL,
++  ADD COLUMN who_name text,
++  ADD COLUMN kind text,
++  ADD COLUMN record_id uuid,
++  ADD COLUMN record_name text,
++  ADD COLUMN field text,
++  ADD COLUMN old_value text,
++  ADD COLUMN new_value text;
+diff --git a/backend/src/test/java/com/wissen/product/data/DatabaseRulesTest.java b/backend/src/test/java/com/wissen/product/data/DatabaseRulesTest.java
+new file mode 100644
+index 0000000..49a1c2a
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/data/DatabaseRulesTest.java
+@@ -0,0 +1,34 @@
++package com.wissen.product.data;
++
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.wissen.product.support.ApiTest;
++import java.sql.Connection;
++import java.sql.DriverManager;
++import java.sql.SQLException;
++import java.sql.Statement;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.ValueSource;
++
++/** What the database refuses to the app's own login, whatever the code asks for. */
++class DatabaseRulesTest extends ApiTest {
++
++    @ParameterizedTest
++    @ValueSource(strings = {
++        "DELETE FROM users",
++        "TRUNCATE users CASCADE",
++        "UPDATE history SET new_value = 'other'",
++        "DELETE FROM history",
++        "TRUNCATE history"
++    })
++    void theAppCannotRemoveUsersOrAlterHistory(String command) throws SQLException {
++        String address = "jdbc:postgresql://localhost:" + databasePort() + "/postgres";
++        try (Connection app = DriverManager.getConnection(address, "app", "only-for-tests");
++                Statement ask = app.createStatement()) {
++            assertThatThrownBy(() -> ask.execute(command))
++                    .isInstanceOf(SQLException.class)
++                    .hasMessageContaining("permission denied");
++        }
++    }
++}
+diff --git a/backend/src/test/resources/db/sample/V4.sql b/backend/src/test/resources/db/sample/V4.sql
+new file mode 100644
+index 0000000..1c112bf
+--- /dev/null
++++ b/backend/src/test/resources/db/sample/V4.sql
+@@ -0,0 +1,12 @@
++-- Sample rows for UpgradeTest, as the database is after V4. Made-up values only.
++INSERT INTO users (id, company_id, email, name, role, password_hash)
++VALUES ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001',
++        'sample.recruiter@example.com', 'Sample recruiter', 'RECRUITER', 'not-a-real-hash'),
++       ('00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000001',
++        'sample.manager@example.com', 'Sample manager', 'DELIVERY_MANAGER', 'not-a-real-hash');
++
++INSERT INTO history (company_id, actor_id, action, subject, who_name, kind, record_id,
++                     record_name, field, old_value, new_value)
++VALUES ('00000000-0000-0000-0000-000000000001', NULL, 'Status', 'Sample recruiter',
++        'System', 'USER', '00000000-0000-0000-0000-000000000004', 'Sample recruiter',
++        'Status', 'Active', 'Deactivated');

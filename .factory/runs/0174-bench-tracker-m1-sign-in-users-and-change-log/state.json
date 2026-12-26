@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1330,16 +1330,34 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T15:18:42+00:00",
+   "usd": 0.43161910000000003,
+   "turns": 23,
+   "session": "e0de7d78-1f85-4f5e-b3ee-abfc00e24b44",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "The Builder noticed this and left it as it is: - `HistoryController` reads lines joined to `users`, so a line by System (empty `actor_id`) would not show. Nothing writes one yet; T-004 covers it. - `history.action` and `history.subject` are still required, so `History` must go on filling them (T-004)."
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "fa2af464d164d1c150f09af4cadb389efa87050494768f5229753dbce9082fda",
+    "tasks/T-001/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-001/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-001/screens/history-desktop.png": "bc49a1397fa722644eaf53d57a3e3948e5192d42703a9e66e6f28495b8b71b40",
+    "tasks/T-001/screens/history-phone.png": "81a2808e15c4378e845087e7546816125ec10fbe965104134fdf014b3cd5cb93",
+    "tasks/T-001/screens/home-desktop.png": "34bd7bdfe769e89e51b1cfb0c8fc66ae8c9adf54d21b1ad64428b2c2e7714775",
+    "tasks/T-001/screens/home-phone.png": "81f760416e52f667c279cec932029b682e22a87a44f27fc3083b9be66b454c1c",
+    "tasks/T-001/screens/team-desktop.png": "d8b8f21ac47cda762f0d608b8001757cfa1f6d1736bb3fa5c2ac912576101a41",
+    "tasks/T-001/screens/team-phone.png": "fbfb3b2a73606c9b25d3717c9e56d76ec3dbfc7bdb4c070d91ff0ea9b9108193",
+    "tasks/T-001/09-change.patch": "cf6758916b586de883c0d69f00f5a539cc8065bae842a797b8d6fb21fa374b96",
+    "tasks/T-001/09-test-results.md": "4b98b84f2c96ead3c32b0355cdb85c1027a5496270a9a2303d2e1a122f3a5e7c",
+    "tasks/T-001/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: sed -n '/Test.*Test\\|@Test/!p' /dev/null; grep -n \"Test\\b\\|@Test\" /dev/null; grep -nE \"surefire|argLine|<exclude|junit\" -A3 app/backend/pom.xml | head -30; ls -la package.json; sed -n 1,80p app/backend/src/test/java/com/wissen/product/support/ApiTest.java"
+   ],
    "spare_seconds": 2700
   }
  ],
