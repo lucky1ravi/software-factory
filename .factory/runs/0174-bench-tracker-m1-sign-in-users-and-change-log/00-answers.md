@@ -26,3 +26,10 @@ Answer: Use your suggested answers.
 
 Answer: Use your suggested answers.
 
+## 2026-12-26T15:10:14+00:00, lucky1ravi
+
+1. Do this before the first task, then say so: In app/e2e/journey.spec.ts, which the Builder may not change and which clicks the old Team and History screens, delete lines 60 to 77 (from `await page.getByRole("link", { name: "Team" }).click();` through `await accessible(page, "history");`), so that it still signs in, checks the home page and signs out.
+   - Choose one: It is done | Not done yet: go on without it
+
+Answer: 1: My choice: It is done
+
