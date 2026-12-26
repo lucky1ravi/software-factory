@@ -12,27 +12,47 @@ index 5fe62c3..4d18f4c 100644
      MEMBER
  }
 diff --git a/backend/src/main/java/com/wissen/product/account/TeamController.java b/backend/src/main/java/com/wissen/product/account/TeamController.java
-index fa74142..0534066 100644
+index fa74142..c5a92e8 100644
 --- a/backend/src/main/java/com/wissen/product/account/TeamController.java
 +++ b/backend/src/main/java/com/wissen/product/account/TeamController.java
-@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
+@@ -7,10 +7,17 @@ import jakarta.validation.constraints.NotBlank;
  import jakarta.validation.constraints.NotNull;
  import jakarta.validation.constraints.Size;
  import java.util.List;
 +import java.util.Locale;
++import java.util.Objects;
  import java.util.UUID;
++import java.util.stream.Stream;
  import lombok.RequiredArgsConstructor;
  import org.springframework.http.HttpStatus;
-@@ -29,16 +30,32 @@ public class TeamController {
++import org.springframework.http.ProblemDetail;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.validation.FieldError;
++import org.springframework.web.bind.MethodArgumentNotValidException;
++import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
+@@ -28,21 +35,56 @@ public class TeamController {
+     record Member(UUID id, String email, String name, Role role, boolean active) {
      }
  
++    // The page shows these as they are, so they say what to correct and never repeat what was typed.
++    private static final String NO_NAME = "Enter a name.";
++    private static final String NO_EMAIL = "Enter a work email address, such as name@example.com.";
++    private static final String NO_PASSWORD = "The temporary password needs at least 12 characters.";
++
      record NewMember(
 -            @NotBlank @Email @Size(max = 200) String email,
 -            @NotBlank @Size(max = 200) String name,
-+            @NotBlank @Email @Size(max = 254) String email,
-+            @NotBlank @Size(max = 100) String name,
-             @NotNull Role role,
-             @NotNull String temporaryPassword) {
+-            @NotNull Role role,
+-            @NotNull String temporaryPassword) {
++            @NotBlank(message = NO_EMAIL) @Email(message = NO_EMAIL)
++            @Size(max = 254, message = NO_EMAIL) String email,
++            @NotBlank(message = NO_NAME)
++            @Size(max = 100, message = "Use a name of at most 100 characters.") String name,
++            @NotNull(message = "Choose a role.") Role role,
++            @NotNull(message = NO_PASSWORD) String temporaryPassword) {
 +
 +        // Spaces around a name or an address are not part of it, so they go before the checks.
 +        NewMember {
@@ -49,7 +69,8 @@ index fa74142..0534066 100644
      record Added(UUID id) {
      }
  
-     record Reset(@NotNull String temporaryPassword) {
+-    record Reset(@NotNull String temporaryPassword) {
++    record Reset(@NotNull(message = NO_PASSWORD) String temporaryPassword) {
 +
 +        @Override
 +        public String toString() {
@@ -58,6 +79,22 @@ index fa74142..0534066 100644
      }
  
      private final TeamService team;
+ 
++    /** Says the first thing to correct, in the order of the form. */
++    @ExceptionHandler(MethodArgumentNotValidException.class)
++    ProblemDetail wrongInput(MethodArgumentNotValidException refused) {
++        String first = Stream.of("name", "email", "role", "temporaryPassword")
++                .map(refused.getBindingResult()::getFieldError)
++                .filter(Objects::nonNull)
++                .map(FieldError::getDefaultMessage)
++                .findFirst()
++                .orElseThrow();
++        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, first);
++    }
++
+     @GetMapping
+     List<Member> members(@AuthenticationPrincipal SignedInUser user) {
+         return team.members(user.companyId()).stream()
 diff --git a/backend/src/main/java/com/wissen/product/account/TeamService.java b/backend/src/main/java/com/wissen/product/account/TeamService.java
 index 71e72c1..2fde429 100644
 --- a/backend/src/main/java/com/wissen/product/account/TeamService.java
@@ -110,6 +147,22 @@ index 71e72c1..2fde429 100644
          }
          return id;
      }
+diff --git a/backend/src/main/java/com/wissen/product/auth/PasswordResetController.java b/backend/src/main/java/com/wissen/product/auth/PasswordResetController.java
+index 134b743..9ced621 100644
+--- a/backend/src/main/java/com/wissen/product/auth/PasswordResetController.java
++++ b/backend/src/main/java/com/wissen/product/auth/PasswordResetController.java
+@@ -20,6 +20,11 @@ public class PasswordResetController {
+     }
+ 
+     record Reset(@NotBlank @Size(max = 100) String token, @NotBlank @Size(max = 200) String password) {
++
++        @Override
++        public String toString() {
++            return "Reset[]";
++        }
+     }
+ 
+     private final PasswordReset reset;
 diff --git a/backend/src/main/java/com/wissen/product/auth/SignInController.java b/backend/src/main/java/com/wissen/product/auth/SignInController.java
 index cdcfbec..eb5d7ab 100644
 --- a/backend/src/main/java/com/wissen/product/auth/SignInController.java
@@ -185,7 +238,7 @@ index 893dbea..0f41917 100644
      }
  }
 diff --git a/backend/src/test/java/com/wissen/product/account/TeamTest.java b/backend/src/test/java/com/wissen/product/account/TeamTest.java
-index 9edad33..392538f 100644
+index 9edad33..5b8a727 100644
 --- a/backend/src/test/java/com/wissen/product/account/TeamTest.java
 +++ b/backend/src/test/java/com/wissen/product/account/TeamTest.java
 @@ -18,7 +18,7 @@ class TeamTest extends ApiTest {
@@ -197,7 +250,7 @@ index 9edad33..392538f 100644
                  """.formatted(email);
          return api.perform(post("/api/team").with(as(admin)).with(csrf())
                  .contentType(MediaType.APPLICATION_JSON).content(body));
-@@ -36,6 +36,29 @@ class TeamTest extends ApiTest {
+@@ -36,6 +36,47 @@ class TeamTest extends ApiTest {
                  .andExpect(jsonPath("$[0].action").value("added a user"));
      }
  
@@ -224,9 +277,42 @@ index 9edad33..392538f 100644
 +                .andExpect(jsonPath("$[?(@.name == 'Asha')].email").value(email));
 +    }
 +
++    @Test
++    void refusedInputSaysWhatToCorrectWithoutRepeatingIt() throws Exception {
++        SignedInUser admin = company("Messages");
++        String[][] wrong = {
++            {"   ", "a@example.com", "Enter a name."},
++            {"Asha", "a..b@example.com", "Enter a work email address, such as name@example.com."},
++            {"", "", "Enter a name."}};
++        for (String[] input : wrong) {
++            String body = """
++                    {"name":"%s","email":"%s","role":"RECRUITER","temporaryPassword":"temporary-words-1"}
++                    """.formatted(input[0], input[1]);
++            api.perform(post("/api/team").with(as(admin)).with(csrf())
++                    .contentType(MediaType.APPLICATION_JSON).content(body))
++                    .andExpect(status().isBadRequest())
++                    .andExpect(jsonPath("$.detail").value(input[2]));
++        }
++    }
++
      @Test
      void aMemberCannotManagePeopleOrReadTheHistory() throws Exception {
          SignedInUser member = user(company("Members").companyId(), Role.MEMBER);
+diff --git a/backend/src/test/java/com/wissen/product/auth/PasswordResetTest.java b/backend/src/test/java/com/wissen/product/auth/PasswordResetTest.java
+index bfa1fff..d1ce5c3 100644
+--- a/backend/src/test/java/com/wissen/product/auth/PasswordResetTest.java
++++ b/backend/src/test/java/com/wissen/product/auth/PasswordResetTest.java
+@@ -115,4 +115,10 @@ class PasswordResetTest extends ApiTest {
+             throw new IllegalStateException(impossible);
+         }
+     }
++
++    @Test
++    void aPrintedResetShowsNeitherTheTokenNorThePassword() {
++        assertThat(new PasswordResetController.Reset("the-token", "the-password").toString())
++                .doesNotContain("the-token", "the-password");
++    }
+ }
 diff --git a/e2e/tour-data.mjs b/e2e/tour-data.mjs
 index b97010c..0ef808b 100644
 --- a/e2e/tour-data.mjs
@@ -541,10 +627,10 @@ index 0000000..f4843e5
 +  );
 +}
 diff --git a/frontend/src/features/team/MemberList.tsx b/frontend/src/features/team/MemberList.tsx
-index c2d571e..268520d 100644
+index c2d571e..5959cfc 100644
 --- a/frontend/src/features/team/MemberList.tsx
 +++ b/frontend/src/features/team/MemberList.tsx
-@@ -1,44 +1,85 @@
+@@ -1,44 +1,88 @@
  import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
  import { get, post } from "../../api/client";
  import type { Member } from "../../api/types";
@@ -567,15 +653,17 @@ index c2d571e..268520d 100644
    if (team.isPending) {
      return <p>Loading…</p>;
    }
++  // A failed reload keeps the list from before, so the message stands above it.
++  const loadError = team.error && (
++    <div role="alert" className="space-y-2">
++      <p className="text-danger">Could not load the user list. {team.error.message}</p>
++      <button type="button" className="underline" onClick={() => void team.refetch()}>
++        Try again
++      </button>
++    </div>
++  );
 +  if (!team.data) {
-+    return (
-+      <div role="alert" className="space-y-2">
-+        <p className="text-danger">Could not load the user list. {team.error.message}</p>
-+        <button type="button" className="underline" onClick={() => void team.refetch()}>
-+          Try again
-+        </button>
-+      </div>
-+    );
++    return loadError;
 +  }
    return (
      <>
@@ -602,6 +690,7 @@ index c2d571e..268520d 100644
 -          </li>
 -        ))}
 -      </ul>
++      {loadError}
 +      {deactivate.error && (
 +        <p role="alert" className="text-danger">
 +          Could not save. {deactivate.error.message}
@@ -657,10 +746,10 @@ index c2d571e..268520d 100644
  }
 diff --git a/frontend/src/features/team/TeamPage.test.tsx b/frontend/src/features/team/TeamPage.test.tsx
 new file mode 100644
-index 0000000..701010e
+index 0000000..211e40d
 --- /dev/null
 +++ b/frontend/src/features/team/TeamPage.test.tsx
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,51 @@
 +import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 +import { render, screen } from "@testing-library/react";
 +import userEvent from "@testing-library/user-event";
@@ -682,6 +771,22 @@ index 0000000..701010e
 +  vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
 +  show(<TeamPage myEmail="admin@example.com" />);
 +  expect((await screen.findByRole("alert")).textContent).toContain("Could not load the user list.");
++});
++
++it("keeps the list and says so when loading it again fails", async () => {
++  const member = { id: "1", name: "Lena Fischer", email: "lena@example.com", role: "RECRUITER", active: true };
++  vi.stubGlobal(
++    "fetch",
++    vi
++      .fn()
++      .mockResolvedValueOnce(new Response(JSON.stringify([member])))
++      .mockResolvedValueOnce(new Response(null, { status: 204 }))
++      .mockRejectedValue(new TypeError("offline")),
++  );
++  show(<TeamPage myEmail="admin@example.com" />);
++  await userEvent.click(await screen.findByRole("button", { name: "Deactivate Lena Fischer" }));
++  expect((await screen.findByRole("alert")).textContent).toContain("Could not load the user list.");
++  expect(screen.getByText("lena@example.com")).toBeTruthy();
 +});
 +
 +it("says that a new user was not saved without a connection, and sends once", async () => {

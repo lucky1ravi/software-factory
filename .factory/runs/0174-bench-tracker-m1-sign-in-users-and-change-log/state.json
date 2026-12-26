@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 15,
- "status": "working",
+ "position": 16,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1478,14 +1478,39 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T15:42:22+00:00",
+   "usd": 0.3255585,
+   "turns": 16,
+   "session": "42b1d9da-ae6e-4649-92cd-10a09ce22402",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "backend/src/main/java/com/wissen/product/auth/PasswordResetController.java has changed, but it isn't in the plan for this task.",
+    "backend/src/main/java/com/wissen/product/auth/SignInController.java has changed, but it isn't in the plan for this task.",
+    "frontend/src/components/NotAllowed.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/main.tsx has changed, but it isn't in the plan for this task.",
+    "backend/src/test/java/com/wissen/product/account/TeamTest.java is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
+    "e2e/tour-data.mjs is an old test, and 7 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 555 lines.",
+    "The Builder noticed this and left it as it is: - Records holding authenticator keys or recovery codes (`Pending`, `Recovery`, `SignedIn`, `Setup`) still print them; the design says they should not. - The app's colours are the starter's blue; the prototype is teal (`index.css`). - The home heading stays \"Welcome, \u2026\" (the browser test needs it); the prototype says \"Hello, \u2026\". - The user list does not yet say whether an authenticator is set up, \u2026"
+   ],
+   "files": {
+    "tasks/T-002/09-build-log.md": "656ca988ca81db7956e781b10af2f68a127538567a7b2e6ad45de7d8acef002c",
+    "tasks/T-002/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-002/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-002/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-002/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-002/screens/change-log-desktop.png": "c7ff4a06ea64736e48197aabdde4a2163dfad07e293177364ae33ca0ecceab4b",
+    "tasks/T-002/screens/change-log-phone.png": "c589a3eeec85466e5c0268f7f557d7dc59f6ce2aa453ed0a4abfe22b66d297f6",
+    "tasks/T-002/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-002/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-002/screens/user-management-desktop.png": "13090e2ced429db0878dd6f6c7ad5620948691149df38e59635815e175601642",
+    "tasks/T-002/screens/user-management-phone.png": "967b1f719bf3ccee82abf583af6aa0c8dfb65e0fd2b5c28cf13b068e53673723",
+    "tasks/T-002/09-change.patch": "2671fac50e6cbf75ee9af084d36bf69cb5adcd9e2ed2ca82630e623ca8d53ab0",
+    "tasks/T-002/09-test-results.md": "c069a630ca42d7729f3079a001b280954584ba224d35b7052a42e741426b0564",
+    "tasks/T-002/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-002/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1670,16 +1695,10 @@
   "verifier: req-#.b: expected: when the list can't be loaded, the page says so. steps: open user management, go to home, cut the connection, open user management again. the cached table shows with no message, bec": 1,
   "verifier: req-#.c: expected: the page says what to correct, as in the prototype (\"enter a name.\"). steps: add user, type three spaces as name (the browser's `required` accepts it), fill the rest validly, save u": 1
  },
- "to_fix": [
-  "REQ-12.c: Expected: the page says what to correct, as in the prototype (\"Enter a name.\"). Steps: Add user, type three spaces as Name (the browser's `required` accepts it), fill the rest validly, Save user. The server strips the name, @NotBlank fails, and the page shows only \"Could not save. Invalid request content.\" The same happens with the email a..b@example.com, which the browser accepts and @Email refuses. ApiErrors gives no field message; req_12_c checks only the status.",
-  "REQ-11.b: Expected: when the list can't be loaded, the page says so. Steps: open User management, go to Home, cut the connection, open User management again. The cached table shows with no message, because the error is shown only when `!team.data`. The same happens if the reload after Deactivate fails: the user still shows as Active and nothing says why. The old screen showed `team.error` above the list; this change removed that.",
-  "backend/src/main/java/com/wissen/product/auth/PasswordResetController.java: The task's done_when says records that hold passwords hide them when printed. `record Reset(@NotBlank @Size(max = 100) String token, @NotBlank @Size(max = 200) String password)` has no toString override, so printing it, for example with String.valueOf(body), shows the new password and the reset token. The change fixed Credentials, NewPassword, NewMember and TeamController.Reset but missed this one."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L63"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
