@@ -1646,6 +1646,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L62",
+   "agent": "builder",
+   "app": "Room Booking",
+   "kind": "avoid",
+   "text": "REQ-18.d, frontend/src/features/rooms/BookingDialog.tsx: Open Book on room B (with A also listed), let the manager remove B, press Book room. Expected, as in prototype book-removed: B stays picked and the message names it. Instead the message is \"That room was removed by the office manager. Nothing was booked.\" The day reloads without B, so the uncontrolled Room select drops it and shows A. The person can't tell which room was removed, and pressing Book room again books A. BookingController has the name (room.get().name()) but leaves it out.",
+   "said": "REQ-18.d, frontend/src/features/rooms/BookingDialog.tsx: Open Book on room B (with A also listed), let the manager remove B, press Book room. Expected, as in prototype book-removed: B stays picked and the message names it. Instead the message is \"That room was removed by the office manager. Nothing was booked.\" The day reloads without B, so the uncontrolled Room select drops it and shows A. The person can't tell which room was removed, and pressing Book room again books A. BookingController has the name (room.get().name()) but leaves it out.",
+   "by": "verifier",
+   "at": "2026-12-26T15:17:50+00:00",
+   "run_id": "0160-book-meeting-rooms-in-the-office",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#.d, frontend/src/features/rooms/bookingdialog.tsx: open book on room b (with a also listed), let the manager remove b, press book room. expected, as in prototype book-removed: b stays picked and ",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

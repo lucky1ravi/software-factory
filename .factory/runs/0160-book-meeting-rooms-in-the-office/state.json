@@ -656,8 +656,8 @@
    "app": null
   }
  ],
- "position": 44,
- "status": "working",
+ "position": 43,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2603,14 +2603,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-009",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T15:17:50+00:00",
+   "usd": 0.5342610000000001,
+   "turns": 38,
+   "session": "24bc40e6-5bcf-4e97-ba31-39349db36ecd",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-19.b yourself: At 1366 px wide, as the manager: add a room with a 50-character name without spaces, remove it (look at the dialog and the message after), and add a person with a long name and email. The page must not scroll sideways."
+   ],
+   "files": {
+    "tasks/T-009/10-verification.yaml": "cb3acd824a5f565e19b06f70904ec1487d5c88a345f3c181ae7f2ae474d9f185"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -3691,15 +3695,21 @@
  ],
  "first_approvals": [],
  "rounds": {
-  "builder and verifier T-007": 1
+  "builder and verifier T-007": 1,
+  "builder and verifier T-009": 1
  },
  "failures": {
-  "verifier: frontend/src/components/layout.tsx: expected, as in prototype/index.html at # px and below: the menu on its own full-width row, items side by side, also at # px. the nav is still `flex flex-# flex-wra": 1
+  "verifier: frontend/src/components/layout.tsx: expected, as in prototype/index.html at # px and below: the menu on its own full-width row, items side by side, also at # px. the nav is still `flex flex-# flex-wra": 1,
+  "verifier: req-#.d, frontend/src/features/rooms/bookingdialog.tsx: open book on room b (with a also listed), let the manager remove b, press book room. expected, as in prototype book-removed: b stays picked and ": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-18.d, frontend/src/features/rooms/BookingDialog.tsx: Open Book on room B (with A also listed), let the manager remove B, press Book room. Expected, as in prototype book-removed: B stays picked and the message names it. Instead the message is \"That room was removed by the office manager. Nothing was booked.\" The day reloads without B, so the uncontrolled Room select drops it and shows A. The person can't tell which room was removed, and pressing Book room again books A. BookingController has the name (room.get().name()) but leaves it out."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L62"
+ ],
  "warned": [],
  "log": [
   {

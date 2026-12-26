@@ -1,0 +1,58 @@
+summary: I checked T-009's eight checks against the patch, the code around it, its
+  tests and the prototype; the server side of removing a room holds, and both `first`
+  changes are in. The verdict is fix because of the booking dialog on an old screen
+  after a room is removed (traced in the code, not run in a browser). REQ-19.b needs
+  a person to look, and the `before_release` items are still for the release.
+verdict: fix
+checks:
+- check: REQ-16.a
+  holds: 'yes'
+  proof: test
+  where: 'ShowCancellationsTest: req_16_a_a_booking_cancelled_by_the_manager_is_marked_for_its_owner'
+  words: ''
+- check: REQ-16.b
+  holds: 'yes'
+  proof: test
+  where: 'ShowCancellationsTest: req_16_b_a_booking_of_a_removed_room_keeps_the_rooms_name_and_is_marked'
+  words: ''
+- check: REQ-18.a
+  holds: 'yes'
+  proof: test
+  where: 'RemoveRoomTest: req_18_a_the_room_goes_and_its_3_future_bookings_are_cancelled'
+  words: ''
+- check: REQ-18.b
+  holds: 'yes'
+  proof: test
+  where: 'RemoveRoomTest: req_18_b_without_the_confirmed_number_the_room_and_bookings_stay'
+  words: ''
+- check: REQ-18.c
+  holds: 'yes'
+  proof: test
+  where: 'RemoveRoomTest: req_18_c_past_bookings_are_still_stored'
+  words: ''
+- check: REQ-18.d
+  holds: 'yes'
+  proof: test
+  where: 'RemoveRoomTest: req_18_d_a_removed_room_cannot_be_booked_from_an_old_screen'
+  words: ''
+- check: REQ-18.e
+  holds: 'yes'
+  proof: test
+  where: 'RemoveRoomTest: req_18_e_staff_cannot_remove_a_room'
+  words: ''
+- check: REQ-19.b
+  holds: a person must look
+  proof: none
+  where: frontend/src/features/rooms/ManageRoomsPage.tsx
+  words: 'At 1366 px wide, as the manager: add a room with a 50-character name without
+    spaces, remove it (look at the dialog and the message after), and add a person
+    with a long name and email. The page must not scroll sideways.'
+issues:
+- where: REQ-18.d, frontend/src/features/rooms/BookingDialog.tsx
+  what: 'Open Book on room B (with A also listed), let the manager remove B, press
+    Book room. Expected, as in prototype book-removed: B stays picked and the message
+    names it. Instead the message is "That room was removed by the office manager.
+    Nothing was booked." The day reloads without B, so the uncontrolled Room select
+    drops it and shows A. The person can''t tell which room was removed, and pressing
+    Book room again books A. BookingController has the name (room.get().name()) but
+    leaves it out.'
