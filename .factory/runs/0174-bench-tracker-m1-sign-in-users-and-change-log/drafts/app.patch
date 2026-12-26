@@ -1,0 +1,2430 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Acceptance.java b/backend/src/test/java/com/wissen/product/acceptance/Acceptance.java
+new file mode 100644
+index 0000000..973106a
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Acceptance.java
+@@ -0,0 +1,317 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.support.ApiTest;
++import java.nio.ByteBuffer;
++import java.nio.charset.StandardCharsets;
++import java.sql.Connection;
++import java.sql.DriverManager;
++import java.sql.SQLException;
++import java.sql.Statement;
++import java.time.Instant;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import javax.crypto.Mac;
++import javax.crypto.spec.SecretKeySpec;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpServletResponse;
++import org.springframework.mock.web.MockHttpSession;
++import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
++
++/** What the acceptance tests share. Everything goes through the app's addresses. */
++public abstract class Acceptance extends ApiTest {
++
++    protected static final String OWN_PASSWORD = "my own longer password";
++    protected static final String TEMPORARY = "temporary-words-1";
++
++    protected record Answer(int status, String body) {
++        public boolean ok() {
++            return status >= 200 && status < 300;
++        }
++    }
++
++    /** One line of the change log CSV, by the column order of the requirements. */
++    protected record Entry(String time, String who, String kind, String record, String field,
++            String oldValue, String newValue) {
++        public String text() {
++            return String.join("|", who, kind, record, field, oldValue, newValue);
++        }
++    }
++
++    /** A signed-up person: their session and what the authenticator setup gave them. */
++    protected record Person(MockHttpSession session, String email, String secret,
++            List<String> recoveryCodes) {
++    }
++
++    /** Someone signed in with a real session, added through the app with this role. */
++    protected record Member(UUID id, MockHttpSession session) {
++    }
++
++    protected Member member(SignedInUser admin, String role) throws Exception {
++        String email = newEmail();
++        Answer added = add(admin, "Asha Rao", email, role, TEMPORARY);
++        assertThat(added.status()).as("adding a " + role).isEqualTo(201);
++        MockHttpSession session = accepted(email, TEMPORARY, "NEW_PASSWORD");
++        assertThat(newPassword(session, OWN_PASSWORD).status()).isEqualTo(200);
++        setUp(session, email);
++        return new Member(UUID.fromString(JsonPath.read(added.body(), "$.id")), session);
++    }
++
++    protected static String newEmail() {
++        return "p-" + UUID.randomUUID() + "@example.com";
++    }
++
++    /** A user who is no admin: a recruiter where that role exists. */
++    protected SignedInUser staff(SignedInUser admin) {
++        for (Role role : Role.values()) {
++            if (role.name().equals("RECRUITER")) {
++                return user(admin.companyId(), role);
++            }
++        }
++        for (Role role : Role.values()) {
++            if (role != Role.ADMIN) {
++                return user(admin.companyId(), role);
++            }
++        }
++        throw new AssertionError("There is no role but admin.");
++    }
++
++    protected Answer send(MockHttpServletRequestBuilder request) throws Exception {
++        MockHttpServletResponse response = api.perform(request).andReturn().getResponse();
++        return new Answer(response.getStatus(), response.getContentAsString(StandardCharsets.UTF_8));
++    }
++
++    protected static String json(Map<String, String> fields) {
++        StringBuilder text = new StringBuilder("{");
++        fields.forEach((key, value) -> {
++            if (text.length() > 1) {
++                text.append(',');
++            }
++            text.append(quoted(key)).append(':').append(quoted(value));
++        });
++        return text.append('}').toString();
++    }
++
++    private static String quoted(String value) {
++        return '"' + value.replace("\\", "\\\\").replace("\"", "\\\"")
++                .replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r") + '"';
++    }
++
++    protected Answer adminPost(SignedInUser admin, String path, Map<String, String> body)
++            throws Exception {
++        return send(post(path).with(as(admin)).with(csrf())
++                .contentType(MediaType.APPLICATION_JSON).content(json(body)));
++    }
++
++    protected Answer add(SignedInUser admin, String name, String email, String role,
++            String password) throws Exception {
++        return adminPost(admin, "/api/team",
++                Map.of("name", name, "email", email, "role", role, "temporaryPassword", password));
++    }
++
++    protected Answer change(SignedInUser admin, UUID user, Map<String, String> fields)
++            throws Exception {
++        return send(patch("/api/team/" + user).with(as(admin)).with(csrf())
++                .contentType(MediaType.APPLICATION_JSON).content(json(fields)));
++    }
++
++    protected Answer action(SignedInUser admin, UUID user, String action) throws Exception {
++        return send(post("/api/team/" + user + "/" + action).with(as(admin)).with(csrf()));
++    }
++
++    protected Answer temporaryPassword(SignedInUser admin, UUID user, String password)
++            throws Exception {
++        return adminPost(admin, "/api/team/" + user + "/temporary-password",
++                Map.of("temporaryPassword", password));
++    }
++
++    protected Map<String, Object> listed(SignedInUser admin, UUID id) throws Exception {
++        Answer answer = send(get("/api/team").with(as(admin)));
++        assertThat(answer.status()).isEqualTo(200);
++        List<Map<String, Object>> found = JsonPath.read(answer.body(),
++                "$[?(@.id == '" + id + "')]");
++        assertThat(found).hasSize(1);
++        return found.getFirst();
++    }
++
++    // Sign-in, step by step.
++
++    protected Answer step(MockHttpSession session, String path, String body) throws Exception {
++        return send(post(path).session(session).with(csrf())
++                .contentType(MediaType.APPLICATION_JSON).content(body));
++    }
++
++    protected Answer password(MockHttpSession session, String email, String password)
++            throws Exception {
++        return step(session, "/api/sign-in", json(Map.of("email", email, "password", password)));
++    }
++
++    /** The session after the password, which must be accepted with this next step. */
++    protected MockHttpSession accepted(String email, String password, String next) throws Exception {
++        var result = api.perform(post("/api/sign-in").with(csrf())
++                .contentType(MediaType.APPLICATION_JSON)
++                .content(json(Map.of("email", email, "password", password)))).andReturn();
++        assertThat(result.getResponse().getStatus()).as("password step").isEqualTo(200);
++        assertThat(JsonPath.<String>read(result.getResponse().getContentAsString(), "$.next"))
++                .isEqualTo(next);
++        return (MockHttpSession) result.getRequest().getSession(false);
++    }
++
++    protected Answer newPassword(MockHttpSession session, String password) throws Exception {
++        return step(session, "/api/sign-in/new-password", json(Map.of("password", password)));
++    }
++
++    protected Answer code(MockHttpSession session, String code) throws Exception {
++        return step(session, "/api/sign-in/code", json(Map.of("code", code)));
++    }
++
++    protected Answer recovery(MockHttpSession session, String code) throws Exception {
++        return step(session, "/api/sign-in/recovery", json(Map.of("code", code)));
++    }
++
++    /** Sets up the authenticator in a session that waits for it. */
++    protected Person setUp(MockHttpSession session, String email) throws Exception {
++        Answer setup = send(get("/api/sign-in/code-setup").session(session));
++        assertThat(setup.status()).as("authenticator setup").isEqualTo(200);
++        String secret = JsonPath.read(setup.body(), "$.secret");
++        Answer done = code(session, totp(secret));
++        assertThat(done.status()).as("authenticator code").isEqualTo(200);
++        return new Person(session, email, secret, JsonPath.read(done.body(), "$.recoveryCodes"));
++    }
++
++    /** The whole first sign-in of a user made by the test helpers. */
++    protected Person signUp(SignedInUser user) throws Exception {
++        String email = email(user);
++        MockHttpSession session = accepted(email, PASSWORD, "NEW_PASSWORD");
++        assertThat(newPassword(session, OWN_PASSWORD).status()).isEqualTo(200);
++        return setUp(session, email);
++    }
++
++    /** Lets the next code count although it falls in the same 30 seconds as an earlier one. */
++    protected void forgetUsedCode(SignedInUser user) {
++        scope.run(user.companyId(), () -> database
++                .sql("UPDATE users SET second_factor_last_step = 0 WHERE id = :id")
++                .param("id", user.id())
++                .update());
++    }
++
++    protected MockHttpSession signInAgain(SignedInUser user, Person person) throws Exception {
++        MockHttpSession session = accepted(person.email(), OWN_PASSWORD, "CODE");
++        forgetUsedCode(user);
++        assertThat(code(session, totp(person.secret())).status()).isEqualTo(200);
++        return session;
++    }
++
++    protected int me(MockHttpSession session) throws Exception {
++        return send(get("/api/me").session(session)).status();
++    }
++
++    protected static String totp(String secret) throws Exception {
++        String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
++        ByteBuffer key = ByteBuffer.allocate(secret.length() * 5 / 8);
++        int buffer = 0;
++        int bits = 0;
++        for (char next : secret.toCharArray()) {
++            buffer = buffer << 5 | alphabet.indexOf(next);
++            bits += 5;
++            if (bits >= 8) {
++                key.put((byte) (buffer >> (bits - 8)));
++                bits -= 8;
++            }
++        }
++        Mac mac = Mac.getInstance("HmacSHA1");
++        mac.init(new SecretKeySpec(key.array(), "HmacSHA1"));
++        byte[] hash = mac.doFinal(ByteBuffer.allocate(8)
++                .putLong(Instant.now().getEpochSecond() / 30).array());
++        int start = hash[hash.length - 1] & 0x0f;
++        return "%06d".formatted((ByteBuffer.wrap(hash, start, 4).getInt() & 0x7fffffff) % 1_000_000);
++    }
++
++    // The change log and CSV files.
++
++    protected Answer download(SignedInUser admin, String path, Map<String, String> filter)
++            throws Exception {
++        MockHttpServletRequestBuilder request = get(path).with(as(admin));
++        filter.forEach(request::param);
++        return send(request);
++    }
++
++    protected List<List<String>> csv(SignedInUser admin, String path, Map<String, String> filter)
++            throws Exception {
++        Answer answer = download(admin, path, filter);
++        assertThat(answer.status()).as("download of " + path).isEqualTo(200);
++        return parse(answer.body());
++    }
++
++    protected static List<List<String>> parse(String text) {
++        List<List<String>> rows = new ArrayList<>();
++        List<String> row = new ArrayList<>();
++        StringBuilder cell = new StringBuilder();
++        boolean inside = false;
++        int from = text.startsWith("\uFEFF") ? 1 : 0;
++        for (int i = from; i < text.length(); i++) {
++            char c = text.charAt(i);
++            if (inside) {
++                if (c != '"') {
++                    cell.append(c);
++                } else if (i + 1 < text.length() && text.charAt(i + 1) == '"') {
++                    cell.append('"');
++                    i++;
++                } else {
++                    inside = false;
++                }
++            } else if (c == '"') {
++                inside = true;
++            } else if (c == ',') {
++                row.add(cell.toString());
++                cell.setLength(0);
++            } else if (c == '\n') {
++                row.add(cell.toString());
++                cell.setLength(0);
++                rows.add(row);
++                row = new ArrayList<>();
++            } else if (c != '\r') {
++                cell.append(c);
++            }
++        }
++        if (cell.length() > 0 || !row.isEmpty()) {
++            row.add(cell.toString());
++            rows.add(row);
++        }
++        return rows;
++    }
++
++    /** The change log of the admin's company, without the header row. */
++    protected List<Entry> log(SignedInUser admin, Map<String, String> filter) throws Exception {
++        List<List<String>> rows = csv(admin, "/api/history/csv", filter);
++        assertThat(rows).isNotEmpty();
++        return rows.stream().skip(1).map(row -> {
++            assertThat(row).as("columns of the change log").hasSize(7);
++            return new Entry(row.get(0), row.get(1), row.get(2), row.get(3), row.get(4),
++                    row.get(5), row.get(6));
++        }).toList();
++    }
++
++    protected List<Entry> log(SignedInUser admin) throws Exception {
++        return log(admin, Map.of());
++    }
++
++    /** A connection as the database's owner, to arrange what no address can. */
++    protected void asOwner(String sql) throws SQLException {
++        try (Connection owner = DriverManager.getConnection(
++                "jdbc:postgresql://localhost:" + databasePort() + "/postgres", "postgres", "postgres");
++                Statement statement = owner.createStatement()) {
++            statement.execute(sql);
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req01SignInMessageTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req01SignInMessageTest.java
+new file mode 100644
+index 0000000..065a45e
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req01SignInMessageTest.java
+@@ -0,0 +1,41 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req01SignInMessageTest extends Acceptance {
++
++    private static final String MESSAGE =
++            "Sign-in failed. Check your details, or try again in 15 minutes.";
++
++    @Test
++    void req_1_b_wrong_password_and_unknown_email_get_the_one_message() throws Exception {
++        SignedInUser admin = company("Message");
++        Answer wrong = password(new MockHttpSession(), email(admin), "a wrong password");
++        Answer unknown = password(new MockHttpSession(), newEmail(), PASSWORD);
++        assertThat(wrong.status()).isEqualTo(401);
++        assertThat(unknown.status()).isEqualTo(401);
++        assertThat(JsonPath.<String>read(wrong.body(), "$.detail")).isEqualTo(MESSAGE);
++        assertThat(JsonPath.<String>read(unknown.body(), "$.detail")).isEqualTo(MESSAGE);
++    }
++
++    @Test
++    void req_1_c_a_deactivated_user_gets_the_one_message() throws Exception {
++        SignedInUser admin = company("Gone");
++        SignedInUser user = staff(admin);
++        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
++        Answer answer = password(new MockHttpSession(), email(user), PASSWORD);
++        assertThat(answer.status()).isEqualTo(401);
++        assertThat(JsonPath.<String>read(answer.body(), "$.detail"))
++                .isEqualTo("Sign-in failed. Check your details, or try again in 15 minutes.");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req03RecoveryCodeTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req03RecoveryCodeTest.java
+new file mode 100644
+index 0000000..dc41545
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req03RecoveryCodeTest.java
+@@ -0,0 +1,36 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req03RecoveryCodeTest extends Acceptance {
++
++    @Test
++    void req_3_b_an_unused_recovery_code_signs_in_past_the_code_step() throws Exception {
++        SignedInUser admin = company("Codes");
++        Person person = signUp(admin);
++        assertThat(person.recoveryCodes()).hasSize(10).doesNotHaveDuplicates();
++        MockHttpSession session = accepted(person.email(), OWN_PASSWORD, "CODE");
++        assertThat(recovery(session, person.recoveryCodes().getFirst()).status()).isEqualTo(200);
++    }
++
++    @Test
++    void req_3_c_a_used_recovery_code_is_refused() throws Exception {
++        SignedInUser admin = company("Used code");
++        Person person = signUp(admin);
++        String one = person.recoveryCodes().getFirst();
++        assertThat(recovery(accepted(person.email(), OWN_PASSWORD, "CODE"), one).status())
++                .isEqualTo(200);
++        assertThat(recovery(accepted(person.email(), OWN_PASSWORD, "CODE"), one).status())
++                .isNotEqualTo(200);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req04ResetAuthenticatorTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req04ResetAuthenticatorTest.java
+new file mode 100644
+index 0000000..3bd09dd
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req04ResetAuthenticatorTest.java
+@@ -0,0 +1,47 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req04ResetAuthenticatorTest extends Acceptance {
++
++    @Test
++    void req_4_a_reset_removes_authenticator_and_codes_and_keeps_the_password() throws Exception {
++        SignedInUser admin = company("Lost");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(action(admin, user.id(), "reset-authenticator").ok()).isTrue();
++        MockHttpSession session = accepted(person.email(), OWN_PASSWORD, "SET_UP_CODE");
++        assertThat(recovery(session, person.recoveryCodes().getFirst()).status())
++                .isNotEqualTo(200);
++        Person fresh = setUp(session, person.email());
++        assertThat(fresh.secret()).isNotEqualTo(person.secret());
++    }
++
++    @Test
++    void req_4_b_reset_ends_the_signed_in_session() throws Exception {
++        SignedInUser admin = company("Lost session");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(action(admin, user.id(), "reset-authenticator").ok()).isTrue();
++        assertThat(me(person.session())).isEqualTo(401);
++    }
++
++    @Test
++    void req_4_c_an_admin_cannot_reset_their_own_authenticator() throws Exception {
++        SignedInUser admin = company("Own reset");
++        Person person = signUp(admin);
++        assertThat(action(admin, admin.id(), "reset-authenticator").status()).isEqualTo(409);
++        assertThat(me(person.session())).isEqualTo(200);
++        accepted(person.email(), OWN_PASSWORD, "CODE");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req07LockTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req07LockTest.java
+new file mode 100644
+index 0000000..052ee86
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req07LockTest.java
+@@ -0,0 +1,77 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req07LockTest extends Acceptance {
++
++    private void wrongPasswords(String email, int times) throws Exception {
++        for (int i = 0; i < times; i++) {
++            assertThat(password(new MockHttpSession(), email, "a wrong password").status())
++                    .isEqualTo(401);
++        }
++    }
++
++    private Object lockedUntil(SignedInUser user) {
++        return scope.call(user.companyId(),
++                () -> accounts.byId(user.id()).orElseThrow().lockedUntil());
++    }
++
++    @Test
++    void req_7_a_after_five_wrong_tries_the_correct_password_is_refused() throws Exception {
++        SignedInUser admin = company("Five");
++        wrongPasswords(email(admin), 5);
++        assertThat(password(new MockHttpSession(), email(admin), PASSWORD).status()).isEqualTo(401);
++    }
++
++    @Test
++    void req_7_d_a_temporary_password_does_not_end_the_lock() throws Exception {
++        SignedInUser admin = company("No unlock");
++        SignedInUser user = staff(admin);
++        wrongPasswords(email(user), 5);
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        assertThat(password(new MockHttpSession(), email(user), TEMPORARY).status()).isEqualTo(401);
++    }
++
++    @Test
++    void req_7_e_tries_during_a_lock_change_nothing_and_one_lock_is_logged() throws Exception {
++        SignedInUser admin = company("During");
++        SignedInUser user = staff(admin);
++        wrongPasswords(email(user), 5);
++        Object until = lockedUntil(user);
++        wrongPasswords(email(user), 5);
++        assertThat(until).isNotNull();
++        assertThat(lockedUntil(user)).isEqualTo(until);
++        List<Entry> entries = log(admin);
++        assertThat(entries).hasSize(1);
++        assertThat(entries.getFirst().who()).isEqualTo("System");
++        assertThat(entries.getFirst().field()).containsIgnoringCase("account");
++        assertThat(entries.getFirst().newValue()).containsIgnoringCase("lock");
++    }
++
++    @Test
++    void req_7_g_after_a_lock_ends_four_wrong_tries_do_not_lock() throws Exception {
++        SignedInUser admin = company("Ended");
++        for (int i = 0; i < 5; i++) {
++            password(new MockHttpSession(), email(admin), "a wrong password");
++        }
++        // As if the 15 minutes had passed.
++        scope.run(admin.companyId(), () -> database
++                .sql("UPDATE users SET locked_until = now() - interval '1 minute' WHERE id = :id")
++                .param("id", admin.id())
++                .update());
++        for (int i = 0; i < 4; i++) {
++            password(new MockHttpSession(), email(admin), "a wrong password");
++        }
++        accepted(email(admin), PASSWORD, "NEW_PASSWORD");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req08NewPasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req08NewPasswordTest.java
+new file mode 100644
+index 0000000..1bbf802
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req08NewPasswordTest.java
+@@ -0,0 +1,48 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req08NewPasswordTest extends Acceptance {
++
++    private static String of(int length, char last) {
++        return "a".repeat(length - 1) + last;
++    }
++
++    @Test
++    void req_8_a_twelve_characters_are_accepted_and_the_temporary_one_stops() throws Exception {
++        SignedInUser admin = company("Twelve");
++        MockHttpSession session = accepted(email(admin), PASSWORD, "NEW_PASSWORD");
++        assertThat(newPassword(session, "twelve chars").status()).isEqualTo(200);
++        assertThat(password(new MockHttpSession(), email(admin), PASSWORD).status()).isEqualTo(401);
++    }
++
++    @Test
++    void req_8_b_eleven_characters_the_temporary_one_and_129_are_refused() throws Exception {
++        SignedInUser admin = company("Eleven");
++        MockHttpSession session = accepted(email(admin), PASSWORD, "NEW_PASSWORD");
++        assertThat(newPassword(session, "eleven char").status()).isEqualTo(400);
++        assertThat(newPassword(session, PASSWORD).status()).isEqualTo(400);
++        assertThat(newPassword(session, of(129, 'b')).status()).isEqualTo(400);
++    }
++
++
++    @Test
++    void req_8_c_nothing_else_works_before_the_new_password() throws Exception {
++        SignedInUser admin = company("Due");
++        MockHttpSession session = accepted(email(admin), PASSWORD, "NEW_PASSWORD");
++        assertThat(me(session)).isEqualTo(401);
++        assertThat(send(get("/api/team").session(session)).status()).isEqualTo(401);
++        assertThat(send(get("/api/sign-in/code-setup").session(session)).status())
++                .isBetween(400, 499);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req09MeTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req09MeTest.java
+new file mode 100644
+index 0000000..d3f0058
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req09MeTest.java
+@@ -0,0 +1,32 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req09MeTest extends Acceptance {
++
++    @Test
++    void req_9_a_a_recruiter_and_a_delivery_manager_get_their_name_and_role() throws Exception {
++        SignedInUser admin = company("Home");
++        for (String role : List.of("RECRUITER", "DELIVERY_MANAGER")) {
++            String email = newEmail();
++            assertThat(add(admin, "Asha Rao", email, role, TEMPORARY).status()).isEqualTo(201);
++            MockHttpSession session = accepted(email, TEMPORARY, "NEW_PASSWORD");
++            assertThat(newPassword(session, OWN_PASSWORD).status()).isEqualTo(200);
++            setUp(session, email);
++            Answer answer = send(get("/api/me").session(session));
++            assertThat(answer.status()).isEqualTo(200);
++            assertThat(JsonPath.<String>read(answer.body(), "$.name")).isEqualTo("Asha Rao");
++            assertThat(JsonPath.<String>read(answer.body(), "$.role")).isEqualTo(role);
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req10AdminOnlyTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req10AdminOnlyTest.java
+new file mode 100644
+index 0000000..d82e8ab
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req10AdminOnlyTest.java
+@@ -0,0 +1,56 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req10AdminOnlyTest extends Acceptance {
++
++    private static final List<String> PATHS = List.of("/api/team", "/api/history", "/api/team/csv", "/api/history/csv");
++
++    @Test
++    void req_10_a_a_recruiter_is_refused_every_list_and_file() throws Exception {
++        Member recruiter = member(company("Ten a"), "RECRUITER");
++        for (String path : PATHS) {
++            assertThat(send(get(path).session(recruiter.session())).status()).as(path).isEqualTo(403);
++        }
++    }
++
++    @Test
++    void req_10_b_without_sign_in_every_list_and_file_is_refused() throws Exception {
++        for (String path : PATHS) {
++            assertThat(send(get(path)).status()).as(path).isEqualTo(401);
++        }
++    }
++
++    @Test
++    void req_10_c_a_delivery_manager_cannot_add_or_change_a_user() throws Exception {
++        SignedInUser admin = company("Ten c");
++        Member manager = member(admin, "DELIVERY_MANAGER");
++        String email = newEmail();
++        assertThat(write(manager, post("/api/team"), Map.of("name", "Eve", "email", email,
++                "role", "ADMIN", "temporaryPassword", TEMPORARY))).isEqualTo(403);
++        assertThat(write(manager, patch("/api/team/" + manager.id()), Map.of("role", "ADMIN")))
++                .isEqualTo(403);
++        assertThat(write(manager, post("/api/team/" + admin.id() + "/temporary-password"),
++                Map.of("temporaryPassword", TEMPORARY))).isEqualTo(403);
++        assertThat(write(manager, post("/api/team/" + admin.id() + "/reset-authenticator"),
++                Map.of())).isEqualTo(403);
++        assertThat(listed(admin, manager.id()).get("role")).isEqualTo("DELIVERY_MANAGER");
++    }
++
++    private int write(Member member,
++            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
++            Map<String, String> body) throws Exception {
++        return send(request.session(member.session()).with(csrf())
++                .contentType(MediaType.APPLICATION_JSON).content(json(body))).status();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req11UserListTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req11UserListTest.java
+new file mode 100644
+index 0000000..81e98c6
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req11UserListTest.java
+@@ -0,0 +1,32 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req11UserListTest extends Acceptance {
++
++    @Test
++    void req_11_a_thirty_users_are_listed_by_name_with_role_and_state() throws Exception {
++        SignedInUser admin = company("Thirty");
++        for (int i = 29; i >= 1; i--) {
++            assertThat(add(admin, "Person %02d".formatted(i), newEmail(), "RECRUITER", TEMPORARY)
++                    .status()).isEqualTo(201);
++        }
++        Answer answer = send(get("/api/team").with(as(admin)));
++        List<String> names = JsonPath.read(answer.body(), "$[*].name");
++        assertThat(names).hasSize(30).isSortedAccordingTo(String.CASE_INSENSITIVE_ORDER);
++        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].email")).hasSize(30);
++        assertThat(JsonPath.<List<String>>read(answer.body(), "$[?(@.role == 'RECRUITER')].name"))
++                .hasSize(29);
++        assertThat(JsonPath.<List<Boolean>>read(answer.body(), "$[*].active")).containsOnly(true);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req12AddUserTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req12AddUserTest.java
+new file mode 100644
+index 0000000..13ad66c
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req12AddUserTest.java
+@@ -0,0 +1,48 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req12AddUserTest extends Acceptance {
++
++    @Test
++    void req_12_a_a_delivery_manager_is_added_as_active() throws Exception {
++        SignedInUser admin = company("Add");
++        String email = newEmail();
++        Answer answer = add(admin, "Asha", email, "DELIVERY_MANAGER", "twelve chars");
++        assertThat(answer.status()).isEqualTo(201);
++        Map<String, Object> user = listed(admin, UUID.fromString(JsonPath.read(answer.body(), "$.id")));
++        assertThat(user).containsEntry("role", "DELIVERY_MANAGER").containsEntry("active", true)
++                .containsEntry("email", email);
++    }
++
++    @Test
++    void req_12_b_an_email_in_other_capitals_is_in_use() throws Exception {
++        SignedInUser admin = company("Capitals");
++        Answer answer = add(admin, "Asha", email(admin).toUpperCase(Locale.ROOT), "ADMIN", TEMPORARY);
++        assertThat(answer.status()).isEqualTo(409);
++        assertThat(answer.body()).contains("EMAIL_IN_USE");
++    }
++
++
++    @Test
++    void req_12_c_wrong_input_adds_nobody() throws Exception {
++        SignedInUser admin = company("Wrong input");
++        assertThat(add(admin, "", newEmail(), "ADMIN", TEMPORARY).status()).isEqualTo(400);
++        assertThat(add(admin, "Asha", "not an address", "ADMIN", TEMPORARY).status()).isEqualTo(400);
++        assertThat(add(admin, "Asha", newEmail(), "ADMIN", "eleven char").status()).isEqualTo(400);
++        assertThat(adminPost(admin, "/api/team", Map.of("name", "Asha", "email", newEmail(),
++                "temporaryPassword", TEMPORARY)).status()).isEqualTo(400);
++        Answer list = send(get("/api/team").with(as(admin)));
++        assertThat(JsonPath.<List<Object>>read(list.body(), "$")).hasSize(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req13EditUserTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req13EditUserTest.java
+new file mode 100644
+index 0000000..39cb8d3
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req13EditUserTest.java
+@@ -0,0 +1,51 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req13EditUserTest extends Acceptance {
++
++    @Test
++    void req_13_a_a_new_name_shows_and_the_user_stays_signed_in() throws Exception {
++        SignedInUser admin = company("Rename");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        Object role = listed(admin, user.id()).get("role");
++        assertThat(change(admin, user.id(), Map.of("name", "New Name")).ok()).isTrue();
++        assertThat(listed(admin, user.id())).containsEntry("name", "New Name")
++                .containsEntry("role", role).containsEntry("email", person.email());
++        assertThat(me(person.session())).isEqualTo(200);
++    }
++
++    @Test
++    void req_13_b_an_email_in_use_is_refused_and_nothing_changes() throws Exception {
++        SignedInUser admin = company("Taken");
++        SignedInUser user = staff(admin);
++        String before = email(user);
++        Answer answer = change(admin, user.id(),
++                Map.of("name", "Other", "email", email(admin).toUpperCase(Locale.ROOT)));
++        assertThat(answer.status()).isEqualTo(409);
++        assertThat(listed(admin, user.id())).containsEntry("email", before)
++                .doesNotContainEntry("name", "Other");
++    }
++
++    @Test
++    void req_13_c_after_an_email_change_only_the_new_one_signs_in() throws Exception {
++        SignedInUser admin = company("Email");
++        SignedInUser user = staff(admin);
++        String before = email(user);
++        String after = newEmail();
++        assertThat(change(admin, user.id(), Map.of("email", after)).ok()).isTrue();
++        assertThat(password(new MockHttpSession(), before, PASSWORD).status()).isEqualTo(401);
++        accepted(after, PASSWORD, "NEW_PASSWORD");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req14DeactivateTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req14DeactivateTest.java
+new file mode 100644
+index 0000000..a643777
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req14DeactivateTest.java
+@@ -0,0 +1,37 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req14DeactivateTest extends Acceptance {
++
++    @Test
++    void req_14_a_a_deactivated_user_is_out_at_once_and_cannot_sign_in() throws Exception {
++        SignedInUser admin = company("Off");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
++        assertThat(me(person.session())).isEqualTo(401);
++        assertThat(password(new MockHttpSession(), person.email(), OWN_PASSWORD).status())
++                .isEqualTo(401);
++    }
++
++    @Test
++    void req_14_b_a_second_deactivation_adds_no_entry() throws Exception {
++        SignedInUser admin = company("Twice");
++        SignedInUser user = staff(admin);
++        assertThat(action(admin, user.id(), "deactivate").status()).isEqualTo(204);
++        assertThat(action(admin, user.id(), "deactivate").status()).isEqualTo(204);
++        assertThat(listed(admin, user.id())).containsEntry("active", false);
++        assertThat(log(admin)).hasSize(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req15ReactivateTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req15ReactivateTest.java
+new file mode 100644
+index 0000000..f7993ef
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req15ReactivateTest.java
+@@ -0,0 +1,34 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req15ReactivateTest extends Acceptance {
++
++    @Test
++    void req_15_a_a_reactivated_user_signs_in_as_before() throws Exception {
++        SignedInUser admin = company("Back");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
++        assertThat(action(admin, user.id(), "reactivate").ok()).isTrue();
++        assertThat(me(signInAgain(user, person))).isEqualTo(200);
++    }
++
++    @Test
++    void req_15_b_reactivating_an_active_user_adds_no_entry() throws Exception {
++        SignedInUser admin = company("Already");
++        SignedInUser user = staff(admin);
++        assertThat(action(admin, user.id(), "reactivate").status()).isEqualTo(204);
++        assertThat(log(admin)).isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
+new file mode 100644
+index 0000000..b26af12
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
+@@ -0,0 +1,42 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req16TemporaryPasswordTest extends Acceptance {
++
++    @Test
++    void req_16_a_the_old_password_stops_and_the_temporary_one_must_be_replaced() throws Exception {
++        SignedInUser admin = company("Temp");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(temporaryPassword(admin, user.id(), "twelve chars").ok()).isTrue();
++        assertThat(password(new MockHttpSession(), person.email(), OWN_PASSWORD).status())
++                .isEqualTo(401);
++        accepted(person.email(), "twelve chars", "NEW_PASSWORD");
++    }
++
++    @Test
++    void req_16_b_eleven_characters_are_refused_and_the_old_password_works() throws Exception {
++        SignedInUser admin = company("Temp short");
++        SignedInUser user = staff(admin);
++        assertThat(temporaryPassword(admin, user.id(), "eleven char").status()).isEqualTo(400);
++        accepted(email(user), PASSWORD, "NEW_PASSWORD");
++    }
++
++    @Test
++    void req_16_c_an_admin_cannot_set_their_own_temporary_password() throws Exception {
++        SignedInUser admin = company("Temp own");
++        assertThat(temporaryPassword(admin, admin.id(), TEMPORARY).status()).isEqualTo(409);
++        accepted(email(admin), PASSWORD, "NEW_PASSWORD");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req17SignOutOnChangeTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req17SignOutOnChangeTest.java
+new file mode 100644
+index 0000000..e24353e
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req17SignOutOnChangeTest.java
+@@ -0,0 +1,26 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req17SignOutOnChangeTest extends Acceptance {
++
++    @Test
++    void req_17_a_a_role_change_ends_the_session() throws Exception {
++        SignedInUser admin = company("Role");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(change(admin, user.id(), Map.of("role", "DELIVERY_MANAGER")).ok()).isTrue();
++        assertThat(me(person.session())).isEqualTo(401);
++    }
++
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req18LastAdminTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req18LastAdminTest.java
+new file mode 100644
+index 0000000..9fd8bae
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req18LastAdminTest.java
+@@ -0,0 +1,64 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req18LastAdminTest extends Acceptance {
++
++    @Test
++    void req_18_a_the_only_admin_cannot_be_deactivated_or_given_another_role() throws Exception {
++        SignedInUser admin = company("Only");
++        Answer off = action(admin, admin.id(), "deactivate");
++        Answer role = change(admin, admin.id(), Map.of("role", "RECRUITER"));
++        assertThat(off.status()).isEqualTo(409);
++        assertThat(role.status()).isEqualTo(409);
++        assertThat(off.body()).contains("LAST_ADMIN");
++        assertThat(listed(admin, admin.id())).containsEntry("role", "ADMIN")
++                .containsEntry("active", true);
++    }
++
++    private long activeAdmins(SignedInUser any) {
++        return scope.call(any.companyId(), () -> accounts.all().stream()
++                .filter(a -> a.active() && a.role().name().equals("ADMIN"))
++                .count());
++    }
++
++    @Test
++    void req_18_b_two_admins_deactivating_each_other_leave_one() throws Exception {
++        for (int round = 0; round < 10; round++) {
++            SignedInUser first = company("Race " + round);
++            SignedInUser second = user(first.companyId(), com.wissen.product.account.Role.ADMIN);
++            var together = new java.util.concurrent.CyclicBarrier(2);
++            try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
++                var one = pool.submit(() -> {
++                    together.await();
++                    return action(first, second.id(), "deactivate").ok();
++                });
++                var two = pool.submit(() -> {
++                    together.await();
++                    return action(second, first.id(), "deactivate").ok();
++                });
++                assertThat(List.of(one.get(), two.get())).containsExactlyInAnyOrder(true, false);
++            }
++            assertThat(activeAdmins(first)).isEqualTo(1);
++        }
++    }
++
++    @Test
++    void req_18_c_a_deactivated_admin_does_not_count() throws Exception {
++        SignedInUser admin = company("One left");
++        SignedInUser other = user(admin.companyId(), com.wissen.product.account.Role.ADMIN);
++        assertThat(action(admin, other.id(), "deactivate").ok()).isTrue();
++        assertThat(action(admin, admin.id(), "deactivate").status()).isEqualTo(409);
++        assertThat(listed(admin, admin.id())).containsEntry("active", true);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req19NoDeleteTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req19NoDeleteTest.java
+new file mode 100644
+index 0000000..dc613a3
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req19NoDeleteTest.java
+@@ -0,0 +1,25 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req19NoDeleteTest extends Acceptance {
++
++    @Test
++    void req_19_b_a_request_to_delete_a_user_is_refused() throws Exception {
++        SignedInUser admin = company("Keep");
++        SignedInUser user = staff(admin);
++        assertThat(send(delete("/api/team/" + user.id()).with(as(admin)).with(csrf())).status())
++                .isBetween(400, 499);
++        assertThat(listed(admin, user.id())).containsEntry("active", true);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req20SecretsTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req20SecretsTest.java
+new file mode 100644
+index 0000000..24db682
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req20SecretsTest.java
+@@ -0,0 +1,57 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.springframework.boot.test.system.OutputCaptureExtension;
++
++@ExtendWith(OutputCaptureExtension.class)
++class Req20SecretsTest extends Acceptance {
++
++    @Test
++    void req_20_b_no_password_or_hash_is_in_answers_log_files_or_program_log(
++            org.springframework.boot.test.system.CapturedOutput output) throws Exception {
++        SignedInUser admin = company("Secret");
++        String email = newEmail();
++        List<String> answers = new ArrayList<>();
++        Answer added = add(admin, "Asha", email, "RECRUITER", "first-secret-words");
++        assertThat(added.status()).isEqualTo(201);
++        UUID id = UUID.fromString(JsonPath.read(added.body(), "$.id"));
++        answers.add(added.body());
++        answers.add(temporaryPassword(admin, id, "second-secret-words").body());
++        answers.add(temporaryPassword(admin, id, "tooshortpw1").body());
++        MockHttpSession session = accepted(email, "second-secret-words", "NEW_PASSWORD");
++        answers.add(newPassword(session, "third-secret-words").body());
++        answers.add(download(admin, "/api/team", Map.of()).body());
++        for (String path : List.of("/api/team/csv", "/api/history", "/api/history/csv")) {
++            Answer answer = download(admin, path, Map.of());
++            assertThat(answer.status()).as(path).isEqualTo(200);
++            answers.add(answer.body());
++        }
++        answers.add(output.getAll());
++        for (String text : answers) {
++            assertThat(text).doesNotContain("first-secret-words", "second-secret-words",
++                    "third-secret-words", "tooshortpw1", "$2a$", "$2b$", "{pbkdf2");
++        }
++    }
++
++    @Test
++    void req_20_c_setup_shows_and_stores_no_supplied_password() throws Exception {
++        SetupRun run = SetupRun.fresh(databasePort());
++        Map<String, String> supplied = run.complete();
++        String stored = run.users().toString();
++        for (String password : supplied.values()) {
++            assertThat(run.allOutput()).doesNotContain(password);
++            assertThat(stored).doesNotContain(password);
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req21EntriesTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req21EntriesTest.java
+new file mode 100644
+index 0000000..8c5d6e5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req21EntriesTest.java
+@@ -0,0 +1,94 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req21EntriesTest extends Acceptance {
++
++    @Test
++    void req_21_a_a_role_change_holds_who_whom_old_new_and_time() throws Exception {
++        SignedInUser admin = company("Entry");
++        assertThat(change(admin, admin.id(), Map.of("name", "Ada Admin")).ok()).isTrue();
++        Answer added = add(admin, "Ravi Kumar", newEmail(), "RECRUITER", TEMPORARY);
++        UUID id = UUID.fromString(JsonPath.read(added.body(), "$.id"));
++        assertThat(change(admin, id, Map.of("role", "DELIVERY_MANAGER")).ok()).isTrue();
++        Entry entry = log(admin).getFirst();
++        assertThat(entry.who()).contains("Ada Admin");
++        assertThat(entry.record()).contains("Ravi Kumar");
++        assertThat(entry.kind()).isEqualToIgnoringCase("User");
++        assertThat(entry.field()).containsIgnoringCase("role");
++        assertThat(entry.oldValue()).containsIgnoringCase("recruiter");
++        assertThat(entry.newValue().replace('_', ' ')).containsIgnoringCase("delivery manager");
++        assertThat(entry.time()).matches("\\d{4}-\\d{2}-\\d{2}.*(Z|UTC)");
++    }
++
++    @Test
++    void req_21_b_account_events_are_logged() throws Exception {
++        SignedInUser admin = company("Events");
++        SignedInUser user = staff(admin);
++        signUp(user);
++        assertThat(action(admin, user.id(), "reset-authenticator").ok()).isTrue();
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
++        assertThat(action(admin, user.id(), "reactivate").ok()).isTrue();
++        List<String> fields = log(admin).stream()
++                .map(e -> e.field().toLowerCase(Locale.ROOT)).toList().reversed();
++        // Replaced password, authenticator setup, reset, temporary password, off, on.
++        assertThat(fields).hasSize(6);
++        assertThat(fields.get(0)).contains("password");
++        assertThat(fields.get(1)).contains("authenticator");
++        assertThat(fields.get(2)).contains("reset");
++        assertThat(fields.get(3)).contains("password");
++        assertThat(fields.get(4)).contains("status");
++        assertThat(fields.get(5)).contains("status");
++    }
++
++    @Test
++    void req_21_c_sign_ins_failed_tries_downloads_and_empty_saves_add_nothing() throws Exception {
++        SignedInUser admin = company("Quiet");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        int before = log(admin).size();
++        signInAgain(user, person);
++        password(new MockHttpSession(), person.email(), "a wrong password");
++        csv(admin, "/api/team/csv", Map.of());
++        Map<String, Object> now = listed(admin, user.id());
++        assertThat(change(admin, user.id(), Map.of("name", (String) now.get("name"),
++                "email", (String) now.get("email"))).ok()).isTrue();
++        assertThat(log(admin)).hasSize(before);
++    }
++
++    @Test
++    void req_21_d_an_edit_that_cannot_be_logged_is_not_made() throws Exception {
++        SignedInUser admin = company("Broken log");
++        SignedInUser user = staff(admin);
++        assertThat(change(admin, user.id(), Map.of("name", "Before")).ok()).isTrue();
++        String name = "refuse_" + admin.companyId().toString().replace("-", "");
++        asOwner("CREATE FUNCTION " + name + "() RETURNS trigger LANGUAGE plpgsql AS "
++                + "$$ BEGIN RAISE EXCEPTION 'no log'; END $$");
++        asOwner("CREATE TRIGGER " + name + " BEFORE INSERT ON history FOR EACH ROW WHEN "
++                + "(NEW.company_id = '" + admin.companyId() + "') EXECUTE FUNCTION " + name + "()");
++        try {
++            boolean told;
++            try {
++                told = !change(admin, user.id(), Map.of("name", "After")).ok();
++            } catch (Exception failed) {
++                told = true;
++            }
++            assertThat(told).isTrue();
++            assertThat(listed(admin, user.id())).containsEntry("name", "Before");
++        } finally {
++            asOwner("DROP TRIGGER " + name + " ON history");
++            asOwner("DROP FUNCTION " + name + "()");
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req22PagesTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req22PagesTest.java
+new file mode 100644
+index 0000000..46e0d6f
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req22PagesTest.java
+@@ -0,0 +1,56 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req22PagesTest extends Acceptance {
++
++    /** An admin's company with this many log entries, the last one "Name <count>". */
++    private SignedInUser withEntries(String company, int count) throws Exception {
++        SignedInUser admin = company(company);
++        SignedInUser user = staff(admin);
++        for (int i = 1; i <= count; i++) {
++            assertThat(change(admin, user.id(), Map.of("name", "Name %03d".formatted(i))).ok())
++                    .isTrue();
++        }
++        return admin;
++    }
++
++    /** The entries of one page: the longest list in the answer, whatever it is called. */
++    private static List<?> longestList(Object node) {
++        List<?> best = node instanceof List<?> list ? list : List.of();
++        Collection<?> children = node instanceof Map<?, ?> map ? map.values() : best;
++        for (Object child : children) {
++            List<?> found = longestList(child);
++            if (found.size() > best.size()) {
++                best = found;
++            }
++        }
++        return best;
++    }
++
++    @Test
++    void req_22_a_120_entries_come_newest_first_in_pages_of_50() throws Exception {
++        SignedInUser admin = withEntries("Pages", 120);
++        List<Integer> sizes = new ArrayList<>();
++        List<String> pages = new ArrayList<>();
++        for (String page : List.of("1", "2", "3")) {
++            Answer answer = download(admin, "/api/history", Map.of("page", page));
++            assertThat(answer.status()).isEqualTo(200);
++            pages.add(answer.body());
++            sizes.add(longestList(JsonPath.read(answer.body(), "$")).size());
++        }
++        assertThat(sizes).containsExactly(50, 50, 20);
++        assertThat(pages.get(0)).contains("Name 120", "Name 071").doesNotContain("Name 069");
++        assertThat(pages.get(2)).contains("Name 001").doesNotContain("Name 022");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req23FilterTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req23FilterTest.java
+new file mode 100644
+index 0000000..cefb69e
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req23FilterTest.java
+@@ -0,0 +1,63 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req23FilterTest extends Acceptance {
++
++    /** Makes one change and moves its log entry to a fixed moment. */
++    private void changeAt(SignedInUser admin, UUID user, String name, String moment)
++            throws Exception {
++        assertThat(change(admin, user, Map.of("name", name)).ok()).isTrue();
++        // Only this connection skips the rule that entries stay as they are.
++        asOwner("SET session_replication_role = replica; UPDATE history SET happened_at = '"
++                + moment + "' WHERE id = (SELECT max(id) FROM history WHERE company_id = '"
++                + admin.companyId() + "')");
++    }
++
++    private static List<String> names(List<Entry> entries) {
++        return entries.stream().map(Entry::newValue).toList();
++    }
++
++    @Test
++    void req_23_a_all_filters_apply_together() throws Exception {
++        SignedInUser admin = company("Filter");
++        SignedInUser other = user(admin.companyId(), com.wissen.product.account.Role.ADMIN);
++        UUID target = staff(admin).id();
++        changeAt(admin, target, "Day one", "2020-03-01T12:00:00Z");
++        changeAt(admin, target, "Day two", "2020-03-02T00:00:00Z");
++        changeAt(other, target, "Other admin", "2020-03-02T12:00:00Z");
++        changeAt(admin, target, "Day three", "2020-03-03T00:00:00Z");
++        Map<String, String> filter = new HashMap<>(Map.of("who", admin.id().toString(),
++                "from", "2020-03-02T00:00:00Z", "before", "2020-03-03T00:00:00Z"));
++        assertThat(names(log(admin, filter))).containsExactly("Day two");
++        // The screen may name the kind as it is stored or as it is shown.
++        filter.put("kind", "USER");
++        List<Entry> found = log(admin, filter);
++        if (found.isEmpty()) {
++            filter.put("kind", "User");
++            found = log(admin, filter);
++        }
++        assertThat(names(found)).containsExactly("Day two");
++        filter.put("kind", "NOSUCHKIND");
++        assertThat(log(admin, filter)).isEmpty();
++    }
++
++    @Test
++    void req_23_c_a_from_date_after_the_to_date_is_refused() throws Exception {
++        SignedInUser admin = company("Dates");
++        Answer answer = download(admin, "/api/history",
++                Map.of("from", "2020-03-05T00:00:00Z", "before", "2020-03-02T00:00:00Z"));
++        assertThat(answer.status()).isEqualTo(400);
++        assertThat(answer.body()).contains("DATES_WRONG");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req24LogCsvTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req24LogCsvTest.java
+new file mode 100644
+index 0000000..0d7fc4b
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req24LogCsvTest.java
+@@ -0,0 +1,47 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req24LogCsvTest extends Acceptance {
++
++    /** An admin's company with this many log entries, the last one "Name <count>". */
++    private SignedInUser withEntries(String company, int count) throws Exception {
++        SignedInUser admin = company(company);
++        SignedInUser user = staff(admin);
++        for (int i = 1; i <= count; i++) {
++            assertThat(change(admin, user.id(), Map.of("name", "Name %03d".formatted(i))).ok())
++                    .isTrue();
++        }
++        return admin;
++    }
++
++    @Test
++    void req_24_a_the_file_holds_all_120_newest_first_in_utc() throws Exception {
++        SignedInUser admin = withEntries("File", 120);
++        List<Entry> entries = log(admin);
++        assertThat(entries).hasSize(120);
++        for (int i = 0; i < 120; i++) {
++            assertThat(entries.get(i).newValue()).isEqualTo("Name %03d".formatted(120 - i));
++            assertThat(entries.get(i).time()).matches(".*(Z|UTC)");
++        }
++    }
++
++    @Test
++    void req_24_b_no_match_gives_only_the_header_row() throws Exception {
++        SignedInUser admin = withEntries("Header", 2);
++        List<List<String>> rows = csv(admin, "/api/history/csv",
++                Map.of("from", "2001-01-01T00:00:00Z", "before", "2001-01-02T00:00:00Z"));
++        assertThat(rows).hasSize(1);
++        assertThat(rows.getFirst()).hasSize(7);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req25UserCsvTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req25UserCsvTest.java
+new file mode 100644
+index 0000000..b383fcb
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req25UserCsvTest.java
+@@ -0,0 +1,50 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req25UserCsvTest extends Acceptance {
++
++    @Test
++    void req_25_a_the_file_holds_all_eight_with_their_state() throws Exception {
++        SignedInUser admin = company("Eight");
++        Map<String, String> emails = new LinkedHashMap<>();
++        UUID off = null;
++        for (int i = 7; i >= 1; i--) {
++            String email = newEmail();
++            Answer added = add(admin, "B person " + i, email, "RECRUITER", TEMPORARY);
++            assertThat(added.status()).isEqualTo(201);
++            off = UUID.fromString(JsonPath.read(added.body(), "$.id"));
++            emails.put("B person " + i, email);
++        }
++        assertThat(action(admin, off, "deactivate").ok()).isTrue();
++        List<List<String>> rows = csv(admin, "/api/team/csv", Map.of());
++        assertThat(rows).hasSize(9);
++        assertThat(rows).allSatisfy(row -> assertThat(row).hasSize(4));
++        // "ADMIN", the admin's name, comes before every "B person".
++        assertThat(rows.stream().skip(1).map(row -> row.get(0)).toList())
++                .containsExactly("ADMIN", "B person 1", "B person 2", "B person 3",
++                        "B person 4", "B person 5", "B person 6", "B person 7");
++        for (List<String> row : rows.subList(2, 9)) {
++            assertThat(row.get(1)).isEqualTo(emails.get(row.get(0)));
++            assertThat(row.get(2)).isEqualToIgnoringCase("Recruiter");
++        }
++        assertThat(rows.get(2).get(3)).containsIgnoringCase("deactivated");
++        assertThat(rows.get(3).get(3)).isEqualToIgnoringCase("active");
++    }
++
++    @Test
++    void req_25_b_a_non_admin_is_refused_the_file() throws Exception {
++        SignedInUser user = staff(company("No file"));
++        assertThat(download(user, "/api/team/csv", Map.of()).status()).isEqualTo(403);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req26FormulaTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req26FormulaTest.java
+new file mode 100644
+index 0000000..429398f
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req26FormulaTest.java
+@@ -0,0 +1,58 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req26FormulaTest extends Acceptance {
++
++    private static final String DANGEROUS = "=+-@\t\r\n";
++
++    private static void harmless(List<List<String>> rows) {
++        for (List<String> row : rows) {
++            for (String cell : row) {
++                String start = cell.replaceFirst("^ +", "");
++                if (!start.isEmpty()) {
++                    assertThat(DANGEROUS.indexOf(start.charAt(0))).as("cell " + cell).isEqualTo(-1);
++                }
++            }
++        }
++    }
++
++    @Test
++    void req_26_a_names_that_look_like_formulas_are_harmless_in_the_user_file() throws Exception {
++        SignedInUser admin = company("Formula");
++        List<String> names = List.of("=1+1", "+cmd", "-2+3", "@SUM(A1)");
++        for (String name : names) {
++            assertThat(add(admin, name, newEmail(), "ADMIN", TEMPORARY).status()).isEqualTo(201);
++        }
++        List<List<String>> rows = csv(admin, "/api/team/csv", Map.of());
++        harmless(rows);
++        for (String name : names) {
++            assertThat(rows).anySatisfy(row -> assertThat(row.get(0)).endsWith(name));
++        }
++    }
++
++    @Test
++    void req_26_b_commas_quotes_and_accents_stay_in_one_readable_cell() throws Exception {
++        SignedInUser admin = company("Accents");
++        String name = "Chloé \"CJ\", Müller";
++        assertThat(add(admin, name, newEmail(), "ADMIN", TEMPORARY).status()).isEqualTo(201);
++        Answer file = download(admin, "/api/team/csv", Map.of());
++        assertThat(file.status()).isEqualTo(200);
++        // The mark by which a spreadsheet knows that the file is UTF-8.
++        assertThat(file.body()).startsWith("\uFEFF");
++        assertThat(parse(file.body())).anySatisfy(row -> {
++            assertThat(row).hasSize(4);
++            assertThat(row.get(0)).isEqualTo(name);
++        });
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req27UnchangedLogTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req27UnchangedLogTest.java
+new file mode 100644
+index 0000000..81ddaa5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req27UnchangedLogTest.java
+@@ -0,0 +1,34 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req27UnchangedLogTest extends Acceptance {
++
++    @Test
++    void req_27_b_no_request_edits_or_deletes_an_entry() throws Exception {
++        SignedInUser admin = company("Final");
++        SignedInUser user = staff(admin);
++        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
++        long id = scope.call(admin.companyId(),
++                () -> database.sql("SELECT max(id) FROM history").query(Long.class).single());
++        for (var request : List.of(delete("/api/history/" + id), put("/api/history/" + id),
++                patch("/api/history/" + id), delete("/api/history"))) {
++            assertThat(send(request.with(as(admin)).with(csrf())
++                    .contentType(MediaType.APPLICATION_JSON).content("{}")).status())
++                    .isBetween(400, 499);
++        }
++        assertThat(scope.call(admin.companyId(),
++                () -> database.sql("SELECT count(*) FROM history WHERE id = :id").param("id", id)
++                        .query(Long.class).single())).isEqualTo(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req29SetupTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req29SetupTest.java
+new file mode 100644
+index 0000000..1427a50
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req29SetupTest.java
+@@ -0,0 +1,47 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req29SetupTest extends Acceptance {
++
++    @Test
++    void req_29_a_b_d_setup_makes_the_eight_users_with_the_supplied_passwords() throws Exception {
++        SetupRun run = SetupRun.fresh(databasePort());
++        Map<String, String> supplied = run.complete();
++        List<Map<String, Object>> users = run.users();
++        assertThat(users).hasSize(8);
++        assertThat(users).filteredOn(u -> u.get("role").equals("ADMIN")).hasSize(2)
++                .allSatisfy(u -> assertThat(u.get("active")).isEqualTo(true));
++        assertThat(users).filteredOn(u -> u.get("role").equals("RECRUITER")).hasSize(3);
++        assertThat(users).filteredOn(u -> u.get("role").equals("DELIVERY_MANAGER")).hasSize(3);
++        assertThat(users).filteredOn(u -> u.get("active").equals(false)).hasSize(1);
++        assertThat(users).allSatisfy(u -> {
++            String email = (String) u.get("email");
++            assertThat(email).endsWith("@example.com");
++            assertThat((String) u.get("name")).isNotBlank();
++            assertThat(u.get("must_change_password")).isEqualTo(true);
++            assertThat(passwords.matches(supplied.get(email), (String) u.get("password_hash")))
++                    .isTrue();
++        });
++    }
++
++    @Test
++    void req_29_c_running_setup_again_adds_nobody_and_keeps_changes() throws Exception {
++        SetupRun run = SetupRun.fresh(databasePort());
++        Map<String, String> supplied = run.complete();
++        run.asOwner("UPDATE users SET name = 'Changed Since' WHERE role = 'ADMIN'");
++        List<Map<String, Object>> before = run.users();
++        run.start(json(supplied));
++        assertThat(run.users()).isEqualTo(before);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req30NoSignUpTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req30NoSignUpTest.java
+new file mode 100644
+index 0000000..a15080a
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req30NoSignUpTest.java
+@@ -0,0 +1,26 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req30NoSignUpTest extends Acceptance {
++
++    @Test
++    void req_30_b_a_stranger_cannot_create_a_user() throws Exception {
++        String email = newEmail();
++        Answer answer = send(post("/api/team").with(csrf()).contentType(MediaType.APPLICATION_JSON)
++                .content(json(Map.of("name", "Eve", "email", email, "role", "ADMIN",
++                        "temporaryPassword", TEMPORARY))));
++        assertThat(answer.status()).isEqualTo(401);
++        assertThat(accounts.companyOfEmail(email)).isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/SetupRun.java b/backend/src/test/java/com/wissen/product/acceptance/SetupRun.java
+new file mode 100644
+index 0000000..4f54952
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/SetupRun.java
+@@ -0,0 +1,151 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.sql.Connection;
++import java.sql.DriverManager;
++import java.sql.ResultSet;
++import java.sql.SQLException;
++import java.sql.Statement;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import java.util.concurrent.TimeUnit;
++import java.util.regex.Pattern;
++
++/**
++ * Starts the app as a person who sets it up does: its own process, the argument "setup"
++ * and the passwords in SETUP_PASSWORDS, against an empty database of its own.
++ */
++public final class SetupRun {
++
++    public record Result(boolean ended, int exit, String output) {
++    }
++
++    private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._+-]+@example\\.com");
++
++    private final int port;
++    private final String database;
++    private final StringBuilder all = new StringBuilder();
++
++    private SetupRun(int port, String database) {
++        this.port = port;
++        this.database = database;
++    }
++
++    public static SetupRun fresh(int port) throws SQLException {
++        String name = "setup_" + UUID.randomUUID().toString().replace("-", "");
++        try (Connection owner = connect(port, "postgres");
++                Statement statement = owner.createStatement()) {
++            statement.execute("CREATE DATABASE " + name);
++        }
++        return new SetupRun(port, name);
++    }
++
++    private static Connection connect(int port, String database) throws SQLException {
++        return DriverManager.getConnection(
++                "jdbc:postgresql://localhost:" + port + "/" + database, "postgres", "postgres");
++    }
++
++    public Result start(String passwords) throws IOException, InterruptedException {
++        Path log = Files.createTempFile("setup", ".log");
++        ProcessBuilder builder = new ProcessBuilder(
++                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
++                "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir"),
++                "-cp", System.getProperty("java.class.path"),
++                "com.wissen.product.Application", "setup");
++        Map<String, String> env = builder.environment();
++        env.put("DB_URL", "jdbc:postgresql://localhost:" + port + "/" + database);
++        env.put("DB_APP_USER", "app");
++        env.put("DB_APP_PASSWORD", "only-for-tests");
++        env.put("DB_OWNER_USER", "postgres");
++        env.put("DB_OWNER_PASSWORD", "postgres");
++        env.put("APP_SECRET_KEY", "dGVzdC1vbmx5LWtleS10aGlydHktdHdvLWJ5dGVzISE=");
++        env.put("SERVER_PORT", "0");
++        env.put("SETUP_PASSWORDS", passwords);
++        Process process = builder.redirectErrorStream(true).redirectOutput(log.toFile()).start();
++        // Setup ends by itself. An app that only starts and keeps serving is stopped.
++        boolean ended = false;
++        long limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(150);
++        long started = 0;
++        try {
++            while (!ended && System.nanoTime() < limit) {
++                ended = process.waitFor(500, TimeUnit.MILLISECONDS);
++                if (started == 0 && Files.readString(log, StandardCharsets.ISO_8859_1)
++                        .contains("Started Application")) {
++                    started = System.nanoTime();
++                }
++                if (started != 0 && System.nanoTime() - started > TimeUnit.SECONDS.toNanos(30)) {
++                    break;
++                }
++            }
++        } finally {
++            if (!ended) {
++                process.destroyForcibly().waitFor();
++            }
++        }
++        String output = Files.readString(log, StandardCharsets.ISO_8859_1);
++        all.append(output);
++        return new Result(ended, ended ? process.exitValue() : -1, output);
++    }
++
++    /**
++     * Supplies a password for every user that setup asks for, by the email it names, until
++     * it succeeds. Returns the passwords by email.
++     */
++    public Map<String, String> complete() throws Exception {
++        Map<String, String> supplied = new LinkedHashMap<>();
++        for (int run = 0; run < 10; run++) {
++            Result result = start(Acceptance.json(supplied));
++            assertThat(result.ended()).as("setup ends by itself").isTrue();
++            if (result.exit() == 0) {
++                return supplied;
++            }
++            int known = supplied.size();
++            EMAIL.matcher(result.output()).results().forEach(found -> supplied.putIfAbsent(
++                    found.group(), "supplied-secret-" + UUID.randomUUID()));
++            assertThat(supplied.size()).as("setup names the email that has no password:\n"
++                    + result.output()).isGreaterThan(known);
++        }
++        throw new AssertionError("Setup did not succeed with a password for every named email.");
++    }
++
++    public String allOutput() {
++        return all.toString();
++    }
++
++    public void asOwner(String sql) throws SQLException {
++        try (Connection owner = connect(port, database); Statement statement = owner.createStatement()) {
++            statement.execute(sql);
++        }
++    }
++
++    /** The users that are in the database, or none where setup never made the tables. */
++    public List<Map<String, Object>> users() throws SQLException {
++        List<Map<String, Object>> users = new ArrayList<>();
++        try (Connection owner = connect(port, database); Statement statement = owner.createStatement()) {
++            try (ResultSet there = statement.executeQuery("SELECT to_regclass('users') IS NOT NULL")) {
++                there.next();
++                if (!there.getBoolean(1)) {
++                    return users;
++                }
++            }
++            try (ResultSet rows = statement.executeQuery("SELECT * FROM users ORDER BY email")) {
++                while (rows.next()) {
++                    Map<String, Object> user = new LinkedHashMap<>();
++                    for (int column = 1; column <= rows.getMetaData().getColumnCount(); column++) {
++                        user.put(rows.getMetaData().getColumnName(column), rows.getObject(column));
++                    }
++                    users.add(user);
++                }
++            }
++        }
++        return users;
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req07CountTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req07CountTest.java
+new file mode 100644
+index 0000000..760add8
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req07CountTest.java
+@@ -0,0 +1,33 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req07CountTest extends Acceptance {
++
++    @Test
++    void req_7_a_wrong_passwords_and_codes_count_together() throws Exception {
++        SignedInUser admin = company("Together");
++        Person person = signUp(admin);
++        for (int i = 0; i < 3; i++) {
++            password(new MockHttpSession(), person.email(), "a wrong password");
++        }
++        MockHttpSession session = accepted(person.email(), OWN_PASSWORD, "CODE");
++        String right = totp(person.secret());
++        String wrong = "%06d".formatted((Integer.parseInt(right) + 500_000) % 1_000_000);
++        assertThat(code(session, wrong).status()).isEqualTo(401);
++        assertThat(code(session, wrong).status()).isEqualTo(401);
++        assertThat(password(new MockHttpSession(), person.email(), OWN_PASSWORD).status())
++                .isEqualTo(401);
++    }
++
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req08LongPasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req08LongPasswordTest.java
+new file mode 100644
+index 0000000..35d32a4
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req08LongPasswordTest.java
+@@ -0,0 +1,30 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req08LongPasswordTest extends Acceptance {
++    private static String of(int length, char last) {
++        return "a".repeat(length - 1) + last;
++    }
++
++    @Test
++    void req_8_b_128_characters_are_accepted_and_every_one_counts() throws Exception {
++        SignedInUser admin = company("Long");
++        MockHttpSession session = accepted(email(admin), PASSWORD, "NEW_PASSWORD");
++        assertThat(newPassword(session, of(128, 'b')).status()).isEqualTo(200);
++        assertThat(password(new MockHttpSession(), email(admin), of(128, 'c')).status())
++                .isEqualTo(401);
++        assertThat(password(new MockHttpSession(), email(admin), of(128, 'b')).status())
++                .isEqualTo(200);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req10ManagerReadsTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req10ManagerReadsTest.java
+new file mode 100644
+index 0000000..570b7e6
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req10ManagerReadsTest.java
+@@ -0,0 +1,25 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req10ManagerReadsTest extends Acceptance {
++    @Test
++    void req_10_a_a_delivery_manager_is_refused_a_filtered_log_and_the_user_file() throws Exception {
++        SignedInUser admin = company("Manager reads");
++        MockHttpSession manager = member(admin, "DELIVERY_MANAGER").session();
++        for (String path : List.of("/api/history?page=1", "/api/history/csv?who=system",
++                "/api/team/csv")) {
++            assertThat(send(get(path).session(manager)).status()).as(path).isEqualTo(403);
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req12NoMemberTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req12NoMemberTest.java
+new file mode 100644
+index 0000000..914d283
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req12NoMemberTest.java
+@@ -0,0 +1,31 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req12NoMemberTest extends Acceptance {
++
++    @Test
++    void req_12_c_the_old_member_role_can_no_longer_be_given() throws Exception {
++        SignedInUser admin = company("No member");
++        assertThat(add(admin, "Asha", newEmail(), "MEMBER", TEMPORARY).status()).isEqualTo(400);
++    }
++
++    @Test
++    void req_12_c_a_name_of_101_characters_is_refused() throws Exception {
++        SignedInUser admin = company("Long name");
++        assertThat(add(admin, "n".repeat(101), newEmail(), "ADMIN", TEMPORARY).status())
++                .isEqualTo(400);
++        assertThat(add(admin, "n".repeat(100), newEmail(), "ADMIN", TEMPORARY).status())
++                .isEqualTo(201);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17EmailChangeTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17EmailChangeTest.java
+new file mode 100644
+index 0000000..0f84803
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17EmailChangeTest.java
+@@ -0,0 +1,34 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req17EmailChangeTest extends Acceptance {
++
++    @Test
++    void req_17_a_an_email_change_ends_the_session() throws Exception {
++        SignedInUser admin = company("Email out");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(change(admin, user.id(), Map.of("email", newEmail())).ok()).isTrue();
++        assertThat(me(person.session())).isEqualTo(401);
++    }
++
++    @Test
++    void req_17_a_a_temporary_password_ends_the_session() throws Exception {
++        SignedInUser admin = company("Password change");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        assertThat(me(person.session())).isEqualTo(401);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17OldSessionTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17OldSessionTest.java
+new file mode 100644
+index 0000000..4f7addc
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17OldSessionTest.java
+@@ -0,0 +1,29 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req17OldSessionTest extends Acceptance {
++
++    @Test
++    void req_17_a_an_old_session_stays_ended_after_reactivation() throws Exception {
++        SignedInUser admin = company("Stays out");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        MockHttpSession half = accepted(person.email(), OWN_PASSWORD, "CODE");
++        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
++        assertThat(action(admin, user.id(), "reactivate").ok()).isTrue();
++        assertThat(me(person.session())).isEqualTo(401);
++        forgetUsedCode(user);
++        assertThat(code(half, totp(person.secret())).status()).isEqualTo(401);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req20BadInputTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req20BadInputTest.java
+new file mode 100644
+index 0000000..9ef5f5a
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req20BadInputTest.java
+@@ -0,0 +1,28 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import com.wissen.product.acceptance.SetupRun;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req20BadInputTest extends Acceptance {
++    @Test
++    void req_20_c_unreadable_passwords_stop_setup_without_showing_them() throws Exception {
++        SetupRun run = SetupRun.fresh(databasePort());
++        // A quotation mark is missing before the password.
++        SetupRun.Result result = run.start("{\"a@example.com\":known-secret-password-77\"}");
++        assertThat(result.ended()).as("setup ends by itself").isTrue();
++        assertThat(result.exit()).isNotZero();
++        assertThat(result.output()).contains("SETUP_PASSWORDS")
++                .doesNotContain("known-secret-password-77");
++        assertThat(run.users()).isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req23SystemTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req23SystemTest.java
+new file mode 100644
+index 0000000..8eab1a3
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req23SystemTest.java
+@@ -0,0 +1,30 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req23SystemTest extends Acceptance {
++
++    @Test
++    void req_23_a_the_person_filter_also_finds_the_system() throws Exception {
++        SignedInUser admin = company("System who");
++        SignedInUser user = staff(admin);
++        assertThat(change(admin, user.id(), Map.of("name", "Renamed")).ok()).isTrue();
++        for (int i = 0; i < 5; i++) {
++            password(new MockHttpSession(), email(user), "a wrong password");
++        }
++        List<Entry> system = log(admin, Map.of("who", "system"));
++        assertThat(system).hasSize(1);
++        assertThat(system.getFirst().who()).isEqualTo("System");
++        assertThat(log(admin, Map.of("who", admin.id().toString()))).hasSize(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req24FilteredCsvTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req24FilteredCsvTest.java
+new file mode 100644
+index 0000000..ffcf2f0
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req24FilteredCsvTest.java
+@@ -0,0 +1,26 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req24FilteredCsvTest extends Acceptance {
++    @Test
++    void req_24_a_the_file_holds_only_what_the_filter_matches() throws Exception {
++        SignedInUser admin = company("Filtered file");
++        SignedInUser other = user(admin.companyId(), com.wissen.product.account.Role.ADMIN);
++        UUID target = staff(admin).id();
++        assertThat(change(admin, target, Map.of("name", "By first")).ok()).isTrue();
++        assertThat(change(other, target, Map.of("name", "By second")).ok()).isTrue();
++        List<Entry> entries = log(admin, Map.of("who", other.id().toString()));
++        assertThat(entries).extracting(Entry::newValue).containsExactly("By second");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req26LogFormulaTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req26LogFormulaTest.java
+new file mode 100644
+index 0000000..fc8610d
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req26LogFormulaTest.java
+@@ -0,0 +1,41 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.acceptance.Acceptance;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++import org.springframework.mock.web.MockHttpSession;
++
++class Req26LogFormulaTest extends Acceptance {
++
++    private static final String DANGEROUS = "=+-@\t\r\n";
++
++    private static void harmless(List<List<String>> rows) {
++        for (List<String> row : rows) {
++            for (String cell : row) {
++                String start = cell.replaceFirst("^ +", "");
++                if (!start.isEmpty()) {
++                    assertThat(DANGEROUS.indexOf(start.charAt(0))).as("cell " + cell).isEqualTo(-1);
++                }
++            }
++        }
++    }
++
++    @Test
++    void req_26_a_formulas_are_harmless_in_the_change_log_file_too() throws Exception {
++        SignedInUser admin = company("Log formula");
++        SignedInUser user = staff(admin);
++        assertThat(change(admin, admin.id(), Map.of("name", "@admin")).ok()).isTrue();
++        assertThat(change(admin, user.id(), Map.of("name", "=HYPERLINK(1)")).ok()).isTrue();
++        assertThat(change(admin, user.id(), Map.of("name", "-10+2")).ok()).isTrue();
++        List<List<String>> rows = csv(admin, "/api/history/csv", Map.of());
++        assertThat(rows).hasSize(4);
++        harmless(rows);
++    }
++}
+diff --git a/frontend/src/acceptance/app.tsx b/frontend/src/acceptance/app.tsx
+new file mode 100644
+index 0000000..c703b9b
+--- /dev/null
++++ b/frontend/src/acceptance/app.tsx
+@@ -0,0 +1,59 @@
++import { screen } from "@testing-library/react";
++import { vi } from "vitest";
++
++export const WAIT = { timeout: 15000 };
++
++export interface Person {
++  name: string;
++  email: string;
++  role: "ADMIN" | "RECRUITER" | "DELIVERY_MANAGER";
++}
++
++/** A server with one signed-in person. `end` stops their sign-in, as the server would. */
++export function server(me: Person) {
++  const state = { signedIn: true };
++  const answer = (status: number, body: unknown) =>
++    Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status }));
++  vi.stubGlobal(
++    "fetch",
++    vi.fn((input: unknown) => {
++      const path = String(input).split("?")[0];
++      if (path === "/api/sign-in/options") {
++        return answer(200, { passwordReset: false, companySignIn: false, next: null });
++      }
++      if (path === "/api/sign-out") {
++        state.signedIn = false;
++        return answer(204, null);
++      }
++      if (!state.signedIn) {
++        return answer(401, { detail: "Sign in again." });
++      }
++      return path === "/api/me" ? answer(200, me) : answer(200, []);
++    }),
++  );
++  return {
++    end: () => {
++      state.signedIn = false;
++    },
++  };
++}
++
++/** Starts the whole app, as the browser does. */
++export async function start() {
++  window.location.hash = "";
++  document.body.innerHTML = '<div id="root"></div>';
++  vi.resetModules();
++  await import("../main");
++}
++
++export const page = () => document.body.textContent ?? "";
++
++export const signInShown = () => screen.findByLabelText("Password", {}, WAIT);
++
++/** The ways to another screen with such a name, whether drawn as links or as buttons. */
++export const ways = (name: RegExp) => [
++  ...screen.queryAllByRole("link", { name }),
++  ...screen.queryAllByRole("button", { name }),
++];
++export const USERS = /user management|users|team/i;
++export const LOG = /change log|history/i;
+diff --git a/frontend/src/acceptance/heldout/req17-ended.test.tsx b/frontend/src/acceptance/heldout/req17-ended.test.tsx
+new file mode 100644
+index 0000000..9582db1
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req17-ended.test.tsx
+@@ -0,0 +1,16 @@
++import { screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { describe, expect, it } from "vitest";
++import { server, start, signInShown, WAIT, ways, LOG } from "../app";
++
++describe("a sign-in that the server ended", () => {
++  it("[REQ-17.a] opening the change log shows the sign-in page", async () => {
++    const app = server({ name: "Ravi Kumar", email: "ravi@example.com", role: "ADMIN" });
++    await start();
++    await screen.findByRole("button", { name: /sign out/i }, WAIT);
++    const [way] = ways(LOG);
++    app.end();
++    await userEvent.click(way!);
++    expect(await signInShown()).toBeDefined();
++  }, 40000);
++});
+diff --git a/frontend/src/acceptance/heldout/req9-manager.test.tsx b/frontend/src/acceptance/heldout/req9-manager.test.tsx
+new file mode 100644
+index 0000000..141ad54
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/req9-manager.test.tsx
+@@ -0,0 +1,14 @@
++import { screen } from "@testing-library/react";
++import { describe, expect, it } from "vitest";
++import { server, start, page, WAIT, ways, USERS, LOG } from "../app";
++
++describe("home page of a delivery manager", () => {
++  it("[REQ-9.a] a delivery manager sees their role in words, and no admin links", async () => {
++    server({ name: "Ravi Kumar", email: "ravi@example.com", role: "DELIVERY_MANAGER" });
++    await start();
++    await screen.findByRole("button", { name: /sign out/i }, WAIT);
++    expect(page()).toContain("Ravi Kumar");
++    expect(page()).toMatch(/delivery manager/i);
++    expect([...ways(USERS), ...ways(LOG)]).toHaveLength(0);
++  }, 30000);
++});
+diff --git a/frontend/src/acceptance/req30-no-sign-up.test.tsx b/frontend/src/acceptance/req30-no-sign-up.test.tsx
+new file mode 100644
+index 0000000..c2305b6
+--- /dev/null
++++ b/frontend/src/acceptance/req30-no-sign-up.test.tsx
+@@ -0,0 +1,13 @@
++import { screen } from "@testing-library/react";
++import { describe, expect, it } from "vitest";
++import { server, start, signInShown, page } from "./app";
++
++describe("the sign-in page", () => {
++  it("[REQ-30.a] has no way to register", async () => {
++    server({ name: "Asha Rao", email: "asha@example.com", role: "RECRUITER" }).end();
++    await start();
++    await signInShown();
++    expect(page()).not.toMatch(/register|sign up|create (an )?account/i);
++    expect(screen.queryByRole("link", { name: /register|sign up|account/i })).toBeNull();
++  }, 30000);
++});
+diff --git a/frontend/src/acceptance/req5-sign-out.test.tsx b/frontend/src/acceptance/req5-sign-out.test.tsx
+new file mode 100644
+index 0000000..d74a450
+--- /dev/null
++++ b/frontend/src/acceptance/req5-sign-out.test.tsx
+@@ -0,0 +1,14 @@
++import { screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { describe, expect, it } from "vitest";
++import { server, start, page, signInShown, WAIT } from "./app";
++
++describe("signing out", () => {
++  it("[REQ-5.a] shows the sign-in page and no data of the person", async () => {
++    server({ name: "Asha Rao", email: "asha@example.com", role: "RECRUITER" });
++    await start();
++    await userEvent.click(await screen.findByRole("button", { name: /sign out/i }, WAIT));
++    expect(await signInShown()).toBeDefined();
++    expect(page()).not.toContain("Asha Rao");
++  }, 30000);
++});
+diff --git a/frontend/src/acceptance/req6-ended.test.tsx b/frontend/src/acceptance/req6-ended.test.tsx
+new file mode 100644
+index 0000000..af6946a
+--- /dev/null
++++ b/frontend/src/acceptance/req6-ended.test.tsx
+@@ -0,0 +1,16 @@
++import { screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { describe, expect, it } from "vitest";
++import { server, start, signInShown, WAIT, ways, USERS } from "./app";
++
++describe("a sign-in that has ended", () => {
++  it("[REQ-6.a] the next action shows the sign-in page", async () => {
++    const app = server({ name: "Asha Rao", email: "asha@example.com", role: "ADMIN" });
++    await start();
++    await screen.findByRole("button", { name: /sign out/i }, WAIT);
++    const [way] = ways(USERS);
++    app.end();
++    await userEvent.click(way!);
++    expect(await signInShown()).toBeDefined();
++  }, 40000);
++});
+diff --git a/frontend/src/acceptance/req9-home.test.tsx b/frontend/src/acceptance/req9-home.test.tsx
+new file mode 100644
+index 0000000..733234b
+--- /dev/null
++++ b/frontend/src/acceptance/req9-home.test.tsx
+@@ -0,0 +1,25 @@
++import { screen } from "@testing-library/react";
++import { describe, expect, it } from "vitest";
++import { server, start, page, WAIT, ways, USERS, LOG } from "./app";
++
++async function signedIn(role: "ADMIN" | "RECRUITER") {
++  server({ name: "Asha Rao", email: "asha@example.com", role });
++  await start();
++  await screen.findByRole("button", { name: /sign out/i }, WAIT);
++}
++
++describe("home page", () => {
++  it("[REQ-9.a] a recruiter sees name, role and sign-out, and no admin links", async () => {
++    await signedIn("RECRUITER");
++    expect(page()).toContain("Asha Rao");
++    expect(page()).toMatch(/recruiter/i);
++    expect(ways(USERS)).toHaveLength(0);
++    expect(ways(LOG)).toHaveLength(0);
++  }, 30000);
++
++  it("[REQ-9.b] an admin also sees links to user management and the change log", async () => {
++    await signedIn("ADMIN");
++    expect(ways(USERS).length).toBeGreaterThan(0);
++    expect(ways(LOG).length).toBeGreaterThan(0);
++  }, 30000);
++});
