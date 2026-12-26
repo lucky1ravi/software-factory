@@ -569,13 +569,20 @@
   }
  ],
  "position": 20,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 24,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "verifier",
+  "since": "2026-12-26T16:13:03+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 6:20pm (UTC)",
+  "back_to": 20,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1681,12 +1688,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T16:13:03+00:00",
+   "usd": 0.4378136,
+   "turns": 41,
+   "session": "afa5adf6-02af-4168-8f9c-96a1cde923e2",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 6:20pm (UTC)"
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -2104,6 +2113,11 @@
    "at": "2026-12-26T15:50:23+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/bench-tracker/pull/3"
+  },
+  {
+   "at": "2026-12-26T16:13:03+00:00",
+   "by": "control program",
+   "what": "waits: plan verifier"
   }
  ],
  "pulls": {
