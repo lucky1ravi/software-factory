@@ -1,0 +1,25 @@
+summary: I compared the plan's commands and way back with `app/infra/`, the release
+  and UAT workflows, the setup code and the Dockerfile; nothing was run, and I did
+  not read `merged/` or the prototype in full. The verdict is `fix` because production
+  as described (2 copies) would break sign-in, and the switch from the staging to
+  the production Terraform state is missing. The unused first-admin password and its
+  output are still in `infra/`, which the plan says openly and which does no harm.
+verdict: fix
+checks: []
+issues:
+- where: Steps (11. Production)
+  what: The plan sets `task_count = 2` (TASK_COUNT 2), but sign-in sessions are kept
+    in each copy's memory (`HttpSessionSecurityContextRepository`, no spring-session)
+    and `web.tf`'s target group has no stickiness. A code step or page load that reaches
+    the other copy finds no session, so sign-in fails at random in production. "Try
+    several sign-ins" gives no fix. Plan 1 copy (`task_count = 1`, TASK_COUNT 1, saying
+    this also drops the database standby), or require shared or sticky sessions before
+    production.
+- where: Steps (11. Production)
+  what: '"Repeat steps 1 to 5" runs `terraform init` with the production state key
+    in the same `infra/` folder that was initialised for staging. Terraform stops
+    with "Backend configuration changed" and offers `-migrate-state` or `-reconfigure`.
+    Choosing `-migrate-state` carries staging''s state into production, and the apply
+    would then replace staging''s resources. The plan must give `terraform init -reconfigure
+    -backend-config="bucket=…" -backend-config="key=…/production.tfstate"`, and the
+    same with the staging key before any later staging apply.'

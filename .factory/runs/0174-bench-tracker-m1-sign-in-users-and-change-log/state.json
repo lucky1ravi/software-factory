@@ -568,8 +568,8 @@
    "app": null
   }
  ],
- "position": 48,
- "status": "working",
+ "position": 47,
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2589,14 +2589,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-26T21:28:00+00:00",
+   "usd": 0.31894209999999995,
+   "turns": 31,
+   "session": "b9c86500-0017-49f0-9acb-fddd51d8a078",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "7c47d6b3e6cad4c761d7f0a2c0313e45af23ca1d92124c54c2896005392b696d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -3933,12 +3935,22 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "release-engineer and verifier": 1
+ },
+ "failures": {
+  "verifier: steps (#. production): \"repeat steps # to #\" runs `terraform init` with the production state key in the same `infra/` folder that was initialised for staging. terraform stops with \"backend configurati": 1,
+  "verifier: steps (#. production): the plan sets `task_count = #` (task_count #), but sign-in sessions are kept in each copy's memory (`httpsessionsecuritycontextrepository`, no spring-session) and `web.tf`'s tar": 1
+ },
+ "to_fix": [
+  "Steps (11. Production): The plan sets `task_count = 2` (TASK_COUNT 2), but sign-in sessions are kept in each copy's memory (`HttpSessionSecurityContextRepository`, no spring-session) and `web.tf`'s target group has no stickiness. A code step or page load that reaches the other copy finds no session, so sign-in fails at random in production. \"Try several sign-ins\" gives no fix. Plan 1 copy (`task_count = 1`, TASK_COUNT 1, saying this also drops the database standby), or require shared or sticky sessions before production.",
+  "Steps (11. Production): \"Repeat steps 1 to 5\" runs `terraform init` with the production state key in the same `infra/` folder that was initialised for staging. Terraform stops with \"Backend configuration changed\" and offers `-migrate-state` or `-reconfigure`. Choosing `-migrate-state` carries staging's state into production, and the apply would then replace staging's resources. The plan must give `terraform init -reconfigure -backend-config=\"bucket=\u2026\" -backend-config=\"key=\u2026/production.tfstate\"`, and the same with the staging key before any later staging apply."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L73"
+ ],
  "warned": [],
  "log": [
   {
