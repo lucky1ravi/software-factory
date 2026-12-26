@@ -196,13 +196,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-26T21:49:17+00:00",
+  "note": "1. How exactly should the typed text match? Capital letters already don't matter. (suggested: As one piece in name or email; ignore spaces at the ends; accents must match)\n   - Choose one: As one piece in name or email; ignore spaces at the ends; accents must match | As one piece in name or email; ignore spaces at the ends and accents\n2. How should the search behave? (suggested: The list changes while typing; deactivated users are included; if nobody matches it says \"No users match\"; the box is empty each time the screen is opened.)\n3. While a search is active, what does Download CSV hold? (suggested: Everyone, as today)\n   - Choose one: Everyone, as today | Only the users shown\n4. How should very long names and emails show, so no page scrolls sideways? This would apply on every page. (suggested: In full, wrapping onto more lines)\n   - Choose one: In full, wrapping onto more lines | Cut off with \"\u2026\"\n5. What is the narrowest screen that must not scroll sideways? (suggested: 360 px)\n   - Choose one: 360 px | 320 px\n6. What should the Deactivate confirmation say? I don't have the approved prototype, so please correct this if it differs. (suggested: \"Deactivate <name>? They will be signed out and can't sign in until reactivated.\" Buttons: \"Cancel\" and \"Deactivate\".)\n7. With a temporary password, may a recovery code take the place of the authenticator code, also before the new password? A used recovery code would be spent even if the person then stops, and the temporary password stays until a new one is saved. (suggested: Yes, as described)\n   - Choose one: Yes, as described | No, only the authenticator code\n8. A user with a temporary password but no authenticator yet (new, or reset) is asked for the new password first, then sets up the authenticator. Keep that order? (suggested: Yes, keep it)\n   - Choose one: Yes, keep it | No, set up the authenticator first",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -235,14 +242,25 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T21:49:17+00:00",
+   "usd": 0.1026473,
+   "turns": 9,
+   "session": "e33851b5-3457-429c-8c94-3a154322b54d",
+   "outcome": "asked",
+   "problems": [
+    "How exactly should the typed text match? Capital letters already don't matter. (suggested: As one piece in name or email; ignore spaces at the ends; accents must match)\n   - Choose one: As one piece in name or email; ignore spaces at the ends; accents must match | As one piece in name or email; ignore spaces at the ends and accents",
+    "How should the search behave? (suggested: The list changes while typing; deactivated users are included; if nobody matches it says \"No users match\"; the box is empty each time the screen is opened.)",
+    "While a search is active, what does Download CSV hold? (suggested: Everyone, as today)\n   - Choose one: Everyone, as today | Only the users shown",
+    "How should very long names and emails show, so no page scrolls sideways? This would apply on every page. (suggested: In full, wrapping onto more lines)\n   - Choose one: In full, wrapping onto more lines | Cut off with \"\u2026\"",
+    "What is the narrowest screen that must not scroll sideways? (suggested: 360 px)\n   - Choose one: 360 px | 320 px",
+    "What should the Deactivate confirmation say? I don't have the approved prototype, so please correct this if it differs. (suggested: \"Deactivate <name>? They will be signed out and can't sign in until reactivated.\" Buttons: \"Cancel\" and \"Deactivate\".)",
+    "With a temporary password, may a recovery code take the place of the authenticator code, also before the new password? A used recovery code would be spent even if the person then stops, and the temporary password stays until a new one is saved. (suggested: Yes, as described)\n   - Choose one: Yes, as described | No, only the authenticator code",
+    "A user with a temporary password but no authenticator yet (new, or reset) is asked for the new password first, then sets up the authenticator. Keep that order? (suggested: Yes, keep it)\n   - Choose one: Yes, keep it | No, set up the authenticator first"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "f90c8c531c7602a99f0eb7e99b540426dadeed1e748a01351418b96d5fdfac4b"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -262,6 +280,11 @@
    "at": "2026-12-26T21:46:31+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/186"
+  },
+  {
+   "at": "2026-12-26T21:49:17+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
