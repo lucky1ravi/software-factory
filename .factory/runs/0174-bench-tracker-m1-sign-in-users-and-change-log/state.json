@@ -569,7 +569,7 @@
   }
  ],
  "position": 39,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -2358,6 +2358,26 @@
    "problems": [
     "Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task."
    ],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 39,
+   "token": "145bbec376bc8d26",
+   "started_at": "2026-12-26T20:41:37+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-008",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "files": {},
    "removed": [],
