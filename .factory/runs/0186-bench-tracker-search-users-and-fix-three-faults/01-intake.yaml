@@ -1,0 +1,25 @@
+request: 'Add a name/email search to the Bench Tracker user list, and fix three faults:
+  the sideways scroll on phones, the password-before-authenticator order, and the
+  missing confirmation on Deactivate.'
+app: Bench Tracker
+type: change
+size: L
+reason: Existing app gets new search behaviour plus three fixes, several changes together;
+  the sign-in fix also makes it a change, not a small_fix.
+touches:
+- login
+- personal_data
+changes:
+- screens
+client_data: false
+missing:
+- Which prototype is the approved reference for the Deactivate confirmation, and what
+  should the confirmation text and buttons say?
+- Should search match name and email together in one box, and must matching ignore
+  accents or spaces?
+- Which phone screens and widths must be checked for the sideways-scroll fix, and
+  is a very long name to wrap or truncate?
+- 'Confirm the expected flow for a temporary-password user with an authenticator:
+  code first, then the new password?'
+- Is there a target date for delivery?
+confidence: 0.85
