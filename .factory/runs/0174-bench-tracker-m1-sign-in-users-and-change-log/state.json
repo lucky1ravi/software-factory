@@ -569,7 +569,7 @@
   }
  ],
  "position": 27,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
@@ -1963,12 +1963,15 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T19:19:23+00:00",
+   "usd": 0.5570261000000001,
+   "turns": 20,
+   "session": "b3301100-2839-425f-aaef-fff5341b55e6",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-17.a fails.",
+    "A hidden test for REQ-17.a fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -2463,8 +2466,13 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "builder: a hidden test for req-#.a fails.": 1
+ },
+ "to_fix": [
+  "A hidden test for REQ-17.a fails.",
+  "A hidden test for REQ-17.a fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],

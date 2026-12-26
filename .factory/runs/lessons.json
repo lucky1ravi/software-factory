@@ -1862,6 +1862,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L70",
+   "agent": "builder",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "A hidden test for REQ-17.a fails.",
+   "said": "A hidden test for REQ-17.a fails.",
+   "by": "the program's check",
+   "at": "2026-12-26T19:19:23+00:00",
+   "run_id": "0174-bench-tracker-m1-sign-in-users-and-change-log",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "a hidden test for req-#.a fails.",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
