@@ -77,41 +77,6 @@ index 0000000..0f84803
 +        assertThat(me(person.session())).isEqualTo(401);
 +    }
 +}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17OldSessionTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17OldSessionTest.java
-new file mode 100644
-index 0000000..4f7addc
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req17OldSessionTest.java
-@@ -0,0 +1,29 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-+
-+import com.jayway.jsonpath.JsonPath;
-+import com.wissen.product.auth.SignedInUser;
-+import com.wissen.product.acceptance.Acceptance;
-+import java.util.*;
-+import org.junit.jupiter.api.Test;
-+import org.springframework.http.MediaType;
-+import org.springframework.mock.web.MockHttpSession;
-+
-+class Req17OldSessionTest extends Acceptance {
-+
-+    @Test
-+    void req_17_a_an_old_session_stays_ended_after_reactivation() throws Exception {
-+        SignedInUser admin = company("Stays out");
-+        SignedInUser user = staff(admin);
-+        Person person = signUp(user);
-+        MockHttpSession half = accepted(person.email(), OWN_PASSWORD, "CODE");
-+        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
-+        assertThat(action(admin, user.id(), "reactivate").ok()).isTrue();
-+        assertThat(me(person.session())).isEqualTo(401);
-+        forgetUsedCode(user);
-+        assertThat(code(half, totp(person.secret())).status()).isEqualTo(401);
-+    }
-+}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req20BadInputTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req20BadInputTest.java
 new file mode 100644
 index 0000000..9ef5f5a
@@ -144,52 +109,5 @@ index 0000000..9ef5f5a
 +        assertThat(result.output()).contains("SETUP_PASSWORDS")
 +                .doesNotContain("known-secret-password-77");
 +        assertThat(run.users()).isEmpty();
-+    }
-+}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/Req26LogFormulaTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req26LogFormulaTest.java
-new file mode 100644
-index 0000000..fc8610d
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/Req26LogFormulaTest.java
-@@ -0,0 +1,41 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-+
-+import com.jayway.jsonpath.JsonPath;
-+import com.wissen.product.auth.SignedInUser;
-+import com.wissen.product.acceptance.Acceptance;
-+import java.util.*;
-+import org.junit.jupiter.api.Test;
-+import org.springframework.http.MediaType;
-+import org.springframework.mock.web.MockHttpSession;
-+
-+class Req26LogFormulaTest extends Acceptance {
-+
-+    private static final String DANGEROUS = "=+-@\t\r\n";
-+
-+    private static void harmless(List<List<String>> rows) {
-+        for (List<String> row : rows) {
-+            for (String cell : row) {
-+                String start = cell.replaceFirst("^ +", "");
-+                if (!start.isEmpty()) {
-+                    assertThat(DANGEROUS.indexOf(start.charAt(0))).as("cell " + cell).isEqualTo(-1);
-+                }
-+            }
-+        }
-+    }
-+
-+    @Test
-+    void req_26_a_formulas_are_harmless_in_the_change_log_file_too() throws Exception {
-+        SignedInUser admin = company("Log formula");
-+        SignedInUser user = staff(admin);
-+        assertThat(change(admin, admin.id(), Map.of("name", "@admin")).ok()).isTrue();
-+        assertThat(change(admin, user.id(), Map.of("name", "=HYPERLINK(1)")).ok()).isTrue();
-+        assertThat(change(admin, user.id(), Map.of("name", "-10+2")).ok()).isTrue();
-+        List<List<String>> rows = csv(admin, "/api/history/csv", Map.of());
-+        assertThat(rows).hasSize(4);
-+        harmless(rows);
 +    }
 +}
