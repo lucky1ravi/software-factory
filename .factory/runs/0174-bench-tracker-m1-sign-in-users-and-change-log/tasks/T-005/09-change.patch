@@ -1,0 +1,592 @@
+diff --git a/backend/src/main/java/com/wissen/product/account/AccountRepository.java b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+index 507fddd..23c68fe 100644
+--- a/backend/src/main/java/com/wissen/product/account/AccountRepository.java
++++ b/backend/src/main/java/com/wissen/product/account/AccountRepository.java
+@@ -144,8 +144,38 @@ public class AccountRepository {
+                 .update();
+     }
+ 
++    /** Ends every sign-in for good, so that none comes back to life after a reactivation. */
+     public void deactivate(UUID id) {
+-        database.sql("UPDATE users SET active = false WHERE id = :id").param("id", id).update();
++        database.sql("""
++                        UPDATE users SET active = false, sign_in_resets = sign_in_resets + 1
++                        WHERE id = :id
++                        """)
++                .param("id", id)
++                .update();
++    }
++
++    /**
++     * Holds every active admin until the transaction ends. Changes to users take them
++     * first and in id order, so that two admins can't remove each other at once.
++     */
++    public List<Account> lockActiveAdmins() {
++        return database.sql(COLUMNS + "WHERE role = 'ADMIN' AND active ORDER BY id FOR UPDATE")
++                .query(this::account)
++                .list();
++    }
++
++    public void edit(UUID id, String email, String name, Role role, boolean endSignIns) {
++        database.sql("""
++                        UPDATE users SET email = :email, name = :name, role = :role,
++                               sign_in_resets = sign_in_resets + :ended
++                        WHERE id = :id
++                        """)
++                .param("email", email)
++                .param("name", name)
++                .param("role", role.name())
++                .param("ended", endSignIns ? 1 : 0)
++                .param("id", id)
++                .update();
+     }
+ 
+     private Account account(ResultSet row, int number) throws SQLException {
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamController.java b/backend/src/main/java/com/wissen/product/account/TeamController.java
+index c5a92e8..a654b45 100644
+--- a/backend/src/main/java/com/wissen/product/account/TeamController.java
++++ b/backend/src/main/java/com/wissen/product/account/TeamController.java
+@@ -19,6 +19,7 @@ import org.springframework.validation.FieldError;
+ import org.springframework.web.bind.MethodArgumentNotValidException;
+ import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PatchMapping;
+ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+@@ -60,6 +61,25 @@ public class TeamController {
+         }
+     }
+ 
++    /** Only the fields to change; the others are null. The rules are those for adding. */
++    record Changes(
++            @Size(min = 1, message = NO_EMAIL) @Email(message = NO_EMAIL)
++            @Size(max = 254, message = NO_EMAIL) String email,
++            @Size(min = 1, message = NO_NAME)
++            @Size(max = 100, message = "Use a name of at most 100 characters.") String name,
++            Role role) {
++
++        Changes {
++            email = email == null ? null : email.strip().toLowerCase(Locale.ROOT);
++            name = name == null ? null : name.strip();
++        }
++
++        @Override
++        public String toString() {
++            return "Changes[role=" + role + "]";
++        }
++    }
++
+     record Added(UUID id) {
+     }
+ 
+@@ -99,6 +119,13 @@ public class TeamController {
+                 member.role(), member.temporaryPassword()));
+     }
+ 
++    @PatchMapping("/{id}")
++    @ResponseStatus(HttpStatus.NO_CONTENT)
++    void edit(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
++            @Valid @RequestBody Changes changes) {
++        team.edit(user.companyId(), user.id(), id, changes.email(), changes.name(), changes.role());
++    }
++
+     @PostMapping("/{id}/reset-sign-in")
+     @ResponseStatus(HttpStatus.NO_CONTENT)
+     void resetSignIn(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+diff --git a/backend/src/main/java/com/wissen/product/account/TeamService.java b/backend/src/main/java/com/wissen/product/account/TeamService.java
+index 443efa9..5c300bf 100644
+--- a/backend/src/main/java/com/wissen/product/account/TeamService.java
++++ b/backend/src/main/java/com/wissen/product/account/TeamService.java
+@@ -8,6 +8,7 @@ import java.text.Collator;
+ import java.util.Comparator;
+ import java.util.List;
+ import java.util.Locale;
++import java.util.Objects;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.dao.DuplicateKeyException;
+@@ -34,29 +35,58 @@ public class TeamService {
+     }
+ 
+     public UUID add(UUID company, UUID actor, String email, String name, Role role, String temporary) {
+-        if (role == Role.MEMBER) {
+-            throw new AppException(HttpStatus.BAD_REQUEST, "Choose a role.");
+-        }
+-        // The change log uses this name for what the app does by itself.
+-        if (name.equalsIgnoreCase("System")) {
+-            throw new AppException(HttpStatus.BAD_REQUEST, "The name \"System\" is kept for the app.");
+-        }
++        checkRole(role);
++        checkName(name);
+         PasswordRules.check(temporary);
+         UUID id = UUID.randomUUID();
+         String hash = passwords.encode(temporary);
+         try {
+             scope.run(company, () -> {
++                lockAdmins(actor);
+                 accounts.add(id, company, email, name, role, hash);
+                 history.add(company, who(actor), new History.Subject("User", id, name), "User",
+                         null, "Added as " + role.label());
+             });
+         } catch (DuplicateKeyException duplicate) {
+-            throw new AppException(HttpStatus.CONFLICT, "EMAIL_IN_USE",
+-                    "This work email is already in use.");
++            throw emailInUse();
+         }
+         return id;
+     }
+ 
++    /**
++     * Changes the fields that are given; null leaves one as it is. A new role or email
++     * ends the person's sign-ins, a new name doesn't.
++     */
++    public void edit(UUID company, UUID actor, UUID user, String email, String name, Role role) {
++        if (role != null) {
++            checkRole(role);
++        }
++        if (name != null) {
++            checkName(name);
++        }
++        try {
++            scope.run(company, () -> {
++                List<Account> admins = lockAdmins(actor);
++                Account before = locked(user);
++                String newEmail = Objects.requireNonNullElse(email, before.email());
++                String newName = Objects.requireNonNullElse(name, before.name());
++                Role newRole = Objects.requireNonNullElse(role, before.role());
++                if (newRole != Role.ADMIN) {
++                    keepAnAdmin(admins, user);
++                }
++                accounts.edit(user, newEmail, newName, newRole,
++                        newRole != before.role() || !newEmail.equals(before.email()));
++                History.Who admin = who(actor);
++                History.Subject subject = new History.Subject("User", user, newName);
++                history.add(company, admin, subject, "Name", before.name(), newName);
++                history.add(company, admin, subject, "Work email", before.email(), newEmail);
++                history.add(company, admin, subject, "Role", before.role().label(), newRole.label());
++            });
++        } catch (DuplicateKeyException duplicate) {
++            throw emailInUse();
++        }
++    }
++
+     /** For a forgotten password or a lost phone without recovery codes. */
+     public void resetSignIn(UUID company, UUID actor, UUID user, String temporary) {
+         if (actor.equals(user)) {
+@@ -66,6 +96,7 @@ public class TeamService {
+         PasswordRules.check(temporary);
+         String hash = passwords.encode(temporary);
+         scope.run(company, () -> {
++            lockAdmins(actor);
+             Account account = locked(user);
+             accounts.resetSignIn(user, hash);
+             recoveryCodes.removeAll(user);
+@@ -79,18 +110,61 @@ public class TeamService {
+     }
+ 
+     public void deactivate(UUID company, UUID actor, UUID user) {
+-        if (actor.equals(user)) {
+-            throw new AppException(HttpStatus.BAD_REQUEST, "You can't switch off your own account.");
+-        }
+         scope.run(company, () -> {
++            List<Account> admins = lockAdmins(actor);
+             Account account = locked(user);
++            keepAnAdmin(admins, user);
++            // Also with other admins left, nobody takes their own access away.
++            if (actor.equals(user)) {
++                throw new AppException(HttpStatus.BAD_REQUEST,
++                        "You can't switch off your own account.");
++            }
+             accounts.deactivate(user);
+             history.add(company, who(actor), account.asSubject(), "Status",
+                     account.active() ? "Active" : "Deactivated", "Deactivated");
+         });
+     }
+ 
+-    /** The user with their row held, so that the old values in the log are the true ones. */
++    private static void checkRole(Role role) {
++        if (role == Role.MEMBER) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "Choose a role.");
++        }
++    }
++
++    // The change log uses this name for what the app does by itself.
++    private static void checkName(String name) {
++        if (name.equalsIgnoreCase("System")) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "The name \"System\" is kept for the app.");
++        }
++    }
++
++    private static AppException emailInUse() {
++        return new AppException(HttpStatus.CONFLICT, "EMAIL_IN_USE",
++                "This work email is already in use.");
++    }
++
++    /** Every change to users starts here: the one who makes it must still be an active admin. */
++    private List<Account> lockAdmins(UUID actor) {
++        List<Account> admins = accounts.lockActiveAdmins();
++        if (admins.stream().noneMatch(admin -> admin.id().equals(actor))) {
++            throw lastAdmin();
++        }
++        return admins;
++    }
++
++    /** Refuses to take the admin role or the access from the only active admin. */
++    private static void keepAnAdmin(List<Account> admins, UUID leaving) {
++        if (admins.stream().allMatch(admin -> admin.id().equals(leaving))) {
++            throw lastAdmin();
++        }
++    }
++
++    private static AppException lastAdmin() {
++        return new AppException(HttpStatus.CONFLICT, "LAST_ADMIN",
++                "The app needs at least one active admin, so this change was not made.");
++    }
++
++    /** The user with their row held,so that the old values in the log are the true ones. */
+     private Account locked(UUID user) {
+         return accounts.lockById(user).orElseThrow(
+                 () -> new AppException(HttpStatus.NOT_FOUND, "There is no such user."));
+diff --git a/backend/src/test/java/com/wissen/product/account/EditUserTest.java b/backend/src/test/java/com/wissen/product/account/EditUserTest.java
+new file mode 100644
+index 0000000..c804241
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/account/EditUserTest.java
+@@ -0,0 +1,48 @@
++package com.wissen.product.account;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.support.ApiTest;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++
++class EditUserTest extends ApiTest {
++
++    private void change(SignedInUser admin, SignedInUser user, String body, int expected)
++            throws Exception {
++        api.perform(patch("/api/team/" + user.id()).with(as(admin)).with(csrf())
++                        .contentType(MediaType.APPLICATION_JSON).content(body))
++                .andExpect(status().is(expected));
++    }
++
++    private Account account(SignedInUser user) {
++        return scope.call(user.companyId(), () -> accounts.byId(user.id()).orElseThrow());
++    }
++
++    @Test
++    void onlyARoleOrEmailChangeEndsSignInsAndItStaysSo() throws Exception {
++        SignedInUser admin = company("Resets");
++        SignedInUser user = user(admin.companyId(), Role.RECRUITER);
++        change(admin, user, "{\"name\":\"Another Name\"}", 204);
++        assertThat(account(user).signInResets()).isZero();
++        change(admin, user, "{\"role\":\"DELIVERY_MANAGER\"}", 204);
++        change(admin, user, "{\"role\":\"RECRUITER\"}", 204);
++        assertThat(account(user).signInResets()).isEqualTo(2);
++    }
++
++    @Test
++    void wrongValuesChangeNothing() throws Exception {
++        SignedInUser admin = company("Wrong values");
++        SignedInUser user = user(admin.companyId(), Role.RECRUITER);
++        Account before = account(user);
++        for (String body : new String[] {"{\"name\":\"  \"}", "{\"email\":\"\"}",
++                "{\"email\":\"no-address\"}", "{\"name\":\"system\"}", "{\"role\":\"MEMBER\"}"}) {
++            change(admin, user, body, 400);
++        }
++        assertThat(account(user)).isEqualTo(before);
++    }
++}
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 616c435..cc846d7 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -11,6 +11,7 @@ import { HomePage } from "./features/home/HomePage";
+ import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
+ import { SignInPage } from "./features/signin/SignInPage";
+ import { AddUserPage } from "./features/team/AddUserPage";
++import { EditUserPage } from "./features/team/EditUserPage";
+ import { TeamPage } from "./features/team/TeamPage";
+ 
+ /** So that whoever signs in next starts on their home page, not on the screen left open. */
+@@ -86,6 +87,7 @@ export function App() {
+             <>
+               <Route path="team" element={<TeamPage myEmail={me.data.email} />} />
+               <Route path="team/add" element={<AddUserPage />} />
++              <Route path="team/:id" element={<EditUserPage myEmail={me.data.email} />} />
+               <Route path="history" element={<HistoryPage />} />
+             </>
+           ) : (
+diff --git a/frontend/src/api/client.ts b/frontend/src/api/client.ts
+index 889d221..b24f153 100644
+--- a/frontend/src/api/client.ts
++++ b/frontend/src/api/client.ts
+@@ -50,8 +50,16 @@ export async function get<T>(path: string): Promise<T> {
+ }
+ 
+ export async function post<T>(path: string, data?: unknown): Promise<T> {
++  return send<T>("POST", path, data);
++}
++
++export async function patch<T>(path: string, data: unknown): Promise<T> {
++  return send<T>("PATCH", path, data);
++}
++
++async function send<T>(method: string, path: string, data: unknown): Promise<T> {
+   return (await call(path, {
+-    method: "POST",
++    method,
+     headers: {
+       "Content-Type": "application/json",
+       "X-XSRF-TOKEN": antiForgeryToken(),
+diff --git a/frontend/src/features/team/EditUserPage.test.tsx b/frontend/src/features/team/EditUserPage.test.tsx
+new file mode 100644
+index 0000000..3bb36c4
+--- /dev/null
++++ b/frontend/src/features/team/EditUserPage.test.tsx
+@@ -0,0 +1,53 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { render, screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { MemoryRouter, Route, Routes } from "react-router-dom";
++import { expect, it, vi } from "vitest";
++import { EditUserPage } from "./EditUserPage";
++
++const member = { id: "1", name: "Lena Fischer", email: "lena@example.com", role: "ADMIN", active: true };
++
++function show(...answers: Response[]) {
++  const fetch = vi.fn();
++  answers.forEach((answer) => fetch.mockResolvedValueOnce(answer));
++  fetch.mockImplementation(async () => new Response(JSON.stringify([member])));
++  vi.stubGlobal("fetch", fetch);
++  render(
++    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
++      <MemoryRouter initialEntries={["/team/1"]}>
++        <Routes>
++          <Route path="/team/:id" element={<EditUserPage myEmail="other@example.com" />} />
++        </Routes>
++      </MemoryRouter>
++    </QueryClientProvider>,
++  );
++  return fetch;
++}
++
++const list = () => new Response(JSON.stringify([member]));
++
++it("sends only the changed field", async () => {
++  const fetch = show(list(), new Response(null, { status: 204 }));
++  const name = await screen.findByLabelText("Name");
++  await userEvent.clear(name);
++  await userEvent.type(name, "Lena Weber");
++  await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
++  expect((await screen.findByRole("status")).textContent).toBe("Saved.");
++  expect(fetch.mock.calls[1]?.[1].method).toBe("PATCH");
++  expect(fetch.mock.calls[1]?.[1].body).toBe('{"name":"Lena Weber"}');
++});
++
++it("sends nothing when nothing was changed", async () => {
++  const fetch = show();
++  await userEvent.click(await screen.findByRole("button", { name: "Save changes" }));
++  expect(screen.getByRole("status").textContent).toBe("There was nothing to change.");
++  expect(fetch).toHaveBeenCalledTimes(1);
++});
++
++it("shows why a change was refused", async () => {
++  show(list(), new Response('{"detail":"The app needs at least one active admin."}', { status: 409 }));
++  await userEvent.selectOptions(await screen.findByLabelText("Role"), "Recruiter");
++  await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
++  expect((await screen.findByRole("alert")).textContent).toBe("The app needs at least one active admin.");
++  expect(screen.getByText(/This is the only active admin/)).toBeTruthy();
++});
+diff --git a/frontend/src/features/team/EditUserPage.tsx b/frontend/src/features/team/EditUserPage.tsx
+new file mode 100644
+index 0000000..a631d58
+--- /dev/null
++++ b/frontend/src/features/team/EditUserPage.tsx
+@@ -0,0 +1,135 @@
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import { useState, type FormEvent } from "react";
++import { Link, useParams } from "react-router-dom";
++import { get, patch } from "../../api/client";
++import type { Member } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++import { Problem } from "../../components/Problem";
++import { ROLE_NAMES } from "./roles";
++
++type Details = Pick<Member, "name" | "email" | "role">;
++
++function DetailsForm({ member }: { member: Member }) {
++  const queries = useQueryClient();
++  // What the form was filled with. Only what differs from it is sent, so that an old
++  // form doesn't undo a newer change by someone else.
++  const [start, setStart] = useState<Details>(member);
++  const [message, setMessage] = useState("");
++  const save = useMutation({
++    mutationFn: ({ changes }: { changes: Partial<Details>; next: Details }) =>
++      patch(`/api/team/${member.id}`, changes),
++    onSuccess: async (_, { changes, next }) => {
++      setStart(next);
++      setMessage(
++        changes.email || changes.role
++          ? `Saved. ${next.name} was signed out. No message was sent.`
++          : "Saved.",
++      );
++      // Also who is signed in: the admin may have changed their own account.
++      await Promise.all([
++        queries.invalidateQueries({ queryKey: ["team"] }),
++        queries.invalidateQueries({ queryKey: ["me"] }),
++      ]);
++    },
++  });
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    const form = new FormData(event.currentTarget);
++    const next: Details = {
++      name: String(form.get("name")).trim(),
++      email: String(form.get("email")).trim().toLowerCase(),
++      role: String(form.get("role")) as Member["role"],
++    };
++    const changes: Partial<Details> = Object.fromEntries(
++      Object.entries(next).filter(([key, value]) => value !== start[key as keyof Details]),
++    );
++    save.reset();
++    if (Object.keys(changes).length === 0) {
++      setMessage("There was nothing to change.");
++      return;
++    }
++    setMessage("");
++    save.mutate({ changes, next });
++  };
++  return (
++    <section className="space-y-4">
++      <h2 className="text-lg font-semibold">Details</h2>
++      <form onSubmit={submit} className="space-y-4">
++        <Field label="Name" name="name" defaultValue={member.name} maxLength={100} required />
++        <Field
++          label="Work email"
++          name="email"
++          type="email"
++          defaultValue={member.email}
++          maxLength={254}
++          autoComplete="off"
++          required
++        />
++        <label className="block space-y-1 font-medium">
++          Role
++          <select name="role" defaultValue={member.role}>
++            {/* MEMBER is from the starter: shown where a user has it, never offered. */}
++            {member.role === "MEMBER" && <option value="MEMBER">{ROLE_NAMES.MEMBER}</option>}
++            {(["RECRUITER", "DELIVERY_MANAGER", "ADMIN"] as const).map((role) => (
++              <option key={role} value={role}>
++                {ROLE_NAMES[role]}
++              </option>
++            ))}
++          </select>
++        </label>
++        <p className="text-sm text-soft">
++          Changing the email or role signs this person out at once. Nobody is sent a message.
++        </p>
++        <Button type="submit" disabled={save.isPending}>
++          Save changes
++        </Button>
++      </form>
++      <Problem error={save.error} />
++      {message && <p role="status">{message}</p>}
++    </section>
++  );
++}
++
++export function EditUserPage({ myEmail }: { myEmail: string }) {
++  const { id } = useParams();
++  const team = useQuery({ queryKey: ["team"], queryFn: () => get<Member[]>("/api/team") });
++  const member = team.data?.find((one) => one.id === id);
++  const lastAdmin =
++    member?.role === "ADMIN" &&
++    member.active &&
++    team.data?.filter((one) => one.role === "ADMIN" && one.active).length === 1;
++  return (
++    <div className="max-w-xl space-y-4">
++      <Link to="/team" className="underline">
++        Back to all users
++      </Link>
++      {team.isPending && <p>Loading…</p>}
++      {team.error && (
++        <div role="alert" className="space-y-2">
++          <p className="text-danger">Could not load the user. {team.error.message}</p>
++          <button type="button" className="underline" onClick={() => void team.refetch()}>
++            Try again
++          </button>
++        </div>
++      )}
++      {team.data && !member && <p role="alert">There is no such user.</p>}
++      {member && (
++        <>
++          <h1 className="text-2xl font-semibold [overflow-wrap:anywhere]">{member.name}</h1>
++          <p>
++            {member.active ? "Active" : "Deactivated"}
++            {member.email === myEmail && ". This is your account."}
++          </p>
++          {lastAdmin && (
++            <p className="rounded border border-line bg-white p-3">
++              This is the only active admin. Their role cannot change and they cannot be
++              deactivated until there is another active admin.
++            </p>
++          )}
++          <DetailsForm key={member.id} member={member} />
++        </>
++      )}
++    </div>
++  );
++}
+diff --git a/frontend/src/features/team/MemberList.tsx b/frontend/src/features/team/MemberList.tsx
+index 5959cfc..9730767 100644
+--- a/frontend/src/features/team/MemberList.tsx
++++ b/frontend/src/features/team/MemberList.tsx
+@@ -1,4 +1,5 @@
+ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import { Link } from "react-router-dom";
+ import { get, post } from "../../api/client";
+ import type { Member } from "../../api/types";
+ import { ResetSignIn } from "./ResetSignIn";
+@@ -66,18 +67,23 @@ export function MemberList({ myEmail }: { myEmail: string }) {
+                 {member.active ? "Active" : "Deactivated"}
+               </td>
+               <td className="p-3 max-sm:block max-sm:py-1">
+-                {member.active && member.email !== myEmail && (
+-                  <div className="flex flex-wrap gap-3">
+-                    <button
+-                      type="button"
+-                      className="underline"
+-                      onClick={() => deactivate.mutate(member.id)}
+-                    >
+-                      Deactivate {member.name}
+-                    </button>
+-                    <ResetSignIn member={member} />
+-                  </div>
+-                )}
++                <div className="flex flex-wrap gap-3">
++                  <Link to={`/team/${member.id}`} className="underline">
++                    Edit {member.name}
++                  </Link>
++                  {member.active && member.email !== myEmail && (
++                    <>
++                      <button
++                        type="button"
++                        className="underline"
++                        onClick={() => deactivate.mutate(member.id)}
++                      >
++                        Deactivate {member.name}
++                      </button>
++                      <ResetSignIn member={member} />
++                    </>
++                  )}
++                </div>
+               </td>
+             </tr>
+           ))}

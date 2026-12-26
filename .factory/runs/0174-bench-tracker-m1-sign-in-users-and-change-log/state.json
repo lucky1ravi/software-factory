@@ -569,13 +569,20 @@
   }
  ],
  "position": 27,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 37,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "builder",
+  "since": "2026-12-26T19:12:04+00:00",
+  "note": "1. The app's own test TeamTest.aSwitchedOffPersonIsOutAtOnce (backend/src/test/java/com/wissen/product/account/TeamTest.java, line 128) expects 400 when the only admin deactivates themselves. REQ-18 and the approved design want 409 LAST_ADMIN. May I change that one line from status().isBadRequest() to status().isConflict()? With other active admins, deactivating yourself stays refused with 400, as today. (suggested: Yes, change that line to expect 409)\n   - Choose one: Yes, change that line to expect 409 | No, leave it; I will change the request or stop the run",
+  "back_to": 27,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1925,14 +1932,32 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-26T19:12:04+00:00",
+   "usd": 0.7240291999999999,
+   "turns": 45,
+   "session": "1636fb67-59ad-4594-a09d-5ec26d5054ef",
+   "outcome": "asked",
+   "problems": [
+    "The app's own test TeamTest.aSwitchedOffPersonIsOutAtOnce (backend/src/test/java/com/wissen/product/account/TeamTest.java, line 128) expects 400 when the only admin deactivates themselves. REQ-18 and the approved design want 409 LAST_ADMIN. May I change that one line from status().isBadRequest() to status().isConflict()? With other active admins, deactivating yourself stays refused with 400, as today. (suggested: Yes, change that line to expect 409)\n   - Choose one: Yes, change that line to expect 409 | No, leave it; I will change the request or stop the run"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-005/09-build-log.md": "1c7c049c35ffe4de5da5ad076a52cc373b276ba8e147f3eef1894564d49c1980",
+    "tasks/T-005/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
+    "tasks/T-005/screens/phone.png": "a0e949d5cc2620c8eeba10a39a83d7ab1825451a502795ad06476e9a1eb3dee8",
+    "tasks/T-005/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-005/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-005/screens/change-log-desktop.png": "3d86eb98c931bc5ecc77d4220cd766343861549c1634db63d6de5bf75c5ebc74",
+    "tasks/T-005/screens/change-log-phone.png": "fb02084d1abb314043f7c4450875f687227a745131e8e50fa67ce1a2a1f0f1c7",
+    "tasks/T-005/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-005/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-005/screens/user-management-desktop.png": "6fe352b18a244fb4c345bf6f6c17b7641b26d3baf014c11c3cc0cd56091afd95",
+    "tasks/T-005/screens/user-management-phone.png": "03db8dc44bc602616a0c43163e3f16445dd52a65fb151b761e775ee4b548fafe",
+    "tasks/T-005/09-change.patch": "321068d669748fd927197d234482541fee5a05e1ebbac084bf26d1885f7fb42f",
+    "tasks/T-005/09-test-results.md": "fba7d7c1357d96eba0e9c0122f752002cb84d8283672045a3c2049a479724dad",
+    "tasks/T-005/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-005/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2631,6 +2656,11 @@
    "at": "2026-12-26T19:03:38+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/bench-tracker/pull/5"
+  },
+  {
+   "at": "2026-12-26T19:12:04+00:00",
+   "by": "control program",
+   "what": "waits: answer builder"
   }
  ],
  "pulls": {
