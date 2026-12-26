@@ -27,6 +27,12 @@ resource "aws_lb_target_group" "app" {
     path    = "/actuator/health/readiness"
     matcher = "200"
   }
+  # A sign-in is kept in the memory of the copy that made it, so a browser has to come
+  # back to that copy. Without this, sign-in fails at random when two copies run.
+  stickiness {
+    type            = "lb_cookie"
+    cookie_duration = 86400
+  }
 }
 
 # Only requests that carry CloudFront's secret header get through.
