@@ -1434,7 +1434,7 @@
   {
    "id": "L54",
    "agent": "product-analyst",
-   "app": null,
+   "app": "Bench Tracker",
    "kind": "avoid",
    "text": "Where several forced steps or a temporary block can apply to the same person, state one order, what is counted during the block and where the count restarts. For every secret that setup or a process hands out, say who supplies it and where it must never be printed, logged or stored.",
    "said": "REQ-2, REQ-8: A new user has a temporary password and no authenticator, so REQ-8.c refuses the setup page that REQ-2.a demands first. State one order on a \"Suggested\" line and word REQ-2.a and REQ-8.c to match.; REQ-7: It is not said whether tries during a lock are counted or extend it, or what the count is when the lock ends. Add on a \"Suggested\" line that such tries are not counted and do not extend the lock, and that the count starts at zero when it ends, with a check for each.; REQ-29, REQ-20: \"Given to whoever sets up the app\" allows setup to print or log the temporary passwords, against the request. Say that the person running setup supplies them as input, and that setup never prints, logs or stores them in readable form or in the app's code.",
@@ -1461,7 +1461,7 @@
   {
    "id": "L55",
    "agent": "prototype-builder",
-   "app": null,
+   "app": "Bench Tracker",
    "kind": "avoid",
    "text": "Look at every screen at laptop and phone width with the longest values: words, labels and buttons must never break mid-word, and each action's result must appear where the person tapped. Make sample history a believable mix, not filler of one kind.",
    "said": "REQ-11, REQ-22, REQ-31; screens users, log: On the laptop, \"Edit\", \"Deactivated\" and \"Authenticator\" break in the middle of the word, and the user list looks broken. Stop buttons, tags and short words from breaking, and give the Status and Action columns enough width.; REQ-4, REQ-16, REQ-31; screen user-edit: Messages for the temporary password, reset and deactivate actions appear at the top of the page, out of sight on a phone, so a tap seems to do nothing. Show each message next to its button, or scroll to it.; REQ-3, REQ-31; screen signin-codes: On a phone, \"10.\" in the recovery code list sticks out across the box border. Widen the left space in the list on small screens.; REQ-11, REQ-31; screen users: On a phone, several emails break so that the last \"m\" stands alone on the next line. Give the value more width, or let an email break before the \"@\".; REQ-22; screen log: The newest sample entries are mostly account locks, one a day, so a client would ask why people are locked out all the time. Keep two or three locks and fill the log with a mix of other changes.",
@@ -1515,7 +1515,7 @@
   {
    "id": "L57",
    "agent": "architect",
-   "app": null,
+   "app": "Bench Tracker",
    "kind": "avoid",
    "text": "Never hold a database transaction, connection or row lock during slow work such as password hashing: do it before, recheck in a short transaction, and cap how much runs at once on calls open to strangers. When a secret is read or parsed, report a fixed error text only, never the parser's message or cause, because it can quote the secret.",
    "said": "Threat 1: Many sign-in tries at once hold database connections and the user's row lock during the slow password calculation, which can stall the whole app. Calculate with no transaction or connection held, then lock, recheck and count in a short transaction, and cap calculations running at once (further tries wait at most 2 s without a connection, then get 503 and are not counted).; Threat 2: A badly typed `SETUP_PASSWORDS` can put a password into the program log through the JSON reader's error text. Setup catches every reading error and reports only \"SETUP_PASSWORDS is not valid JSON\", without the reader's message or cause, and never logs the value.",
