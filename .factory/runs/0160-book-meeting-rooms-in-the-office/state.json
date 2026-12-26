@@ -657,7 +657,7 @@
   }
  ],
  "position": 36,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "L",
  "app": "Room Booking",
@@ -2340,6 +2340,26 @@
    "denied": [
     "Bash: cat 05-architecture.md 05-data-model.md adr/*.md 02-prd.md; ls 09-* 10-* 06-* 2>/dev/null; cd . ; find app -type f -not -path '*/node_modules/*' -not -path '*/target/*' -not -path '*/dist/*' | head -100"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 36,
+   "token": "f9b93f0fe7fa0c10",
+   "started_at": "2026-12-26T14:11:18+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-007",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
