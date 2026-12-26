@@ -54,6 +54,9 @@ Found while building them:
   picture of the sign-in page.
 - Open: the Builder keeps saying that `npm test` fails in the app's top folder. The cause is an
   empty `package.json` that Claude Code leaves there. The app's own tests are not affected.
+- Open: the room booking run finished with no browser walk through its own screens: the old
+  journey test is skipped and no new one was written. The factory should not call a run
+  finished like this without saying so at the last gate.
 - Open: the approval screen lists many files as "not in the plan for this task", because the
   plan names few of the screen files that a task has to change.
 - Open: in the room booking app, the build could not edit `compose.yaml`, `.env.example`, the
