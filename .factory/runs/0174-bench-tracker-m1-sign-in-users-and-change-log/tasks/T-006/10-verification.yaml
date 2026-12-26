@@ -1,8 +1,11 @@
-summary: I checked the nine T-006 checks against the patch, the code, the acceptance
-  tests, the prototype and the test results; I ran nothing myself. The server side
-  of filtering and CSV holds, but the screen shows unfiltered log content under the
-  "dates are wrong" message, which decides the verdict.
-verdict: fix
+summary: I read the T-006 change (log filters, CSV download, the shared CsvDownload,
+  deactivation checks) with the code around it, and found nothing that breaks a check
+  of this task or a rule that held before. I ran nothing and didn't view the screens
+  in a browser, so the real download in Safari or on a phone is still worth a try
+  by hand. The `before_release` items in 08-tasks.yaml (infra settings, setup secret,
+  load test, restore, manual checks) stay open for the release and don't count against
+  this task.
+verdict: pass
 checks:
 - check: REQ-14.a
   holds: 'yes'
@@ -48,19 +51,5 @@ checks:
   holds: 'yes'
   proof: code
   where: backend/src/main/java/com/wissen/product/history/History.java
-  words: public void add(UUID company, Who who, Subject subject, String field,
-issues:
-- where: frontend/src/features/history/HistoryPage.tsx
-  what: 'Expected, as in the prototype: with From after To, only "The dates are wrong".
-    Instead `asked` becomes "", so the query key is that of the unfiltered log, and
-    React Query returns its cached data although disabled. Steps: open Change log,
-    set From 2026-03-11 and To 2026-03-10, Apply. The whole unfiltered table, count
-    and pager appear under the error. With an empty log it says "There are no entries
-    yet." Hide results while the dates are wrong, and test this with entries present.'
-- where: frontend/src/features/history/LogFilters.tsx
-  what: 'A mistyped year with more than four digits, which Chrome''s date field allows,
-    should not break the page. From reading the code (not run): From date with year
-    20266, then Apply. `new Date("20266-03-10T00:00:00")` is an Invalid Date, so `toISOString()`
-    in startOfDay throws a RangeError during render, and the error boundary replaces
-    the change log. Treat such a date as wrong, or limit the field with max="9999-12-31"
-    and check it in code.'
+  words: AND (CAST(:kind AS text) IS NULL OR h.kind = :kind)
+issues: []
