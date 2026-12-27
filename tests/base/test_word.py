@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 
 from defusedxml import ElementTree
@@ -72,6 +73,18 @@ def test_markdown_becomes_headings_lists_and_tables() -> None:
 
 def test_signs_that_word_cannot_hold_are_left_out() -> None:
     assert paragraphs(word_file("A\x00B", [], "C\x0bD"))[0] == ("Title", "AB")
+
+
+def test_the_file_keeps_to_the_order_and_parts_that_word_asks_for() -> None:
+    with zipfile.ZipFile(io.BytesIO(word_file("A", [], "## B"))) as file:
+        styles = file.read("word/styles.xml").decode()
+        document = file.read("word/document.xml").decode()
+    assert "<w:keepNext/><w:spacing" in styles
+    assert not re.search(r"<w:spacing [^>]*/><w:keepNext/>", styles)
+    margins = re.search(r"<w:pgMar [^>]*/>", document)
+    assert margins
+    for side in ("top", "right", "bottom", "left", "header", "footer", "gutter"):
+        assert f"w:{side}=" in margins[0]
 
 
 def test_the_app_hands_out_a_document_with_its_status(

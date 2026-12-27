@@ -153,8 +153,13 @@ Found while building them:
   GitHub, and its script once with the real `todo-list`. No run has used it yet.
 - The AWS setup of a product was never applied. No app is running, so alerts and the hourly health check are untried.
 - Uploading files was not tried against GitHub.
-- No real mail server or company sign-in was tried.
-- A Word file from the factory was not opened in Microsoft Word.
+- Company sign-in and password reset by email were tried on 28 December with stand-ins on
+  a test machine: a Keycloak server and a mail server that asks for an encrypted line and a
+  password. Both worked, and a person with no account, or from another domain, was refused.
+  No real provider (such as Microsoft Entra ID) or mail service was tried.
+- A Word file from the factory was not opened in Microsoft Word: your computer has no Word.
+  Checked against Word's own file rules instead, which found two faults that could stop Word
+  from opening it. Both are fixed, and LibreOffice opens the file.
 - The product planner was tried once, on a small request. Its tests only check that it
   finishes, not that the plan is good.
 - Waking a paused run at the reset time was tested with made-up messages, not with a real one.
