@@ -393,14 +393,14 @@
   }
  ],
  "position": 23,
- "status": "stopped",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 12,
+ "fresh_from": 27,
  "waiting": null,
- "stop_reason": "Agent 9 (Builder) changed files outside its list: backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java. The changes are thrown away.",
+ "stop_reason": null,
  "attempts": [
   {
    "agent": "intake-router",
@@ -1126,6 +1126,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 23,
+   "token": "59a3f820d6904092",
+   "started_at": "2026-12-27T05:17:28+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-004",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1616,6 +1636,11 @@
    "at": "2026-12-27T05:09:15+00:00",
    "by": "control program",
    "what": "stopped: Agent 9 (Builder) changed files outside its list: backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java. The changes are thrown away."
+  },
+  {
+   "at": "2026-12-27T05:17:28+00:00",
+   "by": "lucky1ravi",
+   "what": "resumed"
   }
  ],
  "pulls": {
