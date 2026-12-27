@@ -1,0 +1,275 @@
+diff --git a/backend/src/main/java/com/wissen/product/room/RoomController.java b/backend/src/main/java/com/wissen/product/room/RoomController.java
+index 0c52766..e37056b 100644
+--- a/backend/src/main/java/com/wissen/product/room/RoomController.java
++++ b/backend/src/main/java/com/wissen/product/room/RoomController.java
+@@ -36,12 +36,16 @@ class RoomController {
+     record RoomInUse(long id, String name, int size, boolean screen, int futureBookings, boolean goingOn) {
+     }
+ 
++    /** Whether the room is to have a video screen. */
++    record ScreenWanted(Boolean screen) {
++    }
++
+     /** How many bookings the manager was shown, and agreed to cancel. */
+     record Confirmed(Integer bookings) {
+     }
+ 
+     /** What to say on the screen. */
+-    record Removed(String message) {
++    record Done(String message) {
+     }
+ 
+     private record Found(String name, boolean removed) {
+@@ -94,13 +98,30 @@ class RoomController {
+         }
+     }
+ 
++    /** Sets what was sent and never flips it, so that sending it twice does no harm. */
++    @PostMapping("/api/rooms/{id}/screen")
++    Done setScreen(@PathVariable long id, @RequestBody ScreenWanted wanted) {
++        if (wanted.screen() == null) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "Say whether the room has a video screen.");
++        }
++        String name = database.sql("""
++                        UPDATE room SET has_screen = :screen WHERE id = :id AND removed_at IS NULL RETURNING name
++                        """)
++                .param("screen", wanted.screen())
++                .param("id", id)
++                .query(String.class)
++                .optional()
++                .orElseThrow(() -> whyUnchanged(id));
++        return new Done("Saved. " + name + (wanted.screen() ? " now has" : " no longer has") + " a video screen.");
++    }
++
+     /**
+      * The room is locked, then its bookings to come, in the order of their numbers. The room is only marked
+      * as removed. Bookings that have started are left as they are.
+      */
+     @Transactional
+     @PostMapping("/api/rooms/{id}/remove")
+-    Removed remove(@PathVariable long id, @RequestBody Confirmed confirmed) {
++    Done remove(@PathVariable long id, @RequestBody Confirmed confirmed) {
+         Found room = database.sql("""
+                         SELECT name, removed_at IS NOT NULL AS removed FROM room WHERE id = :id FOR NO KEY UPDATE
+                         """)
+@@ -137,7 +158,17 @@ class RoomController {
+                 .param("now", now)
+                 .param("id", id)
+                 .update();
+-        return new Removed(room.name() + " is removed. " + bookings(toCome.size()) + " cancelled.");
++        return new Done(room.name() + " is removed. " + bookings(toCome.size()) + " cancelled.");
++    }
++
++    /** A room is never deleted or brought back, so one that wasn't changed is missing or removed. */
++    private AppException whyUnchanged(long id) {
++        return database.sql("SELECT name FROM room WHERE id = :id")
++                .param("id", id)
++                .query(String.class)
++                .optional()
++                .map(name -> new AppException(HttpStatus.CONFLICT, name + " has been removed."))
++                .orElseGet(() -> new AppException(HttpStatus.NOT_FOUND, "There is no such room."));
+     }
+ 
+     private static String bookings(int count) {
+diff --git a/e2e/tour-data.mjs b/e2e/tour-data.mjs
+index e4e19f5..b5f0a4c 100644
+--- a/e2e/tour-data.mjs
++++ b/e2e/tour-data.mjs
+@@ -19,6 +19,8 @@ export async function addRecords(api) {
+   const next = new Date(`${today}T00:00:00Z`);
+   next.setUTCDate(next.getUTCDate() + 1);
+   const day = next.toISOString().slice(0, 10);
++  // One room with a screen, so that the pictures show both kinds.
++  await api("POST", `/api/rooms/${rooms[0].id}/screen`, { screen: true });
+   for (const [room, start, end, title] of [
+     [rooms[0], "10:00", "11:00", "Sprint check-in"],
+     [rooms[1], "15:00", "17:00", "Year-end all-hands: results, thank-yous and plans for the new year"],
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.test.tsx b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+index 6bcceef..ae5faba 100644
+--- a/frontend/src/features/rooms/ManageRoomsPage.test.tsx
++++ b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+@@ -93,4 +93,30 @@ describe("manage rooms", () => {
+     expect(screen.queryByRole("dialog")).toBeNull();
+     expect(sent).toEqual([{ bookings: 1 }, { bookings: 2 }]);
+   });
++
++  it("says saved when the answer got lost but the list has the change, until the next action", async () => {
++    HTMLDialogElement.prototype.showModal = function () {
++      this.open = true;
++    };
++    let rooms = [{ ...NEEM, screen: false }];
++    vi.stubGlobal("fetch", vi.fn((_path: string, init: RequestInit) => {
++      if (init.method !== "POST") {
++        return Promise.resolve(new Response(JSON.stringify(rooms)));
++      }
++      rooms = [{ ...NEEM, screen: true }];
++      return Promise.reject(new TypeError("offline"));
++    }));
++    render(
++      <QueryClientProvider client={new QueryClient()}>
++        <ManageRoomsPage />
++      </QueryClientProvider>,
++    );
++
++    await userEvent.click(await screen.findByRole("button", { name: "Add screen to Neem" }));
++
++    expect((await screen.findByRole("status")).textContent).toBe("Saved. Neem now has a video screen.");
++    expect(screen.getByRole("button", { name: "Take screen off Neem" })).toBeDefined();
++    await userEvent.click(screen.getByRole("button", { name: "Remove Neem" }));
++    expect(screen.queryByRole("status")).toBeNull();
++  });
+ });
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.tsx b/frontend/src/features/rooms/ManageRoomsPage.tsx
+index 5473dbe..62983cf 100644
+--- a/frontend/src/features/rooms/ManageRoomsPage.tsx
++++ b/frontend/src/features/rooms/ManageRoomsPage.tsx
+@@ -5,6 +5,7 @@ import type { RoomInUse } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
++import { useChangeScreen } from "./changeScreen";
+ import { RemoveRoomDialog, removalProblem, useRemoveRoom } from "./removeRoom";
+ import { ScreenTag } from "./ScreenTag";
+ 
+@@ -18,9 +19,9 @@ function refusal(error: Error | null): Error | null {
+ 
+ const people = (size: number) => `${size} ${size === 1 ? "person" : "people"}`;
+ 
+-function AddRoom() {
++function useAddRoom() {
+   const queries = useQueryClient();
+-  const add = useMutation({
++  return useMutation({
+     mutationFn: (form: HTMLFormElement) => {
+       const data = new FormData(form);
+       const size = data.get("size");
+@@ -34,8 +35,18 @@ function AddRoom() {
+     onSettled: () => queries.invalidateQueries({ queryKey: ["rooms"] }),
+     networkMode: "always",
+   });
++}
++
++interface AddRoomProps {
++  add: ReturnType<typeof useAddRoom>;
++  /** Called before the room is sent. */
++  onAdd: () => void;
++}
++
++function AddRoom({ add, onAdd }: AddRoomProps) {
+   const submit = (event: FormEvent<HTMLFormElement>) => {
+     event.preventDefault();
++    onAdd();
+     add.mutate(event.currentTarget);
+   };
+   return (
+@@ -73,14 +84,24 @@ export function ManageRoomsPage() {
+   const remove = useRemoveRoom(() => setAsked(undefined));
+   // Gone from the list means that there is nothing left to ask.
+   const room = rooms.data?.find((one) => one.id === asked);
++  const add = useAddRoom();
++  const change = useChangeScreen();
++  // A new action clears the last message. A call still running keeps its place, so its answer shows.
++  const clearMessages = () => [add, remove, change].forEach((call) => call.isPending || call.reset());
+   const ask = (id: number) => {
+-    remove.reset();
++    clearMessages();
+     setAsked(id);
+   };
+   return (
+     <>
+       <h1 className="text-2xl font-semibold">Manage rooms</h1>
+       {!room && <Problem error={removalProblem(remove.error)} />}
++      <Problem error={change.error} />
++      {change.data && (
++        <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
++          {change.data}
++        </p>
++      )}
+       {remove.data && (
+         <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
+           {remove.data.message}
+@@ -102,14 +123,28 @@ export function ManageRoomsPage() {
+                     {room.futureBookings === 1 ? "booking" : "bookings"} to come
+                   </span>
+                 </span>
+-                <Button type="button" look="danger" aria-label={`Remove ${room.name}`} onClick={() => ask(room.id)}>
+-                  Remove
+-                </Button>
++                <span className="flex flex-wrap gap-2">
++                  <Button
++                    type="button"
++                    look="plain"
++                    aria-label={room.screen ? `Take screen off ${room.name}` : `Add screen to ${room.name}`}
++                    disabled={change.isPending}
++                    onClick={() => {
++                      clearMessages();
++                      change.mutate({ room, wanted: !room.screen });
++                    }}
++                  >
++                    {room.screen ? "Take screen off" : "Add screen"}
++                  </Button>
++                  <Button type="button" look="danger" aria-label={`Remove ${room.name}`} onClick={() => ask(room.id)}>
++                    Remove
++                  </Button>
++                </span>
+               </li>
+             ))}
+           </ul>
+         </div>
+-        <AddRoom />
++        <AddRoom add={add} onAdd={clearMessages} />
+       </div>
+       {room && <RemoveRoomDialog room={room} remove={remove} onClose={() => setAsked(undefined)} />}
+     </>
+diff --git a/frontend/src/features/rooms/changeScreen.ts b/frontend/src/features/rooms/changeScreen.ts
+new file mode 100644
+index 0000000..38c153c
+--- /dev/null
++++ b/frontend/src/features/rooms/changeScreen.ts
+@@ -0,0 +1,46 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { ApiError, get, post } from "../../api/client";
++import type { RoomInUse } from "../../api/types";
++
++interface Change {
++  room: RoomInUse;
++  wanted: boolean;
++}
++
++const saved = (name: string, screen: boolean) =>
++  `Saved. ${name} ${screen ? "now has" : "no longer has"} a video screen.`;
++
++/** Gives a room a screen or takes it off. Both the data and the error are what to say. */
++export function useChangeScreen() {
++  const queries = useQueryClient();
++  return useMutation({
++    mutationFn: async ({ room, wanted }: Change) => {
++      try {
++        const answer = await post<{ message: string }>(`/api/rooms/${room.id}/screen`, { screen: wanted });
++        return answer.message;
++      } catch (error) {
++        // A refusal says that nothing was saved.
++        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
++          throw new Error(`Not saved. ${error.message}`);
++        }
++        // Without a clear answer, only the list can tell. One asked for earlier may be out of date.
++        await queries.cancelQueries({ queryKey: ["rooms"] });
++        const rooms = await queries
++          .fetchQuery({
++            queryKey: ["rooms"],
++            queryFn: () => get<RoomInUse[]>("/api/rooms"),
++            retry: false,
++            networkMode: "always",
++          })
++          // Not lost: a list that can't be loaded leads to "Not saved" below, and shows its own error.
++          .catch(() => undefined);
++        if (rooms?.find((one) => one.id === room.id)?.screen === wanted) {
++          return saved(room.name, wanted);
++        }
++        throw new Error(`Not saved. ${room.name} has not been changed. Check your connection and try again.`);
++      }
++    },
++    onSettled: () => queries.invalidateQueries({ queryKey: ["rooms"] }),
++    networkMode: "always",
++  });
++}

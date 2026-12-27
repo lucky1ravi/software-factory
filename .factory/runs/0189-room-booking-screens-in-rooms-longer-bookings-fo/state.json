@@ -393,7 +393,7 @@
   }
  ],
  "position": 15,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -876,12 +876,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T03:49:43+00:00",
+   "usd": 0.47370199999999996,
+   "turns": 3,
+   "session": "b47a612e-fcf3-4fce-93e3-b9bcf7e5f781",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-9.b fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -1055,8 +1057,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "builder: a hidden test for req-#.b fails.": 1
+ },
+ "to_fix": [
+  "A hidden test for REQ-9.b fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
