@@ -1,0 +1,522 @@
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionController.java b/backend/src/main/java/com/wissen/product/position/PositionController.java
+index bf48f61..6ca7f5a 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionController.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionController.java
+@@ -28,8 +28,10 @@ public class PositionController {
+ 
+     @GetMapping
+     PositionService.Page list(@AuthenticationPrincipal SignedInUser user,
+-            @RequestParam(defaultValue = "1") int page) {
+-        return positions.page(user.companyId(), page);
++            @RequestParam(defaultValue = "1") int page,
++            @RequestParam(defaultValue = "") String status,
++            @RequestParam(defaultValue = "") String skill) {
++        return positions.page(user.companyId(), PositionFilter.of(status, skill), page);
+     }
+ 
+     @GetMapping("/today")
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionFilter.java b/backend/src/main/java/com/wissen/product/position/PositionFilter.java
+new file mode 100644
+index 0000000..0dd2724
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/position/PositionFilter.java
+@@ -0,0 +1,40 @@
++package com.wissen.product.position;
++
++import com.wissen.product.web.AppException;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import org.springframework.http.HttpStatus;
++
++/**
++ * Which positions are asked for, as SQL, so that everything that lists or counts them picks the
++ * same ones. where is made of fixed text only; what was sent is in values.
++ */
++record PositionFilter(String where, Map<String, Object> values) {
++
++    /** An empty text filters nothing. */
++    static PositionFilter of(String status, String skill) {
++        List<String> conditions = new ArrayList<>();
++        Map<String, Object> values = new LinkedHashMap<>();
++        if (!status.isEmpty()) {
++            conditions.add("status = :status");
++            values.put("status", PositionStatus.named(status)
++                    .orElseThrow(() -> unreadable("There is no such status."))
++                    .name());
++        }
++        if (!skill.isEmpty()) {
++            conditions.add("id IN (SELECT position_id FROM position_skills WHERE skill_id = :skill)");
++            UUID id = PositionRules.id(skill)
++                    .orElseThrow(() -> unreadable("There is no such skill."));
++            values.put("skill", id);
++        }
++        String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
++        return new PositionFilter(where, values);
++    }
++
++    private static AppException unreadable(String why) {
++        return new AppException(HttpStatus.BAD_REQUEST, why);
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionRepository.java b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+index 66da82a..d081edf 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionRepository.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+@@ -63,16 +63,18 @@ class PositionRepository {
+                 .optional();
+     }
+ 
+-    long count() {
+-        return database.sql("SELECT count(*) FROM positions").query(Long.class).single();
++    long count(PositionFilter filter) {
++        return database.sql("SELECT count(*) FROM positions" + filter.where())
++                .params(filter.values())
++                .query(Long.class)
++                .single();
+     }
+ 
+     /** By date opened, newest first, and on one day the one added last first. */
+-    List<Position> newest(int limit, long offset) {
+-        List<UUID> ids = database.sql("""
+-                        SELECT id FROM positions
+-                        ORDER BY opened_on DESC, number DESC LIMIT :limit OFFSET :offset
+-                        """)
++    List<Position> newest(PositionFilter filter, int limit, long offset) {
++        List<UUID> ids = database.sql("SELECT id FROM positions" + filter.where()
++                        + " ORDER BY opened_on DESC, number DESC LIMIT :limit OFFSET :offset")
++                .params(filter.values())
+                 .param("limit", limit)
+                 .param("offset", offset)
+                 .query(UUID.class)
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionRules.java b/backend/src/main/java/com/wissen/product/position/PositionRules.java
+index b936421..8441163 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionRules.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionRules.java
+@@ -6,10 +6,10 @@ import com.wissen.product.web.InputException;
+ import java.time.LocalDate;
+ import java.time.format.DateTimeParseException;
+ import java.util.ArrayList;
+-import java.util.Arrays;
+ import java.util.List;
+ import java.util.Locale;
+ import java.util.Objects;
++import java.util.Optional;
+ import java.util.UUID;
+ import java.util.regex.Pattern;
+ 
+@@ -42,12 +42,18 @@ final class PositionRules {
+             return List.of();
+         }
+         return ids.stream()
+-                .filter(id -> id != null && ID.matcher(id).matches())
+-                .map(UUID::fromString)
++                .flatMap(id -> id(id).stream())
+                 .distinct()
+                 .toList();
+     }
+ 
++    /** The id that this text is, if it is written as one. */
++    static Optional<UUID> id(String text) {
++        return text != null && ID.matcher(text).matches()
++                ? Optional.of(UUID.fromString(text))
++                : Optional.empty();
++    }
++
+     /**
+      * The position to save, or every problem at once in the order of the form.
+      * found are the skills of this company among idsToLookUp.
+@@ -108,10 +114,7 @@ final class PositionRules {
+     }
+ 
+     private static PositionStatus status(String sent, List<String> problems) {
+-        PositionStatus status = Arrays.stream(PositionStatus.values())
+-                .filter(one -> one.name().equals(sent))
+-                .findFirst()
+-                .orElse(null);
++        PositionStatus status = PositionStatus.named(sent).orElse(null);
+         if (status == null) {
+             problems.add("Choose a status.");
+         }
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionService.java b/backend/src/main/java/com/wissen/product/position/PositionService.java
+index bb9681c..168b402 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionService.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionService.java
+@@ -41,13 +41,13 @@ public class PositionService {
+     }
+ 
+     /** The first page is 1. */
+-    Page page(UUID company, int number) {
++    Page page(UUID company, PositionFilter filter, int number) {
+         if (number < 1) {
+             throw new AppException(HttpStatus.BAD_REQUEST, "There is no such page.");
+         }
+         return scope.call(company, () -> {
+-            long total = positions.count();
+-            return new Page(positions.newest(PAGE, (number - 1L) * PAGE), total,
++            long total = positions.count(filter);
++            return new Page(positions.newest(filter, PAGE, (number - 1L) * PAGE), total,
+                     (total + PAGE - 1) / PAGE);
+         });
+     }
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionStatus.java b/backend/src/main/java/com/wissen/product/position/PositionStatus.java
+index bf91791..054a5cd 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionStatus.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionStatus.java
+@@ -1,5 +1,7 @@
+ package com.wissen.product.position;
+ 
++import java.util.Arrays;
++import java.util.Optional;
+ import lombok.Getter;
+ import lombok.RequiredArgsConstructor;
+ 
+@@ -14,4 +16,9 @@ public enum PositionStatus {
+     CANCELLED("cancelled");
+ 
+     private final String label;
++
++    /** The status written exactly like this, if there is one. */
++    static Optional<PositionStatus> named(String name) {
++        return Arrays.stream(values()).filter(one -> one.name().equals(name)).findFirst();
++    }
+ }
+diff --git a/backend/src/test/java/com/wissen/product/position/PositionListTest.java b/backend/src/test/java/com/wissen/product/position/PositionListTest.java
+index 26df5ab..e7920bd 100644
+--- a/backend/src/test/java/com/wissen/product/position/PositionListTest.java
++++ b/backend/src/test/java/com/wissen/product/position/PositionListTest.java
+@@ -37,6 +37,23 @@ class PositionListTest extends BenchApi {
+                 .with(as(user(b.admin().companyId(), Role.MEMBER)))).status()).isEqualTo(403);
+     }
+ 
++    @Test
++    void both_filters_count_together_and_an_unreadable_one_is_refused() throws Exception {
++        Bench b = bench("Filters");
++        String java = skill(b.recruiter(), "Java");
++        String aws = skill(b.recruiter(), "AWS");
++        added(b.recruiter(), position("Match", "Dev", "Pune", "OPEN", "2025-05-01", java));
++        added(b.recruiter(), position("Filled", "Dev", "Pune", "FILLED", "2025-05-01", java));
++        added(b.recruiter(), position("Other", "Dev", "Pune", "OPEN", "2025-05-01", aws));
++
++        assertThat(codes(b.manager(), "status", "OPEN", "skill", java)).containsExactly("Match");
++        assertThat(total(b.manager(), "status", "OPEN", "skill", java)).isEqualTo(1);
++        for (List<String> bad : List.of(List.of("status", "open"), List.of("skill", "1-2-3-4-5"))) {
++            assertThat(send(get("/api/positions").param(bad.get(0), bad.get(1))
++                    .with(as(b.manager()))).status()).isEqualTo(400);
++        }
++    }
++
+     @Test
+     void with_2000_positions_a_page_holds_50_and_comes_in_under_half_a_second() throws Exception {
+         Bench b = bench("Many");
+@@ -50,6 +67,16 @@ class PositionListTest extends BenchApi {
+             millis.add((System.nanoTime() - start) / 1_000_000);
+         }
+         Collections.sort(millis);
++        // The target holds for a filtered list too.
++        String skill = JsonPath.read(answer.body(), "$.entries[0].skills[0].id");
++        List<Long> filtered = new ArrayList<>();
++        for (int i = 0; i < 100; i++) {
++            long start = System.nanoTime();
++            list(b.recruiter(), "status", "OPEN", "skill", skill);
++            filtered.add((System.nanoTime() - start) / 1_000_000);
++        }
++        Collections.sort(filtered);
++        assertThat(filtered.get(94)).isLessThan(500);
+ 
+         assertThat(millis.get(94)).isLessThan(500);
+         assertThat(JsonPath.<Integer>read(answer.body(), "$.total")).isEqualTo(2000);
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 5416e29..f3df1ba 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -10,6 +10,7 @@ import { HistoryPage } from "./features/history/HistoryPage";
+ import { HomePage } from "./features/home/HomePage";
+ import { AddPositionPage } from "./features/positions/AddPositionPage";
+ import { PositionPage } from "./features/positions/PositionPage";
++import { PositionsArea } from "./features/positions/PositionsArea";
+ import { PositionsPage } from "./features/positions/PositionsPage";
+ import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
+ import { SignInPage } from "./features/signin/SignInPage";
+@@ -101,26 +102,28 @@ export function App() {
+             </>
+           )}
+           <Route path="skills" element={me.data.role === "MEMBER" ? <NotAllowed /> : <SkillsPage />} />
+-          <Route
+-            path="positions"
+-            element={
+-              me.data.role === "MEMBER" ? <NotAllowed /> : <PositionsPage role={me.data.role} />
+-            }
+-          />
+-          <Route
+-            path="positions/add"
+-            element={
+-              me.data.role === "ADMIN" || me.data.role === "RECRUITER" ? (
+-                <AddPositionPage />
+-              ) : (
+-                <NotAllowed />
+-              )
+-            }
+-          />
+-          <Route
+-            path="positions/:id"
+-            element={me.data.role === "MEMBER" ? <NotAllowed /> : <PositionPage />}
+-          />
++          <Route path="positions" element={<PositionsArea />}>
++            <Route
++              index
++              element={
++                me.data.role === "MEMBER" ? <NotAllowed /> : <PositionsPage role={me.data.role} />
++              }
++            />
++            <Route
++              path="add"
++              element={
++                me.data.role === "ADMIN" || me.data.role === "RECRUITER" ? (
++                  <AddPositionPage />
++                ) : (
++                  <NotAllowed />
++                )
++              }
++            />
++            <Route
++              path=":id"
++              element={me.data.role === "MEMBER" ? <NotAllowed /> : <PositionPage />}
++            />
++          </Route>
+           <Route path="*" element={<Navigate to="/" replace />} />
+         </Route>
+       </Routes>
+diff --git a/frontend/src/features/positions/PositionFilters.tsx b/frontend/src/features/positions/PositionFilters.tsx
+new file mode 100644
+index 0000000..00a6681
+--- /dev/null
++++ b/frontend/src/features/positions/PositionFilters.tsx
+@@ -0,0 +1,65 @@
++import { useQuery } from "@tanstack/react-query";
++import { get } from "../../api/client";
++import type { PositionStatus, Skill } from "../../api/types";
++import type { View } from "./view";
++import { STATUS_NAMES } from "./words";
++
++interface Props {
++  view: View;
++  onChange: (changed: Partial<View>) => void;
++}
++
++export function PositionFilters({ view, onChange }: Props) {
++  // No repeats: a failure is said at once.
++  const skills = useQuery({
++    queryKey: ["skills"],
++    queryFn: () => get<Skill[]>("/api/skills"),
++    retry: false,
++  });
++  return (
++    <div className="grid grid-cols-1 gap-3 rounded border border-line bg-white p-3 sm:grid-cols-3">
++      <div className="space-y-1">
++        <label htmlFor="status" className="block font-medium">
++          Status
++        </label>
++        <select
++          id="status"
++          value={view.status}
++          onChange={(event) => onChange({ status: event.target.value as PositionStatus | "" })}
++        >
++          <option value="">All statuses</option>
++          {Object.entries(STATUS_NAMES).map(([status, name]) => (
++            <option key={status} value={status}>
++              {name}
++            </option>
++          ))}
++        </select>
++      </div>
++      <div className="space-y-1">
++        <label htmlFor="skill" className="block font-medium">
++          Skill
++        </label>
++        <select
++          id="skill"
++          value={view.skill}
++          onChange={(event) => onChange({ skill: event.target.value })}
++        >
++          <option value="">All skills</option>
++          {skills.data?.map((skill) => (
++            <option key={skill.id} value={skill.id}>
++              {skill.name}
++            </option>
++          ))}
++        </select>
++      </div>
++      {skills.error && (
++        <div role="alert" className="space-y-2 sm:col-span-3">
++          <p className="text-danger">Could not load the skills. {skills.error.message}</p>
++          <button type="button" className="underline" onClick={() => void skills.refetch()}>
++            Try again
++          </button>
++        </div>
++      )}
++    </div>
++  );
++}
+diff --git a/frontend/src/features/positions/PositionsArea.tsx b/frontend/src/features/positions/PositionsArea.tsx
+new file mode 100644
+index 0000000..40b1692
+--- /dev/null
++++ b/frontend/src/features/positions/PositionsArea.tsx
+@@ -0,0 +1,12 @@
++import { useState } from "react";
++import { Outlet } from "react-router-dom";
++import { FIRST_VIEW, type ViewState } from "./view";
++
++/**
++ * Around all screens of positions. So the list's filters and page are still there after a
++ * position was opened and closed, and gone after leaving Positions or signing out.
++ */
++export function PositionsArea() {
++  const view: ViewState = useState(FIRST_VIEW);
++  return <Outlet context={view} />;
++}
+diff --git a/frontend/src/features/positions/PositionsPage.test.tsx b/frontend/src/features/positions/PositionsPage.test.tsx
+new file mode 100644
+index 0000000..a123ab8
+--- /dev/null
++++ b/frontend/src/features/positions/PositionsPage.test.tsx
+@@ -0,0 +1,37 @@
++import { screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, it } from "vitest";
++import { WAIT } from "../../acceptance/app";
++import { benchServer, field, pick, position, press, sees, start, text } from "../../acceptance/bench";
++
++const open = async (name: string) =>
++  userEvent.click(await screen.findByRole("link", { name }, WAIT));
++
++it("keeps the filter while a position is open, and drops it after leaving Positions", async () => {
++  benchServer({
++    positions: [position(1, "Falcon"), position(2, "Teak", { status: "CANCELLED" })],
++  });
++  await start("#/positions");
++  await pick(/^status/i, "open");
++  await waitFor(() => expect(text()).not.toContain("Teak"), WAIT);
++
++  await open("Falcon");
++  await open("Back to positions");
++  await sees(/1 position,/);
++  expect((await field(/^status/i)).value).toBe("OPEN");
++
++  await open("Skills");
++  await open("Positions");
++  await sees(/Teak/);
++  expect((await field(/^status/i)).value).toBe("");
++}, 60000);
++
++it("goes to the last page when the page shown no longer exists", async () => {
++  const many = Array.from({ length: 51 }, (_, n) => position(n, `Seat-${n}`));
++  const server = benchServer({ positions: many });
++  await start("#/positions");
++  await sees(/Page 1 of 2/);
++  server.positions.pop();
++  await press(/next/i);
++  await sees(/Page 1 of 1/);
++}, 60000);
+diff --git a/frontend/src/features/positions/PositionsPage.tsx b/frontend/src/features/positions/PositionsPage.tsx
+index 33226f0..72d62c1 100644
+--- a/frontend/src/features/positions/PositionsPage.tsx
++++ b/frontend/src/features/positions/PositionsPage.tsx
+@@ -1,10 +1,12 @@
+ import { useQuery } from "@tanstack/react-query";
+-import { useState, type ReactNode } from "react";
++import { useEffect, type ReactNode } from "react";
+ import { Link } from "react-router-dom";
+ import { get } from "../../api/client";
+ import type { Position, PositionPage as Positions, Role } from "../../api/types";
+ import { Button } from "../../components/Button";
++import { PositionFilters } from "./PositionFilters";
+ import { StatusBadge } from "./StatusBadge";
++import { query, useView } from "./view";
+ import { day } from "./words";
+ 
+ // On a phone each position is a card, and each value carries its column's name.
+@@ -29,14 +31,24 @@ const COLUMNS: [string, string, (position: Position) => ReactNode][] = [
+ ];
+ 
+ export function PositionsPage({ role }: { role: Role }) {
+-  const [page, setPage] = useState(1);
++  const [view, setView] = useView();
++  const { page } = view;
++  const setPage = (next: number) => setView({ ...view, page: next });
++  const filtered = view.status !== "" || view.skill !== "";
+   // No repeats: a failure is said at once.
+   const list = useQuery({
+-    queryKey: ["positions", "list", page],
+-    queryFn: () => get<Positions>(`/api/positions?page=${page}`),
++    queryKey: ["positions", "list", view],
++    queryFn: () => get<Positions>(`/api/positions?${query(view)}`),
+     retry: false,
+   });
+   const found = list.data;
++  // Positions can leave a filter while someone is on its last page.
++  const lastPage = found && !list.isFetching ? Math.max(found.pages, 1) : null;
++  useEffect(() => {
++    if (lastPage !== null && page > lastPage) {
++      setView((now) => ({ ...now, page: lastPage }));
++    }
++  }, [lastPage, page, setView]);
+   return (
+     <div className="space-y-4">
+       <div className="flex flex-wrap items-center justify-between gap-3">
+@@ -47,6 +59,10 @@ export function PositionsPage({ role }: { role: Role }) {
+           </Link>
+         )}
+       </div>
++      <PositionFilters
++        view={view}
++        onChange={(changed) => setView({ ...view, ...changed, page: 1 })}
++      />
+       {list.isPending && <p>Loading…</p>}
+       {/* A failed reload keeps the list from before, so the message stands above it. */}
+       {list.error && (
+@@ -58,7 +74,9 @@ export function PositionsPage({ role }: { role: Role }) {
+         </div>
+       )}
+       {found?.total === 0 && (
+-        <p className="rounded border border-line bg-white p-3">There are no positions yet.</p>
++        <p className="rounded border border-line bg-white p-3">
++          {filtered ? "No positions match." : "There are no positions yet."}
++        </p>
+       )}
+       {found && found.total > 0 && (
+         <>
+diff --git a/frontend/src/features/positions/view.ts b/frontend/src/features/positions/view.ts
+new file mode 100644
+index 0000000..fcd3966
+--- /dev/null
++++ b/frontend/src/features/positions/view.ts
+@@ -0,0 +1,25 @@
++import type { Dispatch, SetStateAction } from "react";
++import { useOutletContext } from "react-router-dom";
++import type { PositionStatus } from "../../api/types";
++
++/** Which positions the list shows. "" filters nothing. */
++export interface View {
++  status: PositionStatus | "";
++  skill: string;
++  page: number;
++}
++
++export const FIRST_VIEW: View = { status: "", skill: "", page: 1 };
++
++export type ViewState = [View, Dispatch<SetStateAction<View>>];
++
++/** The view that PositionsArea keeps. */
++export const useView = () => useOutletContext<ViewState>();
++
++/** What the server is asked for this view. */
++export function query({ status, skill, page }: View): string {
++  const asked = new URLSearchParams({ page: String(page) });
++  if (status) asked.set("status", status);
++  if (skill) asked.set("skill", skill);
++  return asked.toString();
++}

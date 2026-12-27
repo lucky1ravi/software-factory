@@ -613,7 +613,7 @@
   }
  ],
  "position": 31,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1720,16 +1720,23 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T12:37:40+00:00",
+   "usd": 0.9071485,
+   "turns": 35,
+   "session": "9e533e62-4ece-4367-a19d-4316c76ed277",
+   "outcome": "failed",
+   "problems": [
+    "A security check fails. backend/src/main/java/com/wissen/product/position/PositionRepository.java line 67: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect.",
+    "A security check fails. backend/src/main/java/com/wissen/product/position/PositionRepository.java line 75: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: grep -E '^\\[(ERROR|WARNING)\\]|Tests run:' \"$TMPDIR/mvn.log\" | grep -v '^{' | grep -E '^\\[ERROR\\]' | cut -c1-300 | head -20",
+    "Bash: wc -l /tmp/claude-1001/mvn.log",
+    "Bash: find \"$TMPDIR/before/reports\" | head; cp -a \"$TMPDIR/before/reports\" app/reports && diff -r \"$TMPDIR/before/reports\" app/reports && echo restored; diff -rq \"$TMPDIR/before\" app -x node_modules -x target -x dist"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -2368,9 +2375,13 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {
-  "builder: a hidden test for req-#.c fails.": 1
+  "builder: a hidden test for req-#.c fails.": 1,
+  "builder: a security check fails. backend/src/main/java/com/wissen/product/position/positionrepository.java line #: a database query is put together from text. use named parameters [query-built-from-text-java].": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "A security check fails. backend/src/main/java/com/wissen/product/position/PositionRepository.java line 67: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect.",
+  "A security check fails. backend/src/main/java/com/wissen/product/position/PositionRepository.java line 75: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
