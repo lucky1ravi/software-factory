@@ -1,9 +1,10 @@
-summary: I checked all 12 T-003 checks against the server and sign-in screen code
-  and the acceptance tests, including the other routes (company sign-in, setup without
-  authenticator, reload, lock, account changes), and found no issue. A right code
-  or recovery code now resets the wrong-try count before the new password is saved,
-  which needs a valid second factor and so is no issue. The list's before_release
-  checks at 360 px belong to the release and were not judged here.
+summary: 'I checked T-003''s 12 checks against the sign-in code, screens and tests,
+  including reload, recovery code, company sign-in, lock and deactivation between
+  steps, and found no blocking issue. Minor, not an issue: a right code or recovery
+  code now resets the wrong-try count before the new password is saved, although code-map.md
+  says it resets after a complete sign-in, but only someone who passed both factors
+  can do that. The 360 px checks under before_release (REQ-5, REQ-6) are still to
+  be done by a person and are outside this task.'
 verdict: pass
 checks:
 - check: REQ-7.a
