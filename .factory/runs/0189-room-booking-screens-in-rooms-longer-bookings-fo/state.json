@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -421,14 +421,20 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T02:00:19+00:00",
+   "usd": 1.4470028000000001,
+   "turns": 63,
+   "session": "20bbbe7d-6c9e-4ae2-b51e-d6327addd3de",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.00 more a month, or between US$0.00 and US$0.00."
+   ],
+   "files": {
+    "05-architecture.md": "f1d14657e9fe7c0deac9ac1afe95f9843f7f8bac21293a4b83da249d88914d0a",
+    "05-cost-estimate.md": "265b22ac5a66180e55771d371e0cb6c802fb653d754da703c8bcdefdf705c229",
+    "05-data-model.md": "cc489cb7d32a0da6180c1857b53abb2b826782deb49576612b8adaa802e19087"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
