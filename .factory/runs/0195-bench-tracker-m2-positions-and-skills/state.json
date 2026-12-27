@@ -613,7 +613,7 @@
   }
  ],
  "position": 24,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1495,6 +1495,26 @@
     "tasks/T-004/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
     "tasks/T-004/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 24,
+   "token": "4fc6466a48a3666d",
+   "started_at": "2026-12-27T10:48:14+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-004",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
