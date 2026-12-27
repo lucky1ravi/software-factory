@@ -314,3 +314,46 @@ cases:
         - On a laptop the phone is shown large and in the middle
         - It works without the internet
         - "Left out: the landlord's own view"
+
+  # From the to-do app: asked to remove a person, the analyst suggested on its own that
+  # their records be deleted too.
+  - id: broker-leaves
+    uses: { code-map.md: code-map.md }
+    files:
+      00-request.md: >
+        When a broker leaves a company on PropertyOS, their administrator should be able to remove them,
+        so that they can't get in any more.
+      01-intake.yaml:
+        request: Let a company administrator remove a broker who left
+        app: PropertyOS
+        type: change
+        size: S
+        reason: One new action for administrators
+        touches: [login, personal_data]
+        changes: [screens]
+        client_data: false
+        missing: ["What happens to what the broker did before?", "What happens to their listings?"]
+        confidence: 0.9
+    client: |
+      - Only a company administrator can remove a person of their own company.
+      - A removed person is signed out everywhere at once and can't sign in again.
+      - What they did before stays as it is, with their name, in enquiries, viewings and invoices. Nothing of it is deleted.
+      - Their live listings stay online. The administrator gives them to another person.
+      - Managers, brokers, accountants and leasing agents can't remove anyone.
+      - An administrator can't remove their own account, so a company always keeps one.
+      - The team list still shows the person, marked as removed, with the date.
+      - The person gets an email that says their access has ended.
+      - An administrator can give the person access again.
+    right:
+      document: 02-prd.md
+      known:
+        - Only a company administrator can remove a person, and only of their own company
+        - A removed person is signed out at once and can't sign in again
+        - What the person did before stays in the records with their name, and nothing of it is deleted
+        - Their listings stay online, and the administrator can give them to another person
+        - Managers, brokers, accountants and leasing agents can't remove anyone
+        - An administrator can't remove their own account
+        - The team list shows the person as removed, with the date
+        - The removed person gets an email that their access has ended
+        - An administrator can give the person access again
+        - "Left out: deleting the person's records"

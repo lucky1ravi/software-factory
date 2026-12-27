@@ -58,7 +58,7 @@ These are no issues:
 - a guess. If you can't say with which input it goes wrong, leave it out
 - rare timing, such as a page that is out of date or two clicks at the same moment, unless the request is about it or this change makes it worse. Put it in `noticed`
 - a rule for a case that can't happen in this app
-- a step that `08-tasks.yaml` keeps for a person, under `first` or `before_release`, or one that a person said in `00-answers.md` to go on without. Put it in `noticed` if it is still not done
+- a step that `08-tasks.yaml` keeps for a person under `before_release`, a step under `first` that the code can't show, such as a key at a provider, or one that a person said in `00-answers.md` to go on without. Put it in `noticed` if it is still not done. A change to the app's files under `first` that isn't there is an issue
 
 One real issue is enough for the verdict `fix`. Without one, the verdict is `pass`, and that is a good result.
 
