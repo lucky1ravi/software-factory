@@ -27,6 +27,11 @@ The call is under `/api/rooms/**`, so today's rule (manager only, anti-forgery t
 - In this work folder, `npm test` ends with an error although all 37 pass: an empty `package.json` stands above `app/`, outside the app. On a copy of `app/frontend` elsewhere it ends cleanly.
 - Not run: the tour with `tour-data.mjs`, and no check in a real browser.
 
+## The hidden test for REQ-9.b
+It came back as failing. I can't see it; what it most likely waits for is `app/README.md`, which the design counts as a local-run file and whose step 1 still names `APP_SECRET_KEY`. `compose.yaml` and `.env.example` name neither setting, and `LocalRunSettingsTest` passes (run again now). REQ-9 is not part of T-002, and I may not change `README.md`, so no code changed.
+
+**For a person, before the release** (already in the task list, unless the document update at the end does it): in `app/README.md`, step 1, delete the sentence "`compose.yaml` still asks for `APP_SECRET_KEY`, although the app no longer uses it."
+
 ## Risk
 Low. It is one update of one column. The layout of the second button on a narrow phone has not been seen; the buttons wrap.
 

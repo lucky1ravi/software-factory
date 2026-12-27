@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 15,
- "status": "working",
+ "position": 16,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -898,14 +898,33 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T03:56:21+00:00",
+   "usd": 0.11999960000000001,
+   "turns": 7,
+   "session": "af9f247c-e38b-44e9-94b9-0cd4c9adf680",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/rooms/changeScreen.ts has changed, but it isn't in the plan for this task.",
+    "A hidden test for REQ-9.b still fails. It may need a later task, so it runs again with task T-003. It has to pass before the run ends."
+   ],
+   "files": {
+    "tasks/T-002/09-build-log.md": "98617ab1c716988c2f8bcea21526bbc3253895d70f24595a4041579a352a2273",
+    "tasks/T-002/screens/manage-rooms-desktop.png": "0bffb0aae5927d16f4ee8de23e3df55ecead14957218f682474ad778a2658521",
+    "tasks/T-002/screens/manage-rooms-phone.png": "8e6aca7544071f03758973edbb925efd7babe5e389e008e7638b6dbc82b84869",
+    "tasks/T-002/screens/my-bookings-desktop.png": "46014075589420493f03f0c60d8eb3f18f07e80305cb810a54c8c1776e7f37c8",
+    "tasks/T-002/screens/my-bookings-phone.png": "31a7e32e01e3ff7db6a05690142db7b0738fb417beaf6435b187280a80352c96",
+    "tasks/T-002/screens/people-desktop.png": "dcfaf35ecb0881f927b990a5ae58e9a8d78b4551a971012e0f336172e391ac20",
+    "tasks/T-002/screens/people-phone.png": "4a6fb3a6cde8544826dc2de294f54a464d06afdd7040bcdb105a6a1656aa4c0f",
+    "tasks/T-002/screens/rooms-desktop.png": "aaef99add4eee939663e9894cbbd8f4c163fd844d5e46bb0c23344d343632c18",
+    "tasks/T-002/screens/rooms-phone.png": "4e54a2311e2c9e0be78cd6b4f4b175fbd524f72765c931fccca5719cd64db867",
+    "tasks/T-002/screens/rooms-with-bookings-desktop.png": "3c6b1cd742dd0e1f5b77ff688cd4be85676f9ea5ba44c47519a0436ae339857e",
+    "tasks/T-002/screens/rooms-with-bookings-phone.png": "c6051719516e35494587bccbd0653701253de5a4106e21f4b61acd793947ed5b",
+    "tasks/T-002/09-change.patch": "ef8c0b56ab14d2695455f9f0da1aa5c74debcc604c6db87542312d96c0f0a176",
+    "tasks/T-002/09-test-results.md": "339cba25996fd0e79c6b091ffe26ac7e3599876a11133b2f5429e5c4ba1b28e5",
+    "tasks/T-002/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-002/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1077,13 +1096,11 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "builder: a hidden test for req-#.b fails.": 1
- },
- "to_fix": [
-  "A hidden test for REQ-9.b fails."
+ "failures": {},
+ "to_fix": [],
+ "open_points": [
+  "A hidden test for REQ-9.b still fails. It may need a later task, so it runs again with task T-003. It has to pass before the run ends."
  ],
- "open_points": [],
  "broke": [],
  "learning": [],
  "warned": [],
