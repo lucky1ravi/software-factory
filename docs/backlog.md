@@ -75,7 +75,10 @@ Found while building them:
   changes are kept, and files where both changed the same lines are named for a person. Tried
   on a copy of Bench Tracker, whose server tests then all passed. Not tried on GitHub yet.
   Each app still needs the button pressed, its tests run and the pull request merged.
-- Open: a requirement about screen width gets no automated test, so only a person checks it.
+- Changed: a requirement about screen width got no automated test. Every screen that the
+  factory photographs is now opened 360px wide (it was 390px), and a page wider than that goes
+  back to the Builder. The new starter's tour already did this; older apps get it with "Get
+  starter fixes". A requirement for an even narrower screen is still checked by a person.
 - Fixed: a fault that the Verifier noted but did not fail on was then dropped. In module 2 it
   named two of the three screen faults above, and both reached the finished app. Such faults
   now stay on a list to the end of the run: at every gate, on the finished run (with a link
@@ -124,8 +127,11 @@ Found while building them:
   through them. No agent can write such a walk yet.
 - Fixed: the approval screen listed one line for every file that was "not in the plan for this
   task". It is now one line that names the first few.
-- Open: in the room booking app, the build could not edit `compose.yaml`, `.env.example`, the
-  README or the server setup, which still speak of the sign-in that was removed.
+- Fixed: the Builder could not edit `compose.yaml`, so it went on speaking of a removed
+  sign-in. It can now, in full-stack apps. The README and the server setup are still changed at
+  handover and release. The old file in room booking stays until a change there. The agents
+  still can't change `.env.example`: the factory lets no agent touch files whose names start
+  with a dot, and that rule stays.
 - Fixed: a run page still listed notes "before the first task" after a task was built.
 - Fixed: a wait of more than five and a half hours, such as for a weekly limit, was left to the
   slow timer. Several jobs now sleep it one after the other. Not tried on GitHub with a real wait.

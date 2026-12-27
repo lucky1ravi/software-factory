@@ -18,7 +18,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
-SIZES = {"desktop": (1280, 800), "phone": (390, 844)}
+# 360 is the narrowest common phone, and the width that the starter's own tour uses.
+SIZES = {"desktop": (1280, 800), "phone": (360, 740)}
 HOST = "app.test"
 # A picture of a very long page costs room in the records and shows no more.
 TALLEST = 4000

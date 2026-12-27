@@ -152,7 +152,9 @@ apps:
     code:
       branch: main
       parts:
-        source: [backend/src/main/**, frontend/src/**, frontend/public/**, frontend/index.html]
+        source:
+          [backend/src/main/**, frontend/src/**, frontend/public/**, frontend/index.html,
+           compose.yaml]
         unit_tests:
           - backend/src/test/java/com/wissen/product/**
           - backend/src/test/resources/db/sample/**
@@ -198,7 +200,9 @@ apps:
     code:
       branch: main
       parts:
-        source: [backend/src/main/**, frontend/src/**, frontend/public/**, frontend/index.html]
+        source:
+          [backend/src/main/**, frontend/src/**, frontend/public/**, frontend/index.html,
+           compose.yaml]
         unit_tests:
           - backend/src/test/java/com/wissen/product/**
           - backend/src/test/resources/db/sample/**
