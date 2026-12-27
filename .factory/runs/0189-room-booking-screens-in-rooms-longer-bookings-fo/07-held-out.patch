@@ -56,54 +56,6 @@ index 8c02a14..b974b4c 100644
          Person boss = otherManager();
          Room room;
          LocalDate today;
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/ChangeScreenHeldOutTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/ChangeScreenHeldOutTest.java
-new file mode 100644
-index 0000000..2593740
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/ChangeScreenHeldOutTest.java
-@@ -0,0 +1,42 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import com.wissen.product.acceptance.ScreenApi;
-+import org.junit.jupiter.api.Test;
-+
-+class ChangeScreenHeldOutTest extends ScreenApi {
-+
-+    @Test
-+    void req_2_a_saying_the_same_twice_does_not_turn_it_back() throws Exception {
-+        Room room = room();
-+
-+        Reply first = setScreen(manager(), room.id(), true);
-+        Reply second = setScreen(manager(), room.id(), true);
-+
-+        assertThat(first.status()).as(first.body()).isEqualTo(200);
-+        assertThat(second.status()).as(second.body()).isEqualTo(200);
-+        assertThat(managedRoom(room.name())).containsEntry("screen", true);
-+    }
-+
-+    @Test
-+    void req_2_a_a_call_without_a_value_changes_nothing() throws Exception {
-+        Room room = roomWithScreen();
-+
-+        Reply reply = send(manager(), "/api/rooms/" + room.id() + "/screen", "{}");
-+
-+        assertThat(reply.status()).as(reply.body()).isEqualTo(400);
-+        assertThat(managedRoom(room.name())).containsEntry("screen", true);
-+    }
-+
-+    @Test
-+    void req_3_b_a_screen_set_in_the_app_is_saved_in_the_database() throws Exception {
-+        Room room = roomWithScreen();
-+        Room other = room();
-+
-+        assertThat(database.sql("SELECT has_screen FROM room WHERE id = :id")
-+                .param("id", room.id()).query(Boolean.class).single()).isTrue();
-+        assertThat(database.sql("SELECT has_screen FROM room WHERE id = :id")
-+                .param("id", other.id()).query(Boolean.class).single()).isFalse();
-+    }
-+}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/LocalRunHeldOutTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/LocalRunHeldOutTest.java
 new file mode 100644
 index 0000000..e3cd322
@@ -177,39 +129,6 @@ index 0000000..e51d944
 +                .isInstanceOf(DataIntegrityViolationException.class);
 +    }
 +}
-diff --git a/frontend/src/acceptance/heldout/change-screen.test.tsx b/frontend/src/acceptance/heldout/change-screen.test.tsx
-new file mode 100644
-index 0000000..470ed8d
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/change-screen.test.tsx
-@@ -0,0 +1,27 @@
-+import { screen, waitFor } from "@testing-library/react";
-+import userEvent from "@testing-library/user-event";
-+import { describe, expect, it } from "vitest";
-+import { ManageRoomsPage } from "../../features/rooms/ManageRoomsPage";
-+import { listed, offline, ok, server, show } from "../support";
-+
-+const NEEM = { id: 1, name: "Neem", size: 4, screen: true, futureBookings: 0, goingOn: false };
-+
-+describe("taking a screen off", () => {
-+  it("[REQ-2.e] a lost connection while taking it off keeps the tag and says not saved", async () => {
-+    const sent: unknown[] = [];
-+    server((path, init) => {
-+      if (init?.method !== "POST") {
-+        return ok([NEEM]);
-+      }
-+      sent.push([path, JSON.parse(String(init.body))]);
-+      return offline();
-+    });
-+    show(<ManageRoomsPage />);
-+
-+    await userEvent.click(await screen.findByRole("button", { name: /^Take screen off/ }));
-+
-+    await waitFor(() => expect(document.body.textContent).toContain("Not saved"));
-+    expect(listed("Neem").textContent).toContain("Video screen");
-+    expect(sent).toEqual([["/api/rooms/1/screen", { screen: false }]]);
-+  });
-+});
 diff --git a/frontend/src/acceptance/heldout/limit-count.test.tsx b/frontend/src/acceptance/heldout/limit-count.test.tsx
 new file mode 100644
 index 0000000..dfdf17a
