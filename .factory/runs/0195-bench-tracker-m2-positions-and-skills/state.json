@@ -229,7 +229,7 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -300,12 +300,16 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T07:32:22+00:00",
+   "usd": 0.23906670000000002,
+   "turns": 13,
+   "session": "b7bddd23-0fec-4165-976a-9de0abcbeac0",
+   "outcome": "failed",
+   "problems": [
+    "REQ-1 says \"quick\". Say how much, with a number.",
+    "REQ-9 says \"several\". Say how much, with a number.",
+    "REQ-11: product-plan.md isn't a file that a requirement can come from."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -316,8 +320,16 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "product-analyst: req-# says \"quick\". say how much, with a number.": 1,
+  "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1,
+  "product-analyst: req-# says \"several\". say how much, with a number.": 1
+ },
+ "to_fix": [
+  "REQ-1 says \"quick\". Say how much, with a number.",
+  "REQ-9 says \"several\". Say how much, with a number.",
+  "REQ-11: product-plan.md isn't a file that a requirement can come from."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
