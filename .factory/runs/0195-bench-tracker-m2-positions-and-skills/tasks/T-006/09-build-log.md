@@ -5,14 +5,14 @@ The list showed every position. There was no way to narrow it (REQ-7, REQ-8).
 
 ## Plan
 1. Read `status` and `skill` in `GET /api/positions`; refuse unreadable ones with 400.
-2. Use one piece of filter SQL for the list and the count.
+2. Use one fixed piece of filter SQL for the list and the count.
 3. Add the two choices to the screen; a new filter goes to page 1.
 4. Keep filters and page while a position is open; drop them on leaving Positions.
 
 ## What changed
 | File | Change |
 | --- | --- |
-| `position/PositionFilter.java` (new) | Checks the two filters and builds the SQL; values go in as parameters |
+| `position/PositionFilter.java` (new) | Checks the two filters and holds them as values |
 | `PositionController`, `PositionService`, `PositionRepository` | List and count use the filter |
 | `PositionStatus`, `PositionRules` | Reading a status or an id is now shared with the filter |
 | `PositionFilters.tsx` (new), `PositionsPage.tsx` | "Status" and "Skill" choices, "No positions match", last page if the page is gone |
@@ -20,7 +20,8 @@ The list showed every position. There was no way to narrow it (REQ-7, REQ-8).
 
 ## How it was tested
 - The task's tests failed before the change (no filtering, no filter fields).
-- All backend tests pass. All 101 screen tests passed; after a last line wrap, the 16 tests of 4 position and filter files and the type check passed.
+- After the security finding (a query put together from text), the list and the count use one fixed piece of SQL with named parameters. Then all 188 backend tests and all 101 screen tests passed.
+- The security check itself was not run here.
 - Added: `PositionListTest.both_filters_count_together_and_an_unreadable_one_is_refused` (also REQ-8.c), a speed check of a filtered list with 2,000 positions (under 500 ms), and `PositionsPage.test.tsx` (filters kept and dropped; a page that is gone).
 - In this box Mockito could not attach itself, so 14 older and T-003 tests did not start. With Mockito loaded as a Java agent (`JAVA_TOOL_OPTIONS`, no file changed) they pass.
 - Not checked: the screen in a real browser, also at 360 px.

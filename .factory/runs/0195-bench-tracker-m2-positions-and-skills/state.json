@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 31,
- "status": "working",
+ "position": 32,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1747,14 +1747,38 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-006",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T12:47:09+00:00",
+   "usd": 0.166018,
+   "turns": 21,
+   "session": "94cd57c7-c0be-4718-9946-226b7ec76bce",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/App.tsx has changed, but it isn't in the plan for this task."
+   ],
+   "files": {
+    "tasks/T-006/09-build-log.md": "fc3712c593882305383a1442760b0d835afed5d5d32b7db3368c264b47cbd54d",
+    "tasks/T-006/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
+    "tasks/T-006/screens/add-position-phone.png": "d6a4c587d2d3b42bb91cff9631dc0f50b377afa342dddaa18d915cf8a160ff19",
+    "tasks/T-006/screens/add-user-desktop.png": "1e10791c27588e1970a0edf70ba9516958690e381fcdc292c3be506e7f498602",
+    "tasks/T-006/screens/add-user-phone.png": "5b278a385ce6c24f9c6ea679ec1cf72ecea98632598f5b56b0e25b94b36b1a7d",
+    "tasks/T-006/screens/change-log-desktop.png": "e49effeb555879648ec8b8038a63870e13faf3907905ae5bb03f8e1d1bc0d96a",
+    "tasks/T-006/screens/change-log-phone.png": "86b9bc8cd6b2fb2c69dc00aec6b72296aca083d71aa724a554024c949f6e0c43",
+    "tasks/T-006/screens/home-desktop.png": "d2b01348db4d972f922d2be1d94d8f2edeaea90d339d293f1b5209c2ae58c1c2",
+    "tasks/T-006/screens/home-phone.png": "e87c307d74e56d727acabfdd70de3535893708b4e4ed694f19480656a17f92cb",
+    "tasks/T-006/screens/one-position-desktop.png": "6d6a2e87f7987ac842d825c4a3508298139f1ef290d5f37a6f4ccd59809584e6",
+    "tasks/T-006/screens/one-position-phone.png": "f7c18ed20330fa10b56f6f940916bb1a4a4d7982f44f91bdff66d4e1222b5418",
+    "tasks/T-006/screens/positions-desktop.png": "91e93b27fb253ad2f2ad475ce92984c18d1a7664eacdbf838826d0cec2b05efe",
+    "tasks/T-006/screens/positions-phone.png": "d00f15cb7b7a0811c3dde3622dc539fb3e182df22190fe4533ba7443d00cbd66",
+    "tasks/T-006/screens/skills-desktop.png": "f8f27f561cb68803849146733fd623f79d584c161d4b814d7a5ec00f407df2ff",
+    "tasks/T-006/screens/skills-phone.png": "24d779d00244520e4ba48691364720bcce41b954e9079838df330068662f3d1e",
+    "tasks/T-006/screens/user-management-desktop.png": "b5b5d62412cc7f8f433c632b1a9727ad5cf2e76ac2ce061aa0b108c9da270d98",
+    "tasks/T-006/screens/user-management-phone.png": "58dc2ed2fe4f12f2c74a59151f2f63082c5d83677610592323f6ecb3e87e040d",
+    "tasks/T-006/09-change.patch": "5a3a7fa30ce93969a544532dda808a89562a56367ef4dda453367dacead3bf46",
+    "tasks/T-006/09-test-results.md": "def30c9eef78acf037bf83b89c82fba2b0d5adcb5201339b82a6bbc54f84557b",
+    "tasks/T-006/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-006/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2398,10 +2422,7 @@
   "builder: a hidden test for req-#.c fails.": 1,
   "builder: a security check fails. backend/src/main/java/com/wissen/product/position/positionrepository.java line #: a database query is put together from text. use named parameters [query-built-from-text-java].": 1
  },
- "to_fix": [
-  "A security check fails. backend/src/main/java/com/wissen/product/position/PositionRepository.java line 67: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect.",
-  "A security check fails. backend/src/main/java/com/wissen/product/position/PositionRepository.java line 75: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],

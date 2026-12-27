@@ -17,44 +17,26 @@ index bf48f61..6ca7f5a 100644
      @GetMapping("/today")
 diff --git a/backend/src/main/java/com/wissen/product/position/PositionFilter.java b/backend/src/main/java/com/wissen/product/position/PositionFilter.java
 new file mode 100644
-index 0000000..0dd2724
+index 0000000..b7a703b
 --- /dev/null
 +++ b/backend/src/main/java/com/wissen/product/position/PositionFilter.java
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,22 @@
 +package com.wissen.product.position;
 +
 +import com.wissen.product.web.AppException;
-+import java.util.ArrayList;
-+import java.util.LinkedHashMap;
-+import java.util.List;
-+import java.util.Map;
 +import java.util.UUID;
 +import org.springframework.http.HttpStatus;
 +
-+/**
-+ * Which positions are asked for, as SQL, so that everything that lists or counts them picks the
-+ * same ones. where is made of fixed text only; what was sent is in values.
-+ */
-+record PositionFilter(String where, Map<String, Object> values) {
++/** Which positions are asked for. A null value filters nothing. */
++record PositionFilter(PositionStatus status, UUID skill) {
 +
 +    /** An empty text filters nothing. */
 +    static PositionFilter of(String status, String skill) {
-+        List<String> conditions = new ArrayList<>();
-+        Map<String, Object> values = new LinkedHashMap<>();
-+        if (!status.isEmpty()) {
-+            conditions.add("status = :status");
-+            values.put("status", PositionStatus.named(status)
-+                    .orElseThrow(() -> unreadable("There is no such status."))
-+                    .name());
-+        }
-+        if (!skill.isEmpty()) {
-+            conditions.add("id IN (SELECT position_id FROM position_skills WHERE skill_id = :skill)");
-+            UUID id = PositionRules.id(skill)
-+                    .orElseThrow(() -> unreadable("There is no such skill."));
-+            values.put("skill", id);
-+        }
-+        String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
-+        return new PositionFilter(where, values);
++        return new PositionFilter(
++                status.isEmpty() ? null : PositionStatus.named(status)
++                        .orElseThrow(() -> unreadable("There is no such status.")),
++                skill.isEmpty() ? null : PositionRules.id(skill)
++                        .orElseThrow(() -> unreadable("There is no such skill.")));
 +    }
 +
 +    private static AppException unreadable(String why) {
@@ -62,18 +44,31 @@ index 0000000..0dd2724
 +    }
 +}
 diff --git a/backend/src/main/java/com/wissen/product/position/PositionRepository.java b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
-index 66da82a..d081edf 100644
+index 66da82a..7710735 100644
 --- a/backend/src/main/java/com/wissen/product/position/PositionRepository.java
 +++ b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
-@@ -63,16 +63,18 @@ class PositionRepository {
+@@ -22,6 +22,13 @@ class PositionRepository {
+     private static final String COLUMNS =
+             "id, code_name, title, location, status, opened_on, version";
+ 
++    /** One text for the list and the count, so that both pick the same positions. */
++    private static final String MATCHING = """
++             WHERE (CAST(:status AS text) IS NULL OR status = :status)
++               AND (CAST(:skill AS uuid) IS NULL
++                    OR id IN (SELECT position_id FROM position_skills WHERE skill_id = :skill))
++            """;
++
+     private final JdbcClient database;
+ 
+     /** False, and nothing added, when a position with this id is already saved. */
+@@ -63,16 +70,16 @@ class PositionRepository {
                  .optional();
      }
  
 -    long count() {
 -        return database.sql("SELECT count(*) FROM positions").query(Long.class).single();
 +    long count(PositionFilter filter) {
-+        return database.sql("SELECT count(*) FROM positions" + filter.where())
-+                .params(filter.values())
++        return matching("SELECT count(*) FROM positions" + MATCHING, filter)
 +                .query(Long.class)
 +                .single();
      }
@@ -85,12 +80,24 @@ index 66da82a..d081edf 100644
 -                        ORDER BY opened_on DESC, number DESC LIMIT :limit OFFSET :offset
 -                        """)
 +    List<Position> newest(PositionFilter filter, int limit, long offset) {
-+        List<UUID> ids = database.sql("SELECT id FROM positions" + filter.where()
-+                        + " ORDER BY opened_on DESC, number DESC LIMIT :limit OFFSET :offset")
-+                .params(filter.values())
++        List<UUID> ids = matching("SELECT id FROM positions" + MATCHING
++                        + "ORDER BY opened_on DESC, number DESC LIMIT :limit OFFSET :offset", filter)
                  .param("limit", limit)
                  .param("offset", offset)
                  .query(UUID.class)
+@@ -89,6 +96,12 @@ class PositionRepository {
+                 .list();
+     }
+ 
++    private JdbcClient.StatementSpec matching(String sql, PositionFilter filter) {
++        return database.sql(sql)
++                .param("status", filter.status() == null ? null : filter.status().name())
++                .param("skill", filter.skill());
++    }
++
+     /** The skills of each of these positions, by name. */
+     private Map<UUID, List<Skill>> skillsOf(List<UUID> positions) {
+         return database.sql("""
 diff --git a/backend/src/main/java/com/wissen/product/position/PositionRules.java b/backend/src/main/java/com/wissen/product/position/PositionRules.java
 index b936421..8441163 100644
 --- a/backend/src/main/java/com/wissen/product/position/PositionRules.java
