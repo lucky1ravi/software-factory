@@ -229,7 +229,7 @@
   }
  ],
  "position": 4,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -387,6 +387,26 @@
     "prototype/pictures/phone-4.png": "7d4e4a9e82b95fe90cd5983b65ae3a505f08be448b2f37936a53d189426345af",
     "prototype/pictures/phone-5.png": "9ccd4d3b75d29e413e2048adeb8aa16fb0188a77d0e6e1c90414724c25bd6227"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 4,
+   "token": "cc9c7bbd546d97f3",
+   "started_at": "2026-12-27T01:46:16+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
