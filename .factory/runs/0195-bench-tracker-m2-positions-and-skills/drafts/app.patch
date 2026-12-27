@@ -1,0 +1,543 @@
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index d9ea897..285f161 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -48,7 +48,8 @@ public class SecurityConfig {
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+                         .requestMatchers(HttpMethod.POST, "/api/skills")
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+-                        .requestMatchers(HttpMethod.GET, "/api/positions/today", "/api/positions/{id}")
++                        .requestMatchers(HttpMethod.GET, "/api/positions", "/api/positions/today",
++                                        "/api/positions/{id}")
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+                         .requestMatchers(HttpMethod.POST, "/api/positions")
+                                 .hasAnyRole("ADMIN", "RECRUITER")
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionController.java b/backend/src/main/java/com/wissen/product/position/PositionController.java
+index c8091a4..bf48f61 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionController.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionController.java
+@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+ import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
+ import org.springframework.web.bind.annotation.ResponseStatus;
+ import org.springframework.web.bind.annotation.RestController;
+ 
+@@ -25,6 +26,12 @@ public class PositionController {
+ 
+     private final PositionService positions;
+ 
++    @GetMapping
++    PositionService.Page list(@AuthenticationPrincipal SignedInUser user,
++            @RequestParam(defaultValue = "1") int page) {
++        return positions.page(user.companyId(), page);
++    }
++
+     @GetMapping("/today")
+     Today today() {
+         return new Today(positions.today());
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionRepository.java b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+index c36e530..66da82a 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionRepository.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+@@ -2,10 +2,14 @@ package com.wissen.product.position;
+ 
+ import com.wissen.product.skill.SkillRepository.Skill;
+ import com.wissen.product.web.CleanText;
++import java.sql.ResultSet;
++import java.sql.SQLException;
+ import java.time.LocalDate;
+ import java.util.List;
++import java.util.Map;
+ import java.util.Optional;
+ import java.util.UUID;
++import java.util.stream.Collectors;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.stereotype.Repository;
+@@ -15,6 +19,9 @@ import org.springframework.stereotype.Repository;
+ @RequiredArgsConstructor
+ class PositionRepository {
+ 
++    private static final String COLUMNS =
++            "id, code_name, title, location, status, opened_on, version";
++
+     private final JdbcClient database;
+ 
+     /** False, and nothing added, when a position with this id is already saved. */
+@@ -49,23 +56,60 @@ class PositionRepository {
+     }
+ 
+     Optional<Position> byId(UUID id) {
+-        List<Skill> skills = database.sql("""
+-                        SELECT s.id, s.name
+-                        FROM position_skills p JOIN skills s ON s.id = p.skill_id
+-                        WHERE p.position_id = :id
+-                        ORDER BY s.name_key COLLATE "C"
+-                        """)
++        Map<UUID, List<Skill>> skills = skillsOf(List.of(id));
++        return database.sql("SELECT " + COLUMNS + " FROM positions WHERE id = :id")
+                 .param("id", id)
+-                .query((row, index) -> new Skill(row.getObject(1, UUID.class), row.getString(2)))
++                .query((row, index) -> position(row, skills.get(id)))
++                .optional();
++    }
++
++    long count() {
++        return database.sql("SELECT count(*) FROM positions").query(Long.class).single();
++    }
++
++    /** By date opened, newest first, and on one day the one added last first. */
++    List<Position> newest(int limit, long offset) {
++        List<UUID> ids = database.sql("""
++                        SELECT id FROM positions
++                        ORDER BY opened_on DESC, number DESC LIMIT :limit OFFSET :offset
++                        """)
++                .param("limit", limit)
++                .param("offset", offset)
++                .query(UUID.class)
+                 .list();
++        if (ids.isEmpty()) {
++            return List.of();
++        }
++        // The skills of the whole page at once, not one question for each position.
++        Map<UUID, List<Skill>> skills = skillsOf(ids);
++        return database.sql("SELECT " + COLUMNS + " FROM positions WHERE id IN (:ids) "
++                        + "ORDER BY opened_on DESC, number DESC")
++                .param("ids", ids)
++                .query((row, index) -> position(row, skills.get(row.getObject(1, UUID.class))))
++                .list();
++    }
++
++    /** The skills of each of these positions, by name. */
++    private Map<UUID, List<Skill>> skillsOf(List<UUID> positions) {
+         return database.sql("""
+-                        SELECT code_name, title, location, status, opened_on, version
+-                        FROM positions WHERE id = :id
++                        SELECT p.position_id, s.id, s.name
++                        FROM position_skills p JOIN skills s ON s.id = p.skill_id
++                        WHERE p.position_id IN (:positions)
++                        ORDER BY s.name_key COLLATE "C"
+                         """)
+-                .param("id", id)
+-                .query((row, index) -> new Position(id, row.getString(1), row.getString(2), skills,
+-                        row.getString(3), PositionStatus.valueOf(row.getString(4)),
+-                        row.getObject(5, LocalDate.class), row.getInt(6)))
+-                .optional();
++                .param("positions", positions)
++                .query((row, index) -> Map.entry(row.getObject(1, UUID.class),
++                        new Skill(row.getObject(2, UUID.class), row.getString(3))))
++                .list()
++                .stream()
++                .collect(Collectors.groupingBy(Map.Entry::getKey,
++                        Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
++    }
++
++    private static Position position(ResultSet row, List<Skill> skills) throws SQLException {
++        return new Position(row.getObject(1, UUID.class), row.getString(2), row.getString(3),
++                skills == null ? List.of() : skills, row.getString(4),
++                PositionStatus.valueOf(row.getString(5)), row.getObject(6, LocalDate.class),
++                row.getInt(7));
+     }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionService.java b/backend/src/main/java/com/wissen/product/position/PositionService.java
+index 5d019f0..bb9681c 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionService.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionService.java
+@@ -34,6 +34,24 @@ public class PositionService {
+     private final History history;
+     private final Clock clock;
+ 
++    private static final int PAGE = 50;
++
++    /** One page of the list, with how many positions and pages there are in all. */
++    record Page(List<Position> entries, long total, long pages) {
++    }
++
++    /** The first page is 1. */
++    Page page(UUID company, int number) {
++        if (number < 1) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "There is no such page.");
++        }
++        return scope.call(company, () -> {
++            long total = positions.count();
++            return new Page(positions.newest(PAGE, (number - 1L) * PAGE), total,
++                    (total + PAGE - 1) / PAGE);
++        });
++    }
++
+     public LocalDate today() {
+         return LocalDate.now(clock.withZone(INDIA));
+     }
+diff --git a/backend/src/test/java/com/wissen/product/position/PositionListTest.java b/backend/src/test/java/com/wissen/product/position/PositionListTest.java
+new file mode 100644
+index 0000000..26df5ab
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/position/PositionListTest.java
+@@ -0,0 +1,81 @@
++package com.wissen.product.position;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.account.Role;
++import com.wissen.product.acceptance.BenchApi;
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++
++class PositionListTest extends BenchApi {
++
++    @Test
++    void newest_date_first_then_added_last_inside_the_own_company() throws Exception {
++        Bench b = bench("Order");
++        Bench other = bench("Order other");
++        String java = skill(b.recruiter(), "Java");
++        added(b.recruiter(), position("First", "Dev", "Pune", "OPEN", "2025-05-01", java));
++        added(b.recruiter(), position("Old", "Dev", "Pune", "OPEN", "2024-01-01", java));
++        added(b.recruiter(), position("Last", "Dev", "Pune", "OPEN", "2025-05-01", java));
++
++        assertThat(codes(b.manager())).containsExactly("Last", "First", "Old");
++        assertThat(total(other.recruiter())).isZero();
++    }
++
++    @Test
++    void a_page_below_one_and_a_member_are_refused() throws Exception {
++        Bench b = bench("No page");
++        for (String page : List.of("0", "-1")) {
++            assertThat(send(get("/api/positions").param("page", page).with(as(b.admin())))
++                    .status()).isEqualTo(400);
++        }
++        assertThat(send(get("/api/positions")
++                .with(as(user(b.admin().companyId(), Role.MEMBER)))).status()).isEqualTo(403);
++    }
++
++    @Test
++    void with_2000_positions_a_page_holds_50_and_comes_in_under_half_a_second() throws Exception {
++        Bench b = bench("Many");
++        many(b);
++
++        List<Long> millis = new ArrayList<>();
++        Answer answer = null;
++        for (int i = 0; i < 100; i++) {
++            long start = System.nanoTime();
++            answer = list(b.recruiter(), "page", "40");
++            millis.add((System.nanoTime() - start) / 1_000_000);
++        }
++        Collections.sort(millis);
++
++        assertThat(millis.get(94)).isLessThan(500);
++        assertThat(JsonPath.<Integer>read(answer.body(), "$.total")).isEqualTo(2000);
++        assertThat(JsonPath.<Integer>read(answer.body(), "$.pages")).isEqualTo(40);
++        assertThat(JsonPath.<List<?>>read(answer.body(), "$.entries[*]")).hasSize(50);
++        assertThat(JsonPath.<List<?>>read(answer.body(), "$.entries[0].skills")).hasSize(10);
++    }
++
++    private void many(Bench b) throws Exception {
++        String company = b.admin().companyId().toString();
++        asOwner("""
++                INSERT INTO skills (id, company_id, name, name_key)
++                SELECT gen_random_uuid(), '%s', 'Skill ' || n, 'skill ' || n
++                FROM generate_series(1, 10) n
++                """.formatted(company));
++        asOwner("""
++                INSERT INTO positions (id, company_id, code_name, title, location, location_key,
++                                       status, opened_on)
++                SELECT gen_random_uuid(), '%s', 'Code ' || n, 'Developer', 'Pune', 'pune', 'OPEN',
++                       date '2019-01-01' + n
++                FROM generate_series(1, 2000) n
++                """.formatted(company));
++        asOwner("""
++                INSERT INTO position_skills (company_id, position_id, skill_id)
++                SELECT p.company_id, p.id, s.id FROM positions p JOIN skills s USING (company_id)
++                WHERE p.company_id = '%s'
++                """.formatted(company));
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/skill/SkillTest.java b/backend/src/test/java/com/wissen/product/skill/SkillTest.java
+index a10d65a..6f928fc 100644
+--- a/backend/src/test/java/com/wissen/product/skill/SkillTest.java
++++ b/backend/src/test/java/com/wissen/product/skill/SkillTest.java
+@@ -70,7 +70,8 @@ class SkillTest extends BenchApi {
+         assertThat(send(get("/api/skills").with(as(member))).status()).isEqualTo(403);
+         assertThat(postSkill(member, "Java").status()).isEqualTo(403);
+         assertThat(send(get("/api/skills/other").with(as(b.admin()))).status()).isEqualTo(403);
+-        assertThat(send(get("/api/positions").with(as(b.admin()))).status()).isEqualTo(403);
++        assertThat(send(get("/api/positions/other/more").with(as(b.admin()))).status())
++                .isEqualTo(403);
+         assertThat(remove(b.admin(), "/api/skills/" + skill(b.admin(), "Java")).status())
+                 .isEqualTo(403);
+     }
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 7786a21..5416e29 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -10,6 +10,7 @@ import { HistoryPage } from "./features/history/HistoryPage";
+ import { HomePage } from "./features/home/HomePage";
+ import { AddPositionPage } from "./features/positions/AddPositionPage";
+ import { PositionPage } from "./features/positions/PositionPage";
++import { PositionsPage } from "./features/positions/PositionsPage";
+ import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
+ import { SignInPage } from "./features/signin/SignInPage";
+ import { SkillsPage } from "./features/skills/SkillsPage";
+@@ -100,6 +101,12 @@ export function App() {
+             </>
+           )}
+           <Route path="skills" element={me.data.role === "MEMBER" ? <NotAllowed /> : <SkillsPage />} />
++          <Route
++            path="positions"
++            element={
++              me.data.role === "MEMBER" ? <NotAllowed /> : <PositionsPage role={me.data.role} />
++            }
++          />
+           <Route
+             path="positions/add"
+             element={
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index f04cb08..8dedfb0 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -71,3 +71,9 @@ export interface Position {
+   dateOpened: string;
+   version: number;
+ }
++
++export interface PositionPage {
++  entries: Position[];
++  total: number;
++  pages: number;
++}
+diff --git a/frontend/src/components/Layout.tsx b/frontend/src/components/Layout.tsx
+index 691fdce..6ddfdce 100644
+--- a/frontend/src/components/Layout.tsx
++++ b/frontend/src/components/Layout.tsx
+@@ -28,9 +28,14 @@ export function Layout({ me, onSignOut }: Props) {
+             Home
+           </NavLink>
+           {me.role !== "MEMBER" && (
+-            <NavLink to="/skills" className={link}>
+-              Skills
+-            </NavLink>
++            <>
++              <NavLink to="/positions" className={link}>
++                Positions
++              </NavLink>
++              <NavLink to="/skills" className={link}>
++                Skills
++              </NavLink>
++            </>
+           )}
+           {me.role === "ADMIN" && (
+             <>
+diff --git a/frontend/src/features/home/HomePage.tsx b/frontend/src/features/home/HomePage.tsx
+index e7e9bc2..71ec080 100644
+--- a/frontend/src/features/home/HomePage.tsx
++++ b/frontend/src/features/home/HomePage.tsx
+@@ -12,6 +12,9 @@ export function HomePage({ me }: { me: Me }) {
+         <p className="text-soft">There is nothing more to do here yet.</p>
+       ) : (
+         <div className="flex flex-wrap gap-3 pt-2">
++          <Link to="/positions" className={tile}>
++            Positions
++          </Link>
+           <Link to="/skills" className={tile}>
+             Skills
+           </Link>
+diff --git a/frontend/src/features/positions/PositionPage.tsx b/frontend/src/features/positions/PositionPage.tsx
+index 3508068..2e812c7 100644
+--- a/frontend/src/features/positions/PositionPage.tsx
++++ b/frontend/src/features/positions/PositionPage.tsx
+@@ -1,8 +1,9 @@
+ import { useQuery } from "@tanstack/react-query";
+-import { useLocation, useParams } from "react-router-dom";
++import { Link, useLocation, useParams } from "react-router-dom";
+ import { ApiError, get } from "../../api/client";
+ import type { Position } from "../../api/types";
+-import { day, STATUS_NAMES } from "./words";
++import { StatusBadge } from "./StatusBadge";
++import { day } from "./words";
+ 
+ /** One position with its values. */
+ export function PositionPage() {
+@@ -14,12 +15,20 @@ export function PositionPage() {
+     queryFn: () => get<Position>(`/api/positions/${encodeURIComponent(id)}`),
+     retry: false,
+   });
++  const back = (
++    <p>
++      <Link to="/positions" className="underline">
++        Back to positions
++      </Link>
++    </p>
++  );
+   // 400 is an id that can't be read. To the person both mean the same.
+   const missing =
+     position.error instanceof ApiError && [400, 404].includes(position.error.status);
+   if (missing) {
+     return (
+       <div className="space-y-4">
++        {back}
+         <h1 className="text-2xl font-semibold">Position not found</h1>
+         <p className="rounded border border-line bg-white p-3">
+           There is no position at this address.
+@@ -30,6 +39,7 @@ export function PositionPage() {
+   const one = position.data;
+   return (
+     <div className="space-y-4">
++      {back}
+       {saved && (
+         <p role="status" className="rounded border border-brand bg-white p-3">
+           Position saved
+@@ -54,10 +64,10 @@ export function PositionPage() {
+               ["Title", one.title],
+               ["Skills", one.skills.map((skill) => skill.name).join(", ")],
+               ["Location", one.location],
+-              ["Status", STATUS_NAMES[one.status]],
++              ["Status", <StatusBadge status={one.status} />],
+               ["Date opened", day(one.dateOpened)],
+-            ].map(([label, value]) => (
+-              <div key={label} className="contents">
++            ].map(([label, value], index) => (
++              <div key={index} className="contents">
+                 <dt className="text-soft">{label}</dt>
+                 <dd className="mb-2 min-w-0 sm:mb-0">{value}</dd>
+               </div>
+diff --git a/frontend/src/features/positions/PositionsPage.tsx b/frontend/src/features/positions/PositionsPage.tsx
+new file mode 100644
+index 0000000..33226f0
+--- /dev/null
++++ b/frontend/src/features/positions/PositionsPage.tsx
+@@ -0,0 +1,107 @@
++import { useQuery } from "@tanstack/react-query";
++import { useState, type ReactNode } from "react";
++import { Link } from "react-router-dom";
++import { get } from "../../api/client";
++import type { Position, PositionPage as Positions, Role } from "../../api/types";
++import { Button } from "../../components/Button";
++import { StatusBadge } from "./StatusBadge";
++import { day } from "./words";
++
++// On a phone each position is a card, and each value carries its column's name.
++const CELL =
++  "p-2 align-top [overflow-wrap:anywhere] max-sm:flex max-sm:gap-3 max-sm:py-1 max-sm:before:w-24 max-sm:before:shrink-0 max-sm:before:text-soft max-sm:before:content-[attr(data-label)]";
++
++const COLUMNS: [string, string, (position: Position) => ReactNode][] = [
++  [
++    "Code name",
++    "w-[17%]",
++    (position) => (
++      <Link to={`/positions/${position.id}`} className="min-w-0 font-semibold text-brand underline">
++        {position.codeName}
++      </Link>
++    ),
++  ],
++  ["Title", "w-[21%]", (position) => position.title],
++  ["Skills", "w-[22%]", (position) => position.skills.map((skill) => skill.name).join(", ")],
++  ["Location", "w-[16%]", (position) => position.location],
++  ["Status", "w-[11%]", (position) => <StatusBadge status={position.status} />],
++  ["Date opened", "w-[13%]", (position) => day(position.dateOpened)],
++];
++
++export function PositionsPage({ role }: { role: Role }) {
++  const [page, setPage] = useState(1);
++  // No repeats: a failure is said at once.
++  const list = useQuery({
++    queryKey: ["positions", "list", page],
++    queryFn: () => get<Positions>(`/api/positions?page=${page}`),
++    retry: false,
++  });
++  const found = list.data;
++  return (
++    <div className="space-y-4">
++      <div className="flex flex-wrap items-center justify-between gap-3">
++        <h1 className="text-2xl font-semibold">Positions</h1>
++        {(role === "ADMIN" || role === "RECRUITER") && (
++          <Link to="/positions/add" className="rounded bg-brand px-4 py-2 font-semibold text-white">
++            Add position
++          </Link>
++        )}
++      </div>
++      {list.isPending && <p>Loading…</p>}
++      {/* A failed reload keeps the list from before, so the message stands above it. */}
++      {list.error && (
++        <div role="alert" className="space-y-2">
++          <p className="text-danger">Could not load the positions. {list.error.message}</p>
++          <button type="button" className="underline" onClick={() => void list.refetch()}>
++            Try again
++          </button>
++        </div>
++      )}
++      {found?.total === 0 && (
++        <p className="rounded border border-line bg-white p-3">There are no positions yet.</p>
++      )}
++      {found && found.total > 0 && (
++        <>
++          <p className="text-sm text-soft">
++            {found.total === 1 ? "1 position" : `${found.total} positions`}, newest date opened
++            first
++          </p>
++          <table className="w-full table-fixed border border-line bg-white text-left text-sm max-sm:block">
++            <thead className="max-sm:hidden">
++              <tr className="border-b border-line">
++                {COLUMNS.map(([name, width]) => (
++                  <th key={name} className={`p-2 text-soft ${width}`}>
++                    {name}
++                  </th>
++                ))}
++              </tr>
++            </thead>
++            <tbody className="max-sm:block">
++              {found.entries.map((position) => (
++                <tr key={position.id} className="border-b border-line max-sm:block max-sm:py-2">
++                  {COLUMNS.map(([name, , value]) => (
++                    <td key={name} data-label={name} className={CELL}>
++                      {value(position)}
++                    </td>
++                  ))}
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </>
++      )}
++      {/* Also after a page failed to load, so that the way back stays. */}
++      <div className="flex flex-wrap items-center gap-3">
++        {page > 1 && <Button onClick={() => setPage(page - 1)}>Previous page</Button>}
++        {found && found.total > 0 && (
++          <span>
++            Page {page} of {found.pages}
++          </span>
++        )}
++        {found && page < found.pages && (
++          <Button onClick={() => setPage(page + 1)}>Next page</Button>
++        )}
++      </div>
++    </div>
++  );
++}
+diff --git a/frontend/src/features/positions/StatusBadge.tsx b/frontend/src/features/positions/StatusBadge.tsx
+new file mode 100644
+index 0000000..b8fae38
+--- /dev/null
++++ b/frontend/src/features/positions/StatusBadge.tsx
+@@ -0,0 +1,17 @@
++import type { PositionStatus } from "../../api/types";
++import { STATUS_NAMES } from "./words";
++
++const LOOKS: Record<PositionStatus, string> = {
++  OPEN: "border-brand font-semibold text-brand",
++  ON_HOLD: "border-line bg-page",
++  FILLED: "border-line bg-page",
++  CANCELLED: "border-line bg-page text-soft line-through",
++};
++
++export function StatusBadge({ status }: { status: PositionStatus }) {
++  return (
++    <span className={`inline-block whitespace-nowrap rounded border px-2 ${LOOKS[status]}`}>
++      {STATUS_NAMES[status]}
++    </span>
++  );
++}

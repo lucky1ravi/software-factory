@@ -613,7 +613,7 @@
   }
  ],
  "position": 27,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1601,12 +1601,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T11:29:32+00:00",
+   "usd": 0.32641990000000004,
+   "turns": 20,
+   "session": "29733ccd-eea6-478b-876a-8151262d696a",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-14.c fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -2100,8 +2102,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "builder: a hidden test for req-#.c fails.": 1
+ },
+ "to_fix": [
+  "A hidden test for REQ-14.c fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
