@@ -126,6 +126,10 @@ class ReasonBody(BaseModel):
     reason: str = Field(default="", max_length=2_000)
 
 
+class AppBody(BaseModel):
+    app: str
+
+
 class AlertsBody(BaseModel):
     app: str
     signals: str = Field(max_length=60_000)
@@ -361,6 +365,11 @@ def _writing(app: FastAPI, session: Session) -> None:
     def connect_app(request: Request, body: ConnectBody) -> dict[str, str]:
         app_to_add = Connection(**body.model_dump())
         return {"url": session.use(request).connect_app(app_to_add)}
+
+    @app.post("/api/apps/starter-update")
+    def starter_update(request: Request, body: AppBody) -> dict[str, bool]:
+        session.use(request).starter_update(body.app)
+        return {"sent": True}
 
     @app.post("/api/requests")
     def new_request(request: Request, body: RequestBody) -> dict[str, int]:

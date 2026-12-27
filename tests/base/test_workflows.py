@@ -93,6 +93,7 @@ def test_only_machines_without_an_agent_can_open_the_apps() -> None:
                     ("factory", "save"),
                     ("watch", "look"),
                     ("app-tests", "look"),
+                    ("starter-update", "update"),
                 }
                 assert (path.stem, name) in allowed
                 assert not [login for login in CLAUDE if login in str(spec)]

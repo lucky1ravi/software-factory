@@ -27,6 +27,7 @@ import NewRequestPage from "../features/request/NewRequestPage";
 import PastRuns from "../features/today/PastRuns";
 import { byProduct } from "../features/today/products";
 import Releases from "../features/today/Releases";
+import StarterFixes from "../features/today/StarterFixes";
 import { inApp } from "../features/run/inApp";
 import { startFile } from "../features/run/startFile";
 import { readRoute, runLink } from "../router";
@@ -704,4 +705,19 @@ test("each app says what runs where", () => {
   expect(screen.getByText("Not released yet")).toBeInTheDocument();
   rerender(<Releases of={{ name: "Shop", readable: false }} />);
   expect(screen.getByText("Releases can't be read")).toBeInTheDocument();
+});
+
+test("an app made from a starter can ask for the starter's later fixes", async () => {
+  const fetcher = vi.fn(async (path: string, _init?: RequestInit) => {
+    const body = path === "/api/home" ? { me: { login: "me", approver: true } }
+      : path === "/api/apps" ? [{ name: "Bench Tracker", about: "", has_code: true, starter: true }]
+      : { sent: true };
+    return new Response(JSON.stringify(body));
+  });
+  vi.stubGlobal("fetch", fetcher);
+  show(<StarterFixes app="Bench Tracker" />);
+  await userEvent.click(await screen.findByRole("button", { name: /Get starter fixes/ }));
+  expect(await screen.findByRole("status")).toHaveTextContent("a pull request appears");
+  const sent = fetcher.mock.calls.find(([path]) => path === "/api/apps/starter-update")!;
+  expect(JSON.parse(String(sent[1]?.body))).toEqual({ app: "Bench Tracker" });
 });

@@ -164,6 +164,8 @@ class App:
     # Where the running app says that it is well. Empty while nothing runs.
     health: str = ""
     code: AppCode | None = None
+    # The starter kit that the app was made from, so that it can take later fixes.
+    starter: str | None = None
 
     @property
     def guides(self) -> dict[str, str]:

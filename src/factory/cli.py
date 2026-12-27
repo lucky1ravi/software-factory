@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import os
+import subprocess
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
@@ -15,7 +16,9 @@ from pathlib import Path
 
 import yaml
 
-from factory import creating, database, health, watch
+from factory import creating, database, health
+from factory import starter_update as starter_update_files
+from factory import watch
 from factory.agent_tests import (
     CaseSet,
     Report,
@@ -208,6 +211,49 @@ def health_app(options: argparse.Namespace) -> None:
         }
         options.signals.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
     log.info("%s: %s", app.name, found.note or "It answers.")
+
+
+def starter_app(options: argparse.Namespace) -> None:
+    """Say where the code of an app is, for a job that updates its starter files."""
+    app = _named_app(options)
+    if app.repo is None or app.code is None:
+        raise ConfigError(f"The settings don't say where the code of {app.name} is.")
+    write_outputs(options.outputs, {"repo": app.repo, "base": app.code.branch})
+
+
+def starter_update(options: argparse.Namespace) -> None:
+    """Put later starter fixes into a copy of an app, as a change to propose."""
+    app = _named_app(options)
+    done = starter_update_files.update_app(options.home, app, options.copy)
+    for name in done.left:
+        log.info("Not changed, the app has its own change there: %s", name)
+    if not done.changed:
+        log.info("%s has every starter fix that could be added.", app.name)
+        return
+    options.out.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "-C", str(options.copy), "add", "--all"], check=True)
+    patch = subprocess.run(
+        ["git", "-C", str(options.copy), "diff", "--cached", "--binary"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    (options.out / "change.patch").write_bytes(patch)
+    (options.out / "title.txt").write_text(
+        "Take the latest starter fixes\n", encoding="utf-8"
+    )
+    text = starter_update_files.words(app, done)
+    (options.out / "body.md").write_text(text, encoding="utf-8")
+    write_outputs(options.outputs, {"changed": "true"})
+    log.info("Changed: %s", ", ".join(done.changed))
+
+
+def _named_app(options: argparse.Namespace) -> App:
+    factory = load_factory(options.home)
+    apps = load_apps(factory, options.settings / "apps.yaml")
+    found = next((app for app in apps if app.name == options.app), None)
+    if found is None:
+        raise ConfigError(f"There is no app named {options.app}.")
+    return found
 
 
 def open_desk(options: argparse.Namespace) -> Desk:
@@ -786,6 +832,15 @@ def parser() -> argparse.ArgumentParser:
         default="web",
         help="web: a product with screens and sign-in. agent: an AI agent with scores",
     )
+
+    entry = add(starter_app, "starter-app")
+    entry.add_argument("--app", required=True)
+    entry.add_argument("--outputs", type=Path)
+    entry = add(starter_update, "starter-update")
+    entry.add_argument("--app", required=True)
+    entry.add_argument("--copy", type=Path, required=True, help="with its history")
+    entry.add_argument("--out", type=Path, default=here / "pull")
+    entry.add_argument("--outputs", type=Path)
 
     add(load_database, "db-load")
     add(watch_apps, "watch-list")

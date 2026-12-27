@@ -814,3 +814,12 @@ def test_releases_the_key_may_not_read_say_so(
 
     assert {one["readable"] for one in service.releases()} == {False}
     assert service.releases()
+
+
+def test_starter_fixes_are_asked_for_an_app_made_from_one(
+    service: Service, remote: FakeRemote
+) -> None:
+    service.starter_update("Bench Tracker")
+    assert remote.started == [("starter-update.yml", {"app": "Bench Tracker"})]
+    with pytest.raises(DecisionError, match="wasn't made from a starter"):
+        service.starter_update("smart-queue")

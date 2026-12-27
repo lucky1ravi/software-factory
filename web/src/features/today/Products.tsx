@@ -5,6 +5,7 @@ import { usd, when } from "../../format";
 import { runLink } from "../../router";
 import { byProduct } from "./products";
 import Releases from "./Releases";
+import StarterFixes from "./StarterFixes";
 
 /** One line for each app: what needs you, how it is, what changed and what it cost. */
 export default function Products({ runs }: { runs: Summary[] }) {
@@ -29,6 +30,7 @@ export default function Products({ runs }: { runs: Summary[] }) {
                 )}
               </p>
               <Releases of={releases.data?.find((one) => one.name === product.name)} />
+              <StarterFixes app={product.name} />
             </div>
             <div className="min-w-0">
               <p>
