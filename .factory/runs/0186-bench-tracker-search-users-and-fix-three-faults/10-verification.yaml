@@ -1,0 +1,10 @@
+summary: 'I found nothing that would break this release or lose data: the workflow
+  inputs, gates, alarm and log names and compose commands match the files, and with
+  no migration the way back works; I ran none of the commands. The 360 px check is
+  still open, and the plan says so and places it on staging before production. Not
+  in the plan: AWS runs the old and new copy side by side for a short while, so a
+  sign-in during the rollout can fail (the deployment settings are unchanged, and
+  the plan already says to pick a quiet time).'
+verdict: pass
+checks: []
+issues: []
