@@ -52,6 +52,27 @@ jobs:
       - name: Load test
         working-directory: e2e
         run: node load.mjs
+      # The same passive checks as on staging, but on what a signed-in person is sent. It
+      # takes a new database, and the throw-away sign-in of this run.
+      - name: Scan behind sign-in for weak points
+        if: vars.SKIP_SCAN != 'true'
+        run: |
+          docker compose down --volumes
+          docker compose up -d
+          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && break; sleep 3; done
+          mkdir -m 777 scan
+          set -a; . ./.env; set +a
+          E2E_EMAIL="$FIRST_ADMIN_EMAIL" E2E_PASSWORD="$FIRST_ADMIN_PASSWORD" node e2e/signed-in.mjs scan
+          chmod 644 scan/plan.yaml
+          docker run --rm --network host -v "$PWD/scan:/zap/wrk" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap.sh -cmd -port 8090 -autorun /zap/wrk/plan.yaml
+          high=$(jq '[.site[].alerts[] | select(.riskcode == "3")] | length' scan/signed-in.json)
+          [ "$high" = 0 ] || { echo "::error::The scan found $high serious weak points. See scan-signed-in."; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && vars.SKIP_SCAN != 'true'
+        # The report only: the plan holds the run's throw-away sign-in.
+        with: { name: scan-signed-in, path: scan/signed-in.json, if-no-files-found: ignore }
       - name: Show what the app said
         if: failure()
         run: docker compose logs app
