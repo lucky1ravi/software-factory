@@ -1,0 +1,29 @@
+summary: 'I read the change, the code around it and the tests for REQ-13.a to d against
+  the design and the T-003 "done when" points (input rules, roles, company separation,
+  resend, one transaction, six log entries, P6), and found no issue; I ran nothing
+  myself, and the test results are the control program''s. Minor, not blocking: until
+  later tasks add them, GET /api/positions/locations and /csv match the {id} rule,
+  so the three roles get a 400 there instead of a refusal, with no data given out.'
+verdict: pass
+checks:
+- check: REQ-13.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req13AddSkillTest: req_13_a_a_delivery_manager_adds_a_skill_that_a_position_can_have'
+  words: ''
+- check: REQ-13.b
+  holds: 'yes'
+  proof: test
+  where: 'M2Req13AddSkillTest: req_13_b_the_same_name_in_other_capitals_is_refused'
+  words: ''
+- check: REQ-13.c
+  holds: 'yes'
+  proof: test
+  where: 'M2Req13AddSkillTest: req_13_c_an_empty_or_too_long_name_is_refused'
+  words: ''
+- check: REQ-13.d
+  holds: 'yes'
+  proof: test
+  where: 'M2Req13AddSkillTest: req_13_d_two_adds_at_the_same_moment_make_one_skill'
+  words: ''
+issues: []
