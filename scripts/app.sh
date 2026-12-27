@@ -2,6 +2,7 @@
 # The only place where the factory uses its login for the apps' repositories.
 #
 #   scripts/app.sh get <repo> <branch> <folder>       the app's code, without history
+#   scripts/app.sh history <repo> <branch> <folder>   the app's code, with its history
 #   scripts/app.sh propose <repo> <base> <branch>     the change in ./pull as a pull
 #                                                     request. Prints its address and
 #                                                     its commit
@@ -29,6 +30,9 @@ case "$1" in
   get)
     remote clone --quiet --depth 1 --branch "$3" "https://github.com/$2.git" "$4"
     rm -rf "$4/.git"
+    ;;
+  history)
+    remote clone --quiet --branch "$3" "https://github.com/$2.git" "$4"
     ;;
   create)
     owner=${2%/*}
@@ -153,7 +157,7 @@ case "$1" in
     done
     ;;
   *)
-    echo "Use: app.sh get, app.sh propose, app.sh tests, app.sh merge or app.sh create" >&2
+    echo "Use: app.sh get, app.sh history, app.sh propose, app.sh tests, app.sh merge or app.sh create" >&2
     exit 2
     ;;
 esac

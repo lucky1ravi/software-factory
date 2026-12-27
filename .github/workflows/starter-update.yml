@@ -1,0 +1,48 @@
+# Puts later fixes of a starter kit into an app that was made from it, as a pull request
+# in the app's repository. A person asks for it, and merges it there.
+name: Starter update
+run-name: Starter fixes for ${{ inputs.app }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      app: { description: The app's name, required: true }
+
+permissions: {}
+
+concurrency: { group: "starter-update-${{ inputs.app }}" }
+
+env:
+  PYTHONPATH: src
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: { contents: read }
+    env:
+      APP: ${{ inputs.app }}
+    steps:
+      # With the history, which holds the starter as an app last took it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - id: app
+        run: .venv/bin/python -m factory starter-app --app "$APP" --outputs "$GITHUB_OUTPUT"
+      - name: Get the app
+        run: scripts/app.sh history "$REPO" "$BASE" "$RUNNER_TEMP/app"
+        env:
+          REPO: ${{ steps.app.outputs.repo }}
+          BASE: ${{ steps.app.outputs.base }}
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+      - id: update
+        run: .venv/bin/python -m factory starter-update --app "$APP" --copy "$RUNNER_TEMP/app" --outputs "$GITHUB_OUTPUT"
+      - name: Propose the change
+        if: steps.update.outputs.changed == 'true'
+        run: scripts/app.sh propose "$REPO" "$BASE" factory/starter-update
+        env:
+          REPO: ${{ steps.app.outputs.repo }}
+          BASE: ${{ steps.app.outputs.base }}
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

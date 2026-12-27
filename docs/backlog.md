@@ -70,10 +70,11 @@ Found while building them:
   advice does the same.
 - Fixed: the Builder could ask to change a locked test, though a yes can't work. Such a
   question now goes back to it and never reaches you.
-- Open: a fix to the starter does not reach apps that exist already. Bench Tracker still has
-  the old phone picture check, server tests that can't run in the agents' closed box, and
-  production copies that don't keep a browser on one copy. An app needs a way to take later
-  starter fixes.
+- Fixed: a fix to the starter did not reach apps that existed already. The app's "By product"
+  list now has "Get starter fixes", which opens a pull request in the app. The app's own
+  changes are kept, and files where both changed the same lines are named for a person. Tried
+  on a copy of Bench Tracker, whose server tests then all passed. Not tried on GitHub yet.
+  Each app still needs the button pressed, its tests run and the pull request merged.
 - Open: a requirement about screen width gets no automated test, so only a person checks it.
 - Fixed: a fault that the Verifier noted but did not fail on was then dropped. In module 2 it
   named two of the three screen faults above, and both reached the finished app. Such faults

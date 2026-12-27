@@ -38,6 +38,7 @@ LABEL = "factory"
 DAILY_LABEL = "factory-daily"
 TICKET_LABEL = "operations"
 OPERATE_WORKFLOW = "operate.yml"
+STARTER_WORKFLOW = "starter-update.yml"
 # The login that the factory's own messages come from.
 FACTORY_LOGIN = "github-actions[bot]"
 LARGEST_FILE = 2_000_000
@@ -449,13 +450,24 @@ class Service:
         copy on your computer is brought up to date.
         """
         known = {
-            a.name: {"name": a.name, "about": a.about, "has_code": a.code is not None}
+            a.name: {
+                "name": a.name,
+                "about": a.about,
+                "has_code": a.code is not None,
+                "starter": a.starter is not None,
+            }
             for a in self.settings.apps
         }
         for entry in self._listed_apps():
             name, about = str(entry["name"]), str(entry.get("about", ""))
             known.setdefault(
-                name, {"name": name, "about": about, "has_code": "code" in entry}
+                name,
+                {
+                    "name": name,
+                    "about": about,
+                    "has_code": "code" in entry,
+                    "starter": "starter" in entry,
+                },
             )
         return list(known.values())
 
@@ -560,6 +572,14 @@ class Service:
         if not signals.strip():
             raise DecisionError("Paste the alerts or messages first.")
         self.remote.start_workflow(OPERATE_WORKFLOW, {"app": app, "signals": signals})
+
+    def starter_update(self, app: str) -> None:
+        """Ask for the starter's later fixes, as a pull request in the app."""
+        if not self.me().approver:
+            raise DecisionError("Only an approver can ask for starter fixes.")
+        if not any(a["name"] == app and a["starter"] for a in self.apps()):
+            raise DecisionError("That app wasn't made from a starter.")
+        self.remote.start_workflow(STARTER_WORKFLOW, {"app": app})
 
     def _order_all(self, line: str) -> None:
         if not self.me().approver:

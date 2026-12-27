@@ -1,0 +1,128 @@
+"""Later starter fixes reach an app, and the app's own changes stay."""
+
+from __future__ import annotations
+
+import subprocess
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from conftest import REPO
+
+from factory.config import load_apps, load_factory
+from factory.errors import ConfigError
+from factory.new_app import KITS, copy_kit
+from factory.starter_update import FIRST, TAKEN, Update, merge, update_app, words
+
+
+def put(root: Path, files: dict[str, str]) -> None:
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+
+def git(folder: Path, *words_: str) -> str:
+    command = ["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t"]
+    done = subprocess.run([*command, *words_], check=True, capture_output=True)
+    return done.stdout.decode()
+
+
+LINES = "one\ntwo\nthree\nfour\nfive\n"
+
+
+def test_only_what_the_starter_changed_is_taken(tmp_path: Path) -> None:
+    before, now, app = (tmp_path / name for name in ("before", "now", "app"))
+    given = {
+        "fixed.txt": "old\n",
+        "both.txt": LINES,
+        "clash.txt": "old\n",
+        "mine.txt": "old\n",
+        "gone.txt": "old\n",
+        "package-lock.json": LINES,
+    }
+    put(before, given)
+    fixed = {
+        **given,
+        "fixed.txt": "new\n",
+        "both.txt": LINES.replace("one", "ONE"),
+        "clash.txt": "new\n",
+        "added.txt": "new\n",
+        "package-lock.json": LINES.replace("one", "ONE"),
+    }
+    del fixed["gone.txt"]
+    put(now, fixed)
+    put(
+        app,
+        {
+            **given,
+            "both.txt": LINES.replace("five", "FIVE"),
+            "clash.txt": "the app's\n",
+            "mine.txt": "the app's\n",
+            "package-lock.json": LINES.replace("five", "FIVE"),
+        },
+    )
+    done = merge(before, now, app)
+    assert done.changed == ("added.txt", "both.txt", "fixed.txt", "gone.txt")
+    assert done.left == ("clash.txt", "package-lock.json")
+    assert (app / "both.txt").read_text() == "ONE\ntwo\nthree\nfour\nFIVE\n"
+    assert (app / "clash.txt").read_text() == "the app's\n"
+    assert (app / "mine.txt").read_text() == "the app's\n"
+    assert not (app / "gone.txt").exists()
+
+
+def test_an_app_takes_the_fixes_made_after_it_was_created(tmp_path: Path) -> None:
+    home, app_folder = tmp_path / "factory", tmp_path / "app"
+    kit = KITS["page"]
+    given = tmp_path / "given"
+    copy_kit(REPO / kit.folder, kit, "Trial App", given)
+    # A factory whose starter has changed one file since the app was made.
+    copy_kit(
+        REPO / kit.folder,
+        replace(kit, named={}, short_named={}),
+        "x",
+        home / kit.folder,
+    )
+    put(home / kit.folder, {"later.txt": "A fix.\n"})
+    git(home, "init", "-q")
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "later")
+    put(app_folder, {})
+    subprocess.run(["cp", "-a", f"{given}/.", str(app_folder)], check=True)
+    git(app_folder, "init", "-q")
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", FIRST)
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+
+    done = update_app(home, app, app_folder)
+
+    assert done == Update(changed=("later.txt",))
+    assert (app_folder / "later.txt").read_text() == "A fix.\n"
+    assert (app_folder / TAKEN).read_text().strip() == git(
+        home, "rev-parse", "HEAD"
+    ).strip()
+    assert "`later.txt`" in words(app, done)
+    # The next time it compares with the commit it noted, so there is nothing to do.
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", "taken")
+    assert update_app(home, app, app_folder) == Update()
+
+
+def test_an_app_that_no_starter_made_is_left_alone(tmp_path: Path) -> None:
+    put(tmp_path, {"a.txt": "a\n"})
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "Our own app")
+    apps = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")
+    with pytest.raises(ConfigError, match="wasn't made from a starter"):
+        update_app(REPO, apps[0], tmp_path)
+    with pytest.raises(ConfigError, match="didn't start as a copy"):
+        update_app(REPO, replace(apps[0], starter="page"), tmp_path)
+
+
+def test_the_apps_the_factory_made_name_their_starter() -> None:
+    apps = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")
+    named = {app.name: app.starter for app in apps if app.starter}
+    assert named["Bench Tracker"] == "web"
+    assert named["Bill Splitter"] == "page"

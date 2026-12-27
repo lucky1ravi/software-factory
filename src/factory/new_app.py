@@ -165,17 +165,7 @@ def new_app(
             f"There is an app with this name or repository already: {name}"
         )
     starter = home / kit.folder
-    shutil.copytree(
-        starter,
-        target,
-        ignore=shutil.ignore_patterns(*NOT_COPIED),
-        dirs_exist_ok=True,
-    )
-    for file, (written, old) in kit.named.items():
-        _rename(target / file, written, old, name)
-    short = slug[:MOST_SHORT].rstrip("-")
-    for file, written in kit.short_named.items():
-        _rename(target / file, written, "product", short)
+    copy_kit(starter, kit, name, target)
     for folder, source in kit.guides:
         text = (starter / source).read_text(encoding="utf-8").replace("Product", name)
         (settings / folder).mkdir(exist_ok=True)
@@ -185,6 +175,21 @@ def new_app(
     # A quoted line can hold any words without breaking the file.
     entry = _entry(starter, name, repo, about, packs)
     listed.write_text(f"{before.rstrip()}\n{entry}", encoding="utf-8")
+
+
+def copy_kit(starter: Path, kit: Kit, name: str, target: Path) -> None:
+    """The kit's files as an app of this name gets them."""
+    shutil.copytree(
+        starter,
+        target,
+        ignore=shutil.ignore_patterns(*NOT_COPIED),
+        dirs_exist_ok=True,
+    )
+    for file, (written, old) in kit.named.items():
+        _rename(target / file, written, old, name)
+    short = slug_of(name)[:MOST_SHORT].rstrip("-")
+    for file, written in kit.short_named.items():
+        _rename(target / file, written, "product", short)
 
 
 def trial_app(home: Path) -> App:

@@ -185,6 +185,8 @@ export interface AppInfo {
   name: string;
   about: string;
   has_code: boolean;
+  /** It was made from a starter, so it can take the starter's later fixes. */
+  starter?: boolean;
 }
 
 /** One agent's numbers over all runs. */

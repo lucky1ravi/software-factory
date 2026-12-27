@@ -1,5 +1,6 @@
   - name: {name}
     repo: {repo}
+    starter: android
     map: maps/{slug}.md
     brand: brands/{slug}.md
     rules:

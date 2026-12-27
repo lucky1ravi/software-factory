@@ -62,6 +62,7 @@ apps:
       payments, maintenance, documents, reports and an AI assistant
   - name: Loan Calculator
     repo: lucky1ravi/loan-calculator
+    starter: page
     map: maps/loan-calculator.md
     brand: brands/loan-calculator.md
     rules:
@@ -87,6 +88,7 @@ apps:
       cache: ["~/.npm"]
   - name: Todo list
     repo: lucky1ravi/todo-list
+    starter: page
     map: maps/todo-list.md
     brand: brands/todo-list.md
     rules:
@@ -112,6 +114,7 @@ apps:
       cache: ["~/.npm"]
   - name: Bill Splitter
     repo: lucky1ravi/bill-splitter
+    starter: page
     map: maps/bill-splitter.md
     brand: brands/bill-splitter.md
     rules:
@@ -137,6 +140,7 @@ apps:
       cache: ["~/.npm"]
   - name: Room Booking
     repo: lucky1ravi/room-booking
+    starter: web
     map: maps/room-booking.md
     brand: brands/room-booking.md
     rules:
@@ -182,6 +186,7 @@ apps:
       cache: ["~/.m2", "~/.npm"]
   - name: Bench Tracker
     repo: lucky1ravi/bench-tracker
+    starter: web
     map: maps/bench-tracker.md
     brand: brands/bench-tracker.md
     rules:
