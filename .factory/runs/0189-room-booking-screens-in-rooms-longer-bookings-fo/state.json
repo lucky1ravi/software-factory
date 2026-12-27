@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 23,
- "status": "working",
+ "position": 24,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -1217,14 +1217,32 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T06:29:36+00:00",
+   "usd": 0.1321502,
+   "turns": 7,
+   "session": "4a78091c-443f-43ea-9f57-36242686d8f7",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "The Builder noticed this and left it as it is: `README.md` line 19 still says that one booking is at most 2 hours, for the office manager too. It is outside the files I may change."
+   ],
+   "files": {
+    "tasks/T-004/09-build-log.md": "1f11d3e1b4d938324432eb7cc2f5b0c05565cfc3f850ad2ae83babaa5e194837",
+    "tasks/T-004/screens/manage-rooms-desktop.png": "0bffb0aae5927d16f4ee8de23e3df55ecead14957218f682474ad778a2658521",
+    "tasks/T-004/screens/manage-rooms-phone.png": "8e6aca7544071f03758973edbb925efd7babe5e389e008e7638b6dbc82b84869",
+    "tasks/T-004/screens/my-bookings-desktop.png": "46014075589420493f03f0c60d8eb3f18f07e80305cb810a54c8c1776e7f37c8",
+    "tasks/T-004/screens/my-bookings-phone.png": "31a7e32e01e3ff7db6a05690142db7b0738fb417beaf6435b187280a80352c96",
+    "tasks/T-004/screens/people-desktop.png": "dcfaf35ecb0881f927b990a5ae58e9a8d78b4551a971012e0f336172e391ac20",
+    "tasks/T-004/screens/people-phone.png": "4a6fb3a6cde8544826dc2de294f54a464d06afdd7040bcdb105a6a1656aa4c0f",
+    "tasks/T-004/screens/rooms-desktop.png": "fcf563d656a5f9f1e6a09566b9f8c10b118dca426c20400ad01d7e28513f89f3",
+    "tasks/T-004/screens/rooms-phone.png": "9a04f72bc9ee0a84559a233a7cdd062c08cb0a801a5e3216c45444b7062aff20",
+    "tasks/T-004/screens/rooms-with-bookings-desktop.png": "0620fe57228e9fe87bbfbbc692f4283ee103c20cd92653bf0debfbbd8f1fbece",
+    "tasks/T-004/screens/rooms-with-bookings-phone.png": "59b7a1fa5aa46ac12266ecba57e2febecf2db3de51f193913e1a128292fded83",
+    "tasks/T-004/09-change.patch": "026ff5fb5fd730bea2b2d13a5cfc782f6ff8833ad7d7f960c2715df8b0cb846e",
+    "tasks/T-004/09-test-results.md": "a14062030ed11916a4ccd3ac289ec2d9bfe2a609f81bf028156a9ffdfda73133",
+    "tasks/T-004/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-004/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1588,14 +1606,10 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "A hidden test for REQ-9.b fails."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L83"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
