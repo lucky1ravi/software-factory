@@ -271,8 +271,8 @@
    "app": null
   }
  ],
- "position": 16,
- "status": "working",
+ "position": 17,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -924,16 +924,32 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T00:43:23+00:00",
+   "usd": 0.5952655,
+   "turns": 27,
+   "session": "e5a27d2f-d2d4-4d8a-86f5-c63a083be541",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/09-build-log.md": "be41de18a82a841ca3d4c85384d2edb14644fb91a6adf7b6931fca387907d695",
+    "tasks/T-002/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-002/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-002/screens/change-log-desktop.png": "2e8aca98a411e37b1788033e1dfb0f19d1e928e55a4b36f155c4f8f9fd0ab651",
+    "tasks/T-002/screens/change-log-phone.png": "258e345e2493ea448f5f0c3cceb9de6cb62d2721853b357477b94e63fb7c6b32",
+    "tasks/T-002/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-002/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-002/screens/user-management-desktop.png": "33cac523c19242c682738ab7900e6cc1cebffe3185a0296b2dd81219eebd3f40",
+    "tasks/T-002/screens/user-management-phone.png": "23c6ee970a6e2853c58bb8492b4f6828980c7854716aad3884547e2c3db1f8df",
+    "tasks/T-002/09-change.patch": "6bb945967e622a0910dd4fe818e5eea3937e052e7f2a24d16d6ed0ca995e5a31",
+    "tasks/T-002/09-test-results.md": "8ad673ae38deac48df3ecd6e8dde4d9dbce03a3dc9908a0e4995054d35007155",
+    "tasks/T-002/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-002/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd app/frontend/src; cat features/team/EditUserPage.tsx features/team/Reactivate.tsx features/history/LogFilters.tsx features/history/HistoryPage.tsx index.css components/*.tsx features/home/HomePage.tsx"
+   ],
    "spare_seconds": 2700
   }
  ],

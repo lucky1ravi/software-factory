@@ -1,0 +1,230 @@
+diff --git a/e2e/tour-data.mjs b/e2e/tour-data.mjs
+index 0ef808b..f68f098 100644
+--- a/e2e/tour-data.mjs
++++ b/e2e/tour-data.mjs
+@@ -4,9 +4,14 @@
+  * people or real data: the pictures are kept with the change.
+  */
+ export async function addRecords(call) {
++  // The longest name and email there can be, without a space, to check the pages at 360 px.
++  const long = (word, length) => word.repeat(length).slice(0, length);
++  const longName = long("Venkatanarasimha", 100);
++  const longEmail = `${long("venkata", 64)}@${[63, 63, 49].map((n) => long("rao", n)).join(".")}.example.com`;
+   for (const [name, email, role] of [
+     ["Asha Rao", "asha@example.com", "RECRUITER"],
+     ["Tom Becker", "tom.becker@example.com", "DELIVERY_MANAGER"],
++    [longName, longEmail, "RECRUITER"],
+   ]) {
+     await call("POST", "/api/team", {
+       name,
+diff --git a/frontend/src/features/history/LogFilters.tsx b/frontend/src/features/history/LogFilters.tsx
+index 69a2d52..9930932 100644
+--- a/frontend/src/features/history/LogFilters.tsx
++++ b/frontend/src/features/history/LogFilters.tsx
+@@ -65,7 +65,7 @@ export function LogFilters({ onApply }: { onApply: (filters: Filters) => void })
+     <form
+       onSubmit={apply}
+       noValidate
+-      className="grid items-end gap-3 rounded border border-line bg-white p-3 sm:grid-cols-2 lg:grid-cols-5"
++      className="grid grid-cols-1 items-end gap-3 rounded border border-line bg-white p-3 sm:grid-cols-2 lg:grid-cols-5"
+     >
+       <Field label="From date" name="from" type="date" max={LAST_DAY} />
+       <Field label="To date" name="to" type="date" max={LAST_DAY} />
+diff --git a/frontend/src/features/team/ConfirmDeactivate.tsx b/frontend/src/features/team/ConfirmDeactivate.tsx
+new file mode 100644
+index 0000000..76f758b
+--- /dev/null
++++ b/frontend/src/features/team/ConfirmDeactivate.tsx
+@@ -0,0 +1,65 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { useId } from "react";
++import { post } from "../../api/client";
++import type { Member } from "../../api/types";
++import { Button } from "../../components/Button";
++
++interface Props {
++  member: Member;
++  onClose: () => void;
++}
++
++/** Asks first, because the person is signed out at once. Stays open if saving fails. */
++export function ConfirmDeactivate({ member, onClose }: Props) {
++  const queries = useQueryClient();
++  const question = useId();
++  const deactivate = useMutation({
++    mutationFn: () => post(`/api/team/${member.id}/deactivate`),
++    onSuccess: async () => {
++      await queries.invalidateQueries({ queryKey: ["team"] });
++      onClose();
++    },
++    // Offline, say that saving failed instead of waiting.
++    networkMode: "always",
++  });
++  return (
++    <dialog
++      ref={(dialog) => {
++        if (dialog && !dialog.open) {
++          dialog.showModal();
++        }
++      }}
++      aria-labelledby={question}
++      // Escape must not hide a call that is still on its way, or its failure would go unseen.
++      onCancel={(event) => {
++        if (deactivate.isPending) {
++          event.preventDefault();
++        }
++      }}
++      onClose={onClose}
++      className="m-auto w-[min(28rem,calc(100%-2rem))] space-y-4 rounded border border-line p-4 [overflow-wrap:anywhere] backdrop:bg-black/50"
++    >
++      <p id={question}>
++        Deactivate {member.name}? They will be signed out and can&apos;t sign in until reactivated.
++      </p>
++      {deactivate.error && (
++        <p role="alert" className="text-danger">
++          Could not save. {deactivate.error.message}
++        </p>
++      )}
++      <div className="flex flex-wrap justify-end gap-3">
++        <button
++          type="button"
++          className="rounded border border-line bg-white px-4 py-2 font-medium disabled:opacity-60"
++          onClick={onClose}
++          disabled={deactivate.isPending}
++        >
++          Cancel
++        </button>
++        <Button onClick={() => deactivate.mutate()} disabled={deactivate.isPending}>
++          Deactivate
++        </Button>
++      </div>
++    </dialog>
++  );
++}
+diff --git a/frontend/src/features/team/EditUserPage.tsx b/frontend/src/features/team/EditUserPage.tsx
+index 9bcd05a..780e854 100644
+--- a/frontend/src/features/team/EditUserPage.tsx
++++ b/frontend/src/features/team/EditUserPage.tsx
+@@ -89,7 +89,11 @@ function DetailsForm({ member }: { member: Member }) {
+         </Button>
+       </form>
+       <Problem error={save.error} />
+-      {message && <p role="status">{message}</p>}
++      {message && (
++        <p role="status" className="[overflow-wrap:anywhere]">
++          {message}
++        </p>
++      )}
+     </section>
+   );
+ }
+diff --git a/frontend/src/features/team/MemberList.tsx b/frontend/src/features/team/MemberList.tsx
+index 1646be4..c6517db 100644
+--- a/frontend/src/features/team/MemberList.tsx
++++ b/frontend/src/features/team/MemberList.tsx
+@@ -1,9 +1,10 @@
+-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import { useQuery } from "@tanstack/react-query";
+ import { useState } from "react";
+ import { Link } from "react-router-dom";
+-import { get, post } from "../../api/client";
++import { get } from "../../api/client";
+ import type { Member } from "../../api/types";
+ import { Field } from "../../components/Field";
++import { ConfirmDeactivate } from "./ConfirmDeactivate";
+ import { ROLE_NAMES } from "./roles";
+ 
+ // The same accented letter can be stored in two ways, so both sides are brought to one.
+@@ -14,13 +15,9 @@ const CELL =
+   "p-3 max-sm:flex max-sm:gap-3 max-sm:py-1 max-sm:before:w-24 max-sm:before:shrink-0 max-sm:before:text-soft max-sm:before:content-[attr(data-label)]";
+ 
+ export function MemberList({ myEmail }: { myEmail: string }) {
+-  const queries = useQueryClient();
+   const [search, setSearch] = useState("");
+   const team = useQuery({ queryKey: ["team"], queryFn: () => get<Member[]>("/api/team") });
+-  const deactivate = useMutation({
+-    mutationFn: (id: string) => post(`/api/team/${id}/deactivate`),
+-    onSuccess: () => queries.invalidateQueries({ queryKey: ["team"] }),
+-  });
++  const [asking, setAsking] = useState<Member | null>(null);
+   if (team.isPending) {
+     return <p>Loading…</p>;
+   }
+@@ -43,11 +40,6 @@ export function MemberList({ myEmail }: { myEmail: string }) {
+   return (
+     <>
+       {loadError}
+-      {deactivate.error && (
+-        <p role="alert" className="text-danger">
+-          Could not save. {deactivate.error.message}
+-        </p>
+-      )}
+       <Field
+         label="Search by name or email"
+         type="search"
+@@ -88,15 +80,15 @@ export function MemberList({ myEmail }: { myEmail: string }) {
+                   {member.active ? "Active" : "Deactivated"}
+                 </td>
+                 <td className="p-3 max-sm:block max-sm:py-1">
+-                  <div className="flex flex-wrap gap-3">
++                  <div className="flex flex-wrap gap-3 [overflow-wrap:anywhere]">
+                     <Link to={`/team/${member.id}`} className="underline">
+                       Edit {member.name}
+                     </Link>
+                     {member.active && member.email !== myEmail && (
+                       <button
+                         type="button"
+-                        className="underline"
+-                        onClick={() => deactivate.mutate(member.id)}
++                        className="text-left underline"
++                        onClick={() => setAsking(member)}
+                       >
+                         Deactivate {member.name}
+                       </button>
+@@ -108,6 +100,7 @@ export function MemberList({ myEmail }: { myEmail: string }) {
+           </tbody>
+         </table>
+       )}
++      {asking && <ConfirmDeactivate member={asking} onClose={() => setAsking(null)} />}
+     </>
+   );
+ }
+diff --git a/frontend/src/features/team/Reactivate.tsx b/frontend/src/features/team/Reactivate.tsx
+index cb98fde..f297882 100644
+--- a/frontend/src/features/team/Reactivate.tsx
++++ b/frontend/src/features/team/Reactivate.tsx
+@@ -29,7 +29,9 @@ export function Reactivate({ member }: { member: Member }) {
+       )}
+       <Problem error={reactivate.error} />
+       {reactivate.isSuccess && member.active && (
+-        <p role="status">{member.name} is active again and can sign in as before.</p>
++        <p role="status" className="[overflow-wrap:anywhere]">
++          {member.name} is active again and can sign in as before.
++        </p>
+       )}
+     </section>
+   );
+diff --git a/frontend/src/features/team/TeamPage.test.tsx b/frontend/src/features/team/TeamPage.test.tsx
+index ecb3a9d..41d48de 100644
+--- a/frontend/src/features/team/TeamPage.test.tsx
++++ b/frontend/src/features/team/TeamPage.test.tsx
+@@ -15,6 +15,11 @@ function show(page: React.ReactNode) {
+   );
+ }
+ 
++// The test environment has no modal dialogs of its own.
++HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
++  this.open = true;
++};
++
+ it("says when the user list cannot be loaded", async () => {
+   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
+   show(<TeamPage myEmail="admin@example.com" />);
+@@ -33,6 +38,7 @@ it("keeps the list and says so when loading it again fails", async () => {
+   );
+   show(<TeamPage myEmail="admin@example.com" />);
+   await userEvent.click(await screen.findByRole("button", { name: "Deactivate Lena Fischer" }));
++  await userEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+   expect((await screen.findByRole("alert")).textContent).toContain("Could not load the user list.");
+   expect(screen.getByText("lena@example.com")).toBeTruthy();
+ });
