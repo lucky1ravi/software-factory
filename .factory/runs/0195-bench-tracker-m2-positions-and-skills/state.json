@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 27,
- "status": "working",
+ "position": 28,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1623,16 +1623,47 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T11:38:19+00:00",
+   "usd": 0.4454812000000001,
+   "turns": 25,
+   "session": "97e9fcd6-b037-491b-be8b-03fc270bca57",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/api/types.ts has changed, but it isn't in the plan for this task.",
+    "backend/src/test/java/com/wissen/product/skill/SkillTest.java is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
+    "The Builder noticed this and left it as it is: `SignInTest` failed once in an earlier full run (a reused one-time code got 200, not 401) and passed on its own. It may depend on timing; I didn't check further."
+   ],
+   "files": {
+    "tasks/T-005/09-build-log.md": "783b1623198e5f4ea01a723c979ad4e0d4ce2a5d68f1678a5d2f073cc2679ba5",
+    "tasks/T-005/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
+    "tasks/T-005/screens/add-position-phone.png": "d6a4c587d2d3b42bb91cff9631dc0f50b377afa342dddaa18d915cf8a160ff19",
+    "tasks/T-005/screens/add-user-desktop.png": "1e10791c27588e1970a0edf70ba9516958690e381fcdc292c3be506e7f498602",
+    "tasks/T-005/screens/add-user-phone.png": "5b278a385ce6c24f9c6ea679ec1cf72ecea98632598f5b56b0e25b94b36b1a7d",
+    "tasks/T-005/screens/change-log-desktop.png": "ab62eb37d7fc3a92354b783a36e8ae6677cd80ad76bf84aa0e48066d80493e58",
+    "tasks/T-005/screens/change-log-phone.png": "7024a21812cbe026e2c920cbfe15cdd965238b23179a6c38fed0e3e4d96f0c60",
+    "tasks/T-005/screens/home-desktop.png": "d2b01348db4d972f922d2be1d94d8f2edeaea90d339d293f1b5209c2ae58c1c2",
+    "tasks/T-005/screens/home-phone.png": "e87c307d74e56d727acabfdd70de3535893708b4e4ed694f19480656a17f92cb",
+    "tasks/T-005/screens/one-position-desktop.png": "6d6a2e87f7987ac842d825c4a3508298139f1ef290d5f37a6f4ccd59809584e6",
+    "tasks/T-005/screens/one-position-phone.png": "f7c18ed20330fa10b56f6f940916bb1a4a4d7982f44f91bdff66d4e1222b5418",
+    "tasks/T-005/screens/positions-desktop.png": "3a188d891b0d37b23de4fef25536047d9fadd056028c52b6e4cc5e15ae08a0b1",
+    "tasks/T-005/screens/positions-phone.png": "9ed34c73cda873ce55e4b6adc4be74d66eaf47deb2f4ff94645f4c6302ae27a8",
+    "tasks/T-005/screens/skills-desktop.png": "f8f27f561cb68803849146733fd623f79d584c161d4b814d7a5ec00f407df2ff",
+    "tasks/T-005/screens/skills-phone.png": "24d779d00244520e4ba48691364720bcce41b954e9079838df330068662f3d1e",
+    "tasks/T-005/screens/user-management-desktop.png": "5f48f81a9daa93453bbd6f82a3cc39728d6abd669399f8f2d9866dd62481ff24",
+    "tasks/T-005/screens/user-management-phone.png": "cf402e9e533f74a7d8badb43b4784faeaa175923483306dbff98327d322e28ec",
+    "tasks/T-005/09-change.patch": "d74e49e1c5fe262dc79cb10f9592ecc42019c84aca9b26b6525f401cd4d269c2",
+    "tasks/T-005/09-test-results.md": "8ad42dca31270212864004e5abb6b57167e930bc495df7dd35d2d69fc7c11a97",
+    "tasks/T-005/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-005/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmpu2_c2x6h/work/app; cat frontend/src/features/positions/SkillPicker.tsx frontend/src/features/skills/AddSkill.tsx frontend/src/features/skills/problem.ts frontend/src/components/Layout.tsx frontend/src/features/positions/AddPositionPage.test.tsx; cat backend/src/main/java/com/wissen/",
+    "Bash: cd /tmp/tmpu2_c2x6h/work; grep -n -i -E \"cancel|new skill|added to the shared|unsaved|leave\" app/frontend/src/features/positions/AddPositionPage.test.tsx prototype/index.html | head -40; grep -n -i \"14\\.c\" -r 02-prd.md 05-architecture.md 07-test-plan.md app/frontend/src/acceptance",
+    "Bash: find /home/runner/.m2/repository/org/mockito/mockito-core -name \"mockito-core-*.jar\"",
+    "Bash: grep -m5 -o -E \"(Could not initialize inline Byte Buddy|MockitoInitializationException|Could not self-attach)[^\\[]{0,200}\" \"$TMPDIR/mvn.log\""
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -2125,9 +2156,7 @@
  "failures": {
   "builder: a hidden test for req-#.c fails.": 1
  },
- "to_fix": [
-  "A hidden test for REQ-14.c fails."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],

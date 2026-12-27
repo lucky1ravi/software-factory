@@ -2,8 +2,8 @@
 
 The control program ran all tests of the app on a clean machine.
 
-- All tests: 275 of 277 passed
-- Tests that the Builder never saw: 4 of 5 passed
+- All tests: 278 of 278 passed
+- Tests that the Builder never saw: 5 of 5 passed
 
 ## Acceptance tests
 
@@ -27,4 +27,4 @@ The control program ran all tests of the app on a clean machine.
 
 ## Failed tests
 
-- SkillTest: a_member_and_unnamed_calls_are_refused: expected: 403 but was: 200
+None
