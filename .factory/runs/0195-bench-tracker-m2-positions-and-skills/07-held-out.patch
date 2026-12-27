@@ -27,62 +27,6 @@ index 0000000..4566f70
 +                .containsEntry("dateOpened", "2024-05-05");
 +    }
 +}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req06SameDateTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req06SameDateTest.java
-new file mode 100644
-index 0000000..6399053
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req06SameDateTest.java
-@@ -0,0 +1,22 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import com.wissen.product.acceptance.BenchApi;
-+import java.util.*;
-+import org.junit.jupiter.api.Test;
-+
-+class M2Req06SameDateTest extends BenchApi {
-+
-+    @Test
-+    void req_6_a_positions_of_one_date_show_the_one_added_last_first() throws Exception {
-+        Bench b = bench("Same date");
-+        String java = skill(b.recruiter(), "Java");
-+        for (String code : List.of("First", "Second", "Third")) {
-+            added(b.recruiter(),
-+                    position(code, "Developer", "Pune", "OPEN", "2024-03-03", java));
-+        }
-+        added(b.recruiter(), position("Older", "Developer", "Pune", "OPEN", "2024-03-02", java));
-+        assertThat(codes(b.recruiter())).containsExactly("Third", "Second", "First", "Older");
-+    }
-+}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req09ThreeFiltersTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req09ThreeFiltersTest.java
-new file mode 100644
-index 0000000..9d48007
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req09ThreeFiltersTest.java
-@@ -0,0 +1,22 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import com.wissen.product.acceptance.BenchApi;
-+import org.junit.jupiter.api.Test;
-+
-+class M2Req09ThreeFiltersTest extends BenchApi {
-+
-+    @Test
-+    void req_9_c_status_skill_and_location_apply_together() throws Exception {
-+        Bench b = bench("Three filters");
-+        String java = skill(b.recruiter(), "Java");
-+        String aws = skill(b.recruiter(), "AWS");
-+        added(b.recruiter(), position("Yes", "Dev", " pUNE", "OPEN", "2024-03-03", java));
-+        added(b.recruiter(), position("Place", "Dev", "Chennai", "OPEN", "2024-03-03", java));
-+        added(b.recruiter(), position("State", "Dev", "Pune", "FILLED", "2024-03-03", java));
-+        added(b.recruiter(), position("Skill", "Dev", "Pune", "OPEN", "2024-03-03", aws));
-+        assertThat(codes(b.manager(), "status", "OPEN", "skill", java, "location", "Pune"))
-+                .containsExactly("Yes");
-+    }
-+}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java
 new file mode 100644
 index 0000000..0564862
@@ -331,21 +275,4 @@ index 0000000..468007a
 +  await press(SAVE);
 +  await sees(/someone else changed/i);
 +  expect(server.positions[0]).toMatchObject({ title: "First title", location: "Pune" });
-+}, 60000);
-diff --git a/frontend/src/acceptance/heldout/m2-req9-no-places.test.tsx b/frontend/src/acceptance/heldout/m2-req9-no-places.test.tsx
-new file mode 100644
-index 0000000..ece2c08
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/m2-req9-no-places.test.tsx
-@@ -0,0 +1,11 @@
-+import { expect, it } from "vitest";
-+import { benchServer, field, sees, start } from "../bench";
-+
-+it("[REQ-9.b] with no positions the location filter offers no location", async () => {
-+  benchServer();
-+  await start("#/positions");
-+  await sees(/there are no positions yet/i);
-+  const list = await field(/^location/i);
-+  // Only the choice that filters nothing.
-+  expect(list.querySelectorAll("option")).toHaveLength(1);
 +}, 60000);

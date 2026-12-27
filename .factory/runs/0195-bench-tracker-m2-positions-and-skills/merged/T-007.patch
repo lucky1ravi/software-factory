@@ -1,3 +1,230 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req06ListTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req06ListTest.java
+new file mode 100644
+index 0000000..ddd0088
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req06ListTest.java
+@@ -0,0 +1,67 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import java.time.LocalDate;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req06ListTest extends BenchApi {
++
++    @Test
++    void req_6_a_fifty_newest_first_and_the_other_ten_on_page_two() throws Exception {
++        Bench b = bench("Sixty");
++        String java = skill(b.recruiter(), "Java");
++        // Added in a mixed order, so that the date decides and not the order of adding.
++        for (int i = 0; i < 60; i++) {
++            int day = i * 7 % 60;
++            added(b.recruiter(), position("P" + day, "Developer", "Pune", "OPEN",
++                    LocalDate.of(2024, 1, 1).plusDays(day).toString(), java));
++        }
++        List<String> first = codes(b.manager());
++        List<String> second = codes(b.manager(), "page", "2");
++        assertThat(first).hasSize(50).startsWith("P59", "P58").endsWith("P10");
++        assertThat(second).hasSize(10).startsWith("P9").endsWith("P0");
++        assertThat(total(b.manager())).isEqualTo(60);
++        assertThat(JsonPath.<Number>read(list(b.manager()).body(), "$.pages").intValue())
++                .isEqualTo(2);
++    }
++
++    @Test
++    void req_6_d_a_member_is_refused_positions_and_skills() throws Exception {
++        Bench b = bench("Member");
++        SignedInUser member = user(b.admin().companyId(), Role.valueOf("MEMBER"));
++        for (String path : List.of("/api/positions", "/api/positions/csv",
++                "/api/positions/locations", "/api/skills")) {
++            assertThat(send(get(path).with(as(member))).status()).as(path).isEqualTo(403);
++        }
++        assertThat(postSkill(member, "Java").status()).isEqualTo(403);
++    }
++
++    @Test
++    void req_6_d_someone_not_signed_in_is_refused() throws Exception {
++        assertThat(send(get("/api/positions")).status()).isEqualTo(401);
++    }
++
++    @Test
++    void req_6_e_another_companys_positions_and_skills_are_not_shown() throws Exception {
++        Bench ours = bench("Ours");
++        Bench theirs = bench("Theirs");
++        String java = skill(theirs.recruiter(), "Java");
++        added(theirs.recruiter(),
++                position("Secret", "Developer", "Delhi", "OPEN", "2024-11-01", java));
++        assertThat(total(ours.recruiter())).isZero();
++        assertThat(skillNames(ours.recruiter())).isEmpty();
++        Answer places = send(get("/api/positions/locations").with(as(ours.recruiter())));
++        assertThat(places.status()).isEqualTo(200);
++        assertThat(places.body()).doesNotContain("Delhi");
++        Answer borrowed = postPosition(ours.recruiter(),
++                position("Falcon", "Developer", "Pune", "OPEN", "2024-11-01", java));
++        assertThat(borrowed.status()).isEqualTo(400);
++        assertThat(total(ours.recruiter())).isZero();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req09LocationFilterTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req09LocationFilterTest.java
+new file mode 100644
+index 0000000..5b8b421
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req09LocationFilterTest.java
+@@ -0,0 +1,37 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req09LocationFilterTest extends BenchApi {
++
++    private List<String> locations(SignedInUser who) throws Exception {
++        Answer answer = send(get("/api/positions/locations").with(as(who)));
++        assertThat(answer.status()).as("locations: " + answer.body()).isEqualTo(200);
++        return JsonPath.read(answer.body(), "$");
++    }
++
++    @Test
++    void req_9_a_one_location_in_three_spellings_is_offered_once() throws Exception {
++        Bench b = bench("Places");
++        String java = skill(b.recruiter(), "Java");
++        // The first added has the older date, so the list's order can't pick the spelling.
++        added(b.recruiter(), position("A", "Dev", "Pune", "OPEN", "2024-01-01", java));
++        added(b.recruiter(), position("B", "Dev", "pune", "OPEN", "2024-02-01", java));
++        added(b.recruiter(), position("C", "Dev", " PUNE ", "OPEN", "2024-03-01", java));
++        added(b.recruiter(), position("D", "Dev", "Chennai", "OPEN", "2024-04-01", java));
++        assertThat(locations(b.manager())).containsExactlyInAnyOrder("Pune", "Chennai");
++        assertThat(codes(b.manager(), "location", "Pune")).containsExactly("C", "B", "A");
++    }
++
++    @Test
++    void req_9_b_without_positions_no_location_is_offered() throws Exception {
++        Bench b = bench("No places");
++        assertThat(locations(b.recruiter())).isEmpty();
++    }
++}
+diff --git a/frontend/src/acceptance/m2-req6-list.test.tsx b/frontend/src/acceptance/m2-req6-list.test.tsx
+new file mode 100644
+index 0000000..519756a
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req6-list.test.tsx
+@@ -0,0 +1,32 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT, ways } from "./app";
++import { benchServer, sees, start, text } from "./bench";
++
++it("[REQ-6.a] a delivery manager has links to Positions and Skills", async () => {
++  benchServer({ role: "DELIVERY_MANAGER" });
++  await start("");
++  await waitFor(() => expect(ways(/^positions$/i).length).toBeGreaterThan(0), WAIT);
++  expect(ways(/^skills$/i).length).toBeGreaterThan(0);
++}, 30000);
++
++it("[REQ-6.b] with no positions the page says there are none yet", async () => {
++  benchServer({ role: "DELIVERY_MANAGER" });
++  await start("#/positions");
++  await sees(/there are no positions yet/i);
++}, 30000);
++
++it("[REQ-6.c] without a connection the page says it could not load", async () => {
++  const server = benchServer();
++  server.lost = (call) => /^\/api\/(positions|skills)/.test(call.path);
++  await start("#/positions");
++  await sees(/could not load/i);
++}, 30000);
++
++it("[REQ-6.d] a Member gets no link to Positions or Skills", async () => {
++  benchServer({ role: "MEMBER" });
++  await start("");
++  await waitFor(() => expect(text()).toContain("Welcome, Priya Nair"), WAIT);
++  expect(ways(/^positions$/i)).toHaveLength(0);
++  expect(ways(/^skills$/i)).toHaveLength(0);
++}, 30000);
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req06SameDateTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req06SameDateTest.java
+new file mode 100644
+index 0000000..6399053
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req06SameDateTest.java
+@@ -0,0 +1,22 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req06SameDateTest extends BenchApi {
++
++    @Test
++    void req_6_a_positions_of_one_date_show_the_one_added_last_first() throws Exception {
++        Bench b = bench("Same date");
++        String java = skill(b.recruiter(), "Java");
++        for (String code : List.of("First", "Second", "Third")) {
++            added(b.recruiter(),
++                    position(code, "Developer", "Pune", "OPEN", "2024-03-03", java));
++        }
++        added(b.recruiter(), position("Older", "Developer", "Pune", "OPEN", "2024-03-02", java));
++        assertThat(codes(b.recruiter())).containsExactly("Third", "Second", "First", "Older");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req09ThreeFiltersTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req09ThreeFiltersTest.java
+new file mode 100644
+index 0000000..9d48007
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req09ThreeFiltersTest.java
+@@ -0,0 +1,22 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import org.junit.jupiter.api.Test;
++
++class M2Req09ThreeFiltersTest extends BenchApi {
++
++    @Test
++    void req_9_c_status_skill_and_location_apply_together() throws Exception {
++        Bench b = bench("Three filters");
++        String java = skill(b.recruiter(), "Java");
++        String aws = skill(b.recruiter(), "AWS");
++        added(b.recruiter(), position("Yes", "Dev", " pUNE", "OPEN", "2024-03-03", java));
++        added(b.recruiter(), position("Place", "Dev", "Chennai", "OPEN", "2024-03-03", java));
++        added(b.recruiter(), position("State", "Dev", "Pune", "FILLED", "2024-03-03", java));
++        added(b.recruiter(), position("Skill", "Dev", "Pune", "OPEN", "2024-03-03", aws));
++        assertThat(codes(b.manager(), "status", "OPEN", "skill", java, "location", "Pune"))
++                .containsExactly("Yes");
++    }
++}
+diff --git a/frontend/src/acceptance/heldout/m2-req9-no-places.test.tsx b/frontend/src/acceptance/heldout/m2-req9-no-places.test.tsx
+new file mode 100644
+index 0000000..ece2c08
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req9-no-places.test.tsx
+@@ -0,0 +1,11 @@
++import { expect, it } from "vitest";
++import { benchServer, field, sees, start } from "../bench";
++
++it("[REQ-9.b] with no positions the location filter offers no location", async () => {
++  benchServer();
++  await start("#/positions");
++  await sees(/there are no positions yet/i);
++  const list = await field(/^location/i);
++  // Only the choice that filters nothing.
++  expect(list.querySelectorAll("option")).toHaveLength(1);
++}, 60000);
 diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
 index 285f161..d720941 100644
 --- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
