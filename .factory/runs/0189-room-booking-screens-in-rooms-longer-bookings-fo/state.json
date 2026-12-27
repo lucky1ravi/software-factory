@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 9,
- "status": "working",
+ "position": 10,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -495,14 +495,19 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T02:41:47+00:00",
+   "usd": 0.1633569,
+   "turns": 10,
+   "session": "4999816e-4c00-49c2-b1f2-b5d07b80811e",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "07-held-out.md": "556671402eb4af1aecfa6163e651b434265aba0eb540e688faa580394dfdb765",
+    "07-test-plan.md": "61a9556a2cb23a5f9159fee2cec87a5d9398028634439c62e410fb9d4e1a0043",
+    "07-acceptance.patch": "3eb45b5832e45b4dd3a38b9862881c37ca1eaf8b0fde0d3f6512ff4ca7bc8e50",
+    "07-held-out.patch": "700d6c7ba5b9de946f90b5a4f9ebcca0338fac20f85eaea139912f53f22fd4b7"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -611,13 +616,7 @@
   "test-designer: bookingrulesheldouttest: req_#_a_the_first_and_last_step_and_#_characters_are_allowed isn't in #-test-plan.md or #-held-out.md.": 1,
   "test-designer: bookingrulesheldouttest: req_#_d_a_repeated_third_booking_is_not_refused_by_the_limit isn't in #-test-plan.md or #-held-out.md.": 1
  },
- "to_fix": [
-  "BookingRulesHeldOutTest: req_7_a_the_first_and_last_step_and_100_characters_are_allowed isn't in 07-test-plan.md or 07-held-out.md.",
-  "BookingRulesHeldOutTest: req_11_b_the_manager_cannot_book_the_15th_day isn't in 07-test-plan.md or 07-held-out.md.",
-  "BookingRulesHeldOutTest: req_8_d_a_repeated_third_booking_is_not_refused_by_the_limit isn't in 07-test-plan.md or 07-held-out.md.",
-  "BookingRulesHeldOutTest: req_8_a_a_booking_around_or_inside_another_is_refused isn't in 07-test-plan.md or 07-held-out.md.",
-  "BookingRulesHeldOutTest: req_10_a_the_manager_has_the_same_limit_of_3 isn't in 07-test-plan.md or 07-held-out.md."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],

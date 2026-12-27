@@ -15,3 +15,8 @@
 | REQ-8.d | `[REQ-8.d] a booking cancelled on another device is seen when the box is opened` | passes: this must stay |
 | REQ-8.e | `[REQ-8.e] after a lost answer, the same booking can be tried again` | passes: this must stay |
 | REQ-9.b | `LocalRunHeldOutTest.req_9_b_the_readme_does_not_name_them` | fails: the README names APP_SECRET_KEY |
+| REQ-7.d | `BookingRulesHeldOutTest.req_7_d_the_first_and_last_step_and_100_characters_are_allowed` | passes: this must stay |
+| REQ-7.e | `BookingRulesHeldOutTest.req_7_e_a_booking_around_or_inside_another_is_refused` | passes: this must stay |
+| REQ-7.f | `BookingRulesHeldOutTest.req_7_f_a_repeated_third_booking_is_not_refused_by_the_limit` | passes: this must stay |
+| REQ-8.b | `BookingRulesHeldOutTest.req_8_b_the_manager_has_the_same_limit_of_3` | passes: this must stay |
+| REQ-7.b | `BookingRulesHeldOutTest.req_7_b_the_manager_cannot_book_the_15th_day` | passes: this must stay |
