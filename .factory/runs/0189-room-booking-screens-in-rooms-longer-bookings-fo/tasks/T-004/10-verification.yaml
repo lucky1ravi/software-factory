@@ -1,0 +1,40 @@
+summary: 'I checked T-004 (REQ-7.a to f) against the patch, BookingController, both
+  screen texts and the acceptance tests: the server picks 3 or 2 hours from the signed-in
+  role, the End list allows 3 hours, and I found no issue. The copy of BookingRulesHeldOutTest
+  in app/ still expects the manager to be refused at 2.5 hours; per the person''s
+  answer the factory puts in the new version itself, which I have not seen. For the
+  release, not this task: app/README.md line 19 still says the 2-hour limit applies
+  to the manager too, so the document update has to change it.'
+verdict: pass
+checks:
+- check: REQ-7.a
+  holds: 'yes'
+  proof: test
+  where: 'ManagerThreeHoursTest: req_7_a_the_manager_books_3_hours'
+  words: ''
+- check: REQ-7.b
+  holds: 'yes'
+  proof: test
+  where: 'ManagerThreeHoursTest: req_7_b_the_manager_cannot_book_3_and_a_half_hours'
+  words: ''
+- check: REQ-7.c
+  holds: 'yes'
+  proof: test
+  where: 'ManagerThreeHoursTest: req_7_c_staff_cannot_book_2_and_a_half_hours'
+  words: ''
+- check: REQ-7.d
+  holds: 'yes'
+  proof: test
+  where: 'ManagerThreeHoursTest: req_7_d_staff_still_book_2_hours'
+  words: ''
+- check: REQ-7.e
+  holds: 'yes'
+  proof: test
+  where: 'ManagerThreeHoursTest: req_7_e_3_hours_over_another_booking_are_refused'
+  words: ''
+- check: REQ-7.f
+  holds: 'yes'
+  proof: test
+  where: 'ManagerThreeHoursTest: req_7_f_the_same_3_hour_booking_sent_again_is_still_one'
+  words: ''
+issues: []
