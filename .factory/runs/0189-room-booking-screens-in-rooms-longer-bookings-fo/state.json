@@ -393,7 +393,7 @@
   }
  ],
  "position": 11,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -763,16 +763,21 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T03:05:48+00:00",
+   "usd": 0.4165524,
+   "turns": 50,
+   "session": "2ea39c74-3c49-4d79-a086-e5c81e8b18ab",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-9.b fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmppte91te7/work/app/frontend/src; cat api/types.ts features/rooms/ManageRoomsPage.tsx features/rooms/RoomCard.tsx features/rooms/ManageRoomsPage.test.tsx index.css acceptance/support.tsx acceptance/req1-new-room.test.tsx components/Field.tsx",
+    "Bash: cd /tmp/tmppte91te7/work/app/backend/src/test/java/com/wissen/product; cat acceptance/ScreenApi.java acceptance/NewRoomScreenTest.java acceptance/ExistingRoomsScreenTest.java acceptance/LocalRunSettingsTest.java; cat data/UpgradeTest.java | head -80; cat /tmp/tmppte91te7/work/prototype/index.h"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -872,8 +877,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "builder: a hidden test for req-#.b fails.": 1
+ },
+ "to_fix": [
+  "A hidden test for REQ-9.b fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],

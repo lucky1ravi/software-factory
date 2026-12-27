@@ -1,0 +1,330 @@
+diff --git a/backend/src/main/java/com/wissen/product/booking/DayController.java b/backend/src/main/java/com/wissen/product/booking/DayController.java
+index 1e49c87..2106164 100644
+--- a/backend/src/main/java/com/wissen/product/booking/DayController.java
++++ b/backend/src/main/java/com/wissen/product/booking/DayController.java
+@@ -34,7 +34,7 @@ class DayController {
+             boolean started) {
+     }
+ 
+-    record Room(long id, String name, int size, List<Booking> bookings) {
++    record Room(long id, String name, int size, boolean screen, List<Booking> bookings) {
+     }
+ 
+     /** "firstStart" is the first start today that hasn't passed; "20:00" when there is none. */
+@@ -81,9 +81,11 @@ class DayController {
+     private Day day(LocalDate day, LocalDateTime now, SignedInUser person) {
+         LocalDate today = now.toLocalDate();
+         Map<Long, List<Booking>> bookings = bookingsOn(day, person.id(), now);
+-        List<Room> rooms = database.sql("SELECT id, name, size FROM room WHERE removed_at IS NULL ORDER BY id")
++        List<Room> rooms = database.sql("""
++                        SELECT id, name, size, has_screen FROM room WHERE removed_at IS NULL ORDER BY id
++                        """)
+                 .query((row, number) -> new Room(row.getLong("id"), row.getString("name"), row.getInt("size"),
+-                        bookings.getOrDefault(row.getLong("id"), List.of())))
++                        row.getBoolean("has_screen"), bookings.getOrDefault(row.getLong("id"), List.of())))
+                 .list();
+         return new Day(day, today, today.plusDays(DAYS_AHEAD), now.format(TIME),
+                 BookingController.firstOpenStart(now.toLocalTime()).format(TIME),
+diff --git a/backend/src/main/java/com/wissen/product/room/RoomController.java b/backend/src/main/java/com/wissen/product/room/RoomController.java
+index 247c744..0c52766 100644
+--- a/backend/src/main/java/com/wissen/product/room/RoomController.java
++++ b/backend/src/main/java/com/wissen/product/room/RoomController.java
+@@ -25,14 +25,15 @@ class RoomController {
+     private static final BigDecimal LARGEST_SIZE = BigDecimal.valueOf(Integer.MAX_VALUE);
+ 
+     /** The size comes as sent, so that 2.5 is refused and not cut to 2. */
+-    record NewRoom(String name, BigDecimal size) {
++    record NewRoom(String name, BigDecimal size, Boolean screen) {
+     }
+ 
+-    record Room(long id, String name, int size) {
++    /** "screen" says whether the room has a video screen. */
++    record Room(long id, String name, int size, boolean screen) {
+     }
+ 
+     /** A room in use, with its bookings to come and whether one is going on now. */
+-    record RoomInUse(long id, String name, int size, int futureBookings, boolean goingOn) {
++    record RoomInUse(long id, String name, int size, boolean screen, int futureBookings, boolean goingOn) {
+     }
+ 
+     /** How many bookings the manager was shown, and agreed to cancel. */
+@@ -58,7 +59,7 @@ class RoomController {
+     @GetMapping("/api/rooms")
+     List<RoomInUse> inUse() {
+         return database.sql("""
+-                        SELECT r.id, r.name, r.size,
++                        SELECT r.id, r.name, r.size, r.has_screen,
+                           count(b.id) FILTER (WHERE b.starts_at > :now) AS future_bookings,
+                           count(b.id) FILTER (WHERE b.starts_at <= :now AND b.ends_at > :now) > 0 AS going_on
+                         FROM room r LEFT JOIN booking b ON b.room_id = r.id AND b.cancelled_at IS NULL
+@@ -68,7 +69,7 @@ class RoomController {
+                         """)
+                 .param("now", clock.instant().atOffset(ZoneOffset.UTC))
+                 .query((row, number) -> new RoomInUse(row.getLong("id"), row.getString("name"), row.getInt("size"),
+-                        row.getInt("future_bookings"), row.getBoolean("going_on")))
++                        row.getBoolean("has_screen"), row.getInt("future_bookings"), row.getBoolean("going_on")))
+                 .list();
+     }
+ 
+@@ -76,13 +77,18 @@ class RoomController {
+     Room add(@RequestBody NewRoom wanted) {
+         String name = Input.text(wanted.name(), "room name", LONGEST_NAME);
+         int size = size(wanted.size());
++        // Not said means no screen.
++        boolean screen = Boolean.TRUE.equals(wanted.screen());
+         try {
+-            long id = database.sql("INSERT INTO room (name, size) VALUES (:name, :size) RETURNING id")
++            long id = database.sql("""
++                            INSERT INTO room (name, size, has_screen) VALUES (:name, :size, :screen) RETURNING id
++                            """)
+                     .param("name", name)
+                     .param("size", size)
++                    .param("screen", screen)
+                     .query(Long.class)
+                     .single();
+-            return new Room(id, name, size);
++            return new Room(id, name, size, screen);
+         } catch (DuplicateKeyException taken) {
+             throw new AppException(HttpStatus.CONFLICT, "There is a room with that name already.");
+         }
+diff --git a/backend/src/main/resources/db/migration/V6__screens_and_longer_bookings.sql b/backend/src/main/resources/db/migration/V6__screens_and_longer_bookings.sql
+new file mode 100644
+index 0000000..f2e9f7d
+--- /dev/null
++++ b/backend/src/main/resources/db/migration/V6__screens_and_longer_bookings.sql
+@@ -0,0 +1,11 @@
++-- Rooms say whether they have a video screen, and a booking may be up to 3 hours.
++
++-- Rooms that exist start with no screen.
++ALTER TABLE room ADD COLUMN has_screen boolean NOT NULL DEFAULT false;
++
++-- booking_check is the name PostgreSQL gave V4's rule for the length. The database doesn't know a
++-- person's role, so the app holds staff to 2 hours.
++ALTER TABLE booking
++  DROP CONSTRAINT booking_check,
++  ADD CONSTRAINT booking_length
++    CHECK (ends_at > starts_at AND ends_at <= starts_at + interval '3 hours');
+diff --git a/backend/src/test/java/com/wissen/product/data/RoomTablesTest.java b/backend/src/test/java/com/wissen/product/data/RoomTablesTest.java
+index c873858..7020672 100644
+--- a/backend/src/test/java/com/wissen/product/data/RoomTablesTest.java
++++ b/backend/src/test/java/com/wissen/product/data/RoomTablesTest.java
+@@ -14,17 +14,8 @@ class RoomTablesTest extends ApiTest {
+ 
+     @Test
+     void aRoomCannotHaveTwoBookingsAtTheSameTime() {
+-        String unique = UUID.randomUUID().toString();
+-        long person = database.sql("""
+-                        INSERT INTO app_user (name, email, password_hash, role)
+-                        VALUES ('Test person', :email, 'not-a-real-hash', 'staff') RETURNING id""")
+-                .param("email", unique + "@example.com")
+-                .query(Long.class)
+-                .single();
+-        long room = database.sql("INSERT INTO room (name, size) VALUES (:name, 2) RETURNING id")
+-                .param("name", unique)
+-                .query(Long.class)
+-                .single();
++        long person = person();
++        long room = room();
+ 
+         book(room, person, "10:00", "11:00");
+         book(room, person, "11:00", "12:00");
+@@ -34,6 +25,45 @@ class RoomTablesTest extends ApiTest {
+                 .hasMessageContaining("booking_no_overlap");
+     }
+ 
++    @Test
++    void aBookingMayBeThreeHours() {
++        long person = person();
++        book(room(), person, "10:00", "13:00");
++    }
++
++    @Test
++    void aBookingCannotBeLongerThanThreeHours() {
++        long person = person();
++        long room = room();
++
++        assertThatThrownBy(() -> book(room, person, "10:00", "13:30"))
++                .isInstanceOf(DataAccessException.class)
++                .hasMessageContaining("booking_length");
++    }
++
++    @Test
++    void aBookingCannotEndBeforeItStarts() {
++        long person = person();
++        long room = room();
++
++        // The overlap rule's range can't be built from such times, so either may speak first.
++        assertThatThrownBy(() -> book(room, person, "11:00", "10:00"))
++                .isInstanceOf(DataAccessException.class);
++    }
++
++    @Test
++    void aCancelledBookingNeedsAReason() {
++        long person = person();
++        long room = room();
++        book(room, person, "10:00", "11:00");
++
++        assertThatThrownBy(() -> database.sql("UPDATE booking SET cancelled_at = now() WHERE room_id = :room")
++                .param("room", room)
++                .update())
++                .isInstanceOf(DataAccessException.class)
++                .hasMessageContaining("booking_check1");
++    }
++
+     @Test
+     void theAppCannotDeleteRooms() {
+         assertThatThrownBy(() -> database.sql("DELETE FROM room").update())
+@@ -42,6 +72,22 @@ class RoomTablesTest extends ApiTest {
+                 .hasMessageContaining("permission denied");
+     }
+ 
++    private long person() {
++        return database.sql("""
++                        INSERT INTO app_user (name, email, password_hash, role)
++                        VALUES ('Test person', :email, 'not-a-real-hash', 'staff') RETURNING id""")
++                .param("email", UUID.randomUUID() + "@example.com")
++                .query(Long.class)
++                .single();
++    }
++
++    private long room() {
++        return database.sql("INSERT INTO room (name, size) VALUES (:name, 2) RETURNING id")
++                .param("name", UUID.randomUUID().toString())
++                .query(Long.class)
++                .single();
++    }
++
+     private void book(long room, long person, String start, String end) {
+         database.sql("""
+                         INSERT INTO booking (room_id, user_id, title, starts_at, ends_at)
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index c944f3d..49ec9dd 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -19,6 +19,8 @@ export interface Room {
+   id: number;
+   name: string;
+   size: number;
++  /** Whether the room has a video screen. */
++  screen: boolean;
+   bookings: Booking[];
+ }
+ 
+@@ -40,6 +42,7 @@ export interface RoomInUse {
+   id: number;
+   name: string;
+   size: number;
++  screen: boolean;
+   futureBookings: number;
+   goingOn: boolean;
+ }
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.test.tsx b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+index bfd8bec..6bcceef 100644
+--- a/frontend/src/features/rooms/ManageRoomsPage.test.tsx
++++ b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+@@ -45,7 +45,7 @@ describe("manage rooms", () => {
+     expect((await screen.findByRole("status")).textContent).toBe(
+       "Peepal is added, for 6 people. Everyone can book it now.",
+     );
+-    expect(sent).toEqual([{ name: "Peepal", size: 6 }]);
++    expect(sent).toEqual([{ name: "Peepal", size: 6, screen: false }]);
+   });
+ 
+   it("says why no room was added", async () => {
+@@ -54,7 +54,7 @@ describe("manage rooms", () => {
+     await fillIn("", "");
+ 
+     expect((await screen.findByRole("alert")).textContent).toBe("Enter the room name. No room was added.");
+-    expect(sent).toEqual([{ name: "", size: null }]);
++    expect(sent).toEqual([{ name: "", size: null, screen: false }]);
+   });
+ 
+   it("asks again with the new number, and then removes the room", async () => {
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.tsx b/frontend/src/features/rooms/ManageRoomsPage.tsx
+index b59ebef..5473dbe 100644
+--- a/frontend/src/features/rooms/ManageRoomsPage.tsx
++++ b/frontend/src/features/rooms/ManageRoomsPage.tsx
+@@ -6,6 +6,7 @@ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
+ import { RemoveRoomDialog, removalProblem, useRemoveRoom } from "./removeRoom";
++import { ScreenTag } from "./ScreenTag";
+ 
+ /** A refusal means that nothing was saved. Any other failure doesn't tell. */
+ function refusal(error: Error | null): Error | null {
+@@ -26,6 +27,7 @@ function AddRoom() {
+       return post<{ name: string; size: number }>("/api/rooms", {
+         name: data.get("name"),
+         size: size ? Number(size) : null,
++        screen: data.has("screen"),
+       });
+     },
+     onSuccess: (_room, form) => form.reset(),
+@@ -42,6 +44,10 @@ function AddRoom() {
+       <h2 className="text-lg font-semibold">Add a room</h2>
+       <Field label="Room name" name="name" autoComplete="off" />
+       <Field label="Number of people" name="size" type="number" autoComplete="off" />
++      <label className="flex items-center gap-2">
++        <input type="checkbox" name="screen" />
++        Has a video screen
++      </label>
+       <Problem error={refusal(add.error)} />
+       {add.data && (
+         <p role="status" className="rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
+@@ -89,7 +95,7 @@ export function ManageRoomsPage() {
+             {rooms.data?.map((room) => (
+               <li key={room.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                 <span className="min-w-0 flex-1 basis-48 wrap-anywhere">
+-                  <strong>{room.name}</strong>
++                  <strong>{room.name}</strong> {room.screen && <ScreenTag />}
+                   <br />
+                   <span className="text-sm text-soft">
+                     For {people(room.size)} · {room.futureBookings}{" "}
+diff --git a/frontend/src/features/rooms/RoomCard.tsx b/frontend/src/features/rooms/RoomCard.tsx
+index e0297d0..9db1b94 100644
+--- a/frontend/src/features/rooms/RoomCard.tsx
++++ b/frontend/src/features/rooms/RoomCard.tsx
+@@ -2,6 +2,7 @@ import type { Booking, Room } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { CancelButton, type Cancel } from "../bookings/cancel";
+ import { clockTime, minutes } from "./days";
++import { ScreenTag } from "./ScreenTag";
+ 
+ /** Rooms are booked between 08:00 and 20:00, in minutes after midnight. */
+ export const OPENS = 8 * 60;
+@@ -77,7 +78,7 @@ export function RoomCard({ room, from, onBook, cancel }: Props) {
+         <div className="min-w-0">
+           <h2 className="text-lg font-semibold">{room.name}</h2>
+           <p className="text-sm text-soft">
+-            For {room.size} {room.size === 1 ? "person" : "people"}
++            For {room.size} {room.size === 1 ? "person" : "people"} {room.screen && <ScreenTag />}
+           </p>
+         </div>
+         {free.length > 0 ? (
+diff --git a/frontend/src/features/rooms/ScreenTag.tsx b/frontend/src/features/rooms/ScreenTag.tsx
+new file mode 100644
+index 0000000..64d384b
+--- /dev/null
++++ b/frontend/src/features/rooms/ScreenTag.tsx
+@@ -0,0 +1,8 @@
++/** Shown on a room that has a video screen. A room without one says nothing. */
++export function ScreenTag() {
++  return (
++    <span className="inline-block rounded border border-brand px-2 text-sm font-semibold whitespace-nowrap text-brand">
++      Video screen
++    </span>
++  );
++}
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 247997f..835fb03 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -24,3 +24,8 @@ input,
+ select {
+   @apply w-full rounded border border-line bg-white px-3 py-2;
+ }
++
++/* A tick box keeps its own small size, beside its label. */
++input[type="checkbox"] {
++  @apply size-5 shrink-0 p-0 accent-brand;
++}

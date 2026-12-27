@@ -2186,6 +2186,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L82",
+   "agent": "builder",
+   "app": "Room Booking",
+   "kind": "avoid",
+   "text": "A hidden test for REQ-9.b fails.",
+   "said": "A hidden test for REQ-9.b fails.",
+   "by": "the program's check",
+   "at": "2026-12-27T03:05:48+00:00",
+   "run_id": "0189-room-booking-screens-in-rooms-longer-bookings-fo",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "a hidden test for req-#.b fails.",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
