@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Bench Tracker, positions and skills</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "home", "title": "Home", "role": "Recruiter" },
+    { "id": "positions", "title": "Positions", "role": "Recruiter" },
+    { "id": "positions-empty", "title": "Positions: none yet", "role": "Recruiter" },
+    { "id": "positions-offline", "title": "Positions: could not load", "role": "Recruiter" },
+    { "id": "position", "title": "One position", "role": "Recruiter" },
+    { "id": "position-add", "title": "Add position", "role": "Recruiter" },
+    { "id": "position-add-errors", "title": "Add position: refused", "role": "Recruiter" },
+    { "id": "position-add-offline", "title": "Add position: save failed", "role": "Recruiter" },
+    { "id": "position-edit", "title": "Edit position", "role": "Recruiter" },
+    { "id": "position-conflict", "title": "Edit position: changed by someone else", "role": "Recruiter" },
+    { "id": "skills", "title": "Skills", "role": "Recruiter" },
+    { "id": "skills-exists", "title": "Skills: already exists", "role": "Recruiter" },
+    { "id": "dm-positions", "title": "Positions", "role": "Delivery manager" },
+    { "id": "dm-position", "title": "One position", "role": "Delivery manager" },
+    { "id": "position-missing", "title": "Position not found", "role": "Delivery manager" },
+    { "id": "dm-skills", "title": "Skills", "role": "Delivery manager" },
+    { "id": "admin-positions", "title": "Positions", "role": "Admin" },
+    { "id": "admin-skills", "title": "Skills", "role": "Admin" },
+    { "id": "admin-rename-conflict", "title": "Rename a skill: renamed by someone else", "role": "Admin" },
+    { "id": "admin-log", "title": "Change log", "role": "Admin" }
+  ],
+  "paths": [
+    { "title": "Recruiter adds a position", "start": "home",
+      "steps": ["click: Positions", "click: Add position", "type: Code name = Sagar", "type: Title = Cloud engineer", "choose: Required skills = AWS", "type: Location = Pune", "click: Save", "see: Position saved"] },
+    { "title": "Recruiter cancels a position", "start": "positions",
+      "steps": ["click: Monsoon", "click: Edit", "choose: Status = cancelled", "click: Save", "see: Position saved"] },
+    { "title": "Recruiter saves after someone else did", "start": "position-conflict",
+      "steps": ["click: Load the new values", "choose: Status = on hold", "click: Save", "see: Position saved"] },
+    { "title": "Delivery manager filters and downloads", "start": "dm-positions",
+      "steps": ["choose: Status = open", "choose: Skill = Java", "choose: Location = Pune", "click: Download CSV", "see: positions.csv downloaded"] },
+    { "title": "Delivery manager adds a skill", "start": "dm-skills",
+      "steps": ["type: New skill = Snowflake", "click: Add skill", "see: Snowflake is added"] },
+    { "title": "Admin renames a skill", "start": "admin-skills",
+      "steps": ["click: Rename Javascript", "type: New name = JavaScript", "click: Save name", "see: Renamed to JavaScript"] },
+    { "title": "Admin reads the changes to positions", "start": "admin-log",
+      "steps": ["choose: Kind of record = Position", "see: Falcon, Java developer"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #1d4f91; --hover: #163c6e; --line: #d5d9e2; --text: #17202e; --quiet: #586174; --bad: #a32020; --page: #f6f7f9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--page); overflow-wrap: anywhere; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  .top { background: #fff; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 6px 16px; }
+  .top a, .top span { display: inline-flex; align-items: center; min-height: 40px; }
+  .top .brand { font-weight: 700; color: var(--text); text-decoration: none; }
+  .top a[aria-current] { font-weight: 700; text-decoration: none; border-bottom: 3px solid var(--main); }
+  .top .who { margin-left: auto; color: var(--quiet); font-size: 14px; }
+  .page { max-width: 932px; margin: 0 auto; padding: 16px 16px 48px; }
+  h1 { font-size: 24px; margin: 8px 0 16px; }
+  a { color: var(--main); }
+  a:hover { color: var(--hover); }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 16px; margin-bottom: 16px; }
+  .head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .head h1 { margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+  .row > div { flex: 1 1 180px; min-width: 0; }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  input, select { width: 100%; min-height: 40px; font: inherit; color: var(--text); background: #fff; border: 1px solid #8b93a5; border-radius: 4px; padding: 6px 10px; }
+  .field { margin-bottom: 14px; }
+  button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 16px; font: inherit; font-weight: 600;
+    border: 1px solid var(--main); border-radius: 4px; background: var(--main); color: #fff; cursor: pointer; text-decoration: none; max-width: 100%; }
+  button:hover, .button:hover { background: var(--hover); color: #fff; }
+  button.second, .button.second { background: #fff; color: var(--main); }
+  button.second:hover, .button.second:hover { background: #eef2f8; color: var(--hover); }
+  :focus-visible { outline: 3px solid #e59500; outline-offset: 2px; }
+  .hint { color: var(--quiet); font-size: 14px; margin: 4px 0 0; }
+  .bad { color: var(--bad); }
+  .alert { border: 1px solid var(--bad); border-left-width: 5px; border-radius: 4px; background: #fff; color: var(--bad); padding: 10px 14px; margin-bottom: 16px; }
+  .alert p, .alert ul { margin: 0; }
+  .alert ul { padding-left: 20px; }
+  .alert button { margin-top: 8px; }
+  .ok { border: 1px solid var(--main); border-left-width: 5px; border-radius: 4px; background: #eef2f8; padding: 10px 14px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--quiet); font-weight: 600; }
+  td a { font-weight: 600; display: inline-block; min-height: 40px; }
+  .status { display: inline-block; border: 1px solid var(--line); border-radius: 4px; padding: 0 8px; font-size: 14px; white-space: nowrap; background: var(--page); }
+  .status.open { border-color: var(--main); color: var(--main); background: #eef2f8; font-weight: 600; }
+  .status.cancelled { text-decoration: line-through; color: var(--quiet); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .chips button { font-weight: 400; max-width: 100%; text-align: left; }
+  dl { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px 16px; margin: 0; }
+  dt { color: var(--quiet); } dd { margin: 0; }
+  ul.skills { list-style: none; margin: 0; padding: 0; }
+  ul.skills li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); min-height: 57px; }
+  ul.skills li:last-child { border-bottom: 0; }
+  ul.skills li > span { min-width: 0; max-width: 100%; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 10px; margin: 8px 0 0; }
+  .pager { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 12px; }
+  @media (max-width: 700px) {
+    table, tbody, tr, td { display: block; width: 100%; }
+    table { border: 0; background: none; }
+    thead { display: none; }
+    tr { background: #fff; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 10px; padding: 8px 12px; }
+    td { border: 0; padding: 3px 0; display: grid; grid-template-columns: 105px minmax(0, 1fr); gap: 8px; }
+    td::before { content: attr(data-label); color: var(--quiet); }
+    td .status { justify-self: start; }
+    dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    dd { margin-bottom: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+const { screens } = JSON.parse(document.getElementById('screens').textContent);
+const TODAY = '2026-12-27';
+const STATUSES = ['open', 'on hold', 'filled', 'cancelled'];
+const PEOPLE = {
+  'Recruiter': { name: 'Priya Nair', email: 'priya.nair@example.com' },
+  'Delivery manager': { name: 'Arjun Mehta', email: 'arjun.mehta@example.com' },
+  'Admin': { name: 'Kavita Rao', email: 'kavita.rao@example.com' },
+};
+
+/* ---------- sample data ---------- */
+const skills = ['Java', 'AWS', 'React', 'Javascript', 'Kotlin', 'Python', 'Postgres', 'Selenium', 'Terraform', 'dbt', 'Spring Boot', 'Rust', 'Angular', 'Azure',
+  'Docker and Kubernetes administration'].map((name, i) => ({ id: i + 1, name }));
+const S = (...names) => names.map((n) => skills.find((s) => s.name === n).id);
+const positions = [];
+const add = (code, title, skillIds, location, status, date) => {
+  const p = { id: positions.length + 1, code, title, skills: skillIds, location, status, date };
+  positions.push(p);
+  return p;
+};
+const iso = (daysAgo) => new Date(Date.UTC(2026, 11, 27) - daysAgo * 86400000).toISOString().slice(0, 10);
+const codes = ['Nimbus', 'Teak', 'Banyan', 'Orchid', 'Kestrel', 'Delta', 'Saffron', 'Lotus', 'Cobalt', 'Peacock', 'Cedar', 'Mango', 'Granite', 'Harbour'];
+const kinds = [['Java developer', S('Java', 'Spring Boot')], ['React developer', S('React')], ['QA engineer', S('Selenium')], ['DevOps engineer', S('AWS', 'Terraform')],
+  ['Data engineer', S('Python', 'dbt')], ['Android developer', S('Kotlin')], ['Backend developer', S('Java', 'Postgres')], ['Frontend developer', S('Angular')], ['Cloud engineer', S('Azure')]];
+const places = ['Pune', 'Bengaluru', 'Hyderabad', 'Pune', 'Chennai', 'Remote', 'Gurugram'];
+for (let i = 53; i >= 0; i--) {
+  const k = kinds[i % kinds.length];
+  add(codes[i % codes.length], k[0], [...k[1]], places[i % places.length], ['open', 'open', 'filled', 'open', 'on hold', 'open', 'cancelled'][i % 7], iso(20 + i * 3));
+}
+add('Falcon', 'Java developer', S('Java', 'AWS'), 'Pune', 'cancelled', '2026-11-01');
+add('Falcon', 'Java developer', S('Java', 'AWS'), 'PUNE', 'open', '2026-12-08');
+add('Tamarind', 'Web developer', S('Javascript', 'React'), 'Bengaluru', 'open', '2026-12-10');
+add('Juniper', 'UI developer', S('Javascript'), 'Chennai', 'on hold', '2026-12-12');
+add('Coral', 'Full stack developer', S('Javascript', 'Java'), 'pune', 'open', '2026-12-15');
+const long = add('Northern Region Payments Platform Modernisation Phase Two EU', 'Senior full stack engineer for payments reconciliation, settlement reporting and partner integration',
+  S('Java', 'Spring Boot', 'AWS', 'React', 'Postgres', 'Terraform', 'Kotlin', 'Python', 'Selenium', 'Docker and Kubernetes administration'),
+  'Pune, Hinjawadi Phase 3 campus, with two days a week at the client office near the east gate','open', '2026-12-18');
+const monsoon = add('Monsoon', 'Data engineer', S('Python', 'AWS'), 'Hyderabad', 'open', '2026-12-21');
+const indus = add('Indus', 'Senior data engineer', S('Python', 'Postgres'), 'Bengaluru', 'open', '2026-12-22');
+add('Gulmohar', '+1 backfill: QA engineer', S('Selenium'), 'Pune', 'open', '2026-12-24');
+
+const log = [];
+const who = (role) => `${PEOPLE[role].name} (${PEOPLE[role].email})`;
+const note = (time, role, kind, record, field, old, value) => log.unshift({ time, who: who(role), kind, record, field, old, value });
+note('2026-11-01 11:05', 'Admin', 'User', 'Meera Das', 'Role', '', 'Recruiter');
+[['code name', 'Falcon'], ['title', 'Java developer'], ['skills', 'AWS; Java'], ['location', 'Pune'], ['status', 'open'], ['date opened', '1 Nov 2026']]
+  .forEach(([f, v]) => note('2026-11-01 15:20', 'Recruiter', 'Position', 'Falcon, Java developer', f, '', v));
+note('2026-12-02 10:14', 'Delivery manager', 'Skill', 'Terraform', 'name', '', 'Terraform');
+note('2026-12-09 16:40', 'Admin', 'Skill', 'React', 'name', 'Reactjs', 'React');
+note('2026-12-23 12:31', 'Recruiter', 'Position', 'Falcon, Java developer', 'status', 'open', 'cancelled');
+
+/* ---------- state ---------- */
+const filters = { status: '', skill: '', location: '', page: 1 };
+const logFilter = { from: '', to: '', who: '', kind: '' };
+let form = null, errors = [], said = '', flash = '', file = null, tries = 0, current = monsoon.id, adminView = 'list';
+let skillText = '', skillError = '', renaming = null, renameText = '', renameError = '', conflict = false, loaded = false;
+
+/* ---------- helpers ---------- */
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nice = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+const byId = (id) => positions.find((p) => p.id === id);
+const skillName = (id) => skills.find((s) => s.id === id).name;
+const sorted = () => [...skills].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+const names = (ids) => ids.map(skillName).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+const key = (t) => t.trim().toLowerCase();
+const here = () => screens.find((s) => '#' + s.id === location.hash) || screens[0];
+const prefix = () => ({ 'Recruiter': '', 'Delivery manager': 'dm-', 'Admin': 'admin-' }[here().role]);
+const canEdit = () => here().role !== 'Delivery manager';
+const locations = (list) => {
+  const seen = new Map();
+  [...list].sort((a, b) => a.id - b.id).forEach((p) => { if (!seen.has(key(p.location))) seen.set(key(p.location), p.location.trim()); });
+  return [...seen.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+};
+const matching = () => positions.filter((p) => (!filters.status || p.status === filters.status)
+  && (!filters.skill || p.skills.includes(Number(filters.skill)))
+  && (!filters.location || key(p.location) === filters.location))
+  .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+const opt = (value, text, chosen) => `<option value="${esc(value)}"${String(value) === String(chosen) ? ' selected' : ''}>${esc(text)}</option>`;
+const badge = (s) => `<span class="status ${s.replace(' ', '-')}">${s}</span>`;
+const ok = () => said ? `<div class="ok" role="status">${esc(said)}</div>` : '';
+const again = () => tries > 1 ? ` Tried ${tries} times.` : '';
+const blank = () => ({ id: null, code: '', title: '', skills: [], location: '', status: 'open', date: TODAY, newSkill: '' });
+const copy = (p) => ({ id: p.id, code: p.code, title: p.title, skills: [...p.skills], location: p.location, status: p.status, date: p.date, newSkill: '' });
+
+/* ---------- page frame ---------- */
+function topBar() {
+  const now = here(), role = now.role, pre = prefix();
+  const link = (text, id, on) => `<a href="#${id}" data-do="nav" data-n="${id}"${on ? ' aria-current="page"' : ''}>${text}</a>`;
+  return `<nav class="top">
+    ${role === 'Recruiter' ? `<a class="brand" href="#home"${now.id === 'home' ? ' aria-current="page"' : ''}>Bench Tracker</a>` : '<span class="brand">Bench Tracker</span>'}
+    ${link('Positions', pre + 'positions', now.id === pre + 'positions' && adminView === 'list')}
+    ${link('Skills', pre + 'skills', now.id === pre + 'skills')}
+    ${role === 'Admin' ? '<span>User management</span>' + link('Change log', 'admin-log', now.id === 'admin-log') : ''}
+    <span class="who">${PEOPLE[role].email}</span><span class="who" style="margin-left:0">Sign out</span></nav>`;
+}
+
+/* ---------- positions list ---------- */
+function list(mode) {
+  if (mode === 'offline') return `<div class="head"><h1 data-req="REQ-6">Positions</h1><button class="second" data-do="download-fail" data-req="REQ-11">Download CSV</button></div>
+    ${file === 'fail' ? `<div class="alert" role="alert">The download failed. Check your connection.${again()}</div>` : ''}
+    <div class="alert" role="alert" data-req="REQ-6">Could not load the positions. Check your connection.</div>`;
+  const empty = mode === 'empty';
+  const all = empty ? [] : matching();
+  const pages = Math.max(1, Math.ceil(all.length / 50));
+  const page = Math.min(filters.page, pages);
+  const shown = all.slice((page - 1) * 50, page * 50);
+  const rows = shown.map((p) => `<tr>
+    <td data-label="Code name"><span><a href="#${prefix()}position" data-do="open" data-n="${p.id}">${esc(p.code)}</a></span></td>
+    <td data-label="Title">${esc(p.title)}</td><td data-label="Skills">${esc(names(p.skills).join(', '))}</td>
+    <td data-label="Location">${esc(p.location)}</td><td data-label="Status">${badge(p.status)}</td>
+    <td data-label="Date opened">${nice(p.date)}</td></tr>`).join('');
+  const select = (id, label, req, options) => `<div data-req="${req}"><label for="f-${id}">${label}</label><select id="f-${id}" data-f="${id}">${options}</select></div>`;
+  return `<div class="head"><h1 data-req="REQ-6">Positions</h1><div class="row">
+      <button class="second" data-do="download" data-req="REQ-11" data-n="${empty ? 'empty' : ''}">Download CSV</button>
+      ${canEdit() ? '<button data-do="add" data-req="REQ-1">Add position</button>' : ''}</div></div>
+    ${ok()}
+    <div class="box"><div class="row">
+      ${select('status', 'Status', 'REQ-7', opt('', 'All statuses', filters.status) + STATUSES.map((s) => opt(s, s, filters.status)).join(''))}
+      ${select('skill', 'Skill', 'REQ-8', opt('', 'All skills', filters.skill) + sorted().map((s) => opt(s.id, s.name, filters.skill)).join(''))}
+      ${select('location', 'Location', 'REQ-9', opt('', 'All locations', filters.location) + (empty ? '' : locations(positions).map(([k, v]) => opt(k, v, filters.location)).join('')))}
+    </div></div>
+    ${file && file !== 'fail' ? `<div class="ok" role="status" data-req="REQ-11">positions.csv downloaded: a header row and ${file.count} position${file.count === 1 ? '' : 's'}, all pages of this filter.${again()}<pre>${esc(file.text)}</pre></div>` : ''}
+    <div data-req="REQ-6">${shown.length ? `<p class="hint">${all.length} position${all.length === 1 ? '' : 's'}, newest date opened first</p>
+      <table><colgroup><col style="width:17%"><col style="width:21%"><col style="width:22%"><col style="width:16%"><col style="width:11%"><col style="width:13%"></colgroup>
+      <thead><tr><th>Code name</th><th>Title</th><th>Skills</th><th>Location</th><th>Status</th><th>Date opened</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="pager">${page > 1 ? '<button class="second" data-do="page" data-n="-1">Previous page</button>' : ''}
+        <span>Page ${page} of ${pages}</span>${page < pages ? '<button class="second" data-do="page" data-n="1">Next page</button>' : ''}</div>`
+      : `<div class="box">${empty || !positions.length ? 'There are no positions yet.' : 'No positions match.'}</div>`}</div>`;
+}
+
+/* ---------- one position ---------- */
+function detail() {
+  const p = byId(current);
+  return `<p><a href="#${prefix()}positions" data-do="back">Back to positions</a></p>${ok()}
+    <div class="head"><h1 data-req="REQ-10">${esc(p.code)}</h1>${canEdit() ? '<button data-do="edit" data-req="REQ-3">Edit</button>' : ''}</div>
+    <div class="box" data-req="REQ-10 REQ-16"><dl>
+      <dt>Code name</dt><dd>${esc(p.code)}</dd><dt>Title</dt><dd>${esc(p.title)}</dd>
+      <dt>Skills</dt><dd>${esc(names(p.skills).join(', '))}</dd><dt>Location</dt><dd>${esc(p.location)}</dd>
+      <dt>Status</dt><dd>${badge(p.status)}</dd><dt>Date opened</dt><dd>${nice(p.date)}</dd></dl></div>`;
+}
+
+/* ---------- position form ---------- */
+function formView() {
+  const editing = form.id !== null;
+  const input = (f, label, hint, req, type) => `<div class="field"${req ? ` data-req="${req}"` : ''}><label for="p-${f}">${label}</label>
+    <input id="p-${f}" data-field="${f}" type="${type || 'text'}" value="${esc(form[f])}" autocomplete="off">${hint ? `<p class="hint">${hint}</p>` : ''}</div>`;
+  return `<h1 data-req="${editing ? 'REQ-3' : 'REQ-1'}">${editing ? 'Edit position' : 'Add position'}</h1>
+    ${conflict ? `<div class="alert" role="alert" data-req="REQ-5"><p><strong>Someone else changed this position.</strong> Nothing was saved.${again()}</p><button data-do="load">Load the new values</button></div>` : ''}
+    ${loaded ? '<div class="ok" role="status" data-req="REQ-5">These are the new values. Make your change and save again.</div>' : ''}
+    ${errors.length ? `<div class="alert" role="alert"><p><strong>Not saved.</strong>${again()}</p><ul>${errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
+    <div class="box" data-req="${editing ? 'REQ-3' : 'REQ-1'}">
+      ${input('code', 'Code name', 'At most 60 characters')}
+      ${input('title', 'Title', 'At most 100 characters')}
+      <div class="field" data-req="REQ-1"><label for="p-skill">Required skills</label>
+        ${form.skills.length ? `<div class="chips">${form.skills.map((id) => `<button class="second" data-do="unskill" data-n="${id}">Remove ${esc(skillName(id))} ✕</button>`).join('')}</div>` : ''}
+        <select id="p-skill" data-pick="1">${opt('', 'Choose a skill', '')}${sorted().filter((s) => !form.skills.includes(s.id)).map((s) => opt(s.id, s.name, '')).join('')}</select>
+        <p class="hint">1 to 10 skills</p></div>
+      <div class="field" data-req="REQ-14"><label for="p-newSkill">New skill</label>
+        <div class="row"><div><input id="p-newSkill" data-field="newSkill" value="${esc(form.newSkill)}" autocomplete="off"></div>
+        <button class="second" data-do="form-skill">Add skill</button></div>
+        <p class="hint">Not in the list? It is added to the shared list at once.</p>
+        ${skillError ? `<p class="bad" role="alert">${esc(skillError)}</p>` : ''}</div>
+      ${input('location', 'Location', 'At most 100 characters')}
+      <div class="field" data-req="REQ-4"><label for="p-status">Status</label><select id="p-status" data-field="status">${STATUSES.map((s) => opt(s, s, form.status)).join('')}</select></div>
+      ${input('date', 'Date opened', `Today in India is ${nice(TODAY)}. It can't be later.`, 'REQ-2', 'date')}
+      <div class="row"><button data-do="save">Save</button><button class="second" data-do="cancel">Cancel</button></div>
+    </div>`;
+}
+
+function check(f) {
+  const e = [];
+  const need = (v, label) => { if (!v.trim()) e.push(`${label} is missing.`); };
+  const limit = (v, max, label) => { if (v.trim().length > max) e.push(`${label} can be at most ${max} characters (it has ${v.trim().length}).`); };
+  need(f.code, 'Code name'); limit(f.code, 60, 'Code name');
+  need(f.title, 'Title'); limit(f.title, 100, 'Title');
+  if (!f.skills.length) e.push('Add at least one skill.');
+  if (f.skills.length > 10) e.push(`A position can have at most 10 skills (it has ${f.skills.length}).`);
+  need(f.location, 'Location'); limit(f.location, 100, 'Location');
+  if (!f.date) e.push('Enter the date opened.');
+  else if (f.date > TODAY) e.push("Date opened can't be in the future.");
+  return e;
+}
+
+/* ---------- skills ---------- */
+function skillCheck(text, ownId) {
+  const name = text.trim();
+  if (!name) return 'Enter a skill name.';
+  if (name.length > 50) return `A skill name can be at most 50 characters (it has ${name.length}).`;
+  const other = skills.find((s) => s.id !== ownId && key(s.name) === key(name));
+  return other ? `This skill already exists: ${other.name}.` : '';
+}
+function addSkill(text) {
+  const skill = { id: skills.length + 1, name: text.trim() };
+  skills.push(skill);
+  note(TODAY + ' 10:45', here().role, 'Skill', skill.name, 'name', '', skill.name);
+  return skill;
+}
+function skillsView(mode) {
+  const admin = here().role === 'Admin';
+  const rows = sorted().map((s) => renaming === s.id ? `<li><div style="width:100%" data-req="REQ-15">
+      ${conflict ? `<div class="alert" role="alert"><p><strong>Someone else renamed this skill.</strong> Nothing was saved.${again()}</p><button data-do="load-name">Load the new name</button></div>` : ''}
+      ${loaded ? '<div class="ok" role="status">This is the new name. Change it and save again if you still want to.</div>' : ''}
+      <div class="row"><div><label for="rename">New name</label><input id="rename" data-rename="1" value="${esc(renameText)}" autocomplete="off"></div>
+      <button data-do="save-name">Save name</button><button class="second" data-do="stop">Cancel</button></div>
+      <p class="hint">Now called: ${esc(s.name)}</p>${renameError ? `<p class="bad" role="alert">${esc(renameError)}</p>` : ''}</div></li>`
+    : `<li><span>${esc(s.name)}</span>${admin ? `<button class="second" data-do="rename" data-n="${s.id}" data-req="REQ-15">Rename ${esc(s.name)}</button>` : ''}</li>`).join('');
+  return `<h1 data-req="REQ-12">Skills</h1>${ok()}
+    <div class="box" data-req="REQ-13"><label for="new-skill">New skill</label><div class="row"><div><input id="new-skill" data-skill="1" value="${esc(skillText)}" autocomplete="off"></div>
+      <button data-do="add-skill">Add skill</button></div><p class="hint">At most 50 characters</p>
+      ${skillError ? `<p class="bad" role="alert">${esc(skillError)}${again()}</p>` : ''}</div>
+    <div class="box" data-req="REQ-12 REQ-16"><p class="hint">${skills.length} skills in one shared list</p><ul class="skills">${rows}</ul></div>`;
+}
+
+/* ---------- change log ---------- */
+const logRows = () => log.filter((e) => (!logFilter.kind || e.kind === logFilter.kind) && (!logFilter.who || e.who === logFilter.who)
+  && (!logFilter.from || e.time.slice(0, 10) >= logFilter.from) && (!logFilter.to || e.time.slice(0, 10) <= logFilter.to));
+function logView() {
+  const rows = logRows();
+  const people = Object.keys(PEOPLE).map(who);
+  const field = (id, label, html, req) => `<div${req ? ` data-req="${req}"` : ''}><label for="l-${id}">${label}</label>${html}</div>`;
+  return `<div class="head"><h1 data-req="REQ-17 REQ-18">Change log</h1><button class="second" data-do="log-csv">Download CSV</button></div>
+    ${ok()}
+    <div class="box"><div class="row">
+      ${field('from', 'From date', `<input id="l-from" type="date" data-log="from" value="${logFilter.from}">`)}
+      ${field('to', 'To date', `<input id="l-to" type="date" data-log="to" value="${logFilter.to}">`)}
+      ${field('who', 'Changed by', `<select id="l-who" data-log="who">${opt('', 'Anyone', logFilter.who)}${people.map((p) => opt(p, p, logFilter.who)).join('')}</select>`)}
+      ${field('kind', 'Kind of record', `<select id="l-kind" data-log="kind">${opt('', 'All kinds', logFilter.kind)}${['Position', 'Skill', 'User'].map((k) => opt(k, k, logFilter.kind)).join('')}</select>`, 'REQ-17 REQ-18')}
+    </div></div>
+    ${rows.length ? `<table data-req="REQ-17 REQ-18"><colgroup><col style="width:15%"><col style="width:22%"><col style="width:20%"><col style="width:13%"><col style="width:15%"><col style="width:15%"></colgroup>
+      <thead><tr><th>Time</th><th>Changed by</th><th>Record</th><th>Field</th><th>Old value</th><th>New value</th></tr></thead>
+      <tbody>${rows.map((e) => `<tr><td data-label="Time">${nice(e.time.slice(0, 10))}, ${e.time.slice(11)}</td><td data-label="Changed by">${esc(e.who)}</td>
+        <td data-label="Record"><span>${e.kind}: ${esc(e.record)}</span></td><td data-label="Field">${e.field}</td><td data-label="Old value">${esc(e.old)}</td><td data-label="New value">${esc(e.value)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="box">No entries match.</div>'}`;
+}
+
+/* ---------- screens ---------- */
+const home = () => `<h1>Home</h1><div class="box" data-req="REQ-6 REQ-12"><p>${PEOPLE.Recruiter.name}<br><span class="hint">Recruiter</span></p>
+  <div class="row"><a class="button" href="#positions">Positions</a><a class="button second" href="#skills">Skills</a></div></div>`;
+const views = {
+  'home': home,
+  'positions': () => list(),
+  'positions-empty': () => list('empty'),
+  'positions-offline': () => list('offline'),
+  'position': detail,
+  'position-add': formView,
+  'position-add-errors': formView,
+  'position-add-offline': formView,
+  'position-edit': formView,
+  'position-conflict': formView,
+  'skills': () => skillsView(),
+  'skills-exists': () => skillsView(),
+  'dm-positions': () => list(),
+  'dm-position': detail,
+  'position-missing': () => `<p><a href="#dm-positions">Back to positions</a></p><h1 data-req="REQ-10">Position not found</h1><div class="box">There is no position at this address.</div>`,
+  'dm-skills': () => skillsView(),
+  'admin-positions': () => adminView === 'list' ? list() : adminView === 'detail' ? detail() : formView(),
+  'admin-skills': () => skillsView(),
+  'admin-rename-conflict': () => skillsView(),
+  'admin-log': logView,
+};
+
+// What a screen needs when someone opens it.
+const prepare = {
+  'position-add': () => { form = blank(); },
+  'position-add-errors': () => {
+    form = { ...blank(), code: 'Northern Region Payments Platform Modernisation Phase Two EMEA', location: '   ', date: '2026-12-28' };
+    errors = check(form);
+  },
+  'position-add-offline': () => {
+    form = { ...blank(), code: 'Sagar', title: 'Cloud engineer', skills: S('AWS', 'Terraform'), location: 'Pune' };
+    errors = ['Save failed. Check your connection. What you typed is still here, and it is not sent later by itself.'];
+  },
+  'position-edit': () => { form = copy(byId(current)); },
+  'position-conflict': () => {
+    // Someone else has saved a new title since this form was opened.
+    current = indus.id;
+    form = { ...copy(indus), title: 'Data engineer', status: 'filled' };
+    conflict = true;
+  },
+  'skills-exists': () => { skillText = ' java '; skillError = skillCheck(skillText); },
+  'admin-rename-conflict': () => {
+    const s = skills.find((item) => item.id === 7);
+    renaming = s.id; renameText = 'PostgreSQL'; conflict = true;
+  },
+};
+
+function enter() {
+  errors = []; skillText = ''; skillError = ''; renaming = null; renameError = ''; conflict = false; loaded = false;
+  file = null; tries = 0; adminView = 'list'; said = flash; flash = '';
+  prepare[here().id]?.();
+  // A screen that already shows a refusal counts it, so that pressing again is seen.
+  if (errors.length || conflict || skillError || here().id === 'positions-offline') tries = 1;
+}
+
+function draw() {
+  const now = here();
+  document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${topBar()}<div class="page">${views[now.id]()}</div></main>`;
+  document.getElementById('role').innerHTML = [...new Set(screens.map((s) => s.role))].map((r) => opt(r, r, now.role)).join('');
+  document.getElementById('screen').innerHTML = screens.filter((s) => s.role === now.role).map((s) => opt(s.id, s.title, now.id)).join('');
+}
+const go = (id) => { if (location.hash === '#' + id) { enter(); draw(); } else location.hash = id; };
+
+// Moves inside the admin's Positions screen, or to the matching screen of the other roles.
+function show(what) {
+  if (here().role === 'Admin') {
+    said = flash; flash = ''; errors = []; skillError = ''; conflict = false; loaded = false; tries = 0; file = null;
+    adminView = what;
+    if (what === 'add') form = blank();
+    if (what === 'edit') form = copy(byId(current));
+    draw(); scrollTo(0, 0);
+  } else go({ list: prefix() + 'positions', detail: prefix() + 'position', add: 'position-add', edit: 'position-edit' }[what]);
+}
+
+const actions = {
+  nav: (id) => go(id),
+  open: (n) => { current = Number(n); show('detail'); },
+  back: () => show('list'),
+  add: () => show('add'),
+  edit: () => show('edit'),
+  cancel: () => show(form.id === null ? 'list' : 'detail'),
+  page: (n) => { filters.page += Number(n); file = null; said = ''; },
+  download: (n) => {
+    const found = n === 'empty' ? [] : matching();
+    const cell = (v) => `"${(/^\s*[=+\-@\t\r\n]/.test(v) ? "'" + v : v).replace(/"/g, '""')}"`;
+    const lines = [['Code name', 'Title', 'Skills', 'Location', 'Status', 'Date opened'],
+      ...found.map((p) => [p.code, p.title, names(p.skills).join('; '), p.location, p.status, p.date])].map((r) => r.map(cell).join(','));
+    tries++; said = '';
+    file = { count: found.length, text: lines.slice(0, 3).join('\n') + (lines.length > 3 ? `\n… ${lines.length - 3} more rows` : '') };
+  },
+  'download-fail': () => { file = 'fail'; tries++; },
+  unskill: (n) => { form.skills = form.skills.filter((id) => id !== Number(n)); },
+  'form-skill': () => {
+    skillError = skillCheck(form.newSkill);
+    if (skillError) return;
+    form.skills.push(addSkill(form.newSkill).id);
+    form.newSkill = '';
+  },
+  save: () => {
+    tries++; loaded = false; said = '';
+    if (here().id === 'position-add-offline') return;
+    if (conflict) return;
+    errors = check(form);
+    if (errors.length) { scrollTo(0, 0); return; }
+    const values = { code: form.code.trim(), title: form.title.trim(), skills: [...form.skills], location: form.location.trim(), status: form.status, date: form.date };
+    const record = `${values.code}, ${values.title}`;
+    const fields = [['code', 'code name'], ['title', 'title'], ['skills', 'skills'], ['location', 'location'], ['status', 'status'], ['date', 'date opened']];
+    const text = (f, v) => f === 'skills' ? names(v).join('; ') : f === 'date' ? nice(v) : v;
+    let p = form.id === null ? null : byId(form.id);
+    fields.forEach(([f, label]) => {
+      const old = p ? text(f, p[f]) : '', value = text(f, values[f]);
+      if (old !== value) note(TODAY + ' 10:45', here().role, 'Position', record, label, old, value);
+    });
+    if (p) Object.assign(p, values);
+    else p = add(values.code, values.title, values.skills, values.location, values.status, values.date);
+    current = p.id; flash = 'Position saved.';
+    show('detail');
+  },
+  load: () => { form = copy(byId(form.id)); conflict = false; loaded = true; tries = 0; },
+  'add-skill': () => {
+    tries++; said = '';
+    skillError = skillCheck(skillText);
+    if (skillError) return;
+    said = `${addSkill(skillText).name} is added.`;
+    skillText = ''; tries = 0;
+  },
+  rename: (n) => { renaming = Number(n); renameText = skillName(renaming); renameError = ''; conflict = false; loaded = false; said = ''; tries = 0; },
+  stop: () => { renaming = null; renameError = ''; conflict = false; loaded = false; },
+  'load-name': () => { renameText = skillName(renaming); conflict = false; loaded = true; },
+  'save-name': () => {
+    tries++; loaded = false;
+    if (conflict) return;
+    renameError = skillCheck(renameText, renaming);
+    if (renameError) return;
+    const s = skills.find((item) => item.id === renaming);
+    const name = renameText.trim();
+    if (s.name !== name) {
+      note(TODAY + ' 10:45', 'Admin', 'Skill', name, 'name', s.name, name);
+      s.name = name; said = `Renamed to ${name}.`;
+    }
+    renaming = null; tries = 0;
+  },
+  'log-csv': () => { tries++; said = `change-log.csv downloaded: ${logRows().length} entries.${again()}`; },
+};
+
+document.getElementById('role').onchange = (event) => go(screens.find((s) => s.role === event.target.value).id);
+document.getElementById('screen').onchange = (event) => go(event.target.value);
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-do]');
+  if (!button) return;
+  event.preventDefault();
+  const before = location.hash;
+  actions[button.dataset.do](button.dataset.n);
+  if (location.hash === before) draw();
+});
+document.addEventListener('input', (event) => {
+  const el = event.target;
+  if (el.dataset.field) form[el.dataset.field] = el.value;
+  if (el.dataset.skill) skillText = el.value;
+  if (el.dataset.rename) renameText = el.value;
+});
+document.addEventListener('change', (event) => {
+  const el = event.target;
+  if (el.dataset.f) { filters[el.dataset.f] = el.value; filters.page = 1; file = null; said = ''; draw(); }
+  if (el.dataset.pick && el.value) { form.skills.push(Number(el.value)); draw(); }
+  if (el.dataset.field) form[el.dataset.field] = el.value;
+  if (el.dataset.log) { logFilter[el.dataset.log] = el.value; said = ''; draw(); }
+});
+addEventListener('hashchange', () => { enter(); draw(); scrollTo(0, 0); });
+enter();
+draw();
+</script>
+</body>
+</html>

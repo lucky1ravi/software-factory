@@ -1,0 +1,249 @@
+{
+ "screens": [
+  {
+   "name": "home",
+   "title": "Home",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-12",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "positions",
+   "title": "Positions",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "positions-empty",
+   "title": "Positions: none yet",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "positions-offline",
+   "title": "Positions: could not load",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-11",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "position",
+   "title": "One position",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-10",
+    "REQ-16",
+    "REQ-3"
+   ]
+  },
+  {
+   "name": "position-add",
+   "title": "Add position",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-14",
+    "REQ-2",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "position-add-errors",
+   "title": "Add position: refused",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-14",
+    "REQ-2",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "position-add-offline",
+   "title": "Add position: save failed",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-14",
+    "REQ-2",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "position-edit",
+   "title": "Edit position",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-14",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "position-conflict",
+   "title": "Edit position: changed by someone else",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-1",
+    "REQ-14",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4",
+    "REQ-5"
+   ]
+  },
+  {
+   "name": "skills",
+   "title": "Skills",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-12",
+    "REQ-13",
+    "REQ-16"
+   ]
+  },
+  {
+   "name": "skills-exists",
+   "title": "Skills: already exists",
+   "role": "Recruiter",
+   "tags": [
+    "REQ-12",
+    "REQ-13",
+    "REQ-16"
+   ]
+  },
+  {
+   "name": "dm-positions",
+   "title": "Positions",
+   "role": "Delivery manager",
+   "tags": [
+    "REQ-11",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "dm-position",
+   "title": "One position",
+   "role": "Delivery manager",
+   "tags": [
+    "REQ-10",
+    "REQ-16"
+   ]
+  },
+  {
+   "name": "position-missing",
+   "title": "Position not found",
+   "role": "Delivery manager",
+   "tags": [
+    "REQ-10"
+   ]
+  },
+  {
+   "name": "dm-skills",
+   "title": "Skills",
+   "role": "Delivery manager",
+   "tags": [
+    "REQ-12",
+    "REQ-13",
+    "REQ-16"
+   ]
+  },
+  {
+   "name": "admin-positions",
+   "title": "Positions",
+   "role": "Admin",
+   "tags": [
+    "REQ-1",
+    "REQ-11",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "admin-skills",
+   "title": "Skills",
+   "role": "Admin",
+   "tags": [
+    "REQ-12",
+    "REQ-13",
+    "REQ-15",
+    "REQ-16"
+   ]
+  },
+  {
+   "name": "admin-rename-conflict",
+   "title": "Rename a skill: renamed by someone else",
+   "role": "Admin",
+   "tags": [
+    "REQ-12",
+    "REQ-13",
+    "REQ-15",
+    "REQ-16"
+   ]
+  },
+  {
+   "name": "admin-log",
+   "title": "Change log",
+   "role": "Admin",
+   "tags": [
+    "REQ-17",
+    "REQ-18"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-10",
+  "REQ-11",
+  "REQ-12",
+  "REQ-13",
+  "REQ-14",
+  "REQ-15",
+  "REQ-16",
+  "REQ-17",
+  "REQ-18",
+  "REQ-2",
+  "REQ-3",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8",
+  "REQ-9"
+ ],
+ "paths": [
+  "Recruiter adds a position: click: Positions; click: Add position; type: Code name = Sagar; type: Title = Cloud engineer; choose: Required skills = AWS; type: Location = Pune; click: Save; see: Position saved",
+  "Recruiter cancels a position: click: Monsoon; click: Edit; choose: Status = cancelled; click: Save; see: Position saved",
+  "Recruiter saves after someone else did: click: Load the new values; choose: Status = on hold; click: Save; see: Position saved",
+  "Delivery manager filters and downloads: choose: Status = open; choose: Skill = Java; choose: Location = Pune; click: Download CSV; see: positions.csv downloaded",
+  "Delivery manager adds a skill: type: New skill = Snowflake; click: Add skill; see: Snowflake is added",
+  "Admin renames a skill: click: Rename Javascript; type: New name = JavaScript; click: Save name; see: Renamed to JavaScript",
+  "Admin reads the changes to positions: choose: Kind of record = Position; see: Falcon, Java developer"
+ ],
+ "problems": []
+}
