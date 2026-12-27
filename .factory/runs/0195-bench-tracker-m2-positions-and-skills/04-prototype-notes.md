@@ -18,3 +18,4 @@
 
 ## Changes
 - First version.
+- Change log: in "Changed by", the email now stands on its own line without brackets, and the column is wider.

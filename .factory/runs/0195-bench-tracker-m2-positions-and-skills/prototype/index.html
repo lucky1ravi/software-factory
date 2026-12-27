@@ -89,6 +89,7 @@
   th, td { text-align: left; vertical-align: top; padding: 9px 8px; border-bottom: 1px solid var(--line); }
   th { color: var(--quiet); font-weight: 600; }
   td a { font-weight: 600; display: inline-block; min-height: 40px; }
+  .email { display: block; }
   .status { display: inline-block; border: 1px solid var(--line); border-radius: 4px; padding: 0 8px; font-size: 14px; white-space: nowrap; background: var(--page); }
   .status.open { border-color: var(--main); color: var(--main); background: #eef2f8; font-weight: 600; }
   .status.cancelled { text-decoration: line-through; color: var(--quiet); }
@@ -350,9 +351,9 @@ function logView() {
       ${field('who', 'Changed by', `<select id="l-who" data-log="who">${opt('', 'Anyone', logFilter.who)}${people.map((p) => opt(p, p, logFilter.who)).join('')}</select>`)}
       ${field('kind', 'Kind of record', `<select id="l-kind" data-log="kind">${opt('', 'All kinds', logFilter.kind)}${['Position', 'Skill', 'User'].map((k) => opt(k, k, logFilter.kind)).join('')}</select>`, 'REQ-17 REQ-18')}
     </div></div>
-    ${rows.length ? `<table data-req="REQ-17 REQ-18"><colgroup><col style="width:15%"><col style="width:22%"><col style="width:20%"><col style="width:13%"><col style="width:15%"><col style="width:15%"></colgroup>
+    ${rows.length ? `<table data-req="REQ-17 REQ-18"><colgroup><col><col style="width:230px"><col><col><col><col></colgroup>
       <thead><tr><th>Time</th><th>Changed by</th><th>Record</th><th>Field</th><th>Old value</th><th>New value</th></tr></thead>
-      <tbody>${rows.map((e) => `<tr><td data-label="Time">${nice(e.time.slice(0, 10))}, ${e.time.slice(11)}</td><td data-label="Changed by">${esc(e.who)}</td>
+      <tbody>${rows.map((e) => `<tr><td data-label="Time">${nice(e.time.slice(0, 10))}, ${e.time.slice(11)}</td><td data-label="Changed by"><span>${esc(e.who.split(' (')[0])}<span class="email">${esc(e.who.split(' (')[1].slice(0, -1))}</span></span></td>
         <td data-label="Record"><span>${e.kind}: ${esc(e.record)}</span></td><td data-label="Field">${e.field}</td><td data-label="Old value">${esc(e.old)}</td><td data-label="New value">${esc(e.value)}</td></tr>`).join('')}</tbody></table>`
       : '<div class="box">No entries match.</div>'}`;
 }

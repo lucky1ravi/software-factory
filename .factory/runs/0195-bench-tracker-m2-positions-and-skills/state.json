@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -546,14 +546,20 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T07:51:15+00:00",
+   "usd": 0.1286345,
+   "turns": 11,
+   "session": "5cb49bdf-f1c2-4108-b519-41e3522d33e8",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-notes.md": "da61cceed320b47da67e946e81a78ef2e8622294ad66630c51ba7a1c3b41fe50",
+    "prototype/index.html": "256dda8d8e7db5061bbfb35409aa5dde8c8e098a458683aeb5bd5501d5daca0d",
+    "prototype/pictures/laptop-admin-log.png": "105b275ed226caddd594ae98003ed5d36094885bf08410f58416432a3d0425c9",
+    "prototype/pictures/overview-5.png": "54658592b280a723c7e1e6971aa1a485c63671c8e0fee75393cd916b3183a162",
+    "prototype/pictures/phone-5.png": "a839cdcf9fd83ac9ce2e36c3947830431c6c0e04c74aa9a1e17ddc6fd8bbc83d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -570,14 +576,10 @@
   "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1,
   "product-analyst: req-# says \"several\". say how much, with a number.": 1
  },
- "to_fix": [
-  "REQ-17, REQ-18; admin-log: In the change log's \"Changed by\" column, email addresses split, leaving a lone \")\" or cutting \".com\" into \".co\" and \"m)\", so the entries look broken. Put the email on its own line without brackets and widen the column so these sample addresses stay in one piece."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L90"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
