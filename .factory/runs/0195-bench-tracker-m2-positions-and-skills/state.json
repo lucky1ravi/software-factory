@@ -613,7 +613,7 @@
   }
  ],
  "position": 31,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1737,6 +1737,26 @@
     "Bash: wc -l /tmp/claude-1001/mvn.log",
     "Bash: find \"$TMPDIR/before/reports\" | head; cp -a \"$TMPDIR/before/reports\" app/reports && diff -r \"$TMPDIR/before/reports\" app/reports && echo restored; diff -rq \"$TMPDIR/before\" app -x node_modules -x target -x dist"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 31,
+   "token": "aab27fe3faf4bb77",
+   "started_at": "2026-12-27T12:38:03+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-006",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
