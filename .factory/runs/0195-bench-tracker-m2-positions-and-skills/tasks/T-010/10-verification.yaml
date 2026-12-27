@@ -1,0 +1,37 @@
+summary: 'I checked T-010: the CSV uses the list''s filter and order over all pages,
+  is written only by CsvDownload within the company''s scope, and is limited to the
+  three roles; all five checks are shown by tests and I found no blocking fault. Not
+  blocking, read from the code and not seen on screen: as on User management, the
+  success or failure text probably pushes "Add position" below it and differs in place
+  and wording from the prototype (no row count). Downloads of more than a few tens
+  of thousands of positions were not considered or tested, far beyond the 2,000 in
+  the design.'
+verdict: pass
+checks:
+- check: REQ-11.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req11CsvTest: req_11_a_the_file_holds_every_open_position_with_six_columns'
+  words: ''
+- check: REQ-11.b
+  holds: 'yes'
+  proof: test
+  where: 'M2Req11CsvTest: req_11_b_a_formula_title_is_made_harmless'
+  words: ''
+- check: REQ-11.c
+  holds: 'yes'
+  proof: test
+  where: 'M2Req11CsvTest: req_11_c_filters_that_match_nothing_give_only_the_header'
+  words: ''
+- check: REQ-11.d
+  holds: 'yes'
+  proof: test
+  where: 'm2-req11-download.test.tsx: [REQ-11.d] without a connection the page says
+    the download failed'
+  words: ''
+- check: REQ-11.e
+  holds: 'yes'
+  proof: test
+  where: 'M2Req11CsvTest: req_11_e_someone_not_signed_in_gets_no_file'
+  words: ''
+issues: []
