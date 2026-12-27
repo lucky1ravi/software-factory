@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -788,16 +788,40 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T03:14:47+00:00",
+   "usd": 0.19329800000000003,
+   "turns": 11,
+   "session": "e2b27f3d-450b-4cd6-b1c1-52049e945104",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/rooms/ScreenTag.tsx has changed, but it isn't in the plan for this task.",
+    "backend/src/test/java/com/wissen/product/data/RoomTablesTest.java is an old test, and 11 of its lines are gone or different. Is it still as strict as before?",
+    "frontend/src/features/rooms/ManageRoomsPage.test.tsx is an old test, and 2 of its lines are gone or different. Is it still as strict as before?",
+    "The Builder noticed this and left it as it is: - `compose.yaml` and `.env.example` were already changed by a person; `LocalRunSettingsTest` passes. - Before the release, the line that makes `APP_SECRET_KEY` in `ci.yml` is also to be removed by a person. - `RoomsPage.java` is listed for this task but needed no change.",
+    "A hidden test for REQ-9.b still fails. It may need a later task, so it runs again with task T-002. It has to pass before the run ends."
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "d444cf3fbf8544cbd7743ec160fac2dbeb6bc9ac869913995f014200ae07a735",
+    "tasks/T-001/screens/manage-rooms-desktop.png": "7a0fbac4ae1092fcf0157155f4c3052a7df3744629a6da575383ee0e31688f4c",
+    "tasks/T-001/screens/manage-rooms-phone.png": "c4517d0aff1874f4b21a4586c68a87a76d7c2993c64418c9aa4d1eacb02c2881",
+    "tasks/T-001/screens/my-bookings-desktop.png": "46014075589420493f03f0c60d8eb3f18f07e80305cb810a54c8c1776e7f37c8",
+    "tasks/T-001/screens/my-bookings-phone.png": "31a7e32e01e3ff7db6a05690142db7b0738fb417beaf6435b187280a80352c96",
+    "tasks/T-001/screens/people-desktop.png": "dcfaf35ecb0881f927b990a5ae58e9a8d78b4551a971012e0f336172e391ac20",
+    "tasks/T-001/screens/people-phone.png": "4a6fb3a6cde8544826dc2de294f54a464d06afdd7040bcdb105a6a1656aa4c0f",
+    "tasks/T-001/screens/rooms-desktop.png": "74cedb827910f3f7013484695bac82cb89278a03f39c4f7df8dd2414f645b024",
+    "tasks/T-001/screens/rooms-phone.png": "8514400cc623376f6f84d8fbd01c772d1e84e8e42ddbbab4ff49c9946c1d2ad5",
+    "tasks/T-001/screens/rooms-with-bookings-desktop.png": "14f82d52f89ca773cf0f48c251a7551013ce773523d90f6a6ce0f6492751a0a0",
+    "tasks/T-001/screens/rooms-with-bookings-phone.png": "d7c8382fbe4691c718e6cbba248e613ebb93eeb6265715c14b0e6b200beb907c",
+    "tasks/T-001/09-change.patch": "9e98d905e6a269cdf442441219dee1e03be2e24c754b30bf582fb8d8d2134cbb",
+    "tasks/T-001/09-test-results.md": "c68a89272af7ab5d5f2768e4bc96bb23d20c239c1ac339a7a47567cc3bbe1197",
+    "tasks/T-001/09-security-scan.md": "11b616453c692cb6381615ac2f245d178e9e6034be3f54487546c6892ffe9aeb",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cat app/reports/backend/*.txt | grep \"Tests run:\" | awk -F'[:,]' '{t+=$2; f+=$4; e+=$6; s+=$8} END {print t,f,e,s}'; ls -l --time-style=+%T app/reports/backend/*.txt | awk '{print $6}' | sort | sed -n '1p;$p'; date +%T"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -897,13 +921,11 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "builder: a hidden test for req-#.b fails.": 1
- },
- "to_fix": [
-  "A hidden test for REQ-9.b fails."
+ "failures": {},
+ "to_fix": [],
+ "open_points": [
+  "A hidden test for REQ-9.b still fails. It may need a later task, so it runs again with task T-002. It has to pass before the run ends."
  ],
- "open_points": [],
  "broke": [],
  "learning": [],
  "warned": [],
