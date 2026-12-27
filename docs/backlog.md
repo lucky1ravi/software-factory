@@ -1,7 +1,7 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 27 December 2026.
+Last updated: 28 December 2026.
 
 ## Waiting for you
 
@@ -20,6 +20,7 @@ Last updated: 27 December 2026.
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
 | Choose the database on AWS, or none for now | About US$9 to 17 a month for the recommended one. Nothing is created until you say yes |
 | Choose the first real product | Suggested: a hiring and bench tracker for Wissen |
+| Say when to run the new agent tests | They use your Claude limit. Until then the newest cases and attack tests are unproven |
 | Set a monthly money limit | None is set, so agents can't judge "too costly" |
 | Say who uses the factory in the first 3 months | It decides roles, sign-in and support |
 | Later: a Wissen Claude API key, GitHub organisation and AWS account | Needed before team or client use |
@@ -86,11 +87,10 @@ Found while building them:
   named two of the three screen faults above, and both reached the finished app. Such faults
   now stay on a list to the end of the run: at every gate, on the finished run (with a link
   that starts a request to fix them) and in the handover. Not tried with Claude yet.
-- Open: left in Bench Tracker, both reviews rating them Low or not blocking: a spreadsheet
-  that splits at semicolons could run a formula hidden in a title or skill name in the CSV
-  download; a skill named like `AWS; Java` can replace two skills with no line in the change
-  log; more than 100 skill ids in a change gets the wrong message; one user can use up the
-  limit of 1,000 skills.
+- Fixed: the four small faults left in Bench Tracker (bench-tracker pull request 27): a formula
+  hidden inside a cell of the CSV download, a skills change that left no line in the change
+  log, a wrong message for too many skills, and one person filling the skills list. **A new
+  rule to check:** anyone but an admin can add at most 100 new skills a day.
 - Fixed: the factory refused the Builder's question about changing an older test of the app,
   so the task stopped twice.
 - Fixed: a new app's tests that use stand-in objects could not run in the agents' closed box.
@@ -169,7 +169,13 @@ Found while building them:
   finishes, not that the plan is good.
 - Waking a paused run at the reset time was tested with made-up messages, not with a real one.
 - Rolling back a bad release was never tried.
-- The pilot app was not run with Docker or a real database. Its last 4 serious weak packages need a framework upgrade.
+- The pilot app (`smart-queue-pilot`) was moved to Spring Boot 4.2.1 and run with Docker and a
+  real database on 28 December. No serious weak packages are left; one minor note on `jjwt`
+  stays, about a feature the app doesn't use. Some of its tests fail just after midnight, or
+  when the machine and the app are set to different time zones. That was not changed.
+- Browser walks written by the Builder were never written by the real Claude.
+- The newest agent tests (hidden orders for eight agents, and the new cases of the Product
+  Analyst and Verifier) were written and not run.
 
 ## Agent tests
 
@@ -240,5 +246,6 @@ Most useful first.
 11. Penetration test by people before any client launch: the plan is in `penetration-test.md`.
     Booking a tester is yours: it costs money.
 12. Checked against the OWASP Top 10 for agent applications (2026): `agent-security.md`.
-    Still to do from it: a token for each app, attack tests for orders hidden in files and
-    pages, and two-person approval once two people may approve.
+    Still to do from it, by you: make a token for each app (the factory takes them by
+    itself), run the new attack tests, and turn on two-person approval once two people may
+    approve.
