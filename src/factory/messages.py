@@ -122,8 +122,9 @@ class Messages:
                 return (
                     f"**The run is stopped.** {state.stop_reason}\n\n"
                     f"{self.used(state)}\n\n"
-                    "Reply `/resume` to go on. To raise the money limit first, "
-                    "reply with the new amount, such as `/limit 60`."
+                    "Reply `/resume` to go on, or `/again` and your advice to tell the "
+                    "agent something first. To raise the money limit, reply with the "
+                    "new amount, such as `/limit 60`."
                 )
             case "waiting":
                 return self._waiting(state)

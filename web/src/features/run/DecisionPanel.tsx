@@ -136,9 +136,14 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         )}
         {actions.again && summary.waiting !== "plan" && (
           <TextForm
-            label={`What should the agent do differently?${actions.advice_needed ? "" : " You can leave this empty."}`}
+            label={
+              summary.status === "stopped"
+                ? "Or first tell the agent what to do differently"
+                : `What should the agent do differently?${actions.advice_needed ? "" : " You can leave this empty."}`
+            }
             required={actions.advice_needed}
-            button="Try again"
+            button={summary.status === "stopped" ? "Continue with this advice" : "Try again"}
+            look={summary.status === "stopped" ? "plain" : "main"}
             disabled={waits}
             onSend={(text) => send({ command: "again", text })}
           />

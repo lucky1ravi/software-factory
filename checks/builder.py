@@ -26,6 +26,7 @@ LOG_PARTS = (
 MOST_FAILURES = 10
 LOG_SHOWN = 1500
 MOST_NOTES = 5
+MOST_NAMED = 5
 # How much of what the Builder noticed the approval shows. The log has the rest.
 NOTICED_SHOWN = 400
 # How much of the code may lose its tests: 2 of 100 parts.
@@ -141,9 +142,10 @@ def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     planned = _planned(given.files, given.task)
     old_tests = code.parts.get("unit_tests", ())
     if planned:
-        for name in code.changed:
-            if not matches(name, (*planned, *old_tests)):
-                yield f"{name} has changed, but it isn't in the plan for this task."
+        expected = (*planned, *old_tests)
+        yield from _unplanned(
+            [name for name in code.changed if not matches(name, expected)]
+        )
     for name in code.changed:
         removed = code.removed_lines(name)
         if matches(name, old_tests) and removed:
@@ -157,6 +159,17 @@ def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     if lines > MOST_LINES:
         yield f"This is a big change, with {lines} lines."
     yield from security_notes(code)
+
+
+def _unplanned(names: list[str]) -> Iterator[str]:
+    """One line for all the files that the plan didn't name, so it can be read."""
+    if len(names) == 1:
+        yield f"{names[0]} has changed, but it isn't in the plan for this task."
+    elif names:
+        shown = ", ".join(names[:MOST_NAMED])
+        more = len(names) - MOST_NAMED
+        shown += f" and {more} more" if more > 0 else ""
+        yield f"{len(names)} files have changed that the plan didn't name: {shown}."
 
 
 def _noticed(folder: Path) -> Iterator[str]:

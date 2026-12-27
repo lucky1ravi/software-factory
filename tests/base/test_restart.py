@@ -153,8 +153,10 @@ def test_a_job_is_told_how_long_to_sleep_for_the_plan(bench: Bench) -> None:
     bench.start()
     assert bench.people.minutes_to_reset(RUN) is None
     bench.one_step()
-    # From 9:00 to two minutes after 15:00 is more than one job can sleep.
-    assert bench.people.minutes_to_reset(RUN) is None
+    # From 9:00 to two minutes after 15:00 is more than one job can sleep. Several
+    # sleep it one after the other, so it is told the whole wait.
+    whole = bench.people.minutes_to_reset(RUN)
+    assert whole is not None and 358 <= whole <= 362
     bench.clock.forward(hours=2)
     minutes = bench.people.minutes_to_reset(RUN)
     assert minutes is not None and 238 <= minutes <= 242
@@ -211,3 +213,22 @@ def test_a_damaged_record_is_reported(bench: Bench) -> None:
 
 def test_an_empty_step_folder_has_no_result(bench: Bench) -> None:
     assert StepFolder(bench.step).result() is None
+
+
+def test_a_stopped_run_goes_on_with_advice_for_the_agent(bench: Bench) -> None:
+    bench.play({}, type="small_fix")
+    bench.start()
+    bench.one_step()
+    bench.one_step()
+    bench.people.stop(RUN, RAVI, "Wrong way.")
+    stopped = bench.state()
+    assert "`/again` and your advice" in bench.engine.messages.now(stopped)
+    with pytest.raises(NotAllowedError, match="what should change"):
+        bench.people.again(RUN, RAVI, "")
+    said = bench.people.again(RUN, RAVI, "Use the list that is there already.")
+    assert "The run goes on." in said
+    state = bench.state()
+    assert (state.status, state.position) == ("ready", stopped.position)
+    assert state.to_fix == ["Follow the comment in comments/again-1.md."]
+    note = bench.records.folder(RUN) / "comments" / "again-1.md"
+    assert "Use the list that is there already." in note.read_text(encoding="utf-8")

@@ -28,7 +28,7 @@ ACCEPT_ALL = {"", "ok", "okay", "yes"}
 APPROVER, BACKUP = "approver", "backup"
 
 # A job on GitHub lasts six hours at most. The five-hour limit always fits.
-LONGEST_SLEEP = 330
+LONGEST_SLEEP = 8 * 24 * 60
 
 
 @dataclass(frozen=True)
@@ -308,6 +308,8 @@ class People:
     def again(self, run_id: str, by: str, advice: str) -> str:
         """Give the last agent one more try. After a crash it needs no advice."""
         state = self._for_approver(run_id, by, "ask for another try")
+        if state.status == "stopped":
+            return self._again_after_a_stop(state, by, advice)
         self._waits_for(state, ("decision", "agent", "plan"))
         back = state.waiting.back_to if state.waiting else None
         if back is None:
@@ -322,6 +324,22 @@ class People:
         self.flow.log(state, by, "asked for another try")
         self.flow.go_to(state, back, self.records.folder(run_id))
         return self._saved(state, f"It gets one more try. {noted}".strip())
+
+    def _again_after_a_stop(self, state: RunState, by: str, advice: str) -> str:
+        """Go on with a stopped run, and tell the agent something first."""
+        back = self.flow.agent_step(state)
+        if back is None:
+            raise NotAllowedError("There is no step to try again. Reply `/resume`.")
+        _close_lost(state, self.flow.now())
+        _say_why_thrown_away(state)
+        told = state.to_fix
+        agent = state.route[back].name
+        self._advise(state, by, agent, advice, "again")
+        state.to_fix = [*told, *state.to_fix]
+        noted = self._learn(state, by, agent, advice)
+        self.flow.log(state, by, "resumed with advice")
+        self.flow.go_to(state, back, self.records.folder(state.run_id))
+        return self._saved(state, f"The run goes on. {noted}".strip())
 
     def feedback(self, run_id: str, by: str, kind: Kind, agent: str, words: str) -> str:
         """Praise or a fault, about one agent's work. It changes nothing in the run."""
@@ -475,12 +493,8 @@ class People:
         A new product's run also learns here which app it has become.
         """
         state = self._for_approver(run_id, by, "resume")
-        attempt = state.open_attempt
-        if attempt:
-            attempt.ended_at = self.flow.now()
-            attempt.usd = attempt.limit_usd
-            attempt.outcome = "broken"
-            attempt.problems = ["It never reported back."]
+        if state.open_attempt:
+            _close_lost(state, self.flow.now())
         elif state.status != "stopped":
             self._waits_for(state, ("agent", "code"))
             if state.app is None and state.waiting and state.waiting.kind == "code":
@@ -607,8 +621,9 @@ class People:
     def minutes_to_reset(self, run_id: str) -> int | None:
         """How long until a run that waits for the Claude plan can be woken.
 
-        Nothing for a run that doesn't wait for it, or that waits longer than one job
-        on GitHub can sleep. The timer looks at those.
+        Nothing for a run that doesn't wait for it, or that waits more than a week.
+        The timer looks at those. A job on GitHub can't sleep a whole day, so a long
+        wait is slept by several jobs, one after the other.
         """
         waiting = self.records.load(run_id).waiting
         if not waiting or waiting.kind != "plan" or waiting.back_to is None:
@@ -750,6 +765,14 @@ def _drop_unmerged(folder: Path) -> None:
     for root in roots:
         for patch in [*root.glob("*.patch"), *root.glob("tasks/*/*.patch")]:
             patch.unlink()
+
+
+def _close_lost(state: RunState, now: str) -> None:
+    """End a try that never reported back. It counts as if it used all it could."""
+    attempt = state.open_attempt
+    if attempt:
+        attempt.ended_at, attempt.usd = now, attempt.limit_usd
+        attempt.outcome, attempt.problems = "broken", ["It never reported back."]
 
 
 def _say_why_thrown_away(state: RunState) -> None:
