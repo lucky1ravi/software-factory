@@ -25,7 +25,7 @@ tasks:
     goal: >-
       A recruiter, delivery manager or admin opens Skills from the top bar or the home page,
       sees all skills by name and adds one. The admin sees the addition in the change log.
-    checks: [REQ-12.a, REQ-12.b, REQ-12.c, REQ-12.d, REQ-13.b, REQ-13.c, REQ-13.d, REQ-13.e, REQ-18.a]
+    checks: [REQ-12.a, REQ-12.b, REQ-12.c, REQ-12.d, REQ-13.e]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/BenchApi.java
       - backend/src/test/java/com/wissen/product/acceptance/M2Req12SkillsTest.java
@@ -58,11 +58,9 @@ tasks:
     goal: >-
       A recruiter or admin can add a position by a call to the server, the three roles can open
       it, and the admin sees its values in the change log under "Position".
-    checks: [REQ-17.b]
+    checks: [REQ-13.a, REQ-13.b, REQ-13.c, REQ-13.d]
     tests:
-      - backend/src/test/java/com/wissen/product/acceptance/M2Req10OpenOneTest.java
       - backend/src/test/java/com/wissen/product/acceptance/M2Req13AddSkillTest.java
-      - frontend/src/acceptance/m2-req17-log-filter.test.tsx
     depends_on: [T-002]
     files:
       - backend/src/main/java/com/wissen/product/position/*
@@ -84,10 +82,8 @@ tasks:
     goal: >-
       A recruiter or admin opens the form for a new position, can add a missing skill there,
       saves and sees the saved position.
-    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.f, REQ-1.g, REQ-2.a, REQ-2.c, REQ-2.d, REQ-13.a, REQ-14.a, REQ-14.b, REQ-14.c]
+    checks: [REQ-14.a, REQ-14.b, REQ-14.c]
     tests:
-      - frontend/src/acceptance/m2-req1-add.test.tsx
-      - frontend/src/acceptance/m2-req2-date.test.tsx
       - frontend/src/acceptance/m2-req14-skill-on-form.test.tsx
     depends_on: [T-003]
     files:
@@ -109,10 +105,11 @@ tasks:
     goal: >-
       A recruiter, delivery manager or admin opens Positions, sees 50 per page, newest first,
       and opens one. Recruiters and admins start a new one from there.
-    checks: [REQ-1.d, REQ-1.e, REQ-6.a, REQ-6.b, REQ-6.c, REQ-6.d, REQ-6.e, REQ-6.f, REQ-10.a, REQ-10.b, REQ-10.c]
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-1.e, REQ-1.f, REQ-1.g, REQ-6.f, REQ-10.a, REQ-10.b, REQ-10.c]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/M2Req01AddPositionTest.java
-      - frontend/src/acceptance/m2-req6-list.test.tsx
+      - backend/src/test/java/com/wissen/product/acceptance/M2Req10OpenOneTest.java
+      - frontend/src/acceptance/m2-req1-add.test.tsx
       - frontend/src/acceptance/m2-req10-one.test.tsx
     depends_on: [T-004]
     files:
@@ -157,10 +154,11 @@ tasks:
     goal: >-
       A user picks a location from those in use, offered once however it was spelled, together
       with the other filters.
-    checks: [REQ-9.a, REQ-9.b, REQ-9.c]
+    checks: [REQ-6.a, REQ-6.b, REQ-6.c, REQ-6.d, REQ-6.e, REQ-9.a, REQ-9.b, REQ-9.c]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/M2Req09LocationFilterTest.java
       - backend/src/test/java/com/wissen/product/acceptance/M2Req06ListTest.java
+      - frontend/src/acceptance/m2-req6-list.test.tsx
     depends_on: [T-006]
     files:
       - backend/src/main/java/com/wissen/product/position/*
@@ -177,14 +175,15 @@ tasks:
     goal: >-
       A recruiter or admin changes any field of a position. If someone else saved in the
       meantime, the save is refused and the new values can be loaded.
-    checks: [REQ-2.b, REQ-3.a, REQ-3.b, REQ-3.c, REQ-3.d, REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d, REQ-5.a, REQ-5.b, REQ-17.a, REQ-17.c, REQ-17.d]
+    checks: [REQ-2.a, REQ-2.b, REQ-2.c, REQ-2.d, REQ-3.a, REQ-3.b, REQ-3.c, REQ-3.d, REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d, REQ-17.a, REQ-17.b, REQ-17.c, REQ-17.d]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/M2Req02DateOpenedTest.java
       - backend/src/test/java/com/wissen/product/acceptance/M2Req03EditTest.java
       - backend/src/test/java/com/wissen/product/acceptance/M2Req04StatusTest.java
       - backend/src/test/java/com/wissen/product/acceptance/M2Req17PositionLogTest.java
+      - frontend/src/acceptance/m2-req2-date.test.tsx
       - frontend/src/acceptance/m2-req3-edit.test.tsx
-      - frontend/src/acceptance/m2-req5-two-editors.test.tsx
+      - frontend/src/acceptance/m2-req17-log-filter.test.tsx
     depends_on: [T-007]
     files:
       - backend/src/main/java/com/wissen/product/position/*
@@ -206,12 +205,13 @@ tasks:
     goal: >-
       The admin renames a skill, and the Skills screen and every position that has it show the
       new name.
-    checks: [REQ-5.c, REQ-15.a, REQ-15.b, REQ-15.c, REQ-15.d, REQ-15.e, REQ-16.a, REQ-16.b, REQ-18.b, REQ-18.c]
+    checks: [REQ-5.a, REQ-5.b, REQ-5.c, REQ-15.a, REQ-15.b, REQ-15.c, REQ-15.d, REQ-15.e, REQ-16.a, REQ-16.b, REQ-18.a, REQ-18.b, REQ-18.c]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/M2Req05TwoEditorsTest.java
       - backend/src/test/java/com/wissen/product/acceptance/M2Req15RenameTest.java
       - backend/src/test/java/com/wissen/product/acceptance/M2Req16NoDeleteTest.java
       - backend/src/test/java/com/wissen/product/acceptance/M2Req18SkillLogTest.java
+      - frontend/src/acceptance/m2-req5-two-editors.test.tsx
       - frontend/src/acceptance/m2-req15-rename.test.tsx
       - frontend/src/acceptance/m2-req16-no-delete.test.tsx
     depends_on: [T-008]
