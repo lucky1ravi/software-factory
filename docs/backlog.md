@@ -35,7 +35,12 @@ for, and the old features and saved data are checked.
   plan and documents (US$30.63, about 5 hours of agent time). Nothing was published. Its
   design was made before the factory showed the Architect what a new app starts with, so it
   left out protections the app already had; the Task Planner asked, and the lock after wrong
-  passwords was kept. Its change request is still to do.
+  passwords was kept. Then changed (rooms with a video screen, 3-hour
+  bookings for the office manager, the 3-booking limit said at once): 5 tasks, US$12.80, about 4
+  hours of agent time. The new version was run on data saved before the change: sign-ins, rooms
+  and bookings were all there, no room had a screen mark, the manager could book 3 hours and staff
+  2, and no page was too wide on a 360 px phone except for a very long name, a fault from the first
+  build, fixed in room-booking pull request 23. Its release plan was not carried out.
 - Hiring and bench tracker (complex): plan of 6 modules saved. Module 1 (sign-in, users and
   change log) is built, all 9 tasks (US$31.08, about 5 hours of agent time). Its server and
   screen tests, browser test and load test passed. Trying it by hand found three faults: a
@@ -47,6 +52,15 @@ for, and the old features and saved data are checked.
   Modules 2 to 6 are still to build.
 
 Found while building them:
+- Fixed: the Task Planner listed a locked test file for the Builder, and a stopped run didn't tell
+  the Builder which rule it had broken (#190).
+- Fixed: a changed older hidden test came too late, so an earlier task failed on every try (#191).
+- Fixed: a busy package server made the whole agent run again, not only the tests (#192).
+- Fixed: "Continue the run" was far down on a stopped run (#193).
+- Open: a hidden test that only a file outside the Builder's reach can pass (such as README.md)
+  sends the Builder back for nothing (lesson L85).
+- Open: a stopped run has no box for advice to the agent.
+- Open: the Builder can ask to change a locked test, though a yes can't work.
 - Open: a fix to the starter does not reach apps that exist already. Bench Tracker still has
   the old phone picture check, server tests that can't run in the agents' closed box, and
   production copies that don't keep a browser on one copy. An app needs a way to take later
