@@ -1,0 +1,50 @@
+summary: I checked the seven REQ-7 and REQ-8 checks and T-006's done_when against
+  the patch, the code around it and the named tests (I read them and ran nothing),
+  and found no issue. The list and count share one filter SQL, a new filter goes to
+  page 1, filters are dropped on leaving Positions or signing out, and the new selects
+  take the app's full-width style, so long skill names should not widen a phone screen
+  (read from the CSS, not seen in a browser). REQ-8.c rests on code here, backed by
+  the Builder's test in PositionListTest, because no acceptance test for it is in
+  the results.
+verdict: pass
+checks:
+- check: REQ-7.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req07StatusFilterTest: req_7_a_picking_open_lists_only_open_positions'
+  words: ''
+- check: REQ-7.b
+  holds: 'yes'
+  proof: test
+  where: 'm2-req7-status.test.tsx: [REQ-7.b] a status that no position has shows that
+    none match'
+  words: ''
+- check: REQ-7.c
+  holds: 'yes'
+  proof: test
+  where: 'm2-req7-status.test.tsx: [REQ-7.c] picking a status on page 2 shows page
+    1 of the matches'
+  words: ''
+- check: REQ-7.d
+  holds: 'yes'
+  proof: test
+  where: 'm2-req7-status.test.tsx: [REQ-7.d] back on all statuses, every status is
+    listed again'
+  words: ''
+- check: REQ-8.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req08SkillFilterTest: req_8_a_picking_a_skill_lists_the_positions_that_have_it'
+  words: ''
+- check: REQ-8.b
+  holds: 'yes'
+  proof: test
+  where: 'm2-req8-skill.test.tsx: [REQ-8.b] the filter offers a skill that no position
+    has, and then none match'
+  words: ''
+- check: REQ-8.c
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/position/PositionRepository.java
+  words: AND (CAST(:skill AS uuid) IS NULL
+issues: []
