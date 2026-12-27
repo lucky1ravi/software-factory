@@ -1,0 +1,173 @@
+first:
+  - >-
+    In `compose.yaml`, delete the line `      APP_SECRET_KEY: ${APP_SECRET_KEY:?set it in .env}`, because the Builder may not change this file and T-001's test LocalRunSettingsTest fails while it is there.
+  - >-
+    In `compose.yaml`, delete the line `      FIRST_COMPANY: ${FIRST_COMPANY:-My company}`.
+  - >-
+    In `.env.example`, delete the three lines `# 32 random bytes in Base64: openssl rand -base64 32`, `APP_SECRET_KEY=` and `FIRST_COMPANY=My company`.
+before_release:
+  - >-
+    In `.github/workflows/ci.yml`, delete the line `            echo "APP_SECRET_KEY=$(openssl rand -base64 32)"`, so that each run shows that the app starts without it.
+  - >-
+    Check that `README.md` no longer names `APP_SECRET_KEY` (REQ-9.b; its step 1 does today), in case the document update at the end has not removed that sentence.
+  - >-
+    On staging, check that a room given a screen still has it after the app restarts (REQ-3.b).
+  - >-
+    On a phone or a 360 px wide window, check that "Only rooms with a screen" can be ticked and "Video screen" read without scrolling sideways (REQ-5.f).
+  - >-
+    With 3 bookings to come, cancel one, open the booking box again and check that the limit message is gone and booking works (REQ-8.d).
+  - >-
+    On staging, time the database change with 10,000 invented bookings (target under 1 second), and load-test the day view, the screen change and booking with signed-in invented accounts (95% under 500 ms).
+  - >-
+    On staging, check once that the older version still starts and works on the changed database, so that going back is possible.
+
+tasks:
+  - id: T-001
+    title: Add a room with a video screen and see which rooms have one
+    goal: >-
+      The office manager ticks "Has a video screen" when adding a room, and "Video screen"
+      then shows on that room on the Rooms and Manage rooms screens. Rooms that exist
+      today have no screen.
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-3.a, REQ-3.b, REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d, REQ-9.a, REQ-9.b, REQ-9.c, REQ-9.d]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/ScreenApi.java
+      - backend/src/test/java/com/wissen/product/acceptance/NewRoomScreenTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/ExistingRoomsScreenTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/LocalRunSettingsTest.java
+      - frontend/src/acceptance/support.tsx
+      - frontend/src/acceptance/req1-new-room.test.tsx
+      - frontend/src/acceptance/req4-shown.test.tsx
+    depends_on: []
+    files:
+      - backend/src/main/resources/db/migration/V6__screens_and_longer_bookings.sql
+      - backend/src/main/java/com/wissen/product/room/RoomController.java
+      - backend/src/main/java/com/wissen/product/room/RoomsPage.java
+      - backend/src/main/java/com/wissen/product/booking/DayController.java
+      - backend/src/test/java/com/wissen/product/data/RoomTablesTest.java
+      - frontend/src/api/types.ts
+      - frontend/src/features/rooms/ManageRoomsPage.tsx
+      - frontend/src/features/rooms/RoomCard.tsx
+      - frontend/src/features/rooms/ManageRoomsPage.test.tsx
+      - frontend/src/index.css
+    lines: 130
+    done_when:
+      - >-
+        V6 adds `room.has_screen boolean NOT NULL DEFAULT false` and, in one command, replaces the 2-hour rule on `booking` with `booking_length` (3 hours). Check the old rule's real name in the test database first (probably `booking_check`). V4 and V5 are not edited. The app still refuses over 2 hours for everyone.
+      - >-
+        RoomTablesTest shows that 3 hours are taken by the database, and that 3 hours 30 minutes, an end before the start and a cancelled booking without a reason are refused.
+      - >-
+        `screen` (true or false) is in the answers of `GET /api/rooms`, `POST /api/rooms` and both day calls. Missing or null on adding means no screen. Adding a room stays manager-only.
+      - >-
+        "Video screen" shows only on rooms with one, and wraps on a narrow screen. The new tick box has its own small size, although `index.css` makes every input full width.
+      - >-
+        The listed tests and UpgradeTest pass. In ManageRoomsPage.test.tsx only the expected sent data gains `screen: false`.
+      - >-
+        LocalRunSettingsTest passes with the person's change to `compose.yaml` and `.env.example`; the Builder does not edit those files. Changing the screen of an existing room is T-002.
+
+  - id: T-002
+    title: Give an existing room a screen or take it off
+    goal: >-
+      On Manage rooms, the office manager presses "Add screen" or "Take screen off" on a
+      room. The list and the Rooms screen show the change, and bookings stay as they are.
+    checks: [REQ-2.a, REQ-2.b, REQ-2.c, REQ-2.d, REQ-2.e]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/ChangeScreenTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java
+      - frontend/src/acceptance/req2-change-screen.test.tsx
+    depends_on: [T-001]
+    files:
+      - backend/src/main/java/com/wissen/product/room/RoomController.java
+      - frontend/src/features/rooms/ManageRoomsPage.tsx
+      - e2e/tour-data.mjs
+    lines: 120
+    done_when:
+      - >-
+        `POST /api/rooms/{id}/screen` sets the value sent (never flips it) with one update only where `removed_at` is empty. It answers 200 with the message in 05-architecture.md, 400 without a value, 404 for no such room and 409 "<name> has been removed."
+      - >-
+        The call stays under `/api/rooms/**`, so only the manager may use it, with today's anti-forgery token. Signed out gets 401 and staff 403.
+      - >-
+        The "Video screen" tag comes only from the server's list, never from the click. After a refusal the page says "Not saved." with the reason, and loads the list again.
+      - >-
+        After a failure without a clear answer the list is loaded again. If it has the wanted value the page says it is saved, otherwise (also if it can't load) "Not saved. <name> has not been changed. Check your connection and try again."
+      - >-
+        A new action clears the message of the last one. `e2e/tour-data.mjs` gives one room a screen through this call.
+      - The listed tests pass.
+
+  - id: T-003
+    title: Show only rooms with a screen
+    goal: >-
+      Anyone signed in ticks "Only rooms with a screen" on the Rooms screen and sees only
+      those rooms. The tick stays while changing days and is off again after a reload or
+      after leaving the screen.
+    checks: [REQ-5.a, REQ-5.b, REQ-5.c, REQ-5.d, REQ-5.e, REQ-5.f, REQ-6.a, REQ-6.b, REQ-6.c]
+    tests:
+      - frontend/src/acceptance/req5-only-with-screen.test.tsx
+      - frontend/src/acceptance/req6-how-long.test.tsx
+    depends_on: [T-001]
+    files:
+      - frontend/src/features/rooms/RoomsPage.tsx
+      - frontend/src/index.css
+    lines: 45
+    done_when:
+      - >-
+        The tick is a state of RoomsPage that starts off. It is not in the address or in browser storage, and ticking makes no call to the server.
+      - >-
+        No rooms at all shows "No rooms yet", ticked or not. Rooms but none with a screen, ticked, shows "No rooms with a screen". A failed load shows only the error, and the tick is still there.
+      - >-
+        The booking box still gets all rooms of the day, not only the ticked ones.
+      - >-
+        At 360 px wide the tick box is small, its label wraps and the page doesn't scroll sideways.
+      - The listed tests pass.
+
+  - id: T-004
+    title: The office manager books up to 3 hours
+    goal: >-
+      The office manager makes one booking of up to 3 hours and reads "3 hours" on the
+      Rooms screen and in the booking box. Staff stay at 2 hours.
+    checks: [REQ-7.a, REQ-7.b, REQ-7.c, REQ-7.d, REQ-7.e, REQ-7.f]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/ManagerThreeHoursTest.java
+    depends_on: [T-001, T-003]
+    files:
+      - backend/src/main/java/com/wissen/product/booking/BookingController.java
+      - backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java
+      - frontend/src/features/rooms/RoomsPage.tsx
+      - frontend/src/features/rooms/BookingDialog.tsx
+    lines: 35
+    done_when:
+      - >-
+        BookingController picks 3 or 2 hours by `SignedInUser.role()`, never by anything the page sends. This is now the only check that holds staff to 2 hours.
+      - >-
+        The refusal says "The limit is 2 hours for one booking." to staff and "3 hours" to the manager.
+      - >-
+        The overlap check, the locks, the check for an identical booking and the limit of 3 bookings are unchanged.
+      - >-
+        The Rooms screen and the booking box name the signed-in person's own limit.
+      - >-
+        In BookingRulesHeldOutTest only `req_9_b_the_manager_cannot_book_longer_either` changes, because the requirement changed: the manager is refused at 3.5 hours (13:00 to 16:30) with "3 hours". No other test is loosened.
+      - ManagerThreeHoursTest, LongestBookingTest and BookingRulesHeldOutTest pass.
+
+  - id: T-005
+    title: Say at once that the booking limit is reached
+    goal: >-
+      A person with 3 bookings to come opens the booking box, reads at once that they have
+      to cancel one first, and can't press Book.
+    checks: [REQ-8.a, REQ-8.b, REQ-8.c, REQ-8.d, REQ-8.e]
+    tests:
+      - frontend/src/acceptance/req8-limit-reached.test.tsx
+    depends_on: [T-004]
+    files:
+      - frontend/src/features/rooms/BookingDialog.tsx
+      - frontend/src/features/rooms/RoomsPage.tsx
+      - frontend/src/features/rooms/RoomsPage.test.tsx
+    lines: 35
+    done_when:
+      - >-
+        At 3, the box shows "You already have 3 bookings to come. Cancel one in My bookings to book another." above the fields, in place of the "N of 3" sentence, and Book is off, for staff and manager.
+      - >-
+        This applies only while nothing was sent from this box. After a try, its answer is shown instead and Book works again. The server still refuses a fourth booking.
+      - >-
+        Opening the box opens it at once and also loads the day again, without waiting, so the box follows the new count.
+      - >-
+        In RoomsPage.test.tsx only the count of loads that this adds changes (2 becomes 3).
+      - The listed tests and all other screen tests pass.

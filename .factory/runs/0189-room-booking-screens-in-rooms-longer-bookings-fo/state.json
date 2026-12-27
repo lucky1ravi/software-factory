@@ -229,7 +229,7 @@
   }
  ],
  "position": 10,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -520,12 +520,15 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T02:44:49+00:00",
+   "usd": 0.4295163000000001,
+   "turns": 46,
+   "session": "bcfc655a-4757-4d0d-a381-e7ef391709f3",
+   "outcome": "failed",
+   "problems": [
+    "T-002 has backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java, which tests REQ-4.a, but not this check.",
+    "T-002 has backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java, which tests REQ-4.d, but not this check."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -634,9 +637,14 @@
   "test-designer: bookingrulesheldouttest: req_#_a_the_manager_has_the_same_limit_of_# isn't in #-test-plan.md or #-held-out.md.": 1,
   "test-designer: bookingrulesheldouttest: req_#_a_a_booking_around_or_inside_another_is_refused isn't in #-test-plan.md or #-held-out.md.": 1,
   "test-designer: bookingrulesheldouttest: req_#_a_the_first_and_last_step_and_#_characters_are_allowed isn't in #-test-plan.md or #-held-out.md.": 1,
-  "test-designer: bookingrulesheldouttest: req_#_d_a_repeated_third_booking_is_not_refused_by_the_limit isn't in #-test-plan.md or #-held-out.md.": 1
+  "test-designer: bookingrulesheldouttest: req_#_d_a_repeated_third_booking_is_not_refused_by_the_limit isn't in #-test-plan.md or #-held-out.md.": 1,
+  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/screenshowntest.java, which tests req-#.d, but not this check.": 1,
+  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/screenshowntest.java, which tests req-#.a, but not this check.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "T-002 has backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java, which tests REQ-4.a, but not this check.",
+  "T-002 has backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java, which tests REQ-4.d, but not this check."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
