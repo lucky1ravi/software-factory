@@ -392,14 +392,21 @@
    "app": null
   }
  ],
- "position": 17,
- "status": "working",
+ "position": 18,
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 12,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-27T04:00:49+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -959,14 +966,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T04:00:49+00:00",
+   "usd": 0.1640546,
+   "turns": 19,
+   "session": "456a8782-9d89-49e1-a40d-ecf10abc5ec0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-002/06-security-review.md": "10aa2b4db2814cf894393db11a5020f0f2d36c3d49720250fc770e3893c809f0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1216,16 +1225,29 @@
    "at": "2026-12-27T03:22:40+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/room-booking/pull/16"
+  },
+  {
+   "at": "2026-12-27T04:00:49+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-27T04:00:53+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/room-booking/pull/17"
   }
  ],
  "pulls": {
-  "T-001": "https://github.com/lucky1ravi/room-booking/pull/16"
+  "T-001": "https://github.com/lucky1ravi/room-booking/pull/16",
+  "T-002": "https://github.com/lucky1ravi/room-booking/pull/17"
  },
  "tested": {
-  "https://github.com/lucky1ravi/room-booking/pull/16": "8ed9701fa2336d0a42f35c7280efc69a9411defb"
+  "https://github.com/lucky1ravi/room-booking/pull/16": "8ed9701fa2336d0a42f35c7280efc69a9411defb",
+  "https://github.com/lucky1ravi/room-booking/pull/17": "20bac3661cad54e1a19135a9c0574754b3a4c1c7"
  },
  "app_tests": {
-  "https://github.com/lucky1ravi/room-booking/pull/16": "not-started"
+  "https://github.com/lucky1ravi/room-booking/pull/16": "not-started",
+  "https://github.com/lucky1ravi/room-booking/pull/17": "waiting"
  },
  "to_merge": null,
  "apps": []
