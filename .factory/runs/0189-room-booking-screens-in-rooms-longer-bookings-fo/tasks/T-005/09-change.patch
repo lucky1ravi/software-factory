@@ -1,0 +1,116 @@
+diff --git a/frontend/src/features/rooms/BookingDialog.test.tsx b/frontend/src/features/rooms/BookingDialog.test.tsx
+new file mode 100644
+index 0000000..dd7a775
+--- /dev/null
++++ b/frontend/src/features/rooms/BookingDialog.test.tsx
+@@ -0,0 +1,41 @@
++import { screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { describe, expect, it } from "vitest";
++import { aDay, ok, server, show } from "../../acceptance/support";
++import { RoomsPage } from "./RoomsPage";
++
++const LIMIT = /You already have 3 bookings to come\. Cancel one/;
++const book = () => screen.getByRole<HTMLButtonElement>("button", { name: "Book room" });
++
++async function openBox() {
++  show(<RoomsPage />);
++  await userEvent.click(await screen.findByRole("button", { name: "Book Neem" }));
++}
++
++describe("the booking limit and a changing count", () => {
++  it("follows the count that opening the box loads", async () => {
++    let loads = 0;
++    server(() => ok(aDay({ toCome: ++loads === 1 ? 3 : 2 })));
++    await openBox();
++
++    await waitFor(() => expect(book().disabled).toBe(false));
++    expect(screen.queryByText(LIMIT)).toBeNull();
++  });
++
++  it("lets a booking whose answer got lost be sent again, also at 3", async () => {
++    let sent = false;
++    server((path) => {
++      if (path === "/api/bookings") {
++        sent = true;
++        return Promise.reject(new TypeError("offline"));
++      }
++      return ok(aDay({ toCome: sent ? 3 : 2 }));
++    });
++    await openBox();
++    await userEvent.click(book());
++
++    expect(await screen.findByText(/You have 3 of 3 bookings to come/)).toBeDefined();
++    expect(screen.queryByText(LIMIT)).toBeNull();
++    expect(book().disabled).toBe(false);
++  });
++});
+diff --git a/frontend/src/features/rooms/BookingDialog.tsx b/frontend/src/features/rooms/BookingDialog.tsx
+index e2e98af..7b91c8f 100644
+--- a/frontend/src/features/rooms/BookingDialog.tsx
++++ b/frontend/src/features/rooms/BookingDialog.tsx
+@@ -9,6 +9,7 @@ import { clockTime, dayName, daysFrom, minutes } from "./days";
+ import { CLOSES, OPENS } from "./RoomCard";
+ 
+ const STEP = 30;
++const LIMIT_REACHED = "You already have 3 bookings to come. Cancel one in My bookings to book another.";
+ 
+ /** What was booked, to say so on the screen. */
+ export interface Made {
+@@ -119,6 +120,8 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome,
+     },
+     networkMode: "always",
+   });
++  // Only before a try: after one, its answer counts, and a lost booking can be sent again.
++  const full = book.isIdle && toCome >= 3;
+   const submit = (event: FormEvent<HTMLFormElement>) => {
+     event.preventDefault();
+     const form = new FormData(event.currentTarget);
+@@ -151,7 +154,7 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome,
+         <h2 id="booking-heading" className="text-lg font-semibold">
+           Book a room
+         </h2>
+-        <Problem error={problem(book.error)} />
++        <Problem error={full ? new Error(LIMIT_REACHED) : problem(book.error)} />
+         <Choice
+           label="Room"
+           name="room"
+@@ -188,10 +191,10 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome,
+         </div>
+         <Field label="Title" name="title" autoComplete="off" />
+         <p className="text-sm text-soft">
+-          At most {longestHours} hours. You have {toCome} of 3 bookings to come. India time (IST).
++          At most {longestHours} hours.{!full && ` You have ${toCome} of 3 bookings to come.`} India time (IST).
+         </p>
+         <div className="flex flex-wrap gap-2">
+-          <Button type="submit" disabled={book.isPending}>
++          <Button type="submit" disabled={full || book.isPending}>
+             Book room
+           </Button>
+           <button
+diff --git a/frontend/src/features/rooms/RoomsPage.test.tsx b/frontend/src/features/rooms/RoomsPage.test.tsx
+index 3e1d8b0..801ad6b 100644
+--- a/frontend/src/features/rooms/RoomsPage.test.tsx
++++ b/frontend/src/features/rooms/RoomsPage.test.tsx
+@@ -143,7 +143,7 @@ describe("the rooms for a day", () => {
+     expect((await screen.findByRole("alert")).textContent).toContain("The connection was lost");
+     expect(screen.getByRole("button", { name: "Book room" }).hasAttribute("disabled")).toBe(false);
+     expect(screen.getByRole("button", { name: "Close" }).hasAttribute("disabled")).toBe(false);
+-    expect(loads).toBe(2);
++    expect(loads).toBe(3);
+   });
+ 
+   it("gives the server's reason for a refusal", async () => {
+diff --git a/frontend/src/features/rooms/RoomsPage.tsx b/frontend/src/features/rooms/RoomsPage.tsx
+index 0965e7f..a3e3fad 100644
+--- a/frontend/src/features/rooms/RoomsPage.tsx
++++ b/frontend/src/features/rooms/RoomsPage.tsx
+@@ -57,6 +57,8 @@ export function RoomsPage({ manager = false }: { manager?: boolean }) {
+     setMade(undefined);
+     cancel.reset();
+     setBooking(room);
++    // A booking may have been made or cancelled elsewhere. The box opens without waiting for it.
++    void day.refetch();
+   };
+   const booked = (done: Made) => {
+     setBooking(undefined);
