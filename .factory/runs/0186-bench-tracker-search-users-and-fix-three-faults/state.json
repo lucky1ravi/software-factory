@@ -271,8 +271,8 @@
    "app": null
   }
  ],
- "position": 17,
- "status": "working",
+ "position": 18,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -960,14 +960,25 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T00:46:11+00:00",
+   "usd": 0.4308593,
+   "turns": 45,
+   "session": "2762a161-8282-4c67-af63-16f9e28ca33c",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-5.a yourself: User management at 360 px with the 100-character name and 254-character email: no sideways scroll. In the code, the name, email and action cells of MemberList.tsx all wrap anywhere.",
+    "Please look at REQ-5.b yourself: Sign in as the long-named user and open every page of each role and each sign-in step, including the authenticator setup picture, at 360 px: no sideways scroll.",
+    "Please look at REQ-5.c yourself: Change log and its filters at 360 px with long values in record, old value, new value and changed by: no sideways scroll, also with the 'Changed by' filter closed on the long name.",
+    "Please look at REQ-5.d yourself: Edit user for the long-named user, and the Deactivate confirmation, at 360 px: neither scrolls sideways.",
+    "Please look at REQ-6.a yourself: User list at 360 px: all 100 characters of the name are readable on two or more lines.",
+    "Please look at REQ-6.b yourself: User list at 360 px: the whole 254-character email is readable, with no '\u2026'.",
+    "Please look at REQ-6.c yourself: Deactivate confirmation at 360 px: the whole long name is readable and both buttons can be reached. The test long-name-req6 shows only that the name and buttons are present.",
+    "Please look at REQ-6.d yourself: Edit user, and the 'Changed by' filter after picking the long-named user and closing it, at 360 px: the values may be cut off, but the page must not scroll sideways."
+   ],
+   "files": {
+    "tasks/T-002/10-verification.yaml": "6963c661465cc8be79e27a3bd6f7f857bd18744c8eda858b853227577f4e45a8"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

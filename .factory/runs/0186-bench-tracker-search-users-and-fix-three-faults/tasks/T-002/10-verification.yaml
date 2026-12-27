@@ -1,0 +1,103 @@
+summary: 'I read the T-002 changes, the other places that show names or emails, and
+  the tests, and found no fault: deactivating now asks first, only the confirmation''s
+  button sends the call, and nothing in TeamPage.test got weaker. No test measures
+  layout, so before release a person still has to check REQ-5.a to REQ-5.d and REQ-6.a
+  to REQ-6.d at 360 px, as the task list''s before_release says (the screen tour photographs
+  phones at 390 px only).'
+verdict: pass
+checks:
+- check: REQ-9.a
+  holds: 'yes'
+  proof: test
+  where: 'confirm-req9.test.tsx: [REQ-9.a] Deactivate asks first, and nothing happens
+    yet'
+  words: ''
+- check: REQ-9.b
+  holds: 'yes'
+  proof: test
+  where: 'confirm-req9.test.tsx: [REQ-9.b] the confirmation''s Deactivate deactivates
+    that user'
+  words: ''
+- check: REQ-9.c
+  holds: 'yes'
+  proof: test
+  where: 'confirm-req9.test.tsx: [REQ-9.c] Cancel closes the confirmation and changes
+    nothing'
+  words: ''
+- check: REQ-9.d
+  holds: 'yes'
+  proof: test
+  where: 'confirm-req9.test.tsx: [REQ-9.d] pressing Deactivate twice in the confirmation
+    sends it once'
+  words: ''
+- check: REQ-9.e
+  holds: 'yes'
+  proof: test
+  where: 'confirm-req9.test.tsx: [REQ-9.e] without a connection the page says saving
+    failed, and she stays active'
+  words: ''
+- check: REQ-9.f
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/account/TeamService.java
+  words: '"The app needs at least one active admin, so this change was not made.");'
+- check: REQ-9.g
+  holds: 'yes'
+  proof: test
+  where: 'confirm-req9.test.tsx: [REQ-9.g] the search stays after Cancel and after
+    Deactivate'
+  words: ''
+- check: REQ-5.a
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'User management at 360 px with the 100-character name and 254-character
+    email: no sideways scroll. In the code, the name, email and action cells of MemberList.tsx
+    all wrap anywhere.'
+- check: REQ-5.b
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'Sign in as the long-named user and open every page of each role and each
+    sign-in step, including the authenticator setup picture, at 360 px: no sideways
+    scroll.'
+- check: REQ-5.c
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'Change log and its filters at 360 px with long values in record, old value,
+    new value and changed by: no sideways scroll, also with the ''Changed by'' filter
+    closed on the long name.'
+- check: REQ-5.d
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'Edit user for the long-named user, and the Deactivate confirmation, at 360
+    px: neither scrolls sideways.'
+- check: REQ-6.a
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'User list at 360 px: all 100 characters of the name are readable on two
+    or more lines.'
+- check: REQ-6.b
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'User list at 360 px: the whole 254-character email is readable, with no
+    ''…''.'
+- check: REQ-6.c
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'Deactivate confirmation at 360 px: the whole long name is readable and both
+    buttons can be reached. The test long-name-req6 shows only that the name and buttons
+    are present.'
+- check: REQ-6.d
+  holds: a person must look
+  proof: none
+  where: ''
+  words: 'Edit user, and the ''Changed by'' filter after picking the long-named user
+    and closing it, at 360 px: the values may be cut off, but the page must not scroll
+    sideways.'
+issues: []
