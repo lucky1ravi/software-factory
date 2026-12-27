@@ -393,20 +393,13 @@
   }
  ],
  "position": 23,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 28,
- "waiting": {
-  "kind": "answer",
-  "what": "builder",
-  "since": "2026-12-27T06:13:19+00:00",
-  "note": "1. May I update the one old test `req_9_b_the_manager_cannot_book_longer_either` in `heldout/BookingRulesHeldOutTest.java`, as task T-004 describes? It would check that the manager is refused at 3.5 hours (13:00 to 16:30, \"3 hours\") instead of at 2.5 hours (13:00 to 15:30, \"2 hours\"). Your request changed this rule, so no code can pass the old line and also let the manager book 3 hours. If you say no, the test stays failing, and you can then only change the request or stop the run. (suggested: Yes, update that one test as task T-004 describes)\n   - Choose one: Yes, update that one test as task T-004 describes | No, leave the test as it is",
-  "back_to": 23,
-  "reminded": []
- },
+ "fresh_from": 30,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1215,6 +1208,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 23,
+   "token": "df3b17c9d3ad50d1",
+   "started_at": "2026-12-27T06:19:43+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-004",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1574,15 +1587,15 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {
-  "builder: a hidden test for req-#.b fails.": 1
- },
+ "failures": {},
  "to_fix": [
   "A hidden test for REQ-9.b fails."
  ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L83"
+ ],
  "warned": [],
  "log": [
   {
@@ -1729,6 +1742,11 @@
    "at": "2026-12-27T06:13:19+00:00",
    "by": "control program",
    "what": "waits: answer builder"
+  },
+  {
+   "at": "2026-12-27T06:19:43+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {

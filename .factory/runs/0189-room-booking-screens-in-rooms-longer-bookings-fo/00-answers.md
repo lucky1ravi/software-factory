@@ -26,3 +26,10 @@ Answer: 1: My choice: It is done
 2: My choice: It is done
 3: My choice: It is done
 
+## 2026-12-27T06:19:43+00:00, lucky1ravi
+
+1. May I update the one old test `req_9_b_the_manager_cannot_book_longer_either` in `heldout/BookingRulesHeldOutTest.java`, as task T-004 describes? It would check that the manager is refused at 3.5 hours (13:00 to 16:30, "3 hours") instead of at 2.5 hours (13:00 to 15:30, "2 hours"). Your request changed this rule, so no code can pass the old line and also let the manager book 3 hours. If you say no, the test stays failing, and you can then only change the request or stop the run. (suggested: Yes, update that one test as task T-004 describes)
+   - Choose one: Yes, update that one test as task T-004 describes | No, leave the test as it is
+
+Answer: 1: No, leave that test file as it is. The factory now puts the new version of the test in by itself. Change only the app's code and the screen tests in your list
+
