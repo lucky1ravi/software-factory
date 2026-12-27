@@ -392,14 +392,21 @@
    "app": null
   }
  ],
- "position": 32,
- "status": "working",
+ "position": 33,
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 30,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-27T07:07:03+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1447,14 +1454,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T07:07:03+00:00",
+   "usd": 0.4838332000000001,
+   "turns": 32,
+   "session": "d9a3d809-6ae5-4707-971d-2f7e9eab440d",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "2689bc9079ba914797c73ec1bc79c9b859df36bfd59161b086d71e6aef2cf816"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2287,6 +2296,11 @@
    "at": "2026-12-27T06:56:01+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/room-booking/pull/21"
+  },
+  {
+   "at": "2026-12-27T07:07:03+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
   }
  ],
  "pulls": {
