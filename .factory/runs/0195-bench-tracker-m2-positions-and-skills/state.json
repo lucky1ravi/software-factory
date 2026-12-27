@@ -229,13 +229,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-27T07:29:25+00:00",
+  "note": "1. Is location typed freely or picked from a list? With free typing, the filter offers the locations already used, ignoring capitals and surrounding spaces. (suggested: Typed freely)\n   - Choose one: Typed freely | Picked from a list the admin keeps | Picked from a fixed list\n2. Which status changes are allowed? Reopening keeps the original date opened. (suggested: Any status to any other)\n   - Choose one: Any status to any other | Any change, but cancelled can only go back to open\n3. How do the filters and list work? (suggested: One status, one skill and one location at a time, combined; all statuses shown at first; newest date opened first.)\n4. What does the CSV hold? Columns would be code name, title, skills, location, status and date opened. (suggested: The positions matching the current filters)\n   - Choose one: The positions matching the current filters | Always all positions\n5. May two positions have the same code name, even with the same title? One project can have several seats. (suggested: Yes)\n   - Choose one: Yes | Same code name yes, but not with the same title | No, each code name is used once\n6. Where are skills kept up? Delivery managers can't edit positions, so they need a place to add skills. (suggested: A Skills screen lists all skills, where all three roles add and the admin renames; recruiters and admins can also add one while filling in a position.)\n7. Two people edit the same position at once. What happens? (suggested: The second save is refused and the person loads the new values)\n   - Choose one: The second save is refused and the person loads the new values | The last save wins\n8. What limits apply? (suggested: Code name 60 characters, title 100, location 100, skill name 50, 1 to 10 skills per position, 50 positions per page.)\n9. How does date opened work? (suggested: \"Today\" is the date in India; any past date is allowed; it can be corrected when editing.)",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -268,14 +275,26 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T07:29:25+00:00",
+   "usd": 0.0874086,
+   "turns": 9,
+   "session": "1e389d09-f068-4586-ad36-71319a974634",
+   "outcome": "asked",
+   "problems": [
+    "Is location typed freely or picked from a list? With free typing, the filter offers the locations already used, ignoring capitals and surrounding spaces. (suggested: Typed freely)\n   - Choose one: Typed freely | Picked from a list the admin keeps | Picked from a fixed list",
+    "Which status changes are allowed? Reopening keeps the original date opened. (suggested: Any status to any other)\n   - Choose one: Any status to any other | Any change, but cancelled can only go back to open",
+    "How do the filters and list work? (suggested: One status, one skill and one location at a time, combined; all statuses shown at first; newest date opened first.)",
+    "What does the CSV hold? Columns would be code name, title, skills, location, status and date opened. (suggested: The positions matching the current filters)\n   - Choose one: The positions matching the current filters | Always all positions",
+    "May two positions have the same code name, even with the same title? One project can have several seats. (suggested: Yes)\n   - Choose one: Yes | Same code name yes, but not with the same title | No, each code name is used once",
+    "Where are skills kept up? Delivery managers can't edit positions, so they need a place to add skills. (suggested: A Skills screen lists all skills, where all three roles add and the admin renames; recruiters and admins can also add one while filling in a position.)",
+    "Two people edit the same position at once. What happens? (suggested: The second save is refused and the person loads the new values)\n   - Choose one: The second save is refused and the person loads the new values | The last save wins",
+    "What limits apply? (suggested: Code name 60 characters, title 100, location 100, skill name 50, 1 to 10 skills per position, 50 positions per page.)",
+    "How does date opened work? (suggested: \"Today\" is the date in India; any past date is allowed; it can be corrected when editing.)"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "3b1f0a45cf10eac4e04bb346793a3fc9437d33ef8f9e599f1b0dce1da00c673c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -295,6 +314,11 @@
    "at": "2026-12-27T07:26:47+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/195"
+  },
+  {
+   "at": "2026-12-27T07:29:25+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
