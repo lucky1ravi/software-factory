@@ -612,14 +612,21 @@
    "app": null
   }
  ],
- "position": 52,
- "status": "working",
+ "position": 53,
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 58,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-27T15:30:57+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2374,14 +2381,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T15:30:57+00:00",
+   "usd": 0.3302433,
+   "turns": 41,
+   "session": "173884e8-1918-443c-80b7-10bb45c51424",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "4ba0e9f50833787bda774e15503ee47abb9827a15b99e4cf20df086ec9eb3737"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -4417,6 +4426,11 @@
    "at": "2026-12-27T15:26:41+00:00",
    "by": "lucky1ravi",
    "what": "asked for another try"
+  },
+  {
+   "at": "2026-12-27T15:30:57+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
   }
  ],
  "pulls": {

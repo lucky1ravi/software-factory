@@ -1,19 +1,11 @@
-summary: 'I checked the plan''s commands, alarm and log names, migration and way back
-  against the workflows, infra, compose and main app code; for merged/ I searched
-  the file headers for release-relevant changes rather than reading every line, and
-  ran nothing. One thing decides it: the Servers section says "No change" although
-  the plan has the person set the number of app copies to 1, which for production
-  set up as infra/README says means going from 2 to 1. Also note that step 3 tries
-  the way back before step 4 adds any positions or skills, so it doesn''t try the
-  old version with new data.'
-verdict: fix
+summary: 'I checked the plan''s steps, names and way back against the release and
+  UAT workflows, the `infra/` files, `compose.yaml`, the V5 migration and the access
+  rules, and found nothing that would break the release, lose data or leave the person
+  stuck; the points in `comments/again-1.md` are covered. No command, AWS step or
+  way back was run here, and the plan itself says going back to the old version is
+  untested and has it tried on staging first. Minor, not blocking: in the local upgrade,
+  `.env.before-m2` and `before-m2.dump` are not covered by `.gitignore`, so the person
+  has to keep them out of Git by hand.'
+verdict: pass
 checks: []
-issues:
-- where: Servers
-  what: 'Expected: the server change is stated here. Instead it says "No change",
-    and "In short" says "no new settings, keys or server changes". But "Before" has
-    the person set TASK_COUNT to 1 in each environment. infra/README.md step 7 sets
-    production to 2, and release.yml passes TASK_COUNT to --desired-count, so this
-    release would cut production from 2 app copies to 1. Say so under Servers (today''s
-    value, new value, what one copy means if it stops, and that going back keeps 1),
-    and correct "In short".'
+issues: []
