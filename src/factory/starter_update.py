@@ -8,9 +8,7 @@ it, and named, so that a person can look.
 
 from __future__ import annotations
 
-import io
 import subprocess
-import tarfile
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -116,9 +114,20 @@ def _as_given(
 
 
 def _unpack(repo: Path, commit: str, target: Path, *paths: str) -> None:
-    packed = _git(repo, "archive", "--format=tar", commit, "--", *paths)
-    with tarfile.open(fileobj=io.BytesIO(packed)) as archive:
-        archive.extractall(target, filter="data")
+    """Write out the files of a commit. Links and other special entries are left."""
+    listed = _git(repo, "ls-tree", "-r", "-z", "--full-tree", commit, "--", *paths)
+    for entry in filter(None, listed.split(b"\0")):
+        about, name = entry.split(b"\t", 1)
+        mode, _, blob = about.split()
+        if mode not in (b"100644", b"100755"):
+            continue
+        path = target / name.decode()
+        if not path.resolve().is_relative_to(target.resolve()):
+            raise ConfigError(f"A file's name leads outside the app: {name!r}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(_git(repo, "cat-file", "blob", blob.decode()))
+        if mode == b"100755":
+            path.chmod(0o755)
 
 
 def _git(repo: Path, *words: str) -> bytes:
