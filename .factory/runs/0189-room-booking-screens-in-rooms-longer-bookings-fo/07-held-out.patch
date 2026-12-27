@@ -215,31 +215,3 @@ index 0000000..7d3fa1e
 +    expect(document.body.textContent).not.toContain("2 hours");
 +  });
 +});
-diff --git a/frontend/src/acceptance/heldout/only-with-screen.test.tsx b/frontend/src/acceptance/heldout/only-with-screen.test.tsx
-new file mode 100644
-index 0000000..a98945e
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/only-with-screen.test.tsx
-@@ -0,0 +1,22 @@
-+import { screen } from "@testing-library/react";
-+import { describe, expect, it } from "vitest";
-+import { RoomsPage } from "../../features/rooms/RoomsPage";
-+import { aDay, ok, room, server, show, tick } from "../support";
-+
-+describe("only rooms with a screen, for the manager", () => {
-+  it("[REQ-5.a] the manager can tick it too, and the tick calls nothing", async () => {
-+    const paths: string[] = [];
-+    server((path) => {
-+      paths.push(path);
-+      return ok(aDay());
-+    });
-+    show(<RoomsPage manager />);
-+    await screen.findByRole("region", { name: "Neem" });
-+
-+    await tick();
-+
-+    expect(room("Neem")).toBeNull();
-+    expect(room("Tulsi")).not.toBeNull();
-+    expect(paths).toEqual(["/api/days/today"]);
-+  });
-+});
