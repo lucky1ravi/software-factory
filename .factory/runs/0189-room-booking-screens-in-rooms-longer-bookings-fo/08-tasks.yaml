@@ -28,7 +28,7 @@ tasks:
       The office manager ticks "Has a video screen" when adding a room, and "Video screen"
       then shows on that room on the Rooms and Manage rooms screens. Rooms that exist
       today have no screen.
-    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-3.a, REQ-3.b, REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d, REQ-9.a, REQ-9.b, REQ-9.c, REQ-9.d]
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-1.d, REQ-3.a, REQ-3.b, REQ-9.a, REQ-9.b, REQ-9.c, REQ-9.d]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/ScreenApi.java
       - backend/src/test/java/com/wissen/product/acceptance/NewRoomScreenTest.java
@@ -36,7 +36,6 @@ tasks:
       - backend/src/test/java/com/wissen/product/acceptance/LocalRunSettingsTest.java
       - frontend/src/acceptance/support.tsx
       - frontend/src/acceptance/req1-new-room.test.tsx
-      - frontend/src/acceptance/req4-shown.test.tsx
     depends_on: []
     files:
       - backend/src/main/resources/db/migration/V6__screens_and_longer_bookings.sql
@@ -69,11 +68,12 @@ tasks:
     goal: >-
       On Manage rooms, the office manager presses "Add screen" or "Take screen off" on a
       room. The list and the Rooms screen show the change, and bookings stay as they are.
-    checks: [REQ-2.a, REQ-2.b, REQ-2.c, REQ-2.d, REQ-2.e]
+    checks: [REQ-2.a, REQ-2.b, REQ-2.c, REQ-2.d, REQ-2.e, REQ-4.a, REQ-4.b, REQ-4.c, REQ-4.d]
     tests:
       - backend/src/test/java/com/wissen/product/acceptance/ChangeScreenTest.java
       - backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java
       - frontend/src/acceptance/req2-change-screen.test.tsx
+      - frontend/src/acceptance/req4-shown.test.tsx
     depends_on: [T-001]
     files:
       - backend/src/main/java/com/wissen/product/room/RoomController.java

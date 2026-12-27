@@ -229,13 +229,20 @@
   }
  ],
  "position": 10,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "task-planner",
+  "since": "2026-12-27T02:46:47+00:00",
+  "note": "1. Do this before the first task, then say so: In `compose.yaml`, delete the line ` APP_SECRET_KEY: ${APP_SECRET_KEY:?set it in .env}`, because the Builder may not change this file and T-001's test LocalRunSettingsTest fails while it is there.\n   - Choose one: It is done | Not done yet: go on without it\n2. Do this before the first task, then say so: In `compose.yaml`, delete the line ` FIRST_COMPANY: ${FIRST_COMPANY:-My company}`.\n   - Choose one: It is done | Not done yet: go on without it\n3. Do this before the first task, then say so: In `.env.example`, delete the three lines `# 32 random bytes in Base64: openssl rand -base64 32`, `APP_SECRET_KEY=` and `FIRST_COMPANY=My company`.\n   - Choose one: It is done | Not done yet: go on without it",
+  "back_to": 10,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -543,14 +550,20 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T02:46:47+00:00",
+   "usd": 0.076181,
+   "turns": 12,
+   "session": "3092aba1-4fea-4c2f-a079-af962796b2f5",
+   "outcome": "asked",
+   "problems": [
+    "Do this before the first task, then say so: In `compose.yaml`, delete the line ` APP_SECRET_KEY: ${APP_SECRET_KEY:?set it in .env}`, because the Builder may not change this file and T-001's test LocalRunSettingsTest fails while it is there.\n   - Choose one: It is done | Not done yet: go on without it",
+    "Do this before the first task, then say so: In `compose.yaml`, delete the line ` FIRST_COMPANY: ${FIRST_COMPANY:-My company}`.\n   - Choose one: It is done | Not done yet: go on without it",
+    "Do this before the first task, then say so: In `.env.example`, delete the three lines `# 32 random bytes in Base64: openssl rand -base64 32`, `APP_SECRET_KEY=` and `FIRST_COMPANY=My company`.\n   - Choose one: It is done | Not done yet: go on without it"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "08-tasks.yaml": "688b800332290c1db9f4766818489181c39920f96c3ef41f2bf99be5c41735b1"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -704,6 +717,11 @@
    "at": "2026-12-27T02:06:33+00:00",
    "by": "lucky1ravi",
    "what": "approved gate-2"
+  },
+  {
+   "at": "2026-12-27T02:46:47+00:00",
+   "by": "control program",
+   "what": "waits: answer task-planner"
   }
  ],
  "pulls": {},
