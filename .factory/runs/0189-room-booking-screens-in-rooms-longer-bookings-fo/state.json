@@ -229,13 +229,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-27T01:37:05+00:00",
+  "note": "1. Where do people see that a room has a video screen? (suggested: \"Video screen\" on the room, on the Rooms and Manage rooms screens; nothing on rooms without one)\n   - Choose one: \"Video screen\" on the room, on the Rooms and Manage rooms screens; nothing on rooms without one | Every room says \"Video screen\" or \"No screen\", on the Rooms and Manage rooms screens\n2. How long does the \"Only rooms with a screen\" tick last? If no room has a screen, the ticked page will say \"No rooms with a screen\". (suggested: Stays while changing days; off again after a reload or leaving the Rooms screen)\n   - Choose one: Stays while changing days; off again after a reload or leaving the Rooms screen | Remembered on that device until unticked | Kept in the page link, so it can be shared\n3. The manager takes the screen off a room that has bookings to come. What happens to those bookings? (suggested: They stay, and nobody is told)\n   - Choose one: They stay, and nobody is told | They stay, and the manager is warned how many there are before saving\n4. What does the booking box do for someone who already has 3 bookings to come? (suggested: Says \"You already have 3 bookings to come. Cancel one in My bookings to book another.\"; Book can't be pressed)\n   - Choose one: Says \"You already have 3 bookings to come. Cancel one in My bookings to book another.\"; Book can't be pressed | Shows only that message and Close, with no booking fields\n5. Some local-run files also name other unused things (12-character passwords, mail, company sign-in). Should those be cleaned up too? (suggested: No, only APP_SECRET_KEY and FIRST_COMPANY)\n   - Choose one: No, only APP_SECRET_KEY and FIRST_COMPANY | Yes, remove all unused settings and notes from the local-run files",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -268,14 +275,22 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T01:37:05+00:00",
+   "usd": 0.0757365,
+   "turns": 8,
+   "session": "624ff51c-7e6e-47f1-8bc1-d9a3300eae8c",
+   "outcome": "asked",
+   "problems": [
+    "Where do people see that a room has a video screen? (suggested: \"Video screen\" on the room, on the Rooms and Manage rooms screens; nothing on rooms without one)\n   - Choose one: \"Video screen\" on the room, on the Rooms and Manage rooms screens; nothing on rooms without one | Every room says \"Video screen\" or \"No screen\", on the Rooms and Manage rooms screens",
+    "How long does the \"Only rooms with a screen\" tick last? If no room has a screen, the ticked page will say \"No rooms with a screen\". (suggested: Stays while changing days; off again after a reload or leaving the Rooms screen)\n   - Choose one: Stays while changing days; off again after a reload or leaving the Rooms screen | Remembered on that device until unticked | Kept in the page link, so it can be shared",
+    "The manager takes the screen off a room that has bookings to come. What happens to those bookings? (suggested: They stay, and nobody is told)\n   - Choose one: They stay, and nobody is told | They stay, and the manager is warned how many there are before saving",
+    "What does the booking box do for someone who already has 3 bookings to come? (suggested: Says \"You already have 3 bookings to come. Cancel one in My bookings to book another.\"; Book can't be pressed)\n   - Choose one: Says \"You already have 3 bookings to come. Cancel one in My bookings to book another.\"; Book can't be pressed | Shows only that message and Close, with no booking fields",
+    "Some local-run files also name other unused things (12-character passwords, mail, company sign-in). Should those be cleaned up too? (suggested: No, only APP_SECRET_KEY and FIRST_COMPANY)\n   - Choose one: No, only APP_SECRET_KEY and FIRST_COMPANY | Yes, remove all unused settings and notes from the local-run files"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "55fc1c60a9317842343a8eb064a882581b1af20283407418b28c5bdf100089c1"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -295,6 +310,11 @@
    "at": "2026-12-27T01:34:13+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/189"
+  },
+  {
+   "at": "2026-12-27T01:37:05+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
