@@ -1,0 +1,60 @@
+summary: 'I checked the nine T-002 checks against the change, the surrounding code
+  and the listed tests, and found nothing that blocks it; I ran nothing myself and
+  did not view the screens at 360 px. Minor, from reading the code: the new "Not saved"
+  text uses `Problem`, which has no `wrap-anywhere`, so a very long room name without
+  spaces would likely make a phone page scroll sideways. The `before_release` items
+  in the task list are kept for the release and were not judged here.'
+verdict: pass
+checks:
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'req2-change-screen.test.tsx: changing a room''s screen > [REQ-2.a] the manager
+    gives a room a screen, and the list shows it'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'ChangeScreenTest: req_2_b_taking_the_screen_off_leaves_the_bookings'
+  words: ''
+- check: REQ-2.c
+  holds: 'yes'
+  proof: test
+  where: 'ChangeScreenTest: req_2_c_staff_cannot_change_a_screen'
+  words: ''
+- check: REQ-2.d
+  holds: 'yes'
+  proof: test
+  where: 'req2-change-screen.test.tsx: changing a room''s screen > [REQ-2.d] says
+    that it was not saved when the room has been removed'
+  words: ''
+- check: REQ-2.e
+  holds: 'yes'
+  proof: test
+  where: 'req2-change-screen.test.tsx: changing a room''s screen > [REQ-2.e] a lost
+    connection is not shown as saved'
+  words: ''
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'req4-shown.test.tsx: which rooms have a screen > [REQ-4.a] the Rooms screen
+    says Video screen on a room with one'
+  words: ''
+- check: REQ-4.b
+  holds: 'yes'
+  proof: test
+  where: 'req4-shown.test.tsx: which rooms have a screen > [REQ-4.b] Manage rooms
+    says Video screen on a room with one'
+  words: ''
+- check: REQ-4.c
+  holds: 'yes'
+  proof: test
+  where: 'req4-shown.test.tsx: which rooms have a screen > [REQ-4.c] a room without
+    a screen says nothing about it on either screen'
+  words: ''
+- check: REQ-4.d
+  holds: 'yes'
+  proof: test
+  where: 'ScreenShownTest: req_4_d_signed_out_there_is_no_room_data'
+  words: ''
+issues: []
