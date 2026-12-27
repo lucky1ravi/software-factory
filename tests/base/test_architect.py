@@ -151,6 +151,23 @@ def test_the_approver_hears_about_costs_that_nobody_decided(folder: Path) -> Non
     assert len(found(folder)) == 2
 
 
+def test_no_cost_line_when_nothing_is_added(folder: Path) -> None:
+    path = folder / COST
+    text = path.read_text(encoding="utf-8")
+    # Nothing of any item: every quantity and amount is zero.
+    path.write_text(
+        re.sub(
+            r"[\d,.]+ = [\d.]+|15\.33|30\.66",
+            lambda m: "0 = 0" if "=" in m[0] else "0",
+            text,
+        ),
+        encoding="utf-8",
+    )
+    assert [finding.text for finding in found(folder)] == [
+        f"New in the stack: {CACHE[2:]}"
+    ]
+
+
 def test_a_new_tool_is_shown_at_gate_2(bench: Bench) -> None:
     bench.play({AGENT_5: [{"new": CACHE}]}, changes=["design"])
     bench.start()
