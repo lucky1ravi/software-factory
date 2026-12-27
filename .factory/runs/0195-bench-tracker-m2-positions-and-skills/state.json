@@ -229,7 +229,7 @@
   }
  ],
  "position": 1,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -385,6 +385,26 @@
    "files": {
     "03-spec-review.md": "3fea3f627988ce1dbb89342690f8c2273f2b62c7af7f74eb3a88b04affaa801e"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "f604d94db6d854d0",
+   "started_at": "2026-12-27T07:36:24+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
