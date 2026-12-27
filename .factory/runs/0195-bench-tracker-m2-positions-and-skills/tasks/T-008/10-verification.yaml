@@ -1,0 +1,97 @@
+summary: I checked the 16 checks of T-008 against the change, the code around it and
+  the tests; all hold, and I found no instructions aimed at me in the files. The verdict
+  is fix because retrying a failed load of the edit form shows the message meant for
+  a reload after someone else's save. Not an issue, but the edit screen also has a
+  "Back to positions" link that the prototype's form doesn't show.
+verdict: fix
+checks:
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'm2-req2-date.test.tsx: [REQ-2.a] a new position shows India''s date from
+    the server, not the device''s'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'M2Req02DateOpenedTest: req_2_b_tomorrow_in_india_is_refused_when_adding_and_editing'
+  words: ''
+- check: REQ-2.c
+  holds: 'yes'
+  proof: test
+  where: 'M2Req02DateOpenedTest: req_2_c_a_date_a_year_ago_and_today_are_saved'
+  words: ''
+- check: REQ-2.d
+  holds: 'yes'
+  proof: test
+  where: 'M2Req02DateOpenedTest: req_2_d_an_empty_date_is_refused'
+  words: ''
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req03EditTest: req_3_a_a_new_title_and_date_are_shown_after_saving'
+  words: ''
+- check: REQ-3.b
+  holds: 'yes'
+  proof: test
+  where: 'M2Req03EditTest: req_3_b_an_edit_without_skills_or_location_changes_nothing'
+  words: ''
+- check: REQ-3.c
+  holds: 'yes'
+  proof: test
+  where: 'M2Req03EditTest: req_3_c_a_delivery_manager_cannot_edit'
+  words: ''
+- check: REQ-3.d
+  holds: 'yes'
+  proof: test
+  where: 'm2-req3-edit.test.tsx: [REQ-3.d] without a connection an edit says the save
+    failed and keeps what was typed'
+  words: ''
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req04StatusTest: req_4_a_a_cancelled_position_stays_in_the_list'
+  words: ''
+- check: REQ-4.b
+  holds: 'yes'
+  proof: test
+  where: 'M2Req04StatusTest: req_4_b_reopening_keeps_the_date_opened'
+  words: ''
+- check: REQ-4.c
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/position/PositionRules.java
+  words: PositionStatus status = PositionStatus.named(sent).orElse(null);
+- check: REQ-4.d
+  holds: 'yes'
+  proof: test
+  where: 'M2Req04StatusTest: req_4_d_a_delivery_manager_cannot_change_the_status'
+  words: ''
+- check: REQ-17.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req17PositionLogTest: req_17_a_a_status_change_names_who_what_old_new_and_time'
+  words: ''
+- check: REQ-17.b
+  holds: 'yes'
+  proof: test
+  where: 'M2Req17PositionLogTest: req_17_b_a_new_position_is_logged_with_its_six_values'
+  words: ''
+- check: REQ-17.c
+  holds: 'yes'
+  proof: test
+  where: 'M2Req17PositionLogTest: req_17_c_a_refused_save_or_one_that_changes_nothing_adds_no_entry'
+  words: ''
+- check: REQ-17.d
+  holds: 'yes'
+  proof: test
+  where: 'M2Req17PositionLogTest: req_17_d_a_save_that_cannot_be_logged_is_not_made'
+  words: ''
+issues:
+- where: frontend/src/features/positions/EditPositionPage.tsx
+  what: '"Try again" after a failed first load shows a false message. Steps: with
+    no connection, open #/positions/<id>/edit and see "Could not load the position";
+    reconnect and press Try again. Expected: the plain edit form. Instead it says
+    "These are the new values. Make your change and save again.", though nothing was
+    saved or refused. Cause: load() counts every successful refetch, and reloaded={loads
+    > 0}. Only "Load the new values" after POSITION_CHANGED should set it.'

@@ -2456,6 +2456,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L92",
+   "agent": "builder",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "frontend/src/features/positions/EditPositionPage.tsx: \"Try again\" after a failed first load shows a false message. Steps: with no connection, open #/positions/<id>/edit and see \"Could not load the position\"; reconnect and press Try again. Expected: the plain edit form. Instead it says \"These are the new values. Make your change and save again.\", though nothing was saved or refused. Cause: load() counts every successful refetch, and reloaded={loads > 0}. Only \"Load the new values\" after POSITION_CHANGED should set it.",
+   "said": "frontend/src/features/positions/EditPositionPage.tsx: \"Try again\" after a failed first load shows a false message. Steps: with no connection, open #/positions/<id>/edit and see \"Could not load the position\"; reconnect and press Try again. Expected: the plain edit form. Instead it says \"These are the new values. Make your change and save again.\", though nothing was saved or refused. Cause: load() counts every successful refetch, and reloaded={loads > 0}. Only \"Load the new values\" after POSITION_CHANGED should set it.",
+   "by": "verifier",
+   "at": "2026-12-27T13:36:05+00:00",
+   "run_id": "0195-bench-tracker-m2-positions-and-skills",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "frontend/src/features/positions/editpositionpage.tsx: \"try again\" after a failed first load shows a false message. steps: with no connection, open #/positions/<id>/edit and see \"could not load the pos",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 40,
- "status": "working",
+ "position": 39,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1970,14 +1970,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T13:36:05+00:00",
+   "usd": 0.49340839999999997,
+   "turns": 36,
+   "session": "64505cf5-d547-4b33-b0c6-4ec0aff266f4",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-008/10-verification.yaml": "5627ff2743cc48afb2f2b060288f3a164e4c8bd78da2d4f06c23fa2ac1f9649e"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2981,15 +2983,22 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "builder and verifier T-008": 1
+ },
  "failures": {
   "builder: a hidden test for req-#.c fails.": 1,
-  "builder: a security check fails. backend/src/main/java/com/wissen/product/position/positionrepository.java line #: a database query is put together from text. use named parameters [query-built-from-text-java].": 1
+  "builder: a security check fails. backend/src/main/java/com/wissen/product/position/positionrepository.java line #: a database query is put together from text. use named parameters [query-built-from-text-java].": 1,
+  "verifier: frontend/src/features/positions/editpositionpage.tsx: \"try again\" after a failed first load shows a false message. steps: with no connection, open #/positions/<id>/edit and see \"could not load the pos": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "frontend/src/features/positions/EditPositionPage.tsx: \"Try again\" after a failed first load shows a false message. Steps: with no connection, open #/positions/<id>/edit and see \"Could not load the position\"; reconnect and press Try again. Expected: the plain edit form. Instead it says \"These are the new values. Make your change and save again.\", though nothing was saved or refused. Cause: load() counts every successful refetch, and reloaded={loads > 0}. Only \"Load the new values\" after POSITION_CHANGED should set it."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L92"
+ ],
  "warned": [],
  "log": [
   {
