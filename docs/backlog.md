@@ -8,7 +8,6 @@ Last updated: 27 December 2026.
 | What | Why it matters |
 | --- | --- |
 | Sort out GitHub billing for private repositories | GitHub has not run `todo-list`'s own tests on any pull request: it says the account's payments failed or the spending limit is too low. Its releases can't run either. The factory's own tests of the app did run, because `software-factory` is public |
-| Say whether apps may sign in to each other with a secret key | Without a way to sign in, the apps of one request can't be run and tested against each other |
 | Say yes or no to the proposed lessons (Lessons screen) | Agents use a lesson only after your yes. L26 to L28 are approved. L29 and L30, from the double-tap fix, are among those that wait |
 | Before any release of the to-do list: give `budget_email` for one environment | The budget alert is made only with an address. The other safety changes are merged, and `staging` and `production` take releases from `main` only. Your GitHub plan offers no required reviewer for a private repository |
 | Give the secret `APPS_TOKEN` the permission **Actions: Read-only** | Without it the approval screen can't say how an app's own tests on GitHub ended |
@@ -187,10 +186,10 @@ Most useful first.
 - Pictures of built screens: every screen in the menu is photographed, and new apps with a
   server start it with made-up records. It ran on GitHub for a page-only app. Apps made before 25 December that have a server still show their first page only, unless they
   take the starter's later fixes.
-- Several apps in one request: both sides are now tested against the same example of each
-  call, and a field spelled differently sends the tests back. Running the built apps live
-  against each other is not done: apps have no way to sign in to each other yet, and how they
-  should is your choice to make when a product first needs it.
+- Several apps in one request: both sides are tested against the same example of each
+  call, and the workflow **Apps together** runs the built apps against each other. It was
+  tried with two copies of the starter on a test machine, not yet on GitHub or with apps a
+  run built.
 - Android: the empty starter builds on GitHub. No agent has added a feature to it yet.
   iPhone apps are not done: they need Mac machines, which cost more.
 
