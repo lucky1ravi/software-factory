@@ -13,3 +13,16 @@
 
 Answer: Use your suggested answers.
 
+## 2026-12-27T02:51:02+00:00, lucky1ravi
+
+1. Do this before the first task, then say so: In `compose.yaml`, delete the line ` APP_SECRET_KEY: ${APP_SECRET_KEY:?set it in .env}`, because the Builder may not change this file and T-001's test LocalRunSettingsTest fails while it is there.
+   - Choose one: It is done | Not done yet: go on without it
+2. Do this before the first task, then say so: In `compose.yaml`, delete the line ` FIRST_COMPANY: ${FIRST_COMPANY:-My company}`.
+   - Choose one: It is done | Not done yet: go on without it
+3. Do this before the first task, then say so: In `.env.example`, delete the three lines `# 32 random bytes in Base64: openssl rand -base64 32`, `APP_SECRET_KEY=` and `FIRST_COMPANY=My company`.
+   - Choose one: It is done | Not done yet: go on without it
+
+Answer: 1: My choice: It is done
+2: My choice: It is done
+3: My choice: It is done
+
