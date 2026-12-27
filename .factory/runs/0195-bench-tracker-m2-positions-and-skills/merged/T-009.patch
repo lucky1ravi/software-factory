@@ -1,0 +1,834 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req05TwoEditorsTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req05TwoEditorsTest.java
+new file mode 100644
+index 0000000..4e8bb72
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req05TwoEditorsTest.java
+@@ -0,0 +1,63 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req05TwoEditorsTest extends BenchApi {
++
++    private String falcon(Bench b, String... skills) throws Exception {
++        return added(b.recruiter(),
++                position("Falcon", "Java developer", "Pune", "OPEN", "2024-11-01", skills));
++    }
++
++    @Test
++    void req_5_a_the_second_save_is_refused_and_changes_nothing() throws Exception {
++        Bench b = bench("Two editors");
++        SignedInUser other = user(b.admin().companyId(), Role.valueOf("RECRUITER"));
++        String id = falcon(b, skill(b.recruiter(), "Java"));
++        Map<String, Object> first = form(b.recruiter(), id);
++        Map<String, Object> second = form(other, id);
++        first.put("title", "First title");
++        second.put("location", "Chennai");
++        assertThat(putPosition(b.recruiter(), id, first).status()).isEqualTo(200);
++        Answer refused = putPosition(other, id, second);
++        assertThat(refused.status()).isEqualTo(409);
++        assertThat(refused.body()).contains("POSITION_CHANGED");
++        assertThat(read(other, id)).containsEntry("title", "First title")
++                .containsEntry("location", "Pune");
++    }
++
++    @Test
++    void req_5_b_after_loading_the_new_values_the_save_succeeds() throws Exception {
++        Bench b = bench("Load again");
++        String id = falcon(b, skill(b.recruiter(), "Java"));
++        Map<String, Object> stale = form(b.recruiter(), id);
++        Map<String, Object> first = form(b.recruiter(), id);
++        first.put("title", "First title");
++        assertThat(putPosition(b.recruiter(), id, first).status()).isEqualTo(200);
++        stale.put("status", "ON_HOLD");
++        assertThat(putPosition(b.recruiter(), id, stale).status()).isEqualTo(409);
++        Map<String, Object> fresh = form(b.recruiter(), id);
++        assertThat(fresh).containsEntry("title", "First title");
++        fresh.put("status", "ON_HOLD");
++        assertThat(putPosition(b.recruiter(), id, fresh).status()).isEqualTo(200);
++        assertThat(read(b.recruiter(), id)).containsEntry("status", "ON_HOLD")
++                .containsEntry("title", "First title");
++    }
++
++    @Test
++    void req_5_c_a_renamed_skill_does_not_count_as_a_change() throws Exception {
++        Bench b = bench("Rename while editing");
++        String java = skill(b.recruiter(), "Java");
++        String id = falcon(b, java);
++        Map<String, Object> open = form(b.recruiter(), id);
++        assertThat(rename(b.admin(), java, "Java", "Java SE").status()).isEqualTo(200);
++        open.put("title", "Saved anyway");
++        assertThat(putPosition(b.recruiter(), id, open).status()).isEqualTo(200);
++        assertThat(skillsOf(read(b.recruiter(), id))).containsExactly("Java SE");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req15RenameTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req15RenameTest.java
+new file mode 100644
+index 0000000..586580e
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req15RenameTest.java
+@@ -0,0 +1,60 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req15RenameTest extends BenchApi {
++
++    @Test
++    void req_15_a_a_renamed_skill_shows_on_the_list_and_on_three_positions() throws Exception {
++        Bench b = bench("Rename");
++        String js = skill(b.recruiter(), "Javascript");
++        List<String> ids = new ArrayList<>();
++        for (int i = 0; i < 3; i++) {
++            ids.add(added(b.recruiter(),
++                    position("P" + i, "Dev", "Pune", "OPEN", "2024-03-03", js)));
++        }
++        // Only the capitals change, in the skill's own name.
++        assertThat(rename(b.admin(), js, "Javascript", "JavaScript").status()).isEqualTo(200);
++        assertThat(skillNames(b.manager())).containsExactly("JavaScript");
++        for (String id : ids) {
++            assertThat(skillsOf(read(b.manager(), id))).containsExactly("JavaScript");
++        }
++    }
++
++    @Test
++    void req_15_b_a_rename_to_another_skills_name_is_refused() throws Exception {
++        Bench b = bench("Rename clash");
++        skill(b.recruiter(), "Java");
++        String kotlin = skill(b.recruiter(), "Kotlin");
++        Answer answer = rename(b.admin(), kotlin, "Kotlin", " JAVA ");
++        assertThat(answer.status()).isEqualTo(409);
++        assertThat(answer.body()).contains("SKILL_EXISTS");
++        assertThat(skillNames(b.admin())).containsExactly("Java", "Kotlin");
++    }
++
++    @Test
++    void req_15_c_only_the_admin_renames() throws Exception {
++        Bench b = bench("Rename rights");
++        String java = skill(b.recruiter(), "Java");
++        assertThat(rename(b.recruiter(), java, "Java", "Rust").status()).isEqualTo(403);
++        assertThat(rename(b.manager(), java, "Java", "Rust").status()).isEqualTo(403);
++        assertThat(skillNames(b.admin())).containsExactly("Java");
++    }
++
++    @Test
++    void req_15_e_a_rename_of_a_name_that_has_changed_is_refused() throws Exception {
++        Bench b = bench("Rename twice");
++        SignedInUser second = user(b.admin().companyId(), Role.ADMIN);
++        String java = skill(b.recruiter(), "Java");
++        assertThat(rename(b.admin(), java, "Java", "Java SE").status()).isEqualTo(200);
++        Answer answer = rename(second, java, "Java", "Java EE");
++        assertThat(answer.status()).isEqualTo(409);
++        assertThat(answer.body()).contains("SKILL_CHANGED");
++        assertThat(skillNames(second)).containsExactly("Java SE");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req16NoDeleteTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req16NoDeleteTest.java
+new file mode 100644
+index 0000000..a739e0e
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req16NoDeleteTest.java
+@@ -0,0 +1,24 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.auth.SignedInUser;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req16NoDeleteTest extends BenchApi {
++
++    @Test
++    void req_16_b_delete_calls_are_refused_and_the_records_stay() throws Exception {
++        Bench b = bench("No delete");
++        String java = skill(b.recruiter(), "Java");
++        String id = added(b.recruiter(),
++                position("Falcon", "Dev", "Pune", "OPEN", "2024-03-03", java));
++        for (SignedInUser who : List.of(b.admin(), b.recruiter())) {
++            assertThat(remove(who, "/api/positions/" + id).status()).isIn(403, 404, 405);
++            assertThat(remove(who, "/api/skills/" + java).status()).isIn(403, 404, 405);
++        }
++        assertThat(read(b.admin(), id)).containsEntry("codeName", "Falcon");
++        assertThat(skillNames(b.admin())).containsExactly("Java");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req18SkillLogTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req18SkillLogTest.java
+new file mode 100644
+index 0000000..610810a
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req18SkillLogTest.java
+@@ -0,0 +1,36 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req18SkillLogTest extends BenchApi {
++
++    @Test
++    void req_18_a_an_added_skill_is_logged_with_who_name_and_time() throws Exception {
++        Bench b = bench("Skill log");
++        skill(b.manager(), "Terraform");
++        List<Entry> entries = logOf(b.admin(), "Skill");
++        assertThat(entries).hasSize(1);
++        assertThat(entries.getFirst().who()).contains("DELIVERY_MANAGER");
++        assertThat(entries.getFirst().newValue()).isEqualTo("Terraform");
++        assertThat(entries.getFirst().time()).matches("\\d{4}-\\d{2}-\\d{2}.*(Z|UTC)");
++    }
++
++    @Test
++    void req_18_b_a_rename_of_a_used_skill_makes_one_entry() throws Exception {
++        Bench b = bench("Rename log");
++        String js = skill(b.recruiter(), "Javascript");
++        for (int i = 0; i < 3; i++) {
++            added(b.recruiter(), position("P" + i, "Dev", "Pune", "OPEN", "2024-03-03", js));
++        }
++        int before = log(b.admin()).size();
++        assertThat(rename(b.admin(), js, "Javascript", "JavaScript").status()).isEqualTo(200);
++        List<Entry> all = log(b.admin());
++        assertThat(all).hasSize(before + 1);
++        assertThat(all.getFirst().kind()).isEqualTo("Skill");
++        assertThat(all.getFirst().oldValue()).isEqualTo("Javascript");
++        assertThat(all.getFirst().newValue()).isEqualTo("JavaScript");
++    }
++}
+diff --git a/frontend/src/acceptance/m2-req15-rename.test.tsx b/frontend/src/acceptance/m2-req15-rename.test.tsx
+new file mode 100644
+index 0000000..1027abb
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req15-rename.test.tsx
+@@ -0,0 +1,33 @@
++import { screen, waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "./app";
++import { JAVA, benchServer, press, sees, start, write } from "./bench";
++
++it("[REQ-15.a] the admin renames a skill on the Skills screen", async () => {
++  const server = benchServer({ role: "ADMIN" });
++  await start("#/skills");
++  await press(/rename.*java/i);
++  await write(/^new name/i, "Java SE");
++  await press(/save name/i);
++  await waitFor(() => expect(server.skills[0]?.name).toBe("Java SE"), WAIT);
++  await sees(/Java SE/);
++}, 60000);
++
++it("[REQ-15.c] a delivery manager is offered no rename", async () => {
++  benchServer({ role: "DELIVERY_MANAGER" });
++  await start("#/skills");
++  await sees(/React/);
++  expect(screen.queryByRole("button", { name: /rename/i })).toBeNull();
++}, 30000);
++
++it("[REQ-15.e] a rename overtaken by another offers to load the new name", async () => {
++  const server = benchServer({ role: "ADMIN", skills: [JAVA] });
++  await start("#/skills");
++  await press(/rename.*java/i);
++  await write(/^new name/i, "Java EE");
++  server.skills[0]!.name = "Java SE";
++  await press(/save name/i);
++  await press(/load the new name/i);
++  await sees(/Java SE/);
++  expect(server.skills[0]?.name).toBe("Java SE");
++}, 60000);
+diff --git a/frontend/src/acceptance/m2-req16-no-delete.test.tsx b/frontend/src/acceptance/m2-req16-no-delete.test.tsx
+new file mode 100644
+index 0000000..21214cb
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req16-no-delete.test.tsx
+@@ -0,0 +1,19 @@
++import { screen } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { benchServer, button, position, sees, start } from "./bench";
++
++const DELETE = /delete|remove/i;
++
++it("[REQ-16.a] an admin is offered no delete on a position or on the Skills screen", async () => {
++  const falcon = position(1, "Falcon");
++  benchServer({ role: "ADMIN", positions: [falcon] });
++  await start(`#/positions/${falcon.id}`);
++  await sees(/Falcon/);
++  await sees(/Pune/);
++  expect(screen.queryByRole("button", { name: DELETE })).toBeNull();
++  expect(screen.queryByRole("link", { name: DELETE })).toBeNull();
++  window.location.hash = "#/skills";
++  await button(/rename.*react/i);
++  expect(screen.queryByRole("button", { name: DELETE })).toBeNull();
++  expect(screen.queryByRole("link", { name: DELETE })).toBeNull();
++}, 60000);
+diff --git a/frontend/src/acceptance/m2-req5-two-editors.test.tsx b/frontend/src/acceptance/m2-req5-two-editors.test.tsx
+new file mode 100644
+index 0000000..846d89e
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req5-two-editors.test.tsx
+@@ -0,0 +1,47 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "./app";
++import {
++  LOCATION,
++  SAVE,
++  TITLE,
++  benchServer,
++  field,
++  position,
++  press,
++  sees,
++  start,
++  write,
++} from "./bench";
++
++/** Opens the edit form, then lets someone else save a new title. */
++async function overtaken() {
++  const falcon = position(1, "Falcon");
++  const server = benchServer({ positions: [falcon] });
++  await start(`#/positions/${falcon.id}/edit`);
++  await write(LOCATION, "Chennai");
++  server.positions[0] = { ...server.positions[0]!, title: "First title", version: 2 };
++  return server;
++}
++
++it("[REQ-5.a] the second save is refused and offers to load the new values", async () => {
++  const server = await overtaken();
++  await press(SAVE);
++  await sees(/someone else changed/i);
++  await sees(/load the new values/i);
++  expect(server.positions[0]).toMatchObject({ title: "First title", location: "Pune" });
++}, 60000);
++
++it("[REQ-5.b] after loading the new values, a new save succeeds", async () => {
++  const server = await overtaken();
++  await press(SAVE);
++  await press(/load the new values/i);
++  const title = await field(TITLE);
++  await waitFor(() => expect(title.value).toBe("First title"), WAIT);
++  await write(LOCATION, "Chennai");
++  await press(SAVE);
++  await waitFor(
++    () => expect(server.positions[0]).toMatchObject({ title: "First title", location: "Chennai" }),
++    WAIT,
++  );
++}, 60000);
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req15BadNameTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req15BadNameTest.java
+new file mode 100644
+index 0000000..d6445e6
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req15BadNameTest.java
+@@ -0,0 +1,20 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req15BadNameTest extends BenchApi {
++
++    @Test
++    void req_15_d_an_empty_or_too_long_new_name_changes_nothing() throws Exception {
++        Bench b = bench("Rename bad");
++        String java = skill(b.recruiter(), "Java");
++        for (String name : List.of("  ", "x".repeat(51))) {
++            assertThat(rename(b.admin(), java, "Java", name).status()).isEqualTo(400);
++        }
++        assertThat(skillNames(b.admin())).containsExactly("Java");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req18RefusedSkillTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req18RefusedSkillTest.java
+new file mode 100644
+index 0000000..92818c5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req18RefusedSkillTest.java
+@@ -0,0 +1,22 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import org.junit.jupiter.api.Test;
++
++class M2Req18RefusedSkillTest extends BenchApi {
++
++    @Test
++    void req_18_c_refused_adds_and_renames_leave_no_entry() throws Exception {
++        Bench b = bench("Refused skill log");
++        String java = skill(b.recruiter(), "Java");
++        String rust = skill(b.recruiter(), "Rust");
++        assertThat(postSkill(b.manager(), "JAVA").status()).isEqualTo(409);
++        assertThat(postSkill(b.manager(), " ").status()).isEqualTo(400);
++        assertThat(rename(b.admin(), rust, "Rust", "java").status()).isEqualTo(409);
++        assertThat(rename(b.admin(), java, "Old name", "Go").status()).isEqualTo(409);
++        assertThat(rename(b.manager(), java, "Java", "Go").status()).isEqualTo(403);
++        assertThat(logOf(b.admin(), "Skill")).hasSize(2);
++    }
++}
+diff --git a/frontend/src/acceptance/heldout/m2-req15-clash.test.tsx b/frontend/src/acceptance/heldout/m2-req15-clash.test.tsx
+new file mode 100644
+index 0000000..67f5642
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req15-clash.test.tsx
+@@ -0,0 +1,19 @@
++import { expect, it } from "vitest";
++import { benchServer, press, sees, start, write } from "../bench";
++
++it("[REQ-15.b] a rename to another skill's name says that it already exists", async () => {
++  const server = benchServer({ role: "ADMIN" });
++  server.instead = (call) =>
++    call.method === "PATCH"
++      ? new Response(
++          JSON.stringify({ code: "SKILL_EXISTS", detail: "This skill already exists: AWS." }),
++          { status: 409 },
++        )
++      : undefined;
++  await start("#/skills");
++  await press(/rename.*react/i);
++  await write(/^new name/i, " aws ");
++  await press(/save name/i);
++  await sees(/already exists/i);
++  expect(server.skills.map((s) => s.name)).toEqual(["Java", "AWS", "React"]);
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req5-background.test.tsx b/frontend/src/acceptance/heldout/m2-req5-background.test.tsx
+new file mode 100644
+index 0000000..468007a
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req5-background.test.tsx
+@@ -0,0 +1,26 @@
++import { expect, it } from "vitest";
++import {
++  LOCATION,
++  SAVE,
++  benchServer,
++  position,
++  press,
++  sees,
++  start,
++  write,
++} from "../bench";
++
++it("[REQ-5.a] data loaded again in the background does not let the second save through", async () => {
++  const falcon = position(1, "Falcon");
++  const server = benchServer({ positions: [falcon] });
++  await start(`#/positions/${falcon.id}/edit`);
++  await write(LOCATION, "Chennai");
++  server.positions[0] = { ...server.positions[0]!, title: "First title", version: 2 };
++  // What a person coming back to the tab does: the app may load its data again.
++  window.dispatchEvent(new Event("visibilitychange"));
++  window.dispatchEvent(new Event("focus"));
++  await new Promise((done) => setTimeout(done, 500));
++  await press(SAVE);
++  await sees(/someone else changed/i);
++  expect(server.positions[0]).toMatchObject({ title: "First title", location: "Pune" });
++}, 60000);
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 28cbdaa..df735ba 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -48,6 +48,7 @@ public class SecurityConfig {
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+                         .requestMatchers(HttpMethod.POST, "/api/skills")
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
++                        .requestMatchers(HttpMethod.PATCH, "/api/skills/{id}").hasRole("ADMIN")
+                         .requestMatchers(HttpMethod.GET, "/api/positions", "/api/positions/today",
+                                         "/api/positions/locations", "/api/positions/{id}")
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+diff --git a/backend/src/main/java/com/wissen/product/skill/SkillController.java b/backend/src/main/java/com/wissen/product/skill/SkillController.java
+index 4f7045f..7430239 100644
+--- a/backend/src/main/java/com/wissen/product/skill/SkillController.java
++++ b/backend/src/main/java/com/wissen/product/skill/SkillController.java
+@@ -3,10 +3,13 @@ package com.wissen.product.skill;
+ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.skill.SkillRepository.Skill;
+ import java.util.List;
++import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PatchMapping;
++import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+ import org.springframework.web.bind.annotation.RequestMapping;
+@@ -22,8 +25,17 @@ public class SkillController {
+     record NewSkill(String name) {
+     }
+ 
++    record Rename(String name, String oldName) {
++    }
++
+     private final SkillService skills;
+ 
++    @PatchMapping("/{id}")
++    Skill rename(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
++            @RequestBody Rename rename) {
++        return skills.rename(user.companyId(), user.id(), id, rename.oldName(), rename.name());
++    }
++
+     @GetMapping
+     List<Skill> all(@AuthenticationPrincipal SignedInUser user) {
+         return skills.all(user.companyId());
+diff --git a/backend/src/main/java/com/wissen/product/skill/SkillRepository.java b/backend/src/main/java/com/wissen/product/skill/SkillRepository.java
+index 0527db3..a827392 100644
+--- a/backend/src/main/java/com/wissen/product/skill/SkillRepository.java
++++ b/backend/src/main/java/com/wissen/product/skill/SkillRepository.java
+@@ -46,11 +46,27 @@ public class SkillRepository {
+                 .optional();
+     }
+ 
++    /** The name of this skill. Nobody else can change the skill until the transaction ends. */
++    Optional<String> lockedName(UUID id) {
++        return database.sql("SELECT name FROM skills WHERE id = :id FOR UPDATE")
++                .param("id", id)
++                .query(String.class)
++                .optional();
++    }
++
++    void rename(UUID id, String name, String key) {
++        database.sql("UPDATE skills SET name = :name, name_key = :key WHERE id = :id")
++                .param("id", id)
++                .param("name", name)
++                .param("key", key)
++                .update();
++    }
++
+     long count() {
+         return database.sql("SELECT count(*) FROM skills").query(Long.class).single();
+     }
+ 
+-    /** Makes additions to one company's skills take turns, until the transaction ends. */
++    /** Makes changes to one company's skills take turns, until the transaction ends. */
+     void takeTurns(UUID company) {
+         database.sql("SELECT pg_advisory_xact_lock(hashtextextended(:list, 0))")
+                 .param("list", "skills " + company)
+diff --git a/backend/src/main/java/com/wissen/product/skill/SkillService.java b/backend/src/main/java/com/wissen/product/skill/SkillService.java
+index e8b9953..b8512a7 100644
+--- a/backend/src/main/java/com/wissen/product/skill/SkillService.java
++++ b/backend/src/main/java/com/wissen/product/skill/SkillService.java
+@@ -36,21 +36,56 @@ public class SkillService {
+         scope.run(company, () -> {
+             skills.takeTurns(company);
+             skills.nameWithKey(key).ifPresent(there -> {
+-                throw new AppException(HttpStatus.CONFLICT, "SKILL_EXISTS",
+-                        "This skill already exists: " + there + ".");
++                throw exists(there);
+             });
+             if (skills.count() >= MOST_SKILLS) {
+                 throw new AppException(HttpStatus.CONFLICT, "SKILL_LIMIT",
+                         "The list is full: there can be at most 1,000 skills.");
+             }
+             skills.add(skill.id(), company, skill.name(), key);
+-            history.add(company, accounts.byId(actor).orElseThrow().asWho(),
+-                    new History.Subject("Skill", skill.id(), skill.name()), "Name",
+-                    null, skill.name());
++            log(company, actor, skill, null);
+         });
+         return skill;
+     }
+ 
++    /** Renames only a skill that is still called {@code oldName}, so no rename is overwritten. */
++    public Skill rename(UUID company, UUID actor, UUID id, String oldName, String typed) {
++        Skill skill = new Skill(id, checked(typed));
++        String key = CleanText.key(skill.name());
++        scope.run(company, () -> {
++            skills.takeTurns(company);
++            String before = skills.lockedName(id).orElseThrow(() -> new AppException(
++                    HttpStatus.NOT_FOUND, "SKILL_NOT_FOUND", "This skill was not found."));
++            if (!before.equals(oldName)) {
++                throw new AppException(HttpStatus.CONFLICT, "SKILL_CHANGED",
++                        "Someone else renamed this skill.");
++            }
++            if (before.equals(skill.name())) {
++                return;
++            }
++            // A change of capitals keeps the key, which is then this skill's own.
++            if (!key.equals(CleanText.key(before))) {
++                skills.nameWithKey(key).ifPresent(there -> {
++                    throw exists(there);
++                });
++            }
++            skills.rename(id, skill.name(), key);
++            log(company, actor, skill, before);
++        });
++        return skill;
++    }
++
++    private void log(UUID company, UUID actor, Skill skill, String before) {
++        history.add(company, accounts.byId(actor).orElseThrow().asWho(),
++                new History.Subject("Skill", skill.id(), skill.name()), "Name",
++                before, skill.name());
++    }
++
++    private static AppException exists(String there) {
++        return new AppException(HttpStatus.CONFLICT, "SKILL_EXISTS",
++                "This skill already exists: " + there + ".");
++    }
++
+     private static String checked(String typed) {
+         String name = CleanText.of(typed).orElseThrow(() -> refused(
+                 "The skill name has a character that can't be seen. Type it again."));
+diff --git a/backend/src/test/java/com/wissen/product/skill/SkillTest.java b/backend/src/test/java/com/wissen/product/skill/SkillTest.java
+index 6f928fc..de654a5 100644
+--- a/backend/src/test/java/com/wissen/product/skill/SkillTest.java
++++ b/backend/src/test/java/com/wissen/product/skill/SkillTest.java
+@@ -63,6 +63,21 @@ class SkillTest extends BenchApi {
+         assertThat(skillNames(b.recruiter())).isEmpty();
+     }
+ 
++    @Test
++    void a_rename_is_cleaned_kept_to_the_company_and_logged_only_when_it_changes() throws Exception {
++        Bench b = bench("Rename rules");
++        String java = skill(b.recruiter(), "Java");
++
++        assertThat(rename(b.admin(), java, "Java", "Ja\u200Bva").status()).isEqualTo(400);
++        assertThat(rename(b.admin(), java, "Java", "  ").status()).isEqualTo(400);
++        assertThat(rename(bench("Elsewhere").admin(), java, "Java", "Rust").status())
++                .isEqualTo(404);
++        assertThat(rename(b.admin(), java, "Java", " Java ").status()).isEqualTo(200);
++
++        assertThat(skillNames(b.admin())).containsExactly("Java");
++        assertThat(logOf(b.admin(), "Skill")).hasSize(1);
++    }
++
+     @Test
+     void a_member_and_unnamed_calls_are_refused() throws Exception {
+         Bench b = bench("Refused");
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 3a3394b..e5281ce 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -103,7 +103,16 @@ export function App() {
+               <Route path="history" element={<NotAllowed />} />
+             </>
+           )}
+-          <Route path="skills" element={me.data.role === "MEMBER" ? <NotAllowed /> : <SkillsPage />} />
++          <Route
++            path="skills"
++            element={
++              me.data.role === "MEMBER" ? (
++                <NotAllowed />
++              ) : (
++                <SkillsPage canRename={me.data.role === "ADMIN"} />
++              )
++            }
++          />
+           <Route path="positions" element={<PositionsArea />}>
+             <Route
+               index
+diff --git a/frontend/src/features/skills/RenameSkill.tsx b/frontend/src/features/skills/RenameSkill.tsx
+new file mode 100644
+index 0000000..39d1989
+--- /dev/null
++++ b/frontend/src/features/skills/RenameSkill.tsx
+@@ -0,0 +1,88 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { useState, type FormEvent } from "react";
++import { ApiError, patch } from "../../api/client";
++import type { Skill } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++import { problem } from "./problem";
++
++interface Props {
++  skill: Skill;
++  /** Gets the list anew and gives this skill from it, or nothing when that failed. */
++  reload: () => Promise<Skill | undefined>;
++  onRenamed: (skill: Skill) => void;
++  onCancel: () => void;
++}
++
++export function RenameSkill({ skill, reload, onRenamed, onCancel }: Props) {
++  const queries = useQueryClient();
++  // Taken when the form opens. A reload in the background must not change it, or this rename
++  // would overwrite one that the person has not seen.
++  const [oldName, setOldName] = useState(skill.name);
++  const [name, setName] = useState(skill.name);
++  const [loaded, setLoaded] = useState(false);
++  const rename = useMutation({
++    mutationFn: () =>
++      patch<Skill>(`/api/skills/${encodeURIComponent(skill.id)}`, { name, oldName }),
++    onSuccess: async (renamed) => {
++      await Promise.all([
++        queries.invalidateQueries({ queryKey: ["skills"] }),
++        // Positions show the names of their skills.
++        queries.invalidateQueries({ queryKey: ["positions"] }),
++      ]);
++      onRenamed(renamed);
++    },
++  });
++  const overtaken = rename.error instanceof ApiError && rename.error.code === "SKILL_CHANGED";
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    setLoaded(false);
++    rename.mutate();
++  };
++  const load = async () => {
++    const fresh = await reload();
++    if (!fresh) return;
++    setOldName(fresh.name);
++    setName(fresh.name);
++    setLoaded(true);
++    rename.reset();
++  };
++  return (
++    <form onSubmit={submit} className="space-y-2">
++      {overtaken && (
++        <div role="alert" className="space-y-2">
++          <p className="text-danger">Someone else renamed this skill. Nothing was saved.</p>
++          <button type="button" className="underline" onClick={() => void load()}>
++            Load the new name
++          </button>
++        </div>
++      )}
++      {loaded && (
++        <p role="status">This is the new name. Change it and save again if you still want to.</p>
++      )}
++      <div className="flex flex-wrap items-end gap-3">
++        <div className="min-w-0 flex-1 basis-60">
++          <Field
++            label="New name"
++            autoComplete="off"
++            autoFocus
++            value={name}
++            onChange={(event) => setName(event.target.value)}
++          />
++        </div>
++        <Button type="submit" disabled={rename.isPending}>
++          Save name
++        </Button>
++        <button type="button" className="py-2 underline" onClick={onCancel}>
++          Cancel
++        </button>
++      </div>
++      <p className="text-sm text-soft [overflow-wrap:anywhere]">Now called: {skill.name}</p>
++      {rename.error && !overtaken && (
++        <p role="alert" className="text-danger [overflow-wrap:anywhere]">
++          {problem(rename.error)}
++        </p>
++      )}
++    </form>
++  );
++}
+diff --git a/frontend/src/features/skills/SkillList.tsx b/frontend/src/features/skills/SkillList.tsx
+new file mode 100644
+index 0000000..5914138
+--- /dev/null
++++ b/frontend/src/features/skills/SkillList.tsx
+@@ -0,0 +1,61 @@
++import { useState } from "react";
++import type { Skill } from "../../api/types";
++import { RenameSkill } from "./RenameSkill";
++
++interface Props {
++  skills: Skill[];
++  canRename: boolean;
++  /** Gets the list anew, or nothing when that failed. */
++  reload: () => Promise<Skill[] | undefined>;
++}
++
++export function SkillList({ skills, canRename, reload }: Props) {
++  const [renaming, setRenaming] = useState<string | null>(null);
++  const [renamed, setRenamed] = useState<string | null>(null);
++  const open = (id: string) => {
++    setRenaming(id);
++    setRenamed(null);
++  };
++  return (
++    <div className="rounded border border-line bg-white p-3">
++      {renamed && (
++        <p role="status" className="[overflow-wrap:anywhere]">
++          Renamed to {renamed}.
++        </p>
++      )}
++      <p className="text-sm text-soft">
++        {skills.length === 1 ? "1 skill" : `${skills.length} skills`} in one shared list
++      </p>
++      <ul className="divide-y divide-line">
++        {skills.map((skill) => (
++          <li key={skill.id} className="py-3 [overflow-wrap:anywhere]">
++            {renaming === skill.id ? (
++              <RenameSkill
++                skill={skill}
++                reload={async () => (await reload())?.find((one) => one.id === skill.id)}
++                onRenamed={(saved) => {
++                  setRenaming(null);
++                  setRenamed(saved.name === skill.name ? null : saved.name);
++                }}
++                onCancel={() => setRenaming(null)}
++              />
++            ) : (
++              <div className="flex flex-wrap items-center justify-between gap-3">
++                <span className="min-w-0">{skill.name}</span>
++                {canRename && (
++                  <button
++                    type="button"
++                    className="min-w-0 text-left underline"
++                    onClick={() => open(skill.id)}
++                  >
++                    Rename {skill.name}
++                  </button>
++                )}
++              </div>
++            )}
++          </li>
++        ))}
++      </ul>
++    </div>
++  );
++}
+diff --git a/frontend/src/features/skills/SkillsPage.tsx b/frontend/src/features/skills/SkillsPage.tsx
+index 344050b..68db619 100644
+--- a/frontend/src/features/skills/SkillsPage.tsx
++++ b/frontend/src/features/skills/SkillsPage.tsx
+@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
+ import { get } from "../../api/client";
+ import type { Skill } from "../../api/types";
+ import { AddSkill } from "./AddSkill";
++import { SkillList } from "./SkillList";
+ 
+-export function SkillsPage() {
++export function SkillsPage({ canRename }: { canRename: boolean }) {
+   // No repeats: a failure is said at once.
+   const skills = useQuery({
+     queryKey: ["skills"],
+@@ -28,19 +29,14 @@ export function SkillsPage() {
+         (skills.data.length === 0 ? (
+           <p className="rounded border border-line bg-white p-3">There are no skills yet</p>
+         ) : (
+-          <div className="rounded border border-line bg-white p-3">
+-            <p className="text-sm text-soft">
+-              {skills.data.length === 1 ? "1 skill" : `${skills.data.length} skills`} in one shared
+-              list
+-            </p>
+-            <ul className="divide-y divide-line">
+-              {skills.data.map((skill) => (
+-                <li key={skill.id} className="py-3 [overflow-wrap:anywhere]">
+-                  {skill.name}
+-                </li>
+-              ))}
+-            </ul>
+-          </div>
++          <SkillList
++            skills={skills.data}
++            canRename={canRename}
++            reload={async () => {
++              const fresh = await skills.refetch();
++              return fresh.isSuccess ? fresh.data : undefined;
++            }}
++          />
+         ))}
+     </div>
+   );
