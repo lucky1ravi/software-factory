@@ -87,6 +87,12 @@ HAND_OVER_FORM = "hand-over"
 DRAFTS = "drafts"
 DRAFT_CHANGE = "app.patch"
 UNTESTED = "The tests didn't run on the second machine."
+BUSY = (
+    "The tests didn't run, because a package server was too busy. The agent's work is "
+    "kept, so only the tests run again."
+)
+# The finished work of such a step, in the run's folder.
+KEPT_WORK = "kept-work"
 # A step that is this far over its time has crashed without telling anyone.
 GRACE = timedelta(minutes=10)
 # Getting an app's packages, and testing the change on a second machine.
@@ -287,6 +293,9 @@ class Engine:
             failed = self.records.folder(run_id) / DRAFTS / DRAFT_CHANGE
             if self._corrects_itself(state) and failed.is_file():
                 shutil.copyfile(failed, folder.draft)
+        kept = self.records.folder(run_id) / KEPT_WORK
+        if kept.is_dir() and _only_the_tests_are_missing(state, spec.name):
+            folder.take_work(kept)
         state.attempts.append(
             Attempt(
                 agent=spec.name,
@@ -342,13 +351,19 @@ class Engine:
             raise RecordError("This result belongs to an older try, so it isn't used.")
         result = folder.result()
         self._close(attempt, result)
+        kept = self.records.folder(run_id) / KEPT_WORK
+        shutil.rmtree(kept, ignore_errors=True)
         if state.status == "stopped":
             attempt.outcome = "broken"
             happened = "The step ended after the run was stopped. Its work isn't used."
         elif result is None or not result.ok:
             happened = self._broken(state, attempt, result)
         elif _is_untested(folder):
-            happened = self._broken(state, attempt, replace(result, problem=UNTESTED))
+            reason = UNTESTED
+            if folder.busy():
+                folder.keep_work(kept)
+                reason = BUSY
+            happened = self._broken(state, attempt, replace(result, problem=reason))
         else:
             happened = self._judge(state, attempt, folder, result)
         parts = [happened, *self._warnings(state), self.messages.now(state)]
@@ -1093,6 +1108,15 @@ def _is_untested(folder: StepFolder) -> bool:
     if order.scan and folder.scans() is None:
         return True
     return not folder.runs() and folder.servers() is None
+
+
+def _only_the_tests_are_missing(state: RunState, agent: str) -> bool:
+    """Whether the last try did this step, and a busy server stopped the tests."""
+    if not state.attempts:
+        return False
+    last, step = state.attempts[-1], state.step
+    here = (agent, state.position, step.task)
+    return last.problems == [BUSY] and (last.agent, last.position, last.task) == here
 
 
 def _texts(folder: StepFolder) -> dict[str, str]:

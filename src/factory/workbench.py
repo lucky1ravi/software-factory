@@ -7,6 +7,7 @@ try_out    a clean machine: run the tests on the changed code
 
 from __future__ import annotations
 
+import logging
 import shlex
 import shutil
 import tempfile
@@ -28,7 +29,7 @@ from factory.code import (
     set_up,
     unpack,
 )
-from factory.errors import RecordError
+from factory.errors import RecordError, ServerBusyError
 from factory.infrastructure import ServerPlan
 from factory.packages import (
     Package,
@@ -42,6 +43,7 @@ from factory.scan import Scan, Scans, ScanSettings, scan
 from factory.screens import ScreenLook, photograph, tour_browser
 from factory.stepfolder import APP, AgentResult, StepFolder
 
+log = logging.getLogger("factory")
 SET_UP_SECONDS = 900
 TEST_SECONDS = 1200
 # Starting an app and photographing its screens.
@@ -128,7 +130,12 @@ def try_out(folder: StepFolder) -> None:
             _try_first(folder, order, copy, Path(place) / HISTORY)
             return
         # If this fails, it isn't the agent's fault. The step gets another try.
-        set_up(copy, order, SET_UP_SECONDS)
+        try:
+            set_up(copy, order, SET_UP_SECONDS)
+        except ServerBusyError as error:
+            log.warning("%s", error)
+            folder.write_busy()
+            return
         if order.plan:
             _plan_out(folder, order, copy)
             return

@@ -17,5 +17,9 @@ class RecordError(FactoryError):
     """A run record is missing, damaged or out of date."""
 
 
+class ServerBusyError(RecordError):
+    """A server that the app's packages come from stayed busy."""
+
+
 class LimitReachedError(FactoryError):
     """The run has no money or time left for another step."""

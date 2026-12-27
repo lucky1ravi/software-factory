@@ -30,10 +30,12 @@ from factory.code import (
     set_up,
     unpack,
 )
-from factory.errors import NotAllowedError, RecordError
+from factory.engine import KEPT_WORK
+from factory.errors import NotAllowedError, RecordError, ServerBusyError
 from factory.guards import forbidden
 from factory.pending import ACCEPTANCE, HELD_OUT, RESULTS, _task_for
 from factory.web.views import app_tests_of, seen
+from factory.workbench import lay_out, run_agent, try_out
 
 ORDER = CodeOrder(
     repo="lucky1ravi/tiny",
@@ -490,6 +492,26 @@ def test_a_step_without_test_results_does_not_count(small: Bench) -> None:
     assert "tests didn't run on the second machine" in said
     assert small.state().attempts[-1].outcome == "broken"
     assert ACCEPTANCE not in small.files()
+
+
+def test_a_busy_server_repeats_the_tests_and_not_the_agent(small: Bench) -> None:
+    small.one_step()
+    planned = small.plan().folder
+    assert planned is not None
+    lay_out(planned, small.app)
+    run_agent(small.claude, planned)
+    with patch("factory.workbench.set_up", side_effect=ServerBusyError("HTTP 429")):
+        try_out(planned)
+    said = small.engine.save(RUN, planned)
+    assert "package server was too busy" in said
+    assert ACCEPTANCE not in small.files()
+    sessions, spent = len(list(small.seen())), small.state().spent_usd
+    small.one_step()
+    assert len(list(small.seen())) == sessions
+    assert small.state().attempts[-1].outcome == "passed"
+    assert small.state().spent_usd == spent
+    assert ACCEPTANCE in small.files()
+    assert not any(name.startswith(KEPT_WORK) for name in small.files())
 
 
 def test_an_app_without_code_settings_waits(bench: Bench) -> None:
