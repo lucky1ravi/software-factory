@@ -32,8 +32,10 @@ NOTICED_SHOWN = 400
 # How much of the code may lose its tests: 2 of 100 parts.
 COVERAGE_LOSS = 0.02
 MOST_LINES = 400
-# Files that draw a screen. No agent can click through them in a browser.
+# Files that draw a screen.
 SCREENS = {".tsx", ".jsx", ".vue", ".svelte", ".html"}
+# Where the Builder writes how a person goes through the screens. The factory runs it.
+WALKS = "e2e/walks.mjs"
 UNCLICKED = (
     "No test clicked through the changed screens in a real browser. Try them "
     "yourself before you release."
@@ -59,19 +61,21 @@ def check(given: CheckInput) -> list[Finding]:
     return [
         *(Finding("fix", text) for text in _problems(given.files, code)),
         *(Finding("note", text) for text in _notes(given, code)),
-        *(Finding("left", text) for text in _left(given.files, code)),
+        *(Finding("left", text) for text in _left(given, code)),
     ]
 
 
-def _left(folder: Path, code: CodeFacts) -> Iterator[str]:
+def _left(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     """What is still to do about this change after it is approved."""
     tests = (*code.parts.get("acceptance", ()), *code.parts.get("unit_tests", ()))
-    if any(
+    # A walk that ran but that this change didn't touch may not reach the new screen.
+    walked = bool(given.walked) and WALKS in code.changed
+    if not walked and any(
         PurePosixPath(name).suffix in SCREENS and not matches(name, tests)
         for name in code.changed
     ):
         yield UNCLICKED
-    yield from _noticed(folder)
+    yield from _noticed(given.files)
 
 
 def _problems(folder: Path, code: CodeFacts) -> Iterator[str]:

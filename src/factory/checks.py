@@ -90,6 +90,8 @@ class CheckInput:
     run_apps: tuple[str, ...] = ()
     # What this step of this agent has put to a person already.
     asked: tuple[str, ...] = ()
+    # The walks through the changed app's screens that worked in a browser.
+    walked: tuple[str, ...] = ()
 
 
 class AgentChecks(Protocol):

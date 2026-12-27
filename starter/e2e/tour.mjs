@@ -1,5 +1,6 @@
 /**
  * Photographs the sign-in page and every screen in the menu, on a computer and on a phone, into SCREENS_DIR.
+ * Then it goes through the walks in walks.mjs, as a person would.
  * The screen test on the backend (ScreenTour) starts the app and runs this.
  */
 import { createHmac } from "node:crypto";
@@ -11,6 +12,9 @@ const { BASE_URL, E2E_EMAIL, E2E_PASSWORD, SCREENS_DIR, CHROMIUM_PATH } = proces
 const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 360, height: 740 } };
 const TALLEST = 4000;
 const MOST_SCREENS = 9;
+const MOST_WALKS = 12;
+// The most one walk may take, so that a stuck one doesn't use up the tour's time.
+const WALK_SECONDS = 30;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 /** The code an authenticator app would show for this key now (RFC 6238). */
@@ -67,10 +71,49 @@ function caller(page) {
 const slug = (words) =>
   words.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "screen";
 
+// Playwright colours its messages, and the person reads them as plain text.
+const inOneLine = (error) =>
+  String(error.message ?? error).replace(/\u001b\[[0-9;]*m/g, "").split("\n").slice(0, 3).join(" ").slice(0, 250);
+
+/** Goes through each walk of walks.mjs as the signed-in person, and names the ones that worked. */
+async function walkThrough(context, problems) {
+  let walks = [];
+  try {
+    ({ walks = [] } = await import("./walks.mjs"));
+  } catch (error) {
+    const missing = error.code === "ERR_MODULE_NOT_FOUND" && String(error.url ?? "").endsWith("/walks.mjs");
+    if (!missing) problems.push(`e2e/walks.mjs can't be read: ${inOneLine(error)}`);
+    return [];
+  }
+  const walked = [];
+  for (const { name, run } of walks.slice(0, MOST_WALKS)) {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(inOneLine(error)));
+    let timer;
+    try {
+      const tooLong = new Promise((_, stop) => {
+        timer = setTimeout(() => stop(new Error(`it took more than ${WALK_SECONDS} seconds`)), WALK_SECONDS * 1000);
+      });
+      await Promise.race([page.goto(BASE_URL).then(() => run(page, BASE_URL)), tooLong]);
+      if (errors.length) problems.push(`The walk "${name}": the page stops with an error: ${errors[0]}`);
+      else walked.push(name);
+    } catch (error) {
+      problems.push(`The walk "${name}" failed: ${inOneLine(error)}`);
+    } finally {
+      clearTimeout(timer);
+      await page.close();
+    }
+  }
+  return walked;
+}
+
 const browser = await chromium.launch(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {});
 const problems = [];
 try {
-  const page = await browser.newPage({ viewport: SIZES.desktop, reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport: SIZES.desktop, reducedMotion: "reduce" });
+  const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error).slice(0, 200)));
@@ -110,6 +153,9 @@ try {
       });
     }
   }
+  // After the pictures, so that what a walk adds is not in them.
+  const walked = await walkThrough(context, problems);
+  writeFileSync(`${SCREENS_DIR}/walked.txt`, walked.join("\n"));
   writeFileSync(`${SCREENS_DIR}/problems.txt`, [...new Set(problems)].join("\n"));
 } finally {
   await browser.close();

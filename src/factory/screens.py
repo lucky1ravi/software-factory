@@ -31,6 +31,8 @@ LONGEST_NAME = 60
 MOST_SCREENS = 10
 LARGEST = 1_500_000
 MOST_PROBLEMS = 10
+MOST_WALKS = 12
+LONGEST_WALK = 100
 # The links of the page's own menu, which lead to its other screens.
 MENU = """() => [...document.querySelectorAll('nav a[href]')]
   .map((a) => [a.getAttribute('href'), a.innerText.trim()])
@@ -46,6 +48,8 @@ class ScreenLook:
     pictures: Mapping[str, str] = field(default_factory=dict)
     # For the person who approves. These are not sent back to the agent.
     notes: tuple[str, ...] = ()
+    # The walks through the screens that worked, by name.
+    walked: tuple[str, ...] = ()
 
     def as_data(self) -> dict[str, Any]:
         """The look as plain data, for the step's file."""
@@ -60,6 +64,7 @@ class ScreenLook:
             tuple(str(text)[:300] for text in data.get("problems", ())),
             {name: str(pictures[name]) for name in named[: 2 * MOST_SCREENS]},
             tuple(str(text)[:300] for text in data.get("notes", ())),
+            tuple(str(name)[:LONGEST_WALK] for name in data.get("walked", ())),
         )
 
     def and_tour(self, folder: Path, code: int, log: str) -> ScreenLook:
@@ -81,10 +86,15 @@ class ScreenLook:
             data = path.read_bytes()
             if data.startswith(PNG):
                 pictures[name] = base64.b64encode(data).decode()
-        said = folder / "problems.txt"
-        if said.is_file() and not said.is_symlink():
-            lines = said.read_text(encoding="utf-8", errors="replace").splitlines()
-            problems = [line[:300] for line in lines if line.strip()][:MOST_PROBLEMS]
+        said = _lines(folder / "problems.txt")
+        problems = [line[:300] for line in said][:MOST_PROBLEMS]
+        walks = _lines(folder / "walked.txt")[:MOST_WALKS]
+        walked = tuple(name[:LONGEST_WALK] for name in walks)
+        if walked:
+            notes.append(
+                "A browser went through these on the started app, with walks that the "
+                f"Builder wrote itself: {', '.join(walked)}."
+            )
         if code:
             notes.append(
                 "The app couldn't be started to photograph all its screens: "
@@ -94,6 +104,7 @@ class ScreenLook:
             (*self.problems, *problems),
             pictures or dict(self.pictures),
             tuple(notes),
+            walked,
         )
 
     def write_pictures(self, folder: Path) -> list[str]:
@@ -108,6 +119,14 @@ class ScreenLook:
             path.write_bytes(data)
             names.append(f"screens/{name}.png")
         return names
+
+
+def _lines(path: Path) -> list[str]:
+    """The lines with text of a file that the app's tour left, if it is a plain file."""
+    if path.is_symlink() or not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return [line for line in text.splitlines() if line.strip()]
 
 
 def _is_name(name: str) -> bool:

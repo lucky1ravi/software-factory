@@ -141,6 +141,19 @@ def test_a_person_hears_that_nobody_clicked_through_a_screen(folder: Path) -> No
     assert found(folder, tests) == []
 
 
+def test_a_walk_that_this_change_wrote_and_that_worked_counts(folder: Path) -> None:
+    screen = {"web/src/List.tsx": SOURCE}
+    both = replace(FACTS, changed={**screen, "e2e/walks.mjs": SOURCE})
+    ran = ("Add to the list",)
+
+    assert found(folder, both, walked=ran) == []
+    # An old walk may not reach the new screen, and a walk that never ran shows nothing.
+    assert [
+        one.kind for one in found(folder, replace(FACTS, changed=screen), walked=ran)
+    ]
+    assert [one.kind for one in found(folder, both)] == ["left"]
+
+
 def test_red_tests_send_the_builder_back_until_they_are_green(bench: Bench) -> None:
     bench.play({AGENT_9: [{"words": "empty"}, {}]}, type="small_fix")
     bench.start()

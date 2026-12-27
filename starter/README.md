@@ -19,7 +19,7 @@ mvn -f backend/pom.xml test          # needs Java 21; must not run as root
 cd frontend && npm ci && npm test    # needs Node 22
 ```
 
-The pipeline also starts the whole product and goes through it in a browser (`e2e/`), checks every screen on the way for accessibility (WCAG 2.2 AA, as far as a program can tell), and runs a small load test against the targets in `e2e/targets.json`. It then signs in to a new database and lets the ZAP scanner look, without attacking, at what a signed-in person is sent from the addresses in `scan_paths` there (`e2e/signed-in.mjs`); a serious weak point fails the run. `e2e/tour.mjs` photographs every screen in the menu with made-up records (`e2e/tour-data.mjs`), so that a person sees a change before approving it.
+The pipeline also starts the whole product and goes through it in a browser (`e2e/`), checks every screen on the way for accessibility (WCAG 2.2 AA, as far as a program can tell), and runs a small load test against the targets in `e2e/targets.json`. It then signs in to a new database and lets the ZAP scanner look, without attacking, at what a signed-in person is sent from the addresses in `scan_paths` there (`e2e/signed-in.mjs`); a serious weak point fails the run. `e2e/tour.mjs` photographs every screen in the menu with made-up records (`e2e/tour-data.mjs`), so that a person sees a change before approving it. It then does what `e2e/walks.mjs` says a person does on each screen, and a walk that fails stops the change.
 
 ## Forgotten passwords and company sign-in
 

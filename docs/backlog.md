@@ -127,7 +127,12 @@ Found while building them:
   and the agents are now told that this command is not one of theirs.
 - Fixed: the room booking run finished with no browser walk through its own screens and did
   not say so. A change to screens now says at every gate, and at the end, that no test clicked
-  through them. No agent can write such a walk yet.
+  through them.
+- Changed: the Builder can now write a browser walk for a screen (`e2e/walks.mjs`). The
+  factory runs it on the started app, and a walk that fails goes back to the Builder. The
+  warning stays when a change to screens has no walk that worked. The walk is the Builder's
+  own, so still try new screens yourself. Tried on the empty starter, not yet with Claude.
+  Apps made earlier need "Get starter fixes" first.
 - Fixed: the approval screen listed one line for every file that was "not in the plan for this
   task". It is now one line that names the first few.
 - Fixed: the Builder could not edit `compose.yaml`, so it went on speaking of a removed

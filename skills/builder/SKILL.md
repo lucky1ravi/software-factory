@@ -32,7 +32,7 @@ Your commands run in a closed box: no internet, and they can write only in this 
 2. **Run your tests**, and watch them fail for the reason that the plan gives.
 3. **Write your plan** in the log, in at most five lines.
 4. **Change the code.** Follow the style of the file that you're in, and then `coding-rules.md`. Reuse what the app has.
-5. **Add unit tests** for logic of your own that the acceptance tests don't reach. A one-line fix rarely needs one.
+5. **Add unit tests** for logic of your own that the acceptance tests don't reach. A one-line fix rarely needs one. If you add or change a screen and the app has `e2e/walks.mjs`, add or change a walk for it there: do what the screen is for, find things by the labels and button names on it, and wait for what shows that it worked. You can't run a walk yourself. After you hand over, the factory starts the app and runs the walks, and one that fails comes back to you.
 6. **Run all tests of the app**, and correct your change until every one passes.
 7. **Read your own change** with `diff -ru /tmp/before app`. Take out leftovers, and everything that the task didn't need.
 
