@@ -612,21 +612,14 @@
    "app": null
   }
  ],
- "position": 14,
- "status": "waiting",
+ "position": 15,
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 2,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-3",
-  "since": "2026-12-27T09:18:15+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1200,6 +1193,26 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 15,
+   "token": "fcaafa442389cb14",
+   "started_at": "2026-12-27T09:22:34+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1298,6 +1311,76 @@
     "05-data-model.md": "6b903f0be35a09f888e7bb7b3e333b3a51177948f7210a258a8b24503d500599",
     "06-threat-model.md": "22071c2e8c47fe1d2b82f13e61c0b7351b1a4be517d13c845c5bac12a07d92fd"
    }
+  },
+  {
+   "gate": "gate-3",
+   "by": "lucky1ravi",
+   "at": "2026-12-27T09:22:29+00:00",
+   "task": "T-001",
+   "files": {
+    "01-intake.yaml": "403e5635ce15dceb82a4b753608ac6c87097ce9cdc26f9e69791ee4cfbb379fc",
+    "02-brief.md": "24dd11ba69731eb41876d0ae9da71b44d4744ea28df7c91e83ef626ed265c176",
+    "02-prd.md": "90c984cab3fa6cdc5a7f69faed859e6ae806a0fbc99ffb030adfa70d6b93782f",
+    "03-spec-review.md": "f5a6be44d263757d862ec722feb7d8389846c6d917fe81d45752ae17e20d5006",
+    "04-prototype-notes.md": "da61cceed320b47da67e946e81a78ef2e8622294ad66630c51ba7a1c3b41fe50",
+    "prototype/index.html": "256dda8d8e7db5061bbfb35409aa5dde8c8e098a458683aeb5bd5501d5daca0d",
+    "prototype/pages.json": "6c8f10d066b63db7a8286cae5b07a0333a585918bafb1febd8a988ceb78df35b",
+    "prototype/pictures/laptop-admin-log.png": "105b275ed226caddd594ae98003ed5d36094885bf08410f58416432a3d0425c9",
+    "prototype/pictures/laptop-admin-positions.png": "f12889ca27042bb36532a6baede9ede0f4478d82fb2870cf14773b34d49be434",
+    "prototype/pictures/laptop-admin-rename-conflict.png": "d4f1a9964ca2e569fa9e97b8ba2ef1fe5e25a8a22d18092414316e607a9787b6",
+    "prototype/pictures/laptop-admin-skills.png": "5b01c8efd536112f8cb863f0d03cf383bae63b2a9419533ef8aa89c3a22e47eb",
+    "prototype/pictures/laptop-dm-position.png": "912e8ff31660176cef82bedf2ed607ee04735a4e7f98f0e017191faebbae3d1f",
+    "prototype/pictures/laptop-dm-positions.png": "04fe983b199274e29b8d771f725acd9e9ba7de2330018f2a66233923362650b8",
+    "prototype/pictures/laptop-dm-skills.png": "2817d5f0cbff32d59bef75d56199aba0e96de3831060d3f8cbbd394857b861b1",
+    "prototype/pictures/laptop-home.png": "6de7d1b40e2d571f6d81fbc2b98b75cd2a8ec2a81c548ebbe324dca77c14b0be",
+    "prototype/pictures/laptop-position-add-errors.png": "66c1e8cf088ae7853fae53426a0a2b80ccfab6bd047d32a77315b98dbde5da29",
+    "prototype/pictures/laptop-position-add-offline.png": "e298c2c2db1cef1163102ae3ccd589e266371d5fbe6048892e4fc3504993065f",
+    "prototype/pictures/laptop-position-add.png": "9e2024de960d11ac4214b89985f7406b8fe00b61235a5ba3e77fcc143f08b36d",
+    "prototype/pictures/laptop-position-conflict.png": "8c58b211b06a2b6da4f5d54ce8d4e2f90f3bf3158482543d139e3114ec374b0c",
+    "prototype/pictures/laptop-position-edit.png": "835da540327f6785437c5de22e691e48588df11b475af12dcf66cc9b49066747",
+    "prototype/pictures/laptop-position-missing.png": "00d089518a346a3f369100fe3f6d2d1970bc8e5ad6ebb6fe8311d5bb92bc5bbe",
+    "prototype/pictures/laptop-position.png": "5ec0d280d9ce63f51b3d58e7d538ee91d70d294b7004e237fb34235d87240993",
+    "prototype/pictures/laptop-positions-empty.png": "6019fa95cc40a1ce693ec33ffa9b8f444509c9dc9453194b7617aeb84cec637b",
+    "prototype/pictures/laptop-positions-offline.png": "bc281b14756f7ecbdd53b42fdde88f93880596af26dadd88fb2216631cdde8be",
+    "prototype/pictures/laptop-positions.png": "e0a46818cbd5da7b1ab0f37757001bfdb516d5fa97ba00dbeaa15bbfd60443d9",
+    "prototype/pictures/laptop-skills-exists.png": "cb970b855e1f306eb53efcf142ca02c728d8f044a66a3f800d89a1095764b7da",
+    "prototype/pictures/laptop-skills.png": "457bec5ec8cc49d9a1b09525e523ba1d4c1c9d2f1b9a25cd08d79734b0253d1d",
+    "prototype/pictures/overview-1.png": "1a0ec155510e415f45325bc9889d91b1f29265cfdfe023c4d67d67c4da5209f0",
+    "prototype/pictures/overview-2.png": "7324d0f0881078ef5c3214942d932c97da0320c844ed5739590fbe63878fbda9",
+    "prototype/pictures/overview-3.png": "3306a3169295d91c07d8f9eebf6de11aa8cdbb15fc0abcc5db30e03ba9f4075b",
+    "prototype/pictures/overview-4.png": "2881f54fc15b0bdea0cb4f85b50ad41944a4f50334e872aa502a7058974be454",
+    "prototype/pictures/overview-5.png": "54658592b280a723c7e1e6971aa1a485c63671c8e0fee75393cd916b3183a162",
+    "prototype/pictures/phone-1.png": "75f5016986663141f5d703361a5422fe29cfc678c5cc973185d66ea40143178d",
+    "prototype/pictures/phone-2.png": "5ec7405d3bb1c7014c600a3e715e5fe96cdca93ac65938f03f328ac987296bb4",
+    "prototype/pictures/phone-3.png": "bc06a2ce8a51c98cdb6ff7b6b9fd4f39ad32f540417e44d28861a389ea67b0c6",
+    "prototype/pictures/phone-4.png": "2a54453ce7f84397b3e943dfaadecc9792520d784fdd3129449d63ae35f07cfd",
+    "prototype/pictures/phone-5.png": "a839cdcf9fd83ac9ce2e36c3947830431c6c0e04c74aa9a1e17ddc6fd8bbc83d",
+    "04-prototype-review.md": "ae1954a01cb017455d72d2258f97f7e7b374cec2289cc3e029dcd1127ead93cb",
+    "05-architecture.md": "b3d80c7793b9cffe70a116ad0a8a97b62dec9a8f513a284e9dcd6a117ad7fe18",
+    "05-cost-estimate.md": "4f4a4f21c6149bca33355113b60f83780f66275a4ee61d6ab3984fdd76295863",
+    "05-data-model.md": "6b903f0be35a09f888e7bb7b3e333b3a51177948f7210a258a8b24503d500599",
+    "06-threat-model.md": "22071c2e8c47fe1d2b82f13e61c0b7351b1a4be517d13c845c5bac12a07d92fd",
+    "07-held-out.md": "d652ccc0faa5c07cbdc4f45bd5543684277f6ca486a632dd4396a2bb0429d12f",
+    "07-test-plan.md": "e376dc6768f4dd3dd9ccb8191045b074da6ae995d6c4097a9f612137f52840e1",
+    "07-acceptance.patch": "f9d12e75b5a016fae42c5d31e507e809ccb1e858d98e53aec6ee5cc65566fbec",
+    "07-held-out.patch": "7fac61d4d3d2cbe2bf66c1f530cf00f83c8fd9a3e32378a7b57456eb403e9f04",
+    "08-tasks.yaml": "0335daabdc4d9eaa6baa5e39cd2aa1124527a23638bd512cf26864936869e6c4",
+    "tasks/T-001/09-build-log.md": "9038f2110738cbbeb94d92c57b595d6eba670e8aa10b4fbcf64251f29d894e21",
+    "tasks/T-001/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-001/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-001/screens/change-log-desktop.png": "751e669f28983c49fadbdff2098f36283a9f059b3857cd4b4c3c36437535d973",
+    "tasks/T-001/screens/change-log-phone.png": "caf261d74bc4ff5b00d33d986c63ebf9229072bea841e8bdc033cf1c24e2cb90",
+    "tasks/T-001/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-001/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-001/screens/user-management-desktop.png": "d4a6af7a4a1548ba629502952d57cf98badadd93166bda34177b3992f752a52e",
+    "tasks/T-001/screens/user-management-phone.png": "ee68a62d7fd1636eb781844833323a44b65ba4777d36abfde1b908c31ddd649a",
+    "tasks/T-001/09-change.patch": "e8f1d53b8eed1b4a56b14414f651e5e31571d8e108978f8987b42a374af8fa3b",
+    "tasks/T-001/09-test-results.md": "fc110fd2fa529e90e7c5d77574ef9d5f13639f2a40641c3506e25dbd6d6fe9bf",
+    "tasks/T-001/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c",
+    "tasks/T-001/10-verification.yaml": "5011a7ec9674ec34b2673030b951533f89bcb69f2e9828637cf05a5d305eebbc",
+    "tasks/T-001/06-security-review.md": "80b7ee35c7d49561e0fcadcf7fb93b6105805cbe781a09a397f32d753be1a72f"
+   }
   }
  ],
  "first_approvals": [],
@@ -1385,6 +1468,16 @@
    "at": "2026-12-27T09:18:43+00:00",
    "by": "control program",
    "what": "GitHub's tests on https://github.com/lucky1ravi/bench-tracker/pull/16: not-started"
+  },
+  {
+   "at": "2026-12-27T09:22:29+00:00",
+   "by": "lucky1ravi",
+   "what": "approved gate-3"
+  },
+  {
+   "at": "2026-12-27T09:22:34+00:00",
+   "by": "control program",
+   "what": "merged https://github.com/lucky1ravi/bench-tracker/pull/16"
   }
  ],
  "pulls": {
