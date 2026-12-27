@@ -2,22 +2,16 @@
 
 ## Issues
 
-### 1. Should fix: Email addresses break apart in the change log
-- About: REQ-17, REQ-18
-- Screen: admin-log
-- Problem: In the laptop table, the "Changed by" column splits every address, leaving a single ")" on its own line or cutting ".com" into ".co" and "m)", and on the phone Arjun Mehta's entry ends with a lone ")". The entries for positions and skills look broken and are harder to read.
-- Fix: Put the email on its own line under the name without brackets, and widen "Changed by" so that these sample addresses stay in one piece.
+### 1. Suggestion: The empty skills list is neither shown nor listed
+- About: REQ-12
+- Screen: skills
+- Problem: The text for no skills yet (REQ-12.b) is nowhere in the page, and the notes don't name it. The other states from the earlier review are now named under "What I chose".
+- Fix: Add the state, or list it under "Not in the prototype".
 
-### 2. Suggestion: Some "nothing there" and "no connection" states can't be seen
-- About: REQ-10, REQ-12, REQ-13
-- Screen: dm-position, skills
-- Problem: The texts for a position that could not load (REQ-10.c), no skills yet (REQ-12.b), skills that could not load (REQ-12.c) and a failed skill add (REQ-13.e) are nowhere in the page. The notes name the loading cases and the failed add, but not the empty skills list.
-- Fix: Add these states, or list all four under "Not in the prototype".
-
-### 3. Suggestion: Gap under the code name in the phone list
+### 2. Suggestion: Gap under the code name in the phone list
 - About: REQ-6
 - Screen: positions, dm-positions, admin-positions
-- Problem: In each card, the 40 px high code name link leaves an empty band between "Code name" and "Title", which looks like a missing value.
+- Problem: In each card, the 40 px high code name link still leaves an empty band between "Code name" and "Title".
 - Fix: Show the code name as the card's heading, or centre its label beside the link.
 
 ## Screens
