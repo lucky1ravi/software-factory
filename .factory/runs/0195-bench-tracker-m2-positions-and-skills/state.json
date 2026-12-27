@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 51,
- "status": "working",
+ "position": 52,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -2264,14 +2264,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T15:17:44+00:00",
+   "usd": 1.1029606,
+   "turns": 48,
+   "session": "620ba0d5-4859-4554-908e-86401ad7e803",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "11-release-plan.md": "3d7cc84d811f2fc78ac55942ac924035b6f63204c0ad8c94fcf39968c5b422a1"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
