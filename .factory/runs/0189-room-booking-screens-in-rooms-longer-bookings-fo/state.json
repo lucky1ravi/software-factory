@@ -228,14 +228,21 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 5,
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-1",
+  "since": "2026-12-27T01:48:09+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -399,14 +406,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T01:48:08+00:00",
+   "usd": 0.3011756,
+   "turns": 23,
+   "session": "0f9092b6-30a6-4215-bf23-f203a827eef0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "884c25929900ed68d295635390323faae44569803093dc8f7c698c5b151b4265"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -436,6 +445,11 @@
    "at": "2026-12-27T01:37:48+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-27T01:48:09+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-1"
   }
  ],
  "pulls": {},
