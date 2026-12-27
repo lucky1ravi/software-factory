@@ -393,7 +393,7 @@
   }
  ],
  "position": 19,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -1003,16 +1003,22 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T04:36:56+00:00",
+   "usd": 0.3306669,
+   "turns": 28,
+   "session": "bcd8b3c1-3403-4234-a4f7-20540dffea7b",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-9.b fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmp3tz7b2uk/work; cat app/frontend/src/acceptance/req5-only-with-screen.test.tsx app/frontend/src/acceptance/req6-how-long.test.tsx; grep -n -i -B3 -A8 \"only rooms\\|with a screen\" prototype/index.html | head -90; grep -n \"REQ-5\\|REQ-6\" -A3 02-prd.md",
+    "Bash: wc -l \"$TMPDIR/mvn.log\"; grep -v \"^[[:space:]]*at \" \"$TMPDIR/mvn.log\" | tail -40 | cut -c1-300",
+    "Bash: npm --prefix /tmp/tmp3tz7b2uk/work/app/frontend run build -- --outDir \"$TMPDIR/dist\" --emptyOutDir 2>&1 | tail -15; npm --prefix /tmp/tmp3tz7b2uk/work/app/frontend test 2>&1 | tail -8"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -1269,8 +1275,12 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "builder: a hidden test for req-#.b fails.": 1
+ },
+ "to_fix": [
+  "A hidden test for REQ-9.b fails."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
