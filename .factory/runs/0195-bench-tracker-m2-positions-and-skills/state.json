@@ -613,7 +613,7 @@
   }
  ],
  "position": 12,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1148,6 +1148,26 @@
     "Bash: grep -E \"^\\[ERROR\\]|Caused by\" \"$TMPDIR/be.log\" | cut -c1-300 | sort | uniq -c | head -40; grep -nE \"Error|FAIL|\u2717|\u00d7\" \"$TMPDIR/fe.log\" | head -30",
     "Bash: diff -ru \"$TMPDIR/before\" app/backend/src"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 12,
+   "token": "b8665812250837fa",
+   "started_at": "2026-12-27T09:14:50+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
