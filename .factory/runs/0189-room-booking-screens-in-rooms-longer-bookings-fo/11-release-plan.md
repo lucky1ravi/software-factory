@@ -12,8 +12,8 @@ This releases the screen mark and its filter, 3-hour bookings for the office man
 ## Before
 **Which case are you in?** According to `infra/README.md`, the AWS setup has never been applied to a real account. I can't see any running installation.
 - **A. It runs on a computer with Docker** and holds data: follow steps A.
-- **B. It runs on AWS** (set up since that note was written): follow steps B.
-- **C. It runs nowhere:** start this version with `docker compose up --build` as in `README.md`, or set up AWS with steps 1 to 8 of `infra/README.md` (this costs money) and then follow B without B1, B4, B5 and B7. There is no older version to go back to.
+- **B. It runs on AWS** (set up since that note was written): follow steps B, and steps T for the trial copy.
+- **C. It runs nowhere:** there is no older version to go back to. Either start this version with `docker compose up --build` as in `README.md`. Or set up AWS with steps 1 to 7 of `infra/README.md`, for staging and for production (this costs money), and then follow B2, B3, in B5 only the **UAT sign-off**, B6 and B7. In B7 there is nothing from before to compare with: sign in and see that the three starting rooms are there.
 
 These releases don't move data from a computer to AWS.
 
@@ -24,9 +24,9 @@ These releases don't move data from a computer to AWS.
 - [ ] Not done: check that a room given a screen still has it after a restart (step A3 or B3).
 - [ ] Not done: on a phone or a 360 px wide window, tick "Only rooms with a screen" and read "Video screen" without scrolling sideways (step A3 or B3).
 - [ ] Not done: with 3 bookings to come, cancel one, open the booking box again, and see that the limit message is gone and booking works (step A3 or B3).
-- [ ] Not done: time the database change with 10,000 invented bookings, target under 1 second (step A2). The task list says "on staging", but the AWS database can't be reached from outside, so do it on a trial copy on a computer, also in case B.
+- [ ] Not done: time the database change with 10,000 invented bookings, target under 1 second (step A2; in case B steps T). The task list says "on staging", but the AWS database can't be reached from outside, so do it on a trial copy on a computer, also in case B.
 - [ ] Not done: on staging, load-test the day view, the screen change and booking with signed-in invented accounts, 95% under 500 ms, 25 people at once. `e2e/load.mjs` does not sign in, so it does not cover this. A person has to bring a test for it, or decide to release without it.
-- [ ] Not done: check that the older version still starts and works on the changed database (step A2 or B4).
+- [ ] Not done: check that the older version still starts and works on the changed database (step A2, or in case B steps T and B4).
 - [ ] Write down the two full commits: OLD (running now) and NEW (this release). In case B, NEW is on `main` with the checks `tests` and `journey` green.
 
 ## Steps
@@ -55,12 +55,24 @@ These releases don't move data from a computer to AWS.
 6. Back up production: `aws rds create-db-snapshot --db-instance-identifier NAME --db-snapshot-identifier NAME-before-screens`, then `aws rds wait db-snapshot-available --db-snapshot-identifier NAME-before-screens`. Restoring a snapshot has not been tried. Try it once if the data matters (`README.md`, "Before real users").
 7. Release to production: **Release**, `environment` = `production`, `version` = NEW. The run is green. Until then the old version also runs, so wait before setting screens or booking 3 hours. Then sign in and compare rooms, people and your bookings with before.
 
+### T. Trial copy for case B (on a computer with Docker, before B2)
+It holds only invented data; nothing comes from AWS. These commands were not run here.
+
+1. Find OLD on production as in B1. Nothing else may be using port 8080.
+2. In the app's folder (a git checkout): `git fetch`, `git worktree add --detach ../rooms-trial OLD`, `cd ../rooms-trial`, `cp .env.example .env`. `git rev-parse HEAD` shows OLD.
+3. Fill in `.env` with made-up values: `DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`, `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_PASSWORD` (at least 12 characters). Also fill in `APP_SECRET_KEY` with a value from `openssl rand -base64 32`, adding the line if it is missing: an older version does not start without it.
+4. Start the old version: `docker compose -p rooms-trial up -d --build`. Sign in at http://localhost:8080 as that manager. `docker compose -p rooms-trial logs app` shows the database at version v5, not v6. If it shows v6, OLD is wrong: stop here.
+5. There is no backup to restore. Add the 10,000 bookings with the `INSERT` command in A2. It answers `INSERT 0 10000`.
+6. Upgrade: `git checkout --detach NEW`, `docker compose -p rooms-trial up -d --build`, `docker compose -p rooms-trial logs app`. The log says one migration was applied, now at version v6, with its execution time (under 1 second).
+7. As the manager, give a room a screen and book 3 hours. Go back: `git checkout --detach OLD`, `docker compose -p rooms-trial up -d --build`. The old version starts, you can sign in, and the 3-hour booking shows and can be cancelled.
+8. `docker compose -p rooms-trial stop`, then `cd` back to the app's folder. If anything failed, don't release.
+
 ## Database
 `V6__screens_and_longer_bookings.sql` runs by itself when the new version starts, in one transaction.
 - `room` gets `has_screen`, "no" for every room.
 - The rule on `booking` for at most 2 hours becomes `booking_length`, at most 3 hours. The app holds staff to 2.
-- No row is changed or deleted. Calls on rooms and bookings wait while it runs. The target is under 1 second with 10,000 bookings; this is not timed yet (step A2).
-- The old version works with the changed database according to the design: rooms it adds get "no screen", and it only makes bookings of up to 2 hours. Step A2 or B4 tries it.
+- No row is changed or deleted. Calls on rooms and bookings wait while it runs. The target is under 1 second with 10,000 bookings; this is not timed yet (step A2 or steps T).
+- The old version works with the changed database according to the design: rooms it adds get "no screen", and it only makes bookings of up to 2 hours. Step A2, or steps T and B4, try it.
 - If the change fails, nothing of it is saved and the new version does not start. On AWS the old version keeps running. On a computer, go back as under "Undo".
 
 ## Servers
