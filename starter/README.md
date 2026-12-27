@@ -31,6 +31,23 @@ Both are off until you set them. The settings are at the end of `.env.example`.
   - `SSO_TRUST_SECOND_FACTOR=true` skips the product's code. Use it only when the company login always asks for a second factor.
   - There is one company login for the whole product, so don't switch it on when several customer companies share it.
 
+## Calls between apps
+
+One app can call another with a secret key, under `/api/apps/` only. Make a key with `openssl rand -base64 32`, and give the same one to both.
+
+```
+# In the app that is called. It works on the data of the company of the person with this
+# email, and its changes are in History under that person's name.
+PRODUCT_APPS_CALLERS_ORDERS_KEY=
+PRODUCT_APPS_CALLERS_ORDERS_EMAIL=          # empty: the first admin
+
+# In the app that calls.
+PRODUCT_APPS_PARTNERS_BILLING_URL=https://billing.example.com
+PRODUCT_APPS_PARTNERS_BILLING_KEY=
+```
+
+`GET /api/apps/ping` with `Authorization: Bearer <key>` says whose key it is. To switch a link off, remove the key and start the app again. On AWS, keep keys in Secrets Manager and give them through `extra_secrets`.
+
 ## What is protected, and how
 
 | Risk | What stops it |

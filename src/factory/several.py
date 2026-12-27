@@ -173,6 +173,9 @@ _ARCHITECT = [
     "who offers it, who uses it, who may call it, the request, the answer, the "
     "errors, and one example with real values in a ```json block, with the keys "
     "`request` and `answer`. Both apps are tested against that block.",
+    "An HTTP call to an app that has `/api/apps/` (see its guide) goes under that "
+    "path, with the sign-in that the app already has for it: a secret key, one for "
+    "each calling app. Never design another one.",
     "## Old callers keep working - why each app still works while the others are old. "
     "The apps are released one at a time.",
     "## Order of release - the apps in the order named above, and why that is safe.",
