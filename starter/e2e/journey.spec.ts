@@ -70,6 +70,7 @@ test("the first admin signs in, adds a person and switches them off again", asyn
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(page.getByText("Sign-in reset")).toBeVisible();
   await page.getByRole("button", { name: "Switch off Asha Rao" }).click();
+  await page.getByRole("button", { name: "Yes, switch off" }).click();
   await expect(page.getByText("Switched off")).toBeVisible();
 
   await page.getByRole("link", { name: "History" }).click();
