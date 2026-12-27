@@ -1,23 +1,19 @@
-summary: I checked the plan's commands, names, alarms and way back against the workflows,
-  infra/, compose.yaml and migration V5 (nothing was run; of the merged patches I
-  checked which files they change, not every line). The AWS names and commands match
-  those files, but the own-computer path can destroy the existing keys and has no
-  way back, and the production way back can be refused with no instruction on what
-  to do.
+summary: 'I checked the plan''s commands, alarm and log names, migration and way back
+  against the workflows, infra, compose and main app code; for merged/ I searched
+  the file headers for release-relevant changes rather than reading every line, and
+  ran nothing. One thing decides it: the Servers section says "No change" although
+  the plan has the person set the number of app copies to 1, which for production
+  set up as infra/README says means going from 2 to 1. Also note that step 3 tries
+  the way back before step 4 adds any positions or skills, so it doesn''t try the
+  old version with new data.'
 verdict: fix
 checks: []
 issues:
-- where: Steps (On your own computer instead)
-  what: 'It says to copy .env.example to .env and fill it in, even when the database
-    holds data to keep. Someone upgrading already has a .env; copying over it loses
-    APP_SECRET_KEY (authenticator secrets can''t be read, so people can''t sign in)
-    and the database passwords the existing volume was made with (the app can''t connect).
-    It should say: keep the existing .env, back it up, take the dump first (`docker
-    compose up -d database` if stopped), then `up --build` on NEW. It also gives no
-    way back to OLD.'
-- where: Before (check that going back to OLD is allowed)
-  what: 'The step says the Release workflow refuses to go back if OLD has no successful
-    `staging` or `uat` status, but not what to do then. The person could go on to
-    production and find the Undo refused during a fault. Say to stop until it is fixed:
-    after OLD has run on staging in step 3, try it and run UAT sign-off for OLD, then
-    check again before step 8.'
+- where: Servers
+  what: 'Expected: the server change is stated here. Instead it says "No change",
+    and "In short" says "no new settings, keys or server changes". But "Before" has
+    the person set TASK_COUNT to 1 in each environment. infra/README.md step 7 sets
+    production to 2, and release.yml passes TASK_COUNT to --desired-count, so this
+    release would cut production from 2 app copies to 1. Say so under Servers (today''s
+    value, new value, what one copy means if it stops, and that going back keeps 1),
+    and correct "In short".'

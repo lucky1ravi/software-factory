@@ -2510,6 +2510,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L94",
+   "agent": "release-engineer",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "Servers: Expected: the server change is stated here. Instead it says \"No change\", and \"In short\" says \"no new settings, keys or server changes\". But \"Before\" has the person set TASK_COUNT to 1 in each environment. infra/README.md step 7 sets production to 2, and release.yml passes TASK_COUNT to --desired-count, so this release would cut production from 2 app copies to 1. Say so under Servers (today's value, new value, what one copy means if it stops, and that going back keeps 1), and correct \"In short\".",
+   "said": "Servers: Expected: the server change is stated here. Instead it says \"No change\", and \"In short\" says \"no new settings, keys or server changes\". But \"Before\" has the person set TASK_COUNT to 1 in each environment. infra/README.md step 7 sets production to 2, and release.yml passes TASK_COUNT to --desired-count, so this release would cut production from 2 app copies to 1. Say so under Servers (today's value, new value, what one copy means if it stops, and that going back keeps 1), and correct \"In short\".",
+   "by": "verifier",
+   "at": "2026-12-27T15:25:26+00:00",
+   "run_id": "0195-bench-tracker-m2-positions-and-skills",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "servers: expected: the server change is stated here. instead it says \"no change\", and \"in short\" says \"no new settings, keys or server changes\". but \"before\" has the person set task_count to # in each",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

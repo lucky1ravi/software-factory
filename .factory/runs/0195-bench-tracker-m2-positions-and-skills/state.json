@@ -613,13 +613,20 @@
   }
  ],
  "position": 52,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 32,
- "waiting": null,
+ "waiting": {
+  "kind": "decision",
+  "what": "release-engineer",
+  "since": "2026-12-27T15:25:26+00:00",
+  "note": "All rounds are used:\n- Servers: Expected: the server change is stated here. Instead it says \"No change\", and \"In short\" says \"no new settings, keys or server changes\". But \"Before\" has the person set TASK_COUNT to 1 in each environment. infra/README.md step 7 sets production to 2, and release.yml passes TASK_COUNT to --desired-count, so this release would cut production from 2 app copies to 1. Say so under Servers (today's value, new value, what one copy means if it stops, and that going back keeps 1), and correct \"In short\".",
+  "back_to": 51,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2330,14 +2337,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T15:25:26+00:00",
+   "usd": 0.4222056,
+   "turns": 37,
+   "session": "c147c5f9-c1d3-4ac1-a402-59cce19562c7",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "0137ee509aaf849df2d274731648d43a40377c44ab213a60d7ff39c59ab3d30d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -4063,16 +4072,19 @@
  "first_approvals": [],
  "rounds": {
   "builder and verifier T-008": 1,
-  "release-engineer and verifier": 1
+  "release-engineer and verifier": 2
  },
  "failures": {
   "builder: a hidden test for req-#.c fails.": 1,
   "builder: a security check fails. backend/src/main/java/com/wissen/product/position/positionrepository.java line #: a database query is put together from text. use named parameters [query-built-from-text-java].": 1,
   "verifier: frontend/src/features/positions/editpositionpage.tsx: \"try again\" after a failed first load shows a false message. steps: with no connection, open #/positions/<id>/edit and see \"could not load the pos": 1,
   "verifier: steps (on your own computer instead): it says to copy .env.example to .env and fill it in, even when the database holds data to keep. someone upgrading already has a .env; copying over it loses app_se": 1,
-  "verifier: before (check that going back to old is allowed): the step says the release workflow refuses to go back if old has no successful `staging` or `uat` status, but not what to do then. the person could go": 1
+  "verifier: before (check that going back to old is allowed): the step says the release workflow refuses to go back if old has no successful `staging` or `uat` status, but not what to do then. the person could go": 1,
+  "verifier: servers: expected: the server change is stated here. instead it says \"no change\", and \"in short\" says \"no new settings, keys or server changes\". but \"before\" has the person set task_count to # in each": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "Servers: Expected: the server change is stated here. Instead it says \"No change\", and \"In short\" says \"no new settings, keys or server changes\". But \"Before\" has the person set TASK_COUNT to 1 in each environment. infra/README.md step 7 sets production to 2, and release.yml passes TASK_COUNT to --desired-count, so this release would cut production from 2 app copies to 1. Say so under Servers (today's value, new value, what one copy means if it stops, and that going back keeps 1), and correct \"In short\"."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
@@ -4372,6 +4384,11 @@
    "at": "2026-12-27T15:15:00+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/bench-tracker/pull/25"
+  },
+  {
+   "at": "2026-12-27T15:25:26+00:00",
+   "by": "control program",
+   "what": "waits: decision release-engineer"
   }
  ],
  "pulls": {
