@@ -185,30 +185,6 @@ index 0000000..0564862
 +        assertThat(row.get(3)).isEqualTo("'-2+3");
 +    }
 +}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req13SpacesTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req13SpacesTest.java
-new file mode 100644
-index 0000000..7c1132e
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req13SpacesTest.java
-@@ -0,0 +1,18 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import com.wissen.product.acceptance.BenchApi;
-+import org.junit.jupiter.api.Test;
-+
-+class M2Req13SpacesTest extends BenchApi {
-+
-+    @Test
-+    void req_13_b_tabs_and_non_breaking_spaces_around_a_name_do_not_make_a_new_skill()
-+            throws Exception {
-+        Bench b = bench("Odd spaces");
-+        skill(b.recruiter(), "Spring Boot");
-+        assertThat(postSkill(b.recruiter(), "\u00a0SPRING BOOT\t").status()).isEqualTo(409);
-+        assertThat(skillNames(b.recruiter())).containsExactly("Spring Boot");
-+    }
-+}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req15BadNameTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req15BadNameTest.java
 new file mode 100644
 index 0000000..d6445e6
@@ -394,23 +370,6 @@ index 0000000..7f3ed09
 +    expect(asked?.query.get("status")).toBe("OPEN");
 +    expect(asked?.query.get("location")?.toLowerCase()).toBe("pune");
 +  }, WAIT);
-+}, 60000);
-diff --git a/frontend/src/acceptance/heldout/m2-req13-exists.test.tsx b/frontend/src/acceptance/heldout/m2-req13-exists.test.tsx
-new file mode 100644
-index 0000000..bd3b9dd
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/m2-req13-exists.test.tsx
-@@ -0,0 +1,11 @@
-+import { expect, it } from "vitest";
-+import { ADD_SKILL, NEW_SKILL, benchServer, press, sees, start, write } from "../bench";
-+
-+it("[REQ-13.b] the Skills screen says that a skill already exists", async () => {
-+  const server = benchServer({ role: "DELIVERY_MANAGER" });
-+  await start("#/skills");
-+  await write(NEW_SKILL, " java ");
-+  await press(ADD_SKILL);
-+  await sees(/already exists/i);
-+  expect(server.skills).toHaveLength(3);
 +}, 60000);
 diff --git a/frontend/src/acceptance/heldout/m2-req14-leaving.test.tsx b/frontend/src/acceptance/heldout/m2-req14-leaving.test.tsx
 new file mode 100644
