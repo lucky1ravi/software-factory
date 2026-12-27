@@ -41,10 +41,17 @@ for, and the old features and saved data are checked.
   screen tests, browser test and load test passed. Trying it by hand found three faults: a
   very long name makes the user list scroll sideways on a phone; with a temporary password,
   sign-in asks for the new password before the authenticator code; "Deactivate" in the list
-  asks nothing first. A change request fixes them and adds a user search. It is under way.
+  asks nothing first. A change request fixed all three and added a user search (3 tasks,
+  US$9.19, about 2 hours of agent time). The new version was then run on data saved before
+  the change: the old password and authenticator, users and change log all still worked.
   Modules 2 to 6 are still to build.
 
 Found while building them:
+- Open: a fix to the starter does not reach apps that exist already. Bench Tracker still has
+  the old phone picture check, server tests that can't run in the agents' closed box, and
+  production copies that don't keep a browser on one copy. An app needs a way to take later
+  starter fixes.
+- Open: a requirement about screen width gets no automated test, so only a person checks it.
 - Fixed: the factory refused the Builder's question about changing an older test of the app,
   so the task stopped twice.
 - Fixed: a new app's tests that use stand-in objects could not run in the agents' closed box.
