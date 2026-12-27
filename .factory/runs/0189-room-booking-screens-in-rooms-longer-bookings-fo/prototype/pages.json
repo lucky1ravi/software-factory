@@ -1,0 +1,203 @@
+{
+ "screens": [
+  {
+   "name": "rooms",
+   "title": "Rooms",
+   "role": "Staff member",
+   "tags": [
+    "REQ-4",
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "rooms-ticked",
+   "title": "Rooms: only rooms with a screen",
+   "role": "Staff member",
+   "tags": [
+    "REQ-4",
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "rooms-no-screen",
+   "title": "Rooms: no room has a screen",
+   "role": "Staff member",
+   "tags": [
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "rooms-none",
+   "title": "Rooms: no rooms yet",
+   "role": "Staff member",
+   "tags": [
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "rooms-failed",
+   "title": "Rooms: loading failed",
+   "role": "Staff member",
+   "tags": [
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "book",
+   "title": "Book a room: up to 2 hours",
+   "role": "Staff member",
+   "tags": [
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "book-limit",
+   "title": "Book a room: limit reached",
+   "role": "Staff member",
+   "tags": [
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "book-late",
+   "title": "Book a room: third booking made elsewhere",
+   "role": "Staff member",
+   "tags": [
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "my-bookings",
+   "title": "My bookings",
+   "role": "Staff member",
+   "tags": [
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "staff-manage",
+   "title": "Manage rooms: not allowed",
+   "role": "Staff member",
+   "tags": [
+    "REQ-1",
+    "REQ-2"
+   ]
+  },
+  {
+   "name": "m-rooms",
+   "title": "Rooms",
+   "role": "Office manager",
+   "tags": [
+    "REQ-4",
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "m-book",
+   "title": "Book a room: up to 3 hours",
+   "role": "Office manager",
+   "tags": [
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "m-book-limit",
+   "title": "Book a room: limit reached",
+   "role": "Office manager",
+   "tags": [
+    "REQ-4",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "m-my-bookings",
+   "title": "My bookings",
+   "role": "Office manager",
+   "tags": [
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "manage",
+   "title": "Manage rooms",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "manage-duplicate",
+   "title": "Manage rooms: name already used",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "manage-gone",
+   "title": "Manage rooms: room was removed",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "manage-offline",
+   "title": "Manage rooms: connection lost",
+   "role": "Office manager",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-4"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-2",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8"
+ ],
+ "paths": [
+  "Find a room with a screen and book it: click: Only rooms with a screen; choose: Day = Mon, 28 Dec; click: Book Tulsi; choose: Start = 10:00; choose: End = 12:00; type: Title = Design review; click: Book; see: 10:00–12:00",
+  "Manager books 3 hours: choose: Day = Mon, 28 Dec; click: Book Tulsi; choose: Start = 10:00; choose: End = 13:00; type: Title = Quarterly planning; click: Book; see: 10:00–13:00",
+  "Manager says a room has a screen: click: Add screen to Neem; see: Saved. Neem now has a video screen.; click: Rooms; see: Video screen",
+  "Manager adds a room with a screen: type: Name = Gulmohar; type: Size = 6; click: Has a video screen; click: Add room; see: Gulmohar was added.",
+  "Limit reached, cancel one, book again: click: Close; click: My bookings; click: Cancel Client call; click: Rooms; click: Book Neem; see: You have 2 of 3 bookings to come"
+ ],
+ "problems": []
+}

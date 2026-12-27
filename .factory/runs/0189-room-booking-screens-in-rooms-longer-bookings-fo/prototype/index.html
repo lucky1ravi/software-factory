@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Room Booking, screens in rooms</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "rooms", "title": "Rooms", "role": "Staff member" },
+    { "id": "rooms-ticked", "title": "Rooms: only rooms with a screen", "role": "Staff member" },
+    { "id": "rooms-no-screen", "title": "Rooms: no room has a screen", "role": "Staff member" },
+    { "id": "rooms-none", "title": "Rooms: no rooms yet", "role": "Staff member" },
+    { "id": "rooms-failed", "title": "Rooms: loading failed", "role": "Staff member" },
+    { "id": "book", "title": "Book a room: up to 2 hours", "role": "Staff member" },
+    { "id": "book-limit", "title": "Book a room: limit reached", "role": "Staff member" },
+    { "id": "book-late", "title": "Book a room: third booking made elsewhere", "role": "Staff member" },
+    { "id": "my-bookings", "title": "My bookings", "role": "Staff member" },
+    { "id": "staff-manage", "title": "Manage rooms: not allowed", "role": "Staff member" },
+    { "id": "m-rooms", "title": "Rooms", "role": "Office manager" },
+    { "id": "m-book", "title": "Book a room: up to 3 hours", "role": "Office manager" },
+    { "id": "m-book-limit", "title": "Book a room: limit reached", "role": "Office manager" },
+    { "id": "m-my-bookings", "title": "My bookings", "role": "Office manager" },
+    { "id": "manage", "title": "Manage rooms", "role": "Office manager" },
+    { "id": "manage-duplicate", "title": "Manage rooms: name already used", "role": "Office manager" },
+    { "id": "manage-gone", "title": "Manage rooms: room was removed", "role": "Office manager" },
+    { "id": "manage-offline", "title": "Manage rooms: connection lost", "role": "Office manager" }
+  ],
+  "paths": [
+    { "title": "Find a room with a screen and book it", "start": "rooms",
+      "steps": ["click: Only rooms with a screen", "choose: Day = Mon, 28 Dec", "click: Book Tulsi", "choose: Start = 10:00", "choose: End = 12:00", "type: Title = Design review", "click: Book", "see: 10:00–12:00"] },
+    { "title": "Manager books 3 hours", "start": "m-rooms",
+      "steps": ["choose: Day = Mon, 28 Dec", "click: Book Tulsi", "choose: Start = 10:00", "choose: End = 13:00", "type: Title = Quarterly planning", "click: Book", "see: 10:00–13:00"] },
+    { "title": "Manager says a room has a screen", "start": "manage",
+      "steps": ["click: Add screen to Neem", "see: Saved. Neem now has a video screen.", "click: Rooms", "see: Video screen"] },
+    { "title": "Manager adds a room with a screen", "start": "manage",
+      "steps": ["type: Name = Gulmohar", "type: Size = 6", "click: Has a video screen", "click: Add room", "see: Gulmohar was added."] },
+    { "title": "Limit reached, cancel one, book again", "start": "book-limit",
+      "steps": ["click: Close", "click: My bookings", "click: Cancel Client call", "click: Rooms", "click: Book Neem", "see: You have 2 of 3 bookings to come"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #1D4F91; --hover: #163C6E; --line: #D5D9E2; --text: #17202E; --quiet: #586174; --bad: #A32020; --page: #F6F7F9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--page); overflow-wrap: anywhere; }
+  .bar { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  header { background: #fff; border-bottom: 1px solid var(--line); }
+  header div { max-width: 900px; margin: 0 auto; padding: 4px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+  header nav { display: flex; flex-wrap: wrap; gap: 0 18px; flex: 1 1 auto; }
+  header nav > * { display: inline-block; padding: 10px 0; }
+  header [aria-current] { font-weight: 700; color: var(--text); text-decoration: none; border-bottom: 3px solid var(--main); }
+  header .who { color: var(--quiet); font-size: 14px; }
+  a { color: var(--main); } a:hover { color: var(--hover); }
+  .content { max-width: 900px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 26px; margin: 4px 0 12px; } h2 { font-size: 19px; margin: 0; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; margin: 0 0 12px; }
+  .head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .head .grow { flex: 1 1 200px; min-width: 0; }
+  .quiet { color: var(--quiet); font-size: 14px; }
+  .tag { display: inline-block; border: 1px solid var(--main); color: var(--main); border-radius: 4px; padding: 0 8px; font-size: 14px; font-weight: 600; white-space: nowrap; margin-left: 6px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-end; margin-bottom: 14px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+  label.check { display: flex; gap: 10px; align-items: center; min-height: 42px; font-size: 16px; margin: 0; cursor: pointer; }
+  input, select { font: inherit; color: inherit; background: #fff; border: 1px solid #8a93a5; border-radius: 4px; min-height: 42px; padding: 6px 10px; max-width: 100%; }
+  input[type=checkbox] { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--main); flex: none; }
+  button { font: inherit; min-height: 40px; padding: 6px 14px; border-radius: 4px; border: 1px solid var(--main); background: var(--main); color: #fff; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  button.plain { background: #fff; color: var(--main); } button.plain:hover { background: #eef2f8; }
+  button:disabled { background: #e4e7ee; border-color: var(--line); color: var(--quiet); cursor: not-allowed; }
+  :focus-visible { outline: 3px solid #E59A00; outline-offset: 2px; }
+  .day { position: relative; height: 16px; background: #fff; border: 1px solid var(--line); border-radius: 4px; margin: 12px 0 2px; overflow: hidden; }
+  .day i { position: absolute; top: 0; bottom: 0; background: var(--main); border-right: 1px solid #fff; }
+  .day i.past { background: repeating-linear-gradient(45deg, #d5d9e2 0 4px, #eceef3 4px 8px); }
+  .scale { display: flex; justify-content: space-between; font-size: 14px; color: var(--quiet); }
+  ul { list-style: none; padding: 0; margin: 8px 0 0; }
+  li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; }
+  li .grow { flex: 1 1 200px; min-width: 0; }
+  s { color: var(--quiet); }
+  .bad { color: var(--bad); border-left: 4px solid var(--bad); padding: 6px 10px; background: #fff; margin: 8px 0; }
+  .good { border-left: 4px solid var(--main); padding: 6px 10px; background: #fff; margin: 0 0 12px; }
+  .shade { position: fixed; inset: 0; z-index: 2; background: rgba(23,32,46,.55); overflow: auto; padding: 56px 12px 24px; }
+  .dialog { background: #fff; border-radius: 4px; max-width: 420px; margin: 0 auto; padding: 18px; }
+  .dialog input, .dialog select { width: 100%; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { margin: 10px 0; }
+  form.add { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; margin-top: 10px; }
+  form.add .name { flex: 1 1 220px; } form.add .name input { width: 100%; } form.add .size input { width: 100px; }
+  @media (max-width: 500px) { .bar select { max-width: 70vw; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+  const NOW = 10 * 60 + 10; // today, Sun 27 Dec 2026, 10:10 India time
+  const LIMIT = 'You already have 3 bookings to come. Cancel one in My bookings to book another.';
+  const ME = { 'Staff member': 'Asha Kulkarni', 'Office manager': 'Office manager' };
+  const EMAIL = { 'Staff member': 'asha.kulkarni@example.com', 'Office manager': 'office.manager@example.com' };
+  const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const day = (n) => { const d = new Date(2026, 11, 27 + n); return `${WEEK[d.getDay()]}, ${d.getDate()} ${d.getMonth() === 11 ? 'Dec' : 'Jan'}`; };
+  const time = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const at = (h, m = 0) => h * 60 + m;
+  const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // The sample data. Clicks change it, and a new page load starts again.
+  let data;
+  function reset() {
+    let id = 0;
+    const booking = (room, d, start, end, title, who, cancelled = null) => ({ id: ++id, room, day: d, start, end, title, who, cancelled });
+    data = {
+      day: 0, tick: false, failed: false, offline: false, box: null, confirm: null, said: '', bad: '', form: { name: '', size: '', screen: false },
+      rooms: [
+        { name: 'Banyan', size: 20, screen: true },
+        { name: 'Neem', size: 4, screen: false },
+        { name: 'Peepal meeting room beside the finance team', size: 6, screen: false },
+        { name: 'Tulsi', size: 8, screen: true },
+      ],
+      bookings: [
+        booking('Banyan', 0, at(9), at(10), 'Morning stand-up', 'Dev Menon'),
+        booking('Banyan', 0, at(15), at(16, 30), 'Sales review', 'Farah Sheikh'),
+        booking('Neem', 0, at(11), at(11, 30), 'One to one', 'Venkataraghavan Subramanian Iyer'),
+        booking('Tulsi', 0, at(12), at(13), 'Lunch and learn: keeping the shared drive tidy for everyone', 'Farah Sheikh'),
+        booking('Tulsi', 0, at(16), at(17), 'Client call', 'Asha Kulkarni'),
+        booking('Banyan', 1, at(12), at(13), 'Team lunch', 'Dev Menon'),
+        booking('Tulsi', 1, at(14), at(15), 'Vendor demo', 'Farah Sheikh'),
+        booking('Neem', 2, at(10), at(11), 'Interview', 'Asha Kulkarni'),
+        booking('Neem', 3, at(9), at(10), 'Payroll check', 'Office manager'),
+        booking('Neem', 4, at(15), at(16), 'Catch-up', 'Asha Kulkarni', 'owner'),
+      ],
+    };
+  }
+
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+  const manager = () => here().role === 'Office manager';
+  const me = () => ME[here().role];
+  const toCome = (b) => !b.cancelled && (b.day > 0 || b.end > NOW);
+  const mine = () => data.bookings.filter((b) => b.who === me() && toCome(b)).length;
+  const started = (b) => b.day === 0 && b.start <= NOW;
+  const inRoom = (room, d) => data.bookings.filter((b) => b.room === room && b.day === d && !b.cancelled).sort((a, b) => a.start - b.start);
+  const starts = (room, d) => {
+    const list = [];
+    for (let m = at(8); m < at(20); m += 30) {
+      if ((d > 0 || m > NOW) && !inRoom(room, d).some((b) => m >= b.start && m < b.end)) list.push(m);
+    }
+    return list;
+  };
+  const ends = (room, d, start) => {
+    const next = inRoom(room, d).find((b) => b.start >= start + 30);
+    const last = Math.min(start + (manager() ? 180 : 120), next ? next.start : at(20), at(20));
+    const list = [];
+    for (let m = start + 30; m <= last; m += 30) list.push(m);
+    return list;
+  };
+  function openBox(room, d = data.day) {
+    const start = starts(room, d)[0];
+    const end = ends(room, d, start);
+    data.box = { room, day: d, start, end: end[Math.min(1, end.length - 1)], title: '', error: '' };
+  }
+  const freeTimes = (room, d) => {
+    const free = [];
+    let from = d === 0 ? Math.max(at(8), Math.ceil((NOW + 1) / 30) * 30) : at(8);
+    for (const b of inRoom(room, d)) {
+      if (b.start > from) free.push(`${time(from)}–${time(b.start)}`);
+      from = Math.max(from, b.end);
+    }
+    if (from < at(20)) free.push(`${time(from)}–20:00`);
+    return free;
+  };
+  const addBooking = (room, d, start, end, title, who) =>
+    data.bookings.push({ id: data.bookings.length + 1, room, day: d, start, end, title, who, cancelled: null });
+
+  // What a screen needs when someone opens it directly.
+  const prepare = {
+    'rooms-ticked': () => { data.tick = true; },
+    'rooms-no-screen': () => { data.tick = true; data.rooms.forEach((r) => { r.screen = false; }); },
+    'rooms-none': () => { data.rooms = []; data.bookings = []; },
+    'rooms-failed': () => { data.tick = true; data.failed = true; },
+    'book': () => { data.day = 1; openBox('Tulsi'); data.box.start = at(10); data.box.end = at(12); },
+    'book-limit': () => { addBooking('Banyan', 5, at(10), at(11), 'Budget talk', 'Asha Kulkarni'); openBox('Neem'); },
+    'book-late': () => { data.day = 1; openBox('Tulsi'); data.box.title = 'Design review';
+      addBooking('Banyan', 5, at(10), at(11), 'Budget talk', 'Asha Kulkarni'); data.box.error = LIMIT; },
+    'm-book': () => { data.day = 1; openBox('Tulsi'); data.box.start = at(10); data.box.end = at(13); },
+    'm-book-limit': () => { addBooking('Banyan', 5, at(10), at(11), 'Budget talk', 'Office manager');
+      addBooking('Tulsi', 6, at(14), at(15), 'Audit preparation', 'Office manager'); openBox('Neem'); },
+    'manage-duplicate': () => { data.form = { name: 'tulsi', size: '6', screen: true }; data.bad = 'A room with this name already exists. No room was added.'; },
+    'manage-gone': () => { data.rooms = data.rooms.filter((r) => r.name !== 'Neem');
+      data.bookings.filter((b) => b.room === 'Neem' && b.day > 0 && !b.cancelled).forEach((b) => { b.cancelled = 'room_removed'; }); data.bad = 'Not saved. Neem has been removed.'; },
+    'manage-offline': () => { data.offline = true; data.bad = 'Not saved. Neem has not been changed. Check your connection and try again.'; },
+  };
+  const open = (id) => { reset(); prepare[id]?.(); };
+
+  function page(current, body) {
+    const boss = manager();
+    const link = (key, text, id) => current === key ? `<a href="#${here().id}" aria-current="page">${text}</a>`
+      : `<a href="#${id}" data-do="nav">${text}</a>`;
+    return `<header><div><nav>
+      ${link('rooms', 'Rooms', boss ? 'm-rooms' : 'rooms')}
+      ${link('mine', 'My bookings', boss ? 'm-my-bookings' : 'my-bookings')}
+      ${boss ? link('manage', 'Manage rooms', 'manage') + '<span>People</span>' : ''}
+      </nav><span class="who">${EMAIL[here().role]}</span><span class="who">Sign out</span></div></header>
+      <div class="content">${body}</div>`;
+  }
+  const screenTag = (room) => room.screen ? '<span class="tag" data-req="REQ-4">Video screen</span>' : '';
+  const messages = () => `${data.said ? `<p class="good" role="status">${esc(data.said)}</p>` : ''}`;
+
+  function dayView() {
+    const d = data.day;
+    const shown = data.rooms.filter((r) => !data.tick || r.screen);
+    let list;
+    if (data.failed) list = '<p class="bad" role="alert" data-req="REQ-5">Couldn’t load the rooms. Try again.</p>';
+    else if (!data.rooms.length) list = '<p class="box" data-req="REQ-5">No rooms yet</p>';
+    else if (!shown.length) list = '<p class="box" data-req="REQ-5">No rooms with a screen</p>';
+    else list = shown.map((room) => {
+      const taken = inRoom(room.name, d);
+      const free = freeTimes(room.name, d);
+      const span = (a, b, cls) => `<i class="${cls}" style="left:${(a - 480) / 7.2}%;width:${(b - a) / 7.2}%"></i>`;
+      return `<section class="box">
+        <div class="head"><div class="grow"><h2>${esc(room.name)}</h2><span class="quiet">Size ${room.size}</span>${screenTag(room)}</div>
+          ${starts(room.name, d).length ? `<button data-do="book" data-n="${esc(room.name)}">Book ${esc(room.name)}</button>` : ''}</div>
+        <div class="day" aria-hidden="true">${d === 0 ? span(480, NOW, 'past') : ''}${taken.map((b) => span(b.start, b.end, '')).join('')}</div>
+        <div class="scale" aria-hidden="true"><span>08:00</span><span>14:00</span><span>20:00</span></div>
+        <ul>${taken.map((b) => `<li><span class="grow"><strong>${time(b.start)}–${time(b.end)}</strong> ${esc(b.title)}<br>
+            <span class="quiet">${esc(b.who)}${b.who === me() ? ' (you)' : ''}</span></span>
+            ${manager() && !started(b) ? `<button class="plain" data-do="cancel" data-n="${b.id}" aria-label="Cancel ${esc(b.title)}">Cancel</button>` : ''}</li>`).join('')}</ul>
+        <p class="quiet" style="margin:6px 0 0">${d === 0 ? 'Before 10:30: Already started, can’t be booked<br>' : ''}Free: ${free.join(', ') || 'none'}</p>
+      </section>`;
+    }).join('');
+    return page('rooms', `<h1>Rooms</h1>
+      <div class="tools">
+        <div><label for="day">Day</label><select id="day" data-req="REQ-6">${Array.from({ length: 15 }, (_, n) =>
+          `<option value="${n}"${n === d ? ' selected' : ''}>${day(n)}</option>`).join('')}</select></div>
+        <label class="check" data-req="REQ-5 REQ-6"><input type="checkbox" id="tick"${data.tick ? ' checked' : ''}> Only rooms with a screen</label>
+      </div>
+      ${messages()}${list}`) + bookingBox();
+  }
+
+  function bookingBox() {
+    const box = data.box;
+    if (!box) return '';
+    const full = mine() >= 3 && !box.error;
+    const options = (list, chosen) => list.map((m) => `<option value="${m}"${m === chosen ? ' selected' : ''}>${time(m)}</option>`).join('');
+    return `<div class="shade"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="boxtitle">
+      <h2 id="boxtitle">Book ${esc(box.room)}</h2>
+      <p class="quiet" style="margin:2px 0">${day(box.day)}</p>
+      ${full ? `<p class="bad" role="alert" data-req="REQ-8">${LIMIT}</p>`
+        : box.error ? '' : `<p data-req="REQ-8" style="margin:8px 0">You have ${mine()} of 3 bookings to come</p>`}
+      <div class="pair field" data-req="REQ-7">
+        <div><label for="start">Start</label><select id="start">${options(starts(box.room, box.day), box.start)}</select></div>
+        <div><label for="end">End</label><select id="end">${options(ends(box.room, box.day, box.start), box.end)}</select></div>
+      </div>
+      <div class="field"><label for="title">Title</label><input id="title" maxlength="100" value="${esc(box.title)}"></div>
+      ${box.error ? `<p class="bad" role="alert" data-req="REQ-8">${box.error}</p>` : ''}
+      <div class="head"><button data-do="save"${full ? ' disabled' : ''}>Book</button><button class="plain" data-do="close">Close</button></div>
+    </div></div>`;
+  }
+
+  function myBookings() {
+    const own = data.bookings.filter((b) => b.who === me()).sort((a, b) => a.day - b.day || a.start - b.start);
+    const why = { owner: 'by you', manager: 'by the office manager', room_removed: 'room removed' };
+    return page('mine', `<h1>My bookings</h1>
+      <p data-req="REQ-8">${mine()} of 3 bookings still to come</p>${messages()}
+      <div class="box"><ul style="margin:0">${own.map((b) => {
+        const text = `<strong>${day(b.day)}, ${time(b.start)}–${time(b.end)}</strong><br>${esc(b.title)}, ${esc(b.room)}`;
+        return `<li><span class="grow">${b.cancelled ? `<s>${text}</s><br><span class="quiet">Cancelled: ${why[b.cancelled]}</span>` : text}</span>
+          ${!b.cancelled && !started(b) ? `<button class="plain" data-do="cancel" data-n="${b.id}" aria-label="Cancel ${esc(b.title)}">Cancel</button>` : ''}</li>`;
+      }).join('') || '<li>You have no bookings</li>'}</ul></div>`);
+  }
+
+  function manageView() {
+    const count = (name) => data.bookings.filter((b) => b.room === name && toCome(b)).length;
+    const plural = (n) => `${n} booking${n === 1 ? '' : 's'}`;
+    return page('manage', `<h1>Manage rooms</h1>
+      ${messages()}${data.bad ? `<p class="bad" role="alert" data-req="REQ-1 REQ-2">${esc(data.bad)}</p>` : ''}
+      <div class="box" data-req="REQ-2"><ul style="margin:0">${data.rooms.map((room, n) => `<li>
+          <span class="grow"><strong>${esc(room.name)}</strong>${screenTag(room)}<br>
+            <span class="quiet">Size ${room.size} · ${plural(count(room.name))} to come</span></span>
+          ${data.confirm === room.name
+            ? `<span class="grow">Remove ${esc(room.name)}? ${plural(count(room.name))} will be cancelled. This can’t be undone.</span>
+               <button data-do="remove" data-n="${n}">Yes, remove it</button><button class="plain" data-do="keep">Keep room</button>`
+            : `<button class="plain" data-do="screen" data-n="${n}" aria-label="${room.screen ? 'Take screen off' : 'Add screen to'} ${esc(room.name)}">${room.screen ? 'Take screen off' : 'Add screen'}</button>
+               <button class="plain" data-do="ask" data-n="${n}" aria-label="Remove ${esc(room.name)}">Remove</button>`}
+        </li>`).join('') || '<li>No rooms yet</li>'}</ul></div>
+      <section class="box" data-req="REQ-1"><h2>Add a room</h2>
+        <form class="add" novalidate>
+          <div class="name"><label for="name">Name</label><input id="name" maxlength="50" value="${esc(data.form.name)}"></div>
+          <div class="size"><label for="size">Size</label><input id="size" type="number" min="1" step="1" value="${esc(data.form.size)}"></div>
+          <label class="check"><input type="checkbox" id="hasscreen"${data.form.screen ? ' checked' : ''}> Has a video screen</label>
+          <button type="button" data-do="add">Add room</button>
+        </form>
+      </section>`);
+  }
+
+  const views = {
+    'rooms': dayView, 'rooms-ticked': dayView, 'rooms-no-screen': dayView, 'rooms-none': dayView, 'rooms-failed': dayView,
+    'book': dayView, 'book-limit': dayView, 'book-late': dayView, 'my-bookings': myBookings,
+    'staff-manage': () => page('manage', '<p class="box" data-req="REQ-1 REQ-2">Only the office manager can use this page</p>'),
+    'm-rooms': dayView, 'm-book': dayView, 'm-book-limit': dayView, 'm-my-bookings': myBookings,
+    'manage': manageView, 'manage-duplicate': manageView, 'manage-gone': manageView, 'manage-offline': manageView,
+  };
+
+  const lost = (room) => `Not saved. ${room} has not been changed. Check your connection and try again.`;
+  const actions = {
+    nav: () => { data.tick = false; data.day = 0; data.box = null; data.confirm = null; data.said = ''; data.bad = ''; data.failed = false; data.form = { name: '', size: '', screen: false }; },
+    book: (room) => { data.said = ''; openBox(room); },
+    close: () => { data.box = null; },
+    save: () => {
+      const box = data.box;
+      const title = box.title.trim();
+      if (mine() >= 3) { box.error = LIMIT; return; }
+      if (!title) { box.error = 'Enter a title of 1 to 100 characters.'; return; }
+      addBooking(box.room, box.day, box.start, box.end, title, me());
+      data.said = `Booked ${box.room}, ${day(box.day)}, ${time(box.start)}–${time(box.end)}.`;
+      data.box = null;
+    },
+    cancel: (n) => {
+      const b = data.bookings.find((item) => item.id === Number(n));
+      b.cancelled = b.who === me() ? 'owner' : 'manager';
+      data.said = `${b.title} is cancelled.`;
+    },
+    screen: (n) => {
+      const room = data.rooms[n];
+      data.said = ''; data.bad = '';
+      if (data.offline) { data.bad = lost(room.name); return; }
+      room.screen = !room.screen;
+      data.said = `Saved. ${room.name} ${room.screen ? 'now has a video screen' : 'no longer has a video screen'}.`;
+    },
+    ask: (n) => { data.said = ''; data.bad = ''; data.confirm = data.rooms[n].name; },
+    keep: () => { data.confirm = null; },
+    remove: (n) => {
+      const room = data.rooms[n];
+      data.confirm = null;
+      if (data.offline) { data.bad = lost(room.name); return; }
+      data.bookings.filter((b) => b.room === room.name && (b.day > 0 || b.start > NOW) && !b.cancelled).forEach((b) => { b.cancelled = 'room_removed'; });
+      data.rooms.splice(n, 1);
+      data.said = `${room.name} was removed.`;
+    },
+    add: () => {
+      const { name, size, screen } = data.form;
+      const clean = name.trim();
+      data.said = ''; data.bad = '';
+      if (data.offline) data.bad = 'Not saved. Check your connection and try again.';
+      else if (!clean || !(Number.isInteger(Number(size)) && Number(size) >= 1)) data.bad = 'Enter a name and a size of 1 or more. No room was added.';
+      else if (data.rooms.some((r) => r.name.toLowerCase() === clean.toLowerCase())) data.bad = 'A room with this name already exists. No room was added.';
+      else {
+        data.rooms.push({ name: clean, size: Number(size), screen });
+        data.rooms.sort((a, b) => a.name.localeCompare(b.name));
+        data.said = `${clean} was added.`;
+        data.form = { name: '', size: '', screen: false };
+      }
+    },
+  };
+
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  function draw() {
+    const now = here();
+    const focus = document.activeElement?.id;
+    document.getElementById('app').innerHTML = `<main data-screen="${now.id}">${views[now.id]()}</main>`;
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+    if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+  }
+  // From the dark bar, a screen starts with fresh data.
+  const jump = (id) => { open(id); if (location.hash === '#' + id) draw(); else { jumping = true; location.hash = id; } };
+  let jumping = false;
+  document.getElementById('role').onchange = (event) => jump(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => jump(event.target.value);
+  const app = document.getElementById('app');
+  app.addEventListener('change', (event) => {
+    const { id, value, checked } = event.target;
+    if (id === 'tick') { data.tick = checked; data.said = ''; }
+    else if (id === 'day') { data.day = Number(value); data.said = ''; }
+    else if (id === 'start') { const list = ends(data.box.room, data.box.day, Number(value)); data.box.start = Number(value); data.box.end = list[Math.min(1, list.length - 1)]; data.box.error = ''; }
+    else if (id === 'end') { data.box.end = Number(value); data.box.error = ''; }
+    else if (id === 'hasscreen') { data.form.screen = checked; return; }
+    else return;
+    draw();
+  });
+  app.addEventListener('input', (event) => {
+    const { id, value } = event.target;
+    if (id === 'title') data.box.title = value;
+    if (id === 'name' || id === 'size') data.form[id] = value;
+  });
+  app.addEventListener('submit', (event) => { event.preventDefault(); actions.add(); draw(); });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (!button) return;
+    actions[button.dataset.do](button.dataset.n);
+    if (button.dataset.do !== 'nav') draw();
+  });
+  addEventListener('hashchange', () => { jumping = false; draw(); scrollTo(0, 0); });
+  open(here().id);
+  draw();
+</script>
+</body>
+</html>
