@@ -1,0 +1,127 @@
+diff --git a/backend/src/main/resources/db/migration/V5__positions_and_skills.sql b/backend/src/main/resources/db/migration/V5__positions_and_skills.sql
+new file mode 100644
+index 0000000..3138094
+--- /dev/null
++++ b/backend/src/main/resources/db/migration/V5__positions_and_skills.sql
+@@ -0,0 +1,53 @@
++-- Positions to be filled and the one list of skills that they ask for. The keys are made
++-- by the app, because the database's own lower() depends on how a server is set up.
++
++CREATE TABLE skills (
++  id uuid PRIMARY KEY,
++  company_id uuid NOT NULL REFERENCES companies,
++  name text NOT NULL CHECK (length(name) BETWEEN 1 AND 50 AND name = btrim(name)),
++  name_key text NOT NULL CHECK (name_key <> ''),
++  UNIQUE (company_id, name_key),
++  UNIQUE (company_id, id)
++);
++
++-- number tells which position was added first.
++CREATE TABLE positions (
++  id uuid PRIMARY KEY,
++  number bigint GENERATED ALWAYS AS IDENTITY,
++  company_id uuid NOT NULL REFERENCES companies,
++  code_name text NOT NULL CHECK (length(code_name) BETWEEN 1 AND 60),
++  title text NOT NULL CHECK (length(title) BETWEEN 1 AND 100),
++  location text NOT NULL
++    CHECK (length(location) BETWEEN 1 AND 100 AND location = btrim(location)),
++  location_key text NOT NULL CHECK (location_key <> ''),
++  status text NOT NULL CHECK (status IN ('OPEN', 'ON_HOLD', 'FILLED', 'CANCELLED')),
++  opened_on date NOT NULL,
++  version int NOT NULL DEFAULT 1,
++  UNIQUE (company_id, id)
++);
++
++-- The database checks a foreign key without row level security, so the links include
++-- company_id: a position can't be joined to another company's skill.
++CREATE TABLE position_skills (
++  company_id uuid NOT NULL,
++  position_id uuid NOT NULL,
++  skill_id uuid NOT NULL,
++  PRIMARY KEY (position_id, skill_id),
++  FOREIGN KEY (company_id, position_id) REFERENCES positions (company_id, id),
++  FOREIGN KEY (company_id, skill_id) REFERENCES skills (company_id, id)
++);
++
++ALTER TABLE skills ENABLE ROW LEVEL SECURITY;
++ALTER TABLE positions ENABLE ROW LEVEL SECURITY;
++ALTER TABLE position_skills ENABLE ROW LEVEL SECURITY;
++
++CREATE POLICY own_company ON skills
++  USING (company_id = current_company()) WITH CHECK (company_id = current_company());
++CREATE POLICY own_company ON positions
++  USING (company_id = current_company()) WITH CHECK (company_id = current_company());
++CREATE POLICY own_company ON position_skills
++  USING (company_id = current_company()) WITH CHECK (company_id = current_company());
++
++-- Positions and skills are never deleted. A skill can be taken off a position.
++GRANT SELECT, INSERT, UPDATE ON skills, positions TO ${appUser};
++GRANT SELECT, INSERT, DELETE ON position_skills TO ${appUser};
+diff --git a/backend/src/test/java/com/wissen/product/data/DatabaseRulesTest.java b/backend/src/test/java/com/wissen/product/data/DatabaseRulesTest.java
+index 49a1c2a..d72ee29 100644
+--- a/backend/src/test/java/com/wissen/product/data/DatabaseRulesTest.java
++++ b/backend/src/test/java/com/wissen/product/data/DatabaseRulesTest.java
+@@ -1,5 +1,6 @@
+ package com.wissen.product.data;
+ 
++import static org.assertj.core.api.Assertions.assertThatCode;
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ import com.wissen.product.support.ApiTest;
+@@ -20,15 +21,31 @@ class DatabaseRulesTest extends ApiTest {
+         "TRUNCATE users CASCADE",
+         "UPDATE history SET new_value = 'other'",
+         "DELETE FROM history",
+-        "TRUNCATE history"
++        "TRUNCATE history",
++        "DELETE FROM skills",
++        "TRUNCATE skills CASCADE",
++        "DELETE FROM positions",
++        "TRUNCATE positions CASCADE",
++        "TRUNCATE position_skills"
+     })
+-    void theAppCannotRemoveUsersOrAlterHistory(String command) throws SQLException {
+-        String address = "jdbc:postgresql://localhost:" + databasePort() + "/postgres";
+-        try (Connection app = DriverManager.getConnection(address, "app", "only-for-tests");
+-                Statement ask = app.createStatement()) {
++    void theAppCannotRemoveRecordsOrAlterHistory(String command) throws SQLException {
++        try (Connection app = appLogin(); Statement ask = app.createStatement()) {
+             assertThatThrownBy(() -> ask.execute(command))
+                     .isInstanceOf(SQLException.class)
+                     .hasMessageContaining("permission denied");
+         }
+     }
++
++    @Test
++    void theAppCanTakeASkillOffAPosition() throws SQLException {
++        try (Connection app = appLogin(); Statement ask = app.createStatement()) {
++            assertThatCode(() -> ask.execute("DELETE FROM position_skills"))
++                    .doesNotThrowAnyException();
++        }
++    }
++
++    private static Connection appLogin() throws SQLException {
++        String address = "jdbc:postgresql://localhost:" + databasePort() + "/postgres";
++        return DriverManager.getConnection(address, "app", "only-for-tests");
++    }
+ }
+diff --git a/backend/src/test/resources/db/sample/V5.sql b/backend/src/test/resources/db/sample/V5.sql
+new file mode 100644
+index 0000000..a974e21
+--- /dev/null
++++ b/backend/src/test/resources/db/sample/V5.sql
+@@ -0,0 +1,14 @@
++-- Sample rows for UpgradeTest, as the database is after V5. Made-up values only.
++INSERT INTO skills (id, company_id, name, name_key)
++VALUES ('00000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000001',
++        'Sample skill', 'sample skill');
++
++INSERT INTO positions (id, company_id, code_name, title, location, location_key, status,
++                       opened_on)
++VALUES ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000001',
++        'Sample project', 'Sample title', 'Sample city', 'sample city', 'OPEN',
++        DATE '2026-01-15');
++
++INSERT INTO position_skills (company_id, position_id, skill_id)
++VALUES ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000007',
++        '00000000-0000-0000-0000-000000000006');

@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 11,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1118,16 +1118,36 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T09:14:25+00:00",
+   "usd": 0.47170589999999996,
+   "turns": 24,
+   "session": "2e7d98cb-9578-4708-b9e7-1321020bc576",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "backend/src/test/java/com/wissen/product/data/DatabaseRulesTest.java is an old test, and 5 of its lines are gone or different. Is it still as strict as before?",
+    "The Builder noticed this and left it as it is: - The empty `package.json` above `app/` and the Mockito start-up error belong to the build box, not to the app."
+   ],
+   "files": {
+    "tasks/T-001/09-build-log.md": "9038f2110738cbbeb94d92c57b595d6eba670e8aa10b4fbcf64251f29d894e21",
+    "tasks/T-001/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-001/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-001/screens/change-log-desktop.png": "751e669f28983c49fadbdff2098f36283a9f059b3857cd4b4c3c36437535d973",
+    "tasks/T-001/screens/change-log-phone.png": "caf261d74bc4ff5b00d33d986c63ebf9229072bea841e8bdc033cf1c24e2cb90",
+    "tasks/T-001/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-001/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-001/screens/user-management-desktop.png": "d4a6af7a4a1548ba629502952d57cf98badadd93166bda34177b3992f752a52e",
+    "tasks/T-001/screens/user-management-phone.png": "ee68a62d7fd1636eb781844833323a44b65ba4777d36abfde1b908c31ddd649a",
+    "tasks/T-001/09-change.patch": "e8f1d53b8eed1b4a56b14414f651e5e31571d8e108978f8987b42a374af8fa3b",
+    "tasks/T-001/09-test-results.md": "fc110fd2fa529e90e7c5d77574ef9d5f13639f2a40641c3506e25dbd6d6fe9bf",
+    "tasks/T-001/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: grep -E \"^\\[ERROR\\]|Caused by\" \"$TMPDIR/be.log\" | cut -c1-300 | sort | uniq -c | head -40; grep -nE \"Error|FAIL|\u2717|\u00d7\" \"$TMPDIR/fe.log\" | head -30",
+    "Bash: diff -ru \"$TMPDIR/before\" app/backend/src"
+   ],
    "spare_seconds": 2700
   }
  ],
