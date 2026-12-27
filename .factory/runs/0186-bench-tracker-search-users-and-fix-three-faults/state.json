@@ -272,7 +272,7 @@
   }
  ],
  "position": 17,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -950,6 +950,26 @@
    "denied": [
     "Bash: cd app/frontend/src; cat features/team/EditUserPage.tsx features/team/Reactivate.tsx features/history/LogFilters.tsx features/history/HistoryPage.tsx index.css components/*.tsx features/home/HomePage.tsx"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 17,
+   "token": "e0525c6c2f357bdc",
+   "started_at": "2026-12-27T00:43:46+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
