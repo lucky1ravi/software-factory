@@ -613,20 +613,13 @@
   }
  ],
  "position": 27,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
- "fresh_from": 2,
- "waiting": {
-  "kind": "answer",
-  "what": "builder",
-  "since": "2026-12-27T11:14:33+00:00",
-  "note": "1. SkillTest.a_member_and_unnamed_calls_are_refused (line 73, written in an earlier task) expects 403 for GET /api/positions, but this task and its acceptance tests need that call to work. May I change only that line to get(\"/api/positions/other/more\"), an address that stays unnamed, so the test still checks that unnamed calls are refused? (suggested: Yes, change that one line)\n   - Choose one: Yes, change that one line | No, leave the test as it is",
-  "back_to": 27,
-  "reminded": []
- },
+ "fresh_from": 32,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1599,6 +1592,26 @@
     "Bash: grep -n -E 'argLine|surefire|jacoco' app/backend/pom.xml; find /home/runner/.m2/repository/org/mockito/mockito-core -name 'mockito-core-*.jar'"
    ],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 27,
+   "token": "eeeebd6ff9af5af0",
+   "started_at": "2026-12-27T11:15:34+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-005",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -2086,37 +2099,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1,
-  "prototype-builder and spec-critic": 1,
-  "builder and verifier T-004": 1
- },
- "failures": {
-  "product-analyst: req-# says \"quick\". say how much, with a number.": 1,
-  "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1,
-  "product-analyst: req-# says \"several\". say how much, with a number.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addskilltest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#openonetest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#dateopenedtest.java, which tests req-#.d, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addskilltest.java, which tests req-#.c, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#openonetest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#skilllogtest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#listtest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#twoeditorstest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#listtest.java, which tests req-#.d, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addpositiontest.java, which tests req-#.f, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#dateopenedtest.java, which tests req-#.c, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addpositiontest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#twoeditorstest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addpositiontest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addpositiontest.java, which tests req-#.c, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addskilltest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#dateopenedtest.java, which tests req-#.a, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addskilltest.java, which tests req-#.d, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#positionlogtest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#listtest.java, which tests req-#.e, but not this check.": 1,
-  "verifier: frontend/src/features/positions/addpositionpage.tsx: expected, as in the prototype (`if (errors.length) { scrollto(#, #); ... }`): after a refused save the person sees the errors. instead, <refusal> i": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [],
@@ -2262,6 +2246,11 @@
    "at": "2026-12-27T11:14:33+00:00",
    "by": "control program",
    "what": "waits: answer builder"
+  },
+  {
+   "at": "2026-12-27T11:15:34+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {

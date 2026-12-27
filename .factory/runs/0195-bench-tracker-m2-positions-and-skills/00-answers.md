@@ -17,3 +17,10 @@
 
 Answer: Use your suggested answers.
 
+## 2026-12-27T11:15:34+00:00, lucky1ravi
+
+1. SkillTest.a_member_and_unnamed_calls_are_refused (line 73, written in an earlier task) expects 403 for GET /api/positions, but this task and its acceptance tests need that call to work. May I change only that line to get("/api/positions/other/more"), an address that stays unnamed, so the test still checks that unnamed calls are refused? (suggested: Yes, change that one line)
+   - Choose one: Yes, change that one line | No, leave the test as it is
+
+Answer: Use your suggested answers.
+
