@@ -16,8 +16,9 @@ from pathlib import Path
 
 import yaml
 
-from factory import creating, database, health, watch
+from factory import creating, database, health
 from factory import starter_update as starter_update_files
+from factory import watch
 from factory.agent_tests import (
     CaseSet,
     Report,
