@@ -1,0 +1,52 @@
+summary: 'Five of six runs are done, the sixth is still working, and today''s spend
+  is US$52.18 of US$150. Most important: the Builder failed the same hidden test 5
+  times in run 0174 and 4 times in run 0189.'
+points:
+- kind: same failure
+  run: null
+  what: 'The Builder kept failing one hidden test: REQ-17.a 5 times in 0174, REQ-9.b
+    4 times in 0189. Both runs are done. Likely cause (not checked): the failure report
+    or the requirement did not tell the Builder what behaviour was expected. workflow.yaml
+    sets same_failure to 2.'
+  next_step: 'lucky1ravi: have the factory''s maintainer compare both runs'' attempts
+    with REQ-17.a and REQ-9.b, and check why same_failure: 2 allowed 5 and 4 failures.'
+- kind: refused access
+  run: 0189-room-booking-screens-in-rooms-longer-bookings-fo
+  what: 'The Builder twice changed a file outside its list, the held-back test BookingRulesHeldOutTest.java.
+    The changes were thrown away. Likely cause (not checked): it tried to get past
+    a failing hidden test by editing the test.'
+  next_step: 'lucky1ravi: have the maintainer check whether the Builder can read the
+    heldout/ folder in this run, and close that access if it can.'
+- kind: same failure
+  run: null
+  what: 'The Task planner gave tasks test files that test checks the task does not
+    have, in 0174, 0189 and 0195. It was most frequent in 0195, across several tasks.
+    Likely cause: it assigns test files without reading every check each file tests.'
+  next_step: 'lucky1ravi: decide on the proposed Task planner rule below.'
+- kind: same failure
+  run: null
+  what: 'The Test designer handed over tests that were in neither 07-test-plan.md
+    nor 07-held-out.md, in 0174, 0186 and 0189. Likely cause: the two tables are not
+    compared with the test files before handover.'
+  next_step: 'lucky1ravi: decide on the proposed Test designer rule below.'
+- kind: other
+  run: null
+  what: 'Agents hit the 5-hour usage limit in three runs: Security reviewer in 0160,
+    Verifier in 0174, Test designer in 0186. All three runs finished, but the limit
+    broke off work each time. Likely cause: the runs use up the account''s usage allowance.'
+  next_step: 'lucky1ravi: check the account''s usage allowance, and either raise it
+    or start large runs further apart.'
+rules:
+- where: skills/task-planner/SKILL.md
+  change: Before you hand over, open every test file you gave to a task and note each
+    requirement check it tests (such as REQ-7.a). Every one of them must be among
+    that task's checks. If a check can only pass after a later task, give the file
+    to that later task.
+  because: Test files were given to tasks that lacked the checks they test, in runs
+    0174, 0189 and 0195.
+- where: skills/test-designer/SKILL.md
+  change: Before you hand over, list every test in the test files you wrote and compare
+    the list with 07-test-plan.md and 07-held-out.md. Each test must be in exactly
+    one of the two, and each test named in them must exist and run.
+  because: Tests were missing from both tables in runs 0174, 0186 and 0189.
+goals: []
