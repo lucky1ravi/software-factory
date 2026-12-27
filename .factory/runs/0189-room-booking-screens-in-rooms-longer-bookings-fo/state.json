@@ -392,8 +392,8 @@
    "app": null
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 21,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -1067,14 +1067,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T04:47:48+00:00",
+   "usd": 0.2721366,
+   "turns": 26,
+   "session": "7cbac29a-d9bb-44bd-bd34-d0c32bcdfa36",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-5.f yourself: On the Rooms screen at 360 px wide, check that the tick box is small beside its label, that it can be ticked, that \"Video screen\" on a room (also one with a long name) can be read, and that the page does not scroll sideways."
+   ],
+   "files": {
+    "tasks/T-003/10-verification.yaml": "a7b0f79754294bb3a09be1fb20c57f013bcd63f34d557b5d22d6aa49ade1acc2"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

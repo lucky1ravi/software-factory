@@ -1,0 +1,63 @@
+summary: 'I read the T-003 change, the code around it and the REQ-5 and REQ-6 tests,
+  and found no issue; REQ-5.f (360 px width) still needs a person to look, as the
+  task list''s before_release already says. One small difference from the prototype:
+  ticking there clears the "Booked …" message, while the app keeps it, which is still
+  true information and no requirement asks otherwise.'
+verdict: pass
+checks:
+- check: REQ-5.a
+  holds: 'yes'
+  proof: test
+  where: 'req5-only-with-screen.test.tsx: only rooms with a screen > [REQ-5.a] ticked,
+    only the room with a screen is shown, with its bookings and free times'
+  words: ''
+- check: REQ-5.b
+  holds: 'yes'
+  proof: test
+  where: 'req5-only-with-screen.test.tsx: only rooms with a screen > [REQ-5.b] unticked,
+    all rooms are shown again'
+  words: ''
+- check: REQ-5.c
+  holds: 'yes'
+  proof: test
+  where: 'req5-only-with-screen.test.tsx: only rooms with a screen > [REQ-5.c] says
+    when no room has a screen'
+  words: ''
+- check: REQ-5.d
+  holds: 'yes'
+  proof: test
+  where: 'req5-only-with-screen.test.tsx: only rooms with a screen > [REQ-5.d] with
+    no rooms at all it says No rooms yet, also when ticked'
+  words: ''
+- check: REQ-5.e
+  holds: 'yes'
+  proof: test
+  where: 'req5-only-with-screen.test.tsx: only rooms with a screen > [REQ-5.e] when
+    loading fails, nothing is shown as free'
+  words: ''
+- check: REQ-5.f
+  holds: a person must look
+  proof: none
+  where: frontend/src/features/rooms/RoomsPage.tsx
+  words: On the Rooms screen at 360 px wide, check that the tick box is small beside
+    its label, that it can be ticked, that "Video screen" on a room (also one with
+    a long name) can be read, and that the page does not scroll sideways.
+- check: REQ-6.a
+  holds: 'yes'
+  proof: test
+  where: 'req6-how-long.test.tsx: how long the tick lasts > [REQ-6.a] the tick stays
+    when another day is picked'
+  words: ''
+- check: REQ-6.b
+  holds: 'yes'
+  proof: test
+  where: 'req6-how-long.test.tsx: how long the tick lasts > [REQ-6.b] the tick is
+    off after the page is loaded again'
+  words: ''
+- check: REQ-6.c
+  holds: 'yes'
+  proof: test
+  where: 'req6-how-long.test.tsx: how long the tick lasts > [REQ-6.c] the tick is
+    off after leaving the Rooms screen and coming back'
+  words: ''
+issues: []
