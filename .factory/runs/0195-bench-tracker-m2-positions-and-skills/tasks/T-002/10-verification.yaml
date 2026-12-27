@@ -1,0 +1,35 @@
+summary: I checked T-002's five checks against the tests, and read the change for
+  access rules, name cleaning, the one-transaction log entry, the database-error answer
+  and the Skills screen; I found no issue, so it passes. I ran nothing myself, and
+  the Skills screen at 360 px was judged from the code only, not seen in a browser.
+verdict: pass
+checks:
+- check: REQ-12.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req12SkillsTest: req_12_a_skills_are_ordered_by_name_ignoring_capitals'
+  words: ''
+- check: REQ-12.b
+  holds: 'yes'
+  proof: test
+  where: 'm2-req12-skills.test.tsx: [REQ-12.b] with no skills the screen says there
+    are none yet'
+  words: ''
+- check: REQ-12.c
+  holds: 'yes'
+  proof: test
+  where: 'm2-req12-skills.test.tsx: [REQ-12.c] without a connection the screen says
+    it could not load'
+  words: ''
+- check: REQ-12.d
+  holds: 'yes'
+  proof: test
+  where: 'M2Req12SkillsTest: req_12_d_someone_not_signed_in_gets_no_skills'
+  words: ''
+- check: REQ-13.e
+  holds: 'yes'
+  proof: test
+  where: 'm2-req13-add-skill.test.tsx: [REQ-13.e] without a connection the screen
+    says the save failed and keeps the name'
+  words: ''
+issues: []
