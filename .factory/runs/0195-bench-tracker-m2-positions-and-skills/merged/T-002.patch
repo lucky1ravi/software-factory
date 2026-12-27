@@ -1,3 +1,554 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/BenchApi.java b/backend/src/test/java/com/wissen/product/acceptance/BenchApi.java
+new file mode 100644
+index 0000000..4944c53
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/BenchApi.java
+@@ -0,0 +1,178 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import java.util.stream.Collectors;
++import org.springframework.http.MediaType;
++import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
++
++/** What the tests of positions and skills share. Everything goes through the app's addresses. */
++public abstract class BenchApi extends Acceptance {
++
++    /** One company with one user of each of the three roles. */
++    protected record Bench(SignedInUser admin, SignedInUser recruiter, SignedInUser manager) {
++    }
++
++    protected Bench bench(String name) {
++        SignedInUser admin = company(name);
++        return new Bench(admin, user(admin.companyId(), Role.valueOf("RECRUITER")),
++                user(admin.companyId(), Role.valueOf("DELIVERY_MANAGER")));
++    }
++
++    protected static String write(Object value) {
++        if (value == null) {
++            return "null";
++        }
++        if (value instanceof Number || value instanceof Boolean) {
++            return value.toString();
++        }
++        if (value instanceof Map<?, ?> map) {
++            return map.entrySet().stream()
++                    .map(e -> write(e.getKey().toString()) + ":" + write(e.getValue()))
++                    .collect(Collectors.joining(",", "{", "}"));
++        }
++        if (value instanceof List<?> list) {
++            return list.stream().map(BenchApi::write).collect(Collectors.joining(",", "[", "]"));
++        }
++        StringBuilder text = new StringBuilder("\"");
++        for (char c : value.toString().toCharArray()) {
++            if (c == '"' || c == '\\') {
++                text.append('\\').append(c);
++            } else if (c < ' ') {
++                text.append(String.format("\\u%04x", (int) c));
++            } else {
++                text.append(c);
++            }
++        }
++        return text.append('"').toString();
++    }
++
++    private Answer withBody(MockHttpServletRequestBuilder request, SignedInUser who, Object body)
++            throws Exception {
++        return send(request.with(as(who)).with(csrf())
++                .contentType(MediaType.APPLICATION_JSON).content(write(body)));
++    }
++
++    protected Answer postSkill(SignedInUser who, String name) throws Exception {
++        return withBody(post("/api/skills"), who, Map.of("name", name));
++    }
++
++    protected Answer rename(SignedInUser who, String id, String oldName, String name)
++            throws Exception {
++        return withBody(patch("/api/skills/" + id), who, Map.of("name", name, "oldName", oldName));
++    }
++
++    /** Adds a skill, which must work, and gives its id. */
++    protected String skill(SignedInUser who, String name) throws Exception {
++        Answer answer = postSkill(who, name);
++        assertThat(answer.status()).as("adding the skill " + name + ": " + answer.body())
++                .isEqualTo(201);
++        return JsonPath.read(answer.body(), "$.id");
++    }
++
++    protected List<String> skillNames(SignedInUser who) throws Exception {
++        Answer answer = send(get("/api/skills").with(as(who)));
++        assertThat(answer.status()).as("the list of skills").isEqualTo(200);
++        return JsonPath.read(answer.body(), "$[*].name");
++    }
++
++    /** What the form sends when adding. The id is the one the form made. */
++    protected static Map<String, Object> position(String codeName, String title, String location,
++            String status, String dateOpened, String... skillIds) {
++        Map<String, Object> body = new LinkedHashMap<>();
++        body.put("id", UUID.randomUUID().toString());
++        body.put("codeName", codeName);
++        body.put("title", title);
++        body.put("skillIds", Arrays.asList(skillIds));
++        body.put("location", location);
++        body.put("status", status);
++        body.put("dateOpened", dateOpened);
++        return body;
++    }
++
++    protected Answer postPosition(SignedInUser who, Map<String, Object> body) throws Exception {
++        return withBody(post("/api/positions"), who, body);
++    }
++
++    protected Answer putPosition(SignedInUser who, String id, Map<String, Object> body)
++            throws Exception {
++        return withBody(put("/api/positions/" + id), who, body);
++    }
++
++    /** Adds a position, which must work, and gives its id. */
++    protected String added(SignedInUser who, Map<String, Object> body) throws Exception {
++        Answer answer = postPosition(who, body);
++        assertThat(answer.status()).as("adding a position: " + answer.body()).isEqualTo(201);
++        return JsonPath.read(answer.body(), "$.id");
++    }
++
++    protected Map<String, Object> read(SignedInUser who, String id) throws Exception {
++        Answer answer = send(get("/api/positions/" + id).with(as(who)));
++        assertThat(answer.status()).as("opening a position: " + answer.body()).isEqualTo(200);
++        return JsonPath.read(answer.body(), "$");
++    }
++
++    /** What the form sends when editing: the values as they are now, and their version. */
++    protected Map<String, Object> form(SignedInUser who, String id) throws Exception {
++        Map<String, Object> now = read(who, id);
++        Map<String, Object> body = new LinkedHashMap<>();
++        for (String key : List.of("codeName", "title", "location", "status", "dateOpened",
++                "version")) {
++            body.put(key, now.get(key));
++        }
++        List<String> ids = new ArrayList<>();
++        for (Object one : (List<?>) now.get("skills")) {
++            ids.add((String) ((Map<?, ?>) one).get("id"));
++        }
++        body.put("skillIds", ids);
++        return body;
++    }
++
++    @SuppressWarnings("unchecked")
++    protected static List<String> skillsOf(Map<String, Object> position) {
++        return ((List<Map<String, Object>>) position.get("skills")).stream()
++                .map(s -> (String) s.get("name")).toList();
++    }
++
++    /** One page of the list. Filters come as name, value, name, value. */
++    protected Answer list(SignedInUser who, String... filters) throws Exception {
++        MockHttpServletRequestBuilder request = get("/api/positions").with(as(who));
++        for (int i = 0; i < filters.length; i += 2) {
++            request.param(filters[i], filters[i + 1]);
++        }
++        Answer answer = send(request);
++        assertThat(answer.status()).as("the list of positions: " + answer.body()).isEqualTo(200);
++        return answer;
++    }
++
++    protected List<String> codes(SignedInUser who, String... filters) throws Exception {
++        return JsonPath.read(list(who, filters).body(), "$.entries[*].codeName");
++    }
++
++    protected int total(SignedInUser who, String... filters) throws Exception {
++        return JsonPath.<Number>read(list(who, filters).body(), "$.total").intValue();
++    }
++
++    protected Answer remove(SignedInUser who, String path) throws Exception {
++        return send(delete(path).with(as(who)).with(csrf()));
++    }
++
++    protected List<Entry> logOf(SignedInUser admin, String kind) throws Exception {
++        return log(admin, Map.of("kind", kind));
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req12SkillsTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req12SkillsTest.java
+new file mode 100644
+index 0000000..0bc913f
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req12SkillsTest.java
+@@ -0,0 +1,23 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import org.junit.jupiter.api.Test;
++
++class M2Req12SkillsTest extends BenchApi {
++
++    @Test
++    void req_12_a_skills_are_ordered_by_name_ignoring_capitals() throws Exception {
++        Bench b = bench("Order");
++        skill(b.recruiter(), "java");
++        skill(b.recruiter(), "React");
++        skill(b.recruiter(), "AWS");
++        assertThat(skillNames(b.manager())).containsExactly("AWS", "java", "React");
++    }
++
++    @Test
++    void req_12_d_someone_not_signed_in_gets_no_skills() throws Exception {
++        assertThat(send(get("/api/skills")).status()).isEqualTo(401);
++    }
++}
+diff --git a/frontend/src/acceptance/bench.tsx b/frontend/src/acceptance/bench.tsx
+new file mode 100644
+index 0000000..9bd5b51
+--- /dev/null
++++ b/frontend/src/acceptance/bench.tsx
+@@ -0,0 +1,258 @@
++import { screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, vi } from "vitest";
++import { WAIT } from "./app";
++
++/*
++ * What the tests of positions and skills share: a pretend server that answers as the
++ * design says, with made-up data, and ways to use the screens of the prototype.
++ */
++
++export type Role = "ADMIN" | "RECRUITER" | "DELIVERY_MANAGER" | "MEMBER";
++export interface Skill {
++  id: string;
++  name: string;
++}
++export interface Position {
++  id: string;
++  codeName: string;
++  title: string;
++  skills: Skill[];
++  location: string;
++  status: "OPEN" | "ON_HOLD" | "FILLED" | "CANCELLED";
++  dateOpened: string;
++  version: number;
++}
++
++export const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
++export const JAVA: Skill = { id: uuid(1), name: "Java" };
++export const AWS: Skill = { id: uuid(2), name: "AWS" };
++export const REACT: Skill = { id: uuid(3), name: "React" };
++
++export function position(n: number, codeName: string, more: Partial<Position> = {}): Position {
++  return {
++    id: uuid(100 + n),
++    codeName,
++    title: "Java developer",
++    skills: [JAVA],
++    location: "Pune",
++    status: "OPEN",
++    dateOpened: "2024-11-01",
++    version: 1,
++    ...more,
++  };
++}
++
++interface Sent {
++  method: string;
++  path: string;
++  query: URLSearchParams;
++  body: Record<string, unknown>;
++}
++
++export function benchServer(
++  setup: { role?: Role; skills?: Skill[]; positions?: Position[]; today?: string } = {},
++) {
++  const state = {
++    skills: (setup.skills ?? [JAVA, AWS, REACT]).map((one) => ({ ...one })),
++    positions: (setup.positions ?? []).map((one) => ({ ...one })),
++    today: setup.today ?? "2025-03-15",
++    calls: [] as Sent[],
++    /** Calls that find no connection. */
++    lost: (_call: Sent): boolean => false,
++    /** An answer that takes the place of the usual one. Undefined gives the usual one. */
++    instead: (_call: Sent): Response | Promise<Response | undefined> | undefined => undefined,
++    made: 500,
++  };
++  const me = { name: "Priya Nair", email: "priya.nair@example.com", role: setup.role ?? "RECRUITER" };
++  const answer = (status: number, body: unknown) =>
++    new Response(status === 204 ? null : JSON.stringify(body), { status });
++  const byName = (a: Skill, b: Skill) => a.name.toLowerCase().localeCompare(b.name.toLowerCase());
++  const key = (text: string) => text.trim().toLowerCase();
++  const shown = (one: Position): Position => ({
++    ...one,
++    skills: one.skills.map((s) => state.skills.find((now) => now.id === s.id) ?? s).sort(byName),
++  });
++  const matching = (query: URLSearchParams) =>
++    state.positions
++      .filter((p) => !query.get("status") || p.status === query.get("status"))
++      .filter((p) => !query.get("skill") || p.skills.some((s) => s.id === query.get("skill")))
++      .filter((p) => !query.get("location") || key(p.location) === key(query.get("location")!))
++      .sort((a, b) => b.dateOpened.localeCompare(a.dateOpened))
++      .map(shown);
++  const stored = (body: Record<string, unknown>, id: string, version: number): Position => ({
++    id,
++    codeName: String(body.codeName).trim(),
++    title: String(body.title).trim(),
++    skills: (body.skillIds as string[]).map((one) => state.skills.find((s) => s.id === one)!),
++    location: String(body.location).trim(),
++    status: body.status as Position["status"],
++    dateOpened: String(body.dateOpened),
++    version,
++  });
++
++  function handle(call: Sent): Response {
++    const { method, path, query, body } = call;
++    if (path === "/api/sign-in/options") {
++      return answer(200, { passwordReset: false, companySignIn: false, next: null });
++    }
++    if (path === "/api/me") return answer(200, me);
++    if (path === "/api/team") return answer(200, []);
++    if (path === "/api/history") return answer(200, { entries: [], total: 0, pages: 0 });
++    if (path === "/api/skills" && method === "GET") {
++      return answer(200, [...state.skills].sort(byName));
++    }
++    if (path === "/api/skills" && method === "POST") {
++      const name = String(body.name).trim();
++      const same = state.skills.find((s) => key(s.name) === key(name));
++      if (same) {
++        return answer(409, {
++          code: "SKILL_EXISTS",
++          detail: `This skill already exists: ${same.name}.`,
++        });
++      }
++      if (!name || name.length > 50) {
++        const detail = name
++          ? `A skill name can be at most 50 characters (it has ${name.length}).`
++          : "Enter a skill name.";
++        return answer(400, { detail, errors: [detail] });
++      }
++      const skill = { id: uuid(++state.made), name };
++      state.skills.push(skill);
++      return answer(201, skill);
++    }
++    const oneSkill = state.skills.find((s) => path === `/api/skills/${s.id}`);
++    if (oneSkill && method === "PATCH") {
++      if (oneSkill.name !== body.oldName) {
++        return answer(409, { code: "SKILL_CHANGED", detail: "Someone else renamed this skill." });
++      }
++      oneSkill.name = String(body.name).trim();
++      return answer(200, oneSkill);
++    }
++    if (path === "/api/positions/today") return answer(200, { date: state.today });
++    if (path === "/api/positions/locations") {
++      const found = new Map<string, string>();
++      state.positions.forEach((p) => {
++        if (!found.has(key(p.location))) found.set(key(p.location), p.location.trim());
++      });
++      return answer(200, [...found.values()]);
++    }
++    if (path === "/api/positions/csv") {
++      return new Response("Code name,Title,Skills,Location,Status,Date opened\r\n", { status: 200 });
++    }
++    if (path === "/api/positions" && method === "GET") {
++      const all = matching(query);
++      const page = Number(query.get("page") ?? "1");
++      return answer(200, {
++        entries: all.slice((page - 1) * 50, page * 50),
++        total: all.length,
++        pages: Math.ceil(all.length / 50),
++      });
++    }
++    if (path === "/api/positions" && method === "POST") {
++      const id = String(body.id);
++      let found = state.positions.find((p) => p.id === id);
++      if (!found) {
++        found = stored(body, id, 1);
++        state.positions.push(found);
++      }
++      return answer(201, shown(found));
++    }
++    const index = state.positions.findIndex((p) => path === `/api/positions/${p.id}`);
++    const found = state.positions[index];
++    if (found && method === "GET") return answer(200, shown(found));
++    if (found && method === "PUT") {
++      if (body.version !== found.version) {
++        return answer(409, {
++          code: "POSITION_CHANGED",
++          detail: "Someone else changed this position.",
++        });
++      }
++      const next = stored(body, found.id, found.version + 1);
++      state.positions[index] = next;
++      return answer(200, shown(next));
++    }
++    return answer(404, { detail: "Not found." });
++  }
++
++  vi.stubGlobal(
++    "fetch",
++    vi.fn(async (input: unknown, init?: RequestInit) => {
++      const [path = "", search = ""] = String(input).split("?");
++      const call: Sent = {
++        method: init?.method ?? "GET",
++        path,
++        query: new URLSearchParams(search),
++        body: init?.body ? JSON.parse(String(init.body)) : {},
++      };
++      state.calls.push(call);
++      if (state.lost(call)) throw new TypeError("offline");
++      return (await state.instead(call)) ?? handle(call);
++    }),
++  );
++  // The test environment can't make addresses for files.
++  URL.createObjectURL = () => "blob:positions";
++  URL.revokeObjectURL = () => {};
++  HTMLAnchorElement.prototype.click = function () {};
++  return state;
++}
++
++export type Server = ReturnType<typeof benchServer>;
++
++/** The calls that change something. */
++export const changes = (server: Server, method: string, path: RegExp) =>
++  server.calls.filter((call) => call.method === method && path.test(call.path));
++
++/** Starts the whole app at this address, as opening it in the browser does. */
++export async function start(address: string) {
++  window.location.hash = address;
++  document.body.innerHTML = '<div id="root"></div>';
++  vi.resetModules();
++  await import("../main");
++}
++
++export const text = () => document.body.textContent ?? "";
++
++export const sees = (what: RegExp | string) =>
++  waitFor(() => expect(text()).toMatch(what), WAIT);
++
++export const field = (label: RegExp) =>
++  screen.findByLabelText<HTMLInputElement>(label, {}, WAIT);
++
++export const button = (name: RegExp) => screen.findByRole("button", { name }, WAIT);
++
++export async function write(label: RegExp, value: string) {
++  const box = await field(label);
++  await userEvent.clear(box);
++  if (value) await userEvent.type(box, value);
++}
++
++/** Picks the option shown with these words, once it is offered. */
++export async function pick(label: RegExp, option: string) {
++  const list = await field(label);
++  await waitFor(() => {
++    const names = [...list.querySelectorAll("option")].map((one) => one.textContent);
++    expect(names).toContain(option);
++  }, WAIT);
++  await userEvent.selectOptions(list, option);
++}
++
++export const press = async (name: RegExp) => userEvent.click(await button(name));
++
++export const CODE = /^code name/i;
++export const TITLE = /^title/i;
++export const LOCATION = /^location/i;
++export const DATE = /^date opened/i;
++export const SKILLS = /^required skills/i;
++export const NEW_SKILL = /^new skill/i;
++export const SAVE = /^save$/i;
++export const ADD_SKILL = /^add skill$/i;
++export const SAVE_FAILED = /sav(e|ing)( has)? failed|(could not|couldn.t) (be )?save/i;
++
++/** Fills in a new position that the server would accept. */
++export async function fillPosition() {
++  await write(CODE, "Sagar");
++  await write(TITLE, "Cloud engineer");
++  await pick(SKILLS, "AWS");
++  await write(LOCATION, "Pune");
++}
+diff --git a/frontend/src/acceptance/m2-req12-skills.test.tsx b/frontend/src/acceptance/m2-req12-skills.test.tsx
+new file mode 100644
+index 0000000..a4fc71d
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req12-skills.test.tsx
+@@ -0,0 +1,35 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "./app";
++import { benchServer, sees, start, uuid } from "./bench";
++
++it("[REQ-12.a] a delivery manager sees the skills in order of name", async () => {
++  benchServer({
++    role: "DELIVERY_MANAGER",
++    skills: [
++      { id: uuid(1), name: "java" },
++      { id: uuid(3), name: "React" },
++      { id: uuid(2), name: "AWS" },
++    ],
++  });
++  await start("#/skills");
++  await waitFor(() => {
++    const names = [...document.querySelectorAll("li, tr")]
++      .map((row) => /AWS|java|React/.exec(row.textContent ?? "")?.[0])
++      .filter(Boolean);
++    expect(names).toEqual(["AWS", "java", "React"]);
++  }, WAIT);
++}, 30000);
++
++it("[REQ-12.b] with no skills the screen says there are none yet", async () => {
++  benchServer({ skills: [] });
++  await start("#/skills");
++  await sees(/there are no skills yet/i);
++}, 30000);
++
++it("[REQ-12.c] without a connection the screen says it could not load", async () => {
++  const server = benchServer();
++  server.lost = (call) => call.path === "/api/skills";
++  await start("#/skills");
++  await sees(/could not load/i);
++}, 30000);
+diff --git a/frontend/src/acceptance/m2-req13-add-skill.test.tsx b/frontend/src/acceptance/m2-req13-add-skill.test.tsx
+new file mode 100644
+index 0000000..cbf0b7a
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req13-add-skill.test.tsx
+@@ -0,0 +1,27 @@
++import { expect, it } from "vitest";
++import {
++  ADD_SKILL,
++  NEW_SKILL,
++  SAVE_FAILED,
++  benchServer,
++  field,
++  press,
++  sees,
++  start,
++  write,
++} from "./bench";
++
++it("[REQ-13.e] without a connection the screen says the save failed and keeps the name", async () => {
++  const server = benchServer({ role: "DELIVERY_MANAGER" });
++  await start("#/skills");
++  await write(NEW_SKILL, "Kotlin");
++  server.lost = () => true;
++  window.dispatchEvent(new Event("offline"));
++  try {
++    await press(ADD_SKILL);
++    await sees(SAVE_FAILED);
++    expect((await field(NEW_SKILL)).value).toBe("Kotlin");
++  } finally {
++    window.dispatchEvent(new Event("online"));
++  }
++}, 60000);
 diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
 index 85cb776..16a4030 100644
 --- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
