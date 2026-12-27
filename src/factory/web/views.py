@@ -16,6 +16,7 @@ from factory import asking
 from factory.asking import Asked
 from factory.config import Factory, Workflow
 from factory.creating import Wanted
+from factory.engine import KEPT_WORK
 from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
@@ -537,7 +538,8 @@ def documents(run: Run) -> list[Document]:
     in_tasks = any(_of_app(path, apps)[1].startswith("tasks/") for path in run.files)
     found = []
     for path in sorted(run.files):
-        if path == "state.json" or path.endswith("/pages.json"):
+        hidden = path == "state.json" or path.startswith(f"{KEPT_WORK}/")
+        if hidden or path.endswith("/pages.json"):
             continue
         app, name = _of_app(path, apps)
         if "screens/" in name:

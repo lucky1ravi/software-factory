@@ -240,6 +240,36 @@ class StepFolder:
         found = self._read(CHECKED).get("servers")
         return ServerPlan(*map(tuple, found.values())) if found else None
 
+    def write_busy(self) -> None:
+        """Say that a busy server kept the tests from running."""
+        self._write(CHECKED, {"runs": [], "before": None, "busy": True})
+
+    def busy(self) -> bool:
+        """Whether a busy server kept the tests from running."""
+        path = self.path / CHECKED
+        return path.is_file() and bool(self._read(CHECKED).get("busy"))
+
+    def keep_work(self, target: Path) -> None:
+        """Copy what the agent made, so that it can be tested without the agent.
+
+        Its cost and turns are counted already, so the copy has none.
+        """
+        result = self.result()
+        if result is None:
+            return
+        for name in self.changes().written:
+            (target / "work" / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.work / name, target / "work" / name)
+        target.mkdir(parents=True, exist_ok=True)
+        if self.patch.is_file():
+            shutil.copyfile(self.patch, target / self.patch.name)
+        free = asdict(replace(result, usd=0.0, turns=0, session=None))
+        (target / "result.json").write_text(json.dumps(free), encoding="utf-8")
+
+    def take_work(self, source: Path) -> None:
+        """Put kept work into a prepared step, so that its agent has nothing to do."""
+        shutil.copytree(source, self.path, dirs_exist_ok=True)
+
     def runs(self) -> tuple[TestRun, ...]:
         """What the tests said. Empty when they didn't run."""
         if not (self.path / CHECKED).is_file():

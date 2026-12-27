@@ -21,7 +21,7 @@ from typing import Any, Literal
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
-from factory.errors import RecordError
+from factory.errors import RecordError, ServerBusyError
 from factory.infrastructure import ServerPlan, judge, read_plan
 from factory.scan import ScanSettings
 
@@ -341,7 +341,8 @@ def set_up(folder: Path, order: CodeOrder, seconds: int) -> None:
             break
         # A second try at once would meet the same busy server.
         time.sleep(wait)
-    raise RecordError(f"The app can't be set up: {log[-800:]}")
+    failure = ServerBusyError if SERVER_BUSY.search(log) else RecordError
+    raise failure(f"The app can't be set up: {log[-800:]}")
 
 
 def plan_servers(folder: Path, order: CodeOrder, seconds: int) -> ServerPlan:
