@@ -28,7 +28,7 @@ A recruiter or admin can add a position, which is one seat to be filled, with pr
 - REQ-1.c: Given a position form with a code name of 61 characters, a title of 101, a location of 101 or 11 skills, when it is saved, then nothing is saved and the form says which limit was passed.
 - REQ-1.d: Given a position with code name "Falcon" and title "Java developer" exists, when a recruiter adds another with the same code name and title, then both are kept as separate positions.
 - REQ-1.e: Given a delivery manager, when they try to add a position on screen or by a direct call to the server, then no add action is offered, the page or server refuses, and nothing is saved.
-- REQ-1.f: Given a filled-in form, when the recruiter presses Save twice in quick succession, then only one position is added.
+- REQ-1.f: Given a filled-in form, when the recruiter presses Save 2 times within 1 second, then only one position is added.
 - REQ-1.g: Given no connection, when a recruiter saves a new position, then the form says the save failed, keeps what was typed, and does not send it later by itself.
 
 ### REQ-2: Date opened
@@ -115,7 +115,7 @@ A user can filter the list by one skill. It combines with the status and locatio
 A user can filter the list by one location, picked from the locations that positions already have, ignoring capitals and surrounding spaces. It combines with the status and skill filters.
 - Source: 00-request.md, "filter by status, skill and location"
 - Source: 00-answers.md, "With free typing, the filter offers the locations already used, ignoring capitals and surrounding spaces."
-- Suggested: a location written in several ways is offered once, spelled as on the position added first among those that have it
+- Suggested: a location written in 2 or more ways is offered once, spelled as on the position added first among those that have it
 - Screen: yes
 - REQ-9.a: Given positions with locations "Pune", "pune" and " PUNE ", when a user opens the location filter, then the location is offered once, and picking it lists all three.
 - REQ-9.b: Given no positions, when a user opens the location filter, then it offers no locations.
@@ -135,7 +135,7 @@ Recruiters, delivery managers and admins can download as CSV the positions that 
 - Source: 00-request.md, "Download the position list as CSV."
 - Source: 00-request.md, "CSV cells that a spreadsheet would run as a formula are made harmless."
 - Source: 00-answers.md, "Columns would be code name, title, skills, location, status and date opened. (suggested: The positions matching the current filters)"
-- Source: product-plan.md, "lists they can view"
+- Suggested: everyone who can view the position list, including delivery managers, can download it
 - Suggested: the file holds all matching positions from every page, in the order of the list
 - Suggested: the skills of one position are in one cell, separated by "; "
 - Screen: yes
@@ -242,3 +242,8 @@ Every added and every renamed skill is recorded in the change log (P6).
 ## Later
 - Keep the chosen filters in the page address, so a filtered list can be shared by its link.
 - Suggest locations already used while typing one on a position, to get fewer spellings.
+
+## Changes
+- REQ-1.f: the double press of Save now has a number: 2 times within 1 second.
+- REQ-9: the rule on spellings of one location now says "2 or more ways".
+- REQ-11: removed the source line naming product-plan.md. Who may download is now a "Suggested" line; the rule itself is unchanged and agrees with the product plan.

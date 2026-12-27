@@ -15,13 +15,13 @@ Recruiters keep the open positions and delivery managers look at them, in Bench 
 - Every change goes into the change log. CSV formula cells are made harmless. All data is made up.
 - The app already has sign-in, roles, a change log and CSV download.
 
-## Questions
-1. Is location typed freely or picked from a list? (suggested: typed freely; the filter offers the locations already used, ignoring capitals and surrounding spaces)
-2. Which status changes are allowed? (suggested: any status to any other, so a cancelled or filled position can be reopened; date opened stays as it was)
-3. How do the filters and list work? (suggested: one status, one skill and one location at a time, combined; all statuses shown at first; newest date opened first)
-4. What does the CSV hold? (suggested: the positions matching the current filters, with code name, title, skills, location, status and date opened)
-5. May two positions have the same code name, even with the same title? (suggested: yes, since one project can have several seats)
-6. Where are skills kept up? (suggested: a Skills screen lists them, where all three roles add and the admin renames; recruiters and admins can also add one while filling in a position)
-7. Two people edit the same position at once. What happens? (suggested: the second save is refused, says someone else changed it, and shows how to load the new values)
-8. What limits apply? (suggested: code name 60 characters, title 100, location 100, skill name 50, 1 to 10 skills per position, 50 positions per page)
-9. How does date opened work? (suggested: "today" is the date in India; any past date is allowed; it can be corrected when editing)
+## Decisions
+1. Location is typed freely. The filter offers the locations already used, ignoring capitals and surrounding spaces.
+2. Any status can change to any other. Reopening keeps the date opened.
+3. Filters take one status, one skill and one location, combined. All statuses show at first, newest date opened first.
+4. The CSV holds the positions matching the current filters: code name, title, skills, location, status, date opened.
+5. Two positions may have the same code name and title.
+6. A Skills screen lists all skills; all three roles add there and the admin renames. Recruiters and admins can also add one while filling in a position.
+7. When two people edit one position, the second save is refused and that person loads the new values.
+8. Limits: code name 60 characters, title 100, location 100, skill name 50, 1 to 10 skills per position, 50 positions per page.
+9. "Today" is the date in India. Any past date is allowed and can be corrected when editing.
