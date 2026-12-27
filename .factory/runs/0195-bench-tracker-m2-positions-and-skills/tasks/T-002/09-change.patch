@@ -1,0 +1,665 @@
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 85cb776..16a4030 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -5,6 +5,7 @@ import com.wissen.product.auth.CompanySignIn;
+ import org.springframework.beans.factory.ObjectProvider;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
++import org.springframework.http.HttpMethod;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+ import org.springframework.security.core.userdetails.UserDetailsService;
+@@ -43,6 +44,12 @@ public class SecurityConfig {
+                 .authorizeHttpRequests(requests -> requests
+                         .requestMatchers("/api/sign-in/**").permitAll()
+                         .requestMatchers("/api/team/**", "/api/history/**").hasRole("ADMIN")
++                        .requestMatchers(HttpMethod.GET, "/api/skills")
++                                .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
++                        .requestMatchers(HttpMethod.POST, "/api/skills")
++                                .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
++                        // Each call of positions and skills is named above, with its roles.
++                        .requestMatchers("/api/positions/**", "/api/skills/**").denyAll()
+                         // Only this product's own sign-in gives these roles.
+                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER", "MEMBER")
+                         .requestMatchers("/actuator/health/**").permitAll()
+diff --git a/backend/src/main/java/com/wissen/product/skill/SkillController.java b/backend/src/main/java/com/wissen/product/skill/SkillController.java
+new file mode 100644
+index 0000000..4f7045f
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/skill/SkillController.java
+@@ -0,0 +1,37 @@
++package com.wissen.product.skill;
++
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.skill.SkillRepository.Skill;
++import java.util.List;
++import lombok.RequiredArgsConstructor;
++import org.springframework.http.HttpStatus;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestBody;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.ResponseStatus;
++import org.springframework.web.bind.annotation.RestController;
++
++/** See SecurityConfig for who may call. The company always comes from who is signed in. */
++@RestController
++@RequestMapping("/api/skills")
++@RequiredArgsConstructor
++public class SkillController {
++
++    record NewSkill(String name) {
++    }
++
++    private final SkillService skills;
++
++    @GetMapping
++    List<Skill> all(@AuthenticationPrincipal SignedInUser user) {
++        return skills.all(user.companyId());
++    }
++
++    @PostMapping
++    @ResponseStatus(HttpStatus.CREATED)
++    Skill add(@AuthenticationPrincipal SignedInUser user, @RequestBody NewSkill skill) {
++        return skills.add(user.companyId(), user.id(), skill.name());
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/skill/SkillRepository.java b/backend/src/main/java/com/wissen/product/skill/SkillRepository.java
+new file mode 100644
+index 0000000..592f230
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/skill/SkillRepository.java
+@@ -0,0 +1,58 @@
++package com.wissen.product.skill;
++
++import java.util.List;
++import java.util.Optional;
++import java.util.UUID;
++import lombok.RequiredArgsConstructor;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.stereotype.Repository;
++
++/** The skills of the company in scope. Use only inside a CompanyScope. */
++@Repository
++@RequiredArgsConstructor
++public class SkillRepository {
++
++    public record Skill(UUID id, String name) {
++    }
++
++    private final JdbcClient database;
++
++    /** By the name in small letters, the same on every server. */
++    List<Skill> all() {
++        return database.sql("SELECT id, name FROM skills ORDER BY name_key COLLATE \"C\"")
++                .query((row, index) -> new Skill(row.getObject(1, UUID.class), row.getString(2)))
++                .list();
++    }
++
++    /** The name of the skill with this key, as it is written. */
++    Optional<String> nameWithKey(String key) {
++        return database.sql("SELECT name FROM skills WHERE name_key = :key")
++                .param("key", key)
++                .query(String.class)
++                .optional();
++    }
++
++    long count() {
++        return database.sql("SELECT count(*) FROM skills").query(Long.class).single();
++    }
++
++    /** Makes additions to one company's skills take turns, until the transaction ends. */
++    void takeTurns(UUID company) {
++        database.sql("SELECT pg_advisory_xact_lock(hashtextextended(:list, 0))")
++                .param("list", "skills " + company)
++                .query((row, index) -> company)
++                .single();
++    }
++
++    void add(UUID id, UUID company, String name, String key) {
++        database.sql("""
++                        INSERT INTO skills (id, company_id, name, name_key)
++                        VALUES (:id, :company, :name, :key)
++                        """)
++                .param("id", id)
++                .param("company", company)
++                .param("name", name)
++                .param("key", key)
++                .update();
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/skill/SkillService.java b/backend/src/main/java/com/wissen/product/skill/SkillService.java
+new file mode 100644
+index 0000000..e8b9953
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/skill/SkillService.java
+@@ -0,0 +1,71 @@
++package com.wissen.product.skill;
++
++import com.wissen.product.account.AccountRepository;
++import com.wissen.product.data.CompanyScope;
++import com.wissen.product.history.History;
++import com.wissen.product.skill.SkillRepository.Skill;
++import com.wissen.product.web.AppException;
++import com.wissen.product.web.CleanText;
++import com.wissen.product.web.InputException;
++import java.util.List;
++import java.util.UUID;
++import lombok.RequiredArgsConstructor;
++import org.springframework.http.HttpStatus;
++import org.springframework.stereotype.Service;
++
++/** The one list of skills that a company shares. */
++@Service
++@RequiredArgsConstructor
++public class SkillService {
++
++    private static final int NAME_LENGTH = 50;
++    private static final int MOST_SKILLS = 1000;
++
++    private final CompanyScope scope;
++    private final SkillRepository skills;
++    private final AccountRepository accounts;
++    private final History history;
++
++    public List<Skill> all(UUID company) {
++        return scope.call(company, skills::all);
++    }
++
++    public Skill add(UUID company, UUID actor, String typed) {
++        Skill skill = new Skill(UUID.randomUUID(), checked(typed));
++        String key = CleanText.key(skill.name());
++        scope.run(company, () -> {
++            skills.takeTurns(company);
++            skills.nameWithKey(key).ifPresent(there -> {
++                throw new AppException(HttpStatus.CONFLICT, "SKILL_EXISTS",
++                        "This skill already exists: " + there + ".");
++            });
++            if (skills.count() >= MOST_SKILLS) {
++                throw new AppException(HttpStatus.CONFLICT, "SKILL_LIMIT",
++                        "The list is full: there can be at most 1,000 skills.");
++            }
++            skills.add(skill.id(), company, skill.name(), key);
++            history.add(company, accounts.byId(actor).orElseThrow().asWho(),
++                    new History.Subject("Skill", skill.id(), skill.name()), "Name",
++                    null, skill.name());
++        });
++        return skill;
++    }
++
++    private static String checked(String typed) {
++        String name = CleanText.of(typed).orElseThrow(() -> refused(
++                "The skill name has a character that can't be seen. Type it again."));
++        if (name.isEmpty()) {
++            throw refused("Enter a skill name.");
++        }
++        int length = name.codePointCount(0, name.length());
++        if (length > NAME_LENGTH) {
++            throw refused("A skill name can be at most " + NAME_LENGTH + " characters (it has "
++                    + length + ").");
++        }
++        return name;
++    }
++
++    private static InputException refused(String problem) {
++        return new InputException(List.of(problem));
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/web/ApiErrors.java b/backend/src/main/java/com/wissen/product/web/ApiErrors.java
+index 768f980..502fd18 100644
+--- a/backend/src/main/java/com/wissen/product/web/ApiErrors.java
++++ b/backend/src/main/java/com/wissen/product/web/ApiErrors.java
+@@ -1,11 +1,17 @@
+ package com.wissen.product.web;
+ 
++import java.sql.SQLException;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.dao.DataAccessException;
++import org.springframework.http.HttpStatus;
+ import org.springframework.http.ProblemDetail;
++import org.springframework.transaction.TransactionException;
+ import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.RestControllerAdvice;
+ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+ 
+ /** One shape for every error (RFC 9457). Nothing about the inside of the app gets out. */
++@Slf4j
+ @RestControllerAdvice
+ public class ApiErrors extends ResponseEntityExceptionHandler {
+ 
+@@ -15,6 +21,24 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
+         if (problem.getCode() != null) {
+             detail.setProperty("code", problem.getCode());
+         }
++        if (problem instanceof InputException input) {
++            detail.setProperty("errors", input.getErrors());
++        }
+         return detail;
+     }
++
++    @ExceptionHandler({DataAccessException.class, TransactionException.class})
++    ProblemDetail databaseFailed(RuntimeException problem) {
++        // Without the messages: the database repeats stored values in them.
++        Throwable cause = problem;
++        while (cause.getCause() != null) {
++            cause = cause.getCause();
++        }
++        String state = cause instanceof SQLException sql ? sql.getSQLState() : "none";
++        RuntimeException trace = new RuntimeException(cause.getClass().getName());
++        trace.setStackTrace(problem.getStackTrace());
++        log.error("A database call failed: {}, SQL state {}", problem.getClass().getName(), state, trace);
++        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
++                "The server could not do that. Try again.");
++    }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/web/CleanText.java b/backend/src/main/java/com/wissen/product/web/CleanText.java
+new file mode 100644
+index 0000000..3354579
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/web/CleanText.java
+@@ -0,0 +1,51 @@
++package com.wissen.product.web;
++
++import java.text.Normalizer;
++import java.util.Locale;
++import java.util.Optional;
++
++/** The one way to clean a text that people type and to make the key that compares it. */
++public final class CleanText {
++
++    private CleanText() {
++    }
++
++    /**
++     * The text without the white space around it, non-breaking spaces included, and in NFC,
++     * so that one accented letter is always stored the same way. Null counts as empty.
++     * Gives nothing when a character that nobody can see is left in it.
++     */
++    public static Optional<String> of(String typed) {
++        if (typed == null) {
++            return Optional.of("");
++        }
++        int start = 0;
++        int end = typed.length();
++        while (start < end && isSpace(typed.charAt(start))) {
++            start++;
++        }
++        while (end > start && isSpace(typed.charAt(end - 1))) {
++            end--;
++        }
++        String text = Normalizer.normalize(typed.substring(start, end), Normalizer.Form.NFC);
++        return text.codePoints().anyMatch(CleanText::isHidden) ? Optional.empty() : Optional.of(text);
++    }
++
++    /** Two texts with the same key count as the same. Takes a cleaned text. */
++    public static String key(String clean) {
++        return clean.toLowerCase(Locale.ROOT);
++    }
++
++    private static boolean isSpace(char c) {
++        return Character.isWhitespace(c) || Character.isSpaceChar(c);
++    }
++
++    // Controls, invisible format characters, line breaks and halves of a character.
++    private static boolean isHidden(int c) {
++        return switch (Character.getType(c)) {
++            case Character.CONTROL, Character.FORMAT, Character.LINE_SEPARATOR,
++                    Character.PARAGRAPH_SEPARATOR, Character.SURROGATE -> true;
++            default -> false;
++        };
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/web/InputException.java b/backend/src/main/java/com/wissen/product/web/InputException.java
+new file mode 100644
+index 0000000..8560a02
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/web/InputException.java
+@@ -0,0 +1,17 @@
++package com.wissen.product.web;
++
++import java.util.List;
++import lombok.Getter;
++import org.springframework.http.HttpStatus;
++
++/** Input that can't be taken: every problem at once, in the order of the form. */
++@Getter
++public class InputException extends AppException {
++
++    private final transient List<String> errors;
++
++    public InputException(List<String> errors) {
++        super(HttpStatus.BAD_REQUEST, errors.getFirst());
++        this.errors = List.copyOf(errors);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/skill/SkillTest.java b/backend/src/test/java/com/wissen/product/skill/SkillTest.java
+new file mode 100644
+index 0000000..a10d65a
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/skill/SkillTest.java
+@@ -0,0 +1,77 @@
++package com.wissen.product.skill;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.account.Role;
++import com.wissen.product.acceptance.BenchApi;
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++
++class SkillTest extends BenchApi {
++
++    @Test
++    void a_name_with_an_invisible_character_is_refused() throws Exception {
++        Bench b = bench("Invisible");
++        Answer answer = postSkill(b.recruiter(), "Ja\u200Bva");
++        assertThat(answer.status()).isEqualTo(400);
++        assertThat(JsonPath.<String>read(answer.body(), "$.errors[0]"))
++                .isEqualTo(JsonPath.<String>read(answer.body(), "$.detail"));
++        assertThat(skillNames(b.recruiter())).isEmpty();
++    }
++
++    @Test
++    void a_name_is_cleaned_before_it_is_compared_and_stored() throws Exception {
++        Bench b = bench("Cleaned");
++        skill(b.recruiter(), "\u00A0\tCafe\u0301 \u202F");
++        assertThat(skillNames(b.recruiter())).containsExactly("Caf\u00E9");
++        Answer again = postSkill(b.manager(), "CAF\u00C9");
++        assertThat(again.status()).isEqualTo(409);
++        assertThat(again.body()).contains("SKILL_EXISTS", "This skill already exists: Caf\u00E9.");
++    }
++
++    @Test
++    void the_thousand_and_first_skill_is_refused_without_a_log_entry() throws Exception {
++        Bench b = bench("Full");
++        scope.run(b.admin().companyId(), () -> database.sql("""
++                        INSERT INTO skills (id, company_id, name, name_key)
++                        SELECT gen_random_uuid(), :company, 'skill ' || n, 'skill ' || n
++                        FROM generate_series(1, 1000) n
++                        """)
++                .param("company", b.admin().companyId())
++                .update());
++        Answer answer = postSkill(b.recruiter(), "One more");
++        assertThat(answer.status()).isEqualTo(409);
++        assertThat(skillNames(b.recruiter())).hasSize(1000).doesNotContain("One more");
++        assertThat(logOf(b.admin(), "Skill")).isEmpty();
++    }
++
++    @Test
++    void a_skill_that_cannot_be_logged_is_not_added() throws Exception {
++        Bench b = bench("Unlogged");
++        asOwner("ALTER TABLE history ADD CONSTRAINT no_log "
++                + "CHECK (record_name <> 'Unloggable') NOT VALID");
++        try {
++            Answer answer = postSkill(b.recruiter(), "Unloggable");
++            assertThat(answer.status()).isEqualTo(500);
++            assertThat(answer.body()).contains("The server could not do that.")
++                    .doesNotContain("Unloggable", "no_log");
++        } finally {
++            asOwner("ALTER TABLE history DROP CONSTRAINT no_log");
++        }
++        assertThat(skillNames(b.recruiter())).isEmpty();
++    }
++
++    @Test
++    void a_member_and_unnamed_calls_are_refused() throws Exception {
++        Bench b = bench("Refused");
++        SignedInUser member = user(b.admin().companyId(), Role.MEMBER);
++        assertThat(send(get("/api/skills").with(as(member))).status()).isEqualTo(403);
++        assertThat(postSkill(member, "Java").status()).isEqualTo(403);
++        assertThat(send(get("/api/skills/other").with(as(b.admin()))).status()).isEqualTo(403);
++        assertThat(send(get("/api/positions").with(as(b.admin()))).status()).isEqualTo(403);
++        assertThat(remove(b.admin(), "/api/skills/" + skill(b.admin(), "Java")).status())
++                .isEqualTo(403);
++    }
++}
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index cc846d7..a7f023f 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -10,6 +10,7 @@ import { HistoryPage } from "./features/history/HistoryPage";
+ import { HomePage } from "./features/home/HomePage";
+ import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
+ import { SignInPage } from "./features/signin/SignInPage";
++import { SkillsPage } from "./features/skills/SkillsPage";
+ import { AddUserPage } from "./features/team/AddUserPage";
+ import { EditUserPage } from "./features/team/EditUserPage";
+ import { TeamPage } from "./features/team/TeamPage";
+@@ -96,6 +97,7 @@ export function App() {
+               <Route path="history" element={<NotAllowed />} />
+             </>
+           )}
++          <Route path="skills" element={me.data.role === "MEMBER" ? <NotAllowed /> : <SkillsPage />} />
+           <Route path="*" element={<Navigate to="/" replace />} />
+         </Route>
+       </Routes>
+diff --git a/frontend/src/api/client.ts b/frontend/src/api/client.ts
+index 5db0910..466d715 100644
+--- a/frontend/src/api/client.ts
++++ b/frontend/src/api/client.ts
+@@ -4,6 +4,10 @@ export class ApiError extends Error {
+   constructor(
+     readonly status: number,
+     message: string,
++    /** A fixed word of the server for this problem, when it has one. */
++    readonly code?: string,
++    /** Every problem with what was sent, when the server lists them. */
++    readonly errors: string[] = [],
+   ) {
+     super(message);
+   }
+@@ -46,8 +50,13 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
+   const text = await response.text();
+   const body: unknown = text ? JSON.parse(text) : null;
+   if (!response.ok) {
+-    const detail = (body as { detail?: string } | null)?.detail;
+-    throw new ApiError(response.status, detail ?? "That didn't work. Try again.");
++    const problem = body as { detail?: string; code?: string; errors?: string[] } | null;
++    throw new ApiError(
++      response.status,
++      problem?.detail ?? "That didn't work. Try again.",
++      problem?.code,
++      problem?.errors,
++    );
+   }
+   return body;
+ }
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index 17e04b3..729e743 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -52,3 +52,8 @@ export interface LogPage {
+   total: number;
+   pages: number;
+ }
++
++export interface Skill {
++  id: string;
++  name: string;
++}
+diff --git a/frontend/src/components/Layout.tsx b/frontend/src/components/Layout.tsx
+index 29221b9..691fdce 100644
+--- a/frontend/src/components/Layout.tsx
++++ b/frontend/src/components/Layout.tsx
+@@ -27,6 +27,11 @@ export function Layout({ me, onSignOut }: Props) {
+           <NavLink to="/" end className={link}>
+             Home
+           </NavLink>
++          {me.role !== "MEMBER" && (
++            <NavLink to="/skills" className={link}>
++              Skills
++            </NavLink>
++          )}
+           {me.role === "ADMIN" && (
+             <>
+               <NavLink to="/team" className={link}>
+diff --git a/frontend/src/features/history/LogFilters.tsx b/frontend/src/features/history/LogFilters.tsx
+index 9930932..276e26b 100644
+--- a/frontend/src/features/history/LogFilters.tsx
++++ b/frontend/src/features/history/LogFilters.tsx
+@@ -89,6 +89,7 @@ export function LogFilters({ onApply }: { onApply: (filters: Filters) => void })
+         </label>
+         <select id="kind" name="kind">
+           <option value="">Any kind</option>
++          <option>Skill</option>
+           <option>User</option>
+         </select>
+       </div>
+diff --git a/frontend/src/features/home/HomePage.tsx b/frontend/src/features/home/HomePage.tsx
+index 5a02a1d..e7e9bc2 100644
+--- a/frontend/src/features/home/HomePage.tsx
++++ b/frontend/src/features/home/HomePage.tsx
+@@ -8,17 +8,24 @@ export function HomePage({ me }: { me: Me }) {
+     <div className="space-y-3">
+       <h1 className="text-2xl font-semibold [overflow-wrap:anywhere]">Welcome, {me.name}</h1>
+       <p className="font-semibold">Your role: {ROLE_NAMES[me.role]}</p>
+-      {me.role === "ADMIN" ? (
++      {me.role === "MEMBER" ? (
++        <p className="text-soft">There is nothing more to do here yet.</p>
++      ) : (
+         <div className="flex flex-wrap gap-3 pt-2">
+-          <Link to="/team" className={tile}>
+-            User management
+-          </Link>
+-          <Link to="/history" className={tile}>
+-            Change log
++          <Link to="/skills" className={tile}>
++            Skills
+           </Link>
++          {me.role === "ADMIN" && (
++            <>
++              <Link to="/team" className={tile}>
++                User management
++              </Link>
++              <Link to="/history" className={tile}>
++                Change log
++              </Link>
++            </>
++          )}
+         </div>
+-      ) : (
+-        <p className="text-soft">There is nothing more to do here yet.</p>
+       )}
+     </div>
+   );
+diff --git a/frontend/src/features/skills/AddSkill.tsx b/frontend/src/features/skills/AddSkill.tsx
+new file mode 100644
+index 0000000..e5dbfcd
+--- /dev/null
++++ b/frontend/src/features/skills/AddSkill.tsx
+@@ -0,0 +1,58 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { useState, type FormEvent } from "react";
++import { ApiError, post } from "../../api/client";
++import type { Skill } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++
++/** A refusal says what to change. Anything else means that nobody knows it was saved. */
++function problem(error: Error): string {
++  if (!(error instanceof ApiError)) return "Save failed. Try again.";
++  return error.status === 400 || error.status === 409 ? error.message : `Save failed. ${error.message}`;
++}
++
++export function AddSkill() {
++  const queries = useQueryClient();
++  const [name, setName] = useState("");
++  const add = useMutation({
++    mutationFn: (typed: string) => post<Skill>("/api/skills", { name: typed }),
++    onSuccess: async () => {
++      setName("");
++      await queries.invalidateQueries({ queryKey: ["skills"] });
++    },
++  });
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    add.mutate(name);
++  };
++  return (
++    <form onSubmit={submit} className="space-y-2 rounded border border-line bg-white p-3">
++      <div className="flex flex-wrap items-start gap-3">
++        <div className="min-w-0 flex-1 basis-60">
++          <Field
++            label="New skill"
++            hint="At most 50 characters"
++            autoComplete="off"
++            value={name}
++            onChange={(event) => setName(event.target.value)}
++          />
++        </div>
++        <div className="sm:pt-7">
++          <Button type="submit" disabled={add.isPending}>
++            Add skill
++          </Button>
++        </div>
++      </div>
++      {add.error && (
++        <p role="alert" className="text-danger [overflow-wrap:anywhere]">
++          {problem(add.error)}
++        </p>
++      )}
++      {add.data && (
++        <p role="status" className="[overflow-wrap:anywhere]">
++          {add.data.name} is added.
++        </p>
++      )}
++    </form>
++  );
++}
+diff --git a/frontend/src/features/skills/SkillsPage.tsx b/frontend/src/features/skills/SkillsPage.tsx
+new file mode 100644
+index 0000000..344050b
+--- /dev/null
++++ b/frontend/src/features/skills/SkillsPage.tsx
+@@ -0,0 +1,47 @@
++import { useQuery } from "@tanstack/react-query";
++import { get } from "../../api/client";
++import type { Skill } from "../../api/types";
++import { AddSkill } from "./AddSkill";
++
++export function SkillsPage() {
++  // No repeats: a failure is said at once.
++  const skills = useQuery({
++    queryKey: ["skills"],
++    queryFn: () => get<Skill[]>("/api/skills"),
++    retry: false,
++  });
++  return (
++    <div className="space-y-4">
++      <h1 className="text-2xl font-semibold">Skills</h1>
++      <AddSkill />
++      {skills.isPending && <p>Loading…</p>}
++      {/* A failed reload keeps the list from before, so the message stands above it. */}
++      {skills.error && (
++        <div role="alert" className="space-y-2">
++          <p className="text-danger">Could not load the skills. {skills.error.message}</p>
++          <button type="button" className="underline" onClick={() => void skills.refetch()}>
++            Try again
++          </button>
++        </div>
++      )}
++      {skills.data &&
++        (skills.data.length === 0 ? (
++          <p className="rounded border border-line bg-white p-3">There are no skills yet</p>
++        ) : (
++          <div className="rounded border border-line bg-white p-3">
++            <p className="text-sm text-soft">
++              {skills.data.length === 1 ? "1 skill" : `${skills.data.length} skills`} in one shared
++              list
++            </p>
++            <ul className="divide-y divide-line">
++              {skills.data.map((skill) => (
++                <li key={skill.id} className="py-3 [overflow-wrap:anywhere]">
++                  {skill.name}
++                </li>
++              ))}
++            </ul>
++          </div>
++        ))}
++    </div>
++  );
++}
