@@ -494,3 +494,49 @@ def test_only_a_lock_file_from_the_public_registry_goes_into_an_app() -> None:
     assert not safe_lock("Cargo.lock", "not toml [")
     assert not safe_lock("../Cargo.lock", CARGO)
     assert not safe_lock("yarn.lock", "")
+
+
+def test_python_and_dotnet_lock_files_are_read(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "app"\ndependencies = ["flask"]\n'
+    )
+    (tmp_path / "uv.lock").write_text(
+        '[[package]]\nname = "app"\nversion = "1.0"\nsource = { virtual = "." }\n'
+        '[[package]]\nname = "flask"\nversion = "3.0.0"\n'
+        'source = { registry = "https://pypi.org/simple" }\n'
+    )
+    (tmp_path / "old").mkdir()
+    (tmp_path / "old" / "poetry.lock").write_text(
+        '[[package]]\nname = "django"\nversion = "4.2.1"\n'
+    )
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "web.csproj").write_text(
+        '<Project><PackageReference Include="Serilog" Version="3.1.1" /></Project>'
+    )
+    (tmp_path / "web" / "packages.lock.json").write_text(
+        '{"version": 1, "dependencies": {"net8.0": {'
+        '"Serilog": {"type": "Direct", "resolved": "3.1.1"},'
+        '"shared": {"type": "Project"}}}}'
+    )
+    found, skipped = listed(tmp_path)
+    assert [p.purl for p in found] == [
+        "pkg:nuget/Serilog@3.1.1",
+        "pkg:pypi/django@4.2.1",
+        "pkg:pypi/flask@3.0.0",
+    ]
+    assert skipped == []
+
+
+def test_python_and_dotnet_packages_without_a_lock_are_reported(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.poetry.dependencies]\npython = "^3.12"\nflask = "*"\n'
+    )
+    (tmp_path / "app.csproj").write_text(
+        '<Project><PackageReference Include="Serilog" Version="3.1.1" /></Project>'
+    )
+    assert listed(tmp_path)[1] == [
+        "pyproject.toml has no lock file or requirements.txt next to it.",
+        "app.csproj has no packages.lock.json next to it.",
+    ]
