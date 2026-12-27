@@ -393,7 +393,7 @@
   }
  ],
  "position": 23,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -1157,12 +1157,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T05:58:09+00:00",
+   "usd": 0.286905,
+   "turns": 20,
+   "session": "9fc53b07-31bb-4ead-af18-5a159ec0fc25",
+   "outcome": "failed",
+   "problems": [
+    "A hidden test for REQ-9.b fails."
+   ],
    "notes": [],
    "files": {},
    "removed": [],
@@ -1527,9 +1529,11 @@
  ],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
+ "failures": {
+  "builder: a hidden test for req-#.b fails.": 1
+ },
  "to_fix": [
-  "Your last try was thrown away, because it changed files outside its list: backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java. The changes are thrown away. Leave such files as they are, even if your task tells you to change them."
+  "A hidden test for REQ-9.b fails."
  ],
  "open_points": [],
  "broke": [],

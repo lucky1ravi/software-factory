@@ -1,0 +1,137 @@
+diff --git a/backend/src/main/java/com/wissen/product/booking/BookingController.java b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+index 9a81595..2737486 100644
+--- a/backend/src/main/java/com/wissen/product/booking/BookingController.java
++++ b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+@@ -3,6 +3,7 @@ package com.wissen.product.booking;
+ import static com.wissen.product.booking.DayController.time;
+ import static com.wissen.product.config.TimeConfig.OFFICE;
+ 
++import com.wissen.product.account.Role;
+ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.web.AppException;
+ import java.time.Clock;
+@@ -31,7 +32,9 @@ class BookingController {
+     private static final LocalTime CLOSES = LocalTime.of(20, 0);
+     private static final int STEP_MINUTES = 30;
+     private static final int LONGEST_TITLE = 100;
+-    private static final Duration LONGEST_BOOKING = Duration.ofHours(2);
++    private static final Duration LONGEST_FOR_STAFF = Duration.ofHours(2);
++    // The database takes up to 3 hours from anyone: only this class holds staff to 2.
++    private static final Duration LONGEST_FOR_MANAGER = Duration.ofHours(3);
+     private static final int MOST_TO_COME = 3;
+ 
+     record NewBooking(Long room, LocalDate day, LocalTime start, LocalTime end, String title) {
+@@ -62,7 +65,7 @@ class BookingController {
+             throw refused("Pick a room, a day, a start and an end.");
+         }
+         String title = title(wanted.title());
+-        checkTimes(wanted.start(), wanted.end());
++        checkTimes(wanted.start(), wanted.end(), person.role());
+         OffsetDateTime start = moment(wanted.day(), wanted.start());
+         OffsetDateTime end = moment(wanted.day(), wanted.end());
+         lockPerson(person.id());
+@@ -192,7 +195,7 @@ class BookingController {
+         return title;
+     }
+ 
+-    private static void checkTimes(LocalTime start, LocalTime end) {
++    private static void checkTimes(LocalTime start, LocalTime end, Role role) {
+         if (!onAStep(start) || !onAStep(end)) {
+             throw refused("Times go in steps of 30 minutes.");
+         }
+@@ -202,8 +205,9 @@ class BookingController {
+         if (!end.isAfter(start)) {
+             throw refused("The end must be after the start.");
+         }
+-        if (Duration.between(start, end).compareTo(LONGEST_BOOKING) > 0) {
+-            throw refused("The limit is " + LONGEST_BOOKING.toHours() + " hours for one booking.");
++        Duration longest = role == Role.MANAGER ? LONGEST_FOR_MANAGER : LONGEST_FOR_STAFF;
++        if (Duration.between(start, end).compareTo(longest) > 0) {
++            throw refused("The limit is " + longest.toHours() + " hours for one booking.");
+         }
+     }
+ 
+diff --git a/frontend/src/features/rooms/BookingDialog.tsx b/frontend/src/features/rooms/BookingDialog.tsx
+index 0093ec7..e2e98af 100644
+--- a/frontend/src/features/rooms/BookingDialog.tsx
++++ b/frontend/src/features/rooms/BookingDialog.tsx
+@@ -28,6 +28,8 @@ interface Props {
+   firstStart: string;
+   /** How many bookings of my own are still to come. */
+   toCome: number;
++  /** The longest booking that this person may make. */
++  longestHours: number;
+   onBooked: (made: Made) => void;
+   onClose: () => void;
+ }
+@@ -81,7 +83,7 @@ function times(first: number, last: number) {
+   return all;
+ }
+ 
+-export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome, onBooked, onClose }: Props) {
++export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome, longestHours, onBooked, onClose }: Props) {
+   const [pickedDay, setPickedDay] = useState(day);
+   const open = minutes(firstStart);
+   // Today is left out once its last start has passed.
+@@ -185,7 +187,9 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome,
+           </Choice>
+         </div>
+         <Field label="Title" name="title" autoComplete="off" />
+-        <p className="text-sm text-soft">At most 2 hours. You have {toCome} of 3 bookings to come. India time (IST).</p>
++        <p className="text-sm text-soft">
++          At most {longestHours} hours. You have {toCome} of 3 bookings to come. India time (IST).
++        </p>
+         <div className="flex flex-wrap gap-2">
+           <Button type="submit" disabled={book.isPending}>
+             Book room
+diff --git a/frontend/src/features/rooms/RoomsPage.test.tsx b/frontend/src/features/rooms/RoomsPage.test.tsx
+index aa6b651..3e1d8b0 100644
+--- a/frontend/src/features/rooms/RoomsPage.test.tsx
++++ b/frontend/src/features/rooms/RoomsPage.test.tsx
+@@ -89,6 +89,16 @@ describe("the rooms for a day", () => {
+     expect(await screen.findByRole("heading", { name: "Neem" })).toBeDefined();
+   });
+ 
++  it.each([
++    ["staff", false, 2],
++    ["the office manager", true, 3],
++  ])("names the limit of %s on the screen and in the booking box", async (_who, manager, hours) => {
++    open(() => ok(TODAY), manager);
++    await userEvent.setup().click(await screen.findByRole("button", { name: "Book Neem" }));
++    expect(screen.getByText(new RegExp(`Up to ${hours} hours at a time`))).toBeDefined();
++    expect(screen.getByText(new RegExp(`At most ${hours} hours\\.`))).toBeDefined();
++  });
++
+   async function fillIn(post: () => Promise<Response>) {
+     open((path) => (path === "/api/bookings" ? post() : ok(TODAY)));
+     const user = userEvent.setup();
+diff --git a/frontend/src/features/rooms/RoomsPage.tsx b/frontend/src/features/rooms/RoomsPage.tsx
+index c851ed4..0965e7f 100644
+--- a/frontend/src/features/rooms/RoomsPage.tsx
++++ b/frontend/src/features/rooms/RoomsPage.tsx
+@@ -15,6 +15,8 @@ function dayInAddress(): string {
+ }
+ 
+ export function RoomsPage({ manager = false }: { manager?: boolean }) {
++  // Only for the words on the screen: the server holds each person to their limit.
++  const longestHours = manager ? 3 : 2;
+   const [picked, setPicked] = useState(dayInAddress);
+   // Kept while another day loads or fails, so that a day can still be picked.
+   const [calendar, setCalendar] = useState<{ today: string; lastDay: string }>();
+@@ -98,7 +100,7 @@ export function RoomsPage({ manager = false }: { manager?: boolean }) {
+         <p className="mt-2 text-sm text-soft">
+           You can book today and the next 14 days, up to {dayName(calendar.lastDay)}.
+           <br />
+-          Up to 2 hours at a time, at most 3 bookings to come.
++          Up to {longestHours} hours at a time, at most 3 bookings to come.
+         </p>
+       )}
+       {made && (
+@@ -149,6 +151,7 @@ export function RoomsPage({ manager = false }: { manager?: boolean }) {
+           calendar={calendar}
+           firstStart={day.data.firstStart}
+           toCome={day.data.toCome}
++          longestHours={longestHours}
+           onBooked={booked}
+           onClose={() => setBooking(undefined)}
+         />
