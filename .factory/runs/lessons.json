@@ -2429,6 +2429,33 @@
    "case": "lesson-tests/L90",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L91",
+   "agent": "builder",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "frontend/src/features/positions/AddPositionPage.tsx: Expected, as in the prototype (`if (errors.length) { scrollTo(0, 0); ... }`): after a refused Save the person sees the errors. Instead, <Refusal> is drawn above the form and nothing scrolls or moves focus to it. To see it: on a 390\u00d7844 phone, open #/positions/add, pick 11 skills, scroll down and press Save. The view stays at the buttons, \"Not saved.\" and its list are off screen, and Save seems to do nothing.",
+   "said": "frontend/src/features/positions/AddPositionPage.tsx: Expected, as in the prototype (`if (errors.length) { scrollTo(0, 0); ... }`): after a refused Save the person sees the errors. Instead, <Refusal> is drawn above the form and nothing scrolls or moves focus to it. To see it: on a 390\u00d7844 phone, open #/positions/add, pick 11 skills, scroll down and press Save. The view stays at the buttons, \"Not saved.\" and its list are off screen, and Save seems to do nothing.",
+   "by": "verifier",
+   "at": "2026-12-27T10:39:37+00:00",
+   "run_id": "0195-bench-tracker-m2-positions-and-skills",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "frontend/src/features/positions/addpositionpage.tsx: expected, as in the prototype (`if (errors.length) { scrollto(#, #); ... }`): after a refused save the person sees the errors. instead, <refusal> i",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }

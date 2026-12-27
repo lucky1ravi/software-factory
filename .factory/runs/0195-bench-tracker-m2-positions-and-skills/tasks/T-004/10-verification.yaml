@@ -1,0 +1,33 @@
+summary: 'REQ-14.a to 14.c hold, and I checked T-004''s done_when points against the
+  change, the server code it calls and the prototype; I ran nothing myself. One fault
+  needs fixing: a refused save can go unseen, because the message appears above the
+  screen area and nothing scrolls to it as the prototype does. Cancel leads to the
+  home page until T-005 adds the list, and I found no instructions aimed at me in
+  the files.'
+verdict: fix
+checks:
+- check: REQ-14.a
+  holds: 'yes'
+  proof: test
+  where: 'm2-req14-skill-on-form.test.tsx: [REQ-14.a] a skill added on the form is
+    selected, and what was typed stays'
+  words: ''
+- check: REQ-14.b
+  holds: 'yes'
+  proof: test
+  where: 'm2-req14-skill-on-form.test.tsx: [REQ-14.b] a skill that is there already
+    is not made again on the form'
+  words: ''
+- check: REQ-14.c
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/positions/SkillPicker.tsx
+  words: 'mutationFn: (name: string) => post<Skill>("/api/skills", { name }),'
+issues:
+- where: frontend/src/features/positions/AddPositionPage.tsx
+  what: 'Expected, as in the prototype (`if (errors.length) { scrollTo(0, 0); ...
+    }`): after a refused Save the person sees the errors. Instead, <Refusal> is drawn
+    above the form and nothing scrolls or moves focus to it. To see it: on a 390×844
+    phone, open #/positions/add, pick 11 skills, scroll down and press Save. The view
+    stays at the buttons, "Not saved." and its list are off screen, and Save seems
+    to do nothing.'

@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 24,
- "status": "working",
+ "position": 23,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1439,14 +1439,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T10:39:37+00:00",
+   "usd": 0.43275399999999997,
+   "turns": 33,
+   "session": "2466ed0c-fb57-43c3-9c13-d0eda45f80de",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-004/10-verification.yaml": "aae95038c69ababf40c1642be10cf6bab1d3ee4a352fcf538cb2929de3dfe6d2"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1814,7 +1816,8 @@
  "first_approvals": [],
  "rounds": {
   "product-analyst and spec-critic": 1,
-  "prototype-builder and spec-critic": 1
+  "prototype-builder and spec-critic": 1,
+  "builder and verifier T-004": 1
  },
  "failures": {
   "product-analyst: req-# says \"quick\". say how much, with a number.": 1,
@@ -1839,14 +1842,19 @@
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#dateopenedtest.java, which tests req-#.a, but not this check.": 1,
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addskilltest.java, which tests req-#.d, but not this check.": 1,
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#positionlogtest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#listtest.java, which tests req-#.e, but not this check.": 1
+  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#listtest.java, which tests req-#.e, but not this check.": 1,
+  "verifier: frontend/src/features/positions/addpositionpage.tsx: expected, as in the prototype (`if (errors.length) { scrollto(#, #); ... }`): after a refused save the person sees the errors. instead, <refusal> i": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "frontend/src/features/positions/AddPositionPage.tsx: Expected, as in the prototype (`if (errors.length) { scrollTo(0, 0); ... }`): after a refused Save the person sees the errors. Instead, <Refusal> is drawn above the form and nothing scrolls or moves focus to it. To see it: on a 390\u00d7844 phone, open #/positions/add, pick 11 skills, scroll down and press Save. The view stays at the buttons, \"Not saved.\" and its list are off screen, and Save seems to do nothing."
+ ],
  "open_points": [
   "A hidden test for REQ-14.c still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends."
  ],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L91"
+ ],
  "warned": [],
  "log": [
   {
