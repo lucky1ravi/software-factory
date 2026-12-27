@@ -613,7 +613,7 @@
   }
  ],
  "position": 28,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1664,6 +1664,26 @@
     "Bash: find /home/runner/.m2/repository/org/mockito/mockito-core -name \"mockito-core-*.jar\"",
     "Bash: grep -m5 -o -E \"(Could not initialize inline Byte Buddy|MockitoInitializationException|Could not self-attach)[^\\[]{0,200}\" \"$TMPDIR/mvn.log\""
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 28,
+   "token": "33f398197a72ac56",
+   "started_at": "2026-12-27T11:38:40+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-005",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
