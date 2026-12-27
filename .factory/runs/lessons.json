@@ -2537,6 +2537,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L95",
+   "agent": "release-engineer",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "Under Servers, state the change in place of \"No change\": the number of app copies is set to 1 (production set up as infra/README.md says goes from 2 to 1). Say what one copy means if it stops, and that going back keeps 1. Correct \"In short\" to match. Also try the way back on staging again after made-up positions and skills have been added.",
+   "said": "Under Servers, state the change in place of \"No change\": the number of app copies is set to 1 (production set up as infra/README.md says goes from 2 to 1). Say what one copy means if it stops, and that going back keeps 1. Correct \"In short\" to match. Also try the way back on staging again after made-up positions and skills have been added.",
+   "by": "lucky1ravi",
+   "at": "2026-12-27T15:26:41+00:00",
+   "run_id": "0195-bench-tracker-m2-positions-and-skills",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
