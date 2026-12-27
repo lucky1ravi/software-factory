@@ -110,6 +110,13 @@ CANT_HAPPEN = re.compile(
 # Possible only for a test of the app itself, which the question then names by its file.
 CHANGE_A_TEST = re.compile(r"\b(change|edit|fix) (the|this|that) test\b", re.IGNORECASE)
 TEST_FILE = re.compile(r"[\w./-]*(\.(test|spec)\.[jt]sx?|Tests?\.java|_test\.py)\b")
+# The tests of this run and the hidden ones. No answer lets the Builder change them.
+LOCKED_TEST = re.compile(r"acceptance|held.?out", re.IGNORECASE)
+ASKS_TO_CHANGE = re.compile(
+    r"\b(may|can|could|should|shall) (i|we) "
+    r"(change|edit|update|fix|rewrite|adjust|delete|remove|skip)\b[^?]*\btests?\b",
+    re.IGNORECASE,
+)
 OFFER_WHAT_CAN_HAPPEN = (
     "Offer only choices that you can carry out yourself once one is picked. Nobody "
     "can change or skip a test from your question, or judge it after a later task."
@@ -1151,9 +1158,13 @@ def _cant_happen(question: Mapping[str, Any]) -> bool:
     offered = [question.get("suggested", ""), *question.get("choices", [])]
     if any(CANT_HAPPEN.search(text) for text in offered):
         return True
-    named = TEST_FILE.finditer(str(question.get("question", "")))
-    own = any(not re.search("acceptance|heldout", found.group()) for found in named)
-    return not own and any(CHANGE_A_TEST.search(text) for text in offered)
+    asked = str(question.get("question", ""))
+    named = [found.group() for found in TEST_FILE.finditer(asked)]
+    if any(not LOCKED_TEST.search(name) for name in named):
+        return False
+    if named and ASKS_TO_CHANGE.search(asked):
+        return True
+    return any(CHANGE_A_TEST.search(text) for text in offered)
 
 
 def _hand_over_findings(
@@ -1253,7 +1264,8 @@ def _about_code(code: CodeOrder) -> list[str]:
         lines.append(f"The Builder may change only: {', '.join(code.planned)}")
     if code.command:
         lines.append(
-            "These commands work in the folder app/:\n"
+            "These commands work in the folder app/. A plain `npm test` there is not "
+            "one of them, so don't report that it fails:\n"
             f"- acceptance tests: {code.acceptance}\n"
             f"- all tests: {code.test}"
         )
