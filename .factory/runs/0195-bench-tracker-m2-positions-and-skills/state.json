@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -594,14 +594,20 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T08:04:24+00:00",
+   "usd": 1.768544,
+   "turns": 73,
+   "session": "f02cd3ca-dfa5-4afe-99bc-102db1f504ae",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.00 more a month, or between US$0.00 and US$0.00."
+   ],
+   "files": {
+    "05-architecture.md": "b3d80c7793b9cffe70a116ad0a8a97b62dec9a8f513a284e9dcd6a117ad7fe18",
+    "05-cost-estimate.md": "4f4a4f21c6149bca33355113b60f83780f66275a4ee61d6ab3984fdd76295863",
+    "05-data-model.md": "6b903f0be35a09f888e7bb7b3e333b3a51177948f7210a258a8b24503d500599"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
