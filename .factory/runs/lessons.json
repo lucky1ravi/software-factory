@@ -2402,6 +2402,33 @@
    "case": "lesson-tests/L89",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L90",
+   "agent": "prototype-builder",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "REQ-17, REQ-18; admin-log: In the change log's \"Changed by\" column, email addresses split, leaving a lone \")\" or cutting \".com\" into \".co\" and \"m)\", so the entries look broken. Put the email on its own line without brackets and widen the column so these sample addresses stay in one piece.",
+   "said": "REQ-17, REQ-18; admin-log: In the change log's \"Changed by\" column, email addresses split, leaving a lone \")\" or cutting \".com\" into \".co\" and \"m)\", so the entries look broken. Put the email on its own line without brackets and widen the column so these sample addresses stay in one piece.",
+   "by": "spec-critic",
+   "at": "2026-12-27T07:47:38+00:00",
+   "run_id": "0195-bench-tracker-m2-positions-and-skills",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, req-#; admin-log: in the change log's \"changed by\" column, email addresses split, leaving a lone \")\" or cutting \".com\" into \".co\" and \"m)\", so the entries look broken. put the email on its own ",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L90",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

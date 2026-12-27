@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -524,14 +524,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T07:47:38+00:00",
+   "usd": 0.4341574,
+   "turns": 29,
+   "session": "a0d01fe7-8e06-47a1-baa0-95dfc20f1096",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "e1f6d903686ffaba7cfbba9bc644599b396a07748027cc003c76029361640c8e"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -540,17 +542,22 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 1
+  "product-analyst and spec-critic": 1,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {
   "product-analyst: req-# says \"quick\". say how much, with a number.": 1,
   "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1,
   "product-analyst: req-# says \"several\". say how much, with a number.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-17, REQ-18; admin-log: In the change log's \"Changed by\" column, email addresses split, leaving a lone \")\" or cutting \".com\" into \".co\" and \"m)\", so the entries look broken. Put the email on its own line without brackets and widen the column so these sample addresses stay in one piece."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L90"
+ ],
  "warned": [],
  "log": [
   {
