@@ -128,59 +128,223 @@
    "app": null
   },
   {
-   "kind": "each_task",
-   "name": "each_task",
+   "kind": "agent",
+   "name": "builder",
    "reviews": null,
    "rounds": 0,
    "after_rounds": "ask",
    "when": null,
-   "task": null,
-   "steps": [
-    {
-     "kind": "agent",
-     "name": "builder",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": null
-    },
-    {
-     "kind": "agent",
-     "name": "verifier",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": null
-    },
-    {
-     "kind": "agent",
-     "name": "security-reviewer",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": "risk",
-     "task": null,
-     "steps": [],
-     "app": null
-    },
-    {
-     "kind": "gate",
-     "name": "gate-3",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": null
-    }
-   ],
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-003",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-003",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-004",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-004",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-005",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-005",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-005",
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-005",
+   "steps": [],
    "app": null
   },
   {
@@ -228,8 +392,8 @@
    "app": null
   }
  ],
- "position": 10,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -569,14 +733,24 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T02:52:39+00:00",
+   "usd": 0.13279439999999998,
+   "turns": 15,
+   "session": "91b9a40e-805e-46ff-a338-63265e5c6113",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Before a release: In `.github/workflows/ci.yml`, delete the line `            echo \"APP_SECRET_KEY=$(openssl rand -base64 32)\"`, so that each run shows that the app starts without it.",
+    "Before a release: Check that `README.md` no longer names `APP_SECRET_KEY` (REQ-9.b; its step 1 does today), in case the document update at the end has not removed that sentence.",
+    "Before a release: On staging, check that a room given a screen still has it after the app restarts (REQ-3.b).",
+    "Before a release: On a phone or a 360 px wide window, check that \"Only rooms with a screen\" can be ticked and \"Video screen\" read without scrolling sideways (REQ-5.f).",
+    "Before a release: With 3 bookings to come, cancel one, open the booking box again and check that the limit message is gone and booking works (REQ-8.d).",
+    "Before a release: On staging, time the database change with 10,000 invented bookings (target under 1 second), and load-test the day view, the screen change and booking with signed-in invented accounts (95% under 500 ms).",
+    "Before a release: On staging, check once that the older version still starts and works on the changed database, so that going back is possible."
+   ],
+   "files": {
+    "08-tasks.yaml": "98612421ce8c7988961624959e82a423f477332cb58d7d84ddf75b15d77cf5ab"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -679,15 +853,10 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "T-002 has backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java, which tests REQ-4.a, but not this check.",
-  "T-002 has backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java, which tests REQ-4.d, but not this check."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L81"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

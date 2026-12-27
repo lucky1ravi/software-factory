@@ -1,10 +1,4 @@
-first:
-  - >-
-    In `compose.yaml`, delete the line `      APP_SECRET_KEY: ${APP_SECRET_KEY:?set it in .env}`, because the Builder may not change this file and T-001's test LocalRunSettingsTest fails while it is there.
-  - >-
-    In `compose.yaml`, delete the line `      FIRST_COMPANY: ${FIRST_COMPANY:-My company}`.
-  - >-
-    In `.env.example`, delete the three lines `# 32 random bytes in Base64: openssl rand -base64 32`, `APP_SECRET_KEY=` and `FIRST_COMPANY=My company`.
+first: []
 before_release:
   - >-
     In `.github/workflows/ci.yml`, delete the line `            echo "APP_SECRET_KEY=$(openssl rand -base64 32)"`, so that each run shows that the app starts without it.
@@ -61,7 +55,7 @@ tasks:
       - >-
         The listed tests and UpgradeTest pass. In ManageRoomsPage.test.tsx only the expected sent data gains `screen: false`.
       - >-
-        LocalRunSettingsTest passes with the person's change to `compose.yaml` and `.env.example`; the Builder does not edit those files. Changing the screen of an existing room is T-002.
+        LocalRunSettingsTest passes, because a person has already changed `compose.yaml` and `.env.example`; the Builder does not edit those files. Changing the screen of an existing room is T-002.
 
   - id: T-002
     title: Give an existing room a screen or take it off

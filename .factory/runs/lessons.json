@@ -2165,7 +2165,7 @@
    "agent": "task-planner",
    "app": "Room Booking",
    "kind": "avoid",
-   "text": "Asked: 1. Do this before the first task, then say so: In `compose.yaml`, delete the line ` APP_SECRET_KEY: ${APP_SECRET_KEY:?set it in .env}`, because the Builder may not change this file and T-001's test LocalRunSettingsTest fails while it is there. 2. Do this before the first task, then say so: In `compose.yaml`, delete the line ` FIRST_COMPANY: ${FIRST_COMPANY:-My company}`. 3. Do this before the first task, then say so: In `.env.example`, delete the three lines `# 32 random bytes in Base64: openssl Answer: 1: My choice: It is done 2: My choice: It is done 3: My choice: It is done",
+   "text": "When a person has answered that a step they had to do first is done, check it in the files and take it off the list of things to do first, so that the next hand-over doesn't ask for it again.",
    "said": "Asked: 1. Do this before the first task, then say so: In `compose.yaml`, delete the line ` APP_SECRET_KEY: ${APP_SECRET_KEY:?set it in .env}`, because the Builder may not change this file and T-001's test LocalRunSettingsTest fails while it is there. 2. Do this before the first task, then say so: In `compose.yaml`, delete the line ` FIRST_COMPANY: ${FIRST_COMPANY:-My company}`. 3. Do this before the first task, then say so: In `.env.example`, delete the three lines `# 32 random bytes in Base64: openssl Answer: 1: My choice: It is done\n2: My choice: It is done\n3: My choice: It is done",
    "by": "lucky1ravi",
    "at": "2026-12-27T02:51:02+00:00",
