@@ -1,0 +1,26 @@
+request: 'Change Room Booking: rooms get a video-screen flag (set by office manager,
+  filterable on Rooms screen), managers may book up to 3 hours (staff 2), the booking
+  box warns early at 3 upcoming bookings, and local runs stop asking for APP_SECRET_KEY
+  and FIRST_COMPANY.'
+app: Room Booking
+type: change
+size: L
+reason: An existing app gets new behaviour (screen flag and filter, new manager booking
+  rule), plus two fixes; several features together make it L. The two faults are part
+  of a change, not a separate small fix.
+touches:
+- login
+- personal_data
+changes:
+- screens
+- data_model
+client_data: false
+missing:
+- Does the 3-booking limit count cancelled bookings, and is it per person?
+- Should the 3-hour limit apply to a single booking only, or to a total per day?
+- What exact wording or display should the early warning in the booking box use?
+- Which roles count as office manager, and who can change the screen flag on existing
+  rooms?
+- Is the local-run fix limited to removing the two settings, or should the app's configuration
+  docs also change?
+confidence: 0.85
