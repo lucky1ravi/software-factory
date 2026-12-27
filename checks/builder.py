@@ -31,6 +31,12 @@ NOTICED_SHOWN = 400
 # How much of the code may lose its tests: 2 of 100 parts.
 COVERAGE_LOSS = 0.02
 MOST_LINES = 400
+# Files that draw a screen. No agent can click through them in a browser.
+SCREENS = {".tsx", ".jsx", ".vue", ".svelte", ".html"}
+UNCLICKED = (
+    "No test clicked through the changed screens in a real browser. Try them "
+    "yourself before you release."
+)
 # Folders whose files are database changes, such as db/migration or app/migrations.
 CHANGE_FOLDERS = {"migration", "migrations"}
 # What in a database change can alter or remove data that is already there.
@@ -52,7 +58,19 @@ def check(given: CheckInput) -> list[Finding]:
     return [
         *(Finding("fix", text) for text in _problems(given.files, code)),
         *(Finding("note", text) for text in _notes(given, code)),
+        *(Finding("left", text) for text in _left(given.files, code)),
     ]
+
+
+def _left(folder: Path, code: CodeFacts) -> Iterator[str]:
+    """What is still to do about this change after it is approved."""
+    tests = (*code.parts.get("acceptance", ()), *code.parts.get("unit_tests", ()))
+    if any(
+        PurePosixPath(name).suffix in SCREENS and not matches(name, tests)
+        for name in code.changed
+    ):
+        yield UNCLICKED
+    yield from _noticed(folder)
 
 
 def _problems(folder: Path, code: CodeFacts) -> Iterator[str]:
@@ -139,7 +157,6 @@ def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     if lines > MOST_LINES:
         yield f"This is a big change, with {lines} lines."
     yield from security_notes(code)
-    yield from _noticed(given.files)
 
 
 def _noticed(folder: Path) -> Iterator[str]:

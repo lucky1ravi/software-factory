@@ -12,6 +12,7 @@ from conftest import REPO, Bench
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.config import form_problems, load_factory
+from factory.facts import facts
 
 FACTORY = load_factory(REPO)
 AGENT_10 = "verifier"
@@ -163,6 +164,29 @@ def test_what_a_person_must_look_at_is_shown_at_gate_3(bench: Bench) -> None:
     bench.start()
     text = bench.engine.messages.now(bench.go())
     assert "Please look at REQ-1.a yourself: The page" in text
+
+
+def test_a_fault_it_lets_pass_stays_on_the_list_to_the_end(bench: Bench) -> None:
+    fault = "A very long name makes the page scroll sideways."
+    bench.play({AGENT_10: [{"note": {"noticed": [fault]}}, {}]}, type="small_fix")
+    bench.start()
+    state = bench.go()
+    assert state.step.name == "gate-3"
+    assert state.left_over == [fault]
+    assert fault in bench.engine.messages.now(state)
+    # An approval clears the notes, but not this.
+    bench.approve("gate-3")
+    state = bench.go()
+    assert state.step.name == "gate-4"
+    assert state.left_over == [fault]
+    assert fault in bench.engine.messages.now(state)
+    bench.approve("gate-4")
+    state = bench.go()
+    assert state.status == "done"
+    text = bench.engine.messages.now(state)
+    assert "Known faults and gaps that are still there" in text
+    assert fault in text
+    assert fault in facts(state, bench.engine.factory)
 
 
 @pytest.mark.parametrize(

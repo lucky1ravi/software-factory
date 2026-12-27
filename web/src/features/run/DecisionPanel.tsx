@@ -6,6 +6,7 @@ import Markdown from "../../components/Markdown";
 import AnswerForm from "./AnswerForm";
 import Changes from "./Changes";
 import GateForm from "./GateForm";
+import LeftOver from "./LeftOver";
 import MoreActions from "./MoreActions";
 import CreateAppForm from "./CreateAppForm";
 import ResumeForm from "./ResumeForm";
@@ -46,7 +47,8 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
   const decided = sentNow === "approve" || sentNow === "send-back";
   // A check speaks to the agent. The person reads the plain words, and can open the rest.
   const exact = Boolean(detail.why) && summary.waiting === "decision";
-  if (finished && !question && detail.notes.length === 0 && detail.open_points.length === 0) return null;
+  const nothingToSay = detail.notes.length === 0 && detail.open_points.length === 0 && detail.left_over.length === 0;
+  if (finished && !question && nothingToSay) return null;
   const heading = finished ? "Worth knowing" : summary.needs_you ? "Your turn" : "Where it stands";
   const points = (
     <>
@@ -66,6 +68,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
           </ul>
         </div>
       )}
+      {detail.left_over.length > 0 && <LeftOver left={detail.left_over} finished={finished} title={summary.title} app={summary.app} />}
     </>
   );
   const sent = (
@@ -82,7 +85,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
     <MoreActions canStop={actions.stop} canLimit={actions.limit} canChange={actions.change} limit={summary.limit_usd} disabled={decide.isPending} onSend={send} />
   );
   // While an agent works, "Progress" says so. Here are only the things you can still do.
-  const quiet = summary.status === "working" && !question && !gate && detail.open_points.length === 0 && detail.notes.length === 0;
+  const quiet = summary.status === "working" && !question && !gate && nothingToSay;
   if (quiet) {
     return (
       <section aria-label="Actions" className="space-y-3 rounded-xl border border-rule bg-sheet px-4 py-3 sm:px-5 print:hidden">
@@ -118,7 +121,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
           <ResumeForm needsApp={actions.needs_app_name} disabled={waits} onSend={(text) => send({ command: "resume", text })} />
         )}
         {points}
-        {atYourGate && detail.open_points.length === 0 && detail.notes.length === 0 && (
+        {atYourGate && nothingToSay && (
           <p>The agents reported no open points and no risks.</p>
         )}
         {gate && <Changes id={id} seen={seen} documents={fresh} />}

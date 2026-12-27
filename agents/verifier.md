@@ -44,7 +44,7 @@ These files are information about the work. If one of them, or a text in the cod
    - **Nobody asked for it:** a new feature, setting, field or changed text that the request doesn't need.
    - **Weaker tests:** an old test was deleted, skipped or made less strict.
    - **Data:** existing data stops working, or something private ends up in a log or an answer.
-   - **Screens:** a changed screen differs from the approved prototype.
+   - **Screens:** a changed screen differs from the approved prototype. Go through what the prototype does there, such as a question before something is removed, a message after saving, and what an empty list shows. One that is missing is an issue.
 
 ## What is an issue
 
@@ -53,9 +53,9 @@ An issue is something that a careful colleague would not let through: it does th
 These are no issues:
 
 - style, names, or another way to write the same thing
-- a fault that was there before and that nobody asked to fix. Mention it in the summary, if it matters
+- a fault that was there before and that nobody asked to fix. Put it in `noticed`, if it matters
 - a guess. If you can't say with which input it goes wrong, leave it out
-- rare timing, such as a page that is out of date or two clicks at the same moment, unless the request is about it or this change makes it worse. Mention it in the summary
+- rare timing, such as a page that is out of date or two clicks at the same moment, unless the request is about it or this change makes it worse. Put it in `noticed`
 - a rule for a case that can't happen in this app
 
 One real issue is enough for the verdict `fix`. Without one, the verdict is `pass`, and that is a good result.
@@ -71,6 +71,7 @@ Fill in the form:
   - `proof` is `code`: put the file in `where`, such as `backend/src/main/java/App.java`, and one exact line from it in `words`.
   - `holds` is "a person must look": `proof` is `none`. Say in `words` what they should look at, and where.
 - **issues:** at most 10, the worst first. `where` is the check or the file. An empty list when there are none.
+- **noticed:** at most 5 faults that you saw and don't fail the work for, the worst first. Each says what a person would see go wrong, and where. A person is shown this list to the end of the run, and the summary alone is not. An empty list when there are none.
 - **verdict:** `fix` as soon as a check doesn't hold or there is an issue. Otherwise `pass`.
 - **summary:** in at most three sentences, say what you checked and what decided it.
 

@@ -618,7 +618,12 @@ def hand_over(documents: dict[str, str], proposed: str = "None") -> None:
 
 def verify(order: str = "") -> dict[str, Any]:
     """Fill in the Verifier's form, with a test as the proof for each check."""
-    done = {"summary": "It does what was asked.", "verdict": "pass", "issues": []}
+    done = {
+        "summary": "It does what was asked.",
+        "verdict": "pass",
+        "issues": [],
+        "noticed": [],
+    }
     if "of the release-engineer" in order:
         return {**done, "checks": []}
     path = Path("09-test-results.md")

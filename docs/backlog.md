@@ -72,9 +72,10 @@ Found while building them:
   production copies that don't keep a browser on one copy. An app needs a way to take later
   starter fixes.
 - Open: a requirement about screen width gets no automated test, so only a person checks it.
-- Open: a fault that the Verifier notes but does not fail on is then dropped. In module 2 it
-  named two of the three screen faults above, and both reached the finished app. Such notes
-  should stay on a list until a task takes them or a person says no.
+- Fixed: a fault that the Verifier noted but did not fail on was then dropped. In module 2 it
+  named two of the three screen faults above, and both reached the finished app. Such faults
+  now stay on a list to the end of the run: at every gate, on the finished run (with a link
+  that starts a request to fix them) and in the handover. Not tried with Claude yet.
 - Open: left in Bench Tracker, both reviews rating them Low or not blocking: a spreadsheet
   that splits at semicolons could run a formula hidden in a title or skill name in the CSV
   download; a skill named like `AWS; Java` can replace two skills with no line in the change
@@ -88,10 +89,12 @@ Found while building them:
 - Fixed: new apps keep a sign-in in one copy's memory but run two copies in production. The
   load balancer now keeps a browser on one copy. Not tried on AWS. Apps made before 27
   December keep the old setup.
-- Open: a run is marked finished although its handover names a known fault. It should go to
-  you at a gate.
-- Open: a behaviour of the approved prototype (a confirmation) was not built, and no check
-  noticed.
+- Fixed: a run was marked finished although its handover named a known fault. The finished
+  run now lists such faults, with a link that starts a request to fix them. It does not stop
+  at another gate.
+- Changed: a behaviour of the approved prototype (a confirmation) was not built, and no check
+  noticed. The Verifier is now told to go through what the prototype does. Not tried with
+  Claude yet.
 - Open: the Test Designer gave one hidden test to a task that could not pass it yet.
 - Open: the Task Planner leaves the app's older test files out of the files a task may change.
 - Fixed: the factory skipped the steps a person must do before the first task when the Task Planner had already asked a question of its own. The Verifier then sent the Builder back for files it may not change.
@@ -108,9 +111,9 @@ Found while building them:
   picture of the sign-in page.
 - Open: the Builder keeps saying that `npm test` fails in the app's top folder. The cause is an
   empty `package.json` that Claude Code leaves there. The app's own tests are not affected.
-- Open: the room booking run finished with no browser walk through its own screens: the old
-  journey test is skipped and no new one was written. The factory should not call a run
-  finished like this without saying so at the last gate.
+- Fixed: the room booking run finished with no browser walk through its own screens and did
+  not say so. A change to screens now says at every gate, and at the end, that no test clicked
+  through them. No agent can write such a walk yet.
 - Open: the approval screen lists many files as "not in the plan for this task", because the
   plan names few of the screen files that a task has to change.
 - Open: in the room booking app, the build could not edit `compose.yaml`, `.env.example`, the

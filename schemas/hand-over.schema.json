@@ -6,6 +6,12 @@
     "status": { "enum": ["done", "needs_answer", "blocked"] },
     "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
     "verdict": { "enum": ["pass", "fix"] },
+    "noticed": {
+      "type": "array",
+      "maxItems": 5,
+      "items": { "type": "string", "minLength": 1, "maxLength": 400 },
+      "description": "Faults that you saw and that stay in the app. A person is shown these."
+    },
     "lesson": { "type": "string", "maxLength": 600 },
     "same_as": { "type": "string", "maxLength": 8 },
     "issues": {

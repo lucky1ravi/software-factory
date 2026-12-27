@@ -619,6 +619,10 @@ class Engine:
             read = f"{self._name(attempt)} has read the request."
             return "\n\n".join([read, *self.messages.files(state, attempt.files)])
         attempt.notes = [found.text for found in findings if found.kind == "note"]
+        task = f"{step.task}: " if step.task else ""
+        attempt.left = [
+            f"{task}{found.text}" for found in findings if found.kind == "left"
+        ]
         return self._passed(state, attempt, folder, answer)
 
     def _put_off(
@@ -708,6 +712,8 @@ class Engine:
         found = [Finding("fix", text) for text in form_problems(form, answer)]
         if not found and not spec.form:
             found = _hand_over_findings(spec, step, folder, answer)
+        if not any(finding.kind == "fix" for finding in found):
+            found += [Finding("left", text) for text in answer.get("noticed", [])]
         # A page that doesn't fit a phone goes back like a failed test.
         looked = folder.screens()
         if looked and answer.get("status") == "done":
@@ -845,7 +851,9 @@ class Engine:
         written = self.messages.files(state, attempt.files)
         notes = [self.messages.notes(attempt.notes)] if attempt.notes else []
         report = [self.messages.report(answer)] if spec.form == REPORT_FORM else []
-        parts = [f"{done} {answer['summary']}", *report, *notes, *written, noted]
+        left = [self.messages.left(attempt.left)] if attempt.left else []
+        said = f"{done} {answer['summary']}"
+        parts = [said, *report, *notes, *left, *written, noted]
         summary = "\n\n".join(filter(None, parts))
         if step.reviews and answer.get("verdict") == "fix":
             return f"{summary}\n\n{self._send_to_maker(state, answer)}"

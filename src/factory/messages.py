@@ -115,6 +115,8 @@ class Messages:
                         text += f"\n\n{self._release(state, name)}"
                 if state.change in state.pulls:
                     text += f"\n\n{self.pull(state)}"
+                if state.left_over:
+                    text += f"\n\n{self.left(state.left_over)}"
                 return text
             case "stopped":
                 return (
@@ -209,6 +211,8 @@ class Messages:
             parts.append(self.notes(state.notes))
         if state.open_points:
             parts.append(f"Still open:\n{bullets(state.open_points)}")
+        if state.left_over:
+            parts.append(self.left(state.left_over))
         parts.append(self.used(state))
         parts.append(
             f"Reply `/approve {name}`, or `/send-back {name}` and what to change."
@@ -299,6 +303,10 @@ class Messages:
         return (
             f"Nobody decided these points yet, so please check them:\n{bullets(notes)}"
         )
+
+    def left(self, left: Sequence[str]) -> str:
+        """Faults that stay in the app, and things that nobody checked."""
+        return f"Known faults and gaps that are still there:\n{bullets(left)}"
 
     def files(self, state: RunState, names: Iterable[str]) -> list[str]:
         """One line with links to these files, or nothing."""

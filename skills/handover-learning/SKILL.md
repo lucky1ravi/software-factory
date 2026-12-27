@@ -31,6 +31,10 @@ If the run ended with documents and no code, there is no `merged/`. Then write t
 5. **Bring the description of the app up to date** in `12-code-map.md`, when there is `merged/`.
 6. **Look at what went wrong:** what came back, what a person had to correct, and what was found late. For each, ask what would have prevented it. Propose at most 3 changes to our own rules, tests or instructions. Leave out one-time bad luck.
 
+## Faults that are still there
+
+`12-facts.md` lists the faults and gaps that the run knows of. Put each one under "What is not done" in the handover, in the client's words, and each fault under the known gaps in `12-code-map.md`, so that later work sees it. If you find another one yourself, list it in `noticed` in your answer too.
+
 ## What you write
 
 `12-handover.md`. It may go to a client, so it has nothing about our cost, our agents or our mistakes:
