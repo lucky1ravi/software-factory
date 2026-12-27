@@ -32,7 +32,7 @@ from factory.code import (
 )
 from factory.errors import NotAllowedError, RecordError
 from factory.guards import forbidden
-from factory.pending import ACCEPTANCE, HELD_OUT, RESULTS
+from factory.pending import ACCEPTANCE, HELD_OUT, RESULTS, _task_for
 from factory.web.views import app_tests_of, seen
 
 ORDER = CodeOrder(
@@ -549,6 +549,37 @@ def test_a_setting_finds_the_jar_that_the_app_fetched(tmp_path: Path) -> None:
     with patch.dict(os.environ, {"HOME": str(tmp_path), "JAVA_TOOL_OPTIONS": ""}):
         seen = environment(replace(ORDER, environment=setting))
     assert seen["JAVA_TOOL_OPTIONS"].endswith("1.14.19/byte-buddy-agent-1.14.19.jar")
+
+
+TWO_TASKS = [
+    {"id": "T-001", "checks": ["REQ-7.a"], "depends_on": []},
+    {"id": "T-002", "checks": ["REQ-8.a", "REQ-9.b"], "depends_on": ["T-001"]},
+]
+
+
+def test_a_new_hidden_test_waits_for_the_last_of_its_checks() -> None:
+    part = (
+        "diff --git a/heldout/a.test b/heldout/a.test\nnew file mode 100644\n"
+        "--- /dev/null\n+++ b/heldout/a.test\n@@ -0,0 +1,2 @@\n"
+        "+req_7_a_longer\n+req_8_a_limit\n"
+    )
+    assert _task_for(part, TWO_TASKS) == "T-002"
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        # Old names next to the change, and a removed test, don't hold it back.
+        " req_8_a_kept\n-req_9_b_no_longer_true\n+req_7_a_new_name\n",
+        "-req_9_b_no_longer_true\n",
+    ],
+)
+def test_a_change_to_an_old_hidden_test_starts_early(lines: str) -> None:
+    part = (
+        "diff --git a/heldout/old.test b/heldout/old.test\nindex 1..2 100644\n"
+        "--- a/heldout/old.test\n+++ b/heldout/old.test\n@@ -1,3 +1,3 @@\n" + lines
+    )
+    assert _task_for(part, TWO_TASKS) == "T-001"
 
 
 def hidden_needs(bench: Bench, word: str) -> None:

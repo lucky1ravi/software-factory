@@ -286,11 +286,20 @@ class Pending:
 
 
 def _task_for(tests: str, tasks: Sequence[Mapping[str, Any]]) -> str:
-    """The last task for the checks in a test file. By then, everything is there."""
-    tested = {f"REQ-{number}.{letter}" for number, letter in checks_named(tests)}
+    """The task that runs a held-out test file.
+
+    A new file waits for the last task for its checks: by then, everything is there.
+    A change to an old file can't wait, because the old version fails as soon as a
+    task changes what the app does. It starts with the first task for the checks that
+    its new lines name.
+    """
+    new = "\nnew file mode " in tests
+    named_in = tests if new else "\n".join(lines_with("+", tests))
+    tested = {f"REQ-{number}.{letter}" for number, letter in checks_named(named_in)}
     named = {task["id"]: set(task["checks"]) for task in tasks}
     order = task_order(tasks)
-    return ([task for task in order if named[task] & tested] or order)[-1]
+    found = [task for task in order if named[task] & tested] or order
+    return found[-1] if new else found[0]
 
 
 def report(
