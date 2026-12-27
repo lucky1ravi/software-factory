@@ -1,0 +1,25 @@
+summary: 'I read the five merged patches and checked the plan''s main commands and
+  names against the app, workflow and Terraform files; nothing was run. The database
+  change, the settings and the way back match the code as far as I read it, but two
+  paths can''t be followed as written: the first AWS setup (case C) and the required
+  trial copy in case B. Smaller point: step A3 gives a real room a screen and doesn''t
+  say to pick one that has a screen or to take the mark off again.'
+verdict: fix
+checks: []
+issues:
+- where: 'Before (case C: it runs nowhere)'
+  what: 'Expected: a first AWS setup ends with NEW on production. Instead the plan
+    says to follow B without B1, B4, B5 and B7. B7 is the only production release,
+    and B5 holds the only UAT sign-off. Following it releases to staging only. Running
+    infra/README.md step 8 for production is refused by release.yml ("UAT hasn''t
+    passed this version") unless SKIP_UAT is set. Keep the UAT sign-off and B7 for
+    case C; drop only the parts that need an older version.'
+- where: Before / Steps A2 (trial copy in case B)
+  what: 'The plan tells case B to time the database change with A2 on a computer,
+    but A2 can''t be followed there. It restores ../before-screens.dump, which only
+    A1 makes, and the AWS database can''t be reached. It takes the worktree from HEAD
+    as "the old version", but on a computer used for case B, HEAD need not be OLD.
+    If it is NEW, V6 runs on the first start and the upgrade shows nothing to time.
+    It also assumes an existing .env and a running app. Give case B its own trial
+    steps: create .env, check out OLD explicitly, skip the restore, then add the invented
+    bookings and upgrade.'
