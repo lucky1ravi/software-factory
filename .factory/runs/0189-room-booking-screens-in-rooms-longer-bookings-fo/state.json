@@ -228,14 +228,21 @@
    "app": null
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 8,
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-2",
+  "since": "2026-12-27T02:01:59+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -447,14 +454,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T02:01:59+00:00",
+   "usd": 0.1405987,
+   "turns": 13,
+   "session": "f207b4bd-6dc8-4344-907a-505984e849a1",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "06-threat-model.md": "831490cb1125a158e267dc51635487f1004e5597ac16aac5b32803275e1419ad"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -539,6 +548,11 @@
    "at": "2026-12-27T01:56:59+00:00",
    "by": "lucky1ravi",
    "what": "approved gate-1"
+  },
+  {
+   "at": "2026-12-27T02:01:59+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-2"
   }
  ],
  "pulls": {},
