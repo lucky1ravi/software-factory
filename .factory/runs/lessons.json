@@ -2381,7 +2381,7 @@
    "agent": "product-analyst",
    "app": "Bench Tracker",
    "kind": "avoid",
-   "text": "REQ-17: Several positions may share a code name, and nothing says how the change log names a position, so the admin may not be able to tell which seat changed. Add a \"Suggested\" line naming it by code name and title (positions with both the same look alike there), and use this in REQ-17.a.",
+   "text": "When records can share a name or other visible label, say how logs, messages and lists identify each one, including which fields are shown and whether some records will still look alike, and use those fields in the checks.",
    "said": "REQ-17: Several positions may share a code name, and nothing says how the change log names a position, so the admin may not be able to tell which seat changed. Add a \"Suggested\" line naming it by code name and title (positions with both the same look alike there), and use this in REQ-17.a.",
    "by": "spec-critic",
    "at": "2026-12-27T07:35:59+00:00",

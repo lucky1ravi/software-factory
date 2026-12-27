@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -397,14 +397,45 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T07:37:45+00:00",
+   "usd": 0.07166860000000001,
+   "turns": 9,
+   "session": "18247ee7-d9c9-47b4-a622-34bd6d1f2022",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Add a position: spaces at the start and end of code name, title and location are removed, and a field with only spaces counts as empty",
+    "REQ-1, Add a position: status is preset to open on a new position",
+    "REQ-1, Add a position: one skill is on a position only once",
+    "REQ-1, Add a position: after saving, the person sees the saved position",
+    "REQ-2, Date opened: a position is not saved with an empty date opened",
+    "REQ-5, Two people editing one position: renaming a skill does not count as a change to the positions that have it",
+    "REQ-6, List positions: each entry in the list shows code name, title, skills, location, status and date opened",
+    "REQ-6, List positions: positions with the same date opened are listed with the one added last first",
+    "REQ-6, List positions: all three roles reach the list by a \"Positions\" link on the home page and in the top bar",
+    "REQ-6, List positions: the list works on screens 360 px and wider without sideways scrolling, and long values wrap",
+    "REQ-6, List positions: the old \"Member\" role has no access to positions or skills",
+    "REQ-7, Filter by status: changing any filter goes back to the first page",
+    "REQ-8, Filter by skill: the skill filter offers every skill in the list of skills",
+    "REQ-9, Filter by location: a location written in 2 or more ways is offered once, spelled as on the position added first among those that have it",
+    "REQ-11, Download positions as CSV: everyone who can view the position list, including delivery managers, can download it",
+    "REQ-11, Download positions as CSV: the file holds all matching positions from every page, in the order of the list",
+    "REQ-11, Download positions as CSV: the skills of one position are in one cell, separated by \"; \"",
+    "REQ-12, Skills screen: skills are ordered by name, ignoring capitals",
+    "REQ-12, Skills screen: all three roles reach the screen by a \"Skills\" link on the home page and in the top bar",
+    "REQ-12, Skills screen: the screen works on screens 360 px and wider without sideways scrolling, and long names wrap",
+    "REQ-13, Add a skill on the Skills screen: spaces at the start and end of a skill name are removed, and an empty name is refused",
+    "REQ-14, Add a skill while filling in a position: the new skill is saved to the shared list at once, selected on the position, and stays in the list even if the position is not saved",
+    "REQ-15, Rename a skill: the admin may change only the capitals of a skill's own name",
+    "REQ-15, Rename a skill: if the skill was renamed by someone else after the admin started, the save is refused and the admin loads the new name",
+    "REQ-17, Changes to positions in the change log: the admin's \"kind of record\" filter offers \"Position\"",
+    "REQ-17, Changes to positions in the change log: the change log names a position by its code name and title, so positions with both the same look alike there",
+    "REQ-18, Changes to skills in the change log: the admin's \"kind of record\" filter offers \"Skill\"",
+    "REQ-18, Changes to skills in the change log: a rename makes one entry for the skill and none for the positions that have it"
+   ],
+   "files": {
+    "02-prd.md": "90c984cab3fa6cdc5a7f69faed859e6ae806a0fbc99ffb030adfa70d6b93782f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -420,14 +451,10 @@
   "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1,
   "product-analyst: req-# says \"several\". say how much, with a number.": 1
  },
- "to_fix": [
-  "REQ-17: Several positions may share a code name, and nothing says how the change log names a position, so the admin may not be able to tell which seat changed. Add a \"Suggested\" line naming it by code name and title (positions with both the same look alike there), and use this in REQ-17.a."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L89"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

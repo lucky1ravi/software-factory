@@ -204,8 +204,9 @@ Positions and skills are never deleted.
 Every added position and every changed field of a position is recorded in the change log with who, what, old value, new value and time (P6).
 - Source: 00-request.md, "Every change goes into the change log."
 - Suggested: the admin's "kind of record" filter offers "Position"
+- Suggested: the change log names a position by its code name and title, so positions with both the same look alike there
 - Screen: yes
-- REQ-17.a: Given a recruiter changes a position's status from open to cancelled, when the admin opens the change log, then there is an entry with the recruiter, the position, the field, "open", "cancelled" and the time.
+- REQ-17.a: Given a recruiter changes the status of the position with code name "Falcon" and title "Java developer" from open to cancelled, when the admin opens the change log, then there is an entry with the recruiter, "Falcon" and "Java developer" naming the position, the field, "open", "cancelled" and the time.
 - REQ-17.b: Given a recruiter adds a position, when the admin filters the change log on "Position", then the entries show the values it was added with.
 - REQ-17.c: Given a save that is refused or changes nothing, when the admin opens the change log, then there is no new entry.
 - REQ-17.d: Given the change log entry cannot be written, when a position is saved, then the position is not changed and the person is told the save failed.
@@ -247,3 +248,4 @@ Every added and every renamed skill is recorded in the change log (P6).
 - REQ-1.f: the double press of Save now has a number: 2 times within 1 second.
 - REQ-9: the rule on spellings of one location now says "2 or more ways".
 - REQ-11: removed the source line naming product-plan.md. Who may download is now a "Suggested" line; the rule itself is unchanged and agrees with the product plan.
+- REQ-17: added a "Suggested" line that the change log names a position by code name and title; REQ-17.a now uses it.
