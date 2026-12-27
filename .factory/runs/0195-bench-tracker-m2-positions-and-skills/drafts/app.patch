@@ -1,0 +1,666 @@
+diff --git a/e2e/tour-data.mjs b/e2e/tour-data.mjs
+index f68f098..8c2ef30 100644
+--- a/e2e/tour-data.mjs
++++ b/e2e/tour-data.mjs
+@@ -20,7 +20,40 @@ export async function addRecords(call) {
+       role,
+     });
+   }
++  await addPositions(call, long);
++}
++
++/** The id of the position with the longest values, so that its page can be photographed. */
++const LONGEST = "00000000-0000-4000-8000-000000000001";
++
++async function addPositions(call, long) {
++  const names = ["Java", "AWS", "React", "Kotlin", "Python", "Postgres", "Selenium", "Terraform",
++    "Spring Boot", long("Kubernetes", 50)];
++  const skillIds = [];
++  for (const name of names) {
++    skillIds.push((await call("POST", "/api/skills", { name })).id);
++  }
++  for (const [id, codeName, title, skills, location, status, dateOpened] of [
++    [crypto.randomUUID(), "Falcon", "Java developer", skillIds.slice(0, 2), "Pune", "OPEN", "2026-11-01"],
++    [crypto.randomUUID(), "Monsoon", "Frontend developer", [skillIds[2]], "Hyderabad", "ON_HOLD", "2026-10-12"],
++    [LONGEST, long("Venkatanarasimha", 60), long("Subramanyeswara", 100), skillIds,
++      long("Visakhapatnam", 100), "CANCELLED", "2026-09-30"],
++  ]) {
++    await call("POST", "/api/positions", {
++      id,
++      codeName,
++      title,
++      skillIds: skills,
++      location,
++      status,
++      dateOpened,
++    });
++  }
+ }
+ 
+ /** Screens that the menu doesn't lead to, such as one record's own page: [address, name]. */
+-export const moreScreens = [["#/team/add", "Add user"]];
++export const moreScreens = [
++  ["#/team/add", "Add user"],
++  ["#/positions/add", "Add position"],
++  [`#/positions/${LONGEST}`, "One position"],
++];
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index a7f023f..7786a21 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -8,6 +8,8 @@ import { NotAllowed } from "./components/NotAllowed";
+ import { Problem } from "./components/Problem";
+ import { HistoryPage } from "./features/history/HistoryPage";
+ import { HomePage } from "./features/home/HomePage";
++import { AddPositionPage } from "./features/positions/AddPositionPage";
++import { PositionPage } from "./features/positions/PositionPage";
+ import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
+ import { SignInPage } from "./features/signin/SignInPage";
+ import { SkillsPage } from "./features/skills/SkillsPage";
+@@ -98,6 +100,20 @@ export function App() {
+             </>
+           )}
+           <Route path="skills" element={me.data.role === "MEMBER" ? <NotAllowed /> : <SkillsPage />} />
++          <Route
++            path="positions/add"
++            element={
++              me.data.role === "ADMIN" || me.data.role === "RECRUITER" ? (
++                <AddPositionPage />
++              ) : (
++                <NotAllowed />
++              )
++            }
++          />
++          <Route
++            path="positions/:id"
++            element={me.data.role === "MEMBER" ? <NotAllowed /> : <PositionPage />}
++          />
+           <Route path="*" element={<Navigate to="/" replace />} />
+         </Route>
+       </Routes>
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index 729e743..f04cb08 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -57,3 +57,17 @@ export interface Skill {
+   id: string;
+   name: string;
+ }
++
++export type PositionStatus = "OPEN" | "ON_HOLD" | "FILLED" | "CANCELLED";
++
++/** One seat to be filled. The date is written as 2026-12-27. */
++export interface Position {
++  id: string;
++  codeName: string;
++  title: string;
++  skills: Skill[];
++  location: string;
++  status: PositionStatus;
++  dateOpened: string;
++  version: number;
++}
+diff --git a/frontend/src/features/positions/AddPositionPage.test.tsx b/frontend/src/features/positions/AddPositionPage.test.tsx
+new file mode 100644
+index 0000000..e744cb2
+--- /dev/null
++++ b/frontend/src/features/positions/AddPositionPage.test.tsx
+@@ -0,0 +1,125 @@
++import userEvent from "@testing-library/user-event";
++import { afterAll, expect, it } from "vitest";
++import {
++  CODE,
++  DATE,
++  NEW_SKILL,
++  SAVE,
++  SKILLS,
++  benchServer,
++  button,
++  changes,
++  field,
++  fillPosition,
++  press,
++  sees,
++  start,
++  text,
++  uuid,
++  write,
++} from "../../acceptance/bench";
++
++const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
++const posts = (server: ReturnType<typeof benchServer>) =>
++  changes(server, "POST", /^\/api\/positions$/);
++
++// The apps of earlier tests stay open. Their last updates must run while there is still a window.
++afterAll(() => new Promise((done) => setTimeout(done, 100)));
++
++it("saves with the server's today and shows the saved position", async () => {
++  const server = benchServer({ today: "2025-03-15" });
++  await start("#/positions/add");
++  await fillPosition();
++  await sees("Today in India is 15 Mar 2025");
++  await press(SAVE);
++  await sees("Position saved");
++  await sees("15 Mar 2025");
++  expect(posts(server)[0]?.body).toMatchObject({ dateOpened: "2025-03-15", status: "OPEN" });
++}, 60000);
++
++it("asks for today again each time the form opens", async () => {
++  const server = benchServer({ today: "2025-03-15" });
++  await start("#/positions/add");
++  await sees("Today in India is 15 Mar 2025");
++  window.location.hash = "#/skills";
++  await sees("in one shared list");
++  server.today = "2025-03-16";
++  window.location.hash = "#/positions/add";
++  await sees("Today in India is 16 Mar 2025");
++  expect((await field(DATE)).value).toBe("2025-03-16");
++}, 60000);
++
++it("adds the skill on Enter and does not save the position", async () => {
++  const server = benchServer();
++  await start("#/positions/add");
++  await write(NEW_SKILL, "Terraform");
++  await userEvent.type(await field(NEW_SKILL), "{Enter}");
++  await button(/remove terraform/i);
++  expect((await field(NEW_SKILL)).value).toBe("");
++  expect(posts(server)).toHaveLength(0);
++}, 60000);
++
++it("keeps everything after a refusal, lists every problem and allows an 11th skill", async () => {
++  const skills = Array.from({ length: 11 }, (_, n) => ({ id: uuid(n + 1), name: `Skill ${n + 1}` }));
++  const server = benchServer({ skills });
++  server.instead = (call) =>
++    call.method === "POST" && call.path === "/api/positions"
++      ? json(400, { detail: "First.", errors: ["First problem.", "Second problem."] })
++      : undefined;
++  await start("#/positions/add");
++  const long = "x".repeat(70);
++  await write(CODE, long);
++  await sees("Skill 11");
++  for (const skill of skills) {
++    await userEvent.selectOptions(await field(SKILLS), skill.id);
++  }
++  await press(SAVE);
++  await sees("First problem.");
++  await sees("Second problem.");
++  expect((await field(CODE)).value).toBe(long);
++  expect(posts(server)[0]?.body.skillIds).toHaveLength(11);
++}, 60000);
++
++it("says that a lost save failed, and sends it again only when asked, with the same id", async () => {
++  const server = benchServer();
++  server.lost = (call) => call.method === "POST";
++  await start("#/positions/add");
++  await fillPosition();
++  await press(SAVE);
++  await sees(/save failed/i);
++  expect((await field(CODE)).value).toBe("Sagar");
++  server.lost = () => false;
++  window.dispatchEvent(new Event("online"));
++  expect(posts(server)).toHaveLength(1);
++  await press(SAVE);
++  await sees("Position saved");
++  expect(posts(server)[1]?.body.id).toBe(posts(server)[0]?.body.id);
++}, 60000);
++
++it("links to the saved position when this form was saved with other values", async () => {
++  const server = benchServer();
++  server.instead = (call) =>
++    call.method === "POST" && call.path === "/api/positions"
++      ? json(409, { code: "POSITION_ADDED", detail: "This position is already saved." })
++      : undefined;
++  await start("#/positions/add");
++  await fillPosition();
++  await press(SAVE);
++  await sees("Open the saved position");
++  const link = [...document.querySelectorAll("a")].find((a) => a.textContent === "Open the saved position");
++  expect(link?.getAttribute("href")).toBe(`#/positions/${String(posts(server)[0]?.body.id)}`);
++}, 60000);
++
++it("does not open the form for a delivery manager", async () => {
++  const server = benchServer({ role: "DELIVERY_MANAGER" });
++  await start("#/positions/add");
++  await sees("You can't open this page");
++  expect(server.calls.filter((call) => call.path.startsWith("/api/positions"))).toHaveLength(0);
++  expect(text()).not.toMatch("Required skills");
++}, 60000);
++
++it("says soon that there is no such position", async () => {
++  benchServer({ role: "DELIVERY_MANAGER" });
++  await start(`#/positions/${uuid(999)}`);
++  await sees("Position not found");
++}, 60000);
+diff --git a/frontend/src/features/positions/AddPositionPage.tsx b/frontend/src/features/positions/AddPositionPage.tsx
+new file mode 100644
+index 0000000..8525416
+--- /dev/null
++++ b/frontend/src/features/positions/AddPositionPage.tsx
+@@ -0,0 +1,158 @@
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import { useState, type FormEvent } from "react";
++import { Link, useNavigate } from "react-router-dom";
++import { ApiError, get, post } from "../../api/client";
++import type { Position, PositionStatus, Skill } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++import { SkillPicker } from "./SkillPicker";
++import { day, STATUS_NAMES } from "./words";
++
++/** The server holds the rules, so the form checks and cuts nothing: it shows what was refused. */
++export function AddPositionPage() {
++  const queries = useQueryClient();
++  const navigate = useNavigate();
++  // One id for this form, so that saving twice adds one position.
++  const [id] = useState(() => crypto.randomUUID());
++  const [codeName, setCodeName] = useState("");
++  const [title, setTitle] = useState("");
++  const [skills, setSkills] = useState<Skill[]>([]);
++  const [location, setLocation] = useState("");
++  const [status, setStatus] = useState<PositionStatus>("OPEN");
++  // Undefined until the person changes it: until then it is today.
++  const [chosenDate, setChosenDate] = useState<string>();
++  const [addingSkill, setAddingSkill] = useState(false);
++  // Asked anew for each form, and not again while it is open.
++  const today = useQuery({
++    queryKey: ["today"],
++    queryFn: () => get<{ date: string }>("/api/positions/today"),
++    retry: false,
++    gcTime: 0,
++    staleTime: Infinity,
++    refetchOnMount: "always",
++  });
++  const dateOpened = chosenDate ?? today.data?.date ?? "";
++  const save = useMutation({
++    mutationFn: () =>
++      post<Position>("/api/positions", {
++        id,
++        codeName,
++        title,
++        skillIds: skills.map((skill) => skill.id),
++        location,
++        status,
++        dateOpened,
++      }),
++    onSuccess: async (position) => {
++      queries.setQueryData(["positions", position.id], position);
++      await navigate(`/positions/${position.id}`, { state: { saved: true } });
++    },
++  });
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    save.mutate();
++  };
++  return (
++    <div className="max-w-xl space-y-4">
++      <h1 className="text-2xl font-semibold">Add position</h1>
++      {save.error && <Refusal error={save.error} id={id} />}
++      <form
++        noValidate
++        onSubmit={submit}
++        className="space-y-4 rounded border border-line bg-white p-4"
++      >
++        <Field
++          label="Code name"
++          hint="At most 60 characters"
++          autoComplete="off"
++          value={codeName}
++          onChange={(event) => setCodeName(event.target.value)}
++        />
++        <Field
++          label="Title"
++          hint="At most 100 characters"
++          autoComplete="off"
++          value={title}
++          onChange={(event) => setTitle(event.target.value)}
++        />
++        <SkillPicker
++          chosen={skills}
++          onChange={setSkills}
++          saving={save.isPending}
++          onAdding={setAddingSkill}
++        />
++        <Field
++          label="Location"
++          hint="At most 100 characters"
++          autoComplete="off"
++          value={location}
++          onChange={(event) => setLocation(event.target.value)}
++        />
++        <label className="block space-y-1 font-medium">
++          Status
++          <select
++            value={status}
++            onChange={(event) => setStatus(event.target.value as PositionStatus)}
++          >
++            {Object.entries(STATUS_NAMES).map(([value, name]) => (
++              <option key={value} value={value}>
++                {name}
++              </option>
++            ))}
++          </select>
++        </label>
++        <Field
++          label="Date opened"
++          type="date"
++          hint={
++            today.data && `Today in India is ${day(today.data.date)}. It can't be later.`
++          }
++          value={dateOpened}
++          onChange={(event) => setChosenDate(event.target.value)}
++        />
++        {today.error && (
++          <p role="alert" className="text-danger">
++            Could not load today&apos;s date. {today.error.message}
++          </p>
++        )}
++        <div className="flex flex-wrap items-center gap-4">
++          <Button type="submit" disabled={save.isPending || addingSkill}>
++            Save
++          </Button>
++          <Link to="/positions" className="underline">
++            Cancel
++          </Link>
++        </div>
++      </form>
++    </div>
++  );
++}
++
++/** Why nothing, or perhaps nothing, was saved. */
++function Refusal({ error, id }: { error: Error; id: string }) {
++  const refused = error instanceof ApiError ? error : undefined;
++  const added = refused?.code === "POSITION_ADDED";
++  let lines: string[];
++  if (refused?.status === 400) {
++    lines = refused.errors.length ? refused.errors : [refused.message];
++  } else if (added) {
++    lines = [refused.message];
++  } else {
++    lines = [refused ? `Save failed. ${refused.message}` : "Save failed. Try again."];
++  }
++  return (
++    <div role="alert" className="space-y-1 text-danger [overflow-wrap:anywhere]">
++      {refused?.status === 400 && <p className="font-semibold">Not saved.</p>}
++      <ul>
++        {lines.map((line) => (
++          <li key={line}>{line}</li>
++        ))}
++      </ul>
++      {added && (
++        <Link to={`/positions/${id}`} className="underline">
++          Open the saved position
++        </Link>
++      )}
++    </div>
++  );
++}
+diff --git a/frontend/src/features/positions/PositionPage.tsx b/frontend/src/features/positions/PositionPage.tsx
+new file mode 100644
+index 0000000..3508068
+--- /dev/null
++++ b/frontend/src/features/positions/PositionPage.tsx
+@@ -0,0 +1,70 @@
++import { useQuery } from "@tanstack/react-query";
++import { useLocation, useParams } from "react-router-dom";
++import { ApiError, get } from "../../api/client";
++import type { Position } from "../../api/types";
++import { day, STATUS_NAMES } from "./words";
++
++/** One position with its values. */
++export function PositionPage() {
++  const { id = "" } = useParams();
++  const saved = (useLocation().state as { saved?: boolean } | null)?.saved;
++  // No repeats: a failure is said at once.
++  const position = useQuery({
++    queryKey: ["positions", id],
++    queryFn: () => get<Position>(`/api/positions/${encodeURIComponent(id)}`),
++    retry: false,
++  });
++  // 400 is an id that can't be read. To the person both mean the same.
++  const missing =
++    position.error instanceof ApiError && [400, 404].includes(position.error.status);
++  if (missing) {
++    return (
++      <div className="space-y-4">
++        <h1 className="text-2xl font-semibold">Position not found</h1>
++        <p className="rounded border border-line bg-white p-3">
++          There is no position at this address.
++        </p>
++      </div>
++    );
++  }
++  const one = position.data;
++  return (
++    <div className="space-y-4">
++      {saved && (
++        <p role="status" className="rounded border border-brand bg-white p-3">
++          Position saved
++        </p>
++      )}
++      {position.isPending && <p>Loading…</p>}
++      {/* A failed reload keeps the values from before, so the message stands above them. */}
++      {position.error && (
++        <div role="alert" className="space-y-2">
++          <p className="text-danger">Could not load the position. {position.error.message}</p>
++          <button type="button" className="underline" onClick={() => void position.refetch()}>
++            Try again
++          </button>
++        </div>
++      )}
++      {one && (
++        <>
++          <h1 className="text-2xl font-semibold [overflow-wrap:anywhere]">{one.codeName}</h1>
++          <dl className="grid gap-x-6 gap-y-1 rounded border border-line bg-white p-4 [overflow-wrap:anywhere] sm:grid-cols-[auto_1fr]">
++            {[
++              ["Code name", one.codeName],
++              ["Title", one.title],
++              ["Skills", one.skills.map((skill) => skill.name).join(", ")],
++              ["Location", one.location],
++              ["Status", STATUS_NAMES[one.status]],
++              ["Date opened", day(one.dateOpened)],
++            ].map(([label, value]) => (
++              <div key={label} className="contents">
++                <dt className="text-soft">{label}</dt>
++                <dd className="mb-2 min-w-0 sm:mb-0">{value}</dd>
++              </div>
++            ))}
++          </dl>
++        </>
++      )}
++    </div>
++  );
++}
+diff --git a/frontend/src/features/positions/SkillPicker.tsx b/frontend/src/features/positions/SkillPicker.tsx
+new file mode 100644
+index 0000000..06dfc12
+--- /dev/null
++++ b/frontend/src/features/positions/SkillPicker.tsx
+@@ -0,0 +1,127 @@
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import { useId, useState, type KeyboardEvent } from "react";
++import { get, post } from "../../api/client";
++import type { Skill } from "../../api/types";
++import { Button } from "../../components/Button";
++import { problem } from "../skills/problem";
++
++interface Props {
++  chosen: Skill[];
++  onChange: (change: (chosen: Skill[]) => Skill[]) => void;
++  /** While the position is being saved, no skill is added. */
++  saving: boolean;
++  onAdding: (adding: boolean) => void;
++}
++
++const byName = (a: Skill, b: Skill) => a.name.toLowerCase().localeCompare(b.name.toLowerCase());
++
++/** The skills of one position: picked from the shared list, or added to it here and now. */
++export function SkillPicker({ chosen, onChange, saving, onAdding }: Props) {
++  const queries = useQueryClient();
++  const id = useId();
++  const [typed, setTyped] = useState("");
++  const skills = useQuery({
++    queryKey: ["skills"],
++    queryFn: () => get<Skill[]>("/api/skills"),
++    retry: false,
++  });
++  const choose = (skill: Skill) => onChange((before) => [...before, skill].sort(byName));
++  const add = useMutation({
++    mutationFn: (name: string) => post<Skill>("/api/skills", { name }),
++    onMutate: () => onAdding(true),
++    onSuccess: (skill, name) => {
++      choose(skill);
++      setTyped((now) => (now === name ? "" : now));
++      // So that it is offered again if it is taken off before the list is loaded anew.
++      queries.setQueryData<Skill[]>(["skills"], (list) => list && [...list, skill].sort(byName));
++      void queries.invalidateQueries({ queryKey: ["skills"] });
++    },
++    onSettled: () => onAdding(false),
++  });
++  const off = saving || add.isPending;
++  const enter = (event: KeyboardEvent<HTMLInputElement>) => {
++    if (event.key !== "Enter") return;
++    // Enter here adds the skill. It must not save the position.
++    event.preventDefault();
++    if (!off && !event.nativeEvent.isComposing) add.mutate(typed);
++  };
++  const offered = skills.data?.filter((skill) => !chosen.some((one) => one.id === skill.id)) ?? [];
++  return (
++    <>
++      <div className="space-y-2">
++        <label htmlFor={`${id}-pick`} className="block font-medium">
++          Required skills
++        </label>
++        {chosen.length > 0 && (
++          <div className="flex flex-wrap gap-2">
++            {chosen.map((skill) => (
++              <button
++                key={skill.id}
++                type="button"
++                className="rounded border border-line bg-white px-3 py-1 text-left [overflow-wrap:anywhere]"
++                onClick={() => onChange((before) => before.filter((one) => one.id !== skill.id))}
++              >
++                Remove {skill.name} ✕
++              </button>
++            ))}
++          </div>
++        )}
++        <select
++          id={`${id}-pick`}
++          aria-describedby={`${id}-limit`}
++          value=""
++          onChange={(event) => {
++            const skill = offered.find((one) => one.id === event.target.value);
++            if (skill) choose(skill);
++          }}
++        >
++          <option value="">Choose a skill</option>
++          {offered.map((skill) => (
++            <option key={skill.id} value={skill.id}>
++              {skill.name}
++            </option>
++          ))}
++        </select>
++        <p id={`${id}-limit`} className="text-sm text-soft">
++          1 to 10 skills
++        </p>
++        {skills.error && (
++          <div role="alert" className="space-y-1">
++            <p className="text-danger">Could not load the skills. {skills.error.message}</p>
++            <button type="button" className="underline" onClick={() => void skills.refetch()}>
++              Try again
++            </button>
++          </div>
++        )}
++      </div>
++      <div className="space-y-1">
++        <label htmlFor={`${id}-new`} className="block font-medium">
++          New skill
++        </label>
++        <div className="flex flex-wrap items-center gap-3">
++          <div className="min-w-0 flex-1 basis-60">
++            <input
++              id={`${id}-new`}
++              aria-describedby={`${id}-new-hint`}
++              autoComplete="off"
++              value={typed}
++              onChange={(event) => setTyped(event.target.value)}
++              onKeyDown={enter}
++            />
++          </div>
++          <Button type="button" disabled={off} onClick={() => add.mutate(typed)}>
++            Add skill
++          </Button>
++        </div>
++        <p id={`${id}-new-hint`} className="text-sm text-soft">
++          Not in the list? It is added to the shared list at once.
++        </p>
++        {add.error && (
++          <p role="alert" className="text-danger [overflow-wrap:anywhere]">
++            {problem(add.error)}
++          </p>
++        )}
++      </div>
++    </>
++  );
++}
+diff --git a/frontend/src/features/positions/words.ts b/frontend/src/features/positions/words.ts
+new file mode 100644
+index 0000000..703c041
+--- /dev/null
++++ b/frontend/src/features/positions/words.ts
+@@ -0,0 +1,19 @@
++import type { PositionStatus } from "../../api/types";
++
++/** What people read for each status, in the order of the list to choose from. */
++export const STATUS_NAMES: Record<PositionStatus, string> = {
++  OPEN: "open",
++  ON_HOLD: "on hold",
++  FILLED: "filled",
++  CANCELLED: "cancelled",
++};
++
++/** 2026-12-27 as "27 Dec 2026". It is a day, so no time zone may move it. */
++export function day(date: string): string {
++  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
++    day: "numeric",
++    month: "short",
++    year: "numeric",
++    timeZone: "UTC",
++  });
++}
+diff --git a/frontend/src/features/skills/AddSkill.tsx b/frontend/src/features/skills/AddSkill.tsx
+index e5dbfcd..5d86b1a 100644
+--- a/frontend/src/features/skills/AddSkill.tsx
++++ b/frontend/src/features/skills/AddSkill.tsx
+@@ -1,15 +1,10 @@
+ import { useMutation, useQueryClient } from "@tanstack/react-query";
+ import { useState, type FormEvent } from "react";
+-import { ApiError, post } from "../../api/client";
++import { post } from "../../api/client";
+ import type { Skill } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+-
+-/** A refusal says what to change. Anything else means that nobody knows it was saved. */
+-function problem(error: Error): string {
+-  if (!(error instanceof ApiError)) return "Save failed. Try again.";
+-  return error.status === 400 || error.status === 409 ? error.message : `Save failed. ${error.message}`;
+-}
++import { problem } from "./problem";
+ 
+ export function AddSkill() {
+   const queries = useQueryClient();
+diff --git a/frontend/src/features/skills/problem.ts b/frontend/src/features/skills/problem.ts
+new file mode 100644
+index 0000000..d1bb1cd
+--- /dev/null
++++ b/frontend/src/features/skills/problem.ts
+@@ -0,0 +1,7 @@
++import { ApiError } from "../../api/client";
++
++/** A refusal says what to change. Anything else means that nobody knows it was saved. */
++export function problem(error: Error): string {
++  if (!(error instanceof ApiError)) return "Save failed. Try again.";
++  return error.status === 400 || error.status === 409 ? error.message : `Save failed. ${error.message}`;
++}
