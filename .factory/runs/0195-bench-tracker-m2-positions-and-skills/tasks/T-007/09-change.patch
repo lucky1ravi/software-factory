@@ -1,0 +1,242 @@
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 285f161..d720941 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -49,7 +49,7 @@ public class SecurityConfig {
+                         .requestMatchers(HttpMethod.POST, "/api/skills")
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+                         .requestMatchers(HttpMethod.GET, "/api/positions", "/api/positions/today",
+-                                        "/api/positions/{id}")
++                                        "/api/positions/locations", "/api/positions/{id}")
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+                         .requestMatchers(HttpMethod.POST, "/api/positions")
+                                 .hasAnyRole("ADMIN", "RECRUITER")
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionController.java b/backend/src/main/java/com/wissen/product/position/PositionController.java
+index 6ca7f5a..b274ac6 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionController.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionController.java
+@@ -2,6 +2,7 @@ package com.wissen.product.position;
+ 
+ import com.wissen.product.auth.SignedInUser;
+ import java.time.LocalDate;
++import java.util.List;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.http.HttpStatus;
+@@ -30,8 +31,14 @@ public class PositionController {
+     PositionService.Page list(@AuthenticationPrincipal SignedInUser user,
+             @RequestParam(defaultValue = "1") int page,
+             @RequestParam(defaultValue = "") String status,
+-            @RequestParam(defaultValue = "") String skill) {
+-        return positions.page(user.companyId(), PositionFilter.of(status, skill), page);
++            @RequestParam(defaultValue = "") String skill,
++            @RequestParam(defaultValue = "") String location) {
++        return positions.page(user.companyId(), PositionFilter.of(status, skill, location), page);
++    }
++
++    @GetMapping("/locations")
++    List<String> locations(@AuthenticationPrincipal SignedInUser user) {
++        return positions.locations(user.companyId());
+     }
+ 
+     @GetMapping("/today")
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionFilter.java b/backend/src/main/java/com/wissen/product/position/PositionFilter.java
+index b7a703b..71935c1 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionFilter.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionFilter.java
+@@ -1,19 +1,23 @@
+ package com.wissen.product.position;
+ 
+ import com.wissen.product.web.AppException;
++import com.wissen.product.web.CleanText;
+ import java.util.UUID;
+ import org.springframework.http.HttpStatus;
+ 
+ /** Which positions are asked for. A null value filters nothing. */
+-record PositionFilter(PositionStatus status, UUID skill) {
++record PositionFilter(PositionStatus status, UUID skill, String locationKey) {
+ 
+     /** An empty text filters nothing. */
+-    static PositionFilter of(String status, String skill) {
++    static PositionFilter of(String status, String skill, String location) {
++        String place = CleanText.of(location)
++                .orElseThrow(() -> unreadable("There is no such location."));
+         return new PositionFilter(
+                 status.isEmpty() ? null : PositionStatus.named(status)
+                         .orElseThrow(() -> unreadable("There is no such status.")),
+                 skill.isEmpty() ? null : PositionRules.id(skill)
+-                        .orElseThrow(() -> unreadable("There is no such skill.")));
++                        .orElseThrow(() -> unreadable("There is no such skill.")),
++                place.isEmpty() ? null : CleanText.key(place));
+     }
+ 
+     private static AppException unreadable(String why) {
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionRepository.java b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+index 7710735..60dfe2d 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionRepository.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+@@ -27,6 +27,7 @@ class PositionRepository {
+              WHERE (CAST(:status AS text) IS NULL OR status = :status)
+                AND (CAST(:skill AS uuid) IS NULL
+                     OR id IN (SELECT position_id FROM position_skills WHERE skill_id = :skill))
++               AND (CAST(:location AS text) IS NULL OR location_key = :location)
+             """;
+ 
+     private final JdbcClient database;
+@@ -96,10 +97,22 @@ class PositionRepository {
+                 .list();
+     }
+ 
++    /** Each location in use once, spelled as on the position that was added first. */
++    List<String> locations() {
++        return database.sql("""
++                        SELECT DISTINCT ON (location_key COLLATE "C") location
++                        FROM positions
++                        ORDER BY location_key COLLATE "C", number
++                        """)
++                .query(String.class)
++                .list();
++    }
++
+     private JdbcClient.StatementSpec matching(String sql, PositionFilter filter) {
+         return database.sql(sql)
+                 .param("status", filter.status() == null ? null : filter.status().name())
+-                .param("skill", filter.skill());
++                .param("skill", filter.skill())
++                .param("location", filter.locationKey());
+     }
+ 
+     /** The skills of each of these positions, by name. */
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionService.java b/backend/src/main/java/com/wissen/product/position/PositionService.java
+index 168b402..bde2cb0 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionService.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionService.java
+@@ -52,6 +52,10 @@ public class PositionService {
+         });
+     }
+ 
++    List<String> locations(UUID company) {
++        return scope.call(company, positions::locations);
++    }
++
+     public LocalDate today() {
+         return LocalDate.now(clock.withZone(INDIA));
+     }
+diff --git a/backend/src/test/java/com/wissen/product/position/PositionListTest.java b/backend/src/test/java/com/wissen/product/position/PositionListTest.java
+index e7920bd..cffec60 100644
+--- a/backend/src/test/java/com/wissen/product/position/PositionListTest.java
++++ b/backend/src/test/java/com/wissen/product/position/PositionListTest.java
+@@ -54,6 +54,20 @@ class PositionListTest extends BenchApi {
+         }
+     }
+ 
++    @Test
++    void the_location_filter_ignores_capitals_and_spaces_also_beyond_plain_letters() throws Exception {
++        Bench b = bench("Umlaut");
++        String java = skill(b.recruiter(), "Java");
++        added(b.recruiter(), position("Z", "Dev", "Z\u00fcrich", "OPEN", "2025-05-01", java));
++        added(b.recruiter(), position("P", "Dev", "Pune", "OPEN", "2025-05-01", java));
++
++        assertThat(codes(b.manager(), "location", "\u00a0Z\u00dcRICH ")).containsExactly("Z");
++        assertThat(total(b.manager(), "location", "  ")).isEqualTo(2);
++        assertThat(total(b.manager(), "location", "Pune", "status", "FILLED")).isZero();
++        assertThat(send(get("/api/positions").param("location", "Pu\u200Bne")
++                .with(as(b.manager()))).status()).isEqualTo(400);
++    }
++
+     @Test
+     void with_2000_positions_a_page_holds_50_and_comes_in_under_half_a_second() throws Exception {
+         Bench b = bench("Many");
+diff --git a/frontend/src/features/positions/PositionFilters.tsx b/frontend/src/features/positions/PositionFilters.tsx
+index 00a6681..6d016c8 100644
+--- a/frontend/src/features/positions/PositionFilters.tsx
++++ b/frontend/src/features/positions/PositionFilters.tsx
+@@ -16,6 +16,14 @@ export function PositionFilters({ view, onChange }: Props) {
+     queryFn: () => get<Skill[]>("/api/skills"),
+     retry: false,
+   });
++  const locations = useQuery({
++    queryKey: ["positions", "locations"],
++    queryFn: () => get<string[]>("/api/positions/locations"),
++    retry: false,
++  });
++  // The chosen location stays in sight while the list loads, or when its spelling has changed.
++  const places = locations.data ?? [];
++  const offered = view.location && !places.includes(view.location) ? [...places, view.location] : places;
+   return (
+     <div className="grid grid-cols-1 gap-3 rounded border border-line bg-white p-3 sm:grid-cols-3">
+       <div className="space-y-1">
+@@ -52,6 +60,31 @@ export function PositionFilters({ view, onChange }: Props) {
+           ))}
+         </select>
+       </div>
++      <div className="space-y-1">
++        <label htmlFor="location" className="block font-medium">
++          Location
++        </label>
++        <select
++          id="location"
++          value={view.location}
++          onChange={(event) => onChange({ location: event.target.value })}
++        >
++          <option value="">All locations</option>
++          {offered.map((location) => (
++            <option key={location} value={location}>
++              {location}
++            </option>
++          ))}
++        </select>
++      </div>
++      {locations.error && (
++        <div role="alert" className="space-y-2 sm:col-span-3">
++          <p className="text-danger">Could not load the locations. {locations.error.message}</p>
++          <button type="button" className="underline" onClick={() => void locations.refetch()}>
++            Try again
++          </button>
++        </div>
++      )}
+       {skills.error && (
+         <div role="alert" className="space-y-2 sm:col-span-3">
+           <p className="text-danger">Could not load the skills. {skills.error.message}</p>
+diff --git a/frontend/src/features/positions/PositionsPage.tsx b/frontend/src/features/positions/PositionsPage.tsx
+index 72d62c1..02cfa65 100644
+--- a/frontend/src/features/positions/PositionsPage.tsx
++++ b/frontend/src/features/positions/PositionsPage.tsx
+@@ -34,7 +34,7 @@ export function PositionsPage({ role }: { role: Role }) {
+   const [view, setView] = useView();
+   const { page } = view;
+   const setPage = (next: number) => setView({ ...view, page: next });
+-  const filtered = view.status !== "" || view.skill !== "";
++  const filtered = view.status !== "" || view.skill !== "" || view.location !== "";
+   // No repeats: a failure is said at once.
+   const list = useQuery({
+     queryKey: ["positions", "list", view],
+diff --git a/frontend/src/features/positions/view.ts b/frontend/src/features/positions/view.ts
+index fcd3966..90002af 100644
+--- a/frontend/src/features/positions/view.ts
++++ b/frontend/src/features/positions/view.ts
+@@ -6,10 +6,11 @@ import type { PositionStatus } from "../../api/types";
+ export interface View {
+   status: PositionStatus | "";
+   skill: string;
++  location: string;
+   page: number;
+ }
+ 
+-export const FIRST_VIEW: View = { status: "", skill: "", page: 1 };
++export const FIRST_VIEW: View = { status: "", skill: "", location: "", page: 1 };
+ 
+ export type ViewState = [View, Dispatch<SetStateAction<View>>];
+ 
+@@ -17,9 +18,10 @@ export type ViewState = [View, Dispatch<SetStateAction<View>>];
+ export const useView = () => useOutletContext<ViewState>();
+ 
+ /** What the server is asked for this view. */
+-export function query({ status, skill, page }: View): string {
++export function query({ status, skill, location, page }: View): string {
+   const asked = new URLSearchParams({ page: String(page) });
+   if (status) asked.set("status", status);
+   if (skill) asked.set("skill", skill);
++  if (location) asked.set("location", location);
+   return asked.toString();
+ }
