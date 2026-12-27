@@ -52,7 +52,9 @@ class SignInTest extends ApiTest {
         String setup = api.perform(get("/api/sign-in/code-setup").session(session))
                 .andReturn().getResponse().getContentAsString();
         String secret = JsonPath.read(setup, "$.secret");
-        send(session, "/api/sign-in/code", "{\"code\":\"" + currentCode(secret) + "\"}")
+        // Kept, because a new code may be due by the time that it is tried again.
+        String used = currentCode(secret);
+        send(session, "/api/sign-in/code", "{\"code\":\"" + used + "\"}")
                 .andExpect(status().isOk());
 
         api.perform(get("/api/me").session(session))
@@ -65,7 +67,7 @@ class SignInTest extends ApiTest {
         MockHttpSession again = (MockHttpSession) password(new MockHttpSession(), email(admin), NEW_PASSWORD)
                 .andExpect(jsonPath("$.next").value("CODE"))
                 .andReturn().getRequest().getSession(false);
-        send(again, "/api/sign-in/code", "{\"code\":\"" + currentCode(secret) + "\"}")
+        send(again, "/api/sign-in/code", "{\"code\":\"" + used + "\"}")
                 .andExpect(status().isUnauthorized());
     }
 

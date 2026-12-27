@@ -14,6 +14,7 @@ Each person belongs to one company. A company never sees another company's data.
 - **Sign-in:** email and password, a new password at the first sign-in, and a six-digit code from an authenticator app. Five wrong tries lock the account for 15 minutes. A session ends after 30 minutes without use. Ten recovery codes, shown once, stand in for a lost phone. When they are set up: a forgotten password is reset by a link in an email, and people can sign in through their company's login (accounts are still added by an admin).
 - **Team:** admins add people with a temporary password, reset a person's sign-in, and switch people off. A reset or switched-off person is out at once.
 - **History:** who did what and when. Lines are only ever added.
+- **Other apps:** can call this one with a secret key, under `/api/apps/` only. None can until a key is set.
 
 ## How it is built
 
@@ -35,6 +36,8 @@ Follow what the team feature does (`account/` and `features/team/`).
 5. **Errors** that a person may see are `AppException`. Input is checked with validation annotations on a record.
 6. **Screens** get a route in `App.tsx` and a link in `Layout.tsx`. Use `Field`, `Button` and `Problem`.
 7. **A test that another company can't see or change the new data,** like `CompanySeparationTest`.
+8. **A call that another app makes** goes under `/api/apps/`, in the package `apps` or the feature's own. The controller takes `@AuthenticationPrincipal CallingApp app`, works in `app.companyId()`, and writes to `History` with `app.actorId()`, naming the app in the subject. A person's sign-in doesn't reach these addresses, and a key reaches no others.
+9. **A call to another app** goes through `PartnerApps.client("name")`, never a key or an address in the code. Test it with a stand-in for the other app, using the agreed example.
 
 Don't add packages. If the feature can't be built without one, say so.
 
