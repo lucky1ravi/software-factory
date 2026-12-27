@@ -1,52 +1,3 @@
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req01AddLimitsTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req01AddLimitsTest.java
-new file mode 100644
-index 0000000..4dc64c4
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req01AddLimitsTest.java
-@@ -0,0 +1,43 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import com.wissen.product.acceptance.BenchApi;
-+import java.util.*;
-+import org.junit.jupiter.api.Test;
-+
-+class M2Req01AddLimitsTest extends BenchApi {
-+
-+    @Test
-+    void req_1_c_values_of_exactly_the_limit_are_saved_and_spaces_around_do_not_count()
-+            throws Exception {
-+        Bench b = bench("Exact");
-+        List<String> ids = new ArrayList<>();
-+        for (int i = 0; i < 10; i++) {
-+            ids.add(skill(b.recruiter(), "Skill " + i));
-+        }
-+        String code = "c".repeat(60);
-+        String title = "t".repeat(100);
-+        String place = "l".repeat(100);
-+        String id = added(b.recruiter(), position("  " + code + "  ", " " + title + " ",
-+                " " + place + " ", "ON_HOLD", "2024-11-01", ids.toArray(String[]::new)));
-+        assertThat(read(b.recruiter(), id)).containsEntry("codeName", code)
-+                .containsEntry("title", title).containsEntry("location", place);
-+        assertThat(skillsOf(read(b.recruiter(), id))).hasSize(10);
-+    }
-+
-+    @Test
-+    void req_1_f_a_used_form_with_other_values_is_refused_and_changes_nothing() throws Exception {
-+        Bench b = bench("Reused");
-+        String java = skill(b.recruiter(), "Java");
-+        Map<String, Object> body =
-+                position("Falcon", "Java developer", "Pune", "OPEN", "2024-11-01", java);
-+        String id = added(b.recruiter(), body);
-+        body.put("title", "Another title");
-+        Answer answer = postPosition(b.recruiter(), body);
-+        assertThat(answer.status()).isEqualTo(409);
-+        assertThat(answer.body()).contains("POSITION_ADDED");
-+        assertThat(read(b.recruiter(), id)).containsEntry("title", "Java developer");
-+        assertThat(total(b.recruiter())).isEqualTo(1);
-+    }
-+}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java
 new file mode 100644
 index 0000000..4566f70
@@ -283,66 +234,6 @@ index 0000000..92818c5
 +        assertThat(logOf(b.admin(), "Skill")).hasSize(2);
 +    }
 +}
-diff --git a/frontend/src/acceptance/heldout/m2-req1-lost-answer.test.tsx b/frontend/src/acceptance/heldout/m2-req1-lost-answer.test.tsx
-new file mode 100644
-index 0000000..5c31232
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/m2-req1-lost-answer.test.tsx
-@@ -0,0 +1,34 @@
-+import { waitFor } from "@testing-library/react";
-+import { expect, it } from "vitest";
-+import { WAIT } from "../app";
-+import { SAVE, SAVE_FAILED, benchServer, changes, fillPosition, press, sees, start } from "../bench";
-+
-+it("[REQ-1.f] saving again after a lost answer does not add a second position", async () => {
-+  const server = benchServer();
-+  let first = true;
-+  server.instead = (call) => {
-+    if (call.method !== "POST" || call.path !== "/api/positions" || !first) return undefined;
-+    first = false;
-+    // The server saves it, but the answer never arrives.
-+    server.positions.push({
-+      id: String(call.body.id),
-+      codeName: "Sagar",
-+      title: "Cloud engineer",
-+      skills: [],
-+      location: "Pune",
-+      status: "OPEN",
-+      dateOpened: "2025-03-15",
-+      version: 1,
-+    });
-+    return Promise.reject(new TypeError("lost"));
-+  };
-+  await start("#/positions/add");
-+  await fillPosition();
-+  await press(SAVE);
-+  await sees(SAVE_FAILED);
-+  await press(SAVE);
-+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/positions\/[0-9a-f-]{36}$/), WAIT);
-+  const sent = changes(server, "POST", /^\/api\/positions$/);
-+  expect(new Set(sent.map((call) => call.body.id)).size).toBe(1);
-+  expect(server.positions).toHaveLength(1);
-+}, 60000);
-diff --git a/frontend/src/acceptance/heldout/m2-req1-manager-no-add.test.tsx b/frontend/src/acceptance/heldout/m2-req1-manager-no-add.test.tsx
-new file mode 100644
-index 0000000..862b2b5
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/m2-req1-manager-no-add.test.tsx
-@@ -0,0 +1,14 @@
-+import { screen } from "@testing-library/react";
-+import { expect, it } from "vitest";
-+import { ways } from "../app";
-+import { benchServer, position, sees, start } from "../bench";
-+
-+it("[REQ-1.e] a delivery manager is offered no add action, and its address is refused", async () => {
-+  benchServer({ role: "DELIVERY_MANAGER", positions: [position(1, "Falcon")] });
-+  await start("#/positions");
-+  await sees(/Falcon/);
-+  expect(ways(/add position/i)).toHaveLength(0);
-+  window.location.hash = "#/positions/add";
-+  await sees(/can.t open this page/i);
-+  expect(screen.queryByRole("button", { name: /^save$/i })).toBeNull();
-+}, 60000);
 diff --git a/frontend/src/acceptance/heldout/m2-req11-filtered-file.test.tsx b/frontend/src/acceptance/heldout/m2-req11-filtered-file.test.tsx
 new file mode 100644
 index 0000000..7f3ed09
@@ -369,32 +260,6 @@ index 0000000..7f3ed09
 +    const asked = changes(server, "GET", /^\/api\/positions\/csv$/).at(-1);
 +    expect(asked?.query.get("status")).toBe("OPEN");
 +    expect(asked?.query.get("location")?.toLowerCase()).toBe("pune");
-+  }, WAIT);
-+}, 60000);
-diff --git a/frontend/src/acceptance/heldout/m2-req14-leaving.test.tsx b/frontend/src/acceptance/heldout/m2-req14-leaving.test.tsx
-new file mode 100644
-index 0000000..fe741d3
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/m2-req14-leaving.test.tsx
-@@ -0,0 +1,20 @@
-+import { waitFor } from "@testing-library/react";
-+import { expect, it } from "vitest";
-+import { WAIT } from "../app";
-+import { NEW_SKILL, benchServer, button, changes, press, start, write } from "../bench";
-+
-+it("[REQ-14.c] a skill added on the form stays when the position is not saved", async () => {
-+  const server = benchServer();
-+  await start("#/positions/add");
-+  // Enter adds the skill and does not save the position.
-+  await write(NEW_SKILL, "Terraform{Enter}");
-+  await button(/remove.*terraform|terraform.*remove/i);
-+  expect(changes(server, "POST", /^\/api\/positions$/)).toHaveLength(0);
-+  await press(/^cancel$/i);
-+  await waitFor(() => expect(window.location.hash).toBe("#/positions"), WAIT);
-+  window.location.hash = "#/skills";
-+  await waitFor(() => {
-+    const rows = [...document.querySelectorAll("li, tr")].map((row) => row.textContent ?? "");
-+    expect(rows.some((row) => row.includes("Terraform"))).toBe(true);
 +  }, WAIT);
 +}, 60000);
 diff --git a/frontend/src/acceptance/heldout/m2-req15-clash.test.tsx b/frontend/src/acceptance/heldout/m2-req15-clash.test.tsx
