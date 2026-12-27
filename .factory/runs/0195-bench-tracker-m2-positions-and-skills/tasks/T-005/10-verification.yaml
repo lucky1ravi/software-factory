@@ -1,0 +1,70 @@
+summary: I read the T-005 change and its surrounding code, and the server tests for
+  adding and opening a position plus the related screen tests; I found no issue, and
+  the one edit to an old test is the one 00-answers.md allows. REQ-6.f needs a person's
+  eye, since I rendered nothing and the screen tour uses 390 px, not 360. By my estimate,
+  not a rendering, the "cancelled" badge may also run into the date column between
+  about 640 and 700 px.
+verdict: pass
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req01AddPositionTest: req_1_a_a_recruiter_and_an_admin_add_a_position_with_its_values'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'M2Req01AddPositionTest: req_1_b_empty_or_blank_fields_are_named_and_nothing_is_saved'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'M2Req01AddPositionTest: req_1_c_values_over_a_limit_are_refused_with_the_limit'
+  words: ''
+- check: REQ-1.d
+  holds: 'yes'
+  proof: test
+  where: 'M2Req01AddPositionTest: req_1_d_two_positions_with_the_same_code_name_and_title_are_both_kept'
+  words: ''
+- check: REQ-1.e
+  holds: 'yes'
+  proof: test
+  where: 'M2Req01AddPositionTest: req_1_e_a_delivery_manager_cannot_add_a_position'
+  words: ''
+- check: REQ-1.f
+  holds: 'yes'
+  proof: test
+  where: 'M2Req01AddPositionTest: req_1_f_the_same_form_sent_twice_adds_one_position'
+  words: ''
+- check: REQ-1.g
+  holds: 'yes'
+  proof: test
+  where: 'm2-req1-add.test.tsx: [REQ-1.g] without a connection the form says the save
+    failed and never sends it later'
+  words: ''
+- check: REQ-6.f
+  holds: a person must look
+  proof: none
+  where: frontend/src/features/positions/PositionsPage.tsx
+  words: 'Open #/positions at 360 px with the longest position (60-character code
+    name, 100-character title and location, 10 skills). Every value should be readable
+    with no sideways scroll. Also look at 640 to 700 px for a "cancelled" badge running
+    into the date.'
+- check: REQ-10.a
+  holds: 'yes'
+  proof: test
+  where: 'm2-req10-one.test.tsx: [REQ-10.a] a delivery manager opens a position, sees
+    six values and no edit action'
+  words: ''
+- check: REQ-10.b
+  holds: 'yes'
+  proof: test
+  where: 'M2Req10OpenOneTest: req_10_b_an_unknown_or_foreign_position_is_not_found'
+  words: ''
+- check: REQ-10.c
+  holds: 'yes'
+  proof: test
+  where: 'm2-req10-one.test.tsx: [REQ-10.c] without a connection one position says
+    it could not load'
+  words: ''
+issues: []

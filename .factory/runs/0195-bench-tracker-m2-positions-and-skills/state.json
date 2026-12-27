@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 28,
- "status": "working",
+ "position": 29,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1674,14 +1674,18 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-005",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T11:41:00+00:00",
+   "usd": 0.4602373,
+   "turns": 33,
+   "session": "11ed4d9a-b106-4a1b-85c3-9a414bf81862",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-6.f yourself: Open #/positions at 360 px with the longest position (60-character code name, 100-character title and location, 10 skills). Every value should be readable with no sideways scroll. Also look at 640 to 700 px for a \"cancelled\" badge running into the date."
+   ],
+   "files": {
+    "tasks/T-005/10-verification.yaml": "673f0d2fa9c8bedcd68d8bd825fdc533a567dcfe5106fe1ea40461f7de19ced8"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
