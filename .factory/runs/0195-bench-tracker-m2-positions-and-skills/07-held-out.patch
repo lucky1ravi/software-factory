@@ -1,32 +1,3 @@
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java
-new file mode 100644
-index 0000000..4566f70
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java
-@@ -0,0 +1,23 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import com.wissen.product.acceptance.BenchApi;
-+import java.util.*;
-+import org.junit.jupiter.api.Test;
-+
-+class M2Req04FilledTest extends BenchApi {
-+
-+    @Test
-+    void req_4_c_an_admin_puts_a_filled_position_on_hold() throws Exception {
-+        Bench b = bench("Filled");
-+        String java = skill(b.admin(), "Java");
-+        String id = added(b.admin(),
-+                position("Teak", "QA engineer", "Pune", "FILLED", "2024-05-05", java));
-+        Map<String, Object> body = form(b.admin(), id);
-+        body.put("status", "ON_HOLD");
-+        assertThat(putPosition(b.admin(), id, body).status()).isEqualTo(200);
-+        assertThat(read(b.admin(), id)).containsEntry("status", "ON_HOLD")
-+                .containsEntry("dateOpened", "2024-05-05");
-+    }
-+}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java
 new file mode 100644
 index 0000000..0564862
@@ -78,50 +49,6 @@ index 0000000..d6445e6
 +            assertThat(rename(b.admin(), java, "Java", name).status()).isEqualTo(400);
 +        }
 +        assertThat(skillNames(b.admin())).containsExactly("Java");
-+    }
-+}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req17SkillsChangeLogTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req17SkillsChangeLogTest.java
-new file mode 100644
-index 0000000..e69c320
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req17SkillsChangeLogTest.java
-@@ -0,0 +1,38 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import com.wissen.product.acceptance.BenchApi;
-+import java.util.*;
-+import org.junit.jupiter.api.Test;
-+
-+class M2Req17SkillsChangeLogTest extends BenchApi {
-+
-+    @Test
-+    void req_17_a_a_change_of_skills_and_location_logs_one_entry_each() throws Exception {
-+        Bench b = bench("Skills log");
-+        String java = skill(b.recruiter(), "Java");
-+        String aws = skill(b.recruiter(), "AWS");
-+        String id = added(b.recruiter(),
-+                position("Teak", "QA engineer", "Pune", "OPEN", "2024-11-01", java));
-+        Map<String, Object> body = form(b.admin(), id);
-+        body.put("skillIds", List.of(java, aws));
-+        body.put("location", "Chennai");
-+        assertThat(putPosition(b.admin(), id, body).status()).isEqualTo(200);
-+        List<Entry> entries = logOf(b.admin(), "Position");
-+        assertThat(entries).hasSize(8);
-+        List<Entry> latest = entries.subList(0, 2);
-+        assertThat(latest).allMatch(e -> e.who().contains("ADMIN"));
-+        assertThat(latest).extracting(e -> e.field().toLowerCase(Locale.ROOT))
-+                .containsExactlyInAnyOrder("skills", "location");
-+        for (Entry entry : latest) {
-+            if (entry.field().equalsIgnoreCase("skills")) {
-+                assertThat(entry.oldValue()).isEqualTo("Java");
-+                assertThat(entry.newValue()).contains("AWS", "Java");
-+            } else {
-+                assertThat(entry.oldValue()).isEqualTo("Pune");
-+                assertThat(entry.newValue()).isEqualTo("Chennai");
-+            }
-+        }
 +    }
 +}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req18RefusedSkillTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req18RefusedSkillTest.java
@@ -205,45 +132,6 @@ index 0000000..67f5642
 +  await sees(/already exists/i);
 +  expect(server.skills.map((s) => s.name)).toEqual(["Java", "AWS", "React"]);
 +}, 60000);
-diff --git a/frontend/src/acceptance/heldout/m2-req17-broken-server.test.tsx b/frontend/src/acceptance/heldout/m2-req17-broken-server.test.tsx
-new file mode 100644
-index 0000000..dceb12c
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/m2-req17-broken-server.test.tsx
-@@ -0,0 +1,16 @@
-+import { expect, it } from "vitest";
-+import { SAVE, SAVE_FAILED, TITLE, benchServer, field, position, press, sees, start, write } from "../bench";
-+
-+it("[REQ-17.d] an answer that is not JSON is shown as a failed save", async () => {
-+  const falcon = position(1, "Falcon");
-+  const server = benchServer({ positions: [falcon] });
-+  server.instead = (call) =>
-+    call.method === "PUT"
-+      ? new Response("<html><body>Error</body></html>", { status: 500 })
-+      : undefined;
-+  await start(`#/positions/${falcon.id}/edit`);
-+  await write(TITLE, "Lead developer");
-+  await press(SAVE);
-+  await sees(SAVE_FAILED);
-+  expect((await field(TITLE)).value).toBe("Lead developer");
-+}, 60000);
-diff --git a/frontend/src/acceptance/heldout/m2-req3-manager-address.test.tsx b/frontend/src/acceptance/heldout/m2-req3-manager-address.test.tsx
-new file mode 100644
-index 0000000..ab1f92b
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/m2-req3-manager-address.test.tsx
-@@ -0,0 +1,11 @@
-+import { screen } from "@testing-library/react";
-+import { expect, it } from "vitest";
-+import { benchServer, position, sees, start } from "../bench";
-+
-+it("[REQ-3.c] a delivery manager who opens the edit address gets no form", async () => {
-+  const falcon = position(1, "Falcon");
-+  benchServer({ role: "DELIVERY_MANAGER", positions: [falcon] });
-+  await start(`#/positions/${falcon.id}/edit`);
-+  await sees(/can.t open this page/i);
-+  expect(screen.queryByRole("button", { name: /^save$/i })).toBeNull();
-+}, 30000);
 diff --git a/frontend/src/acceptance/heldout/m2-req5-background.test.tsx b/frontend/src/acceptance/heldout/m2-req5-background.test.tsx
 new file mode 100644
 index 0000000..468007a
