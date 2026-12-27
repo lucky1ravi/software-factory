@@ -316,6 +316,14 @@ def test_a_change_outside_the_list_stops_the_run(
     assert "09-change.patch" not in bench.files()
 
 
+def test_after_a_stop_the_agent_hears_which_rule_it_broke(bench: Bench) -> None:
+    play(bench, "builder", {"also_writes": ["app/tests/acceptance/list.test"]})
+    assert bench.go().status == "stopped"
+    bench.people.resume(RUN, RAVI)
+    (told,) = bench.records.load(RUN).to_fix
+    assert "tests/acceptance/list.test" in told and "Leave such files" in told
+
+
 def test_a_link_in_the_code_stops_the_run(bench: Bench) -> None:
     play(bench, "builder", {"link": "app/src/link.txt"})
     assert bench.go().status == "stopped"

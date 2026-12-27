@@ -485,6 +485,8 @@ class People:
             self._waits_for(state, ("agent", "code"))
             if state.app is None and state.waiting and state.waiting.kind == "code":
                 self._becomes(state, app)
+        else:
+            _say_why_thrown_away(state)
         self.flow.log(state, by, "resumed")
         self.flow.fresh_start(state)
         self.flow.settle(state, self.records.folder(run_id))
@@ -748,3 +750,15 @@ def _drop_unmerged(folder: Path) -> None:
     for root in roots:
         for patch in [*root.glob("*.patch"), *root.glob("tasks/*/*.patch")]:
             patch.unlink()
+
+
+def _say_why_thrown_away(state: RunState) -> None:
+    """Tell an agent which rule it broke. Its next try would do the same again."""
+    last = state.attempts[-1] if state.attempts else None
+    if not last or last.outcome != "failed" or last.problems == state.to_fix:
+        return
+    state.to_fix = [
+        f"Your last try was thrown away, because it {problem} Leave such files as they "
+        "are, even if your task tells you to change them."
+        for problem in last.problems[:1]
+    ]
