@@ -2375,6 +2375,33 @@
    "case": "lesson-tests/L88",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L89",
+   "agent": "product-analyst",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "REQ-17: Several positions may share a code name, and nothing says how the change log names a position, so the admin may not be able to tell which seat changed. Add a \"Suggested\" line naming it by code name and title (positions with both the same look alike there), and use this in REQ-17.a.",
+   "said": "REQ-17: Several positions may share a code name, and nothing says how the change log names a position, so the admin may not be able to tell which seat changed. Add a \"Suggested\" line naming it by code name and title (positions with both the same look alike there), and use this in REQ-17.a.",
+   "by": "spec-critic",
+   "at": "2026-12-27T07:35:59+00:00",
+   "run_id": "0195-bench-tracker-m2-positions-and-skills",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#: several positions may share a code name, and nothing says how the change log names a position, so the admin may not be able to tell which seat changed. add a \"suggested\" line naming it by code ",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L89",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

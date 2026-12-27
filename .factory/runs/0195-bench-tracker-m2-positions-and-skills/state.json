@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -375,14 +375,16 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T07:35:59+00:00",
+   "usd": 0.1729377,
+   "turns": 11,
+   "session": "ba23f478-6234-4637-88e4-8dab9c4c712e",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "3fea3f627988ce1dbb89342690f8c2273f2b62c7af7f74eb3a88b04affaa801e"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -390,16 +392,22 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {
   "product-analyst: req-# says \"quick\". say how much, with a number.": 1,
   "product-analyst: req-#: product-plan.md isn't a file that a requirement can come from.": 1,
   "product-analyst: req-# says \"several\". say how much, with a number.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-17: Several positions may share a code name, and nothing says how the change log names a position, so the admin may not be able to tell which seat changed. Add a \"Suggested\" line naming it by code name and title (positions with both the same look alike there), and use this in REQ-17.a."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L89"
+ ],
  "warned": [],
  "log": [
   {
