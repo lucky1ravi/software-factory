@@ -229,13 +229,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-27T15:57:40+00:00",
+  "note": "1. When a candidate is set to joined, when should the app ask to mark the position filled? The stage is saved whatever the reply. (suggested: When the position is open or on hold)\n   - Choose one: When the position is open or on hold | Only when the position is open | Whenever the position is not already filled\n2. A joined candidate is moved to another stage while the position is filled. What happens to the position? (suggested: Nothing; its status is changed on the position itself)\n   - Choose one: Nothing; its status is changed on the position itself | Ask whether to set the position back to open\n3. May stages still change when the position is on hold, filled or cancelled, including a second candidate set to joined? (suggested: Yes, any stage; other candidates and the position stay as they are)\n   - Choose one: Yes, any stage; other candidates and the position stay as they are | Yes, but only one joined candidate per position | No, stages change only while the position is open or on hold\n4. Can a candidate's position be changed by editing, for example after a wrong pick? (suggested: Yes, to another open position; stage and feedback go with the candidate)\n   - Choose one: Yes, to another open position; stage and feedback go with the candidate | Only while the candidate has no feedback | No; set the candidate to rejected and add them again\n5. May the same work email be added twice to one position? Capitals are ignored. (suggested: No, it is refused)\n   - Choose one: No, it is refused | Yes, it is allowed\n6. What are the rules for feedback: what the date means, whether the note is required, its length and how long the author may edit? (suggested: Date is the interview day, preset to today in India and never in the future; note required, up to 2,000 characters; the author can edit date, recommendation and note at any time)\n7. How should the candidate list and its CSV look? (suggested: Newest added first, 50 per page, one position and one stage filter; CSV has all filtered matches with name, work email, position code name, position title and stage, and no feedback)",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -268,14 +275,24 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-27T15:57:40+00:00",
+   "usd": 0.11518089999999997,
+   "turns": 9,
+   "session": "55ab1fe3-e0c6-4a25-9606-de115854f56a",
+   "outcome": "asked",
+   "problems": [
+    "When a candidate is set to joined, when should the app ask to mark the position filled? The stage is saved whatever the reply. (suggested: When the position is open or on hold)\n   - Choose one: When the position is open or on hold | Only when the position is open | Whenever the position is not already filled",
+    "A joined candidate is moved to another stage while the position is filled. What happens to the position? (suggested: Nothing; its status is changed on the position itself)\n   - Choose one: Nothing; its status is changed on the position itself | Ask whether to set the position back to open",
+    "May stages still change when the position is on hold, filled or cancelled, including a second candidate set to joined? (suggested: Yes, any stage; other candidates and the position stay as they are)\n   - Choose one: Yes, any stage; other candidates and the position stay as they are | Yes, but only one joined candidate per position | No, stages change only while the position is open or on hold",
+    "Can a candidate's position be changed by editing, for example after a wrong pick? (suggested: Yes, to another open position; stage and feedback go with the candidate)\n   - Choose one: Yes, to another open position; stage and feedback go with the candidate | Only while the candidate has no feedback | No; set the candidate to rejected and add them again",
+    "May the same work email be added twice to one position? Capitals are ignored. (suggested: No, it is refused)\n   - Choose one: No, it is refused | Yes, it is allowed",
+    "What are the rules for feedback: what the date means, whether the note is required, its length and how long the author may edit? (suggested: Date is the interview day, preset to today in India and never in the future; note required, up to 2,000 characters; the author can edit date, recommendation and note at any time)",
+    "How should the candidate list and its CSV look? (suggested: Newest added first, 50 per page, one position and one stage filter; CSV has all filtered matches with name, work email, position code name, position title and stage, and no feedback)"
+   ],
    "notes": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "0cc2c164dde3d42d4f759b7237555dcae96b26338673134f4357d8feeb628fff"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -295,6 +312,11 @@
    "at": "2026-12-27T15:54:58+00:00",
    "by": "lucky1ravi",
    "what": "started from https://github.com/lucky1ravi/software-factory/issues/198"
+  },
+  {
+   "at": "2026-12-27T15:57:40+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
