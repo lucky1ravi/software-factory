@@ -1,0 +1,10 @@
+summary: 'T-001 has no REQ checks, so I checked its done-when list by reading V5,
+  the sample rows, the database tests and UpgradeTest against the data model: tables,
+  row level security, company-bound links and rights match, no existing table is altered,
+  and no old test case was dropped. I found no issue (219 of 219 tests passed in the
+  results; I ran nothing myself). For the release or later: industry duty P5 (a date
+  for deleting) is not met, as the data model already says, and must be settled before
+  real people''s data is used.'
+verdict: pass
+checks: []
+issues: []
