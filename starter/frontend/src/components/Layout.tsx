@@ -27,7 +27,8 @@ export function Layout({ me, onSignOut }: Props) {
               </NavLink>
             </>
           )}
-          <span className="ml-auto text-soft">{me.email}</span>
+          {/* A long address breaks, so that a phone screen doesn't scroll sideways. */}
+          <span className="ml-auto min-w-0 wrap-anywhere text-soft">{me.email}</span>
           <button type="button" onClick={onSignOut} className="underline">
             Sign out
           </button>

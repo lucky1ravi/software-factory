@@ -1,0 +1,40 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { SwitchOff } from "./SwitchOff";
+
+const ASHA = {
+  id: "7",
+  email: "asha@example.com",
+  name: "Asha Rao",
+  role: "MEMBER" as const,
+  active: true,
+};
+
+function show() {
+  const fetch = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+  vi.stubGlobal("fetch", fetch);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SwitchOff member={ASHA} />
+    </QueryClientProvider>,
+  );
+  return { fetch, user: userEvent.setup() };
+}
+
+describe("switching a person off", () => {
+  it("asks first, and does nothing when cancelled", async () => {
+    const { fetch, user } = show();
+    await user.click(screen.getByRole("button", { name: "Switch off Asha Rao" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("switches off after a yes", async () => {
+    const { fetch, user } = show();
+    await user.click(screen.getByRole("button", { name: "Switch off Asha Rao" }));
+    await user.click(screen.getByRole("button", { name: "Yes, switch off" }));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+  });
+});
