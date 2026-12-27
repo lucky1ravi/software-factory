@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -834,8 +835,20 @@ def write_outputs(path: Path | None, values: Mapping[str, str]) -> None:
     """Pass values to the next job, in the way that GitHub Actions reads them."""
     if path is None:
         return
+    given = dict(values)
+    # So that a workflow can take the app's own login, where there is one.
+    if "repo" in given:
+        given["login"] = login_suffix(given["repo"])
+    if "merge" in given:
+        pull = given["merge"].split("/")
+        given["merge_login"] = login_suffix("/".join(pull[:-2]))
     with path.open("a", encoding="utf-8") as file:
-        file.writelines(f"{name}={value}\n" for name, value in values.items())
+        file.writelines(f"{name}={value}\n" for name, value in given.items())
+
+
+def login_suffix(repo: str) -> str:
+    """What follows APPS_TOKEN_ in the name of one app's own secret."""
+    return re.sub(r"[^A-Z0-9]", "_", repo.rstrip("/").split("/")[-1].upper())
 
 
 def parser() -> argparse.ArgumentParser:

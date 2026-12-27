@@ -34,7 +34,7 @@ jobs:
         env:
           REPO: ${{ steps.app.outputs.repo }}
           BASE: ${{ steps.app.outputs.base }}
-          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          APPS_TOKEN: ${{ secrets[format('APPS_TOKEN_{0}', steps.app.outputs.login)] || secrets.APPS_TOKEN }}
           GH_TOKEN: ${{ github.token }}
       - id: update
         run: .venv/bin/python -m factory starter-update --app "$APP" --copy "$RUNNER_TEMP/app" --outputs "$GITHUB_OUTPUT"
@@ -44,5 +44,5 @@ jobs:
         env:
           REPO: ${{ steps.app.outputs.repo }}
           BASE: ${{ steps.app.outputs.base }}
-          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          APPS_TOKEN: ${{ secrets[format('APPS_TOKEN_{0}', steps.app.outputs.login)] || secrets.APPS_TOKEN }}
           GH_TOKEN: ${{ github.token }}

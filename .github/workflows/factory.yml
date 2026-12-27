@@ -71,7 +71,7 @@ jobs:
         env:
           PULL: ${{ steps.event.outputs.merge }}
           COMMIT: ${{ steps.event.outputs.commit }}
-          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          APPS_TOKEN: ${{ secrets[format('APPS_TOKEN_{0}', steps.event.outputs.merge_login)] || secrets.APPS_TOKEN }}
       - id: after
         name: Go on after the merge
         if: steps.event.outputs.merge != ''
@@ -135,7 +135,7 @@ jobs:
         env:
           REPO: ${{ steps.after.outputs.repo || steps.event.outputs.repo }}
           BRANCH: ${{ steps.after.outputs.branch || steps.event.outputs.branch }}
-          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          APPS_TOKEN: ${{ secrets[format('APPS_TOKEN_{0}', steps.after.outputs.login || steps.event.outputs.login)] || secrets.APPS_TOKEN }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.after.outputs.has_step == 'true' || steps.event.outputs.has_step == 'true'
         with: { name: step, path: step, retention-days: 5, if-no-files-found: error }
@@ -269,7 +269,7 @@ jobs:
           REPO: ${{ steps.save.outputs.repo }}
           BASE: ${{ steps.save.outputs.base }}
           BRANCH: ${{ steps.save.outputs.branch }}
-          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          APPS_TOKEN: ${{ secrets[format('APPS_TOKEN_{0}', steps.save.outputs.login)] || secrets.APPS_TOKEN }}
       - name: Open the tickets
         if: steps.save.outputs.tickets != ''
         run: |
@@ -290,9 +290,10 @@ jobs:
         continue-on-error: true
         run: >-
           gh workflow run app-tests.yml -f run="$RUN" -f issue="$ISSUE"
-          -f repo="$REPO" -f pull="$PULL" -f commit="$COMMIT"
+          -f repo="$REPO" -f pull="$PULL" -f commit="$COMMIT" -f login="$LOGIN"
         env:
           REPO: ${{ steps.save.outputs.repo }}
+          LOGIN: ${{ steps.save.outputs.login }}
           PULL: ${{ steps.propose.outputs.pull }}
           COMMIT: ${{ steps.propose.outputs.commit }}
       - run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
