@@ -37,6 +37,7 @@ LOCK_NAME = re.compile(
     r"(?:[A-Za-z0-9_@][A-Za-z0-9_.@-]*/)*(package-lock\.json|go\.sum|Cargo\.lock)"
 )
 CRATES = "registry+https://github.com/rust-lang/crates.io-index"
+PYTHON_LOCKS = ("poetry.lock", "uv.lock")
 GO_SUM = re.compile(r"(\S+) v(\S+?)(/go\.mod)? h1:[A-Za-z0-9+/]+=*")
 
 # Ask OSV: with a body it's a POST, and without one a GET.
@@ -47,7 +48,8 @@ Ask = Callable[[str, Mapping[str, Any] | None], Mapping[str, Any]]
 class Package:
     """One package that the app uses, in one version."""
 
-    ecosystem: str  # "npm", "PyPI", "Maven", "Go" or "crates.io", as OSV calls them
+    # "npm", "PyPI", "Maven", "Go", "crates.io" or "NuGet", as OSV calls them
+    ecosystem: str
     name: str
     version: str
     licence: str = ""
@@ -55,7 +57,7 @@ class Package:
     @property
     def purl(self) -> str:
         """The package's name in the form that security tools share."""
-        kinds = {"npm": "npm", "PyPI": "pypi", "Maven": "maven"}
+        kinds = {"npm": "npm", "PyPI": "pypi", "Maven": "maven", "NuGet": "nuget"}
         kind = (kinds | {"Go": "golang", "crates.io": "cargo"})[self.ecosystem]
         name = self.name.replace(":", "/").replace("@", "%40")
         # Go's versions start with a v, which OSV leaves out.
@@ -112,8 +114,8 @@ def safe_lock(name: str, text: str) -> bool:
 def listed(folder: Path) -> tuple[list[Package], list[str]]:
     """The packages that an app's own files name, and what couldn't be checked.
 
-    These are npm and Python packages, and Gradle's, Go's and Rust's where the app has
-    a lock file.
+    These are npm and Python packages, and Gradle's, Go's, Rust's and .NET's where the
+    app has a lock file.
     """
     found: list[Package] = []
     skipped: list[str] = []
@@ -129,6 +131,20 @@ def listed(folder: Path) -> tuple[list[Package], list[str]]:
         if loose:
             where = path.relative_to(folder).as_posix()
             skipped.append(f"{where} has no exact version for {', '.join(loose[:8])}.")
+    for name in PYTHON_LOCKS:
+        for path in own_files(folder, name):
+            found += _from_python_lock(path, folder)
+    for path in own_files(folder, "pyproject.toml"):
+        if _needs_python(path) and not _python_versions_beside(path.parent):
+            where = path.relative_to(folder).as_posix()
+            skipped.append(f"{where} has no lock file or requirements.txt next to it.")
+    for path in own_files(folder, "packages.lock.json"):
+        found += _from_nuget_lock(path, folder)
+    for path in own_files(folder, "*.csproj"):
+        needs = "<PackageReference" in path.read_text("utf-8", errors="replace")
+        if needs and not (path.parent / "packages.lock.json").is_file():
+            where = path.relative_to(folder).as_posix()
+            skipped.append(f"{where} has no packages.lock.json next to it.")
     locks = own_files(folder, "gradle.lockfile")
     for path in locks:
         found += _from_gradle_lock(path)
@@ -149,6 +165,52 @@ def listed(folder: Path) -> tuple[list[Package], list[str]]:
     if not crates and own_files(folder, "Cargo.toml"):
         skipped.append("The Rust packages weren't checked: there is no Cargo.lock.")
     return sorted(set(found), key=_order), skipped
+
+
+def _from_python_lock(path: Path, folder: Path) -> Iterator[Package]:
+    """The packages in a Poetry or uv lock file."""
+    try:
+        entries = tomllib.loads(path.read_text(encoding="utf-8")).get("package", [])
+        for entry in entries:
+            source = entry.get("source", {})
+            # uv lists the app and its own folders too.
+            if not set(source) & {"virtual", "editable", "directory"}:
+                yield Package("PyPI", str(entry["name"]), str(entry["version"]))
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        where = path.relative_to(folder).as_posix()
+        raise RecordError(f"{where} is damaged: {error}") from error
+
+
+def _needs_python(path: Path) -> bool:
+    """Whether a pyproject.toml asks for any package."""
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8", errors="replace"))
+        poetry = data.get("tool", {}).get("poetry", {}).get("dependencies", {})
+        named = data.get("project", {}).get("dependencies", [])
+        return bool(named) or bool(set(poetry) - {"python"})
+    except (ValueError, TypeError, AttributeError):
+        # A file that can't be read may ask for anything.
+        return True
+
+
+def _python_versions_beside(place: Path) -> bool:
+    return any((place / name).is_file() for name in PYTHON_LOCKS) or any(
+        place.glob("requirements*.txt")
+    )
+
+
+def _from_nuget_lock(path: Path, folder: Path) -> Iterator[Package]:
+    """The packages in a .NET lock file, which lists them for each framework."""
+    try:
+        frameworks = json.loads(path.read_text(encoding="utf-8-sig"))["dependencies"]
+        for entries in frameworks.values():
+            for name, entry in entries.items():
+                # A "Project" entry is one of the app's own projects.
+                if entry.get("type") != "Project":
+                    yield Package("NuGet", name, str(entry["resolved"]))
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        where = path.relative_to(folder).as_posix()
+        raise RecordError(f"{where} is damaged: {error}") from error
 
 
 def _from_go_sum(path: Path) -> Iterator[Package]:

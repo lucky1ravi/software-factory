@@ -180,8 +180,8 @@ and builder passed.
 Most useful first.
 
 - "Something else" projects, any language: its two test cases passed with the real Claude. No
-  full request has been run with it. Lock files and known-weakness checks now cover npm, Go and Rust (others: add them as such
-  a project needs them). A new third-party package is still added by a person, on purpose:
+  full request has been run with it. Known-weakness checks cover npm, Python, Go and Rust, and read a .NET lock file if the
+  project has one. The factory makes lock files itself for npm, Go and Rust only. A new third-party package is still added by a person, on purpose:
   the Builder asks and gives the commands. Left to do for such projects: putting them online.
 - Pictures of built screens: every screen in the menu is photographed, and new apps with a
   server start it with made-up records. It ran on GitHub for a page-only app. Apps made before 25 December that have a server still show their first page only, unless they
