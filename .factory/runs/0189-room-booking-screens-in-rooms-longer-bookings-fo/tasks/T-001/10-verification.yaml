@@ -1,0 +1,59 @@
+summary: 'I read the T-001 change, its acceptance tests and the code around them,
+  and found no issue in T-001 (verdict pass); I ran nothing myself, and tag layout
+  on a narrow phone is still a check for a person (REQ-5.f, T-003). Left for release
+  as the task list says: README.md step 1 and .github/workflows/ci.yml still name
+  APP_SECRET_KEY (so REQ-9.b is met only for compose.yaml and .env.example so far),
+  and REQ-3.b still needs a real restart on staging.'
+verdict: pass
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'NewRoomScreenTest: req_1_a_a_room_added_with_a_screen_is_saved_with_one'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'NewRoomScreenTest: req_1_b_a_room_added_without_saying_has_no_screen'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'NewRoomScreenTest: req_1_c_a_name_in_use_with_a_screen_changes_nothing'
+  words: ''
+- check: REQ-1.d
+  holds: 'yes'
+  proof: test
+  where: 'NewRoomScreenTest: req_1_d_staff_cannot_add_a_room_with_a_screen'
+  words: ''
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'ExistingRoomsScreenTest: req_3_a_old_rooms_have_no_screen_and_keep_name_size_and_bookings'
+  words: ''
+- check: REQ-3.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/resources/db/migration/V6__screens_and_longer_bookings.sql
+  words: ALTER TABLE room ADD COLUMN has_screen boolean NOT NULL DEFAULT false;
+- check: REQ-9.a
+  holds: 'yes'
+  proof: test
+  where: 'LocalRunSettingsTest: req_9_a_compose_does_not_require_the_unused_settings'
+  words: ''
+- check: REQ-9.b
+  holds: 'yes'
+  proof: test
+  where: 'LocalRunSettingsTest: req_9_b_compose_and_the_example_settings_do_not_name_them'
+  words: ''
+- check: REQ-9.c
+  holds: 'yes'
+  proof: test
+  where: 'LocalRunSettingsTest: req_9_c_the_app_starts_with_the_old_settings_still_there'
+  words: ''
+- check: REQ-9.d
+  holds: 'yes'
+  proof: test
+  where: 'LocalRunSettingsTest: req_9_d_the_database_passwords_are_still_required'
+  words: ''
+issues: []
