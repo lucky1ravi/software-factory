@@ -160,6 +160,7 @@ apps:
           - backend/src/test/resources/db/sample/**
           - frontend/src/**/*.test.tsx
           - e2e/tour-data.mjs
+          - e2e/walks.mjs
         acceptance:
           [backend/src/test/java/com/wissen/product/acceptance/**, frontend/src/acceptance/**]
         docs: [README.md, docs/**]
@@ -208,6 +209,7 @@ apps:
           - backend/src/test/resources/db/sample/**
           - frontend/src/**/*.test.tsx
           - e2e/tour-data.mjs
+          - e2e/walks.mjs
         acceptance:
           [backend/src/test/java/com/wissen/product/acceptance/**, frontend/src/acceptance/**]
         docs: [README.md, docs/**]

@@ -31,6 +31,7 @@ jobs:
           mkdir "$SCREENS_DIR"
           JAVA_HOME="$JAVA_HOME_21_X64" mvn -q -B -f starter/backend/pom.xml test -Dtest=com.wissen.product.tour.ScreenTour
           test -f "$SCREENS_DIR/team-phone.png"
+          grep -q "Add a person" "$SCREENS_DIR/walked.txt"
           ! grep . "$SCREENS_DIR/problems.txt"
 
   # The whole product in a browser: the way through it, accessibility and load.

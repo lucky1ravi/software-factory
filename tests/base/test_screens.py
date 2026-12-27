@@ -57,6 +57,23 @@ def test_the_apps_own_tour_adds_every_screen(tmp_path: Path) -> None:
     assert ScreenLook.from_data(looked.as_data()) == looked
 
 
+def test_the_walks_that_worked_are_named_to_the_person(tmp_path: Path) -> None:
+    (tmp_path / "walked.txt").write_text("Add a person\n\n" + "x" * 300 + "\n")
+
+    looked = ScreenLook().and_tour(tmp_path, 0, "")
+
+    assert looked.walked == ("Add a person", "x" * 100)
+    assert "Add a person" in looked.notes[0]
+    assert not looked.problems
+    assert ScreenLook.from_data(looked.as_data()) == looked
+
+
+def test_a_list_of_walks_that_links_elsewhere_is_not_read(tmp_path: Path) -> None:
+    (tmp_path / "walked.txt").symlink_to("/etc/hostname")
+
+    assert ScreenLook().and_tour(tmp_path, 0, "").walked == ()
+
+
 def test_without_tour_pictures_the_first_page_stays(tmp_path: Path) -> None:
     looked = ScreenLook((), {"phone": GOOD}).and_tour(tmp_path, 1, "no database")
 

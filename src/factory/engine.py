@@ -748,6 +748,7 @@ class Engine:
             task=step.task,
             code=self._facts(state, folder),
             run_apps=tuple(state.apps),
+            walked=looked.walked if looked else (),
         )
         if not given.code or not spec.code or spec.code.changes not in READS:
             return found + checks.check(given)
