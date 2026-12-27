@@ -89,6 +89,11 @@ def joined_guides(apps: Sequence[App]) -> dict[str, str]:
     return {name: "\n".join(texts) for name, texts in found.items()}
 
 
+def link_name(app: str) -> str:
+    """The name apps know each other by: letters and digits, as a setting allows."""
+    return re.sub(r"[^a-z0-9]", "", app.lower())
+
+
 def calls(contract: str) -> tuple[str, ...]:
     """The names of the calls that a contract lists."""
     section = part(readable(contract), "Calls") or ""
@@ -140,6 +145,11 @@ def instructions(agent: str, apps: Sequence[str], app: str | None) -> list[str]:
         return []
     listed = ", then ".join(apps)
     lines = [f"This request changes {len(apps)} apps together: {listed}."]
+    names = ", ".join(f"{name} is `{link_name(name)}`" for name in apps)
+    if agent in ("architect", "builder"):
+        lines.append(
+            f"In code and settings, one app knows another by this name: {names}."
+        )
     if app is None:
         return lines + (_ARCHITECT if agent == "architect" else [_SHARED_REST])
     number = apps.index(app) + 1
@@ -176,6 +186,8 @@ _ARCHITECT = [
     "An HTTP call to an app that has `/api/apps/` (see its guide) goes under that "
     "path, with the sign-in that the app already has for it: a secret key, one for "
     "each calling app. Never design another one.",
+    "Under each HTTP call, write the two lines `Offered by: <app>` and `Used by: "
+    "<apps>`, with the apps' names as written above. A program reads them.",
     "## Old callers keep working - why each app still works while the others are old. "
     "The apps are released one at a time.",
     "## Order of release - the apps in the order named above, and why that is safe.",

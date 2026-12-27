@@ -16,8 +16,9 @@ from pathlib import Path
 
 import yaml
 
-from factory import creating, database, health
+from factory import creating, database, health, several
 from factory import starter_update as starter_update_files
+from factory import together as together_files
 from factory import watch
 from factory.agent_tests import (
     CaseSet,
@@ -245,6 +246,74 @@ def starter_update(options: argparse.Namespace) -> None:
     (options.out / "body.md").write_text(text, encoding="utf-8")
     write_outputs(options.outputs, {"changed": "true"})
     log.info("Changed: %s", ", ".join(done.changed))
+
+
+def together_get(options: argparse.Namespace) -> None:
+    """Get the code and the contract of a run for several apps, to run them together."""
+    records = Records(options.records)
+    state = records.load(_run_named(records, options.run))
+    if len(state.apps) < 2:
+        raise ConfigError("That run changed one app only.")
+    factory = load_factory(options.home)
+    known = {a.name: a for a in load_apps(factory, options.settings / "apps.yaml")}
+    options.work.mkdir(parents=True, exist_ok=True)
+    for name in state.apps:
+        app = known.get(name)
+        if app is None or app.repo is None or app.code is None:
+            raise ConfigError(f"The settings don't say where the code of {name} is.")
+        folder = options.work / several.link_name(name)
+        script = str(options.home / "scripts" / "app.sh")
+        subprocess.run(
+            [script, "get", app.repo, app.code.branch, str(folder)], check=True
+        )
+    contract = records.folder(state.run_id) / several.CONTRACT
+    if not contract.is_file():
+        raise ConfigError("That run has no contract between its apps yet.")
+    plan = {
+        "run": state.run_id,
+        "apps": state.apps,
+        "contract": contract.read_text("utf-8"),
+    }
+    (options.work / "plan.yaml").write_text(
+        yaml.safe_dump(plan, sort_keys=False), "utf-8"
+    )
+
+
+def together(options: argparse.Namespace) -> None:
+    """Start the apps of one run together, and try their calls to each other."""
+    plan = yaml.safe_load((options.work / "plan.yaml").read_text("utf-8"))
+    names = list(plan["apps"])
+    links = [several.link_name(n) for n in names]
+    keys = together_files.keys_for(links)
+    setup = together_files.write_compose(
+        options.work, together_files.compose(links, keys)
+    )
+    docker = ["docker", "compose", "-p", "together", "-f", str(setup)]
+    addresses = {n: together_files.address(i) for i, n in enumerate(names)}
+    try:
+        subprocess.run([*docker, "up", "-d", "--build"], check=True)
+        for name, url in addresses.items():
+            if not together_files.wait_for(url, options.wait):
+                subprocess.run([*docker, "logs", "--tail", "60"], check=False)
+                raise ConfigError(f"{name} did not start.")
+        results = together_files.check(addresses, keys, plan["contract"])
+    finally:
+        subprocess.run([*docker, "down", "--volumes"], check=False)
+    text = together_files.report(results)
+    (options.work / "report.md").write_text(text, "utf-8")
+    log.info("%s", text)
+    if any(result.outcome == together_files.FAILED for result in results):
+        raise ConfigError("The apps don't work together yet. See the table above.")
+
+
+def _run_named(records: Records, given: str) -> str:
+    """A run by its full name or by its number."""
+    if not given.isdigit():
+        return given
+    found = records.starting_with(f"{int(given):04d}-")
+    if len(found) != 1:
+        raise ConfigError(f"There is no one run with the number {given}.")
+    return found[0]
 
 
 def _named_app(options: argparse.Namespace) -> App:
@@ -836,6 +905,12 @@ def parser() -> argparse.ArgumentParser:
     entry = add(starter_app, "starter-app")
     entry.add_argument("--app", required=True)
     entry.add_argument("--outputs", type=Path)
+    entry = add(together_get, "together-get")
+    entry.add_argument("--run", required=True, help="the run's number or name")
+    entry.add_argument("--work", type=Path, required=True)
+    entry = add(together, "together")
+    entry.add_argument("--work", type=Path, required=True)
+    entry.add_argument("--wait", type=float, default=600, help="seconds to start in")
     entry = add(starter_update, "starter-update")
     entry.add_argument("--app", required=True)
     entry.add_argument("--copy", type=Path, required=True, help="with its history")

@@ -1,0 +1,50 @@
+# Starts the apps of one request together, each with an empty database and fresh keys,
+# and calls them the way the request's contract says they call each other. A person asks
+# for it, after the apps are merged. Nothing is kept or published.
+name: Apps together
+run-name: Apps together for run ${{ inputs.run }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: The number of the run that changed several apps, required: true }
+
+permissions: {}
+
+concurrency: { group: "apps-together-${{ inputs.run }}" }
+
+env:
+  PYTHONPATH: src
+
+jobs:
+  together:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions: { contents: read, issues: write }
+    env:
+      RUN: ${{ inputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Get the apps
+        run: >-
+          .venv/bin/python -m factory --records records/.factory/runs
+          together-get --run "$RUN" --work "$RUNNER_TEMP/together"
+        env:
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+      # The apps' own code runs from here on. No login is in its way.
+      - name: Run them together
+        run: .venv/bin/python -m factory together --work "$RUNNER_TEMP/together"
+      - name: Say how it went
+        if: always()
+        run: |
+          report="$RUNNER_TEMP/together/report.md"
+          if [ -f "$report" ]; then
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            gh issue comment "$((10#$RUN))" --body-file "$report"
+          fi
+        env: { GH_TOKEN: "${{ github.token }}" }

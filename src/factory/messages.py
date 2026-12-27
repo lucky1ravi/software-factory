@@ -117,6 +117,12 @@ class Messages:
                     text += f"\n\n{self.pull(state)}"
                 if state.left_over:
                     text += f"\n\n{self.left(state.left_over)}"
+                if len(state.apps) > 1:
+                    number = int(state.run_id.split("-")[0])
+                    text += (
+                        "\n\nTo try the built apps against each other, run the "
+                        f"workflow **Apps together** with the number `{number}`."
+                    )
                 return text
             case "stopped":
                 return (

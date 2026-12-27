@@ -144,7 +144,9 @@ Some work touches two apps at once, such as a new call on the server and the scr
 - Then each app is built by itself, to that contract: its own tests (with at least one for its side of the contract), tasks, pull requests, release plan and Gate 4. The next app starts when the one before is through.
 - Its files are under `apps/<app>/` in the run.
 
-Each call of the contract has one example that both apps are tested against, so their field names can't drift apart. What it doesn't do yet: the apps are not run live against each other.
+Each call of the contract has one example that both apps are tested against, so their field names can't drift apart. Apps call each other under `/api/apps/`, with a secret key for each calling app (see "Calls between apps" in an app's README).
+
+After the apps are merged, you can try them against each other: on GitHub, open **Actions**, **Apps together**, **Run workflow**, and give the run's number. It starts each app with an empty database and fresh keys, checks that they can sign in to each other, sends each call of the contract with its example, and writes the result on the run's issue. A call that needs records which aren't there is listed as not tried. It works for apps made from the web starter, and costs no Claude use. It was tried on this kind of set-up with two copies of the starter, not yet on GitHub.
 
 ## Changed your mind?
 
