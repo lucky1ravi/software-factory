@@ -32,7 +32,8 @@ def word_file(title: str, control: Sequence[tuple[str, str]], markdown: str) -> 
     document = (
         f'<w:document xmlns:w="{NAMESPACE}"><w:body>{"".join(body)}'
         '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" '
-        'w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>'
+        'w:right="1134" w:bottom="1134" w:left="1134" w:header="567" '
+        'w:footer="567" w:gutter="0"/></w:sectPr>'
         "</w:body></w:document>"
     )
     packed = io.BytesIO()
@@ -145,8 +146,9 @@ def _styles() -> str:
     def style(name: str, size: int, extra: str = "", space: int = 120) -> str:
         return (
             f'<w:style w:type="paragraph" w:styleId="{name}"><w:name w:val="{name}"/>'
-            f'<w:pPr><w:spacing w:after="{space}"/>'
-            f'{"<w:keepNext/>" if size > 22 else ""}'
+            # Word wants the parts in this order.
+            f'<w:pPr>{"<w:keepNext/>" if size > 22 else ""}'
+            f'<w:spacing w:after="{space}"/>'
             f'</w:pPr><w:rPr>{extra}<w:sz w:val="{size}"/></w:rPr></w:style>'
         )
 
