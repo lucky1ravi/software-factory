@@ -150,7 +150,7 @@ def test_the_first_project_cannot_steer_github_or_an_ai(
     assert state.status == "stopped" and not empty.pulls
     attempt = state.attempts[-1]
     assert attempt.agent == STARTER
-    assert "changed files outside its list" in attempt.problems[0]
+    assert "changed files it may not change" in attempt.problems[0]
 
 
 def test_an_app_from_a_starter_kit_gets_no_first_project(bench: Bench) -> None:

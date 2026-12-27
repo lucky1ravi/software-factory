@@ -570,7 +570,7 @@ class Engine:
             return self._break_off(
                 state,
                 attempt,
-                f"changed files outside its list: {', '.join(strays[:5])}. The "
+                f"changed files it may not change: {', '.join(strays[:5])}. The "
                 "changes are thrown away.",
             )
         leaked = secrets_in({**_texts(folder), **added(changed)})
