@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -296,14 +296,23 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T01:39:50+00:00",
+   "usd": 0.15652159999999998,
+   "turns": 14,
+   "session": "ec1ae06a-5a3f-4f42-a1ce-f76000261608",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "REQ-1, Say whether a new room has a screen: the choice starts as no screen",
+    "REQ-2, Change the screen of an existing room: only rooms in use can be changed, not removed rooms",
+    "REQ-5, Show only rooms with a screen: if there are no rooms at all, the page says \"No rooms yet\", ticked or not",
+    "REQ-5, Show only rooms with a screen: the tick and \"Video screen\" can be seen and used on a phone screen 360 px wide",
+    "REQ-9, Local runs don't ask for unused settings: a settings file of your own that still has the two lines does no harm"
+   ],
+   "files": {
+    "02-brief.md": "fd998c175e687a9a6bd7fdca5432014a75319259572a9de5867607de09b0286e",
+    "02-prd.md": "4c33fef87409a54bb480f01d186752a824977a230920228fba9b46cc9c82cde7"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0

@@ -13,9 +13,9 @@ People signed in to Room Booking can see and filter for rooms with a video scree
 - Running the app locally must no longer ask for APP_SECRET_KEY and FIRST_COMPANY.
 - The change collects no new personal data.
 
-## Questions
-1. Where do people see that a room has a screen? (suggested: "Video screen" on the room, on the Rooms screen and on Manage rooms; rooms without one show nothing)
-2. How long does the "Only rooms with a screen" tick last? If no room has a screen, the page says "No rooms with a screen". (suggested: it stays while changing days, and is off again after reloading or leaving the Rooms screen)
-3. The manager takes the screen off a room that has bookings to come. What happens to them? (suggested: they stay, and nobody is told)
-4. What does the booking box do for someone who already has 3 bookings to come? (suggested: it says "You already have 3 bookings to come. Cancel one in My bookings to book another." and Book can't be pressed)
-5. Some local-run files also name other unused things (12-character passwords, mail, company sign-in). Clean those up too? (suggested: no, only APP_SECRET_KEY and FIRST_COMPANY)
+## Decisions
+1. Rooms with a screen show "Video screen" on the Rooms and Manage rooms screens. Rooms without one show nothing.
+2. The "Only rooms with a screen" tick stays while changing days, and is off again after a reload or leaving the Rooms screen. If no room has a screen, the ticked page says "No rooms with a screen".
+3. Taking the screen off a room keeps its bookings, and nobody is told.
+4. At 3 bookings to come, the booking box says "You already have 3 bookings to come. Cancel one in My bookings to book another." and Book can't be pressed.
+5. Only APP_SECRET_KEY and FIRST_COMPANY are cleaned out of the local-run files.
