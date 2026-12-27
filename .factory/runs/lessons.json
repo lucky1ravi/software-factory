@@ -2543,7 +2543,7 @@
    "agent": "release-engineer",
    "app": "Bench Tracker",
    "kind": "avoid",
-   "text": "Under Servers, state the change in place of \"No change\": the number of app copies is set to 1 (production set up as infra/README.md says goes from 2 to 1). Say what one copy means if it stops, and that going back keeps 1. Correct \"In short\" to match. Also try the way back on staging again after made-up positions and skills have been added.",
+   "text": "State every server change a release makes, including a setting a person changes by hand such as the number of app copies, under the plan's server section and summary, with old and new value, what failure then means and whether going back keeps it. Try the way back again after data has been created with the new features.",
    "said": "Under Servers, state the change in place of \"No change\": the number of app copies is set to 1 (production set up as infra/README.md says goes from 2 to 1). Say what one copy means if it stops, and that going back keeps 1. Correct \"In short\" to match. Also try the way back on staging again after made-up positions and skills have been added.",
    "by": "lucky1ravi",
    "at": "2026-12-27T15:26:41+00:00",

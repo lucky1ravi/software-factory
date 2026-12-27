@@ -1,7 +1,7 @@
 # Release: positions and a shared skills list in Bench Tracker
 
 ## In short
-Recruiters, delivery managers and admins get Positions and Skills screens, filters and a CSV download. Risk is low: the database only gets three new tables, and there are no new settings, keys or server changes. You can go back by releasing the previous commit and nothing entered is lost, but try that on staging first (step 3), because nothing has tested it yet.
+Recruiters, delivery managers and admins get Positions and Skills screens, filters and a CSV download. Risk is low for the data (the database only gets three new tables, and there are no new settings or keys), but the number of app copies is set to 1: production set up as `infra/README.md` says goes from 2 to 1, so if that copy stops, the app is down until AWS has started another. You can go back by releasing the previous commit, which keeps 1 copy and loses nothing entered, but try that on staging first (steps 3 and 5), because nothing has tested it yet.
 
 ## What people notice
 - Everyone signed in: they are signed out during the release and lose anything typed but not saved. They sign in again and reload the page.
@@ -25,13 +25,14 @@ Recruiters, delivery managers and admins get Positions and Skills screens, filte
 2. Check the database change: `aws logs tail /NAME --since 30m --filter-pattern '"Successfully applied"'` shows a line ending at version v5.
 3. Try the way back on staging: run **Release** with version OLD (the commit production runs), check the address answers, sign in and open the change log. Note how long the run took. If the check under Before found no `success` for OLD, a person now tries OLD on staging, then run GitHub, Actions, **UAT sign-off**, commit OLD, `passed`. Then release NEW again. If OLD does not start or does not pass, stop: don't release to production.
 4. A person tries staging, on a phone or a 360 px wide window too, because the build logs record no look at these screens in a real browser. Add a skill; add a position with 10 skills and long values; edit it in two tabs (the second save must be refused); rename the skill; filter; download the CSV. Sign in as a delivery manager: no add or edit of positions, and no rename.
-5. GitHub, Actions, **UAT sign-off**, commit NEW, `passed`.
-6. Production, if it has data: make a snapshot: `aws rds create-db-snapshot --db-instance-identifier NAME --db-snapshot-identifier NAME-before-m2`, then `aws rds wait db-snapshot-available --db-snapshot-identifier NAME-before-m2`.
-7. Try the snapshot in a separate database (AWS charges while it exists): `aws rds restore-db-instance-from-db-snapshot --db-instance-identifier NAME-try --db-snapshot-identifier NAME-before-m2 --db-subnet-group-name NAME --no-publicly-accessible`, then `aws rds wait db-instance-available --db-instance-identifier NAME-try`. This shows that it restores, not what is in it. Remove only the trial copy: `aws rds delete-db-instance --db-instance-identifier NAME-try --skip-final-snapshot`.
-8. If there is an OLD, first run the `gh api` check under Before for it again. If its newest `staging` or `uat` line is not `success` (and that check is not skipped), stop: the way back would be refused. Then run **Release**, `production`, version NEW. It worked when the run is green and the health address answers.
-9. On production, reload, sign in, and open Positions, Skills, User management and the change log. Press "Download CSV" on Positions; before anyone has added a position, the file has only the header row. Don't add test positions or skills here.
+5. Try the way back on staging again, now with the made-up positions and skills from step 4 in the database: run **Release**, `staging`, version OLD. Check the address answers, sign in, and open User management and the change log with "Any kind": both must work, with the position and skill entries in the log. Then run **Release**, `staging`, version NEW, and check that the positions and skills are still there. If anything here fails, stop: don't release to production.
+6. GitHub, Actions, **UAT sign-off**, commit NEW, `passed`.
+7. Production, if it has data: make a snapshot: `aws rds create-db-snapshot --db-instance-identifier NAME --db-snapshot-identifier NAME-before-m2`, then `aws rds wait db-snapshot-available --db-snapshot-identifier NAME-before-m2`.
+8. Try the snapshot in a separate database (AWS charges while it exists): `aws rds restore-db-instance-from-db-snapshot --db-instance-identifier NAME-try --db-snapshot-identifier NAME-before-m2 --db-subnet-group-name NAME --no-publicly-accessible`, then `aws rds wait db-instance-available --db-instance-identifier NAME-try`. This shows that it restores, not what is in it. Remove only the trial copy: `aws rds delete-db-instance --db-instance-identifier NAME-try --skip-final-snapshot`.
+9. If there is an OLD, first run the `gh api` check under Before for it again. If its newest `staging` or `uat` line is not `success` (and that check is not skipped), stop: the way back would be refused. Then run **Release**, `production`, version NEW. It worked when the run is green and the health address answers.
+10. On production, reload, sign in, and open Positions, Skills, User management and the change log. Press "Download CSV" on Positions; before anyone has added a position, the file has only the header row. Don't add test positions or skills here.
 
-**First release** (nothing runs yet): follow "Set it up" in `infra/README.md`, including the one-off creation of the users, with `TASK_COUNT` 1. Release NEW to staging, do steps 4 and 5, then release NEW to production. Skip steps 3, 6 and 7: there is no earlier version or data.
+**First release** (nothing runs yet): follow "Set it up" in `infra/README.md`, including the one-off creation of the users, with `TASK_COUNT` 1. Release NEW to staging, do steps 4 and 6, then release NEW to production. Skip steps 3, 5, 7 and 8: there is no earlier version or data.
 
 **On your own computer instead**, new installation (no `.env`, no data): copy `.env.example` to `.env`, fill it in, then `docker compose up --build`.
 
@@ -48,7 +49,11 @@ Way back: `docker compose stop app`, `git checkout OLD`, then `docker compose up
 `V5__positions_and_skills.sql` runs by itself when the new version starts. It creates `skills`, `positions` and `position_skills`, with row level security and rights for the app's login. It changes no existing table or row and fills nothing in. The tables are empty, so it should take very little time whatever the amount of other data (not timed). The old version doesn't use these tables and keeps working while the new one starts.
 
 ## Servers
-No change
+| What | What happens | Why |
+| --- | --- | --- |
+| Number of app copies (GitHub variable `TASK_COUNT`, takes effect with the next Release run) | Set to 1. Production set up as `infra/README.md` says goes from 2 to 1; an environment already at 1 stays. Going back keeps 1. | Sessions live in one copy's memory, so with 2 copies people are thrown out |
+
+What one copy means: if it stops or hangs, nobody can use the app until AWS has started a new one (time not measured), and everyone has to sign in again and loses anything not saved. During a release, the new copy still starts before the old one stops. The database and its standby don't change.
 
 ## Watch
 For the first hour, then the next working day. AWS mails the alarms to the alarm address.
