@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 52,
- "status": "working",
+ "position": 51,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -2286,14 +2286,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T15:20:05+00:00",
+   "usd": 0.3111942,
+   "turns": 28,
+   "session": "95dae91d-eb03-46b8-ab3a-fbcd63607646",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "10-verification.yaml": "3ee57eb0d1c9c31934cb254bed45f73a5dac7d4733782e2acb83c026a378eb74"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -4018,17 +4020,25 @@
  ],
  "first_approvals": [],
  "rounds": {
-  "builder and verifier T-008": 1
+  "builder and verifier T-008": 1,
+  "release-engineer and verifier": 1
  },
  "failures": {
   "builder: a hidden test for req-#.c fails.": 1,
   "builder: a security check fails. backend/src/main/java/com/wissen/product/position/positionrepository.java line #: a database query is put together from text. use named parameters [query-built-from-text-java].": 1,
-  "verifier: frontend/src/features/positions/editpositionpage.tsx: \"try again\" after a failed first load shows a false message. steps: with no connection, open #/positions/<id>/edit and see \"could not load the pos": 1
+  "verifier: frontend/src/features/positions/editpositionpage.tsx: \"try again\" after a failed first load shows a false message. steps: with no connection, open #/positions/<id>/edit and see \"could not load the pos": 1,
+  "verifier: steps (on your own computer instead): it says to copy .env.example to .env and fill it in, even when the database holds data to keep. someone upgrading already has a .env; copying over it loses app_se": 1,
+  "verifier: before (check that going back to old is allowed): the step says the release workflow refuses to go back if old has no successful `staging` or `uat` status, but not what to do then. the person could go": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "Steps (On your own computer instead): It says to copy .env.example to .env and fill it in, even when the database holds data to keep. Someone upgrading already has a .env; copying over it loses APP_SECRET_KEY (authenticator secrets can't be read, so people can't sign in) and the database passwords the existing volume was made with (the app can't connect). It should say: keep the existing .env, back it up, take the dump first (`docker compose up -d database` if stopped), then `up --build` on NEW. It also gives no way back to OLD.",
+  "Before (check that going back to OLD is allowed): The step says the Release workflow refuses to go back if OLD has no successful `staging` or `uat` status, but not what to do then. The person could go on to production and find the Undo refused during a fault. Say to stop until it is fixed: after OLD has run on staging in step 3, try it and run UAT sign-off for OLD, then check again before step 8."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L93"
+ ],
  "warned": [],
  "log": [
   {

@@ -2483,6 +2483,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L93",
+   "agent": "release-engineer",
+   "app": "Bench Tracker",
+   "kind": "avoid",
+   "text": "Steps (On your own computer instead): It says to copy .env.example to .env and fill it in, even when the database holds data to keep. Someone upgrading already has a .env; copying over it loses APP_SECRET_KEY (authenticator secrets can't be read, so people can't sign in) and the database passwords the existing volume was made with (the app can't connect). It should say: keep the existing .env, back it up, take the dump first (`docker compose up -d database` if stopped), then `up --build` on NEW. It also gives no way back to OLD.; Before (check that going back to OLD is allowed): The step says ",
+   "said": "Steps (On your own computer instead): It says to copy .env.example to .env and fill it in, even when the database holds data to keep. Someone upgrading already has a .env; copying over it loses APP_SECRET_KEY (authenticator secrets can't be read, so people can't sign in) and the database passwords the existing volume was made with (the app can't connect). It should say: keep the existing .env, back it up, take the dump first (`docker compose up -d database` if stopped), then `up --build` on NEW. It also gives no way back to OLD.; Before (check that going back to OLD is allowed): The step says the Release workflow refuses to go back if OLD has no successful `staging` or `uat` status, but not what to do then. The person could go on to production and find the Undo refused during a fault. Say to stop until it is fixed: after OLD has run on staging in step 3, try it and run UAT sign-off for OLD, then check again before step 8.",
+   "by": "verifier",
+   "at": "2026-12-27T15:20:05+00:00",
+   "run_id": "0195-bench-tracker-m2-positions-and-skills",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "steps (on your own computer instead): it says to copy .env.example to .env and fill it in, even when the database holds data to keep. someone upgrading already has a .env; copying over it loses app_se",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "",
+   "test": "",
+   "test_note": ""
   }
  ]
 }
