@@ -2,18 +2,7 @@
 
 ## Issues
 
-### 1. Should fix: The change log doesn't say how a position is named
-- About: REQ-17
-- Line: 02-prd.md, "then there is an entry with the recruiter, the position, the field"
-- Line: 02-prd.md, "then both are kept as separate positions."
-- Problem: Several positions may share a code name, and nothing says what the log shows for "the position", so with the code name alone the admin can't tell which seat was changed, and two testers could disagree on REQ-17.a.
-- Fix: Add a "Suggested" line that the change log names a position by its code name and title, and that positions with both the same look alike there, and use this in REQ-17.a.
-
-### 2. Suggestion: Say whether the filters stay after opening a position
-- About: REQ-7, REQ-8, REQ-9, REQ-10
-- Line: 02-prd.md, "A user can filter the list by one status."
-- Problem: Nothing says whether the filters and page are still set when a user comes back from a position to the list.
-- Fix: Add a "Suggested" line that going back from a position keeps the filters and the page.
+None
 
 ## Scope
 
