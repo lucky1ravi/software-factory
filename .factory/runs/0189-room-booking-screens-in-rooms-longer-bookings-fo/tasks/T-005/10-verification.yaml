@@ -1,0 +1,38 @@
+summary: 'I checked T-005 against the request, the prototype, the code around the
+  change and the acceptance tests: all five checks hold, and the one changed old test
+  only counts the extra load, so it passes. A side effect of the planned reload: opening
+  the box without a connection now also shows "could not be loaded" on the page behind
+  it. The ci.yml and README lines in `before_release` are left for the release and
+  I did not check them.'
+verdict: pass
+checks:
+- check: REQ-8.a
+  holds: 'yes'
+  proof: test
+  where: 'req8-limit-reached.test.tsx: the booking limit in the booking box > [REQ-8.a]
+    staff with 3 bookings are told at once, and Book can''t be pressed'
+  words: ''
+- check: REQ-8.b
+  holds: 'yes'
+  proof: test
+  where: 'req8-limit-reached.test.tsx: the booking limit in the booking box > [REQ-8.b]
+    the manager with 3 bookings is told the same'
+  words: ''
+- check: REQ-8.c
+  holds: 'yes'
+  proof: test
+  where: 'req8-limit-reached.test.tsx: the booking limit in the booking box > [REQ-8.c]
+    with 2 bookings to come there is no message, and booking works'
+  words: ''
+- check: REQ-8.d
+  holds: 'yes'
+  proof: code
+  where: app/frontend/src/features/rooms/RoomsPage.tsx
+  words: void day.refetch();
+- check: REQ-8.e
+  holds: 'yes'
+  proof: test
+  where: 'req8-limit-reached.test.tsx: the booking limit in the booking box > [REQ-8.e]
+    a third booking made in another window: Book is refused by the server'
+  words: ''
+issues: []
