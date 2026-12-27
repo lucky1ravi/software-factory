@@ -12,21 +12,29 @@ The server could add and open positions (T-003), but no screen could.
 | File | Change |
 | --- | --- |
 | `features/positions/AddPositionPage.tsx` | The form: one id per form, today asked from the server, all refusals listed, link on `POSITION_ADDED` |
-| `features/positions/SkillPicker.tsx` | Pick, remove and add skills. Enter adds and doesn't save |
+| `features/positions/SkillPicker.tsx` | Pick, remove and add skills. Enter adds and doesn't save. A skill list still loading is dropped and loaded anew after an add |
 | `features/positions/PositionPage.tsx`, `words.ts` | One position, "Position saved", "Position not found" |
 | `features/skills/problem.ts`, `AddSkill.tsx` | The error wording moved, so both screens share it |
 | `App.tsx`, `api/types.ts` | Two addresses with role checks, the `Position` type |
 | `e2e/tour-data.mjs` | Made-up skills and positions (one with the longest values and 10 skills); photographs the form and that position |
 
 ## How it was tested
-- Front end: 25 files, 83 tests pass, including both REQ-14 tests (REQ-14.a, REQ-14.b). The build and type check pass.
-- New: `AddPositionPage.test.tsx`, 8 tests (save, today asked again, Enter, refusal with an 11th skill, lost connection, `POSITION_ADDED`, delivery manager, not found).
-- Back end (unchanged): 170 tests, no errors.
+- Front end: 25 files, 84 tests pass, including both REQ-14 acceptance tests (REQ-14.a, REQ-14.b). The build and type check pass.
+- New: `AddPositionPage.test.tsx`, 9 tests (save, today asked again, Enter, refusal with an 11th skill, lost connection, `POSITION_ADDED`, delivery manager, not found, and REQ-14.c with a slow skill list).
+- Back end (unchanged): all tests pass.
 - Two workarounds were needed in the closed box, neither changes the app. Mockito's agent was loaded at start-up (`JAVA_TOOL_OPTIONS=-javaagent:…byte-buddy-agent`), or 14 tests can't start. The front-end tests were run on a copy outside the work folder, because an empty `package.json` there makes the command exit with 1.
-- Not checked: REQ-14.c has no test of its own here (the skill is saved to the shared list at once); the tour and the 360 px width were not run in a browser.
+- Not checked: the tour and the 360 px width were not run in a browser.
+
+## The hidden REQ-14.c test
+It came back failing. I can't see it.
+- Found and fixed: if the skill list was still loading when a skill was added, the Skills screen could show the old list without it. The new test fails without the fix.
+- Adding a skill and going to Skills (top bar, address, or opening the app again) already worked.
+- My guess at what the test waits for: T-005. "Cancel" now ends on the home page, which has two "Skills" links (top bar and tile), so a test that presses Cancel and then looks for one "Skills" link fails. With the Positions list from T-005, Cancel ends on a screen with one.
 
 ## Risk
 Low. Nothing on screen links to the form yet: the "Positions" link and list come with T-005, and until then "Cancel" leads to the home page. "Back to positions" and "Edit" are not there yet either (T-005, T-008).
 
 ## What I noticed
+From the code, not tried: adding on the Skills screen itself (`AddSkill.tsx`) while its list is still loading may show the old list in the same way. I left it, as it is not this task.
+
 `NotAllowed.tsx` says "Only the admin can see user management, the change log and their downloads". A delivery manager who opens the new-position address now reads that too, under the right heading. I left the shared text as it is.

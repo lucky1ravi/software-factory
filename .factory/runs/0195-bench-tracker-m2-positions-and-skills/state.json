@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 23,
- "status": "working",
+ "position": 24,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1392,14 +1392,41 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T10:37:09+00:00",
+   "usd": 0.44692,
+   "turns": 33,
+   "session": "3fb343fc-e527-49f7-803c-9948643ec0bf",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/skills/AddSkill.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/skills/problem.ts has changed, but it isn't in the plan for this task.",
+    "e2e/tour-data.mjs is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 608 lines.",
+    "The Builder noticed this and left it as it is: From the code, not tried: adding on the Skills screen itself (`AddSkill.tsx`) while its list is still loading may show the old list in the same way. I left it, as it is not this task. `NotAllowed.tsx` says \"Only the admin can see user management, the change log and their downloads\". A delivery manager who opens the new-position address now reads that too, under the right heading. I left the \u2026",
+    "A hidden test for REQ-14.c still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends."
+   ],
+   "files": {
+    "tasks/T-004/09-build-log.md": "be9f8af6ab9bd2b68292013ae34228a72ff8f2ac1ef1dbcfbc2e81a815f2a570",
+    "tasks/T-004/screens/add-position-desktop.png": "edf972818b44a22d85daa8bdbf872cdb29dabc7b27d2d1162646809e92388b8d",
+    "tasks/T-004/screens/add-position-phone.png": "4226e364ae1440f86b24a56ff4c2f4d40b07c044898d166198da8d04e3e2e967",
+    "tasks/T-004/screens/add-user-desktop.png": "aa86aa835398a6b249476440ae9903bad2291f9050c14a4d2e1998faafc2d87b",
+    "tasks/T-004/screens/add-user-phone.png": "ed9d41a25a8db8f0e1cf87fd8667127c18f12dbda91ef9d14de26094e74e5f4d",
+    "tasks/T-004/screens/change-log-desktop.png": "d501b45865674456a34701658ca7e6f28d4776ce6eb85c6a4b5ee975954ff3f1",
+    "tasks/T-004/screens/change-log-phone.png": "5f8fc6479c11fe0de782d72f31723d33bc65af0c26559368842fef320f578199",
+    "tasks/T-004/screens/home-desktop.png": "00005c7be57b955d1c7c618ee4147660f8a57dd98fde725aab28dd451f489068",
+    "tasks/T-004/screens/home-phone.png": "f0c9ed4001410e7e095c05571c4fead1a16a0c36a8400d4a31b38083efc77c14",
+    "tasks/T-004/screens/one-position-desktop.png": "ab6d6c6057b007d36232065dc1ffe69f4212649f56d8307cecd7e755ecb55ae7",
+    "tasks/T-004/screens/one-position-phone.png": "29567c4e90f3bed7489ab165e29dd39e8665166de9de345a3ec0518e377ae773",
+    "tasks/T-004/screens/skills-desktop.png": "748cf799d16f5c6c1e1786921952b500ef93a0b791b7c54a8b45e2c302df2449",
+    "tasks/T-004/screens/skills-phone.png": "2848819536652969a8ecf62843bd1ecbb26e069fc5a6fee3620215cccabaeb96",
+    "tasks/T-004/screens/user-management-desktop.png": "920fa9dc206c1033e42b2a3266c6cbcfaaa14c86bc67ea13deaa20809b7644ca",
+    "tasks/T-004/screens/user-management-phone.png": "8f43570771b19e28937cc7cd25595ff9622d272574f2d5aef4c4e3d8d5c2952c",
+    "tasks/T-004/09-change.patch": "73b0c675061873cd2f9d0be599dab6dae21793dd35574795952dcafb23d7f138",
+    "tasks/T-004/09-test-results.md": "6a0336eb78bf61ab984239c6d078bf5105235c98e8d4a5d7432682aeba1e3615",
+    "tasks/T-004/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-004/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1792,13 +1819,12 @@
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#dateopenedtest.java, which tests req-#.a, but not this check.": 1,
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#addskilltest.java, which tests req-#.d, but not this check.": 1,
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#positionlogtest.java, which tests req-#.b, but not this check.": 1,
-  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#listtest.java, which tests req-#.e, but not this check.": 1,
-  "builder: a hidden test for req-#.c fails.": 1
+  "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#listtest.java, which tests req-#.e, but not this check.": 1
  },
- "to_fix": [
-  "A hidden test for REQ-14.c fails."
+ "to_fix": [],
+ "open_points": [
+  "A hidden test for REQ-14.c still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends."
  ],
- "open_points": [],
  "broke": [],
  "learning": [],
  "warned": [],
