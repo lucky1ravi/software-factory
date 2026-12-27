@@ -81,6 +81,23 @@ def test_good_tests_pass(folder: Path) -> None:
     assert problems(folder) == ""
 
 
+@pytest.mark.parametrize(
+    ("line", "named"),
+    [
+        ('Files.readString(Path.of("..", "compose.yaml"))', "compose.yaml"),
+        ("readFileSync('../README.md')", "README.md"),
+        ('open(".env.example")', ".env.example"),
+        ('expect(screen.getByText("Read the README.md first"))', ""),
+    ],
+)
+def test_no_test_may_need_a_file_the_builder_cannot_change(
+    folder: Path, line: str, named: str
+) -> None:
+    name = next(iter(CHANGED))
+    said = problems(folder, changed={**CHANGED, name: f"\n@@ -0,0 +1 @@\n+{line}\n"})
+    assert (f"{name} reads {named}," in said) if named else said == ""
+
+
 def test_a_question_needs_no_tests(folder: Path) -> None:
     (folder / PLAN).unlink()
     assert problems(folder, status="needs_answer") == ""

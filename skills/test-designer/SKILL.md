@@ -40,6 +40,7 @@ Your commands run in a closed box: no internet, and they can write only in this 
 7. **Add a few tests for what must stay.** They pass today, and stop a solution that breaks the case next door. Never more of these than of the others.
 8. **Hold some back.** Out of every five tests, put one into the subfolder `heldout/`. The Builder never sees these. Pick cases that a lazy solution gets wrong: the same rule with other values, or the second way to reach the same place. With fewer than five tests, hold none back.
 9. **Add a test for each High or Medium threat** in `06-threat-model.md` that names one.
+10. **Only what the code can make true.** The Builder changes the app's code and its own tests, nothing else. A check that needs a README, a settings file such as `compose.yaml`, or the pipeline to change gets no test: list it under "Not tested".
 
 If you can't make the bug happen after a real try, or if the request can be read in two ways that need different tests, don't guess. Hand over with the status `needs_answer`, say what you tried, and ask with a suggested answer.
 

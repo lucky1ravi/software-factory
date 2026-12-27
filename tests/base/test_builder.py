@@ -203,6 +203,28 @@ def test_a_question_about_a_hidden_test_goes_back_to_the_builder(bench: Bench) -
     assert "isn't a reason to ask" in bench.last_seen(AGENT_9)["prompt"]
 
 
+@pytest.mark.parametrize(
+    ("question", "reaches_a_person"),
+    [
+        ("May I update the old test in heldout/BookingHeldOutTest.java?", False),
+        ("Can I edit the tests in acceptance/SignInAcceptanceTest.java?", False),
+        ("May I update the test in frontend/src/App.test.tsx?", True),
+        ("The test in acceptance/ListTest.java fails. Is the list sorted?", True),
+    ],
+)
+def test_nobody_is_asked_to_unlock_a_test(
+    bench: Bench, question: str, reaches_a_person: bool
+) -> None:
+    one = {"question": question, "suggested": "Yes"}
+    asks = {"status": "needs_answer", "summary": "x", "questions": [one]}
+    bench.play({AGENT_9: [{"answer": asks, "writes": False}, {}]}, type="small_fix")
+    bench.start()
+    state = bench.go()
+    assert (state.waiting is not None and state.waiting.kind == "answer") is (
+        reaches_a_person
+    )
+
+
 def test_the_answer_reaches_the_builder(bench: Bench) -> None:
     """Without it the Builder asks the same question again."""
     question = {"question": "Who changes the server?", "suggested": "A person does"}

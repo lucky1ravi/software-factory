@@ -63,10 +63,12 @@ Found while building them:
 - Fixed: a changed older hidden test came too late, so an earlier task failed on every try (#191).
 - Fixed: a busy package server made the whole agent run again, not only the tests (#192).
 - Fixed: "Continue the run" was far down on a stopped run (#193).
-- Open: a hidden test that only a file outside the Builder's reach can pass (such as README.md)
-  sends the Builder back for nothing (lesson L85).
+- Fixed: a hidden test that only a file outside the Builder's reach could pass (such as
+  README.md) sent the Builder back for nothing (lesson L85). A new test that reads such a file
+  now goes back to the Test Designer.
 - Open: a stopped run has no box for advice to the agent.
-- Open: the Builder can ask to change a locked test, though a yes can't work.
+- Fixed: the Builder could ask to change a locked test, though a yes can't work. Such a
+  question now goes back to it and never reaches you.
 - Open: a fix to the starter does not reach apps that exist already. Bench Tracker still has
   the old phone picture check, server tests that can't run in the agents' closed box, and
   production copies that don't keep a browser on one copy. An app needs a way to take later
@@ -95,8 +97,11 @@ Found while building them:
 - Changed: a behaviour of the approved prototype (a confirmation) was not built, and no check
   noticed. The Verifier is now told to go through what the prototype does. Not tried with
   Claude yet.
-- Open: the Test Designer gave one hidden test to a task that could not pass it yet.
-- Open: the Task Planner leaves the app's older test files out of the files a task may change.
+- Changed: the Test Designer's hidden test ran with a task that could not pass it yet. The
+  Task Planner is now told to give a check to the task that builds the last thing it needs.
+  Not tried with Claude yet.
+- Changed: the Task Planner left the app's older test files out of the files a task may
+  change. It is now told to list them. Not tried with Claude yet.
 - Fixed: the factory skipped the steps a person must do before the first task when the Task Planner had already asked a question of its own. The Verifier then sent the Builder back for files it may not change.
 - Fixed: setting up a full-stack app ran one sign-in test by name, so the task that removed that sign-in stopped the run.
 - Fixed: changing an existing app, an old comment that named a check of the first build stopped the Task Planner.
@@ -109,8 +114,9 @@ Found while building them:
 - Fixed: a finished run showed an error as the picture of the first page, taken without a
   server. Pictures taken with the server running now replace it, and new apps also get a
   picture of the sign-in page.
-- Open: the Builder keeps saying that `npm test` fails in the app's top folder. The cause is an
-  empty `package.json` that Claude Code leaves there. The app's own tests are not affected.
+- Changed: the Builder kept saying that `npm test` fails in the app's top folder. The cause is
+  an empty `package.json` that Claude Code leaves there. The app's own tests are not affected,
+  and the agents are now told that this command is not one of theirs.
 - Fixed: the room booking run finished with no browser walk through its own screens and did
   not say so. A change to screens now says at every gate, and at the end, that no test clicked
   through them. No agent can write such a walk yet.
@@ -121,7 +127,9 @@ Found while building them:
 - Open: a run page still lists notes "before the first task" after they are done.
 - Open: a wait of more than five and a half hours, such as for a weekly limit, is left to the
   slow timer.
-- Open: when a person answers "go on without it" to such a step, the Verifier can still send the Builder back for it (lesson K33).
+- Changed: when a person answered "go on without it" to such a step, the Verifier could still
+  send the Builder back for it (lesson K33). It is now told that this is no issue. Not tried
+  with Claude yet.
 
 ## Not yet tried for real
 

@@ -18,6 +18,7 @@ from factory.documents import (
 )
 from factory.pending import tests_from
 from factory.several import CONTRACT, calls, examples, fields
+from factory.stepfolder import matches
 
 PLAN, HELD_OUT = "07-test-plan.md", "07-held-out.md"
 PLAN_PARTS = ("What must be true", "Tests", "Not tested")
@@ -26,6 +27,11 @@ ROUND = re.compile(r"[({]|\[\d")
 # One of this many tests is kept from the Builder.
 ONE_IN = 5
 LOG_SHOWN = 1500
+# Documents and settings of an app, as a test names one to read it.
+OUTSIDE = re.compile(
+    r"""["'`/](README\.md|compose\.ya?ml|docker-compose\.ya?ml|\.env\.example|Dockerfile)"""
+    r"""["'`]"""
+)
 
 
 def check(given: CheckInput) -> list[Finding]:
@@ -64,6 +70,22 @@ def _problems(given: CheckInput) -> Iterator[str]:
         )
         yield from _sides(texts[PLAN], contract, code.runs[0], written)
     yield from _held_back(rows, texts[PLAN], code)
+    yield from _out_of_reach(code)
+
+
+def _out_of_reach(code: CodeFacts) -> Iterator[str]:
+    """A new test that reads a file that the Builder may not change.
+
+    No code can make it pass, so the Builder would be sent back for nothing.
+    """
+    may = (*code.parts.get("source", ()), *code.parts.get("unit_tests", ()))
+    for name, patch in code.changed.items():
+        for found in dict.fromkeys(OUTSIDE.findall("\n".join(lines_with("+", patch)))):
+            if not matches(found, may):
+                yield (
+                    f"{name} reads {found}, and the Builder may not change that file. "
+                    'Take the test out, and list its check under "Not tested".'
+                )
 
 
 def _steady(runs: Sequence[TestRun], new: Collection[str]) -> Iterator[str]:

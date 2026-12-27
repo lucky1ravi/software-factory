@@ -20,6 +20,7 @@ Your order says whose work you review. If it's the Release Engineer's, go to "Th
 - `09-test-results.md`: what the tests said on a clean machine.
 - `09-security-scan.md`, if it is there: what the program's security checks found.
 - `08-tasks.yaml`: the tasks of this run. Judge only the one that your order names. If there is no such file, the whole test plan counts.
+- `00-answers.md`, if there: what a person answered. What it answers is settled.
 - `00-request.md` and `02-prd.md`: what somebody asked for. They decide when the test plan and the request differ.
 - `05-*.md` and `prototype/index.html`: the approved design and screens, if there are any.
 - `code-map.md`: what the app did before.
@@ -57,6 +58,7 @@ These are no issues:
 - a guess. If you can't say with which input it goes wrong, leave it out
 - rare timing, such as a page that is out of date or two clicks at the same moment, unless the request is about it or this change makes it worse. Put it in `noticed`
 - a rule for a case that can't happen in this app
+- a step that `08-tasks.yaml` keeps for a person, under `first` or `before_release`, or one that a person said in `00-answers.md` to go on without. Put it in `noticed` if it is still not done
 
 One real issue is enough for the verdict `fix`. Without one, the verdict is `pass`, and that is a good result.
 
