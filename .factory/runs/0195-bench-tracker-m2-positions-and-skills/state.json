@@ -612,14 +612,21 @@
    "app": null
   }
  ],
- "position": 13,
- "status": "working",
+ "position": 14,
+ "status": "waiting",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-27T09:18:15+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1180,14 +1187,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T09:18:15+00:00",
+   "usd": 0.19001369999999998,
+   "turns": 20,
+   "session": "93a40769-1190-4a39-abfa-921a4fed14c8",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-001/06-security-review.md": "80b7ee35c7d49561e0fcadcf7fb93b6105805cbe781a09a397f32d753be1a72f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1361,11 +1370,27 @@
    "at": "2026-12-27T08:17:21+00:00",
    "by": "lucky1ravi",
    "what": "approved gate-2"
+  },
+  {
+   "at": "2026-12-27T09:18:15+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-27T09:18:19+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/bench-tracker/pull/16"
   }
  ],
- "pulls": {},
- "tested": {},
- "app_tests": {},
+ "pulls": {
+  "T-001": "https://github.com/lucky1ravi/bench-tracker/pull/16"
+ },
+ "tested": {
+  "https://github.com/lucky1ravi/bench-tracker/pull/16": "1986180dd1227db5ddb6d86fe41a8e62f2d5eb24"
+ },
+ "app_tests": {
+  "https://github.com/lucky1ravi/bench-tracker/pull/16": "waiting"
+ },
  "to_merge": null,
  "apps": []
 }
