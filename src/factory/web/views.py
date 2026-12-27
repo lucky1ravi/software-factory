@@ -673,9 +673,11 @@ def actions(
         send_back_to=choices,
         answer=waiting == "answer" and asked,
         again=who.approver
-        and waiting in ("decision", "agent", "plan")
-        and back is not None,
-        advice_needed=not state.last_broke,
+        and (
+            (waiting in ("decision", "agent", "plan") and back is not None)
+            or (state.status == "stopped" and _has_worked(state))
+        ),
+        advice_needed=state.status == "stopped" or not state.last_broke,
         resume=who.approver and (state.status == "stopped" or waiting == "code"),
         needs_app_name=waiting == "code" and state.app is None,
         create_app=waiting == "code" and state.app is None and who.approver,
@@ -685,6 +687,11 @@ def actions(
         and waiting in ("gate", "answer", "decision")
         and any(a.agent == "product-analyst" for a in state.attempts),
     )
+
+
+def _has_worked(state: RunState) -> bool:
+    """Whether there is a step of an agent that advice could go to."""
+    return any(step.kind == "agent" for step in state.route[: state.position + 1])
 
 
 def _send_back_to(

@@ -66,7 +66,8 @@ Found while building them:
 - Fixed: a hidden test that only a file outside the Builder's reach could pass (such as
   README.md) sent the Builder back for nothing (lesson L85). A new test that reads such a file
   now goes back to the Test Designer.
-- Open: a stopped run has no box for advice to the agent.
+- Fixed: a stopped run had no box for advice to the agent. It now has one, and `/again` with your
+  advice does the same.
 - Fixed: the Builder could ask to change a locked test, though a yes can't work. Such a
   question now goes back to it and never reaches you.
 - Open: a fix to the starter does not reach apps that exist already. Bench Tracker still has
@@ -120,13 +121,13 @@ Found while building them:
 - Fixed: the room booking run finished with no browser walk through its own screens and did
   not say so. A change to screens now says at every gate, and at the end, that no test clicked
   through them. No agent can write such a walk yet.
-- Open: the approval screen lists many files as "not in the plan for this task", because the
-  plan names few of the screen files that a task has to change.
+- Fixed: the approval screen listed one line for every file that was "not in the plan for this
+  task". It is now one line that names the first few.
 - Open: in the room booking app, the build could not edit `compose.yaml`, `.env.example`, the
   README or the server setup, which still speak of the sign-in that was removed.
-- Open: a run page still lists notes "before the first task" after they are done.
-- Open: a wait of more than five and a half hours, such as for a weekly limit, is left to the
-  slow timer.
+- Fixed: a run page still listed notes "before the first task" after a task was built.
+- Fixed: a wait of more than five and a half hours, such as for a weekly limit, was left to the
+  slow timer. Several jobs now sleep it one after the other. Not tried on GitHub with a real wait.
 - Changed: when a person answered "go on without it" to such a step, the Verifier could still
   send the Builder back for it (lesson K33). It is now told that this is no issue. Not tried
   with Claude yet.

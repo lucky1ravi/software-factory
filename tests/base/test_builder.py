@@ -306,3 +306,22 @@ def test_a_person_hears_when_data_is_at_risk(
 def test_a_harmless_database_change_needs_no_word(folder: Path, sql: str) -> None:
     said = found(folder, database_change(sql))
     assert not [f.text for f in said if "already there" in f.text]
+
+
+def test_many_files_outside_the_plan_are_one_line(folder: Path) -> None:
+    changed = {f"src/extra-{number}.txt": SOURCE for number in range(7)}
+    changed["src/T-001.txt"] = SOURCE
+    (note,) = found(folder, replace(FACTS, changed=changed), task="T-001")
+    assert note.text.startswith("7 files have changed that the plan didn't name: ")
+    assert note.text.endswith("src/extra-4.txt and 2 more.")
+
+
+def test_first_steps_are_not_listed_once_a_task_is_built(bench: Bench) -> None:
+    bench.play({}, type="small_fix")
+    bench.start()
+    state = bench.go()
+    planned = state.attempts[0]
+    planned.notes = ["Before the first task: add a setting.", "Something else."]
+    bench.records.save(state)
+    bench.people.send_back(RUN, "gate-3", RAVI, "builder: check again")
+    assert bench.go().attempts[0].notes == ["Something else."]

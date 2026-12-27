@@ -103,6 +103,12 @@ class Flow:
                 return position
         return None
 
+    def agent_step(self, state: RunState) -> int | None:
+        """The agent's step where the run is, or else the latest one before it."""
+        if state.position < len(state.route) and state.step.kind == "agent":
+            return state.position
+        return self._last_agent(state)
+
     def _last_agent(self, state: RunState) -> int | None:
         for position in range(state.position - 1, -1, -1):
             if state.route[position].kind == "agent":

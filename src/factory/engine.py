@@ -83,6 +83,8 @@ STARTER_MAP = "starter.md"
 STARTERS_WITH_A_MAP = ("page", "web", "android")
 REPORT_FORM = "14-report"
 HAND_OVER_FORM = "hand-over"
+# How the Task Planner's note about a person's first steps starts.
+BEFORE_FIRST = "Before the first task:"
 # Where a hand-over that failed a check waits for its correction.
 DRAFTS = "drafts"
 DRAFT_CHANGE = "app.patch"
@@ -836,6 +838,8 @@ class Engine:
         answer: Mapping[str, Any],
     ) -> str:
         attempt.outcome = "passed"
+        if attempt.agent == BUILDER:
+            _forget_first_steps(state)
         self._collect(state, attempt, folder, answer)
         state.to_fix = []
         self._reword_lessons(state, attempt.agent, answer)
@@ -1147,6 +1151,12 @@ def is_overdue(attempt: Attempt, now: datetime) -> bool:
     started = datetime.fromisoformat(attempt.started_at)
     allowed = attempt.limit_seconds + attempt.spare_seconds
     return now > started + timedelta(seconds=allowed) + GRACE
+
+
+def _forget_first_steps(state: RunState) -> None:
+    """A task was built, so what a person had to do before the first one is done."""
+    for attempt in state.attempts:
+        attempt.notes = [n for n in attempt.notes if not n.startswith(BEFORE_FIRST)]
 
 
 def _cant_happen(question: Mapping[str, Any]) -> bool:
