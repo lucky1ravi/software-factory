@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 import yaml
 
+from factory.cli import login_suffix
 from factory.config import MODELS
 
 REPO = Path(__file__).parents[2]
@@ -219,3 +220,17 @@ def test_nobody_waits_for_the_apps_tests_before_deciding() -> None:
     jobs = load("app-tests.yml")["jobs"]
     assert jobs["look"]["permissions"] == {"contents": "read"}
     assert "APPS_TOKEN" not in str(jobs["tell"])
+
+
+def test_a_change_to_an_app_takes_that_apps_own_login_where_there_is_one() -> None:
+    assert login_suffix("you/bench-tracker") == "BENCH_TRACKER"
+    steps = [
+        step["env"]["APPS_TOKEN"]
+        for name, job in (("factory.yml", "event"), ("factory.yml", "save"))
+        for step in load(name)["jobs"][job]["steps"]
+        if "APPS_TOKEN" in step.get("env", {}) and "create" not in step.get("run", "")
+    ]
+    assert len(steps) == 3
+    for login in steps:
+        assert "secrets[format('APPS_TOKEN_{0}', steps." in login
+        assert login.endswith("|| secrets.APPS_TOKEN }}")

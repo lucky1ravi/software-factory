@@ -15,6 +15,7 @@ on:
       repo: { description: The app's repository, required: true }
       pull: { description: The pull request of the change, required: true }
       commit: { description: Its commit, required: true }
+      login: { description: The end of the name of the app's own secret }
 
 permissions: {}
 
@@ -38,7 +39,7 @@ jobs:
         env:
           REPO: ${{ inputs.repo }}
           COMMIT: ${{ inputs.commit }}
-          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          APPS_TOKEN: ${{ secrets[format('APPS_TOKEN_{0}', inputs.login)] || secrets.APPS_TOKEN }}
           GH_TOKEN: ${{ github.token }}
 
   tell:
