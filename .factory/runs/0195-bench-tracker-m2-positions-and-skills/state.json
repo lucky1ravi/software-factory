@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 9,
- "status": "working",
+ "position": 10,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -642,16 +642,25 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T08:57:56+00:00",
+   "usd": 1.8531637000000005,
+   "turns": 100,
+   "session": "5fbbf6b7-ad4b-4d3b-b95b-6cfa81f26627",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "07-held-out.md": "d652ccc0faa5c07cbdc4f45bd5543684277f6ca486a632dd4396a2bb0429d12f",
+    "07-test-plan.md": "e376dc6768f4dd3dd9ccb8191045b074da6ae995d6c4097a9f612137f52840e1",
+    "07-acceptance.patch": "f9d12e75b5a016fae42c5d31e507e809ccb1e858d98e53aec6ee5cc65566fbec",
+    "07-held-out.patch": "7fac61d4d3d2cbe2bf66c1f530cf00f83c8fd9a3e32378a7b57456eb403e9f04"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd app 2>/dev/null; true; cat app/backend/src/test/java/com/wissen/product/support/ApiTest.java app/backend/src/test/java/com/wissen/product/acceptance/Acceptance.java",
+    "Write: /tmp/claude-1001/tests.java",
+    "Bash: cp /tmp/claude-1001/tests.java \"$TMPDIR/tests.java\" 2>/dev/null; python3 -I \"$TMPDIR/gen.py\" && ls app/backend/src/test/java/com/wissen/product/acceptance app/backend/src/test/java/com/wissen/product/acceptance/heldout | grep M2"
+   ],
    "spare_seconds": 2700
   }
  ],

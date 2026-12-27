@@ -1,0 +1,553 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req01AddLimitsTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req01AddLimitsTest.java
+new file mode 100644
+index 0000000..4dc64c4
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req01AddLimitsTest.java
+@@ -0,0 +1,43 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req01AddLimitsTest extends BenchApi {
++
++    @Test
++    void req_1_c_values_of_exactly_the_limit_are_saved_and_spaces_around_do_not_count()
++            throws Exception {
++        Bench b = bench("Exact");
++        List<String> ids = new ArrayList<>();
++        for (int i = 0; i < 10; i++) {
++            ids.add(skill(b.recruiter(), "Skill " + i));
++        }
++        String code = "c".repeat(60);
++        String title = "t".repeat(100);
++        String place = "l".repeat(100);
++        String id = added(b.recruiter(), position("  " + code + "  ", " " + title + " ",
++                " " + place + " ", "ON_HOLD", "2024-11-01", ids.toArray(String[]::new)));
++        assertThat(read(b.recruiter(), id)).containsEntry("codeName", code)
++                .containsEntry("title", title).containsEntry("location", place);
++        assertThat(skillsOf(read(b.recruiter(), id))).hasSize(10);
++    }
++
++    @Test
++    void req_1_f_a_used_form_with_other_values_is_refused_and_changes_nothing() throws Exception {
++        Bench b = bench("Reused");
++        String java = skill(b.recruiter(), "Java");
++        Map<String, Object> body =
++                position("Falcon", "Java developer", "Pune", "OPEN", "2024-11-01", java);
++        String id = added(b.recruiter(), body);
++        body.put("title", "Another title");
++        Answer answer = postPosition(b.recruiter(), body);
++        assertThat(answer.status()).isEqualTo(409);
++        assertThat(answer.body()).contains("POSITION_ADDED");
++        assertThat(read(b.recruiter(), id)).containsEntry("title", "Java developer");
++        assertThat(total(b.recruiter())).isEqualTo(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java
+new file mode 100644
+index 0000000..4566f70
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java
+@@ -0,0 +1,23 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req04FilledTest extends BenchApi {
++
++    @Test
++    void req_4_c_an_admin_puts_a_filled_position_on_hold() throws Exception {
++        Bench b = bench("Filled");
++        String java = skill(b.admin(), "Java");
++        String id = added(b.admin(),
++                position("Teak", "QA engineer", "Pune", "FILLED", "2024-05-05", java));
++        Map<String, Object> body = form(b.admin(), id);
++        body.put("status", "ON_HOLD");
++        assertThat(putPosition(b.admin(), id, body).status()).isEqualTo(200);
++        assertThat(read(b.admin(), id)).containsEntry("status", "ON_HOLD")
++                .containsEntry("dateOpened", "2024-05-05");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req06SameDateTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req06SameDateTest.java
+new file mode 100644
+index 0000000..6399053
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req06SameDateTest.java
+@@ -0,0 +1,22 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req06SameDateTest extends BenchApi {
++
++    @Test
++    void req_6_a_positions_of_one_date_show_the_one_added_last_first() throws Exception {
++        Bench b = bench("Same date");
++        String java = skill(b.recruiter(), "Java");
++        for (String code : List.of("First", "Second", "Third")) {
++            added(b.recruiter(),
++                    position(code, "Developer", "Pune", "OPEN", "2024-03-03", java));
++        }
++        added(b.recruiter(), position("Older", "Developer", "Pune", "OPEN", "2024-03-02", java));
++        assertThat(codes(b.recruiter())).containsExactly("Third", "Second", "First", "Older");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req08CombinedTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req08CombinedTest.java
+new file mode 100644
+index 0000000..8c06c16
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req08CombinedTest.java
+@@ -0,0 +1,20 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import org.junit.jupiter.api.Test;
++
++class M2Req08CombinedTest extends BenchApi {
++
++    @Test
++    void req_8_c_status_and_skill_apply_together() throws Exception {
++        Bench b = bench("Status and skill");
++        String java = skill(b.recruiter(), "Java");
++        String aws = skill(b.recruiter(), "AWS");
++        added(b.recruiter(), position("Yes", "Dev", "Pune", "OPEN", "2024-03-03", java));
++        added(b.recruiter(), position("Closed", "Dev", "Pune", "FILLED", "2024-03-03", java));
++        added(b.recruiter(), position("Other", "Dev", "Pune", "OPEN", "2024-03-03", aws));
++        assertThat(codes(b.manager(), "status", "OPEN", "skill", java)).containsExactly("Yes");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req09ThreeFiltersTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req09ThreeFiltersTest.java
+new file mode 100644
+index 0000000..9d48007
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req09ThreeFiltersTest.java
+@@ -0,0 +1,22 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import org.junit.jupiter.api.Test;
++
++class M2Req09ThreeFiltersTest extends BenchApi {
++
++    @Test
++    void req_9_c_status_skill_and_location_apply_together() throws Exception {
++        Bench b = bench("Three filters");
++        String java = skill(b.recruiter(), "Java");
++        String aws = skill(b.recruiter(), "AWS");
++        added(b.recruiter(), position("Yes", "Dev", " pUNE", "OPEN", "2024-03-03", java));
++        added(b.recruiter(), position("Place", "Dev", "Chennai", "OPEN", "2024-03-03", java));
++        added(b.recruiter(), position("State", "Dev", "Pune", "FILLED", "2024-03-03", java));
++        added(b.recruiter(), position("Skill", "Dev", "Pune", "OPEN", "2024-03-03", aws));
++        assertThat(codes(b.manager(), "status", "OPEN", "skill", java, "location", "Pune"))
++                .containsExactly("Yes");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java
+new file mode 100644
+index 0000000..0564862
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java
+@@ -0,0 +1,21 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req11CsvOtherCellsTest extends BenchApi {
++
++    @Test
++    void req_11_b_formulas_in_code_name_location_and_skill_are_harmless_too() throws Exception {
++        Bench b = bench("Formula everywhere");
++        String sum = skill(b.recruiter(), "@SUM(A1)");
++        added(b.recruiter(), position("+cmd", "Dev", "-2+3", "OPEN", "2024-03-03", sum));
++        List<String> row = csv(b.manager(), "/api/positions/csv", Map.of()).get(1);
++        assertThat(row.get(0)).isEqualTo("'+cmd");
++        assertThat(row.get(2)).isEqualTo("'@SUM(A1)");
++        assertThat(row.get(3)).isEqualTo("'-2+3");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req13SpacesTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req13SpacesTest.java
+new file mode 100644
+index 0000000..7c1132e
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req13SpacesTest.java
+@@ -0,0 +1,18 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import org.junit.jupiter.api.Test;
++
++class M2Req13SpacesTest extends BenchApi {
++
++    @Test
++    void req_13_b_tabs_and_non_breaking_spaces_around_a_name_do_not_make_a_new_skill()
++            throws Exception {
++        Bench b = bench("Odd spaces");
++        skill(b.recruiter(), "Spring Boot");
++        assertThat(postSkill(b.recruiter(), "\u00a0SPRING BOOT\t").status()).isEqualTo(409);
++        assertThat(skillNames(b.recruiter())).containsExactly("Spring Boot");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req15BadNameTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req15BadNameTest.java
+new file mode 100644
+index 0000000..d6445e6
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req15BadNameTest.java
+@@ -0,0 +1,20 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req15BadNameTest extends BenchApi {
++
++    @Test
++    void req_15_d_an_empty_or_too_long_new_name_changes_nothing() throws Exception {
++        Bench b = bench("Rename bad");
++        String java = skill(b.recruiter(), "Java");
++        for (String name : List.of("  ", "x".repeat(51))) {
++            assertThat(rename(b.admin(), java, "Java", name).status()).isEqualTo(400);
++        }
++        assertThat(skillNames(b.admin())).containsExactly("Java");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req17SkillsChangeLogTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req17SkillsChangeLogTest.java
+new file mode 100644
+index 0000000..e69c320
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req17SkillsChangeLogTest.java
+@@ -0,0 +1,38 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req17SkillsChangeLogTest extends BenchApi {
++
++    @Test
++    void req_17_a_a_change_of_skills_and_location_logs_one_entry_each() throws Exception {
++        Bench b = bench("Skills log");
++        String java = skill(b.recruiter(), "Java");
++        String aws = skill(b.recruiter(), "AWS");
++        String id = added(b.recruiter(),
++                position("Teak", "QA engineer", "Pune", "OPEN", "2024-11-01", java));
++        Map<String, Object> body = form(b.admin(), id);
++        body.put("skillIds", List.of(java, aws));
++        body.put("location", "Chennai");
++        assertThat(putPosition(b.admin(), id, body).status()).isEqualTo(200);
++        List<Entry> entries = logOf(b.admin(), "Position");
++        assertThat(entries).hasSize(8);
++        List<Entry> latest = entries.subList(0, 2);
++        assertThat(latest).allMatch(e -> e.who().contains("ADMIN"));
++        assertThat(latest).extracting(e -> e.field().toLowerCase(Locale.ROOT))
++                .containsExactlyInAnyOrder("skills", "location");
++        for (Entry entry : latest) {
++            if (entry.field().equalsIgnoreCase("skills")) {
++                assertThat(entry.oldValue()).isEqualTo("Java");
++                assertThat(entry.newValue()).contains("AWS", "Java");
++            } else {
++                assertThat(entry.oldValue()).isEqualTo("Pune");
++                assertThat(entry.newValue()).isEqualTo("Chennai");
++            }
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req18RefusedSkillTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req18RefusedSkillTest.java
+new file mode 100644
+index 0000000..92818c5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req18RefusedSkillTest.java
+@@ -0,0 +1,22 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import org.junit.jupiter.api.Test;
++
++class M2Req18RefusedSkillTest extends BenchApi {
++
++    @Test
++    void req_18_c_refused_adds_and_renames_leave_no_entry() throws Exception {
++        Bench b = bench("Refused skill log");
++        String java = skill(b.recruiter(), "Java");
++        String rust = skill(b.recruiter(), "Rust");
++        assertThat(postSkill(b.manager(), "JAVA").status()).isEqualTo(409);
++        assertThat(postSkill(b.manager(), " ").status()).isEqualTo(400);
++        assertThat(rename(b.admin(), rust, "Rust", "java").status()).isEqualTo(409);
++        assertThat(rename(b.admin(), java, "Old name", "Go").status()).isEqualTo(409);
++        assertThat(rename(b.manager(), java, "Java", "Go").status()).isEqualTo(403);
++        assertThat(logOf(b.admin(), "Skill")).hasSize(2);
++    }
++}
+diff --git a/frontend/src/acceptance/heldout/m2-req1-lost-answer.test.tsx b/frontend/src/acceptance/heldout/m2-req1-lost-answer.test.tsx
+new file mode 100644
+index 0000000..5c31232
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req1-lost-answer.test.tsx
+@@ -0,0 +1,34 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "../app";
++import { SAVE, SAVE_FAILED, benchServer, changes, fillPosition, press, sees, start } from "../bench";
++
++it("[REQ-1.f] saving again after a lost answer does not add a second position", async () => {
++  const server = benchServer();
++  let first = true;
++  server.instead = (call) => {
++    if (call.method !== "POST" || call.path !== "/api/positions" || !first) return undefined;
++    first = false;
++    // The server saves it, but the answer never arrives.
++    server.positions.push({
++      id: String(call.body.id),
++      codeName: "Sagar",
++      title: "Cloud engineer",
++      skills: [],
++      location: "Pune",
++      status: "OPEN",
++      dateOpened: "2025-03-15",
++      version: 1,
++    });
++    return Promise.reject(new TypeError("lost"));
++  };
++  await start("#/positions/add");
++  await fillPosition();
++  await press(SAVE);
++  await sees(SAVE_FAILED);
++  await press(SAVE);
++  await waitFor(() => expect(window.location.hash).toMatch(/^#\/positions\/[0-9a-f-]{36}$/), WAIT);
++  const sent = changes(server, "POST", /^\/api\/positions$/);
++  expect(new Set(sent.map((call) => call.body.id)).size).toBe(1);
++  expect(server.positions).toHaveLength(1);
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req1-manager-no-add.test.tsx b/frontend/src/acceptance/heldout/m2-req1-manager-no-add.test.tsx
+new file mode 100644
+index 0000000..862b2b5
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req1-manager-no-add.test.tsx
+@@ -0,0 +1,14 @@
++import { screen } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { ways } from "../app";
++import { benchServer, position, sees, start } from "../bench";
++
++it("[REQ-1.e] a delivery manager is offered no add action, and its address is refused", async () => {
++  benchServer({ role: "DELIVERY_MANAGER", positions: [position(1, "Falcon")] });
++  await start("#/positions");
++  await sees(/Falcon/);
++  expect(ways(/add position/i)).toHaveLength(0);
++  window.location.hash = "#/positions/add";
++  await sees(/can.t open this page/i);
++  expect(screen.queryByRole("button", { name: /^save$/i })).toBeNull();
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req11-filtered-file.test.tsx b/frontend/src/acceptance/heldout/m2-req11-filtered-file.test.tsx
+new file mode 100644
+index 0000000..7f3ed09
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req11-filtered-file.test.tsx
+@@ -0,0 +1,22 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "../app";
++import { benchServer, changes, pick, position, press, sees, start, text } from "../bench";
++
++it("[REQ-11.a] the download asks for the filters that are picked", async () => {
++  const server = benchServer({
++    role: "DELIVERY_MANAGER",
++    positions: [position(1, "Falcon"), position(2, "Teak", { status: "CANCELLED" })],
++  });
++  await start("#/positions");
++  await sees(/Teak/);
++  await pick(/^status/i, "open");
++  await pick(/^location/i, "Pune");
++  await waitFor(() => expect(text()).not.toContain("Teak"), WAIT);
++  await press(/download csv/i);
++  await waitFor(() => {
++    const asked = changes(server, "GET", /^\/api\/positions\/csv$/).at(-1);
++    expect(asked?.query.get("status")).toBe("OPEN");
++    expect(asked?.query.get("location")?.toLowerCase()).toBe("pune");
++  }, WAIT);
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req13-exists.test.tsx b/frontend/src/acceptance/heldout/m2-req13-exists.test.tsx
+new file mode 100644
+index 0000000..bd3b9dd
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req13-exists.test.tsx
+@@ -0,0 +1,11 @@
++import { expect, it } from "vitest";
++import { ADD_SKILL, NEW_SKILL, benchServer, press, sees, start, write } from "../bench";
++
++it("[REQ-13.b] the Skills screen says that a skill already exists", async () => {
++  const server = benchServer({ role: "DELIVERY_MANAGER" });
++  await start("#/skills");
++  await write(NEW_SKILL, " java ");
++  await press(ADD_SKILL);
++  await sees(/already exists/i);
++  expect(server.skills).toHaveLength(3);
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req14-leaving.test.tsx b/frontend/src/acceptance/heldout/m2-req14-leaving.test.tsx
+new file mode 100644
+index 0000000..fe741d3
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req14-leaving.test.tsx
+@@ -0,0 +1,20 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "../app";
++import { NEW_SKILL, benchServer, button, changes, press, start, write } from "../bench";
++
++it("[REQ-14.c] a skill added on the form stays when the position is not saved", async () => {
++  const server = benchServer();
++  await start("#/positions/add");
++  // Enter adds the skill and does not save the position.
++  await write(NEW_SKILL, "Terraform{Enter}");
++  await button(/remove.*terraform|terraform.*remove/i);
++  expect(changes(server, "POST", /^\/api\/positions$/)).toHaveLength(0);
++  await press(/^cancel$/i);
++  await waitFor(() => expect(window.location.hash).toBe("#/positions"), WAIT);
++  window.location.hash = "#/skills";
++  await waitFor(() => {
++    const rows = [...document.querySelectorAll("li, tr")].map((row) => row.textContent ?? "");
++    expect(rows.some((row) => row.includes("Terraform"))).toBe(true);
++  }, WAIT);
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req15-clash.test.tsx b/frontend/src/acceptance/heldout/m2-req15-clash.test.tsx
+new file mode 100644
+index 0000000..67f5642
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req15-clash.test.tsx
+@@ -0,0 +1,19 @@
++import { expect, it } from "vitest";
++import { benchServer, press, sees, start, write } from "../bench";
++
++it("[REQ-15.b] a rename to another skill's name says that it already exists", async () => {
++  const server = benchServer({ role: "ADMIN" });
++  server.instead = (call) =>
++    call.method === "PATCH"
++      ? new Response(
++          JSON.stringify({ code: "SKILL_EXISTS", detail: "This skill already exists: AWS." }),
++          { status: 409 },
++        )
++      : undefined;
++  await start("#/skills");
++  await press(/rename.*react/i);
++  await write(/^new name/i, " aws ");
++  await press(/save name/i);
++  await sees(/already exists/i);
++  expect(server.skills.map((s) => s.name)).toEqual(["Java", "AWS", "React"]);
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req17-broken-server.test.tsx b/frontend/src/acceptance/heldout/m2-req17-broken-server.test.tsx
+new file mode 100644
+index 0000000..dceb12c
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req17-broken-server.test.tsx
+@@ -0,0 +1,16 @@
++import { expect, it } from "vitest";
++import { SAVE, SAVE_FAILED, TITLE, benchServer, field, position, press, sees, start, write } from "../bench";
++
++it("[REQ-17.d] an answer that is not JSON is shown as a failed save", async () => {
++  const falcon = position(1, "Falcon");
++  const server = benchServer({ positions: [falcon] });
++  server.instead = (call) =>
++    call.method === "PUT"
++      ? new Response("<html><body>Error</body></html>", { status: 500 })
++      : undefined;
++  await start(`#/positions/${falcon.id}/edit`);
++  await write(TITLE, "Lead developer");
++  await press(SAVE);
++  await sees(SAVE_FAILED);
++  expect((await field(TITLE)).value).toBe("Lead developer");
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req3-manager-address.test.tsx b/frontend/src/acceptance/heldout/m2-req3-manager-address.test.tsx
+new file mode 100644
+index 0000000..ab1f92b
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req3-manager-address.test.tsx
+@@ -0,0 +1,11 @@
++import { screen } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { benchServer, position, sees, start } from "../bench";
++
++it("[REQ-3.c] a delivery manager who opens the edit address gets no form", async () => {
++  const falcon = position(1, "Falcon");
++  benchServer({ role: "DELIVERY_MANAGER", positions: [falcon] });
++  await start(`#/positions/${falcon.id}/edit`);
++  await sees(/can.t open this page/i);
++  expect(screen.queryByRole("button", { name: /^save$/i })).toBeNull();
++}, 30000);
+diff --git a/frontend/src/acceptance/heldout/m2-req5-background.test.tsx b/frontend/src/acceptance/heldout/m2-req5-background.test.tsx
+new file mode 100644
+index 0000000..468007a
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req5-background.test.tsx
+@@ -0,0 +1,26 @@
++import { expect, it } from "vitest";
++import {
++  LOCATION,
++  SAVE,
++  benchServer,
++  position,
++  press,
++  sees,
++  start,
++  write,
++} from "../bench";
++
++it("[REQ-5.a] data loaded again in the background does not let the second save through", async () => {
++  const falcon = position(1, "Falcon");
++  const server = benchServer({ positions: [falcon] });
++  await start(`#/positions/${falcon.id}/edit`);
++  await write(LOCATION, "Chennai");
++  server.positions[0] = { ...server.positions[0]!, title: "First title", version: 2 };
++  // What a person coming back to the tab does: the app may load its data again.
++  window.dispatchEvent(new Event("visibilitychange"));
++  window.dispatchEvent(new Event("focus"));
++  await new Promise((done) => setTimeout(done, 500));
++  await press(SAVE);
++  await sees(/someone else changed/i);
++  expect(server.positions[0]).toMatchObject({ title: "First title", location: "Pune" });
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req9-no-places.test.tsx b/frontend/src/acceptance/heldout/m2-req9-no-places.test.tsx
+new file mode 100644
+index 0000000..ece2c08
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req9-no-places.test.tsx
+@@ -0,0 +1,11 @@
++import { expect, it } from "vitest";
++import { benchServer, field, sees, start } from "../bench";
++
++it("[REQ-9.b] with no positions the location filter offers no location", async () => {
++  benchServer();
++  await start("#/positions");
++  await sees(/there are no positions yet/i);
++  const list = await field(/^location/i);
++  // Only the choice that filters nothing.
++  expect(list.querySelectorAll("option")).toHaveLength(1);
++}, 60000);
