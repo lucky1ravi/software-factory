@@ -216,8 +216,9 @@ Most useful first.
    have 1 to 10 cases: each needs documents written and tried with Claude, so grow them from
    real mistakes as these come.
 6. List of parts (SBOM) and attack scan: built for new apps' releases (`infra/README.md` in the
-   app). Not tried on AWS. Apps made before 25 December don't have it. The scan does not log
-   in, so pages behind the sign-in are not scanned.
+   app). Not tried on AWS. Apps made before 25 December don't have it. The scan of staging
+   does not sign in; the app's own tests do, on a new database, and scan what a signed-in
+   person is sent (`scan_paths` in `e2e/targets.json`).
 7. Independent tasks built at the same time. Not done: a large change to the engine, and
    little gain while each task waits for you at Gate 3.
 8. Money by product and over time: built, on the Money page, with a warning when the day or a
