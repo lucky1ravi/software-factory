@@ -22,10 +22,12 @@ class Finding:
     """What a check found.
 
     The agent can `fix` it, a person has to be `ask`ed, or it's a `note`: a rule that
-    the agent chose itself, for a person to check.
+    the agent chose itself, for a person to check. A note is gone once that person has
+    approved. What is `left` is a fault that stays in, or a thing that nobody checked,
+    so it stays on the run's list to the end.
     """
 
-    kind: Literal["fix", "ask", "note"]
+    kind: Literal["fix", "ask", "note", "left"]
     text: str
 
 

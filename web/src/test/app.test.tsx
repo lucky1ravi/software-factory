@@ -54,7 +54,7 @@ const DETAIL: Detail = {
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
     answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
   },
-  question: "", questions: [], notes: [], open_points: [], pulls: {}, app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
+  question: "", questions: [], notes: [], open_points: [], left_over: [], pulls: {}, app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
   agents: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }], feedback: true,
 };
@@ -384,6 +384,22 @@ test("at a gate, the buttons are at the top, with risks and changes under them",
   const places = order.map((words) => text.indexOf(words));
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(places[0]).toBeGreaterThanOrEqual(0);
+});
+
+test("a finished run keeps what was left, and starts a request for it", async () => {
+  sessionStorage.clear();
+  const detail: Detail = {
+    ...DETAIL,
+    summary: { ...DETAIL.summary, status: "done", needs_you: false, title: "Amenities", app: "propertyos" },
+    actions: { ...DETAIL.actions, approve: null },
+    left_over: ["A long name makes the page scroll sideways."],
+  };
+  show(<DecisionPanel id="0012-x" detail={detail} busy={false} />);
+  expect(screen.getByText("A long name makes the page scroll sideways.")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "Start a request to fix these" }));
+  const draft = JSON.parse(sessionStorage.getItem("new-request")!) as Record<string, string>;
+  expect(draft).toMatchObject({ title: "Fix what was left: Amenities", app: "propertyos" });
+  expect(draft.want).toContain("- A long name makes the page scroll sideways.");
 });
 
 test("connecting an app sends the form and links to the change", async () => {

@@ -1,8 +1,13 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["summary", "verdict", "checks", "issues"],
+  "required": ["summary", "verdict", "checks", "issues", "noticed"],
   "properties": {
+    "noticed": {
+      "type": "array",
+      "maxItems": 5,
+      "items": { "type": "string", "minLength": 1, "maxLength": 400 }
+    },
     "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
     "verdict": { "enum": ["pass", "fix"] },
     "checks": {

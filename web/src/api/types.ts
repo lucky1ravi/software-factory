@@ -111,6 +111,7 @@ export interface Detail {
   questions: Question[];
   notes: string[];
   open_points: string[];
+  left_over: string[];
   pulls: Record<string, string>;
   app_tests: { result: string; text: string } | null;
   minutes_used: number;

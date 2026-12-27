@@ -123,12 +123,22 @@ def test_a_person_hears_what_the_builder_left_alone(folder: Path) -> None:
     (folder / LOG).write_text(log.replace("noticed\nNothing", f"noticed\n{seen}"))
     (note,) = found(folder, FACTS)
     assert note == Finding(
-        "note", f"The Builder noticed this and left it as it is: {seen}"
+        "left", f"The Builder noticed this and left it as it is: {seen}"
     )
     (folder / LOG).write_text(
         log.replace("noticed\nNothing", "noticed\n" + "ab " * 300)
     )
     assert len(found(folder, FACTS)[0].text) < 460
+
+
+def test_a_person_hears_that_nobody_clicked_through_a_screen(folder: Path) -> None:
+    screen = {"web/src/List.tsx": SOURCE}
+    (left,) = found(folder, replace(FACTS, changed=screen))
+    assert left.kind == "left"
+    assert "clicked through the changed screens" in left.text
+    # A test that draws a screen is not a screen that a person sees.
+    tests = replace(FACTS, changed=screen, parts={"unit_tests": ("web/**",)})
+    assert found(folder, tests) == []
 
 
 def test_red_tests_send_the_builder_back_until_they_are_green(bench: Bench) -> None:

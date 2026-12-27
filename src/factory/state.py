@@ -39,6 +39,8 @@ class Attempt:
     outcome: Outcome | None = None
     problems: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    # Faults that stay in, and things that nobody checked. See `RunState.left_over`.
+    left: list[str] = field(default_factory=list)
     files: dict[str, str] = field(default_factory=dict)
     removed: list[str] = field(default_factory=list)
     # What the agent tried and wasn't allowed to do.
@@ -222,6 +224,20 @@ class RunState:
             if attempt.outcome == "passed" and attempt.started_at >= since
         }
         return [note for notes in latest.values() for note in notes]
+
+    @property
+    def left_over(self) -> list[str]:
+        """Faults that are still in, and things that nobody checked, in all of the run.
+
+        Unlike a note, an approval doesn't clear them. An agent that does its work at
+        the same step again says it anew.
+        """
+        latest = {
+            (attempt.agent, attempt.position, attempt.task): attempt.left
+            for attempt in self.attempts
+            if attempt.outcome == "passed"
+        }
+        return list(dict.fromkeys(one for left in latest.values() for one in left))
 
     def tries_here(self, outcome: Outcome) -> list[Attempt]:
         """Tries at this step with this outcome, since a person last stepped in."""

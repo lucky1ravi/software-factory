@@ -225,6 +225,8 @@ class Detail:
     questions: tuple[Asked, ...]
     notes: tuple[str, ...]
     open_points: tuple[str, ...]
+    # Faults that stay in the app and things that nobody checked, to the run's end.
+    left_over: tuple[str, ...]
     pulls: Mapping[str, str]
     # How the app's own tests on GitHub ended, for the change that waits for you.
     app_tests: Mapping[str, str] | None
@@ -395,6 +397,7 @@ def detail(
         # A point that is already listed as open isn't listed a second time.
         notes=tuple(n for n in state.notes if n not in state.open_points),
         open_points=tuple(state.open_points),
+        left_over=tuple(state.left_over),
         pulls=state.pulls,
         app_tests=app_tests_of(state),
         minutes_used=round(state.seconds_worked / 60, 1),
