@@ -102,12 +102,12 @@ index 729e743..f04cb08 100644
 +}
 diff --git a/frontend/src/features/positions/AddPositionPage.test.tsx b/frontend/src/features/positions/AddPositionPage.test.tsx
 new file mode 100644
-index 0000000..0f72d18
+index 0000000..8e755cb
 --- /dev/null
 +++ b/frontend/src/features/positions/AddPositionPage.test.tsx
-@@ -0,0 +1,151 @@
+@@ -0,0 +1,158 @@
 +import userEvent from "@testing-library/user-event";
-+import { afterAll, expect, it } from "vitest";
++import { afterAll, expect, it, vi } from "vitest";
 +import {
 +  ADD_SKILL,
 +  CODE,
@@ -176,6 +176,7 @@ index 0000000..0f72d18
 +      ? json(400, { detail: "First.", errors: ["First problem.", "Second problem."] })
 +      : undefined;
 +  await start("#/positions/add");
++  const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 +  const long = "x".repeat(70);
 +  await write(CODE, long);
 +  await sees("Skill 11");
@@ -185,6 +186,12 @@ index 0000000..0f72d18
 +  await press(SAVE);
 +  await sees("First problem.");
 +  await sees("Second problem.");
++  // The reasons are above the form, so the view goes to the top, also when refused again.
++  expect(scroll).toHaveBeenLastCalledWith(0, 0);
++  scroll.mockClear();
++  await press(SAVE);
++  await vi.waitFor(() => expect(scroll).toHaveBeenCalledWith(0, 0));
++  scroll.mockRestore();
 +  expect((await field(CODE)).value).toBe(long);
 +  expect(posts(server)[0]?.body.skillIds).toHaveLength(11);
 +}, 60000);
@@ -259,10 +266,10 @@ index 0000000..0f72d18
 +}, 60000);
 diff --git a/frontend/src/features/positions/AddPositionPage.tsx b/frontend/src/features/positions/AddPositionPage.tsx
 new file mode 100644
-index 0000000..8525416
+index 0000000..d48ee7d
 --- /dev/null
 +++ b/frontend/src/features/positions/AddPositionPage.tsx
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,160 @@
 +import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 +import { useState, type FormEvent } from "react";
 +import { Link, useNavigate } from "react-router-dom";
@@ -312,6 +319,8 @@ index 0000000..8525416
 +      queries.setQueryData(["positions", position.id], position);
 +      await navigate(`/positions/${position.id}`, { state: { saved: true } });
 +    },
++    // The reasons are shown above the form, and Save is below it: on a phone they are off screen.
++    onError: () => window.scrollTo(0, 0),
 +  });
 +  const submit = (event: FormEvent<HTMLFormElement>) => {
 +    event.preventDefault();

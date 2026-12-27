@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 23,
- "status": "working",
+ "position": 24,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1461,14 +1461,40 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-004",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T10:47:52+00:00",
+   "usd": 0.3058572,
+   "turns": 17,
+   "session": "30896b96-6b89-4065-9249-07a9d14e4645",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "frontend/src/features/skills/AddSkill.tsx has changed, but it isn't in the plan for this task.",
+    "frontend/src/features/skills/problem.ts has changed, but it isn't in the plan for this task.",
+    "e2e/tour-data.mjs is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
+    "This is a big change, with 617 lines.",
+    "The Builder noticed this and left it as it is: The prototype also goes to the top on every change of screen. The app doesn't, so \"Position saved\" may start partly scrolled. Not tried, and left as it is. From the code, not tried: adding on the Skills screen itself (`AddSkill.tsx`) while its list is still loading may show the old list in the same way. I left it, as it is not this task. `NotAllowed.tsx` says \"Only the admin can see user \u2026"
+   ],
+   "files": {
+    "tasks/T-004/09-build-log.md": "8c6801e38efa1bb399438d2e04de088174626515e6b2e8167b9b7bedcacd04aa",
+    "tasks/T-004/screens/add-position-desktop.png": "edf972818b44a22d85daa8bdbf872cdb29dabc7b27d2d1162646809e92388b8d",
+    "tasks/T-004/screens/add-position-phone.png": "4226e364ae1440f86b24a56ff4c2f4d40b07c044898d166198da8d04e3e2e967",
+    "tasks/T-004/screens/add-user-desktop.png": "aa86aa835398a6b249476440ae9903bad2291f9050c14a4d2e1998faafc2d87b",
+    "tasks/T-004/screens/add-user-phone.png": "ed9d41a25a8db8f0e1cf87fd8667127c18f12dbda91ef9d14de26094e74e5f4d",
+    "tasks/T-004/screens/change-log-desktop.png": "51ea4df68a805f1f9a29169b8d6e3ac52c56ac9b4ce33ba3fb3b8328903e047e",
+    "tasks/T-004/screens/change-log-phone.png": "e11a658dd1a59ba2570ed84c22775cd01d69e0101ce1c6ea01cc468ba0ca318a",
+    "tasks/T-004/screens/home-desktop.png": "00005c7be57b955d1c7c618ee4147660f8a57dd98fde725aab28dd451f489068",
+    "tasks/T-004/screens/home-phone.png": "f0c9ed4001410e7e095c05571c4fead1a16a0c36a8400d4a31b38083efc77c14",
+    "tasks/T-004/screens/one-position-desktop.png": "ab6d6c6057b007d36232065dc1ffe69f4212649f56d8307cecd7e755ecb55ae7",
+    "tasks/T-004/screens/one-position-phone.png": "29567c4e90f3bed7489ab165e29dd39e8665166de9de345a3ec0518e377ae773",
+    "tasks/T-004/screens/skills-desktop.png": "748cf799d16f5c6c1e1786921952b500ef93a0b791b7c54a8b45e2c302df2449",
+    "tasks/T-004/screens/skills-phone.png": "2848819536652969a8ecf62843bd1ecbb26e069fc5a6fee3620215cccabaeb96",
+    "tasks/T-004/screens/user-management-desktop.png": "25964f10fa8a1508ac46e012c6e74aa30dc6f10ccb48df82a2267e3a481e12ce",
+    "tasks/T-004/screens/user-management-phone.png": "016d6a0a3adf3d30b504e8e0ba2671d1b3b2dd2c83c927d3d4177924bbb74627",
+    "tasks/T-004/09-change.patch": "b780cb4b2ca676f893df248772e28eca59d996b6df13393bccd13bcf80973624",
+    "tasks/T-004/09-test-results.md": "1913804379549f1855f70211bd6da0671418942eafebf8b27532a6786af613b4",
+    "tasks/T-004/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-004/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1865,16 +1891,12 @@
   "task-planner: t-# has backend/src/test/java/com/wissen/product/acceptance/m#req#listtest.java, which tests req-#.e, but not this check.": 1,
   "verifier: frontend/src/features/positions/addpositionpage.tsx: expected, as in the prototype (`if (errors.length) { scrollto(#, #); ... }`): after a refused save the person sees the errors. instead, <refusal> i": 1
  },
- "to_fix": [
-  "frontend/src/features/positions/AddPositionPage.tsx: Expected, as in the prototype (`if (errors.length) { scrollTo(0, 0); ... }`): after a refused Save the person sees the errors. Instead, <Refusal> is drawn above the form and nothing scrolls or moves focus to it. To see it: on a 390\u00d7844 phone, open #/positions/add, pick 11 skills, scroll down and press Save. The view stays at the buttons, \"Not saved.\" and its list are off screen, and Save seems to do nothing."
- ],
+ "to_fix": [],
  "open_points": [
   "A hidden test for REQ-14.c still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends."
  ],
  "broke": [],
- "learning": [
-  "L91"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

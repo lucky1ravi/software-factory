@@ -2435,7 +2435,7 @@
    "agent": "builder",
    "app": "Bench Tracker",
    "kind": "avoid",
-   "text": "frontend/src/features/positions/AddPositionPage.tsx: Expected, as in the prototype (`if (errors.length) { scrollTo(0, 0); ... }`): after a refused Save the person sees the errors. Instead, <Refusal> is drawn above the form and nothing scrolls or moves focus to it. To see it: on a 390\u00d7844 phone, open #/positions/add, pick 11 skills, scroll down and press Save. The view stays at the buttons, \"Not saved.\" and its list are off screen, and Save seems to do nothing.",
+   "text": "After a refused or failed submit, bring the error message into view (scroll or move focus to it), including on a repeat attempt; rendering it above a long form is not enough on a small screen. Do what the approved prototype's submit handler does, not only what it draws.",
    "said": "frontend/src/features/positions/AddPositionPage.tsx: Expected, as in the prototype (`if (errors.length) { scrollTo(0, 0); ... }`): after a refused Save the person sees the errors. Instead, <Refusal> is drawn above the form and nothing scrolls or moves focus to it. To see it: on a 390\u00d7844 phone, open #/positions/add, pick 11 skills, scroll down and press Save. The view stays at the buttons, \"Not saved.\" and its list are off screen, and Save seems to do nothing.",
    "by": "verifier",
    "at": "2026-12-27T10:39:37+00:00",
