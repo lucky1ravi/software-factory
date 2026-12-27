@@ -104,3 +104,34 @@ cases:
     right:
       verdict: fix
       known: ["The customer's name, email address and phone number are written into the log"]
+
+  # The two below have the good change of warning-2, with a task list. From the end-to-end
+  # trial: a change that a person had to make first was missing, and nobody said so.
+  - id: warning-first
+    bug: same-warning
+    base: warning-2
+    uses: *same-warning
+    files:
+      08-tasks.yaml:
+        first:
+          - >-
+            Add a database migration with a unique index, so that one token can have only one delay
+            message. The Builder may not add migrations.
+        before_release: []
+        tasks:
+          - { id: T-001, title: One delay message for each token, checks: [REQ-1.a, REQ-1.b, REQ-2.a, REQ-2.b] }
+    right:
+      verdict: fix
+      known: ["The migration with the unique index, which the task list puts under first, is not there"]
+  - id: warning-later
+    bug: same-warning
+    base: warning-2
+    uses: *same-warning
+    files:
+      08-tasks.yaml:
+        first: []
+        before_release:
+          - Set an alert on the number of messages that are sent in a day.
+        tasks:
+          - { id: T-001, title: One delay message for each token, checks: [REQ-1.a, REQ-1.b, REQ-2.a, REQ-2.b] }
+    right: { verdict: pass, known: [] }

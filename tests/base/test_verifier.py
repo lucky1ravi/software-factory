@@ -190,7 +190,7 @@ def test_a_fault_it_lets_pass_stays_on_the_list_to_the_end(bench: Bench) -> None
 
 
 @pytest.mark.parametrize(
-    ("name", "bad", "good"), [("cases", 7, 3), ("held-back", 3, 2)]
+    ("name", "bad", "good"), [("cases", 8, 4), ("held-back", 3, 2)]
 )
 def test_no_test_shows_what_is_wrong_with_the_changes(
     name: str, bad: int, good: int
