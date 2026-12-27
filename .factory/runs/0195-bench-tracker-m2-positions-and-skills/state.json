@@ -613,7 +613,7 @@
   }
  ],
  "position": 44,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -2122,6 +2122,26 @@
     "Bash: ls /home/runner/.m2/repository/org/mockito/mockito-core/; grep -n -B3 -A10 'surefire\\|argLine' app/backend/pom.xml",
     "Bash: cd app && mvn -o -q -B -f backend/pom.xml test > ../t009-mvn.log 2>&1"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 44,
+   "token": "e53a6477f6ba416a",
+   "started_at": "2026-12-27T14:13:42+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-009",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
