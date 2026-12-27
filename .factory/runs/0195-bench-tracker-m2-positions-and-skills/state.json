@@ -229,7 +229,7 @@
   }
  ],
  "position": 4,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -560,6 +560,26 @@
     "prototype/pictures/overview-5.png": "54658592b280a723c7e1e6971aa1a485c63671c8e0fee75393cd916b3183a162",
     "prototype/pictures/phone-5.png": "a839cdcf9fd83ac9ce2e36c3947830431c6c0e04c74aa9a1e17ddc6fd8bbc83d"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 4,
+   "token": "5a25d3eae7692799",
+   "started_at": "2026-12-27T07:51:35+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
