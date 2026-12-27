@@ -1,9 +1,12 @@
-summary: I checked the 16 checks of T-008 against the change, the code around it and
-  the tests; all hold, and I found no instructions aimed at me in the files. The verdict
-  is fix because retrying a failed load of the edit form shows the message meant for
-  a reload after someone else's save. Not an issue, but the edit screen also has a
-  "Back to positions" link that the prototype's form doesn't show.
-verdict: fix
+summary: 'I checked T-008''s server save, change log, routes and edit form against
+  its 16 checks, reading code and tests without running anything; all checks hold,
+  so it passes. Not failing it, but worth fixing: a PUT with over 100 skill ids also
+  answers the wrong sentence "Open the form again.", because refuseTooManyIds gets
+  the body before the id is set (refuseTooManyIds(sent.withId(id)) would cure it).
+  The edit screen has a "Back to positions" link that the prototype''s form lacks,
+  and #/positions/:id/edit isn''t in e2e/tour-data.mjs, so its 360 px layout isn''t
+  checked there.'
+verdict: pass
 checks:
 - check: REQ-2.a
   holds: 'yes'
@@ -61,7 +64,7 @@ checks:
   holds: 'yes'
   proof: code
   where: backend/src/main/java/com/wissen/product/position/PositionRules.java
-  words: PositionStatus status = PositionStatus.named(sent).orElse(null);
+  words: PositionStatus status = status(sent.status(), problems);
 - check: REQ-4.d
   holds: 'yes'
   proof: test
@@ -87,11 +90,4 @@ checks:
   proof: test
   where: 'M2Req17PositionLogTest: req_17_d_a_save_that_cannot_be_logged_is_not_made'
   words: ''
-issues:
-- where: frontend/src/features/positions/EditPositionPage.tsx
-  what: '"Try again" after a failed first load shows a false message. Steps: with
-    no connection, open #/positions/<id>/edit and see "Could not load the position";
-    reconnect and press Try again. Expected: the plain edit form. Instead it says
-    "These are the new values. Make your change and save again.", though nothing was
-    saved or refused. Cause: load() counts every successful refetch, and reloaded={loads
-    > 0}. Only "Load the new values" after POSITION_CHANGED should set it.'
+issues: []

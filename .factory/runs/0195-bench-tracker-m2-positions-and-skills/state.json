@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 40,
- "status": "working",
+ "position": 41,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -2037,14 +2037,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T13:50:03+00:00",
+   "usd": 0.6178629,
+   "turns": 49,
+   "session": "bc5fbd82-cda0-4320-b43e-ea770c2b3bb0",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-008/10-verification.yaml": "afb3eea812e2b40231d549aefb39b21f96e99c5fb938d6f0327045ef567342ea"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
