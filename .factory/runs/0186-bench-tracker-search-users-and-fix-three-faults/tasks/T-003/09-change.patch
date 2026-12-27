@@ -1,0 +1,331 @@
+diff --git a/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java b/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
+index 77841a9..5d2d4d7 100644
+--- a/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
++++ b/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
+@@ -56,7 +56,9 @@ public class CompanySignIn implements AuthenticationSuccessHandler {
+             sessions.open(account, request, response);
+             log.info("Signed in with the company login: account {}", account.id());
+         } else {
+-            SignInController.keep(request.getSession(), account, SignInController.codeStep(account));
++            // The company's login stands in for the password, so no new one is asked.
++            SignInController.keep(request.getSession(), account, SignInController.codeStep(account),
++                    false);
+         }
+         response.sendRedirect(request.getContextPath() + "/");
+     }
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInController.java b/backend/src/main/java/com/wissen/product/auth/SignInController.java
+index d9845e4..8502ba4 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignInController.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignInController.java
+@@ -32,7 +32,7 @@ public class SignInController {
+      * here until it has given a right code.
+      */
+     record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until, String newSecret,
+-            Proof proof) implements Serializable {
++            Proof proof, boolean newPasswordDue) implements Serializable {
+ 
+         @Override
+         public String toString() {
+@@ -79,8 +79,11 @@ public class SignInController {
+     record Options(boolean passwordReset, boolean companySignIn, SignInService.Next next) {
+     }
+ 
+-    /** New recovery codes are shown once, right after a phone was set up. */
+-    record SignedIn(List<String> recoveryCodes) {
++    /**
++     * New recovery codes are shown once, right after a phone was set up. A next step means
++     * that the person isn't signed in yet.
++     */
++    record SignedIn(List<String> recoveryCodes, SignInService.Next next) {
+     }
+ 
+     private static final String PENDING = "pending-sign-in";
+@@ -108,20 +111,27 @@ public class SignInController {
+         if (old != null) {
+             old.invalidate();
+         }
+-        SignInService.Next next = account.mustChangePassword()
++        // Who has an authenticator gives its code first, and only then a new password.
++        SignInService.Next next = account.mustChangePassword() && !account.secondFactorConfirmed()
+                 ? SignInService.Next.NEW_PASSWORD
+                 : codeStep(account);
+-        keep(request.getSession(true), account, next);
++        keep(request.getSession(true), account, next, account.mustChangePassword());
+         return new Step(next);
+     }
+ 
+     @PostMapping("/new-password")
+-    Step newPassword(@Valid @RequestBody NewPassword body, HttpSession session) {
++    Step newPassword(@Valid @RequestBody NewPassword body, HttpServletRequest request,
++            HttpServletResponse response) {
++        HttpSession session = request.getSession(false);
+         Account account = waiting(session, SignInService.Next.NEW_PASSWORD);
+         Account changed = signIn.changePassword(account, body.password());
+-        SignInService.Next next = codeStep(changed);
+-        keep(session, changed, next);
+-        return new Step(next);
++        // With an authenticator, this step is reached only after its code or a recovery code.
++        if (changed.secondFactorConfirmed()) {
++            open(changed, request, response);
++            return new Step(null);
++        }
++        keep(session, changed, SignInService.Next.SET_UP_CODE, false);
++        return new Step(SignInService.Next.SET_UP_CODE);
+     }
+ 
+     @GetMapping("/code-setup")
+@@ -130,7 +140,7 @@ public class SignInController {
+         SignInService.Setup setup = signIn.newSecondFactor(account);
+         Pending pending = (Pending) session.getAttribute(PENDING);
+         session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.next(),
+-                pending.until(), setup.secret(), pending.proof()));
++                pending.until(), setup.secret(), pending.proof(), pending.newPasswordDue()));
+         return setup;
+     }
+ 
+@@ -148,9 +158,8 @@ public class SignInController {
+         } else {
+             throw SignInService.startAgain();
+         }
+-        session.removeAttribute(PENDING);
+-        sessions.open(account, request, response);
+-        return new SignedIn(recoveryCodes);
++        SignInService.Next next = passwordStepOrOpen(account, pending, request, response);
++        return new SignedIn(recoveryCodes, next);
+     }
+ 
+     @PostMapping("/recovery")
+@@ -159,20 +168,37 @@ public class SignInController {
+         HttpSession session = request.getSession(false);
+         Account account = waiting(session, SignInService.Next.CODE);
+         signIn.useRecoveryCode(account, body.code());
+-        session.removeAttribute(PENDING);
++        Pending pending = (Pending) session.getAttribute(PENDING);
++        return new SignedIn(List.of(), passwordStepOrOpen(account, pending, request, response));
++    }
++
++    /** After the second factor: the step that is still due, or null once signed in. */
++    private SignInService.Next passwordStepOrOpen(Account account, Pending pending,
++            HttpServletRequest request, HttpServletResponse response) {
++        if (pending.newPasswordDue()) {
++            keep(request.getSession(false), account, SignInService.Next.NEW_PASSWORD, false);
++            return SignInService.Next.NEW_PASSWORD;
++        }
++        open(account, request, response);
++        return null;
++    }
++
++    private void open(Account account, HttpServletRequest request, HttpServletResponse response) {
++        request.getSession(false).removeAttribute(PENDING);
+         sessions.open(account, request, response);
+-        return new SignedIn(List.of());
++        signIn.signedIn(account);
+     }
+ 
+     static SignInService.Next codeStep(Account account) {
+         return account.secondFactorConfirmed() ? SignInService.Next.CODE : SignInService.Next.SET_UP_CODE;
+     }
+ 
+-    static void keep(HttpSession session, Account account, SignInService.Next next) {
++    static void keep(HttpSession session, Account account, SignInService.Next next,
++            boolean newPasswordDue) {
+         Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
+         Proof proof = new Proof(account.passwordHash(), account.signInResets(), account.secondFactorSecret());
+         session.setAttribute(PENDING,
+-                new Pending(account.companyId(), account.id(), next, until, null, proof));
++                new Pending(account.companyId(), account.id(), next, until, null, proof, newPasswordDue));
+     }
+ 
+     private Account waiting(HttpSession session, SignInService.Next... allowed) {
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInService.java b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+index 94e6b68..3312e9e 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignInService.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+@@ -26,9 +26,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
+ import org.springframework.stereotype.Service;
+ 
+ /**
+- * Signing in: password, then a new password if it was set by someone else, then the
+- * code from an authenticator app, or a recovery code when the phone is lost. Too many
+- * wrong tries lock the account for a while.
++ * Signing in: password, then the code from an authenticator app, or a recovery code when
++ * the phone is lost. A password set by someone else is replaced after that code, or before
++ * the authenticator is set up. Too many wrong tries lock the account for a while.
+  */
+ @Slf4j
+ @Service
+@@ -102,7 +102,12 @@ public class SignInService {
+         }
+         String hash = passwordWork.encode(newPassword);
+         return scope.call(seen.companyId(), () -> {
+-            unchanged(seen, accounts.lockById(seen.id()).orElseThrow());
++            Account now = accounts.lockById(seen.id()).orElseThrow();
++            // Wrong tries elsewhere may have locked the account since the code was accepted.
++            if (now.isLocked(clock.instant())) {
++                throw refused("a locked account " + seen.id());
++            }
++            unchanged(seen, now);
+             accounts.setPassword(seen.id(), hash);
+             Account account = accounts.byId(seen.id()).orElseThrow();
+             history.add(account.companyId(), account.asWho(), account.asSubject(), "Password",
+@@ -139,7 +144,6 @@ public class SignInService {
+                     "Not set up", "Set up");
+             return null;
+         });
+-        signedIn(seen);
+         return codes;
+     }
+ 
+@@ -159,7 +163,6 @@ public class SignInService {
+             accounts.acceptSecondFactor(account.id(), step.getAsLong());
+             return null;
+         });
+-        signedIn(seen);
+     }
+ 
+     /** Uses up one recovery code in place of the authenticator's, which stays as it is. */
+@@ -174,11 +177,10 @@ public class SignInService {
+             return null;
+         });
+         log.info("Recovery code used: account {}", seen.id());
+-        signedIn(seen);
+     }
+ 
+     // Sign-ins are not changes: they go to the program log, not to the change log.
+-    private static void signedIn(Account account) {
++    void signedIn(Account account) {
+         log.info("Signed in: account {}", account.id());
+     }
+ 
+diff --git a/backend/src/test/java/com/wissen/product/auth/LockAfterCodeTest.java b/backend/src/test/java/com/wissen/product/auth/LockAfterCodeTest.java
+new file mode 100644
+index 0000000..1977d87
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/auth/LockAfterCodeTest.java
+@@ -0,0 +1,29 @@
++package com.wissen.product.auth;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.TemporaryWithAuthenticator;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** A lock that starts between the code and the new password still holds. */
++class LockAfterCodeTest extends TemporaryWithAuthenticator {
++
++    @Test
++    void aLockedAccountCannotSaveTheNewPassword() throws Exception {
++        SignedInUser admin = company("Locked after code");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++
++        for (int attempt = 0; attempt < 5; attempt++) {
++            assertThat(passwordStatus(person.email(), "a wrong password")).isEqualTo(401);
++        }
++
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(401);
++        assertThat(me(session)).isEqualTo(401);
++        assertThat(scope.call(user.companyId(),
++                () -> accounts.byId(user.id()).orElseThrow().mustChangePassword())).isTrue();
++    }
++}
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index e7341e2..17e04b3 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -10,9 +10,13 @@ export interface SignInOptions {
+   next: NextStep | null;
+ }
+ 
+-/** Recovery codes come only when a phone was just set up. */
++/**
++ * Recovery codes come only when a phone was just set up. A next step means that the person
++ * isn't signed in yet.
++ */
+ export interface SignedIn {
+   recoveryCodes: string[];
++  next?: NextStep | null;
+ }
+ 
+ export interface Me {
+diff --git a/frontend/src/features/signin/NewPasswordStep.tsx b/frontend/src/features/signin/NewPasswordStep.tsx
+index 3c50395..291b9da 100644
+--- a/frontend/src/features/signin/NewPasswordStep.tsx
++++ b/frontend/src/features/signin/NewPasswordStep.tsx
+@@ -6,10 +6,11 @@ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
+ 
+-export function NewPasswordStep({ onNext }: { onNext: (next: NextStep) => void }) {
++/** `next` is null when saving the password has signed the person in. */
++export function NewPasswordStep({ onNext }: { onNext: (next: NextStep | null) => void }) {
+   const change = useMutation({
+     mutationFn: (password: string) =>
+-      post<{ next: NextStep }>("/api/sign-in/new-password", { password }),
++      post<{ next: NextStep | null }>("/api/sign-in/new-password", { password }),
+     onSuccess: (answer) => onNext(answer.next),
+   });
+   const submit = (event: FormEvent<HTMLFormElement>) => {
+diff --git a/frontend/src/features/signin/SignInPage.test.tsx b/frontend/src/features/signin/SignInPage.test.tsx
+index 7c8cd2d..7e81e91 100644
+--- a/frontend/src/features/signin/SignInPage.test.tsx
++++ b/frontend/src/features/signin/SignInPage.test.tsx
+@@ -55,6 +55,29 @@ describe("signing in", () => {
+     await vi.waitFor(() => expect(done).toHaveBeenCalled());
+   });
+ 
++  it("asks for the new password after a recovery code, then is signed in", async () => {
++    const done = vi.fn();
++    server(
++      [200, { next: "CODE" }],
++      [200, { recoveryCodes: [], next: "NEW_PASSWORD" }],
++      [200, { next: null }],
++    );
++    const user = await signIn(done);
++    await user.click(await screen.findByRole("button", { name: "I don't have my phone" }));
++    await user.type(screen.getByLabelText("Recovery code"), "AAAA-BBBB-CCCC-DDDD");
++    await user.click(screen.getByRole("button", { name: "Use this code" }));
++    await user.type(await screen.findByLabelText("New password"), "another long password");
++    expect(done).not.toHaveBeenCalled();
++    await user.click(screen.getByRole("button", { name: "Save password" }));
++    await vi.waitFor(() => expect(done).toHaveBeenCalled());
++  });
++
++  it("shows the new-password step again after a reload", async () => {
++    serverOffering({ ...PASSWORD_ONLY, next: "NEW_PASSWORD" });
++    show();
++    expect(await screen.findByLabelText("New password")).toBeDefined();
++  });
++
+   it("shows new recovery codes once, before going on", async () => {
+     const done = vi.fn();
+     server([200, { next: "CODE" }], [200, { recoveryCodes: ["AAAA-BBBB-CCCC-DDDD"] }]);
+diff --git a/frontend/src/features/signin/SignInPage.tsx b/frontend/src/features/signin/SignInPage.tsx
+index ed0c642..70f46bd 100644
+--- a/frontend/src/features/signin/SignInPage.tsx
++++ b/frontend/src/features/signin/SignInPage.tsx
+@@ -26,7 +26,9 @@ export function SignInPage({ ended, onDone }: { ended?: boolean; onDone: () => v
+   const companyRefused = window.location.hash === "#signin-failed";
+   const [codes, setCodes] = useState<string[]>([]);
+   const signedIn = (answer: SignedIn) => {
+-    if (answer.recoveryCodes.length > 0) {
++    if (answer.next) {
++      setStep(answer.next);
++    } else if (answer.recoveryCodes.length > 0) {
+       setCodes(answer.recoveryCodes);
+     } else {
+       onDone();
+@@ -71,7 +73,9 @@ export function SignInPage({ ended, onDone }: { ended?: boolean; onDone: () => v
+               </button>
+             </>
+           )}
+-          {step === "NEW_PASSWORD" && <NewPasswordStep onNext={setStep} />}
++          {step === "NEW_PASSWORD" && (
++            <NewPasswordStep onNext={(next) => (next ? setStep(next) : onDone())} />
++          )}
+           {step === "SET_UP_CODE" && <CodeSetup />}
+           {(step === "SET_UP_CODE" || step === "CODE") && <CodeStep onDone={signedIn} />}
+           {step === "CODE" && (
