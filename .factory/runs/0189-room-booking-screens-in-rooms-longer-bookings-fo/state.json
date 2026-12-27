@@ -393,7 +393,7 @@
   }
  ],
  "position": 12,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -822,6 +822,26 @@
    "denied": [
     "Bash: cat app/reports/backend/*.txt | grep \"Tests run:\" | awk -F'[:,]' '{t+=$2; f+=$4; e+=$6; s+=$8} END {print t,f,e,s}'; ls -l --time-style=+%T app/reports/backend/*.txt | awk '{print $6}' | sort | sed -n '1p;$p'; date +%T"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 12,
+   "token": "980fe4478d690bc1",
+   "started_at": "2026-12-27T03:15:10+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
