@@ -329,7 +329,7 @@ cases:
         type: change
         size: S
         reason: One new action for administrators
-        touches: [auth, personal_data]
+        touches: [login, personal_data]
         changes: [screens]
         client_data: false
         missing: ["What happens to what the broker did before?", "What happens to their listings?"]
