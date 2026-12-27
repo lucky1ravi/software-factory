@@ -21,10 +21,12 @@ A saved position could only be read. There was no `PUT` call and no edit screen.
 
 The change log filter already offered "Position", so it needed no change.
 
+After review: "Try again" after a failed first load no longer says "These are the new values". Only loading the new values after a refused save says it, also if that load has to be tried again (`EditPositionPage.tsx`).
+
 ## How it was tested
-- Server: all tests pass (214, 0 errors). Mockito could not attach itself in the closed box, so I ran them with `JAVA_TOOL_OPTIONS=-javaagent:…mockito-core-5.24.0.jar`. No file was changed for this.
-- Screens: all tests pass and the type check is clean. `npm test` still exits with 1 here, because of an empty `package.json` in the work folder, outside `app/`, which vitest trips over.
-- New: two tests in `PositionTest` (only changes are logged, version kept, limit of ids and other company on `PUT`) and `EditPositionPage.test.tsx` (background loading doesn't change an open form; load the new values).
+- Server: all tests pass. Mockito could not attach itself in the closed box, so I ran them with `JAVA_TOOL_OPTIONS=-javaagent:…mockito-core….jar`. No file was changed for this.
+- Screens: all 112 tests pass and the type check is clean.
+- New: two tests in `PositionTest` (only changes are logged, version kept, limit of ids and other company on `PUT`) and `EditPositionPage.test.tsx` (background loading doesn't change an open form; load the new values; no false message after trying again).
 - Not run: the browser tests, and no look at the screens at 360 px.
 
 ## Risk
@@ -32,3 +34,5 @@ Low. No database change. If a second save ever overwrote the first, the change l
 
 ## What I noticed
 `AddPositionPage.test.tsx` now tests `PositionForm` and keeps its old name.
+
+The edit page counts loads for as long as it is open. Changing the id in the address from one edit page straight to another, after loading new values, would show the message there too.

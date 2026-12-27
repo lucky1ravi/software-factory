@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 39,
- "status": "working",
+ "position": 40,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1992,14 +1992,39 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-008",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T13:46:50+00:00",
+   "usd": 0.17490130000000004,
+   "turns": 10,
+   "session": "5778122d-0609-43de-b06b-83e8ad2e81ad",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This is a big change, with 747 lines.",
+    "The Builder noticed this and left it as it is: `AddPositionPage.test.tsx` now tests `PositionForm` and keeps its old name. The edit page counts loads for as long as it is open. Changing the id in the address from one edit page straight to another, after loading new values, would show the message there too."
+   ],
+   "files": {
+    "tasks/T-008/09-build-log.md": "ebd4f188a5480fd368d239b678ca0a08bcda14dd9d098b691b625c816aea6edd",
+    "tasks/T-008/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
+    "tasks/T-008/screens/add-position-phone.png": "d6a4c587d2d3b42bb91cff9631dc0f50b377afa342dddaa18d915cf8a160ff19",
+    "tasks/T-008/screens/add-user-desktop.png": "1e10791c27588e1970a0edf70ba9516958690e381fcdc292c3be506e7f498602",
+    "tasks/T-008/screens/add-user-phone.png": "5b278a385ce6c24f9c6ea679ec1cf72ecea98632598f5b56b0e25b94b36b1a7d",
+    "tasks/T-008/screens/change-log-desktop.png": "a7e7effa492e42218bee0e13ad43aa53feb38c099076bf880dc4f5de8c9086c0",
+    "tasks/T-008/screens/change-log-phone.png": "ae65ee1ad1d4d4211eccd883453a70eb09d7919a38176ce733e06d822eced5aa",
+    "tasks/T-008/screens/home-desktop.png": "d2b01348db4d972f922d2be1d94d8f2edeaea90d339d293f1b5209c2ae58c1c2",
+    "tasks/T-008/screens/home-phone.png": "e87c307d74e56d727acabfdd70de3535893708b4e4ed694f19480656a17f92cb",
+    "tasks/T-008/screens/one-position-desktop.png": "cf46751d43291399745d208000292543397d303ec0f9c4bc97f6c1550332f2f6",
+    "tasks/T-008/screens/one-position-phone.png": "241781b52241c9f2dcd40b2bfc4a239b59e09303b1f603d77ddd63c803217dac",
+    "tasks/T-008/screens/positions-desktop.png": "a14456ecb16b3bda11c981a3d654f64eae4108b1a267673a35a7aaa14f20bcdc",
+    "tasks/T-008/screens/positions-phone.png": "8a88c6b3cb6ddb2bfe36aab155b9403e43993e276ec7b44e3bbd8e267330ecae",
+    "tasks/T-008/screens/skills-desktop.png": "f8f27f561cb68803849146733fd623f79d584c161d4b814d7a5ec00f407df2ff",
+    "tasks/T-008/screens/skills-phone.png": "24d779d00244520e4ba48691364720bcce41b954e9079838df330068662f3d1e",
+    "tasks/T-008/screens/user-management-desktop.png": "9b546672aecb87384aa5989e9eaeb5867b6a094e7736ddf2d1a3a29531ec02d0",
+    "tasks/T-008/screens/user-management-phone.png": "f4813b8f05de914b46b0766461ad8fc98b782c434b419b86bb94684b68377e0e",
+    "tasks/T-008/09-change.patch": "f9ee0b8fa8883d6a7269de2ddc92e95f0d9a3296d0ca087c8e95eedd33353131",
+    "tasks/T-008/09-test-results.md": "291d0a3e86c0314094021421564d918cc71d121f53b9b639f03d22b4a61d4629",
+    "tasks/T-008/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-008/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -3011,14 +3036,10 @@
   "builder: a security check fails. backend/src/main/java/com/wissen/product/position/positionrepository.java line #: a database query is put together from text. use named parameters [query-built-from-text-java].": 1,
   "verifier: frontend/src/features/positions/editpositionpage.tsx: \"try again\" after a failed first load shows a false message. steps: with no connection, open #/positions/<id>/edit and see \"could not load the pos": 1
  },
- "to_fix": [
-  "frontend/src/features/positions/EditPositionPage.tsx: \"Try again\" after a failed first load shows a false message. Steps: with no connection, open #/positions/<id>/edit and see \"Could not load the position\"; reconnect and press Try again. Expected: the plain edit form. Instead it says \"These are the new values. Make your change and save again.\", though nothing was saved or refused. Cause: load() counts every successful refetch, and reloaded={loads > 0}. Only \"Load the new values\" after POSITION_CHANGED should set it."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L92"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

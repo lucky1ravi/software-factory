@@ -2462,7 +2462,7 @@
    "agent": "builder",
    "app": "Bench Tracker",
    "kind": "avoid",
-   "text": "frontend/src/features/positions/EditPositionPage.tsx: \"Try again\" after a failed first load shows a false message. Steps: with no connection, open #/positions/<id>/edit and see \"Could not load the position\"; reconnect and press Try again. Expected: the plain edit form. Instead it says \"These are the new values. Make your change and save again.\", though nothing was saved or refused. Cause: load() counts every successful refetch, and reloaded={loads > 0}. Only \"Load the new values\" after POSITION_CHANGED should set it.",
+   "text": "A message or state that follows from one particular user action must be set by that action alone, not inferred from a generic event such as any successful reload. When a retry button shares a handler with another action, test it from each state that can show it, including a failed first load.",
    "said": "frontend/src/features/positions/EditPositionPage.tsx: \"Try again\" after a failed first load shows a false message. Steps: with no connection, open #/positions/<id>/edit and see \"Could not load the position\"; reconnect and press Try again. Expected: the plain edit form. Instead it says \"These are the new values. Make your change and save again.\", though nothing was saved or refused. Cause: load() counts every successful refetch, and reloaded={loads > 0}. Only \"Load the new values\" after POSITION_CHANGED should set it.",
    "by": "verifier",
    "at": "2026-12-27T13:36:05+00:00",

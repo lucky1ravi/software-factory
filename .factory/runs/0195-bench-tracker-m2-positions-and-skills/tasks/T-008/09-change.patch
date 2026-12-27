@@ -519,10 +519,10 @@ index 78983f2..0000000
 -}
 diff --git a/frontend/src/features/positions/EditPositionPage.test.tsx b/frontend/src/features/positions/EditPositionPage.test.tsx
 new file mode 100644
-index 0000000..eadae44
+index 0000000..6630a69
 --- /dev/null
 +++ b/frontend/src/features/positions/EditPositionPage.test.tsx
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,66 @@
 +import { QueryClient } from "@tanstack/react-query";
 +import { afterAll, expect, it, vi } from "vitest";
 +import {
@@ -535,6 +535,7 @@ index 0000000..eadae44
 +  press,
 +  sees,
 +  start,
++  text,
 +  write,
 +} from "../../acceptance/bench";
 +
@@ -565,12 +566,35 @@ index 0000000..eadae44
 +  await sees("Position saved");
 +  expect(server.positions[0]).toMatchObject({ title: "My title", version: 3 });
 +}, 60000);
++
++it("speaks of new values only when they were asked for, also after trying again", async () => {
++  const falcon = position(1, "Falcon");
++  const server = benchServer({ positions: [falcon] });
++  server.lost = (call) => call.path === `/api/positions/${falcon.id}`;
++  await start(`#/positions/${falcon.id}/edit`);
++  await sees("Could not load the position");
++  server.lost = () => false;
++  await press(/try again/i);
++  expect((await field(TITLE)).value).toBe(falcon.title);
++  expect(text()).not.toMatch("These are the new values");
++
++  server.positions[0] = { ...falcon, title: "Their title", version: 2 };
++  await press(SAVE);
++  await sees("Someone else changed this position. Nothing was saved.");
++  server.lost = (call) => call.method === "GET" && call.path === `/api/positions/${falcon.id}`;
++  await press(/load the new values/i);
++  await sees("Could not load the position");
++  server.lost = () => false;
++  await press(/try again/i);
++  await sees("These are the new values");
++  expect((await field(TITLE)).value).toBe("Their title");
++}, 60000);
 diff --git a/frontend/src/features/positions/EditPositionPage.tsx b/frontend/src/features/positions/EditPositionPage.tsx
 new file mode 100644
-index 0000000..f101b76
+index 0000000..8a81903
 --- /dev/null
 +++ b/frontend/src/features/positions/EditPositionPage.tsx
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,54 @@
 +import { useQuery } from "@tanstack/react-query";
 +import { useState } from "react";
 +import { useParams } from "react-router-dom";
@@ -582,7 +606,7 @@ index 0000000..f101b76
 +/** Gets the position anew for the form, which then keeps what it got. */
 +export function EditPositionPage() {
 +  const { id = "" } = useParams();
-+  // Counts the loads that were asked for. Each one starts the form again.
++  // Counts the loads of new values that were asked for. Each one starts the form again.
 +  const [loads, setLoads] = useState(0);
 +  const position = useQuery({
 +    queryKey: ["positions", id, "edit"],
@@ -597,6 +621,8 @@ index 0000000..f101b76
 +    const fresh = await position.refetch();
 +    if (fresh.isSuccess) setLoads((before) => before + 1);
 +  };
++  // With nothing loaded yet there is no form to replace, and nothing new to tell of.
++  const retry = () => (position.data ? load() : position.refetch());
 +  if (!position.data && isMissing(position.error)) {
 +    return <NotFound />;
 +  }
@@ -607,7 +633,7 @@ index 0000000..f101b76
 +      {position.error && (
 +        <div role="alert" className="space-y-2">
 +          <p className="text-danger">Could not load the position. {position.error.message}</p>
-+          <button type="button" className="underline" onClick={() => void load()}>
++          <button type="button" className="underline" onClick={() => void retry()}>
 +            Try again
 +          </button>
 +        </div>
