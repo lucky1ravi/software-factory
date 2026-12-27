@@ -1,0 +1,22 @@
+request: Add candidates with stages, interview feedback, filtering and a CSV export
+  to the existing Bench Tracker web app.
+app: Bench Tracker
+type: change
+size: L
+reason: Existing app gets new behaviour (candidates, stages, feedback, rules, CSV
+  changes) spanning several features together, so it is a change of size L.
+touches:
+- login
+- personal_data
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- When is the work needed? (no date given)
+- Confirm the CSV formula-protection approach (e.g. prefixing risky cells) is acceptable
+- Which position statuses count as open, and what are the exact values for filled?
+- Should the position-filled prompt also be shown when a candidate is moved back from
+  joined?
+confidence: 0.9
