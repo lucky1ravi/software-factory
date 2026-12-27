@@ -1,0 +1,639 @@
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 16a4030..d9ea897 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -48,6 +48,10 @@ public class SecurityConfig {
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+                         .requestMatchers(HttpMethod.POST, "/api/skills")
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
++                        .requestMatchers(HttpMethod.GET, "/api/positions/today", "/api/positions/{id}")
++                                .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
++                        .requestMatchers(HttpMethod.POST, "/api/positions")
++                                .hasAnyRole("ADMIN", "RECRUITER")
+                         // Each call of positions and skills is named above, with its roles.
+                         .requestMatchers("/api/positions/**", "/api/skills/**").denyAll()
+                         // Only this product's own sign-in gives these roles.
+diff --git a/backend/src/main/java/com/wissen/product/position/ClockConfig.java b/backend/src/main/java/com/wissen/product/position/ClockConfig.java
+new file mode 100644
+index 0000000..7054220
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/position/ClockConfig.java
+@@ -0,0 +1,15 @@
++package com.wissen.product.position;
++
++import java.time.Clock;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++
++/** The time comes from a bean, so that a test can set what day it is. */
++@Configuration
++class ClockConfig {
++
++    @Bean
++    Clock clock() {
++        return Clock.systemUTC();
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/position/Position.java b/backend/src/main/java/com/wissen/product/position/Position.java
+new file mode 100644
+index 0000000..5a68eec
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/position/Position.java
+@@ -0,0 +1,17 @@
++package com.wissen.product.position;
++
++import com.wissen.product.skill.SkillRepository.Skill;
++import java.time.LocalDate;
++import java.util.List;
++import java.util.UUID;
++
++/** One seat to be filled, with its skills by name. */
++public record Position(UUID id, String codeName, String title, List<Skill> skills, String location,
++        PositionStatus status, LocalDate dateOpened, int version) {
++
++    /** Whether both say the same, however often either was saved. */
++    boolean sameValues(Position other) {
++        return equals(new Position(other.id, other.codeName, other.title, other.skills,
++                other.location, other.status, other.dateOpened, version));
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionController.java b/backend/src/main/java/com/wissen/product/position/PositionController.java
+new file mode 100644
+index 0000000..c8091a4
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/position/PositionController.java
+@@ -0,0 +1,43 @@
++package com.wissen.product.position;
++
++import com.wissen.product.auth.SignedInUser;
++import java.time.LocalDate;
++import java.util.UUID;
++import lombok.RequiredArgsConstructor;
++import org.springframework.http.HttpStatus;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PathVariable;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestBody;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.ResponseStatus;
++import org.springframework.web.bind.annotation.RestController;
++
++/** See SecurityConfig for who may call. The company always comes from who is signed in. */
++@RestController
++@RequestMapping("/api/positions")
++@RequiredArgsConstructor
++public class PositionController {
++
++    record Today(LocalDate date) {
++    }
++
++    private final PositionService positions;
++
++    @GetMapping("/today")
++    Today today() {
++        return new Today(positions.today());
++    }
++
++    @GetMapping("/{id}")
++    Position one(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
++        return positions.byId(user.companyId(), id);
++    }
++
++    @PostMapping
++    @ResponseStatus(HttpStatus.CREATED)
++    Position add(@AuthenticationPrincipal SignedInUser user, @RequestBody PositionRules.Sent sent) {
++        return positions.add(user.companyId(), user.id(), sent);
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionRepository.java b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+new file mode 100644
+index 0000000..c36e530
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+@@ -0,0 +1,71 @@
++package com.wissen.product.position;
++
++import com.wissen.product.skill.SkillRepository.Skill;
++import com.wissen.product.web.CleanText;
++import java.time.LocalDate;
++import java.util.List;
++import java.util.Optional;
++import java.util.UUID;
++import lombok.RequiredArgsConstructor;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.stereotype.Repository;
++
++/** The positions of the company in scope. Use only inside a CompanyScope. */
++@Repository
++@RequiredArgsConstructor
++class PositionRepository {
++
++    private final JdbcClient database;
++
++    /** False, and nothing added, when a position with this id is already saved. */
++    boolean add(UUID company, Position position) {
++        return database.sql("""
++                        INSERT INTO positions (id, company_id, code_name, title, location,
++                               location_key, status, opened_on)
++                        VALUES (:id, :company, :codeName, :title, :location, :key, :status, :opened)
++                        ON CONFLICT DO NOTHING
++                        """)
++                .param("id", position.id())
++                .param("company", company)
++                .param("codeName", position.codeName())
++                .param("title", position.title())
++                .param("location", position.location())
++                .param("key", CleanText.key(position.location()))
++                .param("status", position.status().name())
++                .param("opened", position.dateOpened())
++                .update() == 1;
++    }
++
++    /** The skills must be ones that this company can see. */
++    void addSkills(UUID company, UUID position, List<Skill> skills) {
++        database.sql("""
++                        INSERT INTO position_skills (company_id, position_id, skill_id)
++                        SELECT :company, :position, id FROM skills WHERE id IN (:skills)
++                        """)
++                .param("company", company)
++                .param("position", position)
++                .param("skills", skills.stream().map(Skill::id).toList())
++                .update();
++    }
++
++    Optional<Position> byId(UUID id) {
++        List<Skill> skills = database.sql("""
++                        SELECT s.id, s.name
++                        FROM position_skills p JOIN skills s ON s.id = p.skill_id
++                        WHERE p.position_id = :id
++                        ORDER BY s.name_key COLLATE "C"
++                        """)
++                .param("id", id)
++                .query((row, index) -> new Skill(row.getObject(1, UUID.class), row.getString(2)))
++                .list();
++        return database.sql("""
++                        SELECT code_name, title, location, status, opened_on, version
++                        FROM positions WHERE id = :id
++                        """)
++                .param("id", id)
++                .query((row, index) -> new Position(id, row.getString(1), row.getString(2), skills,
++                        row.getString(3), PositionStatus.valueOf(row.getString(4)),
++                        row.getObject(5, LocalDate.class), row.getInt(6)))
++                .optional();
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionRules.java b/backend/src/main/java/com/wissen/product/position/PositionRules.java
+new file mode 100644
+index 0000000..b936421
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/position/PositionRules.java
+@@ -0,0 +1,142 @@
++package com.wissen.product.position;
++
++import com.wissen.product.skill.SkillRepository.Skill;
++import com.wissen.product.web.CleanText;
++import com.wissen.product.web.InputException;
++import java.time.LocalDate;
++import java.time.format.DateTimeParseException;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.List;
++import java.util.Locale;
++import java.util.Objects;
++import java.util.UUID;
++import java.util.regex.Pattern;
++
++/** What a position must be like before it is saved. Only the server holds these rules. */
++final class PositionRules {
++
++    /** A position as it is sent: nothing in it is checked yet. */
++    record Sent(UUID id, String codeName, String title, List<String> skillIds, String location,
++            String status, String dateOpened) {
++    }
++
++    /** More ids than this are not even looked up. */
++    static final int MOST_IDS_READ = 100;
++
++    private static final int CODE_NAME_LENGTH = 60;
++    private static final int TITLE_LENGTH = 100;
++    private static final int LOCATION_LENGTH = 100;
++    private static final int MOST_SKILLS = 10;
++    private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
++    private static final Pattern ID =
++            Pattern.compile("\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}");
++
++    private PositionRules() {
++    }
++
++    /** The ids worth looking up, each once. None when there are too many to read. */
++    static List<UUID> idsToLookUp(Sent sent) {
++        List<String> ids = skillIds(sent);
++        if (ids.size() > MOST_IDS_READ) {
++            return List.of();
++        }
++        return ids.stream()
++                .filter(id -> id != null && ID.matcher(id).matches())
++                .map(UUID::fromString)
++                .distinct()
++                .toList();
++    }
++
++    /**
++     * The position to save, or every problem at once in the order of the form.
++     * found are the skills of this company among idsToLookUp.
++     */
++    static Position checked(Sent sent, List<Skill> found, LocalDate today) {
++        List<String> problems = new ArrayList<>();
++        String codeName = text(sent.codeName(), "Code name", CODE_NAME_LENGTH, problems);
++        String title = text(sent.title(), "Title", TITLE_LENGTH, problems);
++        checkSkills(sent, found, problems);
++        String location = text(sent.location(), "Location", LOCATION_LENGTH, problems);
++        PositionStatus status = status(sent.status(), problems);
++        LocalDate dateOpened = dateOpened(sent.dateOpened(), today, problems);
++        // The form makes the id; without one, a second Save could add a second position.
++        if (sent.id() == null) {
++            problems.add("Open the form again.");
++        }
++        if (!problems.isEmpty()) {
++            throw new InputException(problems);
++        }
++        return new Position(sent.id(), codeName, title, found, location, status, dateOpened, 1);
++    }
++
++    private static List<String> skillIds(Sent sent) {
++        return sent.skillIds() == null ? List.of() : sent.skillIds();
++    }
++
++    private static String text(String typed, String label, int most, List<String> problems) {
++        String text = CleanText.of(typed).orElse(null);
++        if (text == null) {
++            problems.add(label + " has a character that can't be seen. Type it again.");
++        } else if (text.isEmpty()) {
++            problems.add(label + " is missing.");
++        } else if (text.codePointCount(0, text.length()) > most) {
++            problems.add(label + " can be at most " + most + " characters (it has "
++                    + text.codePointCount(0, text.length()) + ").");
++        }
++        return text;
++    }
++
++    private static void checkSkills(Sent sent, List<Skill> found, List<String> problems) {
++        List<String> ids = skillIds(sent);
++        if (ids.isEmpty()) {
++            problems.add("Add at least one skill.");
++            return;
++        }
++        boolean read = ids.size() <= MOST_IDS_READ;
++        // One skill is on a position only once, however often it was sent.
++        long count = read
++                ? ids.stream().map(id -> Objects.toString(id, "").toLowerCase(Locale.ROOT))
++                        .distinct().count()
++                : ids.size();
++        if (count > MOST_SKILLS) {
++            problems.add("A position can have at most " + MOST_SKILLS + " skills (it has " + count + ").");
++        }
++        if (read && found.size() < count) {
++            problems.add("A chosen skill is not in the list. Load the page again.");
++        }
++    }
++
++    private static PositionStatus status(String sent, List<String> problems) {
++        PositionStatus status = Arrays.stream(PositionStatus.values())
++                .filter(one -> one.name().equals(sent))
++                .findFirst()
++                .orElse(null);
++        if (status == null) {
++            problems.add("Choose a status.");
++        }
++        return status;
++    }
++
++    private static LocalDate dateOpened(String sent, LocalDate today, List<String> problems) {
++        LocalDate date = date(sent);
++        if (date == null) {
++            problems.add("Enter the date opened.");
++        } else if (date.isAfter(today)) {
++            problems.add("Date opened can't be in the future.");
++        }
++        return date;
++    }
++
++    // Null for anything but a real day written as 2026-12-27.
++    private static LocalDate date(String sent) {
++        if (sent == null || !DATE.matcher(sent).matches()) {
++            return null;
++        }
++        try {
++            return LocalDate.parse(sent);
++        } catch (DateTimeParseException noSuchDay) {
++            return null;
++        }
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionService.java b/backend/src/main/java/com/wissen/product/position/PositionService.java
+new file mode 100644
+index 0000000..5d019f0
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/position/PositionService.java
+@@ -0,0 +1,80 @@
++package com.wissen.product.position;
++
++import com.wissen.product.account.AccountRepository;
++import com.wissen.product.data.CompanyScope;
++import com.wissen.product.history.History;
++import com.wissen.product.skill.SkillRepository;
++import com.wissen.product.skill.SkillRepository.Skill;
++import com.wissen.product.web.AppException;
++import java.time.Clock;
++import java.time.LocalDate;
++import java.time.ZoneId;
++import java.time.format.DateTimeFormatter;
++import java.util.List;
++import java.util.Locale;
++import java.util.UUID;
++import java.util.stream.Collectors;
++import lombok.RequiredArgsConstructor;
++import org.springframework.http.HttpStatus;
++import org.springframework.stereotype.Service;
++
++/** The positions that a company has to fill. */
++@Service
++@RequiredArgsConstructor
++public class PositionService {
++
++    private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
++    private static final DateTimeFormatter LOGGED_DATE =
++            DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US);
++
++    private final CompanyScope scope;
++    private final PositionRepository positions;
++    private final SkillRepository skills;
++    private final AccountRepository accounts;
++    private final History history;
++    private final Clock clock;
++
++    public LocalDate today() {
++        return LocalDate.now(clock.withZone(INDIA));
++    }
++
++    public Position byId(UUID company, UUID id) {
++        return scope.call(company, () -> positions.byId(id))
++                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Position not found."));
++    }
++
++    /** Sending the same position again gives the stored one and changes nothing. */
++    Position add(UUID company, UUID actor, PositionRules.Sent sent) {
++        List<UUID> ids = PositionRules.idsToLookUp(sent);
++        // A list too long to read is refused before the database is asked anything.
++        if (sent.skillIds() != null && sent.skillIds().size() > PositionRules.MOST_IDS_READ) {
++            PositionRules.checked(sent, List.of(), today());
++        }
++        return scope.call(company, () -> {
++            Position position = PositionRules.checked(sent, skills.withIds(ids), today());
++            if (positions.add(company, position)) {
++                positions.addSkills(company, position.id(), position.skills());
++                log(company, actor, position);
++                return position;
++            }
++            return positions.byId(position.id())
++                    .filter(position::sameValues)
++                    .orElseThrow(() -> new AppException(HttpStatus.CONFLICT, "POSITION_ADDED",
++                            "This position is already saved with other values."));
++        });
++    }
++
++    private void log(UUID company, UUID actor, Position position) {
++        History.Who who = accounts.byId(actor).orElseThrow().asWho();
++        History.Subject subject = new History.Subject("Position", position.id(),
++                position.codeName() + ", " + position.title());
++        history.add(company, who, subject, "Code name", null, position.codeName());
++        history.add(company, who, subject, "Title", null, position.title());
++        history.add(company, who, subject, "Skills", null,
++                position.skills().stream().map(Skill::name).collect(Collectors.joining("; ")));
++        history.add(company, who, subject, "Location", null, position.location());
++        history.add(company, who, subject, "Status", null, position.status().getLabel());
++        history.add(company, who, subject, "Date opened", null,
++                position.dateOpened().format(LOGGED_DATE));
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionStatus.java b/backend/src/main/java/com/wissen/product/position/PositionStatus.java
+new file mode 100644
+index 0000000..bf91791
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/position/PositionStatus.java
+@@ -0,0 +1,17 @@
++package com.wissen.product.position;
++
++import lombok.Getter;
++import lombok.RequiredArgsConstructor;
++
++/** Where a position stands. The label is what people read. */
++@Getter
++@RequiredArgsConstructor
++public enum PositionStatus {
++
++    OPEN("open"),
++    ON_HOLD("on hold"),
++    FILLED("filled"),
++    CANCELLED("cancelled");
++
++    private final String label;
++}
+diff --git a/backend/src/main/java/com/wissen/product/skill/SkillRepository.java b/backend/src/main/java/com/wissen/product/skill/SkillRepository.java
+index 592f230..0527db3 100644
+--- a/backend/src/main/java/com/wissen/product/skill/SkillRepository.java
++++ b/backend/src/main/java/com/wissen/product/skill/SkillRepository.java
+@@ -24,6 +24,20 @@ public class SkillRepository {
+                 .list();
+     }
+ 
++    /** Those of these skills that the company has, by name, in one query. */
++    public List<Skill> withIds(List<UUID> ids) {
++        if (ids.isEmpty()) {
++            return List.of();
++        }
++        return database.sql("""
++                        SELECT id, name FROM skills WHERE id IN (:ids)
++                        ORDER BY name_key COLLATE "C"
++                        """)
++                .param("ids", ids)
++                .query((row, index) -> new Skill(row.getObject(1, UUID.class), row.getString(2)))
++                .list();
++    }
++
+     /** The name of the skill with this key, as it is written. */
+     Optional<String> nameWithKey(String key) {
+         return database.sql("SELECT name FROM skills WHERE name_key = :key")
+diff --git a/backend/src/test/java/com/wissen/product/position/PositionTest.java b/backend/src/test/java/com/wissen/product/position/PositionTest.java
+new file mode 100644
+index 0000000..0545c28
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/position/PositionTest.java
+@@ -0,0 +1,154 @@
++package com.wissen.product.position;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.when;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.acceptance.BenchApi;
++import com.wissen.product.skill.SkillRepository;
++import java.time.Clock;
++import java.time.Instant;
++import java.time.ZoneId;
++import java.time.ZoneOffset;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import java.util.stream.Stream;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.springframework.test.context.bean.override.mockito.MockitoBean;
++import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
++
++class PositionTest extends BenchApi {
++
++    @MockitoBean
++    private Clock clock;
++    @MockitoSpyBean
++    private SkillRepository skills;
++
++    // 26 December in UTC, already the 27th in India.
++    @BeforeEach
++    void setTheClock() {
++        Instant now = Instant.parse("2026-12-26T20:00:00Z");
++        when(clock.withZone(any())).thenAnswer(
++                call -> Clock.fixed(now, call.<ZoneId>getArgument(0)));
++        when(clock.instant()).thenReturn(now);
++        when(clock.getZone()).thenReturn(ZoneOffset.UTC);
++    }
++
++    @Test
++    void today_is_the_day_in_india_and_tomorrow_is_refused() throws Exception {
++        Bench b = bench("India");
++        Answer today = send(get("/api/positions/today").with(as(b.manager())));
++        assertThat(JsonPath.<String>read(today.body(), "$.date")).isEqualTo("2026-12-27");
++        String java = skill(b.recruiter(), "Java");
++
++        added(b.recruiter(), position("Falcon", "Dev", "Pune", "OPEN", "2026-12-27", java));
++        Answer tomorrow = postPosition(b.recruiter(),
++                position("Falcon", "Dev", "Pune", "OPEN", "2026-12-28", java));
++
++        assertThat(tomorrow.status()).isEqualTo(400);
++        assertThat(tomorrow.body()).contains("Date opened can't be in the future.");
++    }
++
++    @Test
++    void every_problem_comes_back_at_once() throws Exception {
++        Bench b = bench("Problems");
++        Answer answer = postPosition(b.recruiter(), position("  ", "t".repeat(101), "Pu\u200Bne",
++                "LATER", "2026-02-30", UUID.randomUUID().toString()));
++
++        assertThat(answer.status()).isEqualTo(400);
++        assertThat(JsonPath.<List<String>>read(answer.body(), "$.errors")).containsExactly(
++                "Code name is missing.",
++                "Title can be at most 100 characters (it has 101).",
++                "A chosen skill is not in the list. Load the page again.",
++                "Location has a character that can't be seen. Type it again.",
++                "Choose a status.",
++                "Enter the date opened.");
++    }
++
++    @Test
++    void another_companys_skill_and_position_are_not_seen() throws Exception {
++        Bench own = bench("Own");
++        Bench other = bench("Other");
++        String theirs = skill(other.recruiter(), "Go");
++        String position = added(other.recruiter(),
++                position("Kite", "Dev", "Pune", "OPEN", "2026-01-01", theirs));
++
++        Answer borrowed = postPosition(own.recruiter(),
++                position("Kite", "Dev", "Pune", "OPEN", "2026-01-01", theirs));
++
++        assertThat(borrowed.status()).isEqualTo(400);
++        assertThat(send(get("/api/positions/" + position).with(as(own.admin()))).status())
++                .isEqualTo(404);
++    }
++
++    @Test
++    void more_than_100_skill_ids_are_refused_without_a_lookup() throws Exception {
++        Bench b = bench("Too many");
++        String[] ids = Stream.generate(() -> UUID.randomUUID().toString()).limit(101)
++                .toArray(String[]::new);
++
++        Answer answer = postPosition(b.recruiter(),
++                position("Falcon", "Dev", "Pune", "OPEN", "2026-01-01", ids));
++
++        assertThat(answer.status()).isEqualTo(400);
++        assertThat(answer.body()).contains("at most 10 skills (it has 101)");
++        verify(skills, never()).withIds(any());
++    }
++
++    @Test
++    void the_same_form_again_adds_nothing_and_other_values_are_refused() throws Exception {
++        Bench b = bench("Twice");
++        String java = skill(b.recruiter(), "Java");
++        String aws = skill(b.recruiter(), "AWS");
++        Map<String, Object> form =
++                position("Falcon", "Dev", "Pune", "ON_HOLD", "2026-09-01", java, aws);
++        String id = added(b.recruiter(), form);
++
++        assertThat(added(b.recruiter(), form)).isEqualTo(id);
++        form.put("title", "Lead");
++        Answer changed = postPosition(b.recruiter(), form);
++
++        assertThat(changed.status()).isEqualTo(409);
++        assertThat(changed.body()).contains("POSITION_ADDED");
++        assertThat(logOf(b.admin(), "Position")).extracting(Entry::text)
++                .hasSize(6)
++                .allMatch(line -> line.contains("|Position|Falcon, Dev|"))
++                .anyMatch(line -> line.endsWith("|Skills||AWS; Java"))
++                .anyMatch(line -> line.endsWith("|Status||on hold"))
++                .anyMatch(line -> line.endsWith("|Date opened||1 Sep 2026"));
++    }
++
++    @Test
++    void a_delivery_manager_cannot_add() throws Exception {
++        Bench b = bench("Manager");
++        String java = skill(b.manager(), "Java");
++
++        Answer answer = postPosition(b.manager(),
++                position("Falcon", "Dev", "Pune", "OPEN", "2026-01-01", java));
++
++        assertThat(answer.status()).isEqualTo(403);
++        assertThat(logOf(b.admin(), "Position")).isEmpty();
++    }
++
++    @Test
++    void a_position_that_cannot_be_logged_is_not_added() throws Exception {
++        Bench b = bench("Unlogged position");
++        String java = skill(b.recruiter(), "Java");
++        Map<String, Object> form = position("Hidden", "Dev", "Pune", "OPEN", "2026-01-01", java);
++        asOwner("ALTER TABLE history ADD CONSTRAINT no_position_log "
++                + "CHECK (new_value <> 'Hidden') NOT VALID");
++        try {
++            assertThat(postPosition(b.recruiter(), form).status()).isEqualTo(500);
++        } finally {
++            asOwner("ALTER TABLE history DROP CONSTRAINT no_position_log");
++        }
++        assertThat(send(get("/api/positions/" + form.get("id")).with(as(b.admin()))).status())
++                .isEqualTo(404);
++    }
++}
+diff --git a/frontend/src/features/history/LogFilters.tsx b/frontend/src/features/history/LogFilters.tsx
+index 276e26b..9f83b6f 100644
+--- a/frontend/src/features/history/LogFilters.tsx
++++ b/frontend/src/features/history/LogFilters.tsx
+@@ -89,6 +89,7 @@ export function LogFilters({ onApply }: { onApply: (filters: Filters) => void })
+         </label>
+         <select id="kind" name="kind">
+           <option value="">Any kind</option>
++          <option>Position</option>
+           <option>Skill</option>
+           <option>User</option>
+         </select>

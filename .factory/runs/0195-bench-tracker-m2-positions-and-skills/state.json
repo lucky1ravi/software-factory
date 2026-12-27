@@ -612,8 +612,8 @@
    "app": null
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1285,16 +1285,37 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T09:59:54+00:00",
+   "usd": 0.7732854,
+   "turns": 43,
+   "session": "aaf9407d-6684-4f31-a266-91c231ba501c",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "This is a big change, with 558 lines."
+   ],
+   "files": {
+    "tasks/T-003/09-build-log.md": "f9659d85c48b312c2aba799825069992fd2eefd583782663fd1e57c8d4f45619",
+    "tasks/T-003/screens/add-user-desktop.png": "aa86aa835398a6b249476440ae9903bad2291f9050c14a4d2e1998faafc2d87b",
+    "tasks/T-003/screens/add-user-phone.png": "ed9d41a25a8db8f0e1cf87fd8667127c18f12dbda91ef9d14de26094e74e5f4d",
+    "tasks/T-003/screens/change-log-desktop.png": "b6e9d7d2ca14290332fc97f99b0af94d22bb0e721017c025ed8c47db5a34460d",
+    "tasks/T-003/screens/change-log-phone.png": "ee8675eccb57e3a2dd168bd5ab42d637e453b271ed72fb13a9d049d98632e543",
+    "tasks/T-003/screens/home-desktop.png": "00005c7be57b955d1c7c618ee4147660f8a57dd98fde725aab28dd451f489068",
+    "tasks/T-003/screens/home-phone.png": "f0c9ed4001410e7e095c05571c4fead1a16a0c36a8400d4a31b38083efc77c14",
+    "tasks/T-003/screens/skills-desktop.png": "b721d1ddcb55b27434421a619a3ec384deb1a92d78e3f1c6c8cbd0b54ea624ad",
+    "tasks/T-003/screens/skills-phone.png": "72ecd4796e38fbe8acba8bf57b3d2aec0355f99108d1947bd9af57e2fad0728c",
+    "tasks/T-003/screens/user-management-desktop.png": "578b8df8e347eddc3a62374bbba7bd3e4ac4cdb44e78d3c5a36b5fae7ecbf315",
+    "tasks/T-003/screens/user-management-phone.png": "5279a13a81bb2e27cbd4f1de5819870ffee0db919c9b7d68b1d743743deee0fd",
+    "tasks/T-003/09-change.patch": "ed6d5c4a00daa42a97c28a1941bf83d5fe0b3a83734ad61caa2657a814872bda",
+    "tasks/T-003/09-test-results.md": "05957de5ed4ea8f3304cce69d2c20c6bb1e6f6a8fa0ad7cc1f1bd216964112a5",
+    "tasks/T-003/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-003/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: sed -n '/REQ-1:/,/REQ-4:/p;/REQ-13:/,/REQ-14:/p;/REQ-17:/,$p' 02-prd.md",
+    "Bash: cd_=app/backend/src/main/java/com/wissen/product; find app/backend/src -name '*.java' | sed 's|app/backend/src/||'"
+   ],
    "spare_seconds": 2700
   }
  ],
