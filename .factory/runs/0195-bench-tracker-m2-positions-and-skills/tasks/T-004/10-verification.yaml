@@ -1,10 +1,11 @@
-summary: 'REQ-14.a to 14.c hold, and I checked T-004''s done_when points against the
-  change, the server code it calls and the prototype; I ran nothing myself. One fault
-  needs fixing: a refused save can go unseen, because the message appears above the
-  screen area and nothing scrolls to it as the prototype does. Cancel leads to the
-  home page until T-005 adds the list, and I found no instructions aimed at me in
-  the files.'
-verdict: fix
+summary: 'I read T-004''s change, the code around it and the two REQ-14 acceptance
+  tests against the request, design and prototype (I ran nothing), and found nothing
+  that blocks it. For T-005: Cancel leads to Home until #/positions exists, the one-position
+  and not-found pages still lack the prototype''s "Back to positions", and a hand-typed
+  #/positions/today would break the page. Rare and not blocking: if "Add skill" answers
+  "already exists" for a skill added elsewhere, or after a lost answer, the picker
+  may not offer it until the list reloads.'
+verdict: pass
 checks:
 - check: REQ-14.a
   holds: 'yes'
@@ -23,11 +24,4 @@ checks:
   proof: code
   where: frontend/src/features/positions/SkillPicker.tsx
   words: 'mutationFn: (name: string) => post<Skill>("/api/skills", { name }),'
-issues:
-- where: frontend/src/features/positions/AddPositionPage.tsx
-  what: 'Expected, as in the prototype (`if (errors.length) { scrollTo(0, 0); ...
-    }`): after a refused Save the person sees the errors. Instead, <Refusal> is drawn
-    above the form and nothing scrolls or moves focus to it. To see it: on a 390×844
-    phone, open #/positions/add, pick 11 skills, scroll down and press Save. The view
-    stays at the buttons, "Not saved." and its list are off screen, and Save seems
-    to do nothing.'
+issues: []
