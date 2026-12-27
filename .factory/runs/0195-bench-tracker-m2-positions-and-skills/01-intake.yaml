@@ -1,0 +1,25 @@
+request: Add positions (seats to fill, with code name, title, skills, location, status
+  and date opened), a shared skills list, filters, a position view, add/edit and CSV
+  download to the Bench Tracker web app.
+app: Bench Tracker
+type: change
+size: L
+reason: 'Existing app gets new behaviour: a positions module, shared skills list with
+  roles, filters, CSV export and change-log entries, which is several features together;
+  role rules touch sign-in permissions.'
+touches:
+- login
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- Which fields and values does the CSV export contain, and must it respect the current
+  filters?
+- Is the location a free-text field or a fixed list, and who maintains it?
+- Should the skills list be shared with other apps now, or only later as the request
+  says?
+- Can a cancelled position be reopened to any status, or only to open?
+- Is there a target date for this milestone?
+confidence: 0.9
