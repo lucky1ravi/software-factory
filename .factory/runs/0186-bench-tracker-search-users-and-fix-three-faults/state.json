@@ -272,7 +272,7 @@
   }
  ],
  "position": 21,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1023,6 +1023,26 @@
    "files": {
     "11-release-plan.md": "6675bfa129ff0c022684cfb78d5297075a2b6d22efa3f430b1aa6e83ab9e17bf"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 21,
+   "token": "37849e21e0275a1a",
+   "started_at": "2026-12-27T00:55:06+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
