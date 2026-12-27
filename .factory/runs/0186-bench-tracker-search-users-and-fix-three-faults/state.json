@@ -271,8 +271,8 @@
    "app": null
   }
  ],
- "position": 14,
- "status": "working",
+ "position": 12,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -821,14 +821,16 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T00:16:33+00:00",
+   "usd": 0.2946265,
+   "turns": 25,
+   "session": "a664ac11-7186-4223-8db5-65ccd6d52d3d",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "files": {},
+   "files": {
+    "tasks/T-003/06-security-review.md": "d5464a83851851f3fbd02a367cd8e5065841b83309d483b68a36a59d1e79f0e0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -949,14 +951,21 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {
-  "task-planner: sort the tasks by what they depend on: t-#, t-#, t-#.": 1
+ "rounds": {
+  "builder and security-reviewer T-003": 1
  },
- "to_fix": [],
+ "failures": {
+  "task-planner: sort the tasks by what they depend on: t-#, t-#, t-#.": 1,
+  "security-reviewer: threat #: `/recovery` reads the pending sign-in again after using the code, so a parallel `/recovery` or `/code` in the same session can have cleared `newpassworddue`, and a session opens without a ne": 1
+ },
+ "to_fix": [
+  "Threat 1: `/recovery` reads the pending sign-in again after using the code, so a parallel `/recovery` or `/code` in the same session can have cleared `newPasswordDue`, and a session opens without a new password. Make `waiting` return the `Pending` it checked, and have `/code` and `/recovery` use that one without reading the session again."
+ ],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L78"
+ ],
  "warned": [],
  "log": [
   {
