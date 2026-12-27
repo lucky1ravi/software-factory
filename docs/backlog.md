@@ -14,6 +14,7 @@ Last updated: 27 December 2026.
 | Give the secret `APPS_TOKEN` the permission **Actions: Read-only** | Without it the approval screen can't say how an app's own tests on GitHub ended |
 | Double tap "Delete" on a real phone | The tests have no real phone |
 | Run `publish-web.bat` again | The web app still shows old screens |
+| Press **Get starter fixes** for each app on "By product", run its tests, then merge the pull request | Apps made earlier get the fixes made in the starter since. Files an app changed itself are left and named. If a file under `.github` changes, `APPS_TOKEN` also needs **Workflows: Read and write** |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Approve or change the screen design | It was never confirmed |
 | Confirm the security findings proposed as accepted | They stay open until you do |
@@ -55,9 +56,12 @@ for, and the old features and saved data are checked.
   old password and authenticator still worked. A walk through the new screens found three
   faults, fixed in bench-tracker pull request 26: between 640 and 800 px the status ran into
   the date; a typed address such as `/positions/today` broke the screen; a delivery manager
-  refused a page was told that only the admin may see it. Modules 3 to 6 are still to build.
+  refused a page was told that only the admin may see it. Modules 3 to 6 are on hold: on
+  27 December you asked to work on the factory instead.
 
 Found while building them:
+- Fixed: two faults that these apps showed came from the starter. "Switch off" on the Team
+  screen now asks first, and a long address in the header no longer widens a phone screen.
 - Fixed: the Task Planner listed a locked test file for the Builder, and a stopped run didn't tell
   the Builder which rule it had broken (#190).
 - Fixed: a changed older hidden test came too late, so an earlier task failed on every try (#191).
@@ -181,7 +185,8 @@ Most useful first.
   a project needs them). A new third-party package is still added by a person, on purpose:
   the Builder asks and gives the commands. Left to do for such projects: putting them online.
 - Pictures of built screens: every screen in the menu is photographed, and new apps with a
-  server start it with made-up records. It ran on GitHub for a page-only app. Apps made before 25 December that have a server still show their first page only.
+  server start it with made-up records. It ran on GitHub for a page-only app. Apps made before 25 December that have a server still show their first page only, unless they
+  take the starter's later fixes.
 - Several apps in one request: both sides are now tested against the same example of each
   call, and a field spelled differently sends the tests back. Running the built apps live
   against each other is not done: apps have no way to sign in to each other yet, and how they
