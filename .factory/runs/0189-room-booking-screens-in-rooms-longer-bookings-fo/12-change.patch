@@ -1,0 +1,15 @@
+diff --git a/README.md b/README.md
+index c359c38..5fd48b5 100644
+--- a/README.md
++++ b/README.md
+@@ -15,8 +15,9 @@ The app doesn't ask you to change that first password. To change it, open **Peop
+ ## The office's rules
+ 
+ - Three rooms to start with: Neem (4 people), Tulsi (8) and Banyan (20). The size is information only.
++- A room can be marked as having a video screen. No room has the mark until the office manager sets it under **Manage rooms**. On **Rooms**, anyone signed in can tick **Only rooms with a screen**.
+ - Bookings are in steps of 30 minutes between 08:00 and 20:00, India time, on any day of the week: today (times not yet started) and the next 14 days.
+-- One booking is at most 2 hours, and one person has at most 3 bookings still to come. This applies to the office manager too.
++- One booking is at most 2 hours, or 3 hours for the office manager. One person has at most 3 bookings still to come, and this applies to the office manager too.
+ - Two bookings of one room never overlap.
+ - A booking can be cancelled until it starts.
+ 
