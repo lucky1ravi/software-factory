@@ -49,7 +49,13 @@ for, and the old features and saved data are checked.
   asks nothing first. A change request fixed all three and added a user search (3 tasks,
   US$9.19, about 2 hours of agent time). The new version was then run on data saved before
   the change: the old password and authenticator, users and change log all still worked.
-  Modules 2 to 6 are still to build.
+  Module 2 (positions and skills) is built, all 10 tasks and all gates (US$27.34, about 7
+  hours of agent time). Its server and screen tests passed. It was then run on data saved
+  before the module: users and change log were unchanged, the new tables were added, and the
+  old password and authenticator still worked. A walk through the new screens found three
+  faults, fixed in bench-tracker pull request 26: between 640 and 800 px the status ran into
+  the date; a typed address such as `/positions/today` broke the screen; a delivery manager
+  refused a page was told that only the admin may see it. Modules 3 to 6 are still to build.
 
 Found while building them:
 - Fixed: the Task Planner listed a locked test file for the Builder, and a stopped run didn't tell
@@ -66,6 +72,14 @@ Found while building them:
   production copies that don't keep a browser on one copy. An app needs a way to take later
   starter fixes.
 - Open: a requirement about screen width gets no automated test, so only a person checks it.
+- Open: a fault that the Verifier notes but does not fail on is then dropped. In module 2 it
+  named two of the three screen faults above, and both reached the finished app. Such notes
+  should stay on a list until a task takes them or a person says no.
+- Open: left in Bench Tracker, both reviews rating them Low or not blocking: a spreadsheet
+  that splits at semicolons could run a formula hidden in a title or skill name in the CSV
+  download; a skill named like `AWS; Java` can replace two skills with no line in the change
+  log; more than 100 skill ids in a change gets the wrong message; one user can use up the
+  limit of 1,000 skills.
 - Fixed: the factory refused the Builder's question about changing an older test of the app,
   so the task stopped twice.
 - Fixed: a new app's tests that use stand-in objects could not run in the agents' closed box.
