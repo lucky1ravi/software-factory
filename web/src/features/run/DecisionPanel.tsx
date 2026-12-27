@@ -113,6 +113,10 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         {detail.why && !finished && (
           <WhyWaiting why={detail.why} details={exact ? question : ""} />
         )}
+        {/* Before the long lists: it is what a person came for. */}
+        {actions.resume && !actions.create_app && (
+          <ResumeForm needsApp={actions.needs_app_name} disabled={waits} onSend={(text) => send({ command: "resume", text })} />
+        )}
         {points}
         {atYourGate && detail.open_points.length === 0 && detail.notes.length === 0 && (
           <p>The agents reported no open points and no risks.</p>
@@ -146,9 +150,6 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
               </div>
             </details>
           </>
-        )}
-        {actions.resume && !actions.create_app && (
-          <ResumeForm needsApp={actions.needs_app_name} disabled={waits} onSend={(text) => send({ command: "resume", text })} />
         )}
         {more}
       </div>
