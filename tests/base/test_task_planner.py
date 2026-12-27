@@ -94,6 +94,7 @@ def test_a_question_needs_no_list(folder: Path) -> None:
         (0, {"tests": [*TESTS]}, "which tests REQ-1.b, but not this check"),
         (0, {"tests": ["tests/menu.test"]}, "tests/menu.test isn't a new test file"),
         (0, {"files": ["run_tests.py"]}, "the Builder can't change run_tests.py"),
+        (0, {"files": ["tests/acceptance/old.test"]}, "tests that decide"),
         (0, {"files": ["app/src/T-001.txt"]}, "without `app/` in front"),
         (1, {"files": ["src/T-001.txt"], "depends_on": []}, "T-002 must depend on"),
     ],

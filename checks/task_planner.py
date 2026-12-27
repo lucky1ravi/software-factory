@@ -157,7 +157,15 @@ def _files(tasks: Sequence[Task], code: CodeFacts) -> Iterator[str]:
         reached |= {name for near in task["depends_on"] for name in before[near]}
         before[task["id"]] = reached
         for name in task["files"]:
-            if not matches(name, allowed):
+            if matches(name, code.parts.get("acceptance", ())):
+                # Telling the Builder to change one stops the run when it does so.
+                yield (
+                    f"{task['id']}: the Builder can't change {name}. It holds tests "
+                    "that decide whether the work is right, and they were written "
+                    "before the tasks. Take it out of the files and of done_when, and "
+                    "don't ask a person to change it."
+                )
+            elif not matches(name, allowed):
                 yield (
                     f"{task['id']}: the Builder can't change {name}, only "
                     f"{', '.join(allowed)}. If somebody has to, a person does it. Then "
