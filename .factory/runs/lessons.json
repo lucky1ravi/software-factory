@@ -2084,7 +2084,7 @@
    "agent": "builder",
    "app": "Bench Tracker",
    "kind": "avoid",
-   "text": "Threat 1: `/recovery` reads the pending sign-in again after using the code, so a parallel `/recovery` or `/code` in the same session can have cleared `newPasswordDue`, and a session opens without a new password. Make `waiting` return the `Pending` it checked, and have `/code` and `/recovery` use that one without reading the session again.",
+   "text": "When a request checks shared state that other requests can change (session, cache, record), make every later decision in that request from the very copy that passed the check; return it from the check instead of reading it again, above all after a slow step.",
    "said": "Threat 1: `/recovery` reads the pending sign-in again after using the code, so a parallel `/recovery` or `/code` in the same session can have cleared `newPasswordDue`, and a session opens without a new password. Make `waiting` return the `Pending` it checked, and have `/code` and `/recovery` use that one without reading the session again.",
    "by": "security-reviewer",
    "at": "2026-12-27T00:16:33+00:00",

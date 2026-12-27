@@ -271,8 +271,8 @@
    "app": null
   }
  ],
- "position": 12,
- "status": "working",
+ "position": 13,
+ "status": "ready",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -843,14 +843,31 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-003",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-27T00:25:15+00:00",
+   "usd": 0.1742563,
+   "turns": 10,
+   "session": "089b3b3c-3c9e-47d6-8ce6-def0c1341f81",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "files": {},
+   "notes": [
+    "backend/src/main/java/com/wissen/product/auth/CompanySignIn.java has changed, but it isn't in the plan for this task.",
+    "The Builder noticed this and left it as it is: `code-map.md` still describes the old order. `/code-setup` still reads the pending sign-in a second time; it opens no session and keeps what it finds about the new password, so I left it."
+   ],
+   "files": {
+    "tasks/T-003/09-build-log.md": "68f6d413b1504e1405355ada4fa8241ed18e482e50f846eae70f2095445de8eb",
+    "tasks/T-003/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
+    "tasks/T-003/screens/add-user-phone.png": "ae89e6e060c0793d3b2914288e35079250c5c56870db2514149dc14355303048",
+    "tasks/T-003/screens/change-log-desktop.png": "6f047d933a10b226843cb9cfe151241b5df278513d984e1a6c30588d74344950",
+    "tasks/T-003/screens/change-log-phone.png": "0c568487aca519316e8d5ee97a639de3b79561684c8ada3e943bdc9e060d7193",
+    "tasks/T-003/screens/home-desktop.png": "ac0b289ffa637274179b7a6486d1b1622e6d1adda363f1eb61e197810f07cc6a",
+    "tasks/T-003/screens/home-phone.png": "c5dc3bfc5e92526a91c5e22ddfd03818b4fd58230cb69a7512e0d87f1ab30996",
+    "tasks/T-003/screens/user-management-desktop.png": "6b600856c3ca967e2696ff2f8ade3fcb9b3fe68ef393c6a8f2df6c73d8a52208",
+    "tasks/T-003/screens/user-management-phone.png": "f71632d972882c60496c68e142a6b00e699410b6feb772f8b53e7664b6c7d532",
+    "tasks/T-003/09-change.patch": "390aa35e2c01c857e75fd3090ba4e0a42f8960e48b8e6d45358b8679e835f1e3",
+    "tasks/T-003/09-test-results.md": "ea68217d532dc002dbf6e5d8789716cd6c631b0c685079b1d502f5a86c567c19",
+    "tasks/T-003/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "tasks/T-003/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -978,14 +995,10 @@
   "task-planner: sort the tasks by what they depend on: t-#, t-#, t-#.": 1,
   "security-reviewer: threat #: `/recovery` reads the pending sign-in again after using the code, so a parallel `/recovery` or `/code` in the same session can have cleared `newpassworddue`, and a session opens without a ne": 1
  },
- "to_fix": [
-  "Threat 1: `/recovery` reads the pending sign-in again after using the code, so a parallel `/recovery` or `/code` in the same session can have cleared `newPasswordDue`, and a session opens without a new password. Make `waiting` return the `Pending` it checked, and have `/code` and `/recovery` use that one without reading the session again."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L78"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

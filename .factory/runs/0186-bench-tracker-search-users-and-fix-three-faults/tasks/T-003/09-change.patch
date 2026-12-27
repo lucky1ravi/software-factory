@@ -14,7 +14,7 @@ index 77841a9..5d2d4d7 100644
          response.sendRedirect(request.getContextPath() + "/");
      }
 diff --git a/backend/src/main/java/com/wissen/product/auth/SignInController.java b/backend/src/main/java/com/wissen/product/auth/SignInController.java
-index d9845e4..8502ba4 100644
+index d9845e4..809f237 100644
 --- a/backend/src/main/java/com/wissen/product/auth/SignInController.java
 +++ b/backend/src/main/java/com/wissen/product/auth/SignInController.java
 @@ -32,7 +32,7 @@ public class SignInController {
@@ -26,7 +26,18 @@ index d9845e4..8502ba4 100644
  
          @Override
          public String toString() {
-@@ -79,8 +79,11 @@ public class SignInController {
+@@ -72,6 +72,10 @@ public class SignInController {
+     record Recovery(@NotBlank @Size(max = 100) String code) {
+     }
+ 
++    /** A half-finished sign-in as it was checked, with its account. */
++    private record Waiting(Pending pending, Account account) {
++    }
++
+     record Step(SignInService.Next next) {
+     }
+ 
+@@ -79,8 +83,11 @@ public class SignInController {
      record Options(boolean passwordReset, boolean companySignIn, SignInService.Next next) {
      }
  
@@ -40,7 +51,7 @@ index d9845e4..8502ba4 100644
      }
  
      private static final String PENDING = "pending-sign-in";
-@@ -108,20 +111,27 @@ public class SignInController {
+@@ -108,38 +115,46 @@ public class SignInController {
          if (old != null) {
              old.invalidate();
          }
@@ -56,10 +67,11 @@ index d9845e4..8502ba4 100644
  
      @PostMapping("/new-password")
 -    Step newPassword(@Valid @RequestBody NewPassword body, HttpSession session) {
+-        Account account = waiting(session, SignInService.Next.NEW_PASSWORD);
 +    Step newPassword(@Valid @RequestBody NewPassword body, HttpServletRequest request,
 +            HttpServletResponse response) {
 +        HttpSession session = request.getSession(false);
-         Account account = waiting(session, SignInService.Next.NEW_PASSWORD);
++        Account account = waiting(session, SignInService.Next.NEW_PASSWORD).account();
          Account changed = signIn.changePassword(account, body.password());
 -        SignInService.Next next = codeStep(changed);
 -        keep(session, changed, next);
@@ -74,7 +86,9 @@ index d9845e4..8502ba4 100644
      }
  
      @GetMapping("/code-setup")
-@@ -130,7 +140,7 @@ public class SignInController {
+     SignInService.Setup codeSetup(HttpSession session) {
+-        Account account = waiting(session, SignInService.Next.SET_UP_CODE);
++        Account account = waiting(session, SignInService.Next.SET_UP_CODE).account();
          SignInService.Setup setup = signIn.newSecondFactor(account);
          Pending pending = (Pending) session.getAttribute(PENDING);
          session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.next(),
@@ -83,7 +97,20 @@ index d9845e4..8502ba4 100644
          return setup;
      }
  
-@@ -148,9 +158,8 @@ public class SignInController {
+     @PostMapping("/code")
+     SignedIn code(@Valid @RequestBody Code body, HttpServletRequest request,
+             HttpServletResponse response) {
+-        HttpSession session = request.getSession(false);
+-        Account account = waiting(session, SignInService.Next.SET_UP_CODE, SignInService.Next.CODE);
+-        Pending pending = (Pending) session.getAttribute(PENDING);
++        Waiting waiting = waiting(request.getSession(false),
++                SignInService.Next.SET_UP_CODE, SignInService.Next.CODE);
++        Pending pending = waiting.pending();
++        Account account = waiting.account();
+         List<String> recoveryCodes = List.of();
+         if (pending.next() == SignInService.Next.CODE) {
+             signIn.checkCode(account, body.code());
+@@ -148,34 +163,50 @@ public class SignInController {
          } else {
              throw SignInService.startAgain();
          }
@@ -95,13 +122,16 @@ index d9845e4..8502ba4 100644
      }
  
      @PostMapping("/recovery")
-@@ -159,20 +168,37 @@ public class SignInController {
-         HttpSession session = request.getSession(false);
-         Account account = waiting(session, SignInService.Next.CODE);
+     SignedIn recovery(@Valid @RequestBody Recovery body, HttpServletRequest request,
+             HttpServletResponse response) {
+-        HttpSession session = request.getSession(false);
+-        Account account = waiting(session, SignInService.Next.CODE);
++        Waiting waiting = waiting(request.getSession(false), SignInService.Next.CODE);
++        Account account = waiting.account();
          signIn.useRecoveryCode(account, body.code());
 -        session.removeAttribute(PENDING);
-+        Pending pending = (Pending) session.getAttribute(PENDING);
-+        return new SignedIn(List.of(), passwordStepOrOpen(account, pending, request, response));
++        // Not read from the session again: a parallel request may have changed it by now.
++        return new SignedIn(List.of(), passwordStepOrOpen(account, waiting.pending(), request, response));
 +    }
 +
 +    /** After the second factor: the step that is still due, or null once signed in. */
@@ -136,7 +166,20 @@ index d9845e4..8502ba4 100644
 +                new Pending(account.companyId(), account.id(), next, until, null, proof, newPasswordDue));
      }
  
-     private Account waiting(HttpSession session, SignInService.Next... allowed) {
+-    private Account waiting(HttpSession session, SignInService.Next... allowed) {
++    private Waiting waiting(HttpSession session, SignInService.Next... allowed) {
+         Object stored = session == null ? null : session.getAttribute(PENDING);
+         if (stored instanceof Pending pending
+                 && pending.until().isAfter(Instant.now())
+@@ -188,7 +219,7 @@ public class SignInController {
+                     || !Objects.equals(account.secondFactorSecret(), proof.secondFactorSecret())) {
+                 throw SignInService.startAgain();
+             }
+-            return account;
++            return new Waiting(pending, account);
+         }
+         throw SignInService.startAgain();
+     }
 diff --git a/backend/src/main/java/com/wissen/product/auth/SignInService.java b/backend/src/main/java/com/wissen/product/auth/SignInService.java
 index 94e6b68..3312e9e 100644
 --- a/backend/src/main/java/com/wissen/product/auth/SignInService.java
@@ -230,6 +273,84 @@ index 0000000..1977d87
 +        assertThat(me(session)).isEqualTo(401);
 +        assertThat(scope.call(user.companyId(),
 +                () -> accounts.byId(user.id()).orElseThrow().mustChangePassword())).isTrue();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/auth/ParallelSecondFactorTest.java b/backend/src/test/java/com/wissen/product/auth/ParallelSecondFactorTest.java
+new file mode 100644
+index 0000000..b0124de
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/auth/ParallelSecondFactorTest.java
+@@ -0,0 +1,72 @@
++package com.wissen.product.auth;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.doAnswer;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.when;
++
++import com.wissen.product.account.Account;
++import java.util.Optional;
++import java.util.UUID;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.mockito.stubbing.Answer;
++import org.springframework.mock.web.MockHttpServletRequest;
++import org.springframework.mock.web.MockHttpServletResponse;
++import org.springframework.mock.web.MockHttpSession;
++
++/** A second request in the same session, finishing first, can't drop the new password. */
++class ParallelSecondFactorTest {
++
++    private final SignInService signIn = mock(SignInService.class);
++    private final SignedInSessions sessions = mock(SignedInSessions.class);
++    private final SignInController controller = new SignInController(signIn, sessions, null, null);
++    private final Account account = mock(Account.class);
++    private final MockHttpSession session = new MockHttpSession();
++    private final MockHttpServletRequest request = new MockHttpServletRequest();
++
++    @BeforeEach
++    void atTheCodeStepWithANewPasswordDue() {
++        UUID companyId = UUID.randomUUID();
++        UUID id = UUID.randomUUID();
++        when(account.companyId()).thenReturn(companyId);
++        when(account.id()).thenReturn(id);
++        when(account.passwordHash()).thenReturn("hash");
++        when(signIn.current(companyId, id)).thenReturn(Optional.of(account));
++        SignInController.keep(session, account, SignInService.Next.CODE, true);
++        request.setSession(session);
++    }
++
++    @Test
++    void aRecoveryCodeStillAsksForTheNewPassword() {
++        doAnswer(otherRequestFinishesFirst()).when(signIn).useRecoveryCode(account, "recovery");
++
++        var answer = controller.recovery(new SignInController.Recovery("recovery"), request,
++                new MockHttpServletResponse());
++
++        assertThat(answer.next()).isEqualTo(SignInService.Next.NEW_PASSWORD);
++        verify(sessions, never()).open(any(), any(), any());
++    }
++
++    @Test
++    void anAuthenticatorCodeStillAsksForTheNewPassword() {
++        doAnswer(otherRequestFinishesFirst()).when(signIn).checkCode(account, "123456");
++
++        var answer = controller.code(new SignInController.Code("123456"), request,
++                new MockHttpServletResponse());
++
++        assertThat(answer.next()).isEqualTo(SignInService.Next.NEW_PASSWORD);
++        verify(sessions, never()).open(any(), any(), any());
++    }
++
++    /** What the other request leaves in the session: no new password is due any more. */
++    private Answer<Void> otherRequestFinishesFirst() {
++        return invocation -> {
++            SignInController.keep(session, account, SignInService.Next.NEW_PASSWORD, false);
++            return null;
++        };
 +    }
 +}
 diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
