@@ -1,0 +1,51 @@
+summary: 'I checked the eight T-007 checks against the plan, the change, the code
+  around it and the tests (by reading; I ran nothing), and found no fault a user would
+  meet through the app''s screens today, so it passes. For T-008: if an edit changes
+  the spelling of the first-added position''s location while it is the chosen filter,
+  `PositionFilters.tsx` will offer that place in both spellings. A hand-typed `#/positions/locations`
+  would now likely break the page instead of saying "not found", as `#/positions/today`
+  already would.'
+verdict: pass
+checks:
+- check: REQ-6.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req06ListTest: req_6_a_fifty_newest_first_and_the_other_ten_on_page_two'
+  words: ''
+- check: REQ-6.b
+  holds: 'yes'
+  proof: test
+  where: 'm2-req6-list.test.tsx: [REQ-6.b] with no positions the page says there are
+    none yet'
+  words: ''
+- check: REQ-6.c
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/positions/PositionsPage.tsx
+  words: <p className="text-danger">Could not load the positions. {list.error.message}</p>
+- check: REQ-6.d
+  holds: 'yes'
+  proof: test
+  where: 'M2Req06ListTest: req_6_d_a_member_is_refused_positions_and_skills'
+  words: ''
+- check: REQ-6.e
+  holds: 'yes'
+  proof: test
+  where: 'M2Req06ListTest: req_6_e_another_companys_positions_and_skills_are_not_shown'
+  words: ''
+- check: REQ-9.a
+  holds: 'yes'
+  proof: test
+  where: 'M2Req09LocationFilterTest: req_9_a_one_location_in_three_spellings_is_offered_once'
+  words: ''
+- check: REQ-9.b
+  holds: 'yes'
+  proof: test
+  where: 'M2Req09LocationFilterTest: req_9_b_without_positions_no_location_is_offered'
+  words: ''
+- check: REQ-9.c
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/position/PositionRepository.java
+  words: AND (CAST(:location AS text) IS NULL OR location_key = :location)
+issues: []
