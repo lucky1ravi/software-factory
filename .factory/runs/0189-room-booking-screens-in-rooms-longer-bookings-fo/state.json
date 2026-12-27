@@ -393,7 +393,7 @@
   }
  ],
  "position": 11,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Room Booking",
@@ -778,6 +778,26 @@
     "Bash: cd /tmp/tmppte91te7/work/app/frontend/src; cat api/types.ts features/rooms/ManageRoomsPage.tsx features/rooms/RoomCard.tsx features/rooms/ManageRoomsPage.test.tsx index.css acceptance/support.tsx acceptance/req1-new-room.test.tsx components/Field.tsx",
     "Bash: cd /tmp/tmppte91te7/work/app/backend/src/test/java/com/wissen/product; cat acceptance/ScreenApi.java acceptance/NewRoomScreenTest.java acceptance/ExistingRoomsScreenTest.java acceptance/LocalRunSettingsTest.java; cat data/UpgradeTest.java | head -80; cat /tmp/tmppte91te7/work/prototype/index.h"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "2573f0600eb4e6fe",
+   "started_at": "2026-12-27T03:06:07+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
