@@ -613,7 +613,7 @@
   }
  ],
  "position": 40,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1960,6 +1960,26 @@
     "Bash: cd /tmp/tmpmju2dvqo/work/app/backend/src/test/java/com/wissen/product && cat acceptance/M2Req04StatusTest.java acceptance/M2Req17PositionLogTest.java; grep -n \"positions\" position/PositionTest.java | head -30; grep -n -B3 -A8 \"other/more\\|unnamed\" skill/SkillTest.java position/*.java",
     "Bash: cd /tmp/tmpmju2dvqo/work/app/frontend/src && cat acceptance/bench.tsx acceptance/m2-req2-date.test.tsx acceptance/m2-req3-edit.test.tsx acceptance/m2-req17-log-filter.test.tsx; cat features/history/LogFilters.tsx | sed -n 1,105p | grep -n -i \"position\\|skill\\|kind\""
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 40,
+   "token": "cf1cc19c62cb0ed7",
+   "started_at": "2026-12-27T13:33:20+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-008",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
