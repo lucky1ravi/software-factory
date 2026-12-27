@@ -239,10 +239,11 @@ def _notes(folder: Path) -> Iterator[str]:
     """What the approver has to know at the gate."""
     cost = _text(folder / COST)
     low, expected, high = map(_value, _rows(cost, "Cost")[-1][1:])
-    yield (
-        f"This costs US${expected:,.2f} more a month, or between US${low:,.2f} and "
-        f"US${high:,.2f}."
-    )
+    if high:
+        yield (
+            f"This costs US${expected:,.2f} more a month, or between US${low:,.2f} and "
+            f"US${high:,.2f}."
+        )
     for line in _listed(_text(folder / DESIGN), NEW):
         yield f"New in the stack: {line}"
     for line in _listed(cost, NO_PRICE):
