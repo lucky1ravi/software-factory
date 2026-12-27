@@ -613,7 +613,7 @@
   }
  ],
  "position": 20,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "L",
  "app": "Bench Tracker",
@@ -1316,6 +1316,26 @@
     "Bash: sed -n '/REQ-1:/,/REQ-4:/p;/REQ-13:/,/REQ-14:/p;/REQ-17:/,$p' 02-prd.md",
     "Bash: cd_=app/backend/src/main/java/com/wissen/product; find app/backend/src -name '*.java' | sed 's|app/backend/src/||'"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 20,
+   "token": "6dc49e97f2c4c468",
+   "started_at": "2026-12-27T10:00:15+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-003",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
