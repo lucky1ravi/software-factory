@@ -15,7 +15,7 @@ Recruiters, delivery managers and admins get Positions and Skills screens, filte
 - [ ] Release person: find out whether Bench Tracker is running. The repository shows no running installation. If none runs, follow "First release" under Steps.
 - [ ] Release person: have these changes on `main`, with the checks `tests` and `journey` passed. Note the full commit (NEW).
 - [ ] Release person, if it runs: note the commit running now (OLD), for staging and for production. NAME is the environment's `AWS_NAME`. The image tag this prints is the commit: `aws ecs describe-task-definition --task-definition "$(aws ecs describe-services --cluster NAME --services app --query 'services[0].taskDefinition' --output text)" --query 'taskDefinition.containerDefinitions[0].image' --output text`
-- [ ] Release person: check that going back to OLD is allowed: `gh api "repos/OWNER/REPO/commits/OLD/statuses" -q '.[] | [.context,.state] | @tsv'`. For production, the newest `staging` and `uat` lines must say `success`, unless `SKIP_STAGING` or `SKIP_UAT` is set. Otherwise the Release workflow refuses to go back.
+- [ ] Release person: check that going back to OLD is allowed: `gh api "repos/OWNER/REPO/commits/OLD/statuses" -q '.[] | [.context,.state] | @tsv'`. For the production OLD, the newest `staging` and `uat` lines must say `success`, unless `SKIP_STAGING` or `SKIP_UAT` is set. Otherwise the Release workflow refuses to go back: do not release to production until step 3 has fixed this and you have checked again.
 - [ ] Release person: set the GitHub variable `TASK_COUNT` to `1` in each environment. Sessions live in one copy's memory and the load balancer doesn't keep a person on one copy, so with 2 copies people are thrown out. `infra/README.md` still says 2. Don't change `task_count` in the `.tfvars` file for this: in production that would also switch off the database standby.
 - [ ] Release person: pick a quiet time and tell users to save their work first and to sign in again afterwards.
 - [ ] Everyone who tries it: use made-up data only. The app can't delete positions or skills.
@@ -23,17 +23,26 @@ Recruiters, delivery managers and admins get Positions and Skills screens, filte
 ## Steps
 1. Staging: GitHub, Actions, **Release**, Run workflow, `staging`, version NEW. It worked when the run is green and `curl -sSf PRODUCT_URL/actuator/health/readiness` answers.
 2. Check the database change: `aws logs tail /NAME --since 30m --filter-pattern '"Successfully applied"'` shows a line ending at version v5.
-3. Try the way back on staging: run **Release** with version OLD, check the address answers, sign in and open the change log. Note how long the run took. Then release NEW again. If OLD does not start, stop: don't release to production.
+3. Try the way back on staging: run **Release** with version OLD (the commit production runs), check the address answers, sign in and open the change log. Note how long the run took. If the check under Before found no `success` for OLD, a person now tries OLD on staging, then run GitHub, Actions, **UAT sign-off**, commit OLD, `passed`. Then release NEW again. If OLD does not start or does not pass, stop: don't release to production.
 4. A person tries staging, on a phone or a 360 px wide window too, because the build logs record no look at these screens in a real browser. Add a skill; add a position with 10 skills and long values; edit it in two tabs (the second save must be refused); rename the skill; filter; download the CSV. Sign in as a delivery manager: no add or edit of positions, and no rename.
 5. GitHub, Actions, **UAT sign-off**, commit NEW, `passed`.
 6. Production, if it has data: make a snapshot: `aws rds create-db-snapshot --db-instance-identifier NAME --db-snapshot-identifier NAME-before-m2`, then `aws rds wait db-snapshot-available --db-snapshot-identifier NAME-before-m2`.
 7. Try the snapshot in a separate database (AWS charges while it exists): `aws rds restore-db-instance-from-db-snapshot --db-instance-identifier NAME-try --db-snapshot-identifier NAME-before-m2 --db-subnet-group-name NAME --no-publicly-accessible`, then `aws rds wait db-instance-available --db-instance-identifier NAME-try`. This shows that it restores, not what is in it. Remove only the trial copy: `aws rds delete-db-instance --db-instance-identifier NAME-try --skip-final-snapshot`.
-8. Run **Release**, `production`, version NEW. It worked when the run is green and the health address answers.
+8. If there is an OLD, first run the `gh api` check under Before for it again. If its newest `staging` or `uat` line is not `success` (and that check is not skipped), stop: the way back would be refused. Then run **Release**, `production`, version NEW. It worked when the run is green and the health address answers.
 9. On production, reload, sign in, and open Positions, Skills, User management and the change log. Press "Download CSV" on Positions; before anyone has added a position, the file has only the header row. Don't add test positions or skills here.
 
 **First release** (nothing runs yet): follow "Set it up" in `infra/README.md`, including the one-off creation of the users, with `TASK_COUNT` 1. Release NEW to staging, do steps 4 and 5, then release NEW to production. Skip steps 3, 6 and 7: there is no earlier version or data.
 
-**On your own computer instead**: copy `.env.example` to `.env`, fill it in, then `docker compose up --build`. If that database already holds data you care about, first run `docker compose exec -T database pg_dump -U owner -d product -Fc -f /tmp/before-m2.dump` and `docker compose cp database:/tmp/before-m2.dump .`
+**On your own computer instead**, new installation (no `.env`, no data): copy `.env.example` to `.env`, fill it in, then `docker compose up --build`.
+
+**Upgrading on your own computer**: keep your `.env`. Don't copy `.env.example` over it: a new `APP_SECRET_KEY` stops people signing in, and new database passwords stop the app connecting to the existing database.
+
+1. Note the commit you run now (OLD), and back up the settings: `cp .env .env.before-m2`. Keep that copy private and out of Git.
+2. If the database is stopped, start it: `docker compose up -d database`.
+3. Take the dump before NEW starts: `docker compose exec -T database pg_dump -U owner -d product -Fc -f /tmp/before-m2.dump`, then `docker compose cp database:/tmp/before-m2.dump .`. Go on only if both commands succeed.
+4. `git checkout NEW`, then `docker compose up --build`. It worked when you can sign in at http://localhost:8080 and see "Positions".
+
+Way back: `docker compose stop app`, `git checkout OLD`, then `docker compose up --build` with the same `.env`. No restore is needed, and the new tables stay. This has not been tried: if OLD does not start, return to NEW and get help. Keep the dump, and never run `docker compose down -v`, which deletes the database.
 
 ## Database
 `V5__positions_and_skills.sql` runs by itself when the new version starts. It creates `skills`, `positions` and `position_skills`, with row level security and rights for the app's login. It changes no existing table or row and fills nothing in. The tables are empty, so it should take very little time whatever the amount of other data (not timed). The old version doesn't use these tables and keeps working while the new one starts.
