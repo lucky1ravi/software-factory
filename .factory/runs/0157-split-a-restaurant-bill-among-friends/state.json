@@ -2524,6 +2524,11 @@
    "at": "2026-12-28T07:37:12+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L32: When a screen shows a failure or limited state, check every standing text on it, such as footers and hints, and hide or reword any promise that is not true in that state, for as long as the state lasts."
+  },
+  {
+   "at": "2026-12-28T07:38:22+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L33: For every automated login that can change production, state in the design which pipeline runs may use it (only the protected release branch of that repository), that it is short-lived with no stored cloud keys, and which few resources it can reach. Add a test that a run from another branch or a pull request is refused."
   }
  ],
  "pulls": {
