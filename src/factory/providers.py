@@ -2,8 +2,8 @@
 
 A connector says which logins and settings a provider needs, which models it offers,
 and runs an agent with it. The rest of the factory only asks for the runner of the
-active one. Both connectors here run Claude Code: with Anthropic, or with Claude on
-Amazon Bedrock.
+active one. Anthropic and Amazon Bedrock run Claude Code. GitHub Copilot runs its own
+command-line tool, and only for agents that run no commands.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from typing import Any, Protocol
 
 import yaml
 
+from factory import copilot
 from factory.claude import Access, ClaudeCode, Question
 from factory.errors import ConfigError
 from factory.stepfolder import AgentResult, StepFolder
@@ -53,6 +54,8 @@ class Setting:
     default: str
     # What a value may look like.
     pattern: str
+    # Where only these may be picked: each as (value, what it is called).
+    options: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -128,6 +131,47 @@ def _bedrock(
     return ClaudeCode(home, environment, access=bedrock_access(settings))
 
 
+# The setting of Copilot that names who runs the agents that run commands.
+COMMANDS_BY = "commands"
+NO_COMMANDS = (
+    "This agent runs commands, which GitHub Copilot can't do here yet. On the AI "
+    "providers screen, choose who runs such agents, or switch provider."
+)
+
+
+class _CopilotRunner:
+    """Copilot, except for agents that run commands: those go where a person chose."""
+
+    def __init__(
+        self, own: copilot.Copilot, commands: Callable[[], Runner] | None
+    ) -> None:
+        self.own = own
+        self.commands = commands
+
+    def run(self, folder: StepFolder) -> AgentResult:
+        if "Bash" not in folder.order().tools:
+            return self.own.run(folder)
+        if not self.commands:
+            return AgentResult(ok=False, problem=NO_COMMANDS, worth_a_retry=False)
+        return self.commands().run(folder)
+
+    def ask(self, question: Question) -> AgentResult:
+        return self.own.ask(question)
+
+
+def _copilot(
+    home: Path, environment: Mapping[str, str], settings: Mapping[str, str]
+) -> Runner:
+    models = {model.id: settings[model.id] for model in MODELS}
+    other = settings[COMMANDS_BY]
+    commands = None
+    if other:
+        choice = read(home)
+        one = PROVIDERS[other]
+        commands = lambda: one.runner(home, environment, choice.of(other))  # noqa: E731
+    return _CopilotRunner(copilot.Copilot(home, environment, models), commands)
+
+
 ANTHROPIC = Provider(
     id=DEFAULT,
     name="Anthropic (Claude)",
@@ -180,7 +224,49 @@ BEDROCK = Provider(
     models=MODELS,
     runner=_bedrock,
 )
-PROVIDERS = {one.id: one for one in (ANTHROPIC, BEDROCK)}
+TIERS = ("cheapest", "balanced", "strongest")
+COPILOT = Provider(
+    id="copilot",
+    name="GitHub Copilot",
+    about="The models of your Copilot plan, for the agents that run no commands.",
+    logins=(
+        Login(
+            copilot.TOKEN,
+            "Copilot token",
+            "A fine-grained GitHub token with the Copilot Requests permission.",
+        ),
+    ),
+    settings=(
+        *(
+            Setting(
+                model.id,
+                f"Copilot model for the {tier} choice",
+                "A model ID from your plan, or auto. Copilot Free allows only auto.",
+                "auto",
+                MODEL_ID,
+            )
+            for model, tier in zip(MODELS, TIERS, strict=True)
+        ),
+        Setting(
+            COMMANDS_BY,
+            "Agents that run commands",
+            "Builder, Test Designer and Project Starter. Their work goes to it.",
+            "",
+            "(anthropic|bedrock)?",
+            (
+                ("", "Stop and say so"),
+                ("anthropic", "Use Anthropic"),
+                ("bedrock", "Use Amazon Bedrock"),
+            ),
+        ),
+    ),
+    models=tuple(
+        Model(model.id, f"Copilot, {tier} choice")
+        for model, tier in zip(MODELS, TIERS, strict=True)
+    ),
+    runner=_copilot,
+)
+PROVIDERS = {one.id: one for one in (ANTHROPIC, BEDROCK, COPILOT)}
 
 
 @dataclass(frozen=True)

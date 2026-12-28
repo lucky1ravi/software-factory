@@ -62,6 +62,54 @@ export const GUIDES: Record<string, Guide> = {
       { says: "The plan is used up", todo: "Wait until the limit resets." },
     ],
   },
+  copilot: {
+    needs: [
+      "A GitHub account with Copilot. Copilot Free works, but picks the model itself.",
+      "A paid Copilot plan if you want to pick the model of each agent.",
+    ],
+    steps: [
+      {
+        title: "Make a token for Copilot",
+        lines: [
+          "Open the page for a new fine-grained token. Under Resource owner, pick your own account, not an organisation.",
+          "Under Repository access, pick Public repositories. That is the least it can be given.",
+          "Under Permissions, open the Account tab, press Add permissions and pick Copilot Requests.",
+          "Give it an end date, press Generate token and copy it.",
+        ],
+        link: { href: "https://github.com/settings/personal-access-tokens/new", label: "New fine-grained token on GitHub" },
+      },
+      {
+        title: "Save the token here",
+        lines: ["Paste it under Sign in and press Save."],
+      },
+      {
+        title: "Set the models and the agents that run commands",
+        lines: [
+          "Under Connection settings, leave the models as auto, or enter IDs from your plan. In Copilot on your computer, /model lists them.",
+          "Choose who runs the Builder, Test Designer and Project Starter. Copilot can't run them here yet.",
+        ],
+        picture: { src: "/assets/guides/copilot-signin.png", alt: "The Sign in and Connection settings parts of the GitHub Copilot page" },
+      },
+      TEST_STEP,
+      USE_STEP,
+    ],
+    notes: [
+      "Copilot reports no cost, so the factory's money limits show nothing for its work. Each agent is held by a time limit and a soft limit on AI credits. Watch your use on GitHub.",
+      "After each agent, the factory undoes any change to a file that the agent may not write.",
+      "Your requests and code go to GitHub Copilot, and to whoever runs the agents that run commands. For client work, use only providers the client allows.",
+    ],
+    problems: [
+      { says: "GitHub Copilot isn't set up yet", todo: "No token is saved. Save one." },
+      {
+        says: "Copilot stopped",
+        todo: "The token may be wrong or expired, your plan may not offer the model, or your credits may be used up.",
+      },
+      {
+        says: "This agent runs commands",
+        todo: "Under Connection settings, choose who runs such agents, or switch provider.",
+      },
+    ],
+  },
   bedrock: {
     needs: [
       "An AWS account with billing set up.",

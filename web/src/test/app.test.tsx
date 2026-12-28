@@ -802,7 +802,7 @@ const PROVIDERS = {
     },
     {
       id: "bedrock", name: "Amazon Bedrock", about: "",
-      settings: [{ name: "region", label: "AWS region", help: "", default: "us-east-1", value: "us-east-1" }],
+      settings: [{ name: "region", label: "AWS region", help: "", default: "us-east-1", value: "us-east-1", options: [] }],
       logins: [{ name: "AWS_BEARER_TOKEN_BEDROCK", label: "Bedrock API key", help: "", saved: false }],
       models: [{ id: "small", name: "Small" }], test: null,
     },

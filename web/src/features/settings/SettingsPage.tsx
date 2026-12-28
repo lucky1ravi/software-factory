@@ -108,7 +108,13 @@ function ConnectionSettings({ settings, provider }: { settings: ProviderSettings
           {provider.settings.map((one) => (
             <label key={one.name} className="block font-semibold">
               {one.label}
-              <input required value={valueOf(one)} onChange={(e) => setTyped({ ...typed, [one.name]: e.target.value })} className="mt-1 font-normal" />
+              {one.options.length > 0 ? (
+                <select value={valueOf(one)} onChange={(e) => setTyped({ ...typed, [one.name]: e.target.value })} className="mt-1 font-normal">
+                  {one.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              ) : (
+                <input required value={valueOf(one)} onChange={(e) => setTyped({ ...typed, [one.name]: e.target.value })} className="mt-1 font-normal" />
+              )}
               <span className="mt-1 block text-sm font-normal text-mute">{one.help}</span>
             </label>
           ))}
