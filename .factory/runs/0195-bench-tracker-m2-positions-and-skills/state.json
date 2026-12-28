@@ -4809,6 +4809,11 @@
    "at": "2026-12-28T07:35:42+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L89: When records can share a name or other visible label, say how logs, messages and lists identify each one, including which fields are shown and whether some records will still look alike, and use those fields in the checks."
+  },
+  {
+   "at": "2026-12-28T07:43:38+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L98: \"A screen test finds a control that moves to another screen, such as Cancel or Back, by its name whether it is a button or a link, unless a requirement says which.\""
   }
  ],
  "pulls": {
