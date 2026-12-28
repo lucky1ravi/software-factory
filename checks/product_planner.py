@@ -13,6 +13,11 @@ from factory.checks import CheckInput, Finding
 from factory.documents import part
 
 PLAN, MODULES = "15-product-plan.md", "15-modules.yaml"
+# The plan approved before, and what was built since. The program gives both.
+APPROVED, EARLIER_WORK = "product-plan.md", "earlier-work.md"
+CHANGED = "Changed since the last plan"
+# The heading of a finished module's work begins with its title, which has its number.
+BUILT = re.compile(r"^## .*?\b(M\d+):", re.MULTILINE)
 PARTS = (
     "Goal",
     "Who uses it",
@@ -58,12 +63,25 @@ def _problems(folder: Path) -> Iterator[str]:
         return
     if not modules or len(modules) != len(data["modules"]):
         yield f"{MODULES} needs at least one module, and each id once."
+    yield from _built(folder, text, modules)
     for name, module in modules.items():
         yield from _module(name, module, modules)
         if not re.search(rf"\b{re.escape(str(name))}\b", part(text, "Scope") or ""):
             yield f'{PLAN} says nothing about {name} under "## Scope".'
     if modules and not any(one.get("release") == 1 for one in modules.values()):
         yield "No module is in release 1."
+
+
+def _built(folder: Path, plan: str, modules: Mapping[str, Module]) -> Iterator[str]:
+    """A plan that is looked at again keeps what is built, and says what changed."""
+    earlier = folder / EARLIER_WORK
+    if not earlier.is_file() or not (folder / APPROVED).is_file():
+        return
+    if not part(plan, CHANGED):
+        yield f'{PLAN} needs text under "## {CHANGED}".'
+    for name in sorted(set(BUILT.findall(earlier.read_text(encoding="utf-8")))):
+        if name not in modules:
+            yield f"{name} is built already. Keep it in {MODULES} with its number."
 
 
 def _module(name: str, module: Module, all_of: Mapping[str, Module]) -> Iterator[str]:

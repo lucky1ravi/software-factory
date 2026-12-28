@@ -73,6 +73,15 @@ def test_missing_parts_and_a_wrong_order_are_found(tmp_path: Path) -> None:
     assert "M3 must have size S or M" in text and "M3 needs a request" in text
 
 
+def test_a_plan_looked_at_again_keeps_what_is_built(tmp_path: Path) -> None:
+    (tmp_path / "product-plan.md").write_text(PLAN)
+    (tmp_path / "earlier-work.md").write_text("## Shop M1: sign-in\n\n## Fix a typo\n")
+    said = "\n".join(problems(tmp_path, PLAN, module("M2")))
+    assert "M1 is built already" in said and '"## Changed since the last plan"' in said
+    changed = PLAN + "\n## Changed since the last plan\nNothing\n"
+    assert problems(tmp_path, changed, module("M1")) == []
+
+
 def test_a_request_that_says_plan_first_goes_to_the_planner(
     bench: Bench, tmp_path: Path
 ) -> None:

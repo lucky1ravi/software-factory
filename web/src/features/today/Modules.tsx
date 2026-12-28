@@ -62,6 +62,28 @@ function Scope({ module }: { module: PlannedModule }) {
 }
 
 /**
+ * Fills the New request form for the product owner: look at the plan again, now that
+ * one more module is built. Nothing in the plan changes until the person approves.
+ */
+function fillReview(product: PlannedProduct, last: PlannedModule) {
+  const draft = {
+    title: `Review the plan of ${product.app} after ${last.id}`,
+    want: [
+      `Look again at the product plan of "${product.app}", now that ${last.id} (${last.name}) is built.`,
+      "Compare what was built with the plan. Propose changes to the modules that aren't built yet, and say where each open point gets fixed.",
+      "Keep built modules with their numbers and names. If nothing needs to change, keep the plan and say so.",
+    ].join("\n\n"),
+    app: product.app,
+    plan_first: true,
+  };
+  try {
+    sessionStorage.setItem("new-request", JSON.stringify(draft));
+  } catch {
+    // A browser that keeps nothing shows an empty form.
+  }
+}
+
+/**
  * The module to start when one was just finished and none is being worked on.
  * Null while there is work, or nothing left to start.
  */
@@ -99,6 +121,11 @@ export function NextModule({ product, last, next }: ReturnType<typeof useNextMod
       <a href="#/new" onClick={() => fill(product, next)} aria-label={`Start next module of ${product.app}: ${next.id}`} className={`${BUTTON} ${LOOKS.main}`}>
         Start {next.id}
       </a>
+      {product.app_exists && (product.planned_at ?? "") < (last.finished_at ?? "") && (
+        <a href="#/new" onClick={() => fillReview(product, last)} aria-label={`Review the plan of ${product.app} first`} className={`${BUTTON} ${LOOKS.plain} ml-2`}>
+          Review the plan first
+        </a>
+      )}
     </Card>
   );
 }

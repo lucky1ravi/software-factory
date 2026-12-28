@@ -32,6 +32,7 @@ export interface PlannedProduct {
   app: string;
   plan_run: string;
   app_exists: boolean;
+  planned_at: string | null;
   modules: PlannedModule[];
 }
 
