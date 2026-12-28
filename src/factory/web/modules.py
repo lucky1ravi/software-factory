@@ -150,9 +150,11 @@ def _modules(
                 scope_in=_lines(entry.get("in")),
                 scope_out=_lines(entry.get("out")),
                 done_when=_lines(entry.get("done_when")),
-                doing=views.summary(shown, factory).headline
-                if shown and state in ("needs_you", "under_way")
-                else "",
+                doing=(
+                    views.summary(shown, factory).headline
+                    if shown and state in ("needs_you", "under_way")
+                    else ""
+                ),
                 spent_usd=round(sum(r.state.spent_usd for r in runs[number]), 2),
                 open_faults=len(done.state.left_over) if done else 0,
                 finished_at=done.state.log[-1].at if done and done.state.log else None,
