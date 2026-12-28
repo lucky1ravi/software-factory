@@ -2534,6 +2534,11 @@
    "at": "2026-12-28T07:44:03+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L38: Give sibling elements in a list or container keys that are unique among them, even when a key is only there to force a remount; add what identifies each one. Test forms by submitting more than once, correcting one field in between, and check exactly which messages are shown."
+  },
+  {
+   "at": "2026-12-28T07:48:09+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L41: A test that expects access to be refused proves something only once the thing it tries to reach exists under its real identifier. Schedule it after that is created and before anything depends on the protection, and count only a refusal by the access rule as a pass."
   }
  ],
  "pulls": {
