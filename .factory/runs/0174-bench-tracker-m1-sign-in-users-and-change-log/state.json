@@ -4689,6 +4689,11 @@
    "at": "2026-12-28T07:38:00+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L55: Look at every screen at laptop and phone width with the longest values: words, labels and buttons must never break mid-word, and each action's result must appear where the person tapped. Make sample history a believable mix, not filler of one kind."
+  },
+  {
+   "at": "2026-12-28T07:39:08+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L57: Never hold a database transaction, connection or row lock during slow work such as password hashing: do it before, recheck in a short transaction, and cap how much runs at once on calls open to strangers. When a secret is read or parsed, report a fixed error text only, never the parser's message or cause, because it can quote the secret."
   }
  ],
  "pulls": {
