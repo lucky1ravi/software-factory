@@ -4814,6 +4814,11 @@
    "at": "2026-12-28T07:43:38+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L98: \"A screen test finds a control that moves to another screen, such as Cancel or Back, by its name whether it is a button or a link, unless a requirement says which.\""
+  },
+  {
+   "at": "2026-12-28T07:47:17+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L91: After a refused or failed submit, bring the error message into view (scroll or move focus to it), including on a repeat attempt; rendering it above a long form is not enough on a small screen. Do what the approved prototype's submit handler does, not only what it draws."
   }
  ],
  "pulls": {
