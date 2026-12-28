@@ -417,6 +417,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "01-intake.yaml": "345525c17a39a39b38a9609023aee342d1041dc1fc969b0a67f4a254d3a5ebfc"
    },
@@ -445,6 +446,7 @@
     "Some local-run files also name other unused things (12-character passwords, mail, company sign-in). Should those be cleaned up too? (suggested: No, only APP_SECRET_KEY and FIRST_COMPANY)\n   - Choose one: No, only APP_SECRET_KEY and FIRST_COMPANY | Yes, remove all unused settings and notes from the local-run files"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "02-brief.md": "55fc1c60a9317842343a8eb064a882581b1af20283407418b28c5bdf100089c1"
    },
@@ -473,6 +475,7 @@
     "REQ-5, Show only rooms with a screen: the tick and \"Video screen\" can be seen and used on a phone screen 360 px wide",
     "REQ-9, Local runs don't ask for unused settings: a settings file of your own that still has the two lines does no harm"
    ],
+   "left": [],
    "files": {
     "02-brief.md": "fd998c175e687a9a6bd7fdca5432014a75319259572a9de5867607de09b0286e",
     "02-prd.md": "4c33fef87409a54bb480f01d186752a824977a230920228fba9b46cc9c82cde7"
@@ -496,6 +499,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "50fde85b9c11a77e4c909d58f207bbda6c86c3b6313c419545a122c666edf438"
    },
@@ -518,6 +522,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "a65edd342d1d647aca1cb7e01bc3673a980fdbbd5f3a7710f2fabf3583c84f25",
     "prototype/index.html": "c59e24e1516513f4563b9472f1b0ef22501801a67be4f5ebf285c6049bd3eeed",
@@ -570,6 +575,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "884c25929900ed68d295635390323faae44569803093dc8f7c698c5b151b4265"
    },
@@ -594,6 +600,7 @@
    "notes": [
     "This costs US$0.00 more a month, or between US$0.00 and US$0.00."
    ],
+   "left": [],
    "files": {
     "05-architecture.md": "f1d14657e9fe7c0deac9ac1afe95f9843f7f8bac21293a4b83da249d88914d0a",
     "05-cost-estimate.md": "265b22ac5a66180e55771d371e0cb6c802fb653d754da703c8bcdefdf705c229",
@@ -618,6 +625,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "06-threat-model.md": "831490cb1125a158e267dc51635487f1004e5597ac16aac5b32803275e1419ad"
    },
@@ -646,6 +654,7 @@
     "BookingRulesHeldOutTest: req_10_a_the_manager_has_the_same_limit_of_3 isn't in 07-test-plan.md or 07-held-out.md."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -666,6 +675,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "07-held-out.md": "556671402eb4af1aecfa6163e651b434265aba0eb540e688faa580394dfdb765",
     "07-test-plan.md": "61a9556a2cb23a5f9159fee2cec87a5d9398028634439c62e410fb9d4e1a0043",
@@ -694,6 +704,7 @@
     "T-002 has backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java, which tests REQ-4.d, but not this check."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -718,6 +729,7 @@
     "Do this before the first task, then say so: In `.env.example`, delete the three lines `# 32 random bytes in Base64: openssl rand -base64 32`, `APP_SECRET_KEY=` and `FIRST_COMPANY=My company`.\n   - Choose one: It is done | Not done yet: go on without it"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "08-tasks.yaml": "688b800332290c1db9f4766818489181c39920f96c3ef41f2bf99be5c41735b1"
    },
@@ -748,6 +760,7 @@
     "Before a release: On staging, time the database change with 10,000 invented bookings (target under 1 second), and load-test the day view, the screen change and booking with signed-in invented accounts (95% under 500 ms).",
     "Before a release: On staging, check once that the older version still starts and works on the changed database, so that going back is possible."
    ],
+   "left": [],
    "files": {
     "08-tasks.yaml": "98612421ce8c7988961624959e82a423f477332cb58d7d84ddf75b15d77cf5ab"
    },
@@ -772,6 +785,7 @@
     "A hidden test for REQ-9.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -801,6 +815,7 @@
     "The Builder noticed this and left it as it is: - `compose.yaml` and `.env.example` were already changed by a person; `LocalRunSettingsTest` passes. - Before the release, the line that makes `APP_SECRET_KEY` in `ci.yml` is also to be removed by a person. - `RoomsPage.java` is listed for this task but needed no change.",
     "A hidden test for REQ-9.b still fails. It may need a later task, so it runs again with task T-002. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "d444cf3fbf8544cbd7743ec160fac2dbeb6bc9ac869913995f014200ae07a735",
     "tasks/T-001/screens/manage-rooms-desktop.png": "7a0fbac4ae1092fcf0157155f4c3052a7df3744629a6da575383ee0e31688f4c",
@@ -839,6 +854,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "bb79c053e409074c9115b0f2eed99093a69640f18c2c3299b23277d88a7ac040"
    },
@@ -861,6 +877,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/06-security-review.md": "7be4d4e4c610caaf359d078efe805d66f5534e8beafc59d8b8017df383ade9c2"
    },
@@ -885,6 +902,7 @@
     "A hidden test for REQ-9.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -908,6 +926,7 @@
     "frontend/src/features/rooms/changeScreen.ts has changed, but it isn't in the plan for this task.",
     "A hidden test for REQ-9.b still fails. It may need a later task, so it runs again with task T-003. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-002/09-build-log.md": "98617ab1c716988c2f8bcea21526bbc3253895d70f24595a4041579a352a2273",
     "tasks/T-002/screens/manage-rooms-desktop.png": "0bffb0aae5927d16f4ee8de23e3df55ecead14957218f682474ad778a2658521",
@@ -944,6 +963,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/10-verification.yaml": "1adf811c3effe28d9475c529cd03bf217746dfe774695bfb0fe25911a7722b15"
    },
@@ -966,6 +986,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/06-security-review.md": "10aa2b4db2814cf894393db11a5020f0f2d36c3d49720250fc770e3893c809f0"
    },
@@ -990,6 +1011,7 @@
     "The tests didn't run on the second machine."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1012,6 +1034,7 @@
     "A hidden test for REQ-9.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -1038,6 +1061,7 @@
    "notes": [
     "A hidden test for REQ-9.b still fails. It may need a later task, so it runs again with task T-004. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "431ace2c6aae744e17fd6e7f77666d78e6952bdebffb627930740396669c6639",
     "tasks/T-003/screens/manage-rooms-desktop.png": "0bffb0aae5927d16f4ee8de23e3df55ecead14957218f682474ad778a2658521",
@@ -1076,6 +1100,7 @@
    "notes": [
     "Please look at REQ-5.f yourself: On the Rooms screen at 360 px wide, check that the tick box is small beside its label, that it can be ticked, that \"Video screen\" on a room (also one with a long name) can be read, and that the page does not scroll sideways."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "a7b0f79754294bb3a09be1fb20c57f013bcd63f34d557b5d22d6aa49ade1acc2"
    },
@@ -1098,6 +1123,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/06-security-review.md": "d4b2df39cb3e9c3503646d444f34f0cf8e94393986c2160c80ba7f456e1052a7"
    },
@@ -1122,6 +1148,7 @@
     "changed files outside its list: backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java. The changes are thrown away."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1144,6 +1171,7 @@
     "changed files outside its list: backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java. The changes are thrown away."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1166,6 +1194,7 @@
     "A hidden test for REQ-9.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1188,6 +1217,7 @@
     "May I update the one old test `req_9_b_the_manager_cannot_book_longer_either` in `heldout/BookingRulesHeldOutTest.java`, as task T-004 describes? It would check that the manager is refused at 3.5 hours (13:00 to 16:30, \"3 hours\") instead of at 2.5 hours (13:00 to 15:30, \"2 hours\"). Your request changed this rule, so no code can pass the old line and also let the manager book 3 hours. If you say no, the test stays failing, and you can then only change the request or stop the run. (suggested: Yes, update that one test as task T-004 describes)\n   - Choose one: Yes, update that one test as task T-004 describes | No, leave the test as it is"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "9b4ec80be754a9145fec935e63ad489bd915f6de51220c45c1730193ddfd70c6",
     "tasks/T-004/screens/manage-rooms-desktop.png": "0bffb0aae5927d16f4ee8de23e3df55ecead14957218f682474ad778a2658521",
@@ -1226,6 +1256,7 @@
    "notes": [
     "The Builder noticed this and left it as it is: `README.md` line 19 still says that one booking is at most 2 hours, for the office manager too. It is outside the files I may change."
    ],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "1f11d3e1b4d938324432eb7cc2f5b0c05565cfc3f850ad2ae83babaa5e194837",
     "tasks/T-004/screens/manage-rooms-desktop.png": "0bffb0aae5927d16f4ee8de23e3df55ecead14957218f682474ad778a2658521",
@@ -1262,6 +1293,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/10-verification.yaml": "98cd14eb9fbab4197698bdce59dd5e35a154e2b970f9b973dd12a09584520699"
    },
@@ -1284,6 +1316,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/06-security-review.md": "3b701cf4911c20cebe33b58dca0e405e569f8ae29c6b83e8903760d5dc912f34"
    },
@@ -1308,6 +1341,7 @@
    "notes": [
     "frontend/src/features/rooms/RoomsPage.test.tsx is an old test, and 1 of its lines are gone or different. Is it still as strict as before?"
    ],
+   "left": [],
    "files": {
     "tasks/T-005/09-build-log.md": "2ed253e6fd96d284bf1799a9a926c83ef1ee6478ee97becb1a8dbf70fba7c87e",
     "tasks/T-005/screens/manage-rooms-desktop.png": "0bffb0aae5927d16f4ee8de23e3df55ecead14957218f682474ad778a2658521",
@@ -1344,6 +1378,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/10-verification.yaml": "239101a3cf107d9d16349e64aedeb8c64d4446fb34353cbb88635f373f6f3e8e"
    },
@@ -1366,6 +1401,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/06-security-review.md": "d9dfaef0f3b5daa6b69a3d1112f880a650c74fbd74f7e4427bced11044ba1abb"
    },
@@ -1388,6 +1424,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "96694d3500cf9254d152f377e43d4703510192956a45d96871b885ec08edace0"
    },
@@ -1410,6 +1447,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "d5056cb6b57cf023e513372f6a73de5e63bfd728375a81a32609997508e1df04"
    },
@@ -1432,6 +1470,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "40dae50d40f7cbe1c2b6808b2fa60b72237e8c2823cefe93be0bd3d377505fb9"
    },
@@ -1454,6 +1493,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "2689bc9079ba914797c73ec1bc79c9b859df36bfd59161b086d71e6aef2cf816"
    },
@@ -1476,6 +1516,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "12-code-map.md": "e4c9a352fc509971535e31f6ef64cff93cf33c009f498dd7b40d95f7a361b8fb",
     "12-handover.md": "997a6859595bac578c0e6ae32253152c1eacd4dc1e669c40174a7b1d941453dc",
@@ -2479,6 +2520,11 @@
    "at": "2026-12-27T07:18:12+00:00",
    "by": "control program",
    "what": "GitHub's tests on https://github.com/lucky1ravi/room-booking/pull/22: not-started"
+  },
+  {
+   "at": "2026-12-28T07:27:47+00:00",
+   "by": "lucky1ravi",
+   "what": "rejected lesson L82"
   }
  ],
  "pulls": {
@@ -2506,5 +2552,6 @@
   "https://github.com/lucky1ravi/room-booking/pull/22": "not-started"
  },
  "to_merge": null,
- "apps": []
+ "apps": [],
+ "ahead": []
 }
