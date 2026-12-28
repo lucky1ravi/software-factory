@@ -1,0 +1,5 @@
+# The AI provider, and the model of each agent that isn't the usual one.
+# Written by the Settings screen of the app.
+active: anthropic
+models:
+  intake-router: claude-sonnet-5-6
