@@ -65,7 +65,7 @@ ANTHROPIC = Provider(
         Login(
             "CLAUDE_CODE_OAUTH_TOKEN",
             "Claude plan token",
-            "Uses your Claude subscription. Run `claude setup-token` to make one.",
+            "Your Claude subscription. Make one with: claude setup-token",
         ),
         Login(
             "ANTHROPIC_API_KEY",
