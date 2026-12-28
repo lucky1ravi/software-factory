@@ -20,8 +20,9 @@ from factory.new_app import slug_of
 from factory.scores import score_cards
 from factory.state import Clock, utc_now
 from factory.uploads import BRANCH, Fetch, mark, pack
-from factory.web import connect, releases, views
+from factory.web import connect
 from factory.web import modules as module_list
+from factory.web import releases, views
 from factory.web.decide import (
     Decision,
     DecisionError,

@@ -34,6 +34,7 @@ function fill(product: PlannedProduct, module: PlannedModule) {
 function Row({ product, module }: { product: PlannedProduct; module: PlannedModule }) {
   const open = module.state === "not_started" || module.state === "stopped";
   const waits = open && module.waits_for.length > 0;
+  const start = module.state === "stopped" ? "Start again" : "Start";
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule py-2 first:border-t-0">
       <div className="min-w-0 flex-1 basis-56">
@@ -47,14 +48,13 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
         </p>
       </div>
       {module.run_id && (
-        <a href={runLink(module.run_id)} className="font-semibold underline underline-offset-4">
-          Open<span className="sr-only"> {module.id} of {product.app}</span>
+        <a href={runLink(module.run_id)} aria-label={`Open ${module.id} of ${product.app}`} className="font-semibold underline underline-offset-4">
+          Open
         </a>
       )}
       {open && !waits && (
-        <a href="#/new" onClick={() => fill(product, module)} className={`${BUTTON} ${LOOKS.main}`}>
-          {module.state === "stopped" ? "Start again" : "Start"}
-          <span className="sr-only"> {module.id} of {product.app}</span>
+        <a href="#/new" onClick={() => fill(product, module)} aria-label={`${start} ${module.id} of ${product.app}`} className={`${BUTTON} ${LOOKS.main}`}>
+          {start}
         </a>
       )}
     </li>
