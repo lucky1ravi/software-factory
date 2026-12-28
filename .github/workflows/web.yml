@@ -25,6 +25,9 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: { name: built-screens, path: src/factory/web/static }
       # The built screens are kept in the repository, so they must match their source.
       - run: test -z "$(git status --porcelain -- src/factory/web/static)" || (git status --short && exit 1)
       # Every screen in a real browser: accessibility, errors and phone width.
