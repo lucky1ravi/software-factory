@@ -178,8 +178,8 @@ Found while building them:
 - The pilot app (`smart-queue-pilot`) was moved to Spring Boot 4.2.1 and run with Docker and a
   real database on 28 December. No serious weak packages are left; one minor note on `jjwt`
   stays, about a feature the app doesn't use. Its tests that failed just after midnight, or
-  when the machine and the app were in different time zones, are fixed. It has no checks on
-  GitHub, so its tests are run by hand.
+  when the machine and the app were in different time zones, are fixed. GitHub now runs its
+  three sets of tests on every change.
 - Browser walks written by the Builder were never written by the real Claude.
 - The newest agent tests (hidden orders for eight agents, and the new cases of the Product
   Analyst and Verifier) were written and not run.
