@@ -549,6 +549,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "01-intake.yaml": "040e7d1e0db591bd00e71b9c6eced418e77fbe0c2e4bf000ab8ccd2b5450dd2a"
    },
@@ -579,6 +580,7 @@
     "What should happen if the browser can't save, for example because its storage is full or blocked? (suggested: A visible message says the change was not saved, and the list keeps showing what is really saved)"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "02-brief.md": "2e2a26d9ec58e5a29821e4749b5a11196f6078c1a0f2e6102e0245981b4b4392"
    },
@@ -617,6 +619,7 @@
     "REQ-14, Work with the keyboard only: it is always visible which control the keyboard is on",
     "REQ-16, Hold at least 1,000 tasks: with 1,000 tasks, each action shows its result within 1 second"
    ],
+   "left": [],
    "files": {
     "02-brief.md": "f055115b33fb291f2f24f36bd46c9c2d04e2dbb35db675a28f139103ad5f2bfd",
     "02-prd.md": "953f20c871704dd7cb60f528d000436e117030464bdcd8b54cf2e15326411caf"
@@ -640,6 +643,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "f9fb7237532e6293ae2e5a17cf548deed8540f2bfeccf0f82e4eccb3c0e9f923"
    },
@@ -679,6 +683,7 @@
     "REQ-14, Work with the keyboard only: it is always visible which control the keyboard is on",
     "REQ-16, Hold at least 1,000 tasks: with 1,000 tasks, each action shows its result within 1 second"
    ],
+   "left": [],
    "files": {
     "02-prd.md": "706159b25571ea32e5d5065acaddec2cc2a250501814a04310271f4c6b730d41"
    },
@@ -701,6 +706,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "bc48bac613abcdb6bd45dd037a3fffdb5a5a1f1e1fe01a047571c6e885b6d7f9"
    },
@@ -723,6 +729,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "56e923aabb15482adcf845f84ce57cb971d13f060b86ab291704ca8026d57605",
     "prototype/index.html": "2b3db12d67f0d0bfc83b6f28ea0d34b813f0ced2a718e90b01f4685c6cba9b93",
@@ -764,6 +771,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "48469724b1b3599a7b3802f2068481b597bf88ef33af29f0e5bd7726aa41361d"
    },
@@ -786,6 +794,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "4e0d119ef8bc03ddb50333a069e75c0e2a025f3f300de984b79f902f2192f680",
     "prototype/index.html": "bdaa90870663236f73ee7900fae22c21a55f9901949406e27b64e6aa6229db2a",
@@ -816,6 +825,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "c7b6b123c3e38f7e4b5995221154b2821672a3939fd2cbf583234bdbc4a6dcda"
    },
@@ -842,6 +852,7 @@
     "Without a price: CloudFront for visitors outside India: the listed prices are for India. Whoever manages the AWS account can look it up on Amazon's price page.",
     "Without a price: GitHub Actions minutes: whoever manages the GitHub account can say whether the current plan covers them."
    ],
+   "left": [],
    "files": {
     "05-architecture.md": "eced8e1e4dec0590c3df8cbea523f4e4673a6fcb4e648a48071e6b2c1aea824f",
     "05-cost-estimate.md": "45af6b1aa81b6287c8d9618bd5d44bef08ef159966cb6f0a46cccc758b9d6119",
@@ -868,6 +879,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "06-threat-model.md": "a08ac4f4ab8c4c19b93cd38a821ceaf2e63f9631565746f155d61fb894e95211"
    },
@@ -890,6 +902,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "07-held-out.md": "3cafe8a98be59a44f42c23262490d551843add31ebd93569ac14bae00d085b44",
     "07-test-plan.md": "ba7cdab490e30a62b8a35da4df9c5677fa588c1a480e617ba9fc76fddca33751",
@@ -924,6 +937,7 @@
     "Do this before the first task, then say so: Give the Builder the approved prototype (its style sheet, screen texts and focus rules), which the design relies on and which is not among the Task Planner's files or in app/. (suggested: Yes, it is done)\n   - Choose one: Yes, it is done | It isn't needed, so go on"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "08-tasks.yaml": "0f2396d80cee1e3cbb95597b03dccd8ba47d308caa7936bc02d29e88b6c8122a"
    },
@@ -946,6 +960,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "08-tasks.yaml": "5fa97a8f59955be748935fae3b7fcab16c0120a7b0f93207a2d9cca4d0c55d12"
    },
@@ -973,6 +988,7 @@
     "This is a big change, with 408 lines.",
     "Security, please look: frontend/index.html line 7: This tag is missing an 'integrity' subresource integrity attribute. The 'integrity' attribute allows for the browser to verify that externally hosted files (for example from a CDN) are delivered without unexpected manipu [missing-integrity]"
    ],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "ea70b0457f113b482f3aa9d75324cfc7672645ce330803c73f1373acfa205f67",
     "tasks/T-001/screens/desktop.png": "6700d4033284eba15c34d5fe57fff4a6edb16b1b15b78955953cfc0249e3daea",
@@ -1008,6 +1024,7 @@
     "Please look at REQ-12.a yourself: After the release, open the real CloudFront web address with an internet connection and check that the to-do list appears, with its heading, styles and tab icon.",
     "Please look at REQ-13.b yourself: On a 360 pixel wide phone, add a 200-character title without spaces. Check that the whole title wraps in the list and the page does not scroll sideways (.name has overflow-wrap: anywhere in frontend/src/index.css). Also check that the date field fits."
    ],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "e26851fef4aa375727d134746f2688be45f825c7bdb12f48488266ac0d9024b2"
    },
@@ -1032,6 +1049,7 @@
     "Threat 1 isn't in the table under \"## Changed files\"."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1052,6 +1070,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/06-security-review.md": "33f1399b7232a6444979c01f3a80afda6f196375c238b64ced70564fb676fdf9"
    },
@@ -1074,6 +1093,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/09-build-log.md": "fb3c40daa3161dc753e2f33eec820cf602296456831c084a0dc0904b2eb75a1d",
     "tasks/T-002/screens/desktop.png": "6700d4033284eba15c34d5fe57fff4a6edb16b1b15b78955953cfc0249e3daea",
@@ -1104,6 +1124,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/10-verification.yaml": "d9f7da3827a0122e8f44017930d4aa26c97eec96dfe07b2ca8c5d7170f583524"
    },
@@ -1126,6 +1147,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/06-security-review.md": "d5540913384a9029d93264404a49b287634b7b46104945601c90f861d9935970"
    },
@@ -1150,6 +1172,7 @@
     "A hidden test for REQ-8.a fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1173,6 +1196,7 @@
     "frontend/src/features/tasks/tasks.test.tsx is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
     "A hidden test for REQ-8.a still fails. It may need a later task, so it runs again with task T-004. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "baa0ff6626080a9a08c21e3deafbc68ff1f5baf08ebf384c3aec6b93e1555ffd",
     "tasks/T-003/screens/desktop.png": "6700d4033284eba15c34d5fe57fff4a6edb16b1b15b78955953cfc0249e3daea",
@@ -1201,6 +1225,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "f97923ebaf9e49cecfd3cdfd4b91f8240ee648539bfd401c7ab825f5f546f92c"
    },
@@ -1223,6 +1248,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/06-security-review.md": "30d4a0a470f4bba6c837f995d4df36b7de4bb475a63496163879d963fa5982bb"
    },
@@ -1248,6 +1274,7 @@
     "A hidden test for REQ-8.a fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -1273,6 +1300,7 @@
     "The hidden tests for REQ-7.d and REQ-8.a fail, but I find no fault in what is built. REQ-8 applies to \"every view\" and REQ-7.d to \"any action\", and the Open and Done views (T-005) and deleting (T-006) don't exist yet. May I build some of that now, within T-004? This is a guess and may not fix the tests; if they can't be met, you can change the request or stop the run. (suggested: Build the All, Open and Done buttons now, as on the approved screens, and leave deleting to T-006.)\n   - Choose one: Build the All, Open and Done buttons now, and leave deleting to T-006. | Build the views and deleting now. | Build nothing more; hand over the code as it is to be tested again."
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "51033d1a536c2d12c10910bfaa26ddb2a919fee6d1c032c1fda1425537c22059",
     "tasks/T-004/screens/desktop.png": "6700d4033284eba15c34d5fe57fff4a6edb16b1b15b78955953cfc0249e3daea",
@@ -1304,6 +1332,7 @@
     "A hidden test for REQ-8.a fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1328,6 +1357,7 @@
     "A hidden test for REQ-7.d still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends.",
     "A hidden test for REQ-8.a still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "232d67ba87aaafac0fd4906351bb5bf0a11d2d585c534c9c77389539e6decf05",
     "tasks/T-004/screens/desktop.png": "6700d4033284eba15c34d5fe57fff4a6edb16b1b15b78955953cfc0249e3daea",
@@ -1356,6 +1386,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/10-verification.yaml": "5f0fd6df320b9824be32d18523376d27e7ada4beb78949f501f94d3c49a4cbdb"
    },
@@ -1378,6 +1409,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/06-security-review.md": "0bb0440d0b6f9872a9041a5fd65f01972acef60f087ccae64e13444e87b305ed"
    },
@@ -1402,6 +1434,7 @@
     "A hidden test for REQ-6.a fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1424,6 +1457,7 @@
    "notes": [
     "A hidden test for REQ-6.a still fails. It may need a later task, so it runs again with task T-006. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-005/09-build-log.md": "a3c2717754f2bed0fc1ba9f9055679047039ce504db54cbcf4d2155f9c21b029",
     "tasks/T-005/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
@@ -1452,6 +1486,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/10-verification.yaml": "99a26e7ca3fd7d9cefc7c3280123e5645bd455812e246bf17a238dc131586e64"
    },
@@ -1474,6 +1509,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/06-security-review.md": "f02cf7b6a789d3a3df2d8e7e89d6c51761b9b79834cd4d1edf71601ff9a6af30"
    },
@@ -1496,6 +1532,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/09-build-log.md": "6d230fe63f0a3184961bcfcb202078fe484ae736f54a21c14beed6e28a7ce910",
     "tasks/T-006/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
@@ -1528,6 +1565,7 @@
    "notes": [
     "Please look at REQ-13.a yourself: On a 360 pixel wide phone, add, change, mark, filter and delete by touch, including the delete question with a long title without spaces, and check that nothing scrolls sideways."
    ],
+   "left": [],
    "files": {
     "tasks/T-006/10-verification.yaml": "5cb9a30849e69db62dc4e5fbcecf9f8f1e385ce1618e3e2ba2ac9339eaef077b"
    },
@@ -1550,6 +1588,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/09-build-log.md": "918130c1913231c3254453483091f19956fdbe85d702f24507a46989099b6ce1",
     "tasks/T-006/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
@@ -1583,6 +1622,7 @@
    "notes": [
     "Please look at REQ-13.a yourself: On a phone 360 pixels wide, add, change, mark, filter and delete by touch, including the delete question with a 200-character title. Check that nothing scrolls sideways and both dialog buttons can be reached."
    ],
+   "left": [],
    "files": {
     "tasks/T-006/10-verification.yaml": "e40be97c69c208604b33c12597e35a14d95a498b6115d85da33b11dbf0671082"
    },
@@ -1607,6 +1647,7 @@
     "Threat 1 isn't in the table under \"## Changed files\"."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1627,6 +1668,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/06-security-review.md": "2e32cc17ba493b7ff4821384a1400224ee925d8b256b60f4fa7df6e2b65cb2f6"
    },
@@ -1649,6 +1691,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/09-build-log.md": "29fee47bc6e01322e2c3ac6b3acce4f1fcd6ac7a3f9d8565cd0392449fae3c52",
     "tasks/T-007/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
@@ -1677,6 +1720,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/10-verification.yaml": "05f668fbfad0a999cb33f9912fe4dfb55335b03903c3dbc528104787248dc71b"
    },
@@ -1699,6 +1743,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/06-security-review.md": "0f3fe3b0b8e31537cc2fc7f2ef9af848f81af0d7e1019ecbad2e4614857b0342"
    },
@@ -1723,6 +1768,7 @@
    "notes": [
     "frontend/src/features/tasks/tasks.test.tsx is an old test, and 1 of its lines are gone or different. Is it still as strict as before?"
    ],
+   "left": [],
    "files": {
     "tasks/T-008/09-build-log.md": "9ed066b8c4244be077b13e1f3530aef529c31b58fc738a6682afc37c903d6033",
     "tasks/T-008/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
@@ -1753,6 +1799,7 @@
    "notes": [
     "Please look at REQ-16.b yourself: With 1,000 saved tasks in Chromium and the processor slowed 4 times, time add, change, mark, filter and delete. Each result must show within 1 second. No test or result here measures this."
    ],
+   "left": [],
    "files": {
     "tasks/T-008/10-verification.yaml": "b11b9b9eefe3a6d04112e7c9e1ec013305bae5bbcddb1deef45df2bd5bc3b42f"
    },
@@ -1777,6 +1824,7 @@
     "Who makes the pre-release changes, and when? I can't edit app/infra/. Someone with access to the repository and AWS account would need to: (1) in app/infra/web.tf set content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\"; (2) add lifecycle { prevent_destroy = true } to aws_cloudfront_distribution.page; (3) unless a budget alert exists, add the aws_budgets_budget block and budget_email variable from 08-tasks.yaml and set the email in each .tfvars; (4) in GitHub, limit staging and production to main with a required reviewer. (suggested: A person does all four before the first release; hand over T-008 as it is)\n   - Choose one: A person does all four before the first release; hand over T-008 as it is | They are already done or not needed; hand over T-008 as it is"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-008/09-build-log.md": "59b8a8d0ec623428d214ec62d72a1b11c194b317e38600b3d5e93fdbf7653a98",
     "tasks/T-008/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
@@ -1809,6 +1857,7 @@
     "Who adds these before any release? I may not edit app/infra/. 1. app/infra/web.tf, replace line 53 with: content_security_policy = \"default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\" 2. Same file, inside resource \"aws_cloudfront_distribution\" \"page\": lifecycle { prevent_destroy = true } 3. Only if the AWS account has no budget alert, in web.tf (5 US$ is a suggestion): resource \"aws_budgets_budget\" \"monthly\" { name = \"${local.name}-monthly\" budget_type = \"COST\" limit_amount = \"5\" limit_unit = \"USD\" time_unit = \"MONTHLY\" notification { comparison_operator = \"GREATER_THAN\" threshold = 100 threshold_type = \"PERCENTAGE\" notification_type = \"ACTUAL\" subscriber_email_addresses = [var.budget_email] } } and in variables.tf: variable \"budget_email\" { type = string } Give budget_email the account manager's address wherever the release sets its variables. 4. GitHub, Settings, Environments, staging and production: allow deployments from main only and set a required reviewer. (suggested: Hand over T-008 now; a person adds these before any release)\n   - Choose one: Hand over T-008 now; a person adds these before any release | A person has added items 1 to 3 to app/infra; check the files, then hand over"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-008/09-build-log.md": "fe3cd65d434341973a58d91806bdd3d1f6d8128d9e4764267fcdcac5a03aade2",
     "tasks/T-008/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
@@ -1839,6 +1888,7 @@
    "notes": [
     "frontend/src/features/tasks/tasks.test.tsx is an old test, and 1 of its lines are gone or different. Is it still as strict as before?"
    ],
+   "left": [],
    "files": {
     "tasks/T-008/09-build-log.md": "c376aa695d8eb8d215a299c088e0e7add42a9b5ad6c7c7a3e16624baaa65dba4",
     "tasks/T-008/screens/desktop.png": "1a083055e6ace2a7497d2ce55d474824a0967233504a838d9a92491a251010dd",
@@ -1869,6 +1919,7 @@
    "notes": [
     "Please look at REQ-16.b yourself: In a real browser with 1,000 saved tasks and the processor slowed 4 times, time add, change, mark, filter (All, Open, Done) and delete; each result should show within 1 second."
    ],
+   "left": [],
    "files": {
     "tasks/T-008/10-verification.yaml": "b4a983a72c7328227fe388f1f229566d5096b7004ae64235a5f8e0303ef02b47"
    },
@@ -1891,6 +1942,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-008/06-security-review.md": "7cd7487c5c7ce7619d9056b462aea8ab7bfd8470f257b20a93449823a130f768"
    },
@@ -1913,6 +1965,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "664f82df61147d9b435454710372105b336005f80ed04c01bbde6c00ba65dc23"
    },
@@ -1935,6 +1988,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "d13dacfd1f1b2eceefc4f330fc7e3d56709030e1d7cfdb926f8bed08b3d1e8f9"
    },
@@ -1957,6 +2011,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "d8c3827fc215bced77721d24c116d5455554189be8b2c3b6915fcdae2c07c348"
    },
@@ -1979,6 +2034,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "760bbbfa20e61cb32ca0a57732ed8a6b4881675df5a324bafe9dec6e8b70f08e"
    },
@@ -2001,6 +2057,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "be2915cae6d8ecd59287be869c372c4d6f4ff425c10e212e1b9c22daa7bb36a1"
    },
@@ -2023,6 +2080,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "1ca5978760b48967eaa9ca530cbe126f9524a8744aaf53d6622122b194514471"
    },
@@ -2045,6 +2103,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "12-handover.md": "df358522d1645e48d822891f70d7a9a5635bf51ba8516a227605d94284ebf6e3",
     "12-lessons.md": "ccb9e1312627843ccced5807115026a89de5bb8d52482b2aa1b6dffea320d2b9",
@@ -3241,6 +3300,11 @@
    "at": "2026-12-25T05:46:16+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L28: \"When 00-answers.md or the task list already leaves a step to a person before release, don't ask about it again: list it as not done in your build log and hand over.\""
+  },
+  {
+   "at": "2026-12-28T07:25:42+00:00",
+   "by": "lucky1ravi",
+   "what": "rejected lesson L24"
   }
  ],
  "pulls": {
@@ -3265,6 +3329,8 @@
   "https://github.com/lucky1ravi/todo-list/pull/8": "5c941843ac6d8a395b146592631e1f2df6327638",
   "https://github.com/lucky1ravi/todo-list/pull/9": "fa84f99bc002ccc9339c5aae68079c2d552da5e4"
  },
+ "app_tests": {},
  "to_merge": null,
- "apps": []
+ "apps": [],
+ "ahead": []
 }
