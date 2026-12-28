@@ -64,12 +64,13 @@ def _agents(state: RunState, factory: Factory) -> Iterator[str]:
     names = dict.fromkeys(attempt.agent for attempt in state.attempts)
     for name in names:
         tries = [attempt for attempt in state.attempts if attempt.agent == name]
+        costs = [attempt for attempt in state.paid if attempt.agent == name]
         back = sum(attempt.outcome == "failed" for attempt in tries)
         spec = factory.agents[name]
         yield (
             f"| {spec.number} {spec.title} | {len(tries)} | {back} | "
-            f"US${sum(one.usd for one in tries):.2f} | "
-            f"{sum(one.seconds for one in tries) / 60:.0f} |"
+            f"US${sum(one.usd for one in costs):.2f} | "
+            f"{sum(one.seconds for one in costs) / 60:.0f} |"
         )
 
 

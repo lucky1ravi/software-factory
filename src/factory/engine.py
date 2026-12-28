@@ -15,7 +15,7 @@ from typing import Any
 
 import yaml
 
-from factory import asking, creating, limits, several
+from factory import ahead, asking, creating, limits, several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import Code, CodeOrder, by_file, new_file
 from factory.config import AgentSpec, App, form_problems, read_yaml
@@ -102,6 +102,7 @@ CODE_SECONDS = 45 * 60
 BROKEN_TRIES = 2
 
 BUILDER = "builder"
+GOES_ON = "The run goes on when it is ready."
 # What the Builder has offered to a person who had no way to do it.
 CANT_HAPPEN = re.compile(
     r"\b(after|with|at) (the next|a later) task\b"
@@ -243,6 +244,10 @@ class Engine:
             )
         state = self.records.load(run_id)
         self._close_if_crashed(state)
+        for late in state.ahead:
+            if late.ended_at is None and is_overdue(late, self.flow.clock()):
+                self._close(late, None)
+                late.outcome, late.problems = "broken", ["It never reported back."]
         if state.status != "ready":
             self.records.save(state)
             return Planned(None, self.messages.now(state))
@@ -257,6 +262,15 @@ class Engine:
             self.flow.wait(state, "code", spec.name, back_to=state.position)
             self.records.save(state)
             return Planned(None, self.messages.now(state))
+        early = ahead.latest(state, state.position) if spec.name == BUILDER else None
+        if early and early.ended_at is None and not early.token:
+            # It was asked for and never began, so nobody waits for it.
+            self._close(early, None)
+            early.usd, early.outcome = 0.0, "broken"
+        if early and early.ended_at is None:
+            self.records.save(state)
+            task = state.step.task
+            return Planned(None, f"Task {task} is being built already. {GOES_ON}")
         try:
             allowed = limits.allowance(
                 spec, state, self._spent_today(), self.workflow.limits
@@ -265,17 +279,211 @@ class Engine:
             self.flow.stop(state, CONTROL, str(error))
             self.records.save(state)
             return Planned(None, self.messages.now(state))
+        code = self._code_order(spec, app) if with_code and app else None
+        folder, token = self._prepare(state, spec, allowed, code, out)
+        if early and early.outcome == "passed":
+            self._take_ahead(state, early, folder)
+        kept = self.records.folder(run_id) / KEPT_WORK
+        if kept.is_dir() and _only_the_tests_are_missing(state, spec.name):
+            folder.take_work(kept)
+        state.attempts.append(
+            Attempt(
+                agent=spec.name,
+                position=state.position,
+                token=token,
+                started_at=self.flow.now(),
+                limit_usd=allowed.usd,
+                limit_seconds=allowed.seconds,
+                task=state.step.task,
+                spare_seconds=CODE_SECONDS if code else 0,
+            )
+        )
+        state.status = "working"
+        if spec.name == BUILDER:
+            self._build_ahead(state, spec)
+        self.records.save(state)
+        return Planned(folder, self.messages.now(state))
+
+    def wanted_ahead(self, run_id: str) -> list[str]:
+        """The tasks whose build before their turn still has to be started."""
+        state = self.records.load(run_id)
+        return [
+            attempt.task
+            for attempt in state.ahead
+            if attempt.task and not attempt.token and attempt.ended_at is None
+        ]
+
+    def waits_for_task(self, run_id: str, task: str) -> bool:
+        """Whether the run is at the Builder's step for this task, and can go on."""
+        state = self.records.load(run_id)
+        if state.status != "ready" or state.position >= len(state.route):
+            return False
+        return (state.step.name, state.step.task) == (BUILDER, task)
+
+    def plan_ahead(self, run_id: str, task: str, out: Path) -> Planned:
+        """Prepare the build of a task before its turn."""
+        state = self.records.load(run_id)
+        attempt = next(
+            (
+                one
+                for one in state.ahead
+                if one.task == task and not one.token and one.ended_at is None
+            ),
+            None,
+        )
+        if attempt is None:
+            return Planned(None, f"No build of task {task} is wanted.")
+        view = self._seen_from(state, attempt)
+        spec, app = self.factory.agents[attempt.agent], self._app(view)
+        stopped = self.records.stop_order() or not ahead.still_ahead(state, attempt)
+        if stopped or app is None or app.code is None:
+            return self._give_up(state, attempt, "The run moved on before it started.")
+        try:
+            allowed = limits.allowance(
+                spec, state, self._spent_today(), self.workflow.limits
+            )
+        except LimitReachedError as error:
+            return self._give_up(state, attempt, str(error))
+        code = self._code_order(spec, app)
+        folder, attempt.token = self._prepare(view, spec, allowed, code, out)
+        attempt.limit_seconds = allowed.seconds
+        attempt.files = ahead.basis(self.records.work(view), self._pending(view))
+        self.records.save(state)
+        return Planned(folder, f"Task {task} is built before its turn.")
+
+    def save_ahead(self, run_id: str, task: str, folder: StepFolder) -> bool:
+        """Keep a build until its turn. Returns whether the run waits for it."""
+        state = self.records.load(run_id)
+        token = folder.order().token
+        mine = (one for one in state.ahead if one.token == token and one.task == task)
+        attempt = next(mine, None)
+        if attempt is None or attempt.ended_at is not None:
+            raise RecordError("This result belongs to an older try, so it isn't used.")
+        result = folder.result()
+        self._close(attempt, result)
+        view = self._seen_from(state, attempt)
+        if problem := self._unusable(state, view, attempt, folder, result):
+            attempt.outcome, attempt.problems = "broken", [problem]
+            self.flow.log(state, CONTROL, f"the early build of {task} is not used")
+        else:
+            attempt.outcome = "passed"
+            target = ahead.place(self.records.work(view), task)
+            shutil.rmtree(target, ignore_errors=True)
+            folder.keep_work(target)
+            self.flow.log(state, CONTROL, f"{task} is built, and waits for its turn")
+        self.records.save(state)
+        return state.status == "ready" and state.position == attempt.position
+
+    def _unusable(
+        self,
+        state: RunState,
+        view: RunState,
+        attempt: Attempt,
+        folder: StepFolder,
+        result: AgentResult | None,
+    ) -> str:
+        """Why a finished early build can't be kept. Empty when it can."""
+        if result is None or not result.ok:
+            return (result and result.problem) or "It never reported back."
+        if not ahead.still_ahead(state, attempt):
+            return "The run moved on."
+        order = folder.order().code
+        changed = by_file(folder.patch) if folder.patch.is_file() else {}
+        if not order or not changed:
+            return "Nothing was changed."
+        # The same guards as for any step, before a file is kept in the records.
+        spec = self.factory.agents[attempt.agent]
+        strays = folder.changes().outside(spec.hands_over) + forbidden(changed, order)
+        if strays or secrets_in({**_texts(folder), **added(changed)}):
+            return "It changed or wrote something that it must not."
+        now = ahead.basis(self.records.work(view), self._pending(view))
+        return "" if now == attempt.files else "The tasks or their tests changed."
+
+    def _give_up(self, state: RunState, attempt: Attempt, why: str) -> Planned:
+        self._close(attempt, None)
+        attempt.usd, attempt.outcome, attempt.problems = 0.0, "broken", [why]
+        self.records.save(state)
+        return Planned(None, why)
+
+    def _seen_from(self, state: RunState, attempt: Attempt) -> RunState:
+        """The run as it looks to a build that is done before its turn."""
+        app = state.route[attempt.position].app if state.route else None
+        return replace(
+            state,
+            position=min(attempt.position, len(state.route) - 1),
+            app=app or state.app,
+            to_fix=[],
+            learning=[],
+            rounds={},
+            failures={},
+        )
+
+    def _build_ahead(self, state: RunState, spec: AgentSpec) -> None:
+        """Ask for the other tasks that can be built while this one is."""
+        most = self.workflow.limits.builds_at_once - 1
+        if most < 1 or not state.step.task:
+            return
+        tasks = read_yaml(self.records.work(state) / TASKS_FILE)["tasks"]
+        warn_at = self.workflow.limits.warn_at
+        for position in ahead.free_positions(state, tasks):
+            if sum(one.ended_at is None for one in state.ahead) >= most:
+                return
+            if any(one.position == position for one in state.paid):
+                continue
+            usd = spec.usd[state.size]
+            # Never past the warning mark: the task in hand needs the rest.
+            if (
+                state.spent_usd + usd > warn_at * state.limit_usd
+                or self._spent_today() + usd > warn_at * self.workflow.limits.day_usd
+            ):
+                return
+            task = state.route[position].task
+            state.ahead.append(
+                Attempt(
+                    agent=spec.name,
+                    position=position,
+                    token="",
+                    started_at=self.flow.now(),
+                    limit_usd=usd,
+                    limit_seconds=spec.minutes * 60,
+                    task=task,
+                    spare_seconds=CODE_SECONDS,
+                )
+            )
+            self.flow.log(state, CONTROL, f"{task} is built at the same time")
+
+    def _take_ahead(self, state: RunState, early: Attempt, folder: StepFolder) -> None:
+        """Put a finished early build into the step, if it still counts."""
+        here = [one for one in state.attempts if one.position == state.position]
+        work = self.records.work(state)
+        kept = ahead.place(work, early.task or "")
+        if not kept.is_dir() or any(one.outcome != "broken" for one in here):
+            return
+        if ahead.basis(work, self._pending(state)) != early.files:
+            shutil.rmtree(kept)
+            return
+        folder.take_work(kept)
+        self.flow.log(state, CONTROL, f"testing the early build of {early.task}")
+
+    def _code_order(self, spec: AgentSpec, app: App) -> CodeOrder:
+        today = date.fromisoformat(self.flow.now()[:10])
+        return code_order(spec, app, load_settings(self.factory.home, today, app.name))
+
+    def _prepare(
+        self,
+        state: RunState,
+        spec: AgentSpec,
+        allowed: limits.Allowance,
+        code: CodeOrder | None,
+        out: Path,
+    ) -> tuple[StepFolder, str]:
+        """Write a step folder for the step where the state is."""
         folder = StepFolder(out)
-        code = None
-        if with_code and app:
-            today = date.fromisoformat(self.flow.now()[:10])
-            settings = load_settings(self.factory.home, today, app.name)
-            code = code_order(spec, app, settings)
         inputs, drafts = self._inputs(state, spec), self._drafts(state)
         token = secrets.token_hex(8)
         folder.prepare(
             StepOrder(
-                run_id=run_id,
+                run_id=state.run_id,
                 agent=spec.name,
                 token=token,
                 model=spec.model,
@@ -297,29 +505,12 @@ class Engine:
             inputs,
             drafts,
         )
-        if with_code:
+        if code:
             self._pending(state).give(spec, state.step, folder)
-            failed = self.records.folder(run_id) / DRAFTS / DRAFT_CHANGE
+            failed = self.records.folder(state.run_id) / DRAFTS / DRAFT_CHANGE
             if self._corrects_itself(state) and failed.is_file():
                 shutil.copyfile(failed, folder.draft)
-        kept = self.records.folder(run_id) / KEPT_WORK
-        if kept.is_dir() and _only_the_tests_are_missing(state, spec.name):
-            folder.take_work(kept)
-        state.attempts.append(
-            Attempt(
-                agent=spec.name,
-                position=state.position,
-                token=token,
-                started_at=self.flow.now(),
-                limit_usd=allowed.usd,
-                limit_seconds=allowed.seconds,
-                task=state.step.task,
-                spare_seconds=CODE_SECONDS if code else 0,
-            )
-        )
-        state.status = "working"
-        self.records.save(state)
-        return Planned(folder, self.messages.now(state))
+        return folder, token
 
     def _put_the_project_first(self, state: RunState, app: App | None) -> None:
         """Add two steps when code is next, and the app has no project yet.
@@ -374,6 +565,9 @@ class Engine:
                 reason = BUSY
             happened = self._broken(state, attempt, replace(result, problem=reason))
         else:
+            if attempt.agent == BUILDER and attempt.task:
+                kept_early = ahead.place(self.records.work(state), attempt.task)
+                shutil.rmtree(kept_early, ignore_errors=True)
             happened = self._judge(state, attempt, folder, result)
         parts = [happened, *self._warnings(state), self.messages.now(state)]
         self.records.save(state)

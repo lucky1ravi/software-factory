@@ -75,11 +75,30 @@ def lay_out(folder: StepFolder, code: Path) -> None:
             shutil.copytree(code, target, symlinks=True)
         try:
             _earlier(folder, Code(target, Path(place) / HISTORY))
+            _drop_if_it_no_longer_fits(folder, target)
         except RecordError as error:
             problem = f"Earlier work doesn't fit the app's code any more. {error}"
             folder.write_result(AgentResult(ok=False, problem=problem))
             return
     pack(code, folder.archive)
+
+
+def _drop_if_it_no_longer_fits(folder: StepFolder, code: Path) -> None:
+    """Work that was made earlier is thrown away if the code has changed under it.
+
+    The agent then does the step as usual.
+    """
+    result = folder.result()
+    if not (result and result.ok and folder.patch.is_file()):
+        return
+    with tempfile.TemporaryDirectory() as place:
+        copy = Path(place) / APP
+        shutil.copytree(code, copy, symlinks=True)
+        try:
+            Code(copy, Path(place) / HISTORY).apply(folder.patch)
+        except RecordError:
+            (folder.path / "result.json").unlink()
+            folder.patch.unlink()
 
 
 def unpack_laid(folder: StepFolder, target: Path) -> None:

@@ -141,6 +141,8 @@ class RunState:
     to_merge: str | None = None
     # The apps of a run that changes several, in the order of work. Empty for one app.
     apps: list[str] = field(default_factory=list)
+    # Builds of tasks that were started before their turn, to save time.
+    ahead: list[Attempt] = field(default_factory=list)
 
     @property
     def files(self) -> list[str]:
@@ -166,7 +168,12 @@ class RunState:
     @property
     def spent_usd(self) -> float:
         """Money used so far, with unfinished tries counted at their limit."""
-        return sum(attempt.counted_usd for attempt in self.attempts)
+        return sum(attempt.counted_usd for attempt in self.paid)
+
+    @property
+    def paid(self) -> list[Attempt]:
+        """Every try that costs money, the builds before their turn too."""
+        return [*self.attempts, *self.ahead]
 
     @property
     def seconds_worked(self) -> float:
@@ -262,6 +269,7 @@ class RunState:
                     "route": [_step(step) for step in data["route"]],
                     "waiting": Waiting(**waiting) if waiting else None,
                     "attempts": [Attempt(**item) for item in data["attempts"]],
+                    "ahead": [Attempt(**item) for item in data.get("ahead", [])],
                     "approvals": [Approval(**item) for item in data["approvals"]],
                     "first_approvals": [
                         Approval(**item) for item in data.get("first_approvals", [])

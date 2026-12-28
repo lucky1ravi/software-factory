@@ -91,6 +91,7 @@ def test_only_machines_without_an_agent_can_open_the_apps() -> None:
             if "APPS_TOKEN" in str(spec):
                 allowed = {
                     ("factory", "event"),
+                    ("build-ahead", "event"),
                     ("factory", "save"),
                     ("watch", "look"),
                     ("app-tests", "look"),
@@ -99,6 +100,21 @@ def test_only_machines_without_an_agent_can_open_the_apps() -> None:
                 }
                 assert (path.stem, name) in allowed
                 assert not [login for login in CLAUDE if login in str(spec)]
+
+
+def test_a_stop_cancels_the_builds_before_their_turn_too() -> None:
+    script = (REPO / "scripts" / "cancel-steps.sh").read_text(encoding="utf-8")
+    assert "factory.yml build-ahead.yml" in script
+
+
+def test_an_early_build_runs_the_agent_like_any_other() -> None:
+    here, there = (load(name)["jobs"] for name in ("factory.yml", "build-ahead.yml"))
+    runs = [
+        [step for step in jobs["agent"]["steps"] if step.get("id") == "work"]
+        for jobs in (here, there)
+    ]
+    assert runs[0] == runs[1]
+    assert there["agent"]["permissions"] == {"contents": "read"}
 
 
 def test_the_machine_that_reads_apps_for_the_watch_cannot_write_here() -> None:

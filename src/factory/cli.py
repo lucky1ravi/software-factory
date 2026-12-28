@@ -391,6 +391,7 @@ def event(options: argparse.Namespace) -> None:
         desk = open_desk(options)
         run_id, message = receive(desk, arrival, options.out, options.uploads)
         values |= {"run": run_id, **step_values(options.out)}
+        values["ahead"] = " ".join(desk.engine.wanted_ahead(run_id))
         state = desk.records.load(run_id)
         values["merge"] = state.to_merge or ""
         values["commit"] = state.tested.get(values["merge"], "")
@@ -544,7 +545,28 @@ def merged(options: argparse.Namespace) -> None:
     log.info(message)
     with options.message.open("a", encoding="utf-8") as file:
         file.write(f"\n\n{message}")
-    write_outputs(options.outputs, {"has_step": "false", **step_values(options.out)})
+    values = {"has_step": "false", **step_values(options.out)}
+    values["ahead"] = " ".join(desk.engine.wanted_ahead(options.run_id))
+    write_outputs(options.outputs, values)
+
+
+def plan_ahead(options: argparse.Namespace) -> None:
+    """Prepare the build of a task before its turn."""
+    desk = open_desk(options)
+    planned = desk.engine.plan_ahead(options.run_id, options.task, options.out)
+    log.info(planned.message)
+    values = {"has_step": "false", **step_values(options.out)}
+    if planned.folder is None:
+        waits = desk.engine.waits_for_task(options.run_id, options.task)
+        values["more"] = str(waits).lower()
+    write_outputs(options.outputs, values)
+
+
+def save_ahead(options: argparse.Namespace) -> None:
+    """Keep the build of a task until its turn, and go on if the run waits for it."""
+    folder = StepFolder(options.folder)
+    waits = open_desk(options).engine.save_ahead(options.run_id, options.task, folder)
+    write_outputs(options.outputs, {"more": str(waits).lower()})
 
 
 def lay_out_code(options: argparse.Namespace) -> None:
@@ -981,6 +1003,18 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("--made", required=True, help="success, or anything else")
     entry.add_argument("--saved", default="", help="success, or anything else")
     entry.add_argument("--message", type=Path, default=here / "message.md")
+    entry.add_argument("--outputs", type=Path)
+
+    entry = add(plan_ahead, "ahead")
+    entry.add_argument("run_id")
+    entry.add_argument("task")
+    entry.add_argument("--out", type=Path, default=here / "step")
+    entry.add_argument("--outputs", type=Path)
+
+    entry = add(save_ahead, "ahead-save")
+    entry.add_argument("run_id")
+    entry.add_argument("task")
+    entry.add_argument("folder", type=Path)
     entry.add_argument("--outputs", type=Path)
 
     entry = add(save, "save")

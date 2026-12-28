@@ -1,0 +1,135 @@
+# Builds one task of a run before its turn, while the run works on another one.
+#
+#   event   prepares the step          can write, has no Claude
+#   agent   runs the Builder           has Claude, can't write
+#   save    keeps the work             can write, has no Claude
+#
+# Nothing is tested or proposed here. That happens in the run, when the task's turn comes.
+name: Factory build ahead
+run-name: Issue ${{ inputs.issue }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: The run, required: true }
+      issue: { description: Its issue number, required: true }
+      task: { description: The task to build, required: true }
+
+permissions: {}
+
+env:
+  PYTHONPATH: src
+  RECORDS: records/.factory/runs
+
+jobs:
+  event:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+      TASK: ${{ inputs.task }}
+      ISSUE: ${{ inputs.issue }}
+    outputs:
+      has_step: ${{ steps.plan.outputs.has_step }}
+      minutes: ${{ steps.plan.outputs.minutes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - id: plan
+        name: Prepare the build
+        run: >-
+          .venv/bin/python -m factory --records "$RECORDS"
+          ahead "$RUN" "$TASK" --outputs "$GITHUB_OUTPUT"
+      - run: scripts/records.sh keep "$RUN"
+      - name: Go on with the run, if this build can't start and the run waits for it
+        if: steps.plan.outputs.more == 'true'
+        run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"
+      # If this can't read the repository, the next command says so to the person.
+      - name: Get the app's code
+        if: steps.plan.outputs.repo != ''
+        run: |
+          scripts/app.sh get "$REPO" "$BRANCH" code || rm -rf code
+          .venv/bin/python -m factory lay-out step code
+        env:
+          REPO: ${{ steps.plan.outputs.repo }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+          APPS_TOKEN: ${{ secrets[format('APPS_TOKEN_{0}', steps.plan.outputs.login)] || secrets.APPS_TOKEN }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.has_step == 'true'
+        with: { name: step, path: step, retention-days: 5, if-no-files-found: error }
+
+  agent:
+    needs: event
+    if: needs.event.outputs.has_step == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ fromJSON(needs.event.outputs.minutes) }}
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: step, path: step }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/install-claude.sh
+      - id: work
+        name: Run the agent
+        run: .venv/bin/python -m factory work step --outputs "$GITHUB_OUTPUT"
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result
+          path: |
+            step/result.json
+            step/work
+            step/app.patch
+          retention-days: 5
+          # A stray hidden file must be seen by the check, not dropped on the way.
+          include-hidden-files: true
+
+  save:
+    needs: [event, agent]
+    # Also after a crash or a cancelled agent, so that the run knows about it.
+    if: always() && needs.event.outputs.has_step == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: { group: factory-records, queue: max }
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+      TASK: ${{ inputs.task }}
+      ISSUE: ${{ inputs.issue }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/records.sh open
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: step, path: step }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with: { name: result, path: result }
+      - name: Take only the work and the report from the agent's machine
+        run: |
+          if [ -f result/result.json ]; then
+            rm -rf step/work
+            mkdir -p result/work
+            mv result/work result/result.json step/
+            if [ -f result/app.patch ]; then mv result/app.patch step/; fi
+          fi
+      - id: save
+        name: Keep the work until its turn
+        run: >-
+          .venv/bin/python -m factory --records "$RECORDS"
+          ahead-save "$RUN" "$TASK" step --outputs "$GITHUB_OUTPUT"
+      - run: scripts/records.sh keep "$RUN"
+      - name: Go on with the run, if it waits for this task
+        if: steps.save.outputs.more == 'true'
+        run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"

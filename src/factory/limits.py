@@ -38,7 +38,7 @@ def spent_on(day: date, states: Iterable[RunState], timezone: ZoneInfo) -> float
     return sum(
         attempt.counted_usd
         for state in states
-        for attempt in state.attempts
+        for attempt in state.paid
         if datetime.fromisoformat(attempt.started_at).astimezone(timezone).date() == day
     )
 
