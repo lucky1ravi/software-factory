@@ -55,7 +55,7 @@ jobs:
       # The same passive checks as on staging, but on what a signed-in person is sent. It
       # takes a new database, and the throw-away sign-in of this run.
       - name: Scan behind sign-in for weak points
-        if: vars.SKIP_SCAN != 'true'
+        if: vars.SKIP_SCAN != 'true' && hashFiles('e2e/signed-in.mjs') != ''
         run: |
           docker compose down --volumes
           docker compose up -d
@@ -70,7 +70,7 @@ jobs:
           high=$(jq '[.site[].alerts[] | select(.riskcode == "3")] | length' scan/signed-in.json)
           [ "$high" = 0 ] || { echo "::error::The scan found $high serious weak points. See scan-signed-in."; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && vars.SKIP_SCAN != 'true'
+        if: always() && vars.SKIP_SCAN != 'true' && hashFiles('e2e/signed-in.mjs') != ''
         # The report only: the plan holds the run's throw-away sign-in.
         with: { name: scan-signed-in, path: scan/signed-in.json, if-no-files-found: ignore }
       - name: Show what the app said

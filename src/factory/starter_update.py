@@ -25,6 +25,12 @@ TAKEN = ".starter"
 FIRST = "Start from the factory's starter kit"
 # A merge of these line by line can give a file that no tool accepts.
 NEVER_MERGED = ("package-lock.json",)
+# The scan behind sign-in, and what only an app with the starter's sign-in has.
+SCAN_SIGN_IN = "e2e/signed-in.mjs"
+SIGN_IN_STEP = "/code-setup"
+# The starter's example walk, and the menu link that it clicks.
+WALKS = "e2e/walks.mjs"
+WALKED_LINK = "Team"
 JAVA_IMPORT = re.compile(r"^import\s+(?:static\s+)?([\w.]+?)(\.\*)?;", re.MULTILINE)
 SCREEN_IMPORT = re.compile(
     r"""^import\s+(?:type\s+)?([^;'"]*?)\s*from\s+["'](\.[^"']+)["']""", re.MULTILINE
@@ -78,7 +84,39 @@ def merge(before: Path, now: Path, app: Path) -> Update:
         (app / name).unlink()
         changed.remove(name)
         left.append(name)
+    # A new test tool can expect screens or a sign-in that the app has made its own.
+    if SCAN_SIGN_IN in new_files and not _signs_in_as_the_starter(app):
+        (app / SCAN_SIGN_IN).unlink()
+        changed.remove(SCAN_SIGN_IN)
+        left.append(SCAN_SIGN_IN)
+    if WALKS in new_files and not _has_the_walked_link(app):
+        _empty_the_walks(app / WALKS)
     return Update(tuple(changed), tuple(sorted(left)))
+
+
+def _signs_in_as_the_starter(app: Path) -> bool:
+    code = (app / "backend/src/main/java").rglob("*.java")
+    return any(SIGN_IN_STEP in f.read_text("utf-8", errors="replace") for f in code)
+
+
+def _has_the_walked_link(app: Path) -> bool:
+    menu = app / "frontend/src/components/Layout.tsx"
+    if not menu.is_file():
+        return False
+    text = menu.read_text("utf-8", errors="replace")
+    return re.search(rf"""(>|["'])\s*{WALKED_LINK}\s*(<|["'])""", text) is not None
+
+
+def _empty_the_walks(walks: Path) -> None:
+    """Keep the file and what it says, for the app's own walks to be written into."""
+    text = walks.read_text("utf-8")
+    emptied = re.sub(
+        r"export const walks = \[.*\];",
+        "export const walks = [];",
+        text,
+        flags=re.DOTALL,
+    )
+    walks.write_text(emptied, encoding="utf-8")
 
 
 def _cannot_build(app: Path, added: list[str]) -> list[str]:

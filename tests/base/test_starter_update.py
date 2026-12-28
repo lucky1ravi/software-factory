@@ -175,3 +175,33 @@ def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> 
         f"{screens}/team/Switch.tsx",
     )
     assert not (app / f"{java}/apps/Filter.java").exists()
+
+
+def test_a_test_tool_that_expects_the_starter_fits_it_to_the_app(
+    tmp_path: Path,
+) -> None:
+    before, now, app = (tmp_path / name for name in ("before", "now", "app"))
+    for root in (before, now, app):
+        root.mkdir()
+    walks = 'export const walks = [\n  { name: "Add a person" },\n];\n'
+    for name, text in (("e2e/signed-in.mjs", "scan\n"), ("e2e/walks.mjs", walks)):
+        (now / name).parent.mkdir(exist_ok=True)
+        (now / name).write_text(text)
+    sign_in = app / "backend/src/main/java/SignIn.java"
+    menu = app / "frontend/src/components/Layout.tsx"
+    for file in (sign_in, menu):
+        file.parent.mkdir(parents=True)
+    sign_in.write_text('@PostMapping("/api/sign-in")\n')
+    menu.write_text('pages.push(["/people", "People"]);\n')
+
+    done = merge(before, now, app)
+
+    assert done == Update(changed=("e2e/walks.mjs",), left=("e2e/signed-in.mjs",))
+    assert not (app / "e2e/signed-in.mjs").exists()
+    assert (app / "e2e/walks.mjs").read_text() == "export const walks = [];\n"
+    # An app that kept the starter's sign-in and menu gets both as they are.
+    (app / "e2e/walks.mjs").unlink()
+    sign_in.write_text('@GetMapping("/code-setup")\n')
+    menu.write_text("<NavLink>\n  Team\n</NavLink>\n")
+    assert merge(before, now, app).left == ()
+    assert (app / "e2e/walks.mjs").read_text() == walks
