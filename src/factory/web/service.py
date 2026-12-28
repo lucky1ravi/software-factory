@@ -80,11 +80,6 @@ class Settings:
 
 
 PROVIDER_TEST = "providers-test.yml"
-GUIDE_PICTURE = re.compile(r"[a-z0-9-]+\.png")
-
-
-def _text(path: Path) -> str:
-    return path.read_text("utf-8") if path.is_file() else ""
 
 
 class Service:
@@ -443,11 +438,10 @@ class Service:
                 saved = self.secrets.names()
             except DecisionError:
                 saved = None
-        guides = self.settings.factory.home / "docs" / "providers"
         repo_url = self.remote.compare_url("x").split("/compare/")[0]
         runs = self.remote.app_runs(self._own_repo(), PROVIDER_TEST) or []
         factory = self.settings.factory
-        chosen = choice.models or {}
+        chosen = choice.models
         return {
             "active": choice.active,
             "may": self.me().approver,
@@ -457,7 +451,11 @@ class Service:
                 {
                     "id": one.id,
                     "name": one.name,
-                    "guide": _text(guides / f"{one.id}.md"),
+                    "about": one.about,
+                    "settings": [
+                        {**asdict(setting), "value": choice.of(one.id)[setting.name]}
+                        for setting in one.settings
+                    ],
                     "logins": [
                         {
                             **asdict(login),
@@ -490,14 +488,6 @@ class Service:
             ],
         }
 
-    def guide_picture(self, name: str) -> Path:
-        """A picture of a provider's guide, from the guides' own folder."""
-        folder = self.settings.factory.home / "docs" / "providers" / "images"
-        path = folder / name
-        if not GUIDE_PICTURE.fullmatch(name) or not path.is_file():
-            raise NotFound("There is no such picture.")
-        return path
-
     def save_login(self, provider: str, name: str, value: str) -> None:
         self._may_set_up()
         one = providers.PROVIDERS.get(provider)
@@ -518,13 +508,44 @@ class Service:
             raise DecisionError(f"There is no agent {unknown[0]!r}.")
         if problem := providers.problem_with(active, models):
             raise DecisionError(problem)
+        choice = self._provider_choice()
+        if active != choice.active:
+            self._must_have_login(providers.PROVIDERS[active])
         own = {n: m for n, m in models.items() if m != agents[n].model}
-        text = providers.written(providers.Choice(active, own))
+        self._write_choice(
+            providers.Choice(active, own, choice.settings),
+            "Choose the AI provider and models",
+        )
+
+    def save_provider_settings(self, provider: str, values: dict[str, str]) -> None:
+        self._may_set_up()
+        values = {name: value.strip() for name, value in values.items()}
+        if problem := providers.problem_with_settings(provider, values):
+            raise DecisionError(problem)
+        choice = self._provider_choice()
+        usual = {s.name: s.default for s in providers.PROVIDERS[provider].settings}
+        own = {name: value for name, value in values.items() if value != usual[name]}
+        settings = {k: v for k, v in choice.settings.items() if k != provider}
+        if own:
+            settings[provider] = own
+        self._write_choice(
+            providers.Choice(choice.active, choice.models, settings),
+            f"Change the settings of {providers.PROVIDERS[provider].name}",
+        )
+
+    def _must_have_login(self, one: providers.Provider) -> None:
+        """Refuses a switch to a provider that is known to have no login."""
+        if not self.secrets:
+            return
+        if not self.secrets.names() & {login.name for login in one.logins}:
+            raise DecisionError(f"Save a login for {one.name} first.")
+
+    def _write_choice(self, choice: providers.Choice, message: str) -> None:
         try:
             self.remote.put_files(
                 self.remote.default_branch(),
-                {providers.SETTINGS: text.encode()},
-                "Choose the AI provider and models",
+                {providers.SETTINGS: providers.written(choice).encode()},
+                message,
             )
         except RemoteError as error:
             if error.status not in (403, 404, 422):
@@ -536,8 +557,8 @@ class Service:
 
     def test_provider(self, provider: str) -> None:
         self._may_set_up()
-        if provider != self._provider_choice().active:
-            raise DecisionError("Save this provider as the active one first.")
+        if provider not in providers.PROVIDERS:
+            raise DecisionError(f"There is no provider {provider!r}.")
         try:
             self.remote.start_workflow(PROVIDER_TEST, {"provider": provider})
         except RemoteError as error:

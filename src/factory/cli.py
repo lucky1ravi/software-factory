@@ -730,9 +730,10 @@ def remind(options: argparse.Namespace) -> None:
 
 
 def provider_test(options: argparse.Namespace) -> None:
-    """Ask the chosen provider one tiny question, to see that the login works."""
-    home = options.home
-    chosen = providers.PROVIDERS[providers.read(home).active]
+    """Ask a provider one tiny question, to see that the login works."""
+    chosen, runner = providers.ready(
+        options.home, current_environment(), options.provider
+    )
     form = {
         "type": "object",
         "properties": {"ok": {"type": "boolean"}},
@@ -741,7 +742,7 @@ def provider_test(options: argparse.Namespace) -> None:
     }
     model = chosen.models[0]
     question = Question(model.id, 'Answer with "ok": true.', form, usd=0.2, seconds=120)
-    result = chosen.runner(home, current_environment()).ask(question)
+    result = runner.ask(question)
     if not result.ok:
         raise ConfigError(f"{chosen.name} didn't answer. {result.problem}")
     log.info("%s answered with %s. The login works.", chosen.name, model.name)
@@ -923,7 +924,8 @@ def parser() -> argparse.ArgumentParser:
 
     add(run, "run").add_argument("run_id")
     add(status, "status")
-    add(provider_test, "provider-test")
+    entry = add(provider_test, "provider-test")
+    entry.add_argument("provider", nargs="?", default="", help="else the chosen one")
 
     entry = add(do, "do")
     entry.add_argument("run_id")

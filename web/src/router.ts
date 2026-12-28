@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
 
 export type Route =
-  | { page: "today" | "new" | "connect" | "lessons" | "money" | "report" | "alerts" | "factory" | "settings" }
+  | { page: "today" | "new" | "connect" | "lessons" | "money" | "report" | "alerts" | "factory" }
+  | { page: "settings"; section: string | null }
   | { page: "run"; id: string; file: string | null };
 
-const PAGES = ["new", "connect", "lessons", "money", "report", "alerts", "factory", "settings"] as const;
+const PAGES = ["new", "connect", "lessons", "money", "report", "alerts", "factory"] as const;
 
 export function readRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
@@ -13,6 +14,7 @@ export function readRoute(hash: string): Route {
     const name = word === "file" ? rest.join("/") : "";
     return { page: "run", id, file: name || null };
   }
+  if (first === "settings") return { page: "settings", section: id || null };
   return { page: PAGES.find((page) => page === first) ?? "today" };
 }
 

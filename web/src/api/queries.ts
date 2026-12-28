@@ -60,8 +60,17 @@ export const useFactorySettings = () =>
     staleTime: Infinity,
   });
 
-export const useProviders = () =>
-  useQuery({ queryKey: ["providers"], queryFn: () => get<ProviderSettings>("/api/providers") });
+/** While a test that was started here runs, GitHub is asked again every few seconds. */
+export const useProviders = (asked: { provider: string; at: number } | null = null) =>
+  useQuery({
+    queryKey: ["providers"],
+    queryFn: () => get<ProviderSettings>("/api/providers"),
+    refetchInterval: ({ state }) => {
+      if (!asked || Date.now() - asked.at > 5 * 60_000) return false;
+      const last = state.data?.providers.find((one) => one.id === asked.provider)?.test;
+      return last?.conclusion && Date.parse(last.at) >= asked.at - 60_000 ? false : 10_000;
+    },
+  });
 
 export const useEstimate = () =>
   useQuery({ queryKey: ["estimate"], queryFn: () => get<Estimate[]>("/api/estimate") });

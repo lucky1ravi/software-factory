@@ -1,20 +1,22 @@
 """The AI providers the factory can use, each behind one connector.
 
-A connector says which logins a provider needs, which models it offers, and runs an
-agent with it. The rest of the factory only asks for the runner of the active one.
-Today there is one connector: Claude Code with Anthropic.
+A connector says which logins and settings a provider needs, which models it offers,
+and runs an agent with it. The rest of the factory only asks for the runner of the
+active one. Both connectors here run Claude Code: with Anthropic, or with Claude on
+Amazon Bedrock.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
 import yaml
 
-from factory.claude import ClaudeCode, Question
+from factory.claude import Access, ClaudeCode, Question
 from factory.errors import ConfigError
 from factory.stepfolder import AgentResult, StepFolder
 
@@ -42,6 +44,18 @@ class Login:
 
 
 @dataclass(frozen=True)
+class Setting:
+    """One thing about a provider that isn't secret. It is kept in the settings file."""
+
+    name: str
+    label: str
+    help: str
+    default: str
+    # What a value may look like.
+    pattern: str
+
+
+@dataclass(frozen=True)
 class Model:
     id: str
     name: str
@@ -55,12 +69,69 @@ class Provider:
     logins: tuple[Login, ...]
     # Cheapest first.
     models: tuple[Model, ...]
-    runner: Callable[[Path, Mapping[str, str]], Runner]
+    runner: Callable[[Path, Mapping[str, str], Mapping[str, str]], Runner]
+    about: str = ""
+    settings: tuple[Setting, ...] = ()
+
+
+MODELS = (
+    Model("claude-haiku-5-5", "Claude Haiku 5.5 (cheapest)"),
+    Model("claude-sonnet-5-6", "Claude Sonnet 5.6 (balanced)"),
+    Model("claude-opus-5-6", "Claude Opus 5.6 (strongest)"),
+)
+# The environment variable that holds a Bedrock API key.
+BEDROCK_KEY = "AWS_BEARER_TOKEN_BEDROCK"
+NO_BEDROCK_LOGIN = (
+    "Amazon Bedrock isn't set up yet. Save a Bedrock API key on the AI providers "
+    "screen."
+)
+BEDROCK_REFUSED = (
+    "Amazon Bedrock refused the request. The API key may be wrong or expired, or your "
+    "AWS account may not have access to this model."
+)
+# Claude Code's name for each size of model.
+SIZES = {
+    "claude-haiku-5-5": "HAIKU",
+    "claude-sonnet-5-6": "SONNET",
+    "claude-opus-5-6": "OPUS",
+}
+MODEL_ID = r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}"
+
+
+def _anthropic(
+    home: Path, environment: Mapping[str, str], _settings: Mapping[str, str]
+) -> Runner:
+    return ClaudeCode(home, environment)
+
+
+def bedrock_access(settings: Mapping[str, str]) -> Access:
+    """How Claude Code reaches Claude on Bedrock, with these settings."""
+    models = {model.id: settings[model.id] for model in MODELS}
+    pinned = {f"ANTHROPIC_DEFAULT_{SIZES[k]}_MODEL": v for k, v in models.items()}
+    return Access(
+        logins=(BEDROCK_KEY,),
+        variables={
+            "CLAUDE_CODE_USE_BEDROCK": "1",
+            "AWS_REGION": settings["region"],
+            **pinned,
+        },
+        models=models,
+        no_login=NO_BEDROCK_LOGIN,
+        refused=BEDROCK_REFUSED,
+        refused_on=(401, 403),
+    )
+
+
+def _bedrock(
+    home: Path, environment: Mapping[str, str], settings: Mapping[str, str]
+) -> Runner:
+    return ClaudeCode(home, environment, access=bedrock_access(settings))
 
 
 ANTHROPIC = Provider(
     id=DEFAULT,
     name="Anthropic (Claude)",
+    about="Claude, straight from Anthropic, on a Claude plan or an API key.",
     logins=(
         Login(
             "CLAUDE_CODE_OAUTH_TOKEN",
@@ -73,22 +144,61 @@ ANTHROPIC = Provider(
             "Pay for what you use. Made in the Claude Console.",
         ),
     ),
-    models=(
-        Model("claude-haiku-5-5", "Claude Haiku 5.5 (cheapest)"),
-        Model("claude-sonnet-5-6", "Claude Sonnet 5.6 (balanced)"),
-        Model("claude-opus-5-6", "Claude Opus 5.6 (strongest)"),
-    ),
-    runner=lambda home, environment: ClaudeCode(home, environment),  # noqa: PLW0108
+    models=MODELS,
+    runner=_anthropic,
 )
-PROVIDERS = {one.id: one for one in (ANTHROPIC,)}
+BEDROCK = Provider(
+    id="bedrock",
+    name="Amazon Bedrock",
+    about="Claude in your own AWS account, paid on your AWS bill.",
+    logins=(
+        Login(
+            BEDROCK_KEY,
+            "Bedrock API key",
+            "Made in the Amazon Bedrock console, under API keys.",
+        ),
+    ),
+    settings=(
+        Setting(
+            "region",
+            "AWS region",
+            "Where your requests are sent, such as us-east-1 or ap-south-1.",
+            "us-east-1",
+            r"[a-z]{2}(-gov)?-[a-z]+-[0-9]",
+        ),
+        *(
+            Setting(
+                model.id,
+                f"Bedrock ID of {model.name.split(' (')[0]}",
+                "The inference profile ID, or its ARN.",
+                f"global.anthropic.{model.id}",
+                MODEL_ID,
+            )
+            for model in MODELS
+        ),
+    ),
+    models=MODELS,
+    runner=_bedrock,
+)
+PROVIDERS = {one.id: one for one in (ANTHROPIC, BEDROCK)}
 
 
 @dataclass(frozen=True)
 class Choice:
-    """What a person chose: the provider, and a model where not the usual one."""
+    """What a person chose: the provider, models and the providers' settings."""
 
     active: str = DEFAULT
-    models: Mapping[str, str] | None = None
+    # Models of agents, where not the usual one.
+    models: Mapping[str, str] = field(default_factory=dict)
+    # Settings of providers, where not the default, by provider.
+    settings: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+
+    def of(self, provider: str) -> dict[str, str]:
+        """Every setting of this provider, chosen or default."""
+        own = self.settings.get(provider, {})
+        return {
+            s.name: own.get(s.name, s.default) for s in PROVIDERS[provider].settings
+        }
 
 
 def parse(text: str) -> Choice:
@@ -97,12 +207,18 @@ def parse(text: str) -> Choice:
         data: Any = yaml.safe_load(text) or {}
         active = str(data.get("active", DEFAULT))
         models = {str(k): str(v) for k, v in (data.get("models") or {}).items()}
+        settings = {
+            str(provider): {str(k): str(v) for k, v in values.items()}
+            for provider, values in (data.get("settings") or {}).items()
+        }
     except (yaml.YAMLError, AttributeError) as error:
         raise ConfigError(f"{SETTINGS} can't be read: {error}") from error
-    problem = problem_with(active, models)
+    problem = problem_with(active, models) or next(
+        filter(None, (problem_with_settings(*item) for item in settings.items())), ""
+    )
     if problem:
         raise ConfigError(f"{SETTINGS}: {problem}")
-    return Choice(active, models)
+    return Choice(active, models, settings)
 
 
 def problem_with(active: str, models: Mapping[str, str]) -> str:
@@ -114,6 +230,19 @@ def problem_with(active: str, models: Mapping[str, str]) -> str:
     return f"{provider.name} has no model {unknown[0]!r}." if unknown else ""
 
 
+def problem_with_settings(provider: str, values: Mapping[str, str]) -> str:
+    one = PROVIDERS.get(provider)
+    if not one:
+        return f"There is no provider {provider!r}."
+    known = {setting.name: setting for setting in one.settings}
+    for name, value in values.items():
+        if name not in known:
+            return f"{one.name} has no setting {name!r}."
+        if not re.fullmatch(known[name].pattern, value):
+            return f"{known[name].label} can't be {value!r}."
+    return ""
+
+
 def read(home: Path) -> Choice:
     path = home / SETTINGS
     return parse(path.read_text("utf-8")) if path.is_file() else Choice()
@@ -121,14 +250,28 @@ def read(home: Path) -> Choice:
 
 def written(choice: Choice) -> str:
     """The settings file for this choice."""
-    data = {"active": choice.active, "models": dict(choice.models or {})}
+    data: dict[str, Any] = {"active": choice.active, "models": dict(choice.models)}
+    if choice.settings:
+        data["settings"] = {k: dict(v) for k, v in choice.settings.items()}
     return (
-        "# The AI provider, and the model of each agent that isn't the usual one.\n"
-        "# Written by the Settings screen of the app.\n"
+        "# The AI provider, its settings, and the model of each agent that isn't\n"
+        "# the usual one. Written by the AI providers screen of the app.\n"
         + yaml.safe_dump(data, sort_keys=True)
     )
 
 
+def ready(
+    home: Path, environment: Mapping[str, str], provider: str = ""
+) -> tuple[Provider, Runner]:
+    """A provider and its connector, ready to work. The chosen one, if none is named."""
+    choice = read(home)
+    name = provider or choice.active
+    if name not in PROVIDERS:
+        raise ConfigError(f"There is no provider {name!r}.")
+    one = PROVIDERS[name]
+    return one, one.runner(home, environment, choice.of(name))
+
+
 def runner(home: Path, environment: Mapping[str, str]) -> Runner:
     """The connector of the provider that is chosen, ready to work."""
-    return PROVIDERS[read(home).active].runner(home, environment)
+    return ready(home, environment)[1]

@@ -33,7 +33,7 @@ function page(route: Route) {
     case "factory":
       return <FactoryPage />;
     case "settings":
-      return <SettingsPage />;
+      return <SettingsPage section={route.section} />;
     default:
       return <TodayPage />;
   }

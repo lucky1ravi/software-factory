@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -30,8 +30,6 @@ PASSED_ON = (
     "NODE_EXTRA_CA_CERTS",
     "SSL_CERT_FILE",
     "ANDROID_HOME",
-    "ANTHROPIC_API_KEY",
-    "CLAUDE_CODE_OAUTH_TOKEN",
 )
 LOGINS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 # An app's tests may take longer than the usual two minutes for a command. And every
@@ -58,6 +56,24 @@ ENDINGS = {
 
 
 @dataclass(frozen=True)
+class Access:
+    """How Claude Code reaches its models. It gets this login and no other."""
+
+    # The environment variables that hold a login. Any one of them is enough.
+    logins: tuple[str, ...] = LOGINS
+    # What else Claude Code is told, such as where the models are.
+    variables: Mapping[str, str] = field(default_factory=dict)
+    # The provider's name for a model, where it differs from the factory's.
+    models: Mapping[str, str] = field(default_factory=dict)
+    no_login: str = NO_LOGIN
+    refused: str = OLD_LOGIN
+    refused_on: tuple[int, ...] = (401,)
+
+
+ANTHROPIC_ACCESS = Access()
+
+
+@dataclass(frozen=True)
 class Question:
     """A question to a model that needs no files, no tools and no agent."""
 
@@ -76,10 +92,12 @@ class ClaudeCode:
         home: Path,
         environment: Mapping[str, str],
         program: Sequence[str] = ("claude",),
+        access: Access = ANTHROPIC_ACCESS,
     ) -> None:
         self.home = home.resolve()
         self.environment = environment
         self.program = tuple(program)
+        self.access = access
 
     def command(self, order: StepOrder, work: Path) -> list[str]:
         """The full command. Every limit is passed here, not left to the agent."""
@@ -98,7 +116,13 @@ class ClaudeCode:
             f"{PLUGIN}:{order.agent}",
             "--settings",
             json.dumps(settings),
-            *_limits(order.model, order.tools, order.turns, order.usd, form),
+            *_limits(
+                self.access.models.get(order.model, order.model),
+                order.tools,
+                order.turns,
+                order.usd,
+                form,
+            ),
         ]
 
     def run(self, folder: StepFolder) -> AgentResult:
@@ -120,7 +144,8 @@ class ClaudeCode:
 
     def ask(self, question: Question) -> AgentResult:
         """Get one filled-in form from a model, which sees only the question."""
-        options = _limits(question.model, (), 4, question.usd, question.form)
+        model = self.access.models.get(question.model, question.model)
+        options = _limits(model, (), 4, question.usd, question.form)
         command = [*self.program, "-p", "Do what the input says.", *options]
         limits = (question.usd, question.seconds)
         with tempfile.TemporaryDirectory() as empty:
@@ -136,8 +161,9 @@ class ClaudeCode:
         extra: Mapping[str, str] | None = None,
     ) -> AgentResult:
         """Run a session, and turn every way it can end into a result."""
-        if not any(self.environment.get(name) for name in LOGINS):
-            return AgentResult(ok=False, problem=NO_LOGIN, worth_a_retry=False)
+        if not any(self.environment.get(name) for name in self.access.logins):
+            problem = self.access.no_login
+            return AgentResult(ok=False, problem=problem, worth_a_retry=False)
         try:
             done = subprocess.run(
                 command,
@@ -158,12 +184,14 @@ class ClaudeCode:
             )
         except OSError as error:
             return AgentResult(ok=False, problem=f"Claude Code didn't start: {error}")
-        return read_output(done.stdout, done.stderr, usd)
+        return read_output(done.stdout, done.stderr, usd, self.access)
 
     def _session_environment(self) -> dict[str, str]:
         # GitHub passes a missing secret as empty text, which isn't a login.
-        kept = {k: v for k, v in self.environment.items() if k in PASSED_ON and v}
-        return {**kept, "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"}
+        names = (*PASSED_ON, *self.access.logins)
+        kept = {k: v for k, v in self.environment.items() if k in names and v}
+        scrub = {"CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"}
+        return {**kept, **self.access.variables, **scrub}
 
 
 def with_full_paths(
@@ -233,7 +261,9 @@ def _limits(
     ]
 
 
-def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
+def read_output(
+    stdout: str, stderr: str, limit_usd: float, access: Access = ANTHROPIC_ACCESS
+) -> AgentResult:
     """Read Claude Code's report. An unreadable one counts at the limit."""
     try:
         report: Any = json.loads(stdout)
@@ -243,7 +273,7 @@ def read_output(stdout: str, stderr: str, limit_usd: float) -> AgentResult:
         return AgentResult(
             ok=False, usd=limit_usd, problem=f"It ended without a report: {last[:300]}"
         )
-    problem = _problem(report)
+    problem = _problem(report, access)
     status = report.get("api_error_status") or 0
     return AgentResult(
         ok=problem is None,
@@ -270,12 +300,12 @@ def _denied(report: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(tries[:MOST_DENIED])
 
 
-def _problem(report: Mapping[str, Any]) -> str | None:
+def _problem(report: Mapping[str, Any], access: Access) -> str | None:
     ending = str(report.get("subtype"))
     if ending in ENDINGS:
         return ENDINGS[ending]
-    if report.get("api_error_status") == 401:
-        return OLD_LOGIN
+    if report.get("api_error_status") in access.refused_on:
+        return access.refused
     if report.get("api_error_status") == USED_UP:
         return str(report.get("result"))[:300]
     if report.get("is_error") or ending != "success":
