@@ -4704,6 +4704,11 @@
    "at": "2026-12-28T07:42:04+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L75: \"Before the first task, search the app's existing tests, browser tests and CI settings for every screen, call, status code and setting that the design changes or removes, list each file that will need a change, and put those the Builder may not or should not change to a person in one question.\""
+  },
+  {
+   "at": "2026-12-28T07:43:16+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L74: \"When a requirement or the design states an order of steps, write a test for the case in which all the steps apply at once, and check that each is refused until the one before it is done.\""
   }
  ],
  "pulls": {
