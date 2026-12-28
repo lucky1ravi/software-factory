@@ -4709,6 +4709,11 @@
    "at": "2026-12-28T07:43:16+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L74: \"When a requirement or the design states an order of steps, write a test for the case in which all the steps apply at once, and check that each is refused until the one before it is done.\""
+  },
+  {
+   "at": "2026-12-28T07:46:09+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L63: Check each failure path through to what the user or log sees, not just the status: every input the server refuses needs a message saying what to fix, and a failed reload must show even when old data is on screen. When a rule covers a kind of thing (e.g. records with secrets), search for every instance instead of fixing those you happen to know."
   }
  ],
  "pulls": {
