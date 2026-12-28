@@ -5550,6 +5550,11 @@
    "at": "2026-12-28T07:38:45+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L39: Give every call that works without signing in and does costly work, such as a password check, a limit per caller that is checked before that work, using a caller address that can't be faked. For every first password or key, write only where its random value is stored, never the value in steps, code or set-up files, and make replacing a first password the last go-live step."
+  },
+  {
+   "at": "2026-12-28T07:39:34+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L67: \"Before you design, also for a new app, read app/ and list what it already does, and say for each feature whether it stays, changes or goes; if the request doesn't settle it, ask.\""
   }
  ],
  "pulls": {
