@@ -296,6 +296,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "01-intake.yaml": "238668bf91bc35d694af01c9cedb377b51beabd3be30788f996b9715ef677e9e"
    },
@@ -327,6 +328,7 @@
     "A user with a temporary password but no authenticator yet (new, or reset) is asked for the new password first, then sets up the authenticator. Keep that order? (suggested: Yes, keep it)\n   - Choose one: Yes, keep it | No, set up the authenticator first"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "02-brief.md": "f90c8c531c7602a99f0eb7e99b540426dadeed1e748a01351418b96d5fdfac4b"
    },
@@ -351,6 +353,7 @@
     "REQ-7: product-plan.md isn't a file that a requirement can come from."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -374,6 +377,7 @@
     "REQ-7, Ask the authenticator code before the new password: after saving the new password the user is signed in and is not asked for a code a second time",
     "REQ-9, Confirm before deactivating: after Cancel or Deactivate the search text and the matching list stay as they were"
    ],
+   "left": [],
    "files": {
     "02-brief.md": "4a92be997b6f42d9100a7d84bf65aec01b33616c3ad0872553e7ba17cc1297b2",
     "02-prd.md": "af2b96acfac93002541e575fb31230bfe9ef8edcb32ef96ae0471d2dd84902c1"
@@ -397,6 +401,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "369b4ff480b437b62562e963cb0f8072b8a2acef80d158138bea1535791b1de5"
    },
@@ -425,6 +430,7 @@
     "REQ-8, Use a recovery code before the new password: after a recovery code, a refused new password leaves the user on the new-password step, where an allowed one can be saved without another code within the 10-minute limit",
     "REQ-9, Confirm before deactivating: after Cancel or Deactivate the search text and the matching list stay as they were"
    ],
+   "left": [],
    "files": {
     "02-prd.md": "055cf70cddaf8580e7991b96c218c6fe031ce421491732a980d8f848b21609a8"
    },
@@ -447,6 +453,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "7c930562b238f6a06c32c613196dc8bb671cb7b028f446875453e740dabb417b"
    },
@@ -471,6 +478,7 @@
     "The path \"Find a user and deactivate her\": step 3, \"click: Deactivate\", doesn't work."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -491,6 +499,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "4fbfda5a978d562eb2da3aeee8f5dccd954bf84ac90b23829199864f86a26c04",
     "prototype/index.html": "38acc6978c0015ebc604981224ef0a1c85ddfa17c5ac70bf91d233eb878f2a31",
@@ -545,6 +554,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "bcb1112674acf5414083394eab14791a845298f79af92dccfd04c05ca5ef3b1e"
    },
@@ -572,6 +582,7 @@
     "07-test-plan.md mentions search.test.tsx. Take it out, because the Builder reads that file."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -596,6 +607,7 @@
     "You've hit your 5-hour limit \u00b7 resets 11:20pm (UTC)"
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -616,6 +628,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "07-held-out.md": "694b71f261f738bbad37760863ebb5c5af372cb746c7c1f77def04185b45b64e",
     "07-test-plan.md": "6ce620f6c5242a2ba76d0786862339ae613a8ed16483dab408b194af222d423b",
@@ -643,6 +656,7 @@
     "Sort the tasks by what they depend on: T-001, T-003, T-002."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -666,6 +680,7 @@
     "Before a release: A person checks on a 360 px screen, with a user whose name is 100 characters without a space and whose email is 254 characters, that no page of any role and no sign-in page scrolls sideways, also User management, Edit user, the Deactivate confirmation and the Change log with its filters (REQ-5.a to REQ-5.d).",
     "Before a release: In the same check, a person confirms that the names and emails are readable in full on wrapped lines and that both buttons of the confirmation can be reached (REQ-6.a to REQ-6.d)."
    ],
+   "left": [],
    "files": {
     "08-tasks.yaml": "f12e91a0deabf18dd6f64cb4ab11a2d54e5045ca5c427387787bc8b64a52b07b"
    },
@@ -688,6 +703,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "dca3ce5202f9b33f6268e3b3487792f3a9dc1056e1bd60414693ec6475f0dcd2",
     "tasks/T-001/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -725,6 +741,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "cadeca6d21d1746fb1e48fadd207fc5309b4b222e4e2c3469eee5225a9a923de"
    },
@@ -747,6 +764,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/06-security-review.md": "77c34ea8bbbef9b8df06427c7fecaa2e14209b62141b5b5964d702980b1b21c7"
    },
@@ -772,6 +790,7 @@
     "backend/src/main/java/com/wissen/product/auth/CompanySignIn.java has changed, but it isn't in the plan for this task.",
     "The Builder noticed this and left it as it is: `code-map.md` still describes the old order."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "4e255a1ab4eececbcefaa73759565c2c81c332c8a9e3781095c8d412788d43bd",
     "tasks/T-003/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -806,6 +825,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "733f62f8afdc6f9e44c4d37c9cf0e2d694406de5a3b16d0dcbb35339df06af82"
    },
@@ -828,6 +848,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/06-security-review.md": "d5464a83851851f3fbd02a367cd8e5065841b83309d483b68a36a59d1e79f0e0"
    },
@@ -853,6 +874,7 @@
     "backend/src/main/java/com/wissen/product/auth/CompanySignIn.java has changed, but it isn't in the plan for this task.",
     "The Builder noticed this and left it as it is: `code-map.md` still describes the old order. `/code-setup` still reads the pending sign-in a second time; it opens no session and keeps what it finds about the new password, so I left it."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "68f6d413b1504e1405355ada4fa8241ed18e482e50f846eae70f2095445de8eb",
     "tasks/T-003/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -887,6 +909,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "482844e513beecc1191a7cd9170fad806c5c17e2e83c297a88186d3360f3b2da"
    },
@@ -909,6 +932,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/06-security-review.md": "024e6ae77cbf95d4b857d611c6ff5e572b3b24b86c844d7275d496739f50d003"
    },
@@ -931,6 +955,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/09-build-log.md": "be41de18a82a841ca3d4c85384d2edb14644fb91a6adf7b6931fca387907d695",
     "tasks/T-002/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -976,6 +1001,7 @@
     "Please look at REQ-6.c yourself: Deactivate confirmation at 360 px: the whole long name is readable and both buttons can be reached. The test long-name-req6 shows only that the name and buttons are present.",
     "Please look at REQ-6.d yourself: Edit user, and the 'Changed by' filter after picking the long-named user and closing it, at 360 px: the values may be cut off, but the page must not scroll sideways."
    ],
+   "left": [],
    "files": {
     "tasks/T-002/10-verification.yaml": "6963c661465cc8be79e27a3bd6f7f857bd18744c8eda858b853227577f4e45a8"
    },
@@ -998,6 +1024,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/06-security-review.md": "07b9120e8ef79a834d04bfd907666a974b71d72c62bab10de4e65b035dcffcf4"
    },
@@ -1020,6 +1047,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "6675bfa129ff0c022684cfb78d5297075a2b6d22efa3f430b1aa6e83ab9e17bf"
    },
@@ -1042,6 +1070,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "d3ad0a0895c269788b0f1f285e72ef539093fc874a0ce691183ca3664db98946"
    },
@@ -1064,6 +1093,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "12-code-map.md": "32bce8fa1310764070d8a134587077664ae04ed7026a8488d7e9e7fc833669a2",
     "12-handover.md": "3e6026bf0c7812488efefbda874e1a14b0c5ecda2a5766f09a71c88fa0f82ee5",
@@ -1601,6 +1631,11 @@
    "at": "2026-12-27T01:09:17+00:00",
    "by": "control program",
    "what": "finished"
+  },
+  {
+   "at": "2026-12-28T07:30:46+00:00",
+   "by": "lucky1ravi",
+   "what": "rejected lesson L78"
   }
  ],
  "pulls": {
@@ -1619,5 +1654,6 @@
   "https://github.com/lucky1ravi/bench-tracker/pull/15": "not-started"
  },
  "to_merge": null,
- "apps": []
+ "apps": [],
+ "ahead": []
 }
