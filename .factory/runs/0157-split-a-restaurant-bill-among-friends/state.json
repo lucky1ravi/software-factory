@@ -417,6 +417,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "01-intake.yaml": "c0be86c1040b6c4f479159902209ad3789b19c5005dfd1834170793ce3684fb9"
    },
@@ -450,6 +451,7 @@
     "Which devices must it work on? (suggested: Phones from 360 px wide, in current Chrome and Safari; English only)"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "02-brief.md": "cc5c35a2dbe5f2b8cd80e802480de073cbc78cb6e43bf1e4e9646da5019e20ba"
    },
@@ -493,6 +495,7 @@
     "REQ-13, Keep the bill on the phone: if the browser can't save or read the bill, the page says so and still works with what is entered",
     "REQ-13, Keep the bill on the phone: if the page is open in two tabs, the change saved last is the one kept"
    ],
+   "left": [],
    "files": {
     "02-brief.md": "10b335a933a316a2ab862a6d0e1fdbf73bc65d0aaee1343a19dc5d473712cd96",
     "02-prd.md": "ac97e53bfbd954b6280726136126d1855d85faee03669d276a33f697c72271e4"
@@ -516,6 +519,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "ea141ec8f027cdadd1a5d551734cd4045371c2589beb4a24483fb7a4fa11f2b7"
    },
@@ -559,6 +563,7 @@
     "REQ-13, Keep the bill on the phone: if the browser can't save or read the bill, the page says so and still works with what is entered",
     "REQ-13, Keep the bill on the phone: before saving, a tab takes over a bill that another tab has since saved or cleared; it then drops its own attempted change and says why"
    ],
+   "left": [],
    "files": {
     "02-prd.md": "9fbd72f101a0867edcf2a1a137013ea7c6a3408e2c3e1925244ce69faef69e86"
    },
@@ -581,6 +586,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "f2a790048e2c7a91544485e4aea6a59057b5f8df9934fa9fc1a076ba819ed0f8"
    },
@@ -605,6 +611,7 @@
     "The path \"Split a new bill\": step 18, \"see: \u20b9402.50\", doesn't work."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -625,6 +632,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "10babd76af9eedfec50c4a47a8dc21e93343ec9706baa403e2b9e1023e381e6c",
     "prototype/index.html": "28e7d9e21b41e7a7227858a7414a031c86a0a8fbc78679e0fdad99cb9ad9246a",
@@ -678,6 +686,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "53e8c66d8d154df1531c0869a33d7646e9ab0a22b1bc84b0432a7235ad1407a4"
    },
@@ -700,6 +709,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "30e1dee77e8ecb1e56d93e8d96ac5c5394cd3f55d8f385e4c9feb182e6208915",
     "prototype/index.html": "521ac11d8a29a0e82e5e68f5419906698be224af8f4a132a7fef83aeea4a20de",
@@ -738,6 +748,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "9e753c2d833647144dca6bb34eacf79722821a9596b2a0f98cfdfb84bac77f69"
    },
@@ -762,6 +773,7 @@
     "05-cost-estimate.md: File downloads (S3), high: 4 times 0.004 is 0.02, not 0.002."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -785,6 +797,7 @@
     "This costs US$0.03 more a month, or between US$0.00 and US$0.29.",
     "Without a price: GitHub Actions minutes for tests and delivery. The person who manages our GitHub account can see whether they fit in our plan."
    ],
+   "left": [],
    "files": {
     "05-architecture.md": "e79cd884f628a08813e9e4170ee84e32ad057f3641a327d82bb62e77b67c1cf8",
     "05-cost-estimate.md": "2e1a3702a1cc3671e8c5bc0e268598bfc9a7cc3a6efd6deb32e14cfe72551a85",
@@ -810,6 +823,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "06-threat-model.md": "9cabfed41ca5f02ad34a6d1e17ebb1827432ee874f0976fe9fcfa555648e8553"
    },
@@ -834,6 +848,7 @@
     "05-architecture.md: the target \"Who can change production\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -857,6 +872,7 @@
     "This costs US$0.03 more a month, or between US$0.00 and US$0.29.",
     "Without a price: GitHub Actions minutes for tests and delivery. The person who manages our GitHub account can see whether they fit in our plan."
    ],
+   "left": [],
    "files": {
     "05-architecture.md": "5c69e93b320c10b9ea5cca2de64f7bda154395567041ad42de043c6dd07e6f9e"
    },
@@ -879,6 +895,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "06-threat-model.md": "a034ec26e160b4e7b1ab869ee5d33190eaf982db4ac71c19103385d423e73b57"
    },
@@ -903,6 +920,7 @@
     "07-test-plan.md mentions entry.test.tsx. Take it out, because the Builder reads that file."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -927,6 +945,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "07-held-out.md": "d843e805ba77826b94a9a4bac24b6c1aa6cf4072d8c197d4aeda08add77f0b24",
     "07-test-plan.md": "d7b9f86cc9ff6225917bfb21cc1b3b3b47c30ac7db8fbacdcb3ea57b06dcc6c1",
@@ -954,6 +973,7 @@
     "The design says delivery runs on a push to main, with roles that trust only the main branch and no GitHub environment. The app already releases by hand through the `staging` and `production` environments, with UAT sign-off, and its roles trust the environment name. Which should apply? (suggested: Keep the existing release, limit both environments to main, and protect main)\n   - Choose one: Keep the existing release, limit both environments to main, and protect main | Change infra and workflows to the design's rules before going live"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "08-tasks.yaml": "ce55e9f01585f65144328890d14ed29793d047e4cbf202aa3e1c441fe328ab50"
    },
@@ -984,6 +1004,7 @@
     "T-004 has frontend/src/acceptance/req-13-keep.test.tsx, which tests REQ-13.d, but not this check."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1014,6 +1035,7 @@
     "Before a release: Try the page at 360 px in current Chrome and Safari on a real Android phone and iPhone, with 20 long names and amounts in lakhs (REQ-17), and once in flight mode (REQ-16).",
     "Before a release: Open the released page with the browser's network view and check that nothing loads or is sent after opening and that the policy causes no errors (REQ-15)."
    ],
+   "left": [],
    "files": {
     "08-tasks.yaml": "5519fd0b447bcc43197bee71df8cdb5d0ef88007cd31423de83a88a4e01f0815"
    },
@@ -1040,6 +1062,7 @@
     "This is a big change, with 643 lines.",
     "The Builder noticed this and left it as it is: - Already built ahead of its task, because saved bills need it: removing a person unticks them; no shares show while a dish has nobody ticked (T-003 names the dishes); an unreadable saved bill shows the message of REQ-13.c. - The footer says \"until you clear it\", but \"Clear\" only comes with T-005."
    ],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "3573c0396c3fad205808707b176ec708574cbff03a2a72d2079f771f9025c133",
     "tasks/T-001/screens/desktop.png": "3cc4477239aedeefe9948466c94b733e697ff1c73360f20d0d337d18621ddc6c",
@@ -1070,6 +1093,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "e2725714a4dbe045d5688b7e53caef5dd411e3cafa5e242d70b162a10789586a"
    },
@@ -1092,6 +1116,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/06-security-review.md": "6fcbff7d358d188986f0e165c34a2edb8dadcca7f7343d71aa1f27ccaca84257"
    },
@@ -1118,6 +1143,7 @@
     "frontend/src/features/bill/sums.test.ts is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
     "The Builder noticed this and left it as it is: Nothing. Removing a dish and naming the unticked dishes are left to T-003."
    ],
+   "left": [],
    "files": {
     "tasks/T-002/09-build-log.md": "675f833ecc0f0206c9951f7efd7a3110a0f07ee745bd768ba1b8d2b43c61bd7e",
     "tasks/T-002/screens/desktop.png": "ce585bb0ed9d2815188c9f76c5fd56b182ee870bcd88c6afb470137c814e2b36",
@@ -1146,6 +1172,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/10-verification.yaml": "e5ba6e8dbef2fdc4e8107673236aafbdc6a893209e6a597eb9618355cb87c9e2"
    },
@@ -1172,6 +1199,7 @@
     "frontend/src/features/bill/sums.test.ts is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
     "The Builder noticed this and left it as it is: Nothing. Removing a dish and naming the unticked dishes are left to T-003."
    ],
+   "left": [],
    "files": {
     "tasks/T-002/09-build-log.md": "19854b1b766c7b10d98261481488e7fc546b62a3ab65ee04e30d941d6f9368d5",
     "tasks/T-002/screens/desktop.png": "ce585bb0ed9d2815188c9f76c5fd56b182ee870bcd88c6afb470137c814e2b36",
@@ -1202,6 +1230,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/10-verification.yaml": "4fafa209aead6e672b0be467836986dbefb323e94fdf3c38b46915232b00abf9"
    },
@@ -1224,6 +1253,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/06-security-review.md": "5ea069089bbfa9aa2c9d473dcfc353a02c2636612f730ef4fb43c8ab4fa3b136"
    },
@@ -1251,6 +1281,7 @@
     "frontend/src/features/bill/useRemovePause.ts has changed, but it isn't in the plan for this task.",
     "The Builder noticed this and left it as it is: The test run prints \"Invalid package config\" for the `package.json` in the run folder, outside `app/`, and \"Cannot find dependency 'jsdom'\". The tests run and pass all the same. I left both as they are."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "1e8ffe4788aa87f858a9078575db21dfb5b093c98797d1a458f777172312a12e",
     "tasks/T-003/screens/desktop.png": "ce585bb0ed9d2815188c9f76c5fd56b182ee870bcd88c6afb470137c814e2b36",
@@ -1282,6 +1313,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "f7e4603dff834069759e87588bffb62e2b46b17d5927e6f3eba279a96e06f322"
    },
@@ -1304,6 +1336,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/06-security-review.md": "d735758759b7d0398de6fe9234fd101c880aba6f5b5065fe307381d341bb15c6"
    },
@@ -1331,6 +1364,7 @@
     "frontend/src/features/bill/People.tsx has changed, but it isn't in the plan for this task.",
     "frontend/src/features/bill/billStore.test.ts is an old test, and 2 of its lines are gone or different. Is it still as strict as before?"
    ],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "b35c5def53e42ffdb49998ecd21ef9460e2bb1db6907f091044aa8a171848382",
     "tasks/T-004/screens/desktop.png": "c52360aa42a64042df084fe421a4b0baeb444e36bdf07156d509a19f2f2d7bd3",
@@ -1361,6 +1395,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/10-verification.yaml": "3b9339b2bfcb6124c01ed924946736d657153c0e431eef07573830aef9216722"
    },
@@ -1383,6 +1418,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/06-security-review.md": "739ba5cb0b4b71802049adaf1cdfcd8f310d855f16f1a8fd53de6cf4712192a7"
    },
@@ -1408,6 +1444,7 @@
     "frontend/src/features/bill/billStore.test.ts is an old test, and 2 of its lines are gone or different. Is it still as strict as before?",
     "The Builder noticed this and left it as it is: - The strict browser policy (`app/infra/web.tf`, `app/frontend/vite.config.ts`) is still a step for a person before release, as listed in `08-tasks.yaml`. - `ClearDialog.tsx` and `DishSheet.tsx` have the same dialog frame. I left `DishSheet.tsx` as it is."
    ],
+   "left": [],
    "files": {
     "tasks/T-005/09-build-log.md": "2278561db1f58cd7daca9a93af03016189b331022d5664cea78049f437bf3aa8",
     "tasks/T-005/screens/desktop.png": "1717f05fc012bbc68b5acc606f0a953bc63f765bc4149fd340eb297e925fd535",
@@ -1440,6 +1477,7 @@
     "You've hit your 5-hour limit \u00b7 resets 11:30am (UTC)"
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1463,6 +1501,7 @@
     "Please look at REQ-17.a yourself: On a 360 px phone in current Chrome and Safari, enter a bill, open the dish form and the Clear dialog, and read the result. Check that nothing needs sideways scrolling, including the header with the new Clear button.",
     "Please look at REQ-17.b yourself: At 360 px, use 20 people with 30-character names and amounts in lakhs or more. Check the people list, dish chips, rename row, shares, totals box and dialogs for overlapping or cut-off text."
    ],
+   "left": [],
    "files": {
     "tasks/T-005/10-verification.yaml": "0eb82f53f4a51aeda0426b5e160f9503f3df514a7ddc1887b2e871464fe4acb1"
    },
@@ -1485,6 +1524,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/06-security-review.md": "da7a0ec919d67d56bd3e341d3cc838336c9a6fc15ab75d1aa4a434450b24c8ae"
    },
@@ -1509,6 +1549,7 @@
    "notes": [
     "These files change servers: infra/web.tf. No program could look at what happens there, because this app has no command for that yet."
    ],
+   "left": [],
    "files": {
     "11-release-plan.md": "c7a851053f46124a2eaff744aed75bc95375788e0f36e07caeec018f2a161003",
     "11-change.patch": "f5b4de5e3b1e5c52313c5a9a71fb9a83447941d514a60814133cea12f0bc8bc5"
@@ -1532,6 +1573,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "3a8dfd75c8d95a8c197fb06a28a6935de6dec64192e363e68ecd7221f108026a"
    },
@@ -1556,6 +1598,7 @@
    "notes": [
     "These files change servers: infra/web.tf. No program could look at what happens there, because this app has no command for that yet."
    ],
+   "left": [],
    "files": {
     "11-release-plan.md": "40f7f2e21aaae53b00dcbaa106387d2a4d91ff619119a7c8661292f42a51ca22",
     "11-change.patch": "f5b4de5e3b1e5c52313c5a9a71fb9a83447941d514a60814133cea12f0bc8bc5"
@@ -1579,6 +1622,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "fbb32a8eae2d841878a23e1fe7ff7731e1e31d0dbc5f85f0a343e22f877efa31"
    },
@@ -1601,6 +1645,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "12-code-map.md": "6f660414394e1b68b746cec18483442fa7aeb3a722f87b76c4bc3216d908ba6a",
     "12-handover.md": "a30b3d6125328802dc0ce1d81599ac8141dc28c8d763db08611554e7cbfdaa1a",
@@ -2464,6 +2509,11 @@
    "at": "2026-12-25T12:12:54+00:00",
    "by": "control program",
    "what": "GitHub's tests on https://github.com/lucky1ravi/bill-splitter/pull/7: unreadable"
+  },
+  {
+   "at": "2026-12-28T07:26:08+00:00",
+   "by": "lucky1ravi",
+   "what": "rejected lesson L34"
   }
  ],
  "pulls": {
@@ -2494,5 +2544,6 @@
   "https://github.com/lucky1ravi/bill-splitter/pull/7": "unreadable"
  },
  "to_merge": null,
- "apps": []
+ "apps": [],
+ "ahead": []
 }
