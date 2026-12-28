@@ -4694,6 +4694,11 @@
    "at": "2026-12-28T07:39:08+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L57: Never hold a database transaction, connection or row lock during slow work such as password hashing: do it before, recheck in a short transaction, and cap how much runs at once on calls open to strangers. When a secret is read or parsed, report a fixed error text only, never the parser's message or cause, because it can quote the secret."
+  },
+  {
+   "at": "2026-12-28T07:39:58+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L76: \"Compare the number of copies that the app's infrastructure files run in production with where the app keeps sessions and other state; if it cannot run that many, say so in the design and ask.\""
   }
  ],
  "pulls": {
