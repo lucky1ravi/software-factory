@@ -5575,6 +5575,11 @@
    "at": "2026-12-28T07:44:58+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L49: Every place that shows text a user typed, including success and error messages and not only lists, needs a rule that lets long unbroken strings wrap. Check each such place with a long value at the narrowest supported width."
+  },
+  {
+   "at": "2026-12-28T07:45:44+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L60: When building a screen from an approved design, carry over its rules for narrow screens (breakpoints, rows, order, wrapping), not only the wide layout, and check each at the smallest required width with the longest menu or content any role gets."
   }
  ],
  "pulls": {
