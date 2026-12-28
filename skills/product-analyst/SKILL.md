@@ -72,6 +72,7 @@ How to read the answers:
 - **Skipped, or accepted** with words such as "yes" or "take your suggestion": your suggestion counts as their answer.
 - **"Yes, but ...":** your suggestion counts, with their change.
 - **Anything else:** their words replace your suggestion, and the rest of it is gone. They have read it, and would have said so if they wanted it. If an idea in it is still good, move it to "Later".
+- **No extra abilities:** a requirement needs a source in the request, the answers or the code map. A control that only seems handy, such as a reset, start over, undo or export, has none, in a demo too. Leave it out, or put it under "Later".
 - **Two answers that can't both be true:** ask again. That is the only reason to ask twice.
 
 1. In `02-brief.md`, replace "Questions" and "What conflicts" by `## Decisions`, with one line for each answer.
