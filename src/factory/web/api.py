@@ -247,6 +247,10 @@ def _reading(app: FastAPI, session: Session) -> None:
     def home(request: Request) -> dict[str, Any]:
         return session.use(request).home()
 
+    @app.get("/api/modules")
+    def modules(request: Request) -> list[dict[str, Any]]:
+        return session.use(request).modules()
+
     @app.get("/api/runs/{run_id}")
     def run(request: Request, run_id: str) -> dict[str, Any]:
         return session.use(request).run(run_id)

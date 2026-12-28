@@ -24,6 +24,7 @@ import KnownMistakes from "../features/lessons/KnownMistakes";
 import LessonCard from "../features/lessons/LessonCard";
 import Estimate from "../features/request/Estimate";
 import NewRequestPage from "../features/request/NewRequestPage";
+import Modules from "../features/today/Modules";
 import PastRuns from "../features/today/PastRuns";
 import { byProduct } from "../features/today/products";
 import Releases from "../features/today/Releases";
@@ -734,4 +735,22 @@ test("an app made from a starter can ask for the starter's later fixes", async (
   expect(await screen.findByRole("status")).toHaveTextContent("a pull request appears");
   const sent = fetcher.mock.calls.find(([path]) => path === "/api/apps/starter-update")!;
   expect(JSON.parse(String(sent[1]?.body))).toEqual({ app: "Bench Tracker" });
+});
+
+test("a planned module can be started once the ones before it are done", async () => {
+  const module = (id: string, state: string, waits_for: string[], run_id: string | null = null) => ({
+    id, name: `Part ${id}`, release: 1, request: `Add part ${id}.`, state, run_id, waits_for,
+  });
+  answerWith(200, [{
+    app: "Bench Tracker", plan_run: "0001-plan", app_exists: true,
+    modules: [module("M1", "done", [], "0002-x"), module("M2", "not_started", []), module("M3", "not_started", ["M2"])],
+  }]);
+  show(<Modules />);
+  expect(await screen.findByText(/1 of 3 done/)).toBeInTheDocument();
+  expect(screen.getByText(/Waits for M2/)).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Start M3 of Bench Tracker" })).toBeNull();
+  await userEvent.click(screen.getByRole("link", { name: "Start M2 of Bench Tracker" }));
+  expect(JSON.parse(sessionStorage.getItem("new-request") ?? "{}")).toEqual({
+    title: "Bench Tracker M2: Part M2", want: "Add part M2.", app: "Bench Tracker", new_app_name: "",
+  });
 });

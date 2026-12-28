@@ -1,0 +1,153 @@
+"""The modules of a planned product: which are built, and which can be started.
+
+The approved plan of a product is kept under the app's name. The run that wrote it also
+holds the list of modules. A module's own run is known by its title, which begins with
+the app's name and the module's number, such as "Bench Tracker M2: positions".
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+import yaml
+
+from factory import creating
+from factory.web import views
+from factory.web.reading import REQUEST_FILE, Reader, Run, Snapshot
+
+PLAN_FILE = "15-product-plan.md"
+MODULES_FILE = "15-modules.yaml"
+
+
+@dataclass(frozen=True)
+class Module:
+    id: str
+    name: str
+    release: int | None
+    request: str
+    # done, needs_you, under_way, starting, stopped or not_started.
+    state: str
+    # The run to open, if there is one.
+    run_id: str | None
+    # Modules that this one builds on and that aren't done.
+    waits_for: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Product:
+    app: str
+    plan_run: str
+    modules: tuple[Module, ...]
+
+
+def products(
+    snapshot: Snapshot, reader: Reader, starting: Sequence[str] = ()
+) -> list[Product]:
+    """Each product with an approved plan. `starting` holds the titles of requests
+    that have no run yet."""
+    found: dict[str, Product] = {}
+    for run in snapshot.runs:
+        sha = run.files.get(PLAN_FILE)
+        listed = run.files.get(MODULES_FILE)
+        if not sha or not listed:
+            continue
+        app = _app_of(run, reader)
+        if not app or app in found or snapshot.plans.get(_slug(app)) != sha:
+            continue
+        entries = _entries(reader.blob(listed).decode("utf-8", "replace"))
+        if entries:
+            modules = _modules(app, run, entries, snapshot, reader, starting)
+            found[app] = Product(app, run.state.run_id, modules)
+    return [found[app] for app in sorted(found)]
+
+
+def _slug(app: str) -> str:
+    """The name of the file that keeps a plan, as `Records.memory` makes it."""
+    return app.lower().replace(" ", "-")
+
+
+def _app_of(run: Run, reader: Reader) -> str | None:
+    """The app a run is about. A new app doesn't exist yet, so its request names it."""
+    if run.state.app:
+        return run.state.app
+    sha = run.files.get(REQUEST_FILE)
+    if not sha:
+        return None
+    wanted = creating.in_request(reader.blob(sha).decode("utf-8", "replace"))
+    return wanted.name if wanted else None
+
+
+def _entries(text: str) -> list[dict[str, object]]:
+    """The modules as written. A list that can't be read shows nothing."""
+    try:
+        listed = yaml.safe_load(text)["modules"]
+        return [dict(entry) for entry in listed if entry["id"] and entry["request"]]
+    except (yaml.YAMLError, KeyError, TypeError, ValueError):
+        return []
+
+
+def _modules(
+    app: str,
+    plan: Run,
+    entries: Sequence[dict[str, object]],
+    snapshot: Snapshot,
+    reader: Reader,
+    starting: Sequence[str],
+) -> tuple[Module, ...]:
+    states: dict[str, tuple[str, str | None]] = {}
+    for entry in entries:
+        number = str(entry["id"])
+        title = re.compile(rf"(?:{re.escape(app)}\s+)?{re.escape(number)}\b", re.I)
+        own = [
+            run
+            for run in snapshot.runs
+            if run is not plan
+            and title.match(run.title)
+            and _app_of(run, reader) == app
+        ]
+        # A title that only says "M2" could be about any product.
+        sent = any(
+            title.match(t) and t.lower().startswith(app.lower()) for t in starting
+        )
+        states[number] = _state(own, sent)
+    built: list[Module] = []
+    for entry in entries:
+        number = str(entry["id"])
+        state, run_id = states[number]
+        needs = entry.get("depends_on")
+        release = entry.get("release")
+        built.append(
+            Module(
+                id=number,
+                name=str(entry.get("name", number)),
+                release=release if isinstance(release, int) else None,
+                request=str(entry["request"]).strip(),
+                state=state,
+                run_id=run_id,
+                waits_for=tuple(
+                    str(one)
+                    for one in (needs if isinstance(needs, list) else [])
+                    if states.get(str(one), ("",))[0] != "done"
+                ),
+            )
+        )
+    return tuple(built)
+
+
+def _state(runs: Sequence[Run], sent: bool) -> tuple[str, str | None]:
+    """Where a module is, from its runs, newest first."""
+    for run in runs:
+        if run.state.status == "done":
+            return "done", run.state.run_id
+    for run in runs:
+        if run.state.status != "stopped":
+            waiting = run.state.waiting if run.state.status == "waiting" else None
+            yours = waiting is not None and waiting.kind in views.NEEDS_A_PERSON
+            return "needs_you" if yours else "under_way", run.state.run_id
+    if sent:
+        return "starting", None
+    if runs:
+        return "stopped", runs[0].state.run_id
+    return "not_started", None

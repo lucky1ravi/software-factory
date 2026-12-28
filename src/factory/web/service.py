@@ -20,7 +20,9 @@ from factory.new_app import slug_of
 from factory.scores import score_cards
 from factory.state import Clock, utc_now
 from factory.uploads import BRANCH, Fetch, mark, pack
-from factory.web import connect, releases, views
+from factory.web import connect
+from factory.web import modules as module_list
+from factory.web import releases, views
 from factory.web.decide import (
     Decision,
     DecisionError,
@@ -123,6 +125,21 @@ class Service:
             "months": views.usd_by_month(snapshot, workflow),
             "damaged": snapshot.damaged,
         }
+
+    def modules(self) -> list[dict[str, Any]]:
+        """The modules of each planned product, and where each one is."""
+        snapshot = self.reader.snapshot()
+        with_run = {run.issue for run in snapshot.runs}
+        starting = [
+            issue.title
+            for issue in self.remote.issues(LABEL)
+            if issue.number not in with_run
+        ]
+        known = {app["name"] for app in self.apps()}
+        return [
+            {**asdict(product), "app_exists": product.app in known}
+            for product in module_list.products(snapshot, self.reader, starting)
+        ]
 
     def run(self, run_id: str) -> dict[str, Any]:
         """One run with its messages."""

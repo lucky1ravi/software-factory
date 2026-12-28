@@ -9,6 +9,7 @@ import type {
   Home,
   KnownMistake,
   Lesson,
+  PlannedProduct,
   Report,
   RunFile,
   RunView,
@@ -41,6 +42,9 @@ export const useRunFile = (id: string, name: string, seen: string) =>
 
 export const useApps = () =>
   useQuery({ queryKey: ["apps"], queryFn: () => get<AppInfo[]>("/api/apps"), staleTime: Infinity });
+
+export const useModules = () =>
+  useQuery({ queryKey: ["modules"], queryFn: () => get<PlannedProduct[]>("/api/modules"), refetchInterval: 30_000 });
 
 export const useLessons = () =>
   useQuery({ queryKey: ["lessons"], queryFn: () => get<Lesson[]>("/api/lessons"), refetchInterval: 15_000 });
