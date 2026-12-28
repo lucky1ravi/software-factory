@@ -5570,6 +5570,11 @@
    "at": "2026-12-28T07:44:30+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L44: If the work needs a change in a file you may not edit, don't hand it over as done with a note. Ask first, with the exact lines and who should add them."
+  },
+  {
+   "at": "2026-12-28T07:44:58+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L49: Every place that shows text a user typed, including success and error messages and not only lists, needs a rule that lets long unbroken strings wrap. Check each such place with a long value at the narrowest supported width."
   }
  ],
  "pulls": {
