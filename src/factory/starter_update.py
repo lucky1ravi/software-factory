@@ -8,6 +8,8 @@ it, and named, so that a person can look.
 
 from __future__ import annotations
 
+import posixpath
+import re
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -23,6 +25,16 @@ TAKEN = ".starter"
 FIRST = "Start from the factory's starter kit"
 # A merge of these line by line can give a file that no tool accepts.
 NEVER_MERGED = ("package-lock.json",)
+# The scan behind sign-in, and what only an app with the starter's sign-in has.
+SCAN_SIGN_IN = "e2e/signed-in.mjs"
+SIGN_IN_STEP = "/code-setup"
+# The starter's example walk, and the menu link that it clicks.
+WALKS = "e2e/walks.mjs"
+WALKED_LINK = "Team"
+JAVA_IMPORT = re.compile(r"^import\s+(?:static\s+)?([\w.]+?)(\.\*)?;", re.MULTILINE)
+SCREEN_IMPORT = re.compile(
+    r"""^import\s+(?:type\s+)?([^;'"]*?)\s*from\s+["'](\.[^"']+)["']""", re.MULTILINE
+)
 
 
 @dataclass(frozen=True)
@@ -66,7 +78,125 @@ def merge(before: Path, now: Path, app: Path) -> Update:
         elif both != own:
             (app / name).write_bytes(both)
             changed.append(name)
-    return Update(tuple(changed), tuple(left))
+    # A new file can lean on a part that the app has taken out or changed.
+    new_files = [name for name in changed if not (before / name).is_file()]
+    for name in _cannot_build(app, new_files):
+        (app / name).unlink()
+        changed.remove(name)
+        left.append(name)
+    # A new test tool can expect screens or a sign-in that the app has made its own.
+    if SCAN_SIGN_IN in new_files and not _signs_in_as_the_starter(app):
+        (app / SCAN_SIGN_IN).unlink()
+        changed.remove(SCAN_SIGN_IN)
+        left.append(SCAN_SIGN_IN)
+    if WALKS in new_files and not _has_the_walked_link(app):
+        _empty_the_walks(app / WALKS)
+    return Update(tuple(changed), tuple(sorted(left)))
+
+
+def _signs_in_as_the_starter(app: Path) -> bool:
+    code = (app / "backend/src/main/java").rglob("*.java")
+    return any(SIGN_IN_STEP in f.read_text("utf-8", errors="replace") for f in code)
+
+
+def _has_the_walked_link(app: Path) -> bool:
+    menu = app / "frontend/src/components/Layout.tsx"
+    if not menu.is_file():
+        return False
+    text = menu.read_text("utf-8", errors="replace")
+    return re.search(rf"""(>|["'])\s*{WALKED_LINK}\s*(<|["'])""", text) is not None
+
+
+def _empty_the_walks(walks: Path) -> None:
+    """Keep the file and what it says, for the app's own walks to be written into."""
+    text = walks.read_text("utf-8")
+    emptied = re.sub(
+        r"export const walks = \[.*\];",
+        "export const walks = [];",
+        text,
+        flags=re.DOTALL,
+    )
+    walks.write_text(emptied, encoding="utf-8")
+
+
+def _cannot_build(app: Path, added: list[str]) -> list[str]:
+    """The added files that can't work in the app, and those that go with them.
+
+    A new feature comes whole or not at all: half of one, such as a door without its
+    lock, is worse than none.
+    """
+    out: set[str] = set()
+    while True:
+        more = {n for n in added if n not in out and _misses(app, n, out)}
+        more |= {n for n in added if n not in out and _package(n) in map(_package, out)}
+        if not more:
+            return sorted(out)
+        out |= more
+
+
+def _package(name: str) -> str:
+    """The folder of a file. Java code and its tests share one package."""
+    folder = name.rpartition("/")[0]
+    return folder.replace("src/test/java/", "src/main/java/")
+
+
+def _misses(app: Path, name: str, out: set[str]) -> bool:
+    """Whether one file uses a part of the product that isn't there."""
+    if name.endswith(".java"):
+        return _misses_java(app, name, out)
+    if name.endswith((".ts", ".tsx")):
+        return _misses_screen(app, name, out)
+    return False
+
+
+def _misses_java(app: Path, name: str, out: set[str]) -> bool:
+    text = (app / name).read_text(encoding="utf-8", errors="replace")
+    module, _, inside = name.partition("src/")
+    roots = [f"{module}src/{kind}/java" for kind in ("main", "test")]
+
+    def there(path: str) -> bool:
+        return path not in out and (app / path).is_file()
+
+    for imported, every in JAVA_IMPORT.findall(text):
+        parts = imported.split(".")
+        # Only the product's own classes: a library's are not files in the app.
+        if not any((app / root / "/".join(parts[:2])).is_dir() for root in roots):
+            continue
+        if every and any((app / root / "/".join(parts)).is_dir() for root in roots):
+            continue
+        if not any(
+            there(f"{root}/{'/'.join(parts[:end])}.java")
+            for root in roots
+            for end in range(len(parts), 1, -1)
+        ):
+            return True
+    return False
+
+
+def _misses_screen(app: Path, name: str, out: set[str]) -> bool:
+    text = (app / name).read_text(encoding="utf-8", errors="replace")
+    for wanted, path in SCREEN_IMPORT.findall(text):
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path))
+        places = (target, f"{target}.ts", f"{target}.tsx", f"{target}/index.ts")
+        found = next((p for p in places if p not in out and (app / p).is_file()), None)
+        if found is None:
+            return True
+        if not found.endswith((".ts", ".tsx")):
+            continue
+        given = (app / found).read_text(encoding="utf-8", errors="replace")
+        if "export * from" in given:
+            continue
+        braces = re.search(r"\{([^}]*)\}", wanted)
+        for part in (braces[1] if braces else "").split(","):
+            used = part.strip().removeprefix("type ").split(" as ")[0].strip()
+            if used and not re.search(
+                rf"export\s+(?:default\s+)?(?:async\s+)?(?:abstract\s+)?"
+                rf"(?:function|const|let|class|interface|type|enum)\s+{used}\b"
+                rf"|export\s+(?:type\s+)?\{{[^}}]*\b{used}\b",
+                given,
+            ):
+                return True
+    return False
 
 
 def words(app: App, done: Update) -> str:
@@ -82,8 +212,9 @@ def words(app: App, done: Update) -> str:
     if done.left:
         lines += [
             "",
-            "Not changed, because the app has changed the same lines. The starter's "
-            "fix may still be wanted there:",
+            "Not changed or not added, because the app has changed the same lines, or "
+            "no longer has what a new file needs. The starter's fix may still be "
+            "wanted there:",
             *[f"- `{name}`" for name in done.left],
         ]
     return "\n".join(lines) + "\n"

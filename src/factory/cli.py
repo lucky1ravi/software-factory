@@ -228,7 +228,7 @@ def starter_update(options: argparse.Namespace) -> None:
     app = _named_app(options)
     done = starter_update_files.update_app(options.home, app, options.copy)
     for name in done.left:
-        log.info("Not changed, the app has its own change there: %s", name)
+        log.info("Left as the app has it: %s", name)
     if not done.changed:
         log.info("%s has every starter fix that could be added.", app.name)
         return

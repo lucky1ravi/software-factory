@@ -126,3 +126,82 @@ def test_the_apps_the_factory_made_name_their_starter() -> None:
     named = {app.name: app.starter for app in apps if app.starter}
     assert named["Bench Tracker"] == "web"
     assert named["Bill Splitter"] == "page"
+
+
+def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> None:
+    before, now, app = (tmp_path / name for name in ("before", "now", "app"))
+    java = "backend/src/main/java/com/wissen/product"
+    screens = "frontend/src"
+    added = {
+        f"{java}/apps/Filter.java": (
+            "package com.wissen.product.apps;\n\n"
+            "import com.wissen.product.data.CompanyScope;\nclass Filter {}\n"
+        ),
+        # Part of the same new feature, so it doesn't come without the filter.
+        f"{java}/apps/Config.java": "package com.wissen.product.apps;\n",
+        "backend/src/test/java/com/wissen/product/apps/CallsTest.java": (
+            "package com.wissen.product.apps;\n"
+        ),
+        f"{java}/other/Alone.java": (
+            "package com.wissen.product.other;\n\n"
+            "import java.util.List;\nimport com.wissen.product.web.Errors;\n"
+            "record Alone() {}\n"
+        ),
+        f"{screens}/team/Switch.tsx": (
+            'import type { Member, Role } from "../api/types";\n'
+        ),
+        f"{screens}/team/Switch.test.tsx": 'import { Switch } from "./Switch";\n',
+        f"{screens}/badge/Badge.tsx": 'import type { Role } from "../api/types";\n',
+    }
+    put(before, {"README.md": "a\n"})
+    put(now, {"README.md": "a\n", **added})
+    # The app dropped the company scope, and has no members.
+    put(
+        app,
+        {
+            "README.md": "a\n",
+            f"{java}/web/Errors.java": "package com.wissen.product.web;\n",
+            f"{java}/data/Other.java": "package com.wissen.product.data;\n",
+            f"{screens}/api/types.ts": "export type Role = string;\n",
+        },
+    )
+    done = merge(before, now, app)
+    assert done.changed == (f"{java}/other/Alone.java", f"{screens}/badge/Badge.tsx")
+    assert done.left == (
+        f"{java}/apps/Config.java",
+        f"{java}/apps/Filter.java",
+        "backend/src/test/java/com/wissen/product/apps/CallsTest.java",
+        f"{screens}/team/Switch.test.tsx",
+        f"{screens}/team/Switch.tsx",
+    )
+    assert not (app / f"{java}/apps/Filter.java").exists()
+
+
+def test_a_test_tool_that_expects_the_starter_fits_it_to_the_app(
+    tmp_path: Path,
+) -> None:
+    before, now, app = (tmp_path / name for name in ("before", "now", "app"))
+    for root in (before, now, app):
+        root.mkdir()
+    walks = 'export const walks = [\n  { name: "Add a person" },\n];\n'
+    for name, text in (("e2e/signed-in.mjs", "scan\n"), ("e2e/walks.mjs", walks)):
+        (now / name).parent.mkdir(exist_ok=True)
+        (now / name).write_text(text)
+    sign_in = app / "backend/src/main/java/SignIn.java"
+    menu = app / "frontend/src/components/Layout.tsx"
+    for file in (sign_in, menu):
+        file.parent.mkdir(parents=True)
+    sign_in.write_text('@PostMapping("/api/sign-in")\n')
+    menu.write_text('pages.push(["/people", "People"]);\n')
+
+    done = merge(before, now, app)
+
+    assert done == Update(changed=("e2e/walks.mjs",), left=("e2e/signed-in.mjs",))
+    assert not (app / "e2e/signed-in.mjs").exists()
+    assert (app / "e2e/walks.mjs").read_text() == "export const walks = [];\n"
+    # An app that kept the starter's sign-in and menu gets both as they are.
+    (app / "e2e/walks.mjs").unlink()
+    sign_in.write_text('@GetMapping("/code-setup")\n')
+    menu.write_text("<NavLink>\n  Team\n</NavLink>\n")
+    assert merge(before, now, app).left == ()
+    assert (app / "e2e/walks.mjs").read_text() == walks
