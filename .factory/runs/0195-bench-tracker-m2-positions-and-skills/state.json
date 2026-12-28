@@ -4819,6 +4819,11 @@
    "at": "2026-12-28T07:47:17+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L91: After a refused or failed submit, bring the error message into view (scroll or move focus to it), including on a repeat attempt; rendering it above a long form is not enough on a small screen. Do what the approved prototype's submit handler does, not only what it draws."
+  },
+  {
+   "at": "2026-12-28T07:50:04+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L93: Write upgrade steps apart from first-install steps: keep and back up the existing settings and secrets, back up data before the new version starts, and give the way back. When a check could show the way back is blocked, say to stop, how to unblock it, and to check again before going live."
   }
  ],
  "pulls": {
