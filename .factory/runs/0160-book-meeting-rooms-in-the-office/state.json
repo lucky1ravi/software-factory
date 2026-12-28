@@ -5535,6 +5535,11 @@
    "at": "2026-12-28T07:21:24+00:00",
    "by": "lucky1ravi",
    "what": "rejected lesson L35"
+  },
+  {
+   "at": "2026-12-28T07:34:41+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L36: When people sign in to an app, treat sign-out as part of sign-in, not as a later extra: put it in the sign-in requirement on a \"Suggested\" line, with a check that only the sign-in page shows afterwards, also after going back."
   }
  ],
  "pulls": {
