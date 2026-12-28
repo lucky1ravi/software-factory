@@ -5560,6 +5560,11 @@
    "at": "2026-12-28T07:41:16+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L40: When a design doesn't mention a protection the app already has, don't suggest removing it: suggest keeping it with its tests, and say what has to change in the design and plan to fit it."
+  },
+  {
+   "at": "2026-12-28T07:41:38+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L68: \"A task that removes a feature or setting also lists every file that names it, including test commands, .env.example, compose.yaml and infra/, and either changes it or says who will.\""
   }
  ],
  "pulls": {
