@@ -14,3 +14,5 @@ A new repository for a product that no starter kit of the factory fits. The fact
 | `scripts/acceptance.sh` | runs the tests of the requirements |
 
 Both test scripts write their reports as JUnit XML under `reports/`.
+
+A product with a server can be put online: see `infra/README.md`.

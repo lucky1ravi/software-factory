@@ -198,7 +198,10 @@ Most useful first.
 - "Something else" projects, any language: its two test cases passed with the real Claude. No
   full request has been run with it. Known-weakness checks cover npm, Python, Go and Rust, and read a .NET lock file if the
   project has one. The factory makes lock files itself for npm, Go and Rust only. A new third-party package is still added by a person, on purpose:
-  the Builder asks and gives the commands. Left to do for such projects: putting them online.
+  the Builder asks and gives the commands. Putting them online is built for a project with a
+  server (28 December): AWS files without a database, release and UAT steps, and a check that
+  builds and starts the image. Not tried with a real project or on AWS. A project that keeps
+  data needs a database added by a person.
 - Pictures of built screens: every screen in the menu is photographed, and new apps with a
   server start it with made-up records. It ran on GitHub for a page-only app. Apps made before 25 December that have a server still show their first page only, unless they
   take the starter's later fixes.

@@ -10,6 +10,10 @@ Nothing yet.
 
 Read the repository's README, which the first project rewrites. The layout is always the same: code in `src/`, unit tests in `tests/unit/`, tests of the requirements in `tests/acceptance/`.
 
+## How it goes online
+
+A product with a server is put on AWS as one container: its `Dockerfile` starts it on port 8080, as a user that is not the administrator, and `GET /health` answers 200. No database and no file storage are provided. The files in `infra/` and the release steps are the factory's.
+
 ## How a new feature is added
 
 1. Put the code in `src/`, following what is there.

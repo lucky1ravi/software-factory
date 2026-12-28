@@ -86,3 +86,36 @@ def test_staging_is_noted_on_the_commit_that_was_released(kit: str) -> None:
     assert job["permissions"]["statuses"] == "write"
     for name in ("release.yml", "uat.yml"):
         assert "deployments?sha=" not in (folder / name).read_text(encoding="utf-8")
+
+
+ANY = REPO / "starter-any"
+
+
+def test_a_project_of_any_kind_is_released_only_with_a_dockerfile() -> None:
+    release = yaml.safe_load(
+        (ANY / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    )
+    assert list(release[True]) == ["workflow_dispatch"]
+    steps = release["jobs"]["release"]["steps"]
+    named = {one.get("name"): one for one in steps}
+    assert (
+        "-f Dockerfile" in named["Check that there is something to put online"]["run"]
+    )
+    assert "for check in tests journey" in str(steps[0]["run"])
+    assert "/health" in named["Check that the product answers"]["run"]
+    assert not any("${{" in one.get("run", "") for one in steps)
+
+
+def test_its_checks_include_the_two_that_a_release_asks_for() -> None:
+    ci = yaml.safe_load((ANY / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    assert set(ci["jobs"]) == {"tests", "journey"}
+    for path in (ANY / ".github" / "workflows").glob("*.yml"):
+        for used in re.findall(r"\buses: (\S+)", path.read_text(encoding="utf-8")):
+            assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", used), used
+
+
+def test_it_names_no_database_and_no_password() -> None:
+    for path in (ANY / "infra").glob("*.tf*"):
+        text = path.read_text(encoding="utf-8")
+        assert "aws_db_" not in text and "database" not in text, path.name
+        assert not re.search(r'password\s*=\s*"', text), path.name
