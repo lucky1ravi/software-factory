@@ -34,7 +34,7 @@ def overview(
     recent = sum(
         attempt.counted_usd
         for state in states
-        for attempt in state.attempts
+        for attempt in state.paid
         if datetime.fromisoformat(attempt.started_at) >= since
     )
     sections = {
@@ -118,7 +118,7 @@ def _row(state: RunState, now: datetime) -> str:
 def _biggest(state: RunState) -> str:
     """The agent that used the most money of a run, and its share."""
     spent: Counter[str] = Counter()
-    for attempt in state.attempts:
+    for attempt in state.paid:
         spent[attempt.agent] += round(attempt.counted_usd * 100)
     if not spent.total():
         return ""

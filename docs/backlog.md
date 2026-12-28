@@ -235,8 +235,10 @@ Most useful first.
    app). Not tried on AWS. Apps made before 25 December don't have it. The scan of staging
    does not sign in; the app's own tests do, on a new database, and scan what a signed-in
    person is sent (`scan_paths` in `e2e/targets.json`).
-7. Independent tasks built at the same time. Not done: a large change to the engine, and
-   little gain while each task waits for you at Gate 3.
+7. Independent tasks built at the same time: built (28 December). While one task is built,
+   the others that wait for no unfinished task are built too, at most 3 at once. Each is
+   then tested, reviewed and approved in turn. Tried with stand-in agents only, not on
+   GitHub and not with the real Claude.
 8. Money by product and over time: built, on the Money page, with a warning when the day or a
    run has used 80% of its limit.
 9. Starter kits. Android is done (above). Other languages are written by the Project

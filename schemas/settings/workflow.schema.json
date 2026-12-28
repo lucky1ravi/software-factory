@@ -30,6 +30,7 @@
         "warn_at": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "tries": { "type": "integer", "minimum": 1 },
         "same_failure": { "type": "integer", "minimum": 2 },
+        "builds_at_once": { "type": "integer", "minimum": 1, "maximum": 5 },
         "runs": {
           "type": "object",
           "additionalProperties": false,

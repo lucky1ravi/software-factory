@@ -334,7 +334,7 @@ def summary(run: Run, factory: Factory) -> Summary:
         working_on=working,
         headline=_headline(state, factory),
         spent_usd=round(state.spent_usd, 2),
-        held_usd=round(sum(a.counted_usd for a in state.attempts if not a.ended_at), 2),
+        held_usd=round(sum(a.counted_usd for a in state.paid if not a.ended_at), 2),
         limit_usd=state.limit_usd,
         steps_done=min(state.position, len(state.route)),
         steps=len(state.route),

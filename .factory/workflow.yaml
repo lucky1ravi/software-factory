@@ -21,6 +21,8 @@ limits:
   warn_at: 0.8
   tries: 3 # how often an agent may hand over work that fails a check
   same_failure: 2 # the same failure this many times stops the run
+  # Tasks that don't depend on each other are built at the same time. 1 is one by one.
+  builds_at_once: 3
   runs:
     S: { usd: 5, hours: 1 }
     M: { usd: 40, hours: 6 }

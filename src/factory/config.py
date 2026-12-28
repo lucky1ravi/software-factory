@@ -38,6 +38,8 @@ class Limits:
     tries: int
     same_failure: int
     runs: Mapping[str, RunLimit]
+    # How many tasks of a run may be built at the same time. 1 builds one by one.
+    builds_at_once: int = 1
 
 
 @dataclass(frozen=True)
@@ -281,6 +283,7 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
             tries=limits["tries"],
             same_failure=limits["same_failure"],
             runs={size: RunLimit(**limit) for size, limit in limits["runs"].items()},
+            builds_at_once=limits.get("builds_at_once", 1),
         ),
         reminders=Reminders(**raw["reminders"]),
         gates={name: Gate(**gate) for name, gate in raw["gates"].items()},

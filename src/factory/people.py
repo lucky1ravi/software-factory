@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from factory import creating, limits, several
+from factory import ahead, creating, limits, several
 from factory.config import App, read_yaml
 from factory.engine import ANSWERS_FILE, REQUEST_FILE, is_overdue
 from factory.errors import NotAllowedError
@@ -599,12 +599,15 @@ class People:
         """Give each run that waits for the Claude plan another try.
 
         A run whose message said when the plan works again is left alone until then.
+        A run that waits for a build which never reported back goes on without it.
         """
         woken: list[str] = []
         if self.records.stop_order():
             return woken
         for state in self.records.all():
             waiting = state.waiting
+            if state.status == "ready" and self._build_is_lost(state):
+                woken.append(state.run_id)
             if waiting and waiting.kind == "plan" and waiting.back_to is not None:
                 since = datetime.fromisoformat(waiting.since)
                 due = limits.plan_works_at(waiting.note, since)
@@ -617,6 +620,14 @@ class People:
                 self.records.save(state)
                 woken.append(state.run_id)
         return woken
+
+    def _build_is_lost(self, state: RunState) -> bool:
+        if state.position >= len(state.route):
+            return False
+        early = ahead.latest(state, state.position)
+        if early is None or early.ended_at is not None:
+            return False
+        return is_overdue(early, self.flow.clock())
 
     def minutes_to_reset(self, run_id: str) -> int | None:
         """How long until a run that waits for the Claude plan can be woken.

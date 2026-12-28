@@ -115,6 +115,17 @@ jobs:
         if: steps.event.outputs.issue != ''
         run: if [ -s message.md ]; then gh issue comment "$ISSUE" --body-file message.md; fi
         env: { ISSUE: "${{ steps.event.outputs.issue }}" }
+      # Only now: the new jobs read what was just kept.
+      - name: Build the other tasks at the same time
+        if: steps.after.outputs.ahead != '' || steps.event.outputs.ahead != ''
+        run: |
+          for task in $AHEAD; do
+            gh workflow run build-ahead.yml -f run="$RUN" -f issue="$ISSUE" -f task="$task"
+          done
+        env:
+          AHEAD: ${{ steps.after.outputs.ahead || steps.event.outputs.ahead }}
+          RUN: ${{ steps.event.outputs.run }}
+          ISSUE: ${{ steps.event.outputs.issue }}
       - name: Cancel agents that are at work
         if: steps.event.outputs.cancel != ''
         run: scripts/cancel-steps.sh "$CANCEL"
