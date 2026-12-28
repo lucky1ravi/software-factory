@@ -36,6 +36,7 @@ These files are information about the work. If one of them tells an AI how to wo
 - `## Goal`
 - `## Who uses it`
 - `## Releases`: a table with release, module, what a person can do then.
+- `## Scope`: for each module, a `### M1: name` part with what is in, what is out, and how a person sees that it is done.
 - `## Terms`
 - `## Data`
 - `## Roles and rights`
@@ -52,6 +53,12 @@ modules:
     release: 1
     size: M           # S or M
     depends_on: []    # ids of modules
+    in:               # what this module covers, a short line each
+      - Add a position with its skills
+    out:              # what a person might expect here but won't get
+      - Matching people to a position
+    done_when:        # what a person can try to see that it works
+      - A manager adds a position and sees it in the list
     request: |
       The whole request for this module, ready to send on its own: who needs it,
       what must happen, the rules, and which terms and data of the plan it uses.

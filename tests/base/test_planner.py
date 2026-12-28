@@ -20,6 +20,7 @@ PARTS = (
     "Goal",
     "Who uses it",
     "Releases",
+    "Scope",
     "Terms",
     "Data",
     "Roles and rights",
@@ -27,7 +28,7 @@ PARTS = (
     "Left out",
     "Open questions",
 )
-PLAN = "# Plan\n" + "".join(f"\n## {name}\ntext\n" for name in PARTS)
+PLAN = "# Plan\n" + "".join(f"\n## {name}\nM1 M2 M3\n" for name in PARTS)
 
 
 def module(name: str, release: int = 1, needs: tuple[str, ...] = ()) -> dict[str, Any]:
@@ -37,6 +38,9 @@ def module(name: str, release: int = 1, needs: tuple[str, ...] = ()) -> dict[str
         "release": release,
         "size": "M",
         "depends_on": list(needs),
+        "in": ["Candidates"],
+        "out": ["Matching"],
+        "done_when": ["A recruiter adds one."],
         "request": "Recruiters add candidates and see them in one list by status.",
     }
 
@@ -57,7 +61,7 @@ def test_a_whole_plan_passes(tmp_path: Path) -> None:
 def test_missing_parts_and_a_wrong_order_are_found(tmp_path: Path) -> None:
     said = problems(
         tmp_path,
-        PLAN.replace("## Terms\ntext\n", ""),
+        PLAN.replace("## Terms\nM1 M2 M3\n", ""),
         module("M1", 1, ("M2",)),
         module("M2", 2, ("M1",)),
         {**module("M3"), "size": "L", "request": "Do it."},

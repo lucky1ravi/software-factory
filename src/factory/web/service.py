@@ -138,7 +138,9 @@ class Service:
         known = {app["name"] for app in self.apps()}
         return [
             {**asdict(product), "app_exists": product.app in known}
-            for product in module_list.products(snapshot, self.reader, starting)
+            for product in module_list.products(
+                snapshot, self.reader, self.settings.factory, starting
+            )
         ]
 
     def run(self, run_id: str) -> dict[str, Any]:

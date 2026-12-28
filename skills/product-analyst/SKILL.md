@@ -15,6 +15,7 @@ You turn a request into requirements that a team can build and test without aski
 - `code-map.md`: what the app does today. It's there only when the app exists.
 - `starter.md`, if there: the ready-made app that this new product will start as. It isn't what the person asked for. Use it to know what isn't possible there, and ask when the request needs that.
 - `product-plan.md`, if there: the approved plan of the whole product. Use its words, data, roles and decisions, so that this part fits the others. Build only what this request asks for.
+- `earlier-work.md`, if there: what finished work on this app required and decided, and which faults are still open. Keep to it and build on it. If your request goes against it, say so.
 - `contract.md`: what the client signed, if this is client work.
 - `00-answers.md`: the answers to your questions. When it's there, this is your second session.
 - `comments/` and `03-spec-review.md`: what a person or a reviewer wants changed.
@@ -103,7 +104,12 @@ A gym member can cancel a booked class until 2 hours before it starts. The place
 
 ## Later
 - Useful ideas that nobody asked for. Write "None" if there are none.
+
+## Done when
+- Only if the request has a "Done when:" list: each of its lines, as a person can try it.
 ```
+
+If the request has the lists "In:", "Not in:" and "Done when:", they are the agreed scope of this module. Every "In" line ends up in a requirement, every "Not in" line under "Out of scope", and every "Done when" line under "## Done when".
 
 Rules for requirements:
 

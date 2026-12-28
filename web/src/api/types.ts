@@ -19,6 +19,13 @@ export interface PlannedModule {
   state: "done" | "needs_you" | "under_way" | "starting" | "stopped" | "not_started";
   run_id: string | null;
   waits_for: string[];
+  scope_in: string[];
+  scope_out: string[];
+  done_when: string[];
+  doing: string;
+  spent_usd: number;
+  open_faults: number;
+  finished_at: string | null;
 }
 
 export interface PlannedProduct {

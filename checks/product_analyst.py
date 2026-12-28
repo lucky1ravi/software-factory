@@ -28,6 +28,8 @@ SOURCES = "00-sources.md"
 BRIEF_WORDS = 600
 PRD_PARTS = ("Goal", "Users", "Requirements", "Out of scope", "Later")
 SCREEN = re.compile(r"^- Screen: (?:yes|no)\b", re.MULTILINE)
+# The request of a planned module lists what a person tries at the end.
+DONE_WHEN = re.compile(r"^Done when:\s*$", re.MULTILINE)
 GIVEN_WHEN_THEN = re.compile(r"Given\b.+\bwhen\b.+\bthen\b.+", re.IGNORECASE)
 # These words mean something else to every reader, unless a number says how much.
 VAGUE = re.compile(
@@ -121,6 +123,10 @@ def _prd(folder: Path) -> Iterator[str]:
     for name in PRD_PARTS:
         if not part(text, name):
             yield f'{PRD} needs text under "## {name}".'
+    request = folder / "00-request.md"
+    asked = request.read_text(encoding="utf-8") if request.is_file() else ""
+    if DONE_WHEN.search(asked) and not part(text, "Done when"):
+        yield f'{PRD} needs the request\'s "Done when" lines under "## Done when".'
     found = requirements(text)
     for name, count in Counter(item.name for item in found).items():
         if count > 1:

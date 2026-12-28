@@ -15,11 +15,12 @@ from typing import Any
 
 import yaml
 
-from factory import ahead, asking, creating, limits, several
+from factory import ahead, asking, creating, earlier, limits, several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import Code, CodeOrder, by_file, new_file
 from factory.config import AgentSpec, App, form_problems, read_yaml
 from factory.documents import part, proposals
+from factory.earlier import EARLIER_WORK
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
 from factory.findings import HIDDEN_FAILS
@@ -58,7 +59,14 @@ REQUEST_FILE = "00-request.md"
 APPS_FOLDER = "apps"
 PRODUCT_PLAN = "product-plan.md"
 # Files that are about one app. A step for one app never sees the joined ones.
-OWN_GUIDES = ("code-map.md", "brand.md", "coding-rules.md", "industry.md", PRODUCT_PLAN)
+OWN_GUIDES = (
+    "code-map.md",
+    "brand.md",
+    "coding-rules.md",
+    "industry.md",
+    PRODUCT_PLAN,
+    EARLIER_WORK,
+)
 # Kinds of request that can change several apps.
 SEVERAL_TYPES = ("new_product", "change", "migration", "small_fix")
 ANSWERS_FILE = "00-answers.md"
@@ -1191,6 +1199,8 @@ class Engine:
         if app and self.records.memory(app.name).is_file():
             plan = self.records.memory(app.name).read_text(encoding="utf-8")
             (folder / PRODUCT_PLAN).write_text(plan, encoding="utf-8")
+        if app and (done := earlier.work(self.records, app.name)):
+            (folder / EARLIER_WORK).write_text(done, encoding="utf-8")
 
     def _give_plan(self, folder: Path, request: str) -> None:
         """A new app may already have an approved plan, under the name asked for."""
