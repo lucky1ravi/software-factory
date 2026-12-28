@@ -14,7 +14,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -24,7 +25,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -34,7 +36,8 @@
    "after_rounds": "next_gate",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -44,7 +47,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -54,7 +58,8 @@
    "after_rounds": "next_gate",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -64,7 +69,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -74,7 +80,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -84,7 +91,8 @@
    "after_rounds": "next_gate",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -94,7 +102,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -104,7 +113,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -114,7 +124,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -124,7 +135,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-001",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -134,7 +146,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-001",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -144,7 +157,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-001",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -154,7 +168,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-001",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -164,7 +179,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-002",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -174,7 +190,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-002",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -184,7 +201,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-002",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -194,7 +212,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-002",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -204,7 +223,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-003",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -214,7 +234,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-003",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -224,7 +245,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-003",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -234,7 +256,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-003",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -244,7 +267,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-004",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -254,7 +278,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-004",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -264,7 +289,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-004",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -274,7 +300,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-004",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -284,7 +311,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-005",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -294,7 +322,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-005",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -304,7 +333,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-005",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -314,7 +344,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-005",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -324,7 +355,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-006",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -334,7 +366,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-006",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -344,7 +377,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-006",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -354,7 +388,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-006",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -364,7 +399,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-007",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -374,7 +410,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-007",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -384,7 +421,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-007",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -394,7 +432,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": "T-007",
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -404,7 +443,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -414,7 +454,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "gate",
@@ -424,7 +465,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   },
   {
    "kind": "agent",
@@ -434,7 +476,8 @@
    "after_rounds": "ask",
    "when": null,
    "task": null,
-   "steps": []
+   "steps": [],
+   "app": null
   }
  ],
  "position": 43,
@@ -462,6 +505,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "01-intake.yaml": "d464465a26c59a9790fe4949dc114be0bcc939645e52851f2151026bbd07c643"
    },
@@ -494,6 +538,7 @@
     "Are the other things on that page left out for now: car and personal loans, downloads, sharing, affordability, articles, comments, phone app and widgets? (suggested: Yes, all left out.)"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "02-brief.md": "9517bd9ded299e28445dae4322ed468aee3553bca39ca9b8391791093eee1274"
    },
@@ -525,6 +570,7 @@
     "Do you need a password, or anything saved? (suggested: No. Anyone who has the address could open it, but nothing you enter is kept.)"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "02-brief.md": "89b58439da9063b9abe54921185bf57d388ba4ef5b15c467001f7afa51bf1efa"
    },
@@ -549,6 +595,7 @@
     "You've hit your 5-hour limit \u00b7 resets 12:30pm (UTC)"
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -572,6 +619,7 @@
     "REQ-1: sources/S1.md isn't a file that a requirement can come from."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -605,6 +653,7 @@
     "REQ-10, Download as Excel: downloads are on the home, car and personal loan calculators only, and amounts in the file are numbers that can be added up",
     "REQ-13, Work on computers and phones: screens from 360 pixels wide, with no sideways scrolling of the page"
    ],
+   "left": [],
    "files": {
     "02-brief.md": "887a945f12b1fea75d9186ba330851b9bda8582955ab89cce19079feaf376046",
     "02-prd.md": "e1dd576c9491996139046ef83c9ceeee12b9c065e94afe5fdece88ac81eddd96"
@@ -628,6 +677,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "08d15258bf012b25d096a48a71e622f0e31de095ecca1e6ce6aa80f6f557d86a"
    },
@@ -664,6 +714,7 @@
     "REQ-10, Download as Excel: downloads are on the home, car and personal loan calculators only, and amounts in the file are numbers that can be added up",
     "REQ-13, Work on computers and phones: screens from 360 pixels wide, with no sideways scrolling of the page"
    ],
+   "left": [],
    "files": {
     "02-prd.md": "43310f6b9089dbde8b063baaca0559384e12c5bcf027c215189871b1cb55c20a"
    },
@@ -686,6 +737,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "afbf9f684c704f721670b7c1be95a73546b83b7257bfe4f683698cad1aa06dc1"
    },
@@ -708,6 +760,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "a42a9edd95ca7d41e1860d5b5ff8ad589c9898e1016e97b266a183dee0a8d664",
     "prototype/index.html": "fb9a953785ed690a4b6894e941eca46a999cff78b81344da91eb0861f3fc9589",
@@ -755,6 +808,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "6387487fd4a722fa74b937b8a753f223cf836c47c97fcce313e8a60f9e7d1023"
    },
@@ -777,6 +831,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "73009e65e1a1bb6dbdc20e6a564de6b4380cc5d1fb6c37e3fe7ebfe899c2168b",
     "prototype/index.html": "28cc84c1e71483311b0881f1c14facc7fdb0990d2ca6e6ac5af09be005bba460",
@@ -815,6 +870,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "0dc41991343b6f9c3531ef8002bf97b58b60bab744f99949fe5e4418908ea3c1"
    },
@@ -837,6 +893,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "d7bde4586352637a4c24d00fbdf7073645dd9b28e7ba57935f1ee251491891fe",
     "prototype/index.html": "3d6f7048e95840406920053db0f633df6c3db6dea668ae1df4e81d550913410f",
@@ -883,6 +940,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -905,6 +963,7 @@
     "05-architecture.md: the target \"Files that open\" needs a number, or a word such as \"every\", \"no\" or \"than today\", and a way to test it."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -928,6 +987,7 @@
     "This costs US$0.00 more a month, or between US$0.00 and US$0.42.",
     "Without a price: GitHub Actions minutes for tests and releases. The owner of our GitHub account can see whether they fit in the current plan."
    ],
+   "left": [],
    "files": {
     "05-architecture.md": "47db95313f2f3fc996bc29116ed59e82f6e083f8e468fb0c93de115b2a616aed",
     "05-cost-estimate.md": "8c3395e82dbe67a3c584bd1cde07edd62a01bfed0927281c6e5cb8d0bfe82e59",
@@ -954,6 +1014,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "06-threat-model.md": "b9766bca43f5e7bb812f4e10855526e02d02f2955b76bd82412320e94359ae9f"
    },
@@ -1081,6 +1142,7 @@
     "req-9-pdf.test.ts: req_9_c_two_downloads_show_the_same_figures isn't in 07-test-plan.md or 07-held-out.md."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -1104,6 +1166,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "07-held-out.md": "88732514ab01ef60f514936cc9875b516319aa8fd0382d18237b2d0e25c095ac",
     "07-test-plan.md": "05a35cf994ef8a1613e34aa7638d8b7dfb157d734ce6fd7f01ec4cbea95f95a1",
@@ -1133,6 +1196,7 @@
     "T-007 has frontend/src/acceptance/req-12-estimates.test.ts, which tests REQ-12.a, but not this check."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1156,6 +1220,7 @@
     "Before the first task: Make the approved prototype readable for the Builder, for example as app/prototype/index.html, because the design takes layout, wording, colours and file contents from it and it was not found in app/ or in the planner's input files.",
     "Before the first task: In app/frontend/public/favicon.svg, which is blue and outside what the Builder may change, replace the line with `<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6b2d5c\"/></svg>` (use the prototype's plum colour if it differs)."
    ],
+   "left": [],
    "files": {
     "08-tasks.yaml": "8ead0b5b82b8ed2d3bee8b55a9be972c335a255056cb1b8214b283d0d36c6c69"
    },
@@ -1178,6 +1243,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "79b7c27b37395f78724e63f3332b3a36b339c8b048a5cea1f7bfbf7a82188717",
     "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
@@ -1207,6 +1273,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "a1841a8b2a8c771a42cb1b8059ee79c62f896a6690f96c187617a459c55eba85"
    },
@@ -1231,6 +1298,7 @@
     "Will you, or somebody with write access to the repository, replace the line in app/frontend/public/favicon.svg with this: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Yes. Replace it now, before the merge. #6a2c5c is the prototype's plum; 08-tasks.yaml gives #6b2d5c but says to use the prototype's colour if it differs.)\n   - Choose one: Yes, I have replaced the line | Accept the blue icon for now and change it later"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "b89a345c5a5e4b691877a22fd74e7ca8c509b1a5019c36786d410d01624c59d1",
     "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
@@ -1261,6 +1329,7 @@
     "Will somebody with write access replace the whole line in app/frontend/public/favicon.svg (now fill=\"#1d4f91\") with this, before the task goes on? <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Yes. A person with write access to the repository puts in that line, using the prototype's plum #6a2c5c (not the #6b2d5c written in 08-tasks.yaml), and the task is then handed over again.)\n   - Choose one: Yes, I have replaced the line or will do it now | No, keep the blue icon for this task and change it later"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "ea63ccafaff05db2500762f46a7ba875de7aec935ecf3fdba63a7fd39b60a784",
     "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
@@ -1287,6 +1356,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "d5e512dc10ee53af97d77a0d5e658b290266bd698876a410b4a072caeb548141",
     "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
@@ -1313,6 +1383,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "19edb91bdbc459509338be91c1886228c2bc6cd017529fbb6563c1047164035f"
    },
@@ -1337,6 +1408,7 @@
     "You answered earlier: keep the blue icon for this task and change it later. The check still counts it against T-001. Should I change app/frontend/public/favicon.svg to the prototype's plum (#6a2c5c) now? (suggested: Yes, change it to plum now. It is one colour value, it meets your 'no blue theme' comment, and it stops T-001 coming back.)\n   - Choose one: Yes, change it to plum now | No, keep it blue and accept T-001 as it is; change it later"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "331d6a1ccf0182321db500b1cb38161dc8f65693b82054b08d89d09fbeab528c",
     "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
@@ -1365,6 +1437,7 @@
     "The check still counts the blue tab icon against T-001. You answered earlier to keep it for now and change it later. May I change app/frontend/public/favicon.svg to the prototype's plum (fill=\"#6a2c5c\") now? (suggested: Yes, change it to #6a2c5c now)\n   - Choose one: Yes, change it to #6a2c5c now | No, keep it blue and accept this finding for T-001"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "8228fe47b3082c1ba5bf0ddf4524240675621af606b2b9e433049bec854c684e",
     "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
@@ -1393,6 +1466,7 @@
     "The check fails T-001 because app/frontend/public/favicon.svg is still blue (#1d4f91). You answered earlier to keep it and change it later. How should this be settled? The new content would be: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"6\" fill=\"#6a2c5c\"/></svg> (suggested: Replace it now: a person changes the file)\n   - Choose one: Replace it now: a person changes the file | Replace it now: the Builder may change the file | Keep it blue for T-001 and accept the finding"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "5d7bb5e4692823b4f5c0f67b16e4ba796e1d4e3f9422807a8a9603a1e45dfa4f",
     "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
@@ -1419,6 +1493,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "738e409125c8421326fa2015f9587534f76df5f7fa58d44ec67e414285f1e215",
     "tasks/T-001/09-change.patch": "592e0f58864fb9e55e4b40a9df0e8710822b935b0f420c4be8911738592b50db",
@@ -1445,6 +1520,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "2b8f31c7bf8d81984bce7228b632aca2db097fda96a90a2b1e99f132747171b7"
    },
@@ -1469,6 +1545,7 @@
    "notes": [
     "frontend/public/favicon.svg has changed, but it isn't in the plan for this task."
    ],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "d743f3d4e151a380cb4bdd23c1098345f67726758fbbc588adc0c0cb16695ff4",
     "tasks/T-001/09-change.patch": "27dbc64552d0aa9be296936f1afa089fa46b444e2c7f17db8adf43aaea76cad1",
@@ -1497,6 +1574,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "5bb368aead64c2292db04dd2ff17d5b5811965e5b1865dca6e209b15adea8834"
    },
@@ -1519,6 +1597,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/06-security-review.md": "b7193611ea2cd58fc101b5bb620e691aba402ca13f581cacf97357efa291f5ea"
    },
@@ -1541,6 +1620,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/09-build-log.md": "1eadc3ddff484c414fd0d9ae3f539f46c35f946c32604216cd479ee8bedd5d1b",
     "tasks/T-002/09-change.patch": "59060c18411974c852201340fa5d5544bf0b2133f4fcb14dfd3af57c48034fe9",
@@ -1569,6 +1649,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/10-verification.yaml": "68f4b401d4c7916e7c09a993e47ef75d86d0644b71bb00eba18ace2127613c6f"
    },
@@ -1591,6 +1672,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/06-security-review.md": "232cb0bf83d3d2149d44f95ef8355d3ebf695a6b72839a0ea6f56c084abf7064"
    },
@@ -1613,6 +1695,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "a7b1807277d4e258b4b76eeb4c03eecb5c1494dd93d8bffe0de633c7914b28c9",
     "tasks/T-003/09-change.patch": "a0e43a3c48893f7070c48538333ca72a2f71873ee8c62963366e96a1b230a65f",
@@ -1642,6 +1725,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "1eb9092c82075c9179dfd981e6091e24f6d964f0086f70d795a208aa3df4d3ea"
    },
@@ -1664,6 +1748,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/06-security-review.md": "2f9ee72d7a60e8b8dbf978b890e95cad6027119fe27c038fc0b913e3b1721a5d"
    },
@@ -1688,6 +1773,7 @@
     "A hidden test for REQ-5.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -1713,6 +1799,7 @@
     "Which calculator, field and value does the failing hidden REQ-5.b test use, and what does it report? If it uses the Car or Personal loan, it cannot pass within T-004, because T-005 builds those. (suggested: It uses the Car or Personal loan: accept T-004 as it is and run that test after T-005. If it uses Home loan or Affordability, send me the failure message and I will correct it.)\n   - Choose one: It uses Car or Personal loan: run it after T-005 | It uses Car or Personal loan: build them now, within this task | It uses Home loan or Affordability: here is the failure message"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "ccdcceee9725b0330dabd875d9754e203263fd6fab6d448b46a3edd9d36a9466",
     "tasks/T-004/09-change.patch": "4f58806e38cbe85474e2d9c3ca6d0c1500b26980df4d1775137d815b69370123",
@@ -1741,6 +1828,7 @@
     "Which calculator, field and value does the failing hidden REQ-5.b test use? If it uses the Car or Personal loan, may T-004 go on and that test be judged after T-005? (suggested: Yes: if it uses the Car or Personal loan, accept T-004 as it is and run that test after T-005. If it uses Home loan or Affordability, send me the field, the value and the failure message.)\n   - Choose one: It uses Car or Personal loan: judge it after T-005 | It uses Car or Personal loan: add those calculators to this task | It uses Home loan or Affordability: I will give the value and message"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "01d21c7411b5dbdb5375575a34c4d1fe2858fd3ffefb5312ac7def4016ced57f",
     "tasks/T-004/09-change.patch": "4f58806e38cbe85474e2d9c3ca6d0c1500b26980df4d1775137d815b69370123",
@@ -1769,6 +1857,7 @@
     "The hidden REQ-5.b test still fails, and I can't see why. Does it use the Car loan or Personal loan? REQ-5 covers every calculator, but those two belong to task T-005, not T-004. (suggested: Check the failing test's output. If it needs the car or personal loan, accept this failure for T-004 and require the test to pass after T-005. If it doesn't, send me the field, the value typed and the failed expectation.)\n   - Choose one: Accept for T-004; it must pass after T-005 | Build car and personal loan as part of this task | It uses neither; I will send the field, value and error"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "9f7bc91fe3d58d2718ae0eec2ef266d2d8c1c3d9cdc1e04a4c6ba108cdce043f",
     "tasks/T-004/09-change.patch": "4f58806e38cbe85474e2d9c3ca6d0c1500b26980df4d1775137d815b69370123",
@@ -1797,6 +1886,7 @@
     "A hidden test for REQ-5.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1819,6 +1909,7 @@
     "A hidden test for REQ-5.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1841,6 +1932,7 @@
     "A hidden test for REQ-5.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1863,6 +1955,7 @@
     "A hidden test for REQ-5.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1885,6 +1978,7 @@
     "A hidden test for REQ-5.b fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1908,6 +2002,7 @@
     "frontend/src/index.css has changed, but it isn't in the plan for this task.",
     "A hidden test for REQ-5.b still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "839f759bdbac99d41d9b87344c63ceffd0155f4674bd2af9920fe326b515a9f2",
     "tasks/T-004/09-change.patch": "4f58806e38cbe85474e2d9c3ca6d0c1500b26980df4d1775137d815b69370123",
@@ -1936,6 +2031,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/10-verification.yaml": "1ba5cdf2a78012ca99cd69f7ebb3776fabb5cdcc7866f1fa8083fb70838a4bab"
    },
@@ -1958,6 +2054,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/06-security-review.md": "149548a3b647a1d8b945b67bf8bf510c1b8273905bf08e471fbd6e242627f85c"
    },
@@ -1980,6 +2077,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/09-build-log.md": "6406ad7c2877d282e8496a6c9064e73d31996b9d44cf36d9dcf50597b55df13b",
     "tasks/T-005/09-change.patch": "da8230e3e33a2698cd0828afc3c77e2a6bcc8a4c2c6021c2b51ffde654ec9d28",
@@ -2006,6 +2104,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/10-verification.yaml": "2dfb9f21ca0baef4cb8149f95561492923e02bd9a57c59481a68aead85805526"
    },
@@ -2028,6 +2127,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/06-security-review.md": "e5a56a5ccfcdef5dbcf702dc237ea7eed0a5e37354c04d92b3b3ca39d50eb964"
    },
@@ -2050,6 +2150,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/09-build-log.md": "ac1fe9fee6121d6c5c33938f03e782c57b5eaa7df3695746e4bcefb559b4447a",
     "tasks/T-006/09-change.patch": "aeec059c4cb7fedeaee30a43d21f5e52a51591cfbb36fac00db05ede9ede33ae",
@@ -2078,6 +2179,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/10-verification.yaml": "7cb19e8e87888fdf510f5fb12dce4223d8e09e9cfe2f6155c7efe2b2c85fa483"
    },
@@ -2100,6 +2202,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/06-security-review.md": "73a6402b8d57c14e2163d13a048ddbcaca0f76fa57210af7201503ebbb3fa278"
    },
@@ -2124,6 +2227,7 @@
     "You've hit your 5-hour limit \u00b7 resets 5:30pm (UTC)"
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -2146,6 +2250,7 @@
     "You've hit your 5-hour limit \u00b7 resets 5:30pm (UTC)"
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -2166,6 +2271,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/09-build-log.md": "eb16fa3cb90d777fd9c26e9d87180084d9888ccad9ebdd52b77bd1dc0c6b1208",
     "tasks/T-007/09-change.patch": "11fb510a7fefc9199abde58dc6c2a5933662521908416a2681669bd07010e08f",
@@ -2198,6 +2304,7 @@
     "Please look at REQ-13.a yourself: At 360 pixels wide, open each of the four calculators with the largest entries (home: \u20b92,00,00,000, 20%, 30 years). Check the page doesn't scroll sideways and that all fields, results, chart, table columns and both download buttons can be reached.",
     "Please look at REQ-13.b yourself: At 1366 pixels wide, check each of the four calculators, with the largest entries and with wrong entries, for cut-off or overlapping text and controls."
    ],
+   "left": [],
    "files": {
     "tasks/T-007/10-verification.yaml": "0ea1a3f686e4228174bd0a1dbd86d4062e3c5c410b13952b3c7d58ecc4cccb21"
    },
@@ -2220,6 +2327,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/06-security-review.md": "253108b4f5313872260245c4641dfcfb4d88a746ce286508dd806eb55d1aec56"
    },
@@ -2242,6 +2350,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "fa496e772f77b2fa14a16f4b1cd6aee9f1aafd0be8aa32eeabe5ef3de01ddc2f"
    },
@@ -2264,6 +2373,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "df11f491a18e03f03d14f06d25a0ff7baef32e273ae60286c9f96082ec773b13"
    },
@@ -2286,6 +2396,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "903121f9aa125251d76fd994f1f4ac8a9895a3398b26c98dd332fe4cb0fe599f"
    },
@@ -2308,6 +2419,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "e155a108750599f277ce3b1a84c9f90b907aa6e3cf6b28ed964b75da588bcf1d"
    },
@@ -2330,6 +2442,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "12-handover.md": "7b76524523c9caf999547e701f5d340d7b2d676485b713bd143677882159d1f1",
     "12-lessons.md": "ca102604e3757cae69bb9a9016c6dfe22dde7ddaa88d13df6340ec1b5c5c575c",
@@ -3455,6 +3568,11 @@
    "at": "2026-12-24T17:52:12+00:00",
    "by": "control program",
    "what": "opened https://github.com/lucky1ravi/loan-calculator/pull/8"
+  },
+  {
+   "at": "2026-12-28T07:23:38+00:00",
+   "by": "lucky1ravi",
+   "what": "rejected lesson L1"
   }
  ],
  "pulls": {
@@ -3477,5 +3595,8 @@
   "https://github.com/lucky1ravi/loan-calculator/pull/7": "b69936f8b72c2f5977e0a6a3b78eb133f6ad2284",
   "https://github.com/lucky1ravi/loan-calculator/pull/8": "929d08f47dbd605001eeb66152e465cb27363ccd"
  },
- "to_merge": null
+ "app_tests": {},
+ "to_merge": null,
+ "apps": [],
+ "ahead": []
 }
