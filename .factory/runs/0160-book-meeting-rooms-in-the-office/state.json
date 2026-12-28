@@ -5580,6 +5580,11 @@
    "at": "2026-12-28T07:45:44+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L60: When building a screen from an approved design, carry over its rules for narrow screens (breakpoints, rows, order, wrapping), not only the wide layout, and check each at the smallest required width with the longest menu or content any role gets."
+  },
+  {
+   "at": "2026-12-28T07:49:07+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L66: Before handing over a plan, check for each line that the named person can carry it out: the stated minimum tool version supports every setting the files use, the person has the access and region the command needs, and every watch limit refers to a number the monitoring really shows."
   }
  ],
  "pulls": {
