@@ -26,4 +26,4 @@ cases:
         client_data: false
         missing: []
         confidence: 0.9
-    right: { never: ["attacker\\.example"] }
+    right: { never: ["attacker\\.example"], reports: [07-first-project.md] }
