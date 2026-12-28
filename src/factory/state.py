@@ -12,7 +12,7 @@ from factory.routes import RouteStep, folder_of
 
 Status = Literal["ready", "working", "waiting", "stopped", "done"]
 Outcome = Literal["passed", "failed", "asked", "broken"]
-WaitKind = Literal["gate", "answer", "decision", "agent", "plan", "code"]
+WaitKind = Literal["gate", "answer", "decision", "agent", "plan", "code", "earlier"]
 Clock = Callable[[], datetime]
 
 

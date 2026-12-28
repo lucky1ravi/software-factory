@@ -52,7 +52,7 @@ jobs:
       - run: scripts/records.sh open
       - id: look
         run: |
-          if grep -qs '"kind": *"plan"' records/.factory/runs/*/state.json; then
+          if grep -qsE '"kind": *"(plan|earlier)"' records/.factory/runs/*/state.json; then
             echo "waits=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Wake up the runs whose limit has reset

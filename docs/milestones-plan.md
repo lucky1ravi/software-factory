@@ -1,6 +1,6 @@
 # Plan: run a product like a team, milestone by milestone
 
-Written on 28 December 2026. **Steps 1 to 4 were approved the same day. Steps 5 and 6 aren't.**
+Written on 28 December 2026. **Steps 1 to 5 were approved the same day. Step 6 isn't.**
 
 ## What you asked for
 
@@ -80,6 +80,8 @@ working on two milestones.
   checked against what was really built.
 - At most two milestones at a time.
 - Claude: the same work sooner, so your limit is used faster. Some design work may be redone.
+- Built: **Design early** on the module list. The later module waits before its tests. When the
+  earlier one is done or stopped, the architect checks the design and you approve it again.
 
 ### 6. Milestones side by side (decide later)
 

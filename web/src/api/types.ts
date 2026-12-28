@@ -26,6 +26,7 @@ export interface PlannedModule {
   spent_usd: number;
   open_faults: number;
   finished_at: string | null;
+  designed: boolean;
 }
 
 export interface PlannedProduct {

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from factory.config import AgentSpec, Factory, Workflow, read_yaml
 from factory.errors import ConfigError
+from factory.milestones import FIRST_HELD
 from factory.routes import for_tasks, task_order
 from factory.state import Clock, Event, RunState, Waiting, WaitKind
 
@@ -19,6 +21,10 @@ MERGE_GATES = (MERGE_GATE, FIRST_GATE)
 CHANGES_CODE = ("source", "infra", "docs", "project")
 
 
+def _nothing(_state: RunState, _folder: Path) -> str:
+    return ""
+
+
 class Flow:
     """Changes a run's position and status. It never saves anything itself."""
 
@@ -26,6 +32,8 @@ class Flow:
         self.factory = factory
         self.workflow = workflow
         self.clock = clock
+        # Says which earlier run a step has to wait for. See `factory.milestones`.
+        self.held: Callable[[RunState, Path], str] = _nothing
 
     def maker(self, gate: str) -> AgentSpec | None:
         """The agent whose change goes into the app at this gate, if there is one."""
@@ -78,6 +86,8 @@ class Flow:
             self._open_tasks(state, folder)
         elif step.kind == "gate":
             self.wait(state, "gate", step.name)
+        elif step.name == FIRST_HELD and (earlier := self.held(state, folder)):
+            self.wait(state, "earlier", earlier, back_to=state.position)
         elif self.factory.is_built(step.name):
             state.status, state.waiting = "ready", None
         else:

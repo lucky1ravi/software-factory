@@ -7,9 +7,10 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
-from factory import ahead, creating, limits, several
+from factory import ahead, creating, earlier, limits, milestones, several
 from factory.config import App, read_yaml
 from factory.engine import ANSWERS_FILE, REQUEST_FILE, is_overdue
 from factory.errors import NotAllowedError
@@ -46,6 +47,7 @@ class People:
         self, flow: Flow, records: Records, apps: Sequence[App], messages: Messages
     ) -> None:
         self.flow = flow
+        flow.held = partial(milestones.held_by, records)
         self.apps = {app.name: app for app in apps}
         self.workflow = flow.workflow
         self.records = records
@@ -608,6 +610,8 @@ class People:
             waiting = state.waiting
             if state.status == "ready" and self._build_is_lost(state):
                 woken.append(state.run_id)
+            if waiting and waiting.kind == "earlier" and self._released(state):
+                woken.append(state.run_id)
             if waiting and waiting.kind == "plan" and waiting.back_to is not None:
                 since = datetime.fromisoformat(waiting.since)
                 due = limits.plan_works_at(waiting.note, since)
@@ -620,6 +624,42 @@ class People:
                 self.records.save(state)
                 woken.append(state.run_id)
         return woken
+
+    def _released(self, state: RunState) -> bool:
+        """Let a module go on whose earlier module is now finished or given up.
+
+        It was designed against older code, so the architect looks at it again.
+        """
+        waiting = state.waiting
+        folder = self.records.folder(state.run_id)
+        if waiting is None or waiting.back_to is None:
+            return False
+        if milestones.held_by(self.records, state, folder):
+            return False
+        app = self.apps.get(state.app or "")
+        if app:
+            # What was given at the start of the run is out of date by now.
+            for name, text in app.guides.items():
+                (folder / name).write_text(text, encoding="utf-8")
+            if done := earlier.work(self.records, app.name):
+                (folder / earlier.EARLIER_WORK).write_text(done, encoding="utf-8")
+        position = waiting.back_to
+        design = next(
+            (
+                at
+                for at in range(position - 1, -1, -1)
+                if state.route[at].name == "architect"
+            ),
+            None,
+        )
+        self.flow.fresh_start(state)
+        if design is not None:
+            state.to_fix = [milestones.CHECK_AGAIN]
+            position = design
+        self.flow.log(state, CONTROL, "the earlier milestone is finished")
+        self.flow.go_to(state, position, folder)
+        self.records.save(state)
+        return True
 
     def _build_is_lost(self, state: RunState) -> bool:
         if state.position >= len(state.route):
@@ -672,7 +712,7 @@ class People:
         after, waiting = self.workflow.reminders, state.waiting
         if state.status != "waiting" or waiting is None:
             return None
-        if waiting.kind in ("agent", "plan"):
+        if waiting.kind in ("agent", "plan", "earlier"):
             return None
         since = datetime.fromisoformat(waiting.since)
         hours = (self.flow.clock() - since).total_seconds() / 3600
