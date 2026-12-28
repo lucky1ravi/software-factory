@@ -3,6 +3,7 @@ import type { PlannedModule, PlannedProduct } from "../../api/types";
 import { BUTTON, LOOKS } from "../../components/Button";
 import Card from "../../components/Card";
 import { runLink } from "../../router";
+import { usd } from "../../format";
 
 const STATES: Record<PlannedModule["state"], string> = {
   done: "Done",
@@ -13,14 +14,24 @@ const STATES: Record<PlannedModule["state"], string> = {
   not_started: "Not started",
 };
 
+const SCOPE = [
+  ["scope_in", "In"],
+  ["scope_out", "Not in"],
+  ["done_when", "Done when"],
+] as const;
+
 /**
  * Fills the New request form with a module's request. The person reads it there and
  * sends it, so nothing starts from this list by itself.
  */
 function fill(product: PlannedProduct, module: PlannedModule) {
+  // The scope goes with the request, so that the requirements document keeps it.
+  const scope = SCOPE.filter(([key]) => module[key].length > 0).map(
+    ([key, name]) => `${name}:\n${module[key].map((line) => `- ${line}`).join("\n")}`,
+  );
   const draft = {
     title: `${product.app} ${module.id}: ${module.name}`.slice(0, 200),
-    want: module.request,
+    want: [module.request, ...scope].join("\n\n"),
     app: product.app_exists ? product.app : "+new",
     new_app_name: product.app_exists ? "" : product.app,
   };
@@ -29,6 +40,67 @@ function fill(product: PlannedProduct, module: PlannedModule) {
   } catch {
     // A browser that keeps nothing shows an empty form.
   }
+}
+
+function Scope({ module }: { module: PlannedModule }) {
+  const parts = SCOPE.filter(([key]) => module[key].length > 0);
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-mute underline underline-offset-4">What it covers</summary>
+      {parts.map(([key, name]) => (
+        <div key={key} className="mt-1">
+          <p className="font-semibold">{name}</p>
+          <ul className="list-disc pl-5">
+            {module[key].map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        </div>
+      ))}
+      {/* A plan written before plans said this still has the whole request. */}
+      {parts.length === 0 && <p className="mt-1 whitespace-pre-wrap break-words">{module.request}</p>}
+    </details>
+  );
+}
+
+/**
+ * The module to start when one was just finished and none is being worked on.
+ * Null while there is work, or nothing left to start.
+ */
+function nextOf(product: PlannedProduct) {
+  const busy = product.modules.some((m) => ["needs_you", "under_way", "starting"].includes(m.state));
+  const finished = product.modules
+    .filter((m) => m.state === "done")
+    .sort((a, b) => (a.finished_at ?? "").localeCompare(b.finished_at ?? ""));
+  const last = finished[finished.length - 1];
+  const next = product.modules.find((m) => (m.state === "not_started" || m.state === "stopped") && m.waits_for.length === 0);
+  return !busy && last && next ? { last, next } : null;
+}
+
+export function useNextModules() {
+  const products = useModules();
+  return (products.data ?? []).flatMap((product) => {
+    const found = nextOf(product);
+    return found ? [{ product, ...found }] : [];
+  });
+}
+
+export function NextModule({ product, last, next }: ReturnType<typeof useNextModules>[number]) {
+  return (
+    <Card title={`${product.app}: ${last.id} is done`}>
+      <p>
+        {last.name} is finished
+        {last.open_faults > 0 ? `, with ${last.open_faults} open ${last.open_faults === 1 ? "point" : "points"}` : ""}.{" "}
+        {last.run_id && (
+          <a href={runLink(last.run_id)} className="underline underline-offset-4">See what was built</a>
+        )}
+      </p>
+      <p className="my-2">
+        Next: <span className="font-semibold">{next.id}</span> {next.name}
+      </p>
+      <a href="#/new" onClick={() => fill(product, next)} aria-label={`Start next module of ${product.app}: ${next.id}`} className={`${BUTTON} ${LOOKS.main}`}>
+        Start {next.id}
+      </a>
+    </Card>
+  );
 }
 
 function Row({ product, module }: { product: PlannedProduct; module: PlannedModule }) {
@@ -45,7 +117,10 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
           {STATES[module.state]}
           {module.release !== null && `, release ${module.release}`}
           {waits && `. Waits for ${module.waits_for.join(" and ")}`}
+          {module.spent_usd > 0 && `, ${usd(module.spent_usd)} so far`}
         </p>
+        {module.doing && <p className="text-sm">{module.doing}</p>}
+        <Scope module={module} />
       </div>
       {module.run_id && (
         <a href={runLink(module.run_id)} aria-label={`Open ${module.id} of ${product.app}`} className="font-semibold underline underline-offset-4">

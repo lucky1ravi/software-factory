@@ -100,6 +100,15 @@ def test_good_documents_pass(tmp_path: Path) -> None:
     assert findings(tmp_path, **files) == []
 
 
+def test_the_scope_of_a_module_is_kept_in_the_requirements(tmp_path: Path) -> None:
+    asked = REQUEST + "\n\nDone when:\n- A member cancels a class.\n"
+    files = {"request": asked, "answers": ANSWERS, "brief": DECIDED}
+    said = findings(tmp_path, prd=PRD, **files)
+    assert len(said) == 1 and '"## Done when"' in said[0]
+    kept = PRD + "\n## Done when\n- A member cancels a class.\n"
+    assert findings(tmp_path, prd=kept, **files) == []
+
+
 def test_good_questions_pass(tmp_path: Path) -> None:
     assert findings(tmp_path, "needs_answer", request=REQUEST, brief=BRIEF) == []
 

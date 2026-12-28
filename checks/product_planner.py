@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ PARTS = (
     "Goal",
     "Who uses it",
     "Releases",
+    "Scope",
     "Terms",
     "Data",
     "Roles and rights",
@@ -25,6 +27,8 @@ PARTS = (
 )
 # A request shorter than this can't say who needs what, and why.
 SHORTEST_REQUEST = 40
+# What a person reads before a module is started.
+SCOPE = ("in", "out", "done_when")
 Module = Mapping[str, Any]
 
 
@@ -56,6 +60,8 @@ def _problems(folder: Path) -> Iterator[str]:
         yield f"{MODULES} needs at least one module, and each id once."
     for name, module in modules.items():
         yield from _module(name, module, modules)
+        if not re.search(rf"\b{re.escape(str(name))}\b", part(text, "Scope") or ""):
+            yield f'{PLAN} says nothing about {name} under "## Scope".'
     if modules and not any(one.get("release") == 1 for one in modules.values()):
         yield "No module is in release 1."
 
@@ -71,6 +77,10 @@ def _module(name: str, module: Module, all_of: Mapping[str, Module]) -> Iterator
         yield f"{name} must have size S or M. Split a bigger one."
     if len(str(module.get("request", "")).strip()) < SHORTEST_REQUEST:
         yield f"{name} needs a request that can be understood on its own."
+    for key in SCOPE:
+        lines = module.get(key)
+        if not isinstance(lines, list) or not any(str(one).strip() for one in lines):
+            yield f'{name} needs a list under "{key}".'
     for needed in module.get("depends_on") or []:
         if needed not in all_of:
             yield f"{name} depends on {needed}, which isn't a module."

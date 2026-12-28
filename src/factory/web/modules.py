@@ -14,6 +14,7 @@ from dataclasses import dataclass
 import yaml
 
 from factory import creating
+from factory.config import Factory
 from factory.web import views
 from factory.web.reading import REQUEST_FILE, Reader, Run, Snapshot
 
@@ -33,6 +34,16 @@ class Module:
     run_id: str | None
     # Modules that this one builds on and that aren't done.
     waits_for: tuple[str, ...]
+    # What is in, what is out and how one sees that it is done. Older plans say none.
+    scope_in: tuple[str, ...] = ()
+    scope_out: tuple[str, ...] = ()
+    done_when: tuple[str, ...] = ()
+    # What the open run is doing or waits for, as one sentence.
+    doing: str = ""
+    # What all runs of this module cost, and the faults the finished one left.
+    spent_usd: float = 0.0
+    open_faults: int = 0
+    finished_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -43,7 +54,7 @@ class Product:
 
 
 def products(
-    snapshot: Snapshot, reader: Reader, starting: Sequence[str] = ()
+    snapshot: Snapshot, reader: Reader, factory: Factory, starting: Sequence[str] = ()
 ) -> list[Product]:
     """Each product with an approved plan. `starting` holds the titles of requests
     that have no run yet."""
@@ -58,7 +69,7 @@ def products(
             continue
         entries = _entries(reader.blob(listed).decode("utf-8", "replace"))
         if entries:
-            modules = _modules(app, run, entries, snapshot, reader, starting)
+            modules = _modules(app, run, entries, snapshot, reader, factory, starting)
             found[app] = Product(app, run.state.run_id, modules)
     return [found[app] for app in sorted(found)]
 
@@ -94,9 +105,11 @@ def _modules(
     entries: Sequence[dict[str, object]],
     snapshot: Snapshot,
     reader: Reader,
+    factory: Factory,
     starting: Sequence[str],
 ) -> tuple[Module, ...]:
     states: dict[str, tuple[str, str | None]] = {}
+    runs: dict[str, list[Run]] = {}
     for entry in entries:
         number = str(entry["id"])
         title = re.compile(rf"(?:{re.escape(app)}\s+)?{re.escape(number)}\b", re.I)
@@ -112,12 +125,15 @@ def _modules(
             title.match(t) and t.lower().startswith(app.lower()) for t in starting
         )
         states[number] = _state(own, sent)
+        runs[number] = own
     built: list[Module] = []
     for entry in entries:
         number = str(entry["id"])
         state, run_id = states[number]
         needs = entry.get("depends_on")
         release = entry.get("release")
+        shown = next((r for r in runs[number] if r.state.run_id == run_id), None)
+        done = shown if shown and state == "done" else None
         built.append(
             Module(
                 id=number,
@@ -131,9 +147,24 @@ def _modules(
                     for one in (needs if isinstance(needs, list) else [])
                     if states.get(str(one), ("",))[0] != "done"
                 ),
+                scope_in=_lines(entry.get("in")),
+                scope_out=_lines(entry.get("out")),
+                done_when=_lines(entry.get("done_when")),
+                doing=views.summary(shown, factory).headline
+                if shown and state in ("needs_you", "under_way")
+                else "",
+                spent_usd=round(sum(r.state.spent_usd for r in runs[number]), 2),
+                open_faults=len(done.state.left_over) if done else 0,
+                finished_at=done.state.log[-1].at if done and done.state.log else None,
             )
         )
     return tuple(built)
+
+
+def _lines(value: object) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        return ()
+    return tuple(line for one in value if (line := str(one).strip()))
 
 
 def _state(runs: Sequence[Run], sent: bool) -> tuple[str, str | None]:

@@ -3,7 +3,7 @@ import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Loading from "../../components/Loading";
 import { usd, when } from "../../format";
-import Modules from "./Modules";
+import Modules, { NextModule, useNextModules } from "./Modules";
 import PastRuns from "./PastRuns";
 import Products from "./Products";
 import RunRow from "./RunRow";
@@ -16,6 +16,7 @@ function title(count: number): string {
 
 export default function TodayPage() {
   const home = useHome();
+  const next = useNextModules();
   if (!home.data) return <Loading error={home.error} />;
   const { runs, starting, damaged, me } = home.data;
   const yours = runs.filter((run) => run.needs_you);
@@ -38,10 +39,11 @@ export default function TodayPage() {
         {me.approver && home.data.stopped_by && <StopAll stoppedBy={home.data.stopped_by} why={home.data.stopped_why} />}
         <section aria-labelledby="yours" className="space-y-3">
           <h2 id="yours">Waiting for you</h2>
-          {yours.length === 0 && <p className="text-mute">Nothing. You can close the app.</p>}
+          {yours.length === 0 && next.length === 0 && <p className="text-mute">Nothing. You can close the app.</p>}
           <ul className="space-y-3">
             {yours.map((run) => <RunRow key={run.id} run={run} action={action(run.waiting)} />)}
           </ul>
+          {next.map((one) => <NextModule key={one.product.app} {...one} />)}
         </section>
         <section aria-labelledby="moving" className="space-y-3">
           <h2 id="moving">Under way</h2>
