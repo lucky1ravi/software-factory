@@ -1,7 +1,7 @@
 # Plan: run the factory with any AI provider
 
-Written on 28 December 2026. **Steps A and B were approved the same day, and later the Amazon Bedrock part of step C.
-The rest isn't approved.**
+Written on 28 December 2026. **Steps A and B were approved the same day, and later the Amazon Bedrock part of step C and the
+GitHub Copilot part of step D. The rest isn't approved.**
 
 ## Goal
 
@@ -94,7 +94,7 @@ A provider's step is done only with its guide and a successful real test.
 | E | Our own safety box, then the 3 agents that write and run code on other programs. Includes a test that tries to break out | Agent tests |
 | F | OpenAI (Codex) and Google Gemini (Antigravity) | Agent tests |
 
-## Built so far (steps A and B, and Bedrock)
+## Built so far (steps A and B, Bedrock and Copilot)
 
 - The connectors are in `src/factory/providers.py`: Anthropic and Amazon Bedrock, both with
   Claude Code. The money limits still use Claude Code's own estimate.
@@ -106,6 +106,16 @@ A provider's step is done only with its guide and a successful real test.
   provider; the pictures of the providers' own screens.
 - Anthropic passed a real connection test on 28 December 2026. Bedrock hasn't been tried
   with a real account, so it isn't done.
+
+### GitHub Copilot
+
+- `src/factory/copilot.py` runs the agents that run no commands. It offers them no shell, web
+  or sub-agent tool, undoes any change to a file the agent may not write, and checks the
+  form at the end of the answer.
+- Agents that run commands stop, or go to Anthropic or Bedrock if you choose so.
+- Copilot reports no cost, so the factory's money limits don't count its work.
+- It hasn't been tried with a real token, and no agent has passed its tests on it.
+- Your own model service (the other half of step D) isn't built.
 
 ## Things to know
 
