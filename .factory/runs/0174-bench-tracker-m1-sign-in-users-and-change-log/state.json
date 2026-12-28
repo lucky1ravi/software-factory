@@ -4714,6 +4714,11 @@
    "at": "2026-12-28T07:46:09+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L63: Check each failure path through to what the user or log sees, not just the status: every input the server refuses needs a message saying what to fix, and a failed reload must show even when old data is on screen. When a rule covers a kind of thing (e.g. records with secrets), search for every instance instead of fixing those you happen to know."
+  },
+  {
+   "at": "2026-12-28T07:46:34+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L71: When input is invalid, hide earlier results explicitly: a disabled cached query still returns data for its key, so test invalid input after data has loaded. Range-check typed values such as dates before converting them, including values the browser's field allows."
   }
  ],
  "pulls": {
