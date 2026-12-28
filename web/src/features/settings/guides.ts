@@ -76,12 +76,12 @@ export const GUIDES: Record<string, Guide> = {
       {
         title: "Make a Bedrock API key",
         lines: [
-          "In the same console, open API keys and make a key.",
-          "A short-term key lasts 12 hours at most, so the factory needs a long-term one. Give it an end date.",
+          "In the same console, choose API keys in the menu at the left. On the Long-term API keys tab, choose Generate long-term API keys, pick when the key expires, and copy it.",
+          "A short-term key lasts 12 hours at most, so the factory needs a long-term one.",
           "AWS recommends long-term keys only for trying things out.",
         ],
         link: {
-          href: "https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html",
+          href: "https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-generate.html",
           label: "AWS's page on API keys",
         },
       },
