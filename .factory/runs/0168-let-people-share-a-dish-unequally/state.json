@@ -1543,6 +1543,11 @@
    "at": "2026-12-28T07:45:24+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L53: When a layout changes with the data, keep focusable elements at the same place in the component tree and change only what is around them or their styling; otherwise they are recreated and focus is lost. Test that focus returns after an action that switches the layout, in both directions."
+  },
+  {
+   "at": "2026-12-28T07:48:33+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L56: For every manual test step that checks a requirement, write the actions that produce the state the requirement describes, including the input that triggers it and the save, so that the check cannot pass on a different screen. Start from a stated state: clear or account for data left by earlier steps, especially where the app has limits."
   }
  ],
  "pulls": {
