@@ -18,8 +18,8 @@
    "app": null
   }
  ],
- "position": 0,
- "status": "working",
+ "position": 1,
+ "status": "done",
  "type": "audit",
  "size": "S",
  "app": null,
@@ -36,15 +36,17 @@
    "limit_usd": 1,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-28T10:20:29+00:00",
+   "usd": 0.5126385,
+   "turns": 21,
+   "session": "f398f0f9-1738-4c42-800b-f88b91d901dd",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "14-report.yaml": "78a350b32cc3cd57a3432b00ed075246989e73f0aa73994a51943bd41e9824ef"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -64,6 +66,11 @@
    "at": "2026-12-28T10:18:22+00:00",
    "by": "lucky1ravi",
    "what": "started from a duty"
+  },
+  {
+   "at": "2026-12-28T10:20:29+00:00",
+   "by": "control program",
+   "what": "finished"
   }
  ],
  "pulls": {},

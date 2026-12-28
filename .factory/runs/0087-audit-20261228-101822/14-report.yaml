@@ -1,0 +1,73 @@
+summary: 'All runs finished except 0198, which lucky1ravi stopped, and I see nothing
+  waiting. Most important: please check that run 0189 really removed the two unused
+  settings from the local-run files, as its task patches don''t show it.'
+points:
+- kind: same failure
+  run: null
+  what: 'The builder failed the same hidden test again and again: REQ-5.b 6 times
+    in 0092, REQ-8.a 4 times in 0122, REQ-17.a 5 times in 0174, REQ-9.b 4 times in
+    0189. Likely cause, not confirmed: it can''t tell from the failure what to change,
+    or may not change the file needed.'
+  next_step: The factory's maintainer reads the failed builder sessions of 0174 and
+    0189 and notes what the builder was told and which files it was allowed to change.
+- kind: same failure
+  run: null
+  what: The task planner put a test file in a task whose checks leave out a requirement
+    that the file tests. This came back in 0092, 0157, 0160, 0168, 0174, 0189 and
+    0195, so it costs a retry in most larger runs.
+  next_step: lucky1ravi decides on the proposed task-planner instruction below.
+- kind: same failure
+  run: null
+  what: 'The test designer''s test tables did not match the tests: names listed that
+    never ran, or tests missing from 07-test-plan.md and 07-held-out.md. Seen in 0092,
+    0141, 0174, 0186 and 0189.'
+  next_step: lucky1ravi decides on the proposed test-designer instruction below.
+- kind: too many rounds
+  run: 0092-create-a-web-based-home-loan-calculator
+  what: lucky1ravi asked for another try 4 times in this run, and also sent gate-1
+    back to the prototype builder. The overview does not say why.
+  next_step: lucky1ravi notes what was missing each time, so that a repeating reason
+    can become an instruction.
+- kind: approved too fast
+  run: 0092-create-a-web-based-home-loan-calculator
+  what: One merge approval came after 0.6 minutes and the production approval after
+    0.9 minutes. That may be too short to read what was shown, though you may have
+    seen it already.
+  next_step: lucky1ravi, if convenient, looks once more at what was approved for production
+    and tries the live calculator.
+rules:
+- where: skills/task-planner/SKILL.md
+  change: Before handing over, open every test file you give a task and list each
+    requirement check (REQ-n.x) it tests. Each of them must be among that task's checks.
+    If one can't be, give the file to the task that completes the last of its checks.
+  because: The check 'tests REQ-n.x, but not this check' failed in 0092, 0157, 0160,
+    0168, 0174, 0189 and 0195.
+- where: skills/test-designer/SKILL.md
+  change: Before handing over, compare the test names that actually ran with the rows
+    of 07-test-plan.md and 07-held-out.md, in both directions. Copy each name exactly
+    from the test output. Every test that ran has one row, and every row has a test
+    that ran.
+  because: Tables and tests did not match in 0092, 0141, 0174, 0186 and 0189.
+- where: skills/builder/SKILL.md
+  change: Never put a database query together from text, not even from fixed pieces
+    such as optional filters or sort order. Write each query as constant text and
+    pass every value as a named parameter. Check this before you hand over.
+  because: The security check query-built-from-text-java failed twice in 0174 and
+    twice in 0195.
+goals:
+- run: 0186-bench-tracker-search-users-and-fix-three-faults
+  reached: 'yes'
+  why: The changes add the user search, a confirmation before Deactivate, wrapping
+    for long names and a changed sign-in order for the code step. This rests on searching
+    the patches, not reading them in full or running the app.
+- run: 0189-room-booking-screens-in-rooms-longer-bookings-fo
+  reached: partly
+  why: 'Screens, the filter, 3 hours and the limit message are there. No task patch
+    changes compose.yaml, .env.example or README.md, which its tests check for the
+    two settings. Someone may have changed them outside these patches: ask whether
+    the app now starts locally without them.'
+- run: 0195-bench-tracker-m2-positions-and-skills
+  reached: 'yes'
+  why: The changes add positions with list, filters, add, edit and CSV, a shared skills
+    list with admin-only rename, role limits and change log entries. This rests on
+    searching the patches, not reading them in full or running the app.
