@@ -5565,6 +5565,11 @@
    "at": "2026-12-28T07:41:38+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L68: \"A task that removes a feature or setting also lists every file that names it, including test commands, .env.example, compose.yaml and infra/, and either changes it or says who will.\""
+  },
+  {
+   "at": "2026-12-28T07:44:30+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L44: If the work needs a change in a file you may not edit, don't hand it over as done with a note. Ask first, with the exact lines and who should add them."
   }
  ],
  "pulls": {
