@@ -2530,6 +2530,11 @@
    "at": "2026-12-28T07:32:31+00:00",
    "by": "lucky1ravi",
    "what": "rejected lesson L85"
+  },
+  {
+   "at": "2026-12-28T07:42:24+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L86: \"Never name a held-out test file in a task's files or \\\"done when\\\"; if an old held-out test contradicts a new requirement, say which test and why, so that the new version is put in without the Builder.\""
   }
  ],
  "pulls": {
