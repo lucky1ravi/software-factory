@@ -3315,6 +3315,11 @@
    "at": "2026-12-28T07:33:44+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L17: For each promise in a requirement, try it against long-open sessions, unreadable data, conflicting edits of one item and any outside traffic; state what happens in each that applies, and write checks with only one pass/fail reading that any breach of the promise would fail."
+  },
+  {
+   "at": "2026-12-28T07:36:52+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L18: A message about the result of an action must be visible where the person is when they act: on a page that can scroll, keep it in view (for example sticky) or show it beside the control used, and check it with an action on the last row of a long list on a phone."
   }
  ],
  "pulls": {
