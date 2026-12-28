@@ -3608,6 +3608,11 @@
    "at": "2026-12-28T07:32:54+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L2: When a person replies to a question in their own words, even to approve the suggestion, don't quote the suggestion's text as their words. Quote their reply, and put any rule still needed from the suggestion on a line marked as suggested."
+  },
+  {
+   "at": "2026-12-28T07:33:22+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L3: Give every calculated table or breakdown at least one check with exact expected values for a middle or first row, not only row counts and end states. For every typed field, say which input formats are accepted, including the format the app itself displays, and check it."
   }
  ],
  "pulls": {
