@@ -11,6 +11,23 @@ export interface Mark {
   app?: string | null;
 }
 
+export interface PlannedModule {
+  id: string;
+  name: string;
+  release: number | null;
+  request: string;
+  state: "done" | "needs_you" | "under_way" | "starting" | "stopped" | "not_started";
+  run_id: string | null;
+  waits_for: string[];
+}
+
+export interface PlannedProduct {
+  app: string;
+  plan_run: string;
+  app_exists: boolean;
+  modules: PlannedModule[];
+}
+
 export interface Summary {
   id: string;
   issue: number | null;

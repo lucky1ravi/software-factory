@@ -3,6 +3,7 @@ import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Loading from "../../components/Loading";
 import { usd, when } from "../../format";
+import Modules from "./Modules";
 import PastRuns from "./PastRuns";
 import Products from "./Products";
 import RunRow from "./RunRow";
@@ -59,6 +60,7 @@ export default function TodayPage() {
             ))}
           </ul>
         </section>
+        <Modules />
         <Products runs={runs} />
         {stopped.length > 0 && <PastRuns title="Stopped" runs={stopped} />}
         {done.length > 0 && <PastRuns title="Finished" runs={done} />}

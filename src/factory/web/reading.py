@@ -15,6 +15,7 @@ from factory.state import RunState
 from factory.web.remote import Remote
 
 ROOT = ".factory/runs/"
+PLANS = ROOT + "memory/"
 REQUEST_FILE = "00-request.md"
 # Screens ask often. Within this time they get the same answer.
 FRESH_SECONDS = 8.0
@@ -49,6 +50,8 @@ class Snapshot:
     lessons: tuple[Lesson, ...] = ()
     # The numbers of the known mistakes that are switched off.
     known_off: frozenset[str] = frozenset()
+    # The checksum of each approved product plan, by the name of its file.
+    plans: Mapping[str, str] = field(default_factory=dict)
 
     def run(self, run_id: str) -> Run | None:
         """The run with this name, if there is one."""
@@ -138,6 +141,11 @@ class Reader:
             damaged=damaged,
             lessons=lessons,
             known_off=off,
+            plans={
+                path.removeprefix(PLANS).removesuffix(".md"): sha
+                for path, sha in tree.items()
+                if path.startswith(PLANS)
+            },
         )
 
     def _run(self, files: Mapping[str, str]) -> Run:

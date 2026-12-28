@@ -833,3 +833,47 @@ def test_starter_fixes_are_asked_for_an_app_made_from_one(
     assert remote.started == [("starter-update.yml", {"app": "Bench Tracker"})]
     with pytest.raises(DecisionError, match="wasn't made from a starter"):
         service.starter_update("smart-queue")
+
+
+PLANNED = """modules:
+  - {id: M1, name: Sign-in, release: 1, depends_on: [], request: Add sign-in.}
+  - {id: M2, name: Positions, release: 1, depends_on: [M1], request: Add positions.}
+  - {id: M3, name: Bench, release: 1, depends_on: [M2], request: Add the bench.}
+"""
+
+
+def planned(remote: FakeRemote, approved: bool = True) -> None:
+    """A product plan, the run that wrote it, and a finished run of its first module."""
+
+    def put(run_id: str, title: str, status: str, more: dict[str, str]) -> None:
+        state = RunState(run_id, "me", "2026-12-23T10:00:00+00:00", "test", 40, 360, [])
+        state.status, state.app = status, "Bench Tracker"  # type: ignore[assignment]
+        files = {"state.json": json.dumps(state.to_json()), "00-request.md": title}
+        for name, text in {**files, **more}.items():
+            remote.files[f"{ROOT}{run_id}/{name}"] = text.encode()
+
+    plan = {"15-product-plan.md": "# Plan", "15-modules.yaml": PLANNED}
+    put("0101-plan", "# Plan Bench Tracker", "done", plan)
+    put("0102-m1", "# Bench Tracker M1: sign-in", "done", {})
+    if approved:
+        remote.files[f"{ROOT}memory/bench-tracker.md"] = b"# Plan"
+
+
+def test_the_modules_of_an_approved_plan_say_what_can_start(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    planned(remote)
+    [product] = client.get("/api/modules").json()
+    assert product["app"] == "Bench Tracker" and product["plan_run"] == "0101-plan"
+    first, second, third = product["modules"]
+    assert (first["state"], first["run_id"]) == ("done", "0102-m1")
+    assert (second["state"], second["waits_for"]) == ("not_started", [])
+    assert third["waits_for"] == ["M2"]
+    assert second["request"] == "Add positions."
+
+
+def test_a_plan_that_nobody_approved_has_no_modules_to_start(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    planned(remote, approved=False)
+    assert client.get("/api/modules").json() == []
