@@ -4824,6 +4824,11 @@
    "at": "2026-12-28T07:50:04+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L93: Write upgrade steps apart from first-install steps: keep and back up the existing settings and secrets, back up data before the new version starts, and give the way back. When a check could show the way back is blocked, say to stop, how to unblock it, and to check again before going live."
+  },
+  {
+   "at": "2026-12-28T07:50:24+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L96: \"Under Servers, state every setting that a person must change for this release, such as the number of app copies, also when no file in infra/ changes, say what it means if the app then stops, and try the way back again with data that the new version has made.\""
   }
  ],
  "pulls": {
