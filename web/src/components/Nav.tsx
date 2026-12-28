@@ -16,6 +16,7 @@ const LINKS = [
   { page: "report", href: "#/report", label: "Daily report" },
   { page: "alerts", href: "#/alerts", label: "Alerts" },
   { page: "factory", href: "#/factory", label: "Agents" },
+  { page: "settings", href: "#/settings", label: "AI providers" },
 ] as const;
 
 export default function Nav({ current, web }: Props) {

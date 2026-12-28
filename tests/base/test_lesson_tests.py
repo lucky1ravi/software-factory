@@ -85,7 +85,7 @@ def test_an_agent_that_works_with_code_has_no_test(bench: Bench) -> None:
 def test_a_lesson_that_works_passes(taught: Bench) -> None:
     claude = Fake()
     factory, root = taught.engine.factory, taught.records.root
-    (outcome,) = try_lessons(factory, root, claude, 2.0)  # type: ignore[arg-type]
+    (outcome,) = try_lessons(factory, root, claude, 2.0)
     assert outcome.passed and outcome.usd == pytest.approx(0.25)
     assert "00-request.md" in claude.files
     assert "lessons/product-analyst.md holds" in claude.prompts[0]
@@ -93,14 +93,14 @@ def test_a_lesson_that_works_passes(taught: Bench) -> None:
     assert keep_outcomes(root, [outcome]) == ["L1"]
     assert taught.people.lessons.get("L1").test == "passed"
     # Tried once, so it isn't tried again, unless it is named.
-    assert try_lessons(factory, root, claude, 2.0) == []  # type: ignore[arg-type]
-    assert try_lessons(factory, root, claude, 2.0, "l1")  # type: ignore[arg-type]
+    assert try_lessons(factory, root, claude, 2.0) == []
+    assert try_lessons(factory, root, claude, 2.0, "l1")
 
 
 def test_new_words_have_to_prove_themselves_again(taught: Bench) -> None:
     root = taught.records.root
     claude = Fake(repeats=True)
-    found = try_lessons(taught.engine.factory, root, claude, 2.0)  # type: ignore[arg-type]
+    found = try_lessons(taught.engine.factory, root, claude, 2.0)
     keep_outcomes(root, found)
     lesson = taught.people.lessons.get("L1")
     assert (lesson.test, lesson.test_note) == ("failed", "Judged.")
@@ -116,7 +116,7 @@ def test_the_programs_check_needs_no_judge(taught: Bench) -> None:
     taught.people.approve_lesson(RUN, RAVI, "L1", "", False, never="TODO")
     claude = Fake(wrote="TODO: decide")
     factory, root = taught.engine.factory, taught.records.root
-    (outcome,) = try_lessons(factory, root, claude, 2.0)  # type: ignore[arg-type]
+    (outcome,) = try_lessons(factory, root, claude, 2.0)
     assert not outcome.passed and 'never write "TODO"' in outcome.why
     assert claude.questions == []
 
@@ -124,17 +124,17 @@ def test_the_programs_check_needs_no_judge(taught: Bench) -> None:
 def test_a_session_that_fails_leaves_the_lesson_untried(taught: Bench) -> None:
     factory, root = taught.engine.factory, taught.records.root
     with pytest.raises(FactoryError, match="couldn't be tried"):
-        try_lessons(factory, root, Fake(ok=False), 2.0)  # type: ignore[arg-type]
+        try_lessons(factory, root, Fake(ok=False), 2.0)
     assert taught.people.lessons.get("L1").test == "ready"
     with pytest.raises(FactoryError, match="has no test"):
-        try_lessons(factory, root, Fake(), 2.0, "L9")  # type: ignore[arg-type]
+        try_lessons(factory, root, Fake(), 2.0, "L9")
 
 
 def test_the_results_travel_to_the_job_that_keeps_them(
     taught: Bench, tmp_path: Path
 ) -> None:
     root = taught.records.root
-    found = try_lessons(taught.engine.factory, root, Fake(), 2.0)  # type: ignore[arg-type]
+    found = try_lessons(taught.engine.factory, root, Fake(), 2.0)
     path = tmp_path / "results.json"
     write_outcomes(path, found)
     assert read_outcomes(path) == found

@@ -10,13 +10,13 @@ from typing import Any
 import yaml
 
 from factory.checks import CheckInput, load_checks
-from factory.claude import ClaudeCode
 from factory.config import App, Factory, form_problems, read_yaml
 from factory.engine import HAND_OVER_FORM
 from factory.errors import ConfigError
 from factory.known import known_text
 from factory.known_apps import KnownApp, load_known_app
 from factory.lessons import read_as
+from factory.providers import Runner
 from factory.stepfolder import StepFolder, StepOrder
 
 # The one point of a case about a bug, unless the case has planted faults.
@@ -214,7 +214,7 @@ def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFold
         run_id=f"test-{case.name}",
         agent=spec.name,
         token="test",
-        model=spec.model,
+        model=factory.model_for(spec.name),
         turns=spec.turns,
         usd=spec.usd["S"],
         seconds=spec.minutes * 60,
@@ -227,7 +227,7 @@ def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFold
 
 
 def run_cases(
-    factory: Factory, cases: CaseSet, claude: ClaudeCode, max_usd: float, out: Path
+    factory: Factory, cases: CaseSet, claude: Runner, max_usd: float, out: Path
 ) -> dict[str, Any]:
     """Run every case, and stop when the money for this test is used."""
     answers: dict[str, Any] = {}

@@ -302,3 +302,21 @@ export interface Decision {
   gate?: string;
   agent?: string;
 }
+
+export interface Provider {
+  id: string;
+  name: string;
+  guide: string;
+  logins: { name: string; label: string; help: string; saved: boolean | null }[];
+  models: { id: string; name: string }[];
+  test: { conclusion: string; at: string } | null;
+}
+
+export interface ProviderSettings {
+  active: string;
+  may: boolean;
+  can_save_logins: boolean;
+  secrets_page: string;
+  providers: Provider[];
+  agents: { name: string; title: string; usual: string; model: string }[];
+}

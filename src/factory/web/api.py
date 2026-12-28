@@ -14,7 +14,7 @@ from urllib.parse import quote
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from factory.errors import FactoryError
 from factory.several import MOST_APPS
@@ -129,6 +129,22 @@ class ReasonBody(BaseModel):
 
 class AppBody(BaseModel):
     app: str
+
+
+class LoginBody(BaseModel):
+    provider: str
+    name: str
+    # Never shown in an error or a log.
+    value: SecretStr = Field(max_length=4_000)
+
+
+class ProviderBody(BaseModel):
+    active: str
+    models: dict[str, str] = Field(default_factory=dict)
+
+
+class TestBody(BaseModel):
+    provider: str
 
 
 class AlertsBody(BaseModel):
@@ -399,6 +415,26 @@ def _writing(app: FastAPI, session: Session) -> None:
             body.new_app_private,
         )
         return {"issue": issue}
+
+    @app.get("/api/providers")
+    def providers(request: Request) -> dict[str, Any]:
+        return session.use(request).provider_settings()
+
+    @app.post("/api/providers")
+    def save_provider(request: Request, body: ProviderBody) -> dict[str, bool]:
+        session.use(request).save_provider(body.active, body.models)
+        return {"sent": True}
+
+    @app.post("/api/providers/login")
+    def save_login(request: Request, body: LoginBody) -> dict[str, bool]:
+        value = body.value.get_secret_value()
+        session.use(request).save_login(body.provider, body.name, value)
+        return {"sent": True}
+
+    @app.post("/api/providers/test")
+    def test_provider(request: Request, body: TestBody) -> dict[str, bool]:
+        session.use(request).test_provider(body.provider)
+        return {"sent": True}
 
     @app.post("/api/stop-all")
     def stop_all(request: Request, body: ReasonBody) -> dict[str, bool]:
