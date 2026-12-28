@@ -593,6 +593,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "01-intake.yaml": "469684e24303ddeab8c44e2acfdfc106e7af6cf4266a1a2a63bca5dccbcd763b"
    },
@@ -626,6 +627,7 @@
     "Which devices must work? (suggested: Current browsers on computers and on phones from 360 px wide; online only)\n   - Choose one: Current browsers on computers and on phones from 360 px wide; online only | Computers only; online only"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "02-brief.md": "48b89216710bc3095922bbb35df85dee07ac5cd19cfaf1e755ca1a4e1e6a157f"
    },
@@ -650,6 +652,7 @@
     "You've hit your 5-hour limit \u00b7 resets 4:40pm (UTC)"
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -672,6 +675,7 @@
     "REQ-23 says \"several\". Say how much, with a number."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -722,6 +726,7 @@
     "REQ-29, Set up the first admin and sample users: running setup again adds no second copy and overwrites no user",
     "REQ-31, Work on computers and phones: \"current browsers\" means the latest two versions of Chrome, Edge, Firefox and Safari"
    ],
+   "left": [],
    "files": {
     "02-brief.md": "92fcd16ba47fdcc2c0995b2293dc343fe26969d5ff66259772466c09fb082e94",
     "02-prd.md": "979cb3ab5deb379cb300b687c5ff75aa3cc90e3ebb82244ee5d05d82dcf539d5"
@@ -747,6 +752,7 @@
     "Issue 4: \"account locks and the initial setup show \\\"System\\\" as who\" isn't in 02-prd.md. Copy the words exactly."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -767,6 +773,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "c807e57fda951221192c7c4cffc0358f6f585d9c21af3b03b7ab98a5d535d4cd"
    },
@@ -820,6 +827,7 @@
     "REQ-29, Set up the first admin and sample users: running setup again adds no second copy and overwrites no user",
     "REQ-31, Work on computers and phones: \"current browsers\" means the latest two versions of Chrome, Edge, Firefox and Safari"
    ],
+   "left": [],
    "files": {
     "02-prd.md": "ba1e032307cc9b25d6182a515720c07a5157a26d8e7598e3afe4d0c4875d49a4"
    },
@@ -842,6 +850,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "a2db0229ab0a72ee5d623212e8dce728988c8e271158471eeb074f4f6e89f59c"
    },
@@ -864,6 +873,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "2d23082b8eaab786bad948ff7393df1399ce302597cacf25c1a1cb8afb3c0079",
     "prototype/index.html": "98ce6508265ddfc52477edc7cb4a0be06801bdb4b668dbe4afecb5c4750abe5b",
@@ -920,6 +930,7 @@
     "You've hit your weekly limit \u00b7 resets 8am (UTC)"
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -940,6 +951,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "bb7f8457a42ae0b78c712458ed2d9f59f1a312b2036609de634e6e935b32fa2e"
    },
@@ -962,6 +974,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "8f624e9dfb54f216d53549a5b23c93d86d58f4b21e7908cf69560ac18abdd7ee",
     "prototype/index.html": "3a8ff299c182a2ac355a3ee38fee5d1355551eed8f2ee44b7a7a3fe202624bab",
@@ -992,6 +1005,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "2ae6c45887c4993f22b29452cff1547368fbcd36055a4a7773208c8851a97944"
    },
@@ -1018,6 +1032,7 @@
     "Without a price: The yearly fee for a domain name, if a new one is bought: the person who manages our domains knows the price.",
     "Without a price: A NAT gateway, only if the starter's infra/ contains one: the person who runs our AWS account can look up its price."
    ],
+   "left": [],
    "files": {
     "05-architecture.md": "42c9846adfe75b07fd9e267de71003099403622ff72024ed5df5fd65ba176887",
     "05-cost-estimate.md": "bf19228cd02aa75827e46fd3df74b4e6a50c75817ccd7677a8735eb9115a2208",
@@ -1054,6 +1069,7 @@
     "\"GET /api/history/csv*\" is missing in the table under \"## Ways in\"."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1074,6 +1090,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "06-threat-model.md": "3ca52c8612abeb1b1f53fb25a17b84e2ecf876f4ba1cdcbc8072dc408ae64e49"
    },
@@ -1100,6 +1117,7 @@
     "Without a price: The yearly fee for a domain name, if a new one is bought: the person who manages our domains knows the price.",
     "Without a price: A NAT gateway, only if the starter's infra/ contains one: the person who runs our AWS account can look up its price."
    ],
+   "left": [],
    "files": {
     "05-architecture.md": "476e6d5d1cf65e8844df2e21664e80d3b226bdbfae4cdff358fb239b49c5dd03"
    },
@@ -1122,6 +1140,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "06-threat-model.md": "44128650edc16cf66df7d5f92c81ee77a41218dd9897b945afc8ef06e81c79fe"
    },
@@ -1184,6 +1203,7 @@
     "Hold back 15 of the 75 tests: put them into heldout/, and list them only in 07-held-out.md."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -1208,6 +1228,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "07-held-out.md": "ab9f53c5e8ea43363a7fece9839293bf07d8feb0aaab3c3b99423ef39fd699f2",
     "07-test-plan.md": "3726597374af86ace2dc376d7587c54b6531cfc58d031e78a18eeaae460838dd",
@@ -1237,6 +1258,7 @@
     "The design says the new setup command replaces the starter's first-admin setting. CI's browser test signs in with that setting, and the Builder may not change CI. Should the code keep it for local runs and CI, and remove it only from the AWS settings before release? If it stays on AWS, setup would find a user and create no sample users. (suggested: Keep it for local and CI; remove it from AWS before release)\n   - Choose one: Keep it for local and CI; remove it from AWS before release | Remove it; a person changes CI, compose and the browser test to use setup"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "08-tasks.yaml": "990e46848a9cab8d1894a5c7bb1b74755ce8f889029d751df3408c37ff2819eb"
    },
@@ -1263,6 +1285,7 @@
     "T-008 has backend/src/test/java/com/wissen/product/acceptance/Req07LockTest.java, which tests REQ-7.g, but not this check."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1285,6 +1308,7 @@
     "Do this before the first task, then say so: In app/e2e/journey.spec.ts, which the Builder may not change and which clicks the old Team and History screens, delete lines 60 to 77 (from `await page.getByRole(\"link\", { name: \"Team\" }).click();` through `await accessible(page, \"history\");`), so that it still signs in, checks the home page and signs out.\n   - Choose one: It is done | Not done yet: go on without it"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "08-tasks.yaml": "e68f6672e831f8fdbbfb2f0c62ca388141147b7fffa2ed1557c54012bb4e2e59"
    },
@@ -1315,6 +1339,7 @@
     "Before a release: Restore a backup into the test environment, and set up an outside check with an alarm on the app's address.",
     "Before a release: Check by hand what has no automated test: REQ-5.b, 11.b, 12.d, 19.a, 22.b, 22.c, 23.b, 24.c, 27.a, 31.a and 31.b."
    ],
+   "left": [],
    "files": {
     "08-tasks.yaml": "379072a4106407528e317f49996913cb4ed531fdfc174f27b70af69a530e20b3"
    },
@@ -1339,6 +1364,7 @@
    "notes": [
     "The Builder noticed this and left it as it is: - `HistoryController` reads lines joined to `users`, so a line by System (empty `actor_id`) would not show. Nothing writes one yet; T-004 covers it. - `history.action` and `history.subject` are still required, so `History` must go on filling them (T-004)."
    ],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "fa2af464d164d1c150f09af4cadb389efa87050494768f5229753dbce9082fda",
     "tasks/T-001/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
@@ -1375,6 +1401,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "e357698a2b22c08aef731f64221a7c06a2b56a967d09a46e896b12a64f53e37b"
    },
@@ -1397,6 +1424,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/06-security-review.md": "b3662401b04643d1d7fdc1565b67d092e3f737e37f6e3b1c1bcc46f515bcd981"
    },
@@ -1427,6 +1455,7 @@
     "This is a big change, with 476 lines.",
     "The Builder noticed this and left it as it is: - The app's colours are the starter's blue; the prototype is teal (`index.css`). - The home heading stays \"Welcome, \u2026\" (the browser test needs it); the prototype says \"Hello, \u2026\". - The user list does not yet say whether an authenticator is set up, which the design lists for this call. No screen here uses it. - Edit, reactivate, CSV and the new change log come in later tasks. \"Reset sign-in\" stays \u2026"
    ],
+   "left": [],
    "files": {
     "tasks/T-002/09-build-log.md": "ac64573fa0e5eba6abb1ac95958a2e406571c854351b1c33ca6a000c28d404dd",
     "tasks/T-002/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
@@ -1463,6 +1492,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/10-verification.yaml": "1b9b2ac33a69d7748464fc3328fc931391e5eab756590ff2a4cdba63612b5a6d"
    },
@@ -1494,6 +1524,7 @@
     "This is a big change, with 555 lines.",
     "The Builder noticed this and left it as it is: - Records holding authenticator keys or recovery codes (`Pending`, `Recovery`, `SignedIn`, `Setup`) still print them; the design says they should not. - The app's colours are the starter's blue; the prototype is teal (`index.css`). - The home heading stays \"Welcome, \u2026\" (the browser test needs it); the prototype says \"Hello, \u2026\". - The user list does not yet say whether an authenticator is set up, \u2026"
    ],
+   "left": [],
    "files": {
     "tasks/T-002/09-build-log.md": "656ca988ca81db7956e781b10af2f68a127538567a7b2e6ad45de7d8acef002c",
     "tasks/T-002/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
@@ -1530,6 +1561,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/10-verification.yaml": "7f65b20a164f33ae6f6930711d38a64c11ff5f9c988be0ff3cbd602b8102e53e"
    },
@@ -1552,6 +1584,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/06-security-review.md": "8b68fd5a636fd42e20706d283c58865ba4dd5c814efd673789e3a28a7cdea6b3"
    },
@@ -1578,6 +1611,7 @@
     "This is a big change, with 467 lines.",
     "The Builder noticed this and left it as it is: - The \"account locked\" log entry, and moving sign-in lines out of the change log, belong to T-004 and are not done. - `SignInPage.test.tsx` still mocks the old message; it passes, as the screen shows what the server sends."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "34d2fdabdd21f48b820cf838c6d58eb0f5718d1df3f4124f71950c3861a0a7eb",
     "tasks/T-003/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
@@ -1621,6 +1655,7 @@
    "notes": [
     "Please look at REQ-5.b yourself: In a real browser, sign out and press Back, also from user management and the change log: only the sign-in page and no data should show."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "8dfde32a33290ff48ad05dda97b4f4317410813d040c56fa681c8c59923db35c"
    },
@@ -1650,6 +1685,7 @@
     "This is a big change, with 583 lines.",
     "The Builder noticed this and left it as it is: - If the account changes in the middle of a sign-in, \"Sign in with your password again\" shows, but a reload returns to the same step for up to 10 minutes. - The sign-in screens' labels differ from the prototype (\"I don't have my phone\" for \"Use a recovery code instead\"). - The \"account locked\" log entry, and moving sign-in lines out of the change log, belong to T-004."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "9bda42eb00d75f02727cc3fa3e2286cc844b891d9c327e8883f78cd2b2bc6dcb",
     "tasks/T-003/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
@@ -1690,6 +1726,7 @@
     "You've hit your 5-hour limit \u00b7 resets 6:20pm (UTC)"
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1712,6 +1749,7 @@
    "notes": [
     "Please look at REQ-5.b yourself: In a real browser, sign out and press Back. The sign-in page should show, with no name, user list or log."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "b062c9f720515419f4c594c8d32e43d56c0cecbe5a612d3d9067d73bbe61e4d9"
    },
@@ -1742,6 +1780,7 @@
     "This is a big change, with 706 lines.",
     "The Builder noticed this and left it as it is: - If another person signs in on a second tab, this tab can show their name with the first person's cached lists until they reload. - A change to the account in the middle of a sign-in shows \"Sign in with your password again\", but a reload returns to the same step for up to 10 minutes. - Sign-in screen labels differ from the prototype (\"I don't have my phone\" for \"Use a recovery code instead\"). - \u2026"
    ],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "d2cc8f9a562fc17d67a261039a58d38c0c19eddd37e25f395b3a31236f3f3063",
     "tasks/T-003/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
@@ -1780,6 +1819,7 @@
    "notes": [
     "Please look at REQ-5.b yourself: In a real browser, sign in as an admin, open User management and the change log, sign out, then press Back several times. Each time the sign-in page should show, with no data."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "8c903adb1b9bc3edb727391af43fb9d5a1f3425c782cf9238d320367db7dfd1b"
    },
@@ -1802,6 +1842,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/06-security-review.md": "5dcfd2ed45be05a5a3179c5576cc1aebe1089decab1c71f489b0ed01e96c3e56"
    },
@@ -1830,6 +1871,7 @@
     "This is a big change, with 467 lines.",
     "The Builder noticed this and left it as it is: Left for their own tasks: - \"Reset sign-in\" still clears a running lock (T-008). - Deactivating doesn't yet add to `sign_in_resets` (T-005). - Filters, the \"no entries match\" message and the CSV are not built yet (T-006)."
    ],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "b46593603d385713f457dd1dcbe773c6958d9f49df847ce3278c4edcdc1703c0",
     "tasks/T-004/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
@@ -1868,6 +1910,7 @@
     "The app can't be set up: uld not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.2.1 (absent): Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.2.1 from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429 and 'parent.relativePath' points at no local POM @ line 7, column 11 -> [Help 2]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException\n[ERROR] [Help 2] http://cwiki.apache.org/confluence/display/MAVEN/UnresolvableModelException\n"
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1888,6 +1931,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/10-verification.yaml": "d3b1ebf8c756df422afd6e25d816678ee5319aedff9e4cf0f80b6db39ac25cc1"
    },
@@ -1910,6 +1954,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/06-security-review.md": "ed06358dca10cc67e6c32765fcbf8afdacff6a02cb7df31fcf08b248e965d67d"
    },
@@ -1934,6 +1979,7 @@
     "The app's own test TeamTest.aSwitchedOffPersonIsOutAtOnce (backend/src/test/java/com/wissen/product/account/TeamTest.java, line 128) expects 400 when the only admin deactivates themselves. REQ-18 and the approved design want 409 LAST_ADMIN. May I change that one line from status().isBadRequest() to status().isConflict()? With other active admins, deactivating yourself stays refused with 400, as today. (suggested: Yes, change that line to expect 409)\n   - Choose one: Yes, change that line to expect 409 | No, leave it; I will change the request or stop the run"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/09-build-log.md": "1c7c049c35ffe4de5da5ad076a52cc373b276ba8e147f3eef1894564d49c1980",
     "tasks/T-005/screens/desktop.png": "385763c4107a0981eacd9351dd875872f062a8b21da3524f029e2cefff66a36d",
@@ -1973,6 +2019,7 @@
     "A hidden test for REQ-17.a fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -2001,6 +2048,7 @@
     "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-006. It has to pass before the run ends.",
     "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-006. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-005/09-build-log.md": "15eb237847672baf2804dca59d2b8fae9866c1def9f4f2cc515fdd084e2871f8",
     "tasks/T-005/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -2035,6 +2083,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/10-verification.yaml": "5df4c0f80c0392ec1a88a36b06fc6866b8af99f7f203a5fb47d670c8f0e994a0"
    },
@@ -2057,6 +2106,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/06-security-review.md": "7fdb2108d330ca3d5e73fb48b7b84d9945b86bf1f604490b18d7bf0f991ecd60"
    },
@@ -2084,6 +2134,7 @@
     "A security check fails. backend/src/main/java/com/wissen/product/history/History.java line 104: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -2113,6 +2164,7 @@
     "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends.",
     "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-007. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-006/09-build-log.md": "59e4e26ac0a81d520d5f9a2f727b1a4df8fde73d819116010aa13ece3f038839",
     "tasks/T-006/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -2147,6 +2199,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/10-verification.yaml": "bc3143fa83f6f4da35a92d132b34f280f88949bb7cb2e3a2acdbde5e35d3461f"
    },
@@ -2172,6 +2225,7 @@
     "frontend/src/features/history/HistoryPage.test.tsx is an old test, and 6 of its lines are gone or different. Is it still as strict as before?",
     "This is a big change, with 509 lines."
    ],
+   "left": [],
    "files": {
     "tasks/T-006/09-build-log.md": "a8930976a3135d8648597dbd1a5e2d9c86a92e130ae0d1f7cc937de828e27418",
     "tasks/T-006/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -2206,6 +2260,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/10-verification.yaml": "fe9014751a5193c073c8765afe9bcd523f7c2a750249c969ba2d5f7de854173e"
    },
@@ -2228,6 +2283,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/06-security-review.md": "a653ef15228d908cf9118151fb73902758c11d15283fe5fe16d45c641edd1ef5"
    },
@@ -2252,6 +2308,7 @@
     "A hidden test for REQ-17.a fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -2275,6 +2332,7 @@
     "The Builder noticed this and left it as it is: In the prototype, \"Deactivate\" is on the edit page and asks for confirmation. In the app it is a button in the user list with no confirmation. I left it there, so deactivating and reactivating are now in different places.",
     "A hidden test for REQ-17.a still fails. It may need a later task, so it runs again with task T-008. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-007/09-build-log.md": "9b63fa05d033c439d5568ecf14813d60773f93dafb8760abc133f61386d23eb9",
     "tasks/T-007/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -2313,6 +2371,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/10-verification.yaml": "0797901ef69bbbc2b593517e6cfbe6b1ef739799b9c4ae3dd439c76515e7deda"
    },
@@ -2335,6 +2394,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/06-security-review.md": "a37735b6a336954a39c6397262e3c8d9c8f4be6654e6d65ca9999fbd63c17f66"
    },
@@ -2359,6 +2419,7 @@
     "Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -2381,6 +2442,7 @@
     "Offer only choices that you can carry out yourself once one is picked. Nobody can change or skip a test from your question, or judge it after a later task."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -2408,6 +2470,7 @@
     "This is a big change, with 428 lines.",
     "The Builder noticed this and left it as it is: - A temporary password does not cancel a password link already sent by email. That feature is off. - The user list still has a \"Deactivate\" button, and the edit page has none, unlike the prototype."
    ],
+   "left": [],
    "files": {
     "tasks/T-008/09-build-log.md": "9b755f2fbdae383c5df68ba5a8b2d16f47f9026cec2e177e243e00cf91c04ee3",
     "tasks/T-008/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -2446,6 +2509,7 @@
    "notes": [
     "Please look at REQ-31.a yourself: At 360 px, check the user list, add and edit user (with a long name and email, and the reset confirmation dialog) and the change log: everything reachable and readable, no sideways scrolling."
    ],
+   "left": [],
    "files": {
     "tasks/T-008/10-verification.yaml": "6ea28c5d741a62b5241bed692a4d2977b38f5b3c1b655e3532aa84ffe6736956"
    },
@@ -2468,6 +2532,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-008/06-security-review.md": "9ad56430a9c983c87cfaabc2f9d80322c9e891fda273746fb9c150a268edf0df"
    },
@@ -2490,6 +2555,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-009/09-build-log.md": "c08acf574ee0822edac451ff7df3c62139a21dbee7ced9383f3dc4e2d7b95a6b",
     "tasks/T-009/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -2527,6 +2593,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-009/10-verification.yaml": "98e2676d1714774331a1f3d09c9e3eca58262bb4a2d6bc2b3b389118bb563f81"
    },
@@ -2549,6 +2616,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-009/06-security-review.md": "74cd4bb2d71e8ba7fa8a2d1b0438ec0265b8e4c047880d819ad2d4c444ab08b6"
    },
@@ -2573,6 +2641,7 @@
    "notes": [
     "These files change servers: infra/README.md, infra/app.tf, infra/example.tfvars, infra/setup.tf, infra/variables.tf. No program could look at what happens there, because this app has no command for that yet."
    ],
+   "left": [],
    "files": {
     "11-release-plan.md": "5e762769b634f67c51d5a8b8782a712f43d489762ad922dc4d9e648d156b3fd4",
     "11-change.patch": "80fdd7a1885122b398bed5384fb6511054f020897a9b26d657a766058702f2c4"
@@ -2596,6 +2665,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "7c47d6b3e6cad4c761d7f0a2c0313e45af23ca1d92124c54c2896005392b696d"
    },
@@ -2620,6 +2690,7 @@
    "notes": [
     "These files change servers: infra/README.md, infra/app.tf, infra/example.tfvars, infra/setup.tf, infra/variables.tf. No program could look at what happens there, because this app has no command for that yet."
    ],
+   "left": [],
    "files": {
     "11-release-plan.md": "0bd32297796a89ce4ccd5b0d1c237fb7045a36fa3341e3978e6e8ea0030e2bb6",
     "11-change.patch": "80fdd7a1885122b398bed5384fb6511054f020897a9b26d657a766058702f2c4"
@@ -2643,6 +2714,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "757c161ce8b84935567e53fe20a6ee1e34350f85ab06aa963030179356c40ecf"
    },
@@ -2665,6 +2737,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "12-code-map.md": "975131b1a0c51e7c735fbc5820b591c69d6cd40fc3101e0295e609e205a2bf1e",
     "12-handover.md": "b2ba41210dd1b72e987daa60c177b61d58dec650e6ab7765dd9f4e5a7fb12501",
@@ -4601,6 +4674,11 @@
    "at": "2026-12-26T21:39:12+00:00",
    "by": "control program",
    "what": "GitHub's tests on https://github.com/lucky1ravi/bench-tracker/pull/12: not-started"
+  },
+  {
+   "at": "2026-12-28T07:27:19+00:00",
+   "by": "lucky1ravi",
+   "what": "rejected lesson L70"
   }
  ],
  "pulls": {
@@ -4643,5 +4721,6 @@
   "https://github.com/lucky1ravi/bench-tracker/pull/12": "not-started"
  },
  "to_merge": null,
- "apps": []
+ "apps": [],
+ "ahead": []
 }
