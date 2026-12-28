@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pytest
 from conftest import REPO
 
 from factory import cli, providers
-from factory.claude import Question
+from factory.claude import ClaudeCode, Question
 from factory.config import load_factory
 from factory.errors import ConfigError
 from factory.stepfolder import AgentResult
@@ -32,11 +31,10 @@ def test_a_choice_that_the_factory_does_not_know_is_refused(text: str) -> None:
         providers.parse(text)
 
 
-def test_every_provider_has_a_guide_and_the_usual_models() -> None:
+def test_every_provider_offers_the_usual_models() -> None:
     factory = load_factory(REPO)
     usual = {spec.model for spec in factory.agents.values()}
     for one in providers.PROVIDERS.values():
-        assert (REPO / "docs" / "providers" / f"{one.id}.md").is_file()
         assert usual <= {model.id for model in one.models}
 
 
@@ -45,7 +43,7 @@ def test_the_connection_test_says_whether_the_login_works(
     monkeypatch: pytest.MonkeyPatch, ok: bool, status: int
 ) -> None:
     class Stand:
-        def __init__(self, *_: object) -> None:
+        def __init__(self, *_: object, **__: object) -> None:
             pass
 
         def ask(self, question: Question) -> AgentResult:
@@ -68,12 +66,36 @@ def test_a_chosen_model_is_the_one_an_agent_gets() -> None:
     )
 
 
-def test_every_picture_that_a_guide_names_is_there() -> None:
-    guides = REPO / "docs" / "providers"
-    named = [
-        picture
-        for guide in guides.glob("*.md")
-        for picture in re.findall(r"!\[[^\]]+\]\(([^)]+)\)", guide.read_text("utf-8"))
-    ]
-    assert named
-    assert all((guides / picture).is_file() for picture in named)
+def test_bedrock_gets_its_own_login_and_no_other(tmp_path: Path) -> None:
+    choice = providers.Choice("bedrock", settings={"bedrock": {"region": "ap-south-1"}})
+    assert providers.parse(providers.written(choice)) == choice
+    access = providers.bedrock_access(choice.of("bedrock"))
+    environment = {
+        "PATH": "p",
+        "ANTHROPIC_API_KEY": "a",
+        "CLAUDE_CODE_OAUTH_TOKEN": "t",
+        "AWS_BEARER_TOKEN_BEDROCK": "b",
+    }
+    given = ClaudeCode(tmp_path, environment, access=access)._session_environment()
+    assert given["AWS_BEARER_TOKEN_BEDROCK"] == "b"
+    assert given["CLAUDE_CODE_USE_BEDROCK"] == "1"
+    assert given["AWS_REGION"] == "ap-south-1"
+    assert "ANTHROPIC_API_KEY" not in given
+    assert "CLAUDE_CODE_OAUTH_TOKEN" not in given
+    usual = ClaudeCode(tmp_path, environment)._session_environment()
+    assert "AWS_BEARER_TOKEN_BEDROCK" not in usual
+    model = access.models["claude-opus-5-6"]
+    assert model == "global.anthropic.claude-opus-5-6"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "settings: { bedrock: { region: 'x; rm' } }\n",
+        "settings: { bedrock: { key: secret } }\n",
+        "settings: { nobody: {} }\n",
+    ],
+)
+def test_a_setting_that_the_factory_does_not_know_is_refused(text: str) -> None:
+    with pytest.raises(ConfigError):
+        providers.parse(text)

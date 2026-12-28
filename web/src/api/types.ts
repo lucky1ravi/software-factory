@@ -306,7 +306,8 @@ export interface Decision {
 export interface Provider {
   id: string;
   name: string;
-  guide: string;
+  about: string;
+  settings: { name: string; label: string; help: string; default: string; value: string }[];
   logins: { name: string; label: string; help: string; saved: boolean | null }[];
   models: { id: string; name: string }[];
   test: { conclusion: string; at: string } | null;

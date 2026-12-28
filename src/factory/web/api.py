@@ -143,6 +143,11 @@ class ProviderBody(BaseModel):
     models: dict[str, str] = Field(default_factory=dict)
 
 
+class SettingsBody(BaseModel):
+    provider: str
+    values: dict[str, str]
+
+
 class TestBody(BaseModel):
     provider: str
 
@@ -420,13 +425,14 @@ def _writing(app: FastAPI, session: Session) -> None:
     def providers(request: Request) -> dict[str, Any]:
         return session.use(request).provider_settings()
 
-    @app.get("/api/guide-pictures/{name}")
-    def guide_picture(request: Request, name: str) -> FileResponse:
-        return FileResponse(session.use(request).guide_picture(name))
-
     @app.post("/api/providers")
     def save_provider(request: Request, body: ProviderBody) -> dict[str, bool]:
         session.use(request).save_provider(body.active, body.models)
+        return {"sent": True}
+
+    @app.post("/api/providers/settings")
+    def save_settings(request: Request, body: SettingsBody) -> dict[str, bool]:
+        session.use(request).save_provider_settings(body.provider, body.values)
         return {"sent": True}
 
     @app.post("/api/providers/login")

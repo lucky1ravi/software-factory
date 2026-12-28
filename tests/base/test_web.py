@@ -897,9 +897,20 @@ def test_the_provider_and_models_can_be_chosen(
     assert again.status_code >= 400
 
 
-def test_only_the_guides_own_pictures_are_served(client: TestClient) -> None:
-    shown = client.get("/api/guide-pictures/anthropic-menu.png")
-    assert shown.status_code == 200
-    assert shown.headers["content-type"] == "image/png"
-    for name in ("nothing.png", "..%5Canthropic.md", "anthropic-menu.svg"):
-        assert client.get(f"/api/guide-pictures/{name}").status_code == 404
+def test_a_providers_settings_are_saved_and_checked(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    bedrock = client.get("/api/providers").json()["providers"][1]
+    assert bedrock["id"] == "bedrock" and bedrock["settings"][0]["value"]
+    body = {"provider": "bedrock", "values": {"region": "ap-south-1"}}
+    sent = client.post(
+        "/api/providers/settings", json=body, headers={"x-factory-app": "1"}
+    )
+    assert sent.status_code == 200
+    _, files, _ = remote.uploaded[-1]
+    assert b"region: ap-south-1" in files[".factory/providers.yaml"]
+    body["values"] = {"region": "no such place"}
+    again = client.post(
+        "/api/providers/settings", json=body, headers={"x-factory-app": "1"}
+    )
+    assert again.status_code >= 400

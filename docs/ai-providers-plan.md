@@ -1,6 +1,7 @@
 # Plan: run the factory with any AI provider
 
-Written on 28 December 2026. **Steps A and B were approved the same day. Steps C to F aren't.**
+Written on 28 December 2026. **Steps A and B were approved the same day, and later the Amazon Bedrock part of step C.
+The rest isn't approved.**
 
 ## Goal
 
@@ -68,7 +69,7 @@ secret be read.
 
 ## Instructions with pictures
 
-One guide for each provider, shown in the app and kept in `docs/providers/`:
+One guide for each provider, part of the app itself (`web/src/features/settings/guides.ts`):
 
 - What you need first (account, plan, rights) and what it costs.
 - Each step at the provider, with a picture of the screen and the place to click marked.
@@ -93,16 +94,18 @@ A provider's step is done only with its guide and a successful real test.
 | E | Our own safety box, then the 3 agents that write and run code on other programs. Includes a test that tries to break out | Agent tests |
 | F | OpenAI (Codex) and Google Gemini (Antigravity) | Agent tests |
 
-## Built so far (steps A and B)
+## Built so far (steps A and B, and Bedrock)
 
-- The connector is `src/factory/providers.py`. The factory's messages and money limits still
-  speak of Claude; they move behind the connector when the second provider arrives.
-- The models offered are the three the connector lists, not asked from Anthropic.
-- The guide is `docs/providers/anthropic.md`, also shown in the app, with pictures of the app's
-  screens. Pictures of the terminal and the Claude Console are still to be added.
-- The connection test passed with a real login on 28 December 2026.
-- **What has been checked** (which agent and model passed its tests, and asking before an
-  untested one) isn't built. The screen only warns about a model other than the usual one.
+- The connectors are in `src/factory/providers.py`: Anthropic and Amazon Bedrock, both with
+  Claude Code. The money limits still use Claude Code's own estimate.
+- Bedrock signs in with a Bedrock API key. Sign-in by AWS role, without a stored key, isn't
+  built yet.
+- The models offered are the three the connector lists, not asked from the provider.
+- Each provider has a page of its own in the app, with its setup guide.
+- **Not built:** which agent and model passed its tests; a started run staying with its
+  provider; the pictures of the providers' own screens.
+- Anthropic passed a real connection test on 28 December 2026. Bedrock hasn't been tried
+  with a real account, so it isn't done.
 
 ## Things to know
 

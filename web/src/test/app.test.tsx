@@ -792,20 +792,40 @@ test("the next module can be designed early once the current design is approved"
   expect(screen.queryByRole("link", { name: /M3 of Bench Tracker/ })).toBeNull();
 });
 
-test("the models of the agents can be set for the chosen provider", async () => {
-  answerWith(200, {
-    active: "anthropic", may: true, can_save_logins: true, secrets_page: "https://github.com/x/y/settings/secrets/actions",
-    providers: [{
-      id: "anthropic", name: "Anthropic (Claude)", guide: "# Set up Anthropic\n\n![The menu](images/anthropic-menu.png)",
+const PROVIDERS = {
+  active: "anthropic", may: true, can_save_logins: true, secrets_page: "https://github.com/x/y/settings/secrets/actions",
+  providers: [
+    {
+      id: "anthropic", name: "Anthropic (Claude)", about: "", settings: [],
       logins: [{ name: "ANTHROPIC_API_KEY", label: "API key", help: "", saved: false }],
       models: [{ id: "small", name: "Small" }, { id: "big", name: "Big" }], test: null,
-    }],
-    agents: [{ name: "builder", title: "Builder", usual: "small", model: "small" }],
-  });
-  show(<SettingsPage />);
+    },
+    {
+      id: "bedrock", name: "Amazon Bedrock", about: "",
+      settings: [{ name: "region", label: "AWS region", help: "", default: "us-east-1", value: "us-east-1" }],
+      logins: [{ name: "AWS_BEARER_TOKEN_BEDROCK", label: "Bedrock API key", help: "", saved: false }],
+      models: [{ id: "small", name: "Small" }], test: null,
+    },
+  ],
+  agents: [{ name: "builder", title: "Builder", usual: "small", model: "small" }],
+};
+
+test("the models of the agents can be set for the chosen provider", async () => {
+  answerWith(200, PROVIDERS);
+  show(<SettingsPage section="models" />);
   const list = await screen.findByRole("combobox", { name: "Builder" });
   await userEvent.click(screen.getByRole("button", { name: "All strongest" }));
   expect(list).toHaveValue("big");
-  expect(screen.getByRole("button", { name: "Test connection" })).toBeInTheDocument();
-  expect(screen.getByAltText("The menu")).toHaveAttribute("src", "/api/guide-pictures/anthropic-menu.png");
+  expect(screen.getByRole("radio", { name: /Amazon Bedrock/ })).not.toBeChecked();
+});
+
+test("each provider has its own page with its settings, test and guide", async () => {
+  answerWith(200, PROVIDERS);
+  show(<SettingsPage section="bedrock" />);
+  expect(await screen.findByRole("textbox", { name: /AWS region/ })).toHaveValue("us-east-1");
+  expect(screen.getByRole("link", { name: /Amazon Bedrock/ })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("button", { name: "Test connection" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Setup guide" }));
+  expect(screen.getByText("Ask for access to Claude")).toBeInTheDocument();
 });
