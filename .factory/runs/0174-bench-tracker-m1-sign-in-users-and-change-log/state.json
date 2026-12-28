@@ -4719,6 +4719,11 @@
    "at": "2026-12-28T07:46:34+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L71: When input is invalid, hide earlier results explicitly: a disabled cached query still returns data for its key, so test invalid input after data has loaded. Range-check typed values such as dates before converting them, including values the browser's field allows."
+  },
+  {
+   "at": "2026-12-28T07:49:36+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L73: Before planning more than one copy of an app, check where it keeps sign-in sessions; if in memory, require shared or sticky sessions or plan one copy. When one infrastructure-code folder serves several environments, give the exact command that switches state (for Terraform, `init -reconfigure` with that environment's backend settings) before each environment's apply, never a state migration."
   }
  ],
  "pulls": {
