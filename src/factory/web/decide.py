@@ -77,12 +77,12 @@ def command_line(decision: Decision) -> str:
                 raise DecisionError("That isn't an app's name.")
             line = f"/resume {text}".strip()
         case "new-app":
-            kind, _, name = text.partition(" ")
             try:
-                app = creating.wanted(kind, name)
+                app = creating.typed(text)
             except NotAllowedError as error:
                 raise DecisionError(str(error)) from error
-            line = f"/new-app {app.kind} {app.name}"
+            private = "private " if app.private else ""
+            line = f"/new-app {private}{app.kind} {app.name}"
         case "limit":
             if not re.fullmatch(r"\d{1,5}(\.\d{1,2})?", text):
                 raise DecisionError("Give the new limit as a number of US dollars.")

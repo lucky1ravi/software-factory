@@ -506,13 +506,13 @@ class People:
         self.flow.settle(state, self.records.folder(run_id))
         return self._saved(state, "The run goes on.")
 
-    def new_app(self, run_id: str, by: str, kind: str, name: str) -> str:
+    def new_app(self, run_id: str, by: str, words: str) -> str:
         """Agree to make the app of a new product. The workflow makes it."""
         state = self._for_approver(run_id, by, "create an app")
         self._waits_for(state, ("code",))
         if state.app is not None:
             raise NotAllowedError(f"This run already has an app: {state.app}.")
-        app = creating.wanted(kind, name)
+        app = creating.typed(words)
         self.flow.log(state, by, f"new app {app.name}")
         return self._saved(state, f"Making the app **{app.name}**.")
 

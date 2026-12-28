@@ -86,9 +86,10 @@ jobs:
         name: Make the new app's repository
         if: steps.event.outputs.create != ''
         continue-on-error: true
-        run: scripts/app.sh create "$REPO" new-app
+        run: scripts/app.sh create "$REPO" new-app "$VISIBILITY"
         env:
           REPO: ${{ steps.event.outputs.create }}
+          VISIBILITY: ${{ steps.event.outputs.create_visibility }}
           APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
       - id: settings
         name: Add the new app to the settings
@@ -102,11 +103,12 @@ jobs:
         run: >-
           .venv/bin/python -m factory --records "$RECORDS" --files-at "$FILES_AT"
           created "$RUN" "$NAME" "$REPO" --made "$MADE" --saved "$SAVED"
-          --outputs "$GITHUB_OUTPUT"
+          --visibility "$VISIBILITY" --outputs "$GITHUB_OUTPUT"
         env:
           RUN: ${{ steps.event.outputs.run }}
           NAME: ${{ steps.event.outputs.create_name }}
           REPO: ${{ steps.event.outputs.create }}
+          VISIBILITY: ${{ steps.event.outputs.create_visibility }}
           MADE: ${{ steps.make.outcome }}
           SAVED: ${{ steps.settings.outcome }}
       - run: scripts/records.sh keep "Issue $ISSUE, $GITHUB_EVENT_NAME"

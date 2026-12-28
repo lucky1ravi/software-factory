@@ -101,7 +101,7 @@ export interface Why {
 export interface Detail {
   why?: Why | null;
   /** The app that the request form asked for, while there is none yet. */
-  new_app?: { name: string; kind: string } | null;
+  new_app?: { name: string; kind: string; private?: boolean } | null;
   summary: Summary;
   steps: Step[];
   tasks: { id: string; title: string; app?: string | null }[];

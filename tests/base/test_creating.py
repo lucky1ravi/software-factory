@@ -32,6 +32,29 @@ def test_the_form_can_name_the_new_app() -> None:
     assert named == creating.Wanted("Trial Sums", "page")
 
 
+@pytest.mark.parametrize(
+    ("words", "private"),
+    [
+        ("page Trial Sums", False),
+        ("public page Trial Sums", False),
+        ("private page Trial Sums", True),
+        ("  Private   page   Trial Sums ", True),
+    ],
+)
+def test_a_new_app_is_public_unless_private_is_written(
+    words: str, private: bool
+) -> None:
+    assert creating.typed(words) == creating.Wanted("Trial Sums", "page", private)
+
+
+def test_the_form_can_ask_for_a_private_app() -> None:
+    asked = f"{NAMED}\n\n### {creating.VISIBILITY_QUESTION}\n\nprivate"
+    named = creating.in_request(asked)
+    assert named and named.private
+    assert "visibility=public" in creating.not_made("a/b", "public")
+    assert "empty private repository" in creating.not_made("a/b")
+
+
 def test_a_new_app_can_be_of_any_kind() -> None:
     assert creating.wanted("any", "Night Loader").kind == "any"
 
@@ -202,3 +225,24 @@ def test_a_taken_name_is_explained(bench: Bench) -> None:
     told = factory.comment("/new-app page PropertyOS")
     assert "create" not in told
     assert "already" in factory.message()
+
+
+@pytest.mark.parametrize(
+    ("words", "client", "visibility"),
+    [
+        ("/new-app page Trial Sums", False, "public"),
+        ("/new-app private page Trial Sums", False, "private"),
+        # A client's work stays private, whatever was chosen.
+        ("/new-app public page Trial Sums", True, "private"),
+    ],
+)
+def test_who_can_see_the_new_repository(
+    bench: Bench, words: str, client: bool, visibility: str
+) -> None:
+    factory = waits_for_code(bench)
+    state = bench.state()
+    state.client_work = client
+    bench.records.save(state)
+    told = factory.comment(words)
+    assert told["create_visibility"] == visibility
+    assert f"the {visibility} repository" in factory.message()

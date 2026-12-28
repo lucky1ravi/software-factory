@@ -120,6 +120,7 @@ class RequestBody(BaseModel):
     plan_first: bool = False
     new_app_name: str = Field(default="", max_length=40)
     new_app_kind: str = Field(default="", max_length=10)
+    new_app_private: bool = False
 
 
 class ReasonBody(BaseModel):
@@ -391,6 +392,7 @@ def _writing(app: FastAPI, session: Session) -> None:
             body.plan_first,
             (body.new_app_kind, body.new_app_name) if body.new_app_kind else None,
             body.apps,
+            body.new_app_private,
         )
         return {"issue": issue}
 

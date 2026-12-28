@@ -545,6 +545,20 @@ test("a new product's app is made from the run screen", async () => {
   expect(JSON.parse(String(sent[1]?.body))).toEqual({ command: "new-app", text: "page Loan Calculator", seen: "abc" });
 });
 
+test("a new app can be asked to be private", async () => {
+  const fetcher = vi.fn(async (path: string, _init?: RequestInit) => new Response(JSON.stringify(path === "/api/apps" ? [] : { sent: "x" }), { status: 200 }));
+  vi.stubGlobal("fetch", fetcher);
+  const actions = { ...DETAIL.actions, approve: null, send_back: null, resume: true, needs_app_name: true, create_app: true };
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, actions }} busy={false} />);
+  expect(screen.getByRole("radio", { name: /^Public/ })).toBeChecked();
+  await userEvent.type(screen.getByLabelText("Name of the app"), "Pay Desk");
+  await userEvent.click(screen.getByRole("radio", { name: /One web page/ }));
+  await userEvent.click(screen.getByRole("radio", { name: /^Private/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Create the app" }));
+  const sent = fetcher.mock.calls.find(([path]) => path.endsWith("/decision"))!;
+  expect(JSON.parse(String(sent[1]?.body))).toMatchObject({ command: "new-app", text: "private page Pay Desk" });
+});
+
 test("a request can ask for its new app by name", async () => {
   const fetcher = answerWith(200, []);
   show(<NewRequestPage />);

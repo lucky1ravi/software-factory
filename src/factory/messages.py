@@ -185,8 +185,9 @@ class Messages:
                     "Press **Create the app** on the run's screen, or reply `/new-app"
                     " page` and its name for one web page with no server, `/new-"
                     "app web` for an app with sign-in and a database, or `/new-app "
-                    "any` for every other kind. If the app is in the settings "
-                    "already, reply `/resume` and the app's name."
+                    "any` for every other kind. The repository is public; write "
+                    "`/new-app private ...` for a private one. If the app is in "
+                    "the settings already, reply `/resume` and the app's name."
                 )
             case "agent":
                 return (

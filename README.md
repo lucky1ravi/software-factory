@@ -75,7 +75,9 @@ A new product begins as a copy of a safe, empty start. There are four:
 
 **The "Something else" kind has one step more.** Agent 16, the Project Starter, writes an empty project for the language and tools of the approved design. A clean machine installs it, runs its tests and scans it. At **Gate 0** you read what it made and merge it, before anything is built on it. Until you do, none of its commands run on the machine that holds the Claude login. After the merge, its set-up and test scripts are locked: a change can't add a package or change how tests run, and such a change is not supported yet. A product with a server (a `Dockerfile` on port 8080 that answers `GET /health`) can be put online: the app gets AWS files without a database, and the same release and UAT steps as the other kinds. Nothing is created until you run them. It has not yet been tried with the real Claude, or on AWS.
 
-**From the app.** On **New request**, choose "A new app: create it for me", pick the kind and give it a name. When you approve the design, the factory makes a private repository, puts the start in it, adds the app to `.factory/` and goes on. If you didn't say at the start, the run waits when code is needed, and its screen has **Create the app**. On the issue, the same is `/new-app page Loan Calculator`, `/new-app web Hiring Tracker`, `/new-app android Field Notes` or `/new-app any Night Loader`. Only approvers can.
+**From the app.** On **New request**, choose "A new app: create it for me", pick the kind and give it a name. When you approve the design, the factory makes a repository, puts the start in it, adds the app to `.factory/` and goes on. If you didn't say at the start, the run waits when code is needed, and its screen has **Create the app**. On the issue, the same is `/new-app page Loan Calculator`, `/new-app web Hiring Tracker`, `/new-app android Field Notes` or `/new-app any Night Loader`. Only approvers can.
+
+The new repository is **public** unless you choose **Private** on the form, or write `private` first (`/new-app private web Hiring Tracker`). GitHub runs a public repository's checks free of charge; anyone on the internet can read its code and documents. A run marked as client work always gets a private one.
 
 For this, `APPS_TOKEN` needs more than it did: see [running.md](docs/running.md). Without that, the factory says which one repository to make and give it.
 
@@ -88,7 +90,7 @@ python -m factory new-app --name "Hiring Tracker" --repo you/hiring-tracker --ab
 
 The command makes the copy and adds the app to `.factory/`. Then:
 
-1. Make the empty private repository on GitHub.
+1. Make the empty repository on GitHub: public, or private for client work.
 2. In the new folder: `git init -b main`, `git add .`, `git commit -m "Start"`, and push.
 3. Give the factory's `APPS_TOKEN` access to that repository.
 4. Commit the changes in `.factory/` here, and merge them.

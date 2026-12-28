@@ -111,7 +111,8 @@ def start_app(options: argparse.Namespace) -> None:
     )
     log.info(
         "%s is in %s. Now:\n"
-        "1. Make the empty private repository %s on GitHub.\n"
+        "1. Make the empty repository %s on GitHub: public, or private for client "
+        "work.\n"
         "2. In %s: git init -b main, git add ., git commit, git push to it.\n"
         "3. Give the factory's APPS_TOKEN access to that repository.\n"
         "4. Commit the changes in .factory/ of the factory, and merge them.",
@@ -403,7 +404,8 @@ def event(options: argparse.Namespace) -> None:
         if order:
             values |= order
             message = (
-                f"Making the app **{order['create_name']}** now, in the repository "
+                f"Making the app **{order['create_name']}** now, in the "
+                f"{order['create_visibility']} repository "
                 f"`{order['create']}`. You don't have to do anything."
             )
     except (ConfigError, NotAllowedError, RecordError) as error:
@@ -428,22 +430,23 @@ def order_app(
         return {}
     request = (desk.records.folder(run_id) / "00-request.md").read_text("utf-8")
     if arrival.command.name == "new-app":
-        kind, _, name = arrival.command.rest.partition(" ")
-        app = creating.wanted(kind, name)
+        app = creating.typed(arrival.command.rest)
     else:
         asked = creating.in_request(request)
         if asked is None:
             return {}
         app = asked
     repo = creating.prepare(options.home, app, options.owner, request, options.new_app)
-    return {"create": repo, "create_name": app.name}
+    # A client's work is never put where anyone can read it, whatever was chosen.
+    visibility = creating.PRIVATE if state.client_work else app.visibility
+    return {"create": repo, "create_name": app.name, "create_visibility": visibility}
 
 
 def created(options: argparse.Namespace) -> None:
     """After the workflow made a new app's repository, connect the run to it."""
     desk = open_desk(options)
     if options.made != "success":
-        message = creating.not_made(options.repo)
+        message = creating.not_made(options.repo, options.visibility)
         desk.people.app_not_made(options.run_id, message)
     elif options.saved != "success":
         message = (
@@ -1001,6 +1004,7 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("app_name")
     entry.add_argument("repo")
     entry.add_argument("--made", required=True, help="success, or anything else")
+    entry.add_argument("--visibility", default=creating.PRIVATE)
     entry.add_argument("--saved", default="", help="success, or anything else")
     entry.add_argument("--message", type=Path, default=here / "message.md")
     entry.add_argument("--outputs", type=Path)
