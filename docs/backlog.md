@@ -7,13 +7,12 @@ Last updated: 28 December 2026.
 
 | What | Why it matters |
 | --- | --- |
-| Sort out GitHub billing for private repositories | GitHub has not run `todo-list`'s own tests on any pull request: it says the account's payments failed or the spending limit is too low. Its releases can't run either. The factory's own tests of the app did run, because `software-factory` is public |
+| Say whether the factory should make new apps' repositories public | All seven are public now, so GitHub runs their checks. A new app is still made private, and its checks would not start until GitHub billing is sorted |
 | Say yes or no to the proposed lessons (Lessons screen) | Agents use a lesson only after your yes. L26 to L28 are approved. L29 and L30, from the double-tap fix, are among those that wait |
-| Before any release of the to-do list: give `budget_email` for one environment | The budget alert is made only with an address. The other safety changes are merged, and `staging` and `production` take releases from `main` only. Your GitHub plan offers no required reviewer for a private repository |
+| Before any release of the to-do list: give `budget_email` for one environment | The budget alert is made only with an address. The other safety changes are merged, and `staging` and `production` take releases from `main` only. The repository is public now, so you can also set a required reviewer for `production` on GitHub |
 | Give the secret `APPS_TOKEN` the permission **Actions: Read-only** | Without it the approval screen can't say how an app's own tests on GitHub ended |
 | Double tap "Delete" on a real phone | The tests have no real phone |
 | Run `publish-web.bat` again | The web app still shows old screens |
-| Press **Get starter fixes** for each app on "By product", run its tests, then merge the pull request | Apps made earlier get the fixes made in the starter since. Files an app changed itself are left and named. If a file under `.github` changes, `APPS_TOKEN` also needs **Workflows: Read and write** |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Approve or change the screen design | It was never confirmed |
 | Confirm the security findings proposed as accepted | They stay open until you do |
@@ -77,8 +76,13 @@ Found while building them:
 - Fixed: a fix to the starter did not reach apps that existed already. The app's "By product"
   list now has "Get starter fixes", which opens a pull request in the app. The app's own
   changes are kept, and files where both changed the same lines are named for a person. Tried
-  on a copy of Bench Tracker, whose server tests then all passed. Not tried on GitHub yet.
-  Each app still needs the button pressed, its tests run and the pull request merged.
+  on GitHub on 28 December: Bench Tracker, To-do list, Loan Calculator and Room Booking took
+  the fixes and are merged, and Bill Splitter had none to take. Each pull request names the
+  files left as the app had them.
+- Fixed: an update could leave an app that did not build, or add a test tool that did not fit
+  it. A new file that needs a part the app removed is now left out, and so is the scan behind
+  sign-in where the app has its own sign-in. The example browser walk is left empty where the
+  app's menu differs, so Room Booking still has no walk and no scan behind sign-in.
 - Changed: a requirement about screen width got no automated test. Every screen that the
   factory photographs is now opened 360px wide (it was 390px), and a page wider than that goes
   back to the Builder. The new starter's tour already did this; older apps get it with "Get
@@ -171,8 +175,9 @@ Found while building them:
 - Rolling back a bad release was never tried.
 - The pilot app (`smart-queue-pilot`) was moved to Spring Boot 4.2.1 and run with Docker and a
   real database on 28 December. No serious weak packages are left; one minor note on `jjwt`
-  stays, about a feature the app doesn't use. Some of its tests fail just after midnight, or
-  when the machine and the app are set to different time zones. That was not changed.
+  stays, about a feature the app doesn't use. Its tests that failed just after midnight, or
+  when the machine and the app were in different time zones, are fixed. It has no checks on
+  GitHub, so its tests are run by hand.
 - Browser walks written by the Builder were never written by the real Claude.
 - The newest agent tests (hidden orders for eight agents, and the new cases of the Product
   Analyst and Verifier) were written and not run.
@@ -210,7 +215,7 @@ Most useful first.
   tried with two copies of the starter on a test machine, not yet on GitHub or with apps a
   run built.
 - Android: the empty starter builds on GitHub. No agent has added a feature to it yet.
-  iPhone apps are not done: they need Mac machines, which cost more.
+  iPhone apps are not done: they need Mac machines, which cost more for a private repository.
 
 1. Messages when something waits for you: the Teams message is built and stays off until you
    add the secret `TEAMS_WEBHOOK` (`running.md`, step 7). It was not tried with a real Teams
