@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { post } from "../../api/client";
 import { useApps, useHome, useSend } from "../../api/queries";
 import AppKind from "../../components/AppKind";
+import AppVisibility from "../../components/AppVisibility";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Button from "../../components/Button";
@@ -12,7 +13,7 @@ import Estimate from "./Estimate";
 import { KINDS, MOST_BYTES, readFiles } from "./readFiles";
 import { useDraft } from "./useDraft";
 
-const EMPTY = { title: "", want: "", app: "", when: "", links: "", plan_first: false, new_app_name: "", new_app_kind: "", users: "", speed: "", personal: "" };
+const EMPTY = { title: "", want: "", app: "", when: "", links: "", plan_first: false, new_app_name: "", new_app_kind: "", new_app_private: false, users: "", speed: "", personal: "" };
 /** The choice in the app list that asks for a new one. It is never sent as an app. */
 const NEW_APP = "+new";
 /** The choice for a change to two or more apps. It is never sent as an app either. */
@@ -69,6 +70,7 @@ export default function NewRequestPage() {
         apps: isSeveral ? chosen : [],
         new_app_name: named ? form.new_app_name : "",
         new_app_kind: named ? form.new_app_kind : "",
+        new_app_private: named ? form.new_app_private : false,
         files,
       },
       {
@@ -138,6 +140,7 @@ export default function NewRequestPage() {
                       Name of the new app
                       <input required minLength={3} maxLength={40} pattern="[A-Za-z][A-Za-z0-9 \-]*[A-Za-z0-9]" title="Letters, numbers, spaces or hyphens" value={form.new_app_name} onChange={(e) => set({ new_app_name: e.target.value })} className="mt-1 font-normal" />
                     </label>
+                    <AppVisibility isPrivate={form.new_app_private} onChange={(new_app_private) => set({ new_app_private })} />
                     <p className="text-mute">The factory creates it by itself once you approve the design.</p>
                   </>
                 )}

@@ -227,6 +227,56 @@ def test_how_the_apps_own_tests_ended(
     assert (done.returncode, done.stdout) == (0, f"{word}\n")
 
 
+# A stand-in for GitHub and git: no repository yet, or one that a person made public.
+FAKE_CREATE = """#!/bin/sh
+echo "$*" >> "$FAKE/asked"
+case "$*" in
+  "api repos/o/app --silent") [ -f "$FAKE/there" ] || exit 1 ;;
+  "api users/o --jq .type") echo User ;;
+  "api repos/o/app --jq .private") cat "$FAKE/private" ;;
+esac
+"""
+
+
+@pytest.mark.parametrize(
+    ("asked", "there", "private", "ends", "made"),
+    [
+        (["public"], False, "false", 0, "private=false"),
+        (["private"], False, "true", 0, "private=true"),
+        # Nothing written means private: the careful answer.
+        ([], False, "true", 0, "private=true"),
+        # Somebody's public repository never gets a private app.
+        (["private"], True, "false", 1, ""),
+        (["public"], True, "true", 0, ""),
+    ],
+)
+def test_a_new_apps_repository_is_seen_by_whom_was_chosen(
+    tmp_path: Path,
+    asked: list[str],
+    there: bool,
+    private: str,
+    ends: int,
+    made: str,
+) -> None:
+    for name in ("gh", "git"):
+        (tmp_path / name).write_text(FAKE_CREATE)
+        (tmp_path / name).chmod(0o755)
+    if there:
+        (tmp_path / "there").touch()
+    (tmp_path / "private").write_text(f"{private}\n")
+    env = {
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "GH_TOKEN": "x",
+        "FAKE": str(tmp_path),
+    }
+    command = [str(REPO / "scripts" / "app.sh"), "create", "o/app", str(tmp_path)]
+    done = subprocess.run([*command, *asked], env=env, capture_output=True)
+    said = (tmp_path / "asked").read_text()
+    assert done.returncode == ends, done.stderr
+    assert (made in said) if made else ("--method POST" not in said)
+    assert ("push" in said) == (ends == 0)
+
+
 def test_nobody_waits_for_the_apps_tests_before_deciding() -> None:
     """The wait has a workflow of its own, so the run is not shown as at work."""
     assert "app.sh tests" not in str(load("factory.yml"))

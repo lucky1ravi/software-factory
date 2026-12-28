@@ -661,6 +661,14 @@ def test_a_request_can_name_the_new_app_it_wants(
     body = remote.issues("factory")[0].body
     assert body.endswith(
         "### New app name\n\nLoan Desk\n\n### New app kind\n\nOne web page, no server"
+        "\n\n### New app visibility\n\npublic"
+    )
+    service.request(
+        "Pay", "Salaries.", "", "", new_app=("web", "Pay Desk"), new_app_private=True
+    )
+    assert any(
+        issue.body.endswith("### New app visibility\n\nprivate")
+        for issue in remote.issues("factory")
     )
     for wrong in (("page", "PropertyOS"), ("page", "x"), ("phone", "Desk")):
         with pytest.raises(DecisionError):
@@ -743,6 +751,8 @@ def test_an_app_that_the_factory_added_shows_before_an_update(
 def test_the_create_button_sends_the_kind_and_the_name() -> None:
     line = command_line(Decision("new-app", "page Loan Calculator"))
     assert line == "/new-app page Loan Calculator"
+    line = command_line(Decision("new-app", "private page Loan Calculator"))
+    assert line == "/new-app private page Loan Calculator"
     with pytest.raises(DecisionError, match="3 to 40"):
         command_line(Decision("new-app", "page ../up"))
 

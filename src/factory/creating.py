@@ -23,6 +23,8 @@ KINDS = {
 }
 NAME_QUESTION = "New app name"
 KIND_QUESTION = "New app kind"
+VISIBILITY_QUESTION = "New app visibility"
+PRIVATE, PUBLIC = "private", "public"
 LONGEST_ABOUT = 150
 RULE = "A name has 3 to 40 letters, numbers, spaces or hyphens."
 
@@ -33,16 +35,34 @@ class Wanted:
 
     name: str
     kind: str
+    # Public unless a person says otherwise: GitHub then runs its checks free.
+    private: bool = False
+
+    @property
+    def visibility(self) -> str:
+        return PRIVATE if self.private else PUBLIC
 
 
-def wanted(kind: str, name: str) -> Wanted:
+def wanted(kind: str, name: str, private: bool = False) -> Wanted:
     """Check what a person wrote."""
     name = " ".join(name.split())
     if kind not in KINDS:
         raise NotAllowedError(f"Which kind of app? Write {', '.join(KINDS)}.")
     if not NAME.fullmatch(name):
         raise NotAllowedError(RULE)
-    return Wanted(name, kind)
+    return Wanted(name, kind, private)
+
+
+def typed(words: str) -> Wanted:
+    """What follows `/new-app`, such as `page Loan Calculator`.
+
+    `private` or `public` may come first.
+    """
+    first, _, rest = words.strip().partition(" ")
+    private = first.lower() == PRIVATE
+    if private or first.lower() == PUBLIC:
+        first, _, rest = rest.strip().partition(" ")
+    return wanted(first, rest, private)
 
 
 def in_request(request: str) -> Wanted | None:
@@ -51,8 +71,9 @@ def in_request(request: str) -> Wanted | None:
     if not name or not kind:
         return None
     label = {words: key for key, words in KINDS.items()}
+    private = _answer(request, VISIBILITY_QUESTION).lower() == PRIVATE
     try:
-        return wanted(label.get(kind, kind), name)
+        return wanted(label.get(kind, kind), name, private)
     except NotAllowedError:
         return None
 
@@ -67,22 +88,24 @@ def prepare(home: Path, app: Wanted, owner: str, request: str, target: Path) -> 
     return repo
 
 
-def not_made(repo: str) -> str:
+def not_made(repo: str, visibility: str = PRIVATE) -> str:
     """What to do when GitHub wouldn't let the factory make or fill the repository."""
     owner, _, short = repo.partition("/")
-    link = f"https://github.com/new?name={short}&owner={owner}&visibility=private"
+    link = f"https://github.com/new?name={short}&owner={owner}&visibility={visibility}"
     return (
         f"**I couldn't set up the repository `{repo}`.** The factory's key for apps, "
         "`APPS_TOKEN`, isn't allowed to yet. Pick one way, then press **Create the "
         "app** again.\n\n"
-        f"- **Once for each app:** make an empty private repository at <{link}>, and "
-        "add it to the repositories of `APPS_TOKEN`. The key needs Contents, Pull "
+        f"- **Once for each app:** make an empty {visibility} repository at "
+        f"<{link}>, and add it to the repositories of `APPS_TOKEN`. The key needs "
+        "Contents, Pull "
         "requests and Workflows set to Read and write.\n"
         "- **Once for all apps:** let `APPS_TOKEN` cover all your repositories, with "
         "Administration, Contents, Pull requests and Workflows set to Read and write. "
         "The factory then makes each repository by itself. Such a key can also delete "
         "repositories, so it belongs only in GitHub's secrets.\n\n"
-        "A repository that has other files already is left alone: choose another name."
+        "A repository that has other files already is left alone: choose another name. "
+        "So is a public one, when the app was asked to be private."
     )
 
 

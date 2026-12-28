@@ -19,7 +19,7 @@ HELP = (
     "`/change what you want different now`, "
     "`/answer your answer`, `/again your advice`, `/stop`, `/stop all`, "
     "`/resume`, `/resume all`, `/new-app page Loan Calculator` "
-    "(or `web`, `android` or `any`), "
+    "(or `web`, `android` or `any`; `/new-app private page ...` for a private one), "
     "`/limit 60`, "
     "`/good builder: what you liked`, "
     "`/wrong builder: what was wrong`, `/lesson approve L1`, "
@@ -64,7 +64,7 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
         case "resume":
             return people.resume(run_id, by, command.rest)
         case "new-app":
-            return people.new_app(run_id, by, first, rest)
+            return people.new_app(run_id, by, command.rest)
         case "limit":
             return people.set_limit(run_id, by, _amount(first))
         case "good" | "wrong":

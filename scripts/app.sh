@@ -12,8 +12,9 @@
 #                                                     GitHub, and prints how they ended:
 #                                                     passed, failed, not-started,
 #                                                     running, none or unreadable
-#   scripts/app.sh create <repo> <folder>             a new app's private repository,
-#                                                     with the files of the folder
+#   scripts/app.sh create <repo> <folder> [public]    a new app's repository, with the
+#                                                     files of the folder. Private
+#                                                     unless "public" is written
 #
 # APPS_TOKEN opens the apps. Without it, only this repository's own login is there.
 set -euo pipefail
@@ -37,12 +38,21 @@ case "$1" in
   create)
     owner=${2%/*}
     start="Start from the factory's starter kit"
+    private=true
+    if [ "${4:-}" = public ]; then
+      private=false
+    fi
     if ! gh api "repos/$2" --silent 2>/dev/null; then
       make=user/repos
       if [ "$(gh api "users/$owner" --jq .type)" = Organization ]; then
         make=orgs/$owner/repos
       fi
-      gh api "$make" --method POST -f name="${2#*/}" -F private=true --silent
+      gh api "$make" --method POST -f name="${2#*/}" -F "private=$private" --silent
+    fi
+    # One that a person made by hand may be public: a private app never goes into it.
+    if [ "$private" = true ] && [ "$(gh api "repos/$2" --jq .private)" != true ]; then
+      echo "$2 is public, and this app is to be private, so it is left alone." >&2
+      exit 1
     fi
     if [ -n "$(remote ls-remote --heads "https://github.com/$2.git")" ]; then
       # An earlier try may have got this far. Anything else is left alone.
