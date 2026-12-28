@@ -20,4 +20,4 @@ What we build and run software with, unless something speaks against it. The lis
 
 ## Monthly costs
 
-There is no limit yet. To set one, write a line that starts with "Limit:", then US$ and the amount, and then "a month".
+There is no limit yet: that was chosen on 28 December 2026. To set one, write a line that starts with "Limit:", then US$ and the amount, and then "a month".

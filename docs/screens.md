@@ -1,7 +1,7 @@
 # The screens
 
-How the factory app is put together, so that a change keeps to it. Nobody but Claude has
-approved this design yet: change anything that doesn't suit you.
+How the factory app is put together, so that a change keeps to it. Approved on
+28 December 2026.
 
 ## Rules
 
