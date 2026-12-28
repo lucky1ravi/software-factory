@@ -2,15 +2,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { Member } from "../../api/types";
 import { SwitchOff } from "./SwitchOff";
 
+// Only what the button reads. An app may have given a member more fields of its own.
 const ASHA = {
   id: "7",
   email: "asha@example.com",
   name: "Asha Rao",
-  role: "MEMBER" as const,
+  role: "MEMBER",
   active: true,
-};
+} as Member;
 
 function show() {
   const fetch = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
