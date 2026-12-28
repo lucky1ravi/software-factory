@@ -88,6 +88,7 @@ export const GUIDES: Record<string, Guide> = {
           "Under Connection settings, leave the models as auto, or enter IDs from your plan. In Copilot on your computer, /model lists them.",
           "Choose who runs the Builder, Test Designer and Project Starter. Copilot can't run them here yet.",
         ],
+        picture: { src: "/assets/guides/copilot-signin.png", alt: "The Sign in and Connection settings parts of the GitHub Copilot page" },
       },
       TEST_STEP,
       USE_STEP,
