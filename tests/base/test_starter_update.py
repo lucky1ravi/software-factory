@@ -126,3 +126,52 @@ def test_the_apps_the_factory_made_name_their_starter() -> None:
     named = {app.name: app.starter for app in apps if app.starter}
     assert named["Bench Tracker"] == "web"
     assert named["Bill Splitter"] == "page"
+
+
+def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> None:
+    before, now, app = (tmp_path / name for name in ("before", "now", "app"))
+    java = "backend/src/main/java/com/wissen/product"
+    screens = "frontend/src"
+    added = {
+        f"{java}/apps/Filter.java": (
+            "package com.wissen.product.apps;\n\n"
+            "import com.wissen.product.data.CompanyScope;\nclass Filter {}\n"
+        ),
+        # Part of the same new feature, so it doesn't come without the filter.
+        f"{java}/apps/Config.java": "package com.wissen.product.apps;\n",
+        "backend/src/test/java/com/wissen/product/apps/CallsTest.java": (
+            "package com.wissen.product.apps;\n"
+        ),
+        f"{java}/other/Alone.java": (
+            "package com.wissen.product.other;\n\n"
+            "import java.util.List;\nimport com.wissen.product.web.Errors;\n"
+            "record Alone() {}\n"
+        ),
+        f"{screens}/team/Switch.tsx": (
+            'import type { Member, Role } from "../api/types";\n'
+        ),
+        f"{screens}/team/Switch.test.tsx": 'import { Switch } from "./Switch";\n',
+        f"{screens}/badge/Badge.tsx": 'import type { Role } from "../api/types";\n',
+    }
+    put(before, {"README.md": "a\n"})
+    put(now, {"README.md": "a\n", **added})
+    # The app dropped the company scope, and has no members.
+    put(
+        app,
+        {
+            "README.md": "a\n",
+            f"{java}/web/Errors.java": "package com.wissen.product.web;\n",
+            f"{java}/data/Other.java": "package com.wissen.product.data;\n",
+            f"{screens}/api/types.ts": "export type Role = string;\n",
+        },
+    )
+    done = merge(before, now, app)
+    assert done.changed == (f"{java}/other/Alone.java", f"{screens}/badge/Badge.tsx")
+    assert done.left == (
+        f"{java}/apps/Config.java",
+        f"{java}/apps/Filter.java",
+        "backend/src/test/java/com/wissen/product/apps/CallsTest.java",
+        f"{screens}/team/Switch.test.tsx",
+        f"{screens}/team/Switch.tsx",
+    )
+    assert not (app / f"{java}/apps/Filter.java").exists()
