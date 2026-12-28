@@ -5555,6 +5555,11 @@
    "at": "2026-12-28T07:39:34+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L67: \"Before you design, also for a new app, read app/ and list what it already does, and say for each feature whether it stays, changes or goes; if the request doesn't settle it, ask.\""
+  },
+  {
+   "at": "2026-12-28T07:41:16+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L40: When a design doesn't mention a protection the app already has, don't suggest removing it: suggest keeping it with its tests, and say what has to change in the design and plan to fit it."
   }
  ],
  "pulls": {
