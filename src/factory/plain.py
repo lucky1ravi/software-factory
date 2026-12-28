@@ -124,6 +124,11 @@ def happened(state: RunState, agent: str) -> str:
             return f"The factory doesn't know where the code of {state.app} is."
         case "agent":
             return f"The next agent, the {agent}, isn't built yet."
+        case "earlier":
+            return (
+                "The design is ready. Tests and tasks wait until the milestone "
+                "before this one is finished, so that they fit what was really built."
+            )
 
 
 def why(state: RunState, agent: str, may: frozenset[str]) -> Why | None:

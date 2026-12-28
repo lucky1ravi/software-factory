@@ -165,6 +165,14 @@ class Messages:
                     f"{note}\n\n{self.used(state)}\n\n"
                     f"Reply `/again`{reply} for one more try, or `/stop`."
                 )
+            case "earlier":
+                return (
+                    "**The design is ready, and now it waits.** Tests and tasks are "
+                    "written when the milestone before this one is finished "
+                    f"(run `{waiting.what}`). You don't have to do anything. "
+                    "The design is then checked against what was built, and you "
+                    "approve it again."
+                )
             case "plan":
                 return (
                     f"**Your Claude plan is used up for now.**{note}\n\n"

@@ -777,6 +777,8 @@ def _headline(state: RunState, factory: Factory) -> str:
             return "Needs the app's code"
         case "agent":
             return "Waits for an agent that isn't built yet"
+        case "earlier":
+            return "Waits until the milestone before it is finished"
 
 
 def _label(factory: Factory, step: RouteStep) -> str:

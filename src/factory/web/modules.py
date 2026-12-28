@@ -13,8 +13,9 @@ from dataclasses import dataclass
 
 import yaml
 
-from factory import creating
+from factory import creating, milestones
 from factory.config import Factory
+from factory.state import RunState
 from factory.web import views
 from factory.web.reading import REQUEST_FILE, Reader, Run, Snapshot
 
@@ -44,6 +45,8 @@ class Module:
     spent_usd: float = 0.0
     open_faults: int = 0
     finished_at: str | None = None
+    # Its design is approved, so the next module may be designed already.
+    designed: bool = False
 
 
 @dataclass(frozen=True)
@@ -162,9 +165,19 @@ def _modules(
                 spent_usd=round(sum(r.state.spent_usd for r in runs[number]), 2),
                 open_faults=len(done.state.left_over) if done else 0,
                 finished_at=done.state.log[-1].at if done and done.state.log else None,
+                designed=shown is not None and _designed(shown.state),
             )
         )
     return tuple(built)
+
+
+def _designed(state: RunState) -> bool:
+    """Whether the run is past its last approval of scope or design."""
+    for at, step in enumerate(state.route):
+        if step.name == milestones.FIRST_HELD:
+            return state.position >= at
+    # Tasks have taken the place of the steps before them only after that point.
+    return any(step.task for step in state.route[: state.position + 1])
 
 
 def _lines(value: object) -> tuple[str, ...]:

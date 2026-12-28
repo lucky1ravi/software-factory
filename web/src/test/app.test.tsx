@@ -740,7 +740,7 @@ test("an app made from a starter can ask for the starter's later fixes", async (
 test("a planned module can be started once the ones before it are done", async () => {
   const module = (id: string, state: string, waits_for: string[], run_id: string | null = null) => ({
     id, name: `Part ${id}`, release: 1, request: `Add part ${id}.`, state, run_id, waits_for,
-    scope_in: [`Thing of ${id}`], scope_out: [], done_when: [], doing: "", spent_usd: 0, open_faults: 0, finished_at: null,
+    scope_in: [`Thing of ${id}`], scope_out: [], done_when: [], doing: "", spent_usd: 0, open_faults: 0, designed: false, finished_at: null,
   });
   answerWith(200, [{
     app: "Bench Tracker", plan_run: "0001-plan", app_exists: true,
@@ -759,7 +759,7 @@ test("a planned module can be started once the ones before it are done", async (
 test("a finished module asks to start the next one", async () => {
   const module = (id: string, state: string, waits_for: string[], run_id: string | null = null) => ({
     id, name: `Part ${id}`, release: 1, request: `Add part ${id}.`, state, run_id, waits_for,
-    scope_in: [`Thing of ${id}`], scope_out: [], done_when: [], doing: "", spent_usd: 0, open_faults: 0, finished_at: state === "done" ? "2026-12-24T10:00:00+00:00" : null,
+    scope_in: [`Thing of ${id}`], scope_out: [], done_when: [], doing: "", spent_usd: 0, open_faults: 0, designed: false, finished_at: state === "done" ? "2026-12-24T10:00:00+00:00" : null,
   });
   answerWith(200, [{
     app: "Bench Tracker", plan_run: "0001-plan", app_exists: true, planned_at: "2026-12-23T10:00:00+00:00",
@@ -775,4 +775,18 @@ test("a finished module asks to start the next one", async () => {
   expect(JSON.parse(sessionStorage.getItem("new-request") ?? "{}")).toMatchObject({
     title: "Review the plan of Bench Tracker after M1", app: "Bench Tracker", plan_first: true,
   });
+});
+
+test("the next module can be designed early once the current design is approved", async () => {
+  const module = (id: string, state: string, waits_for: string[], designed: boolean) => ({
+    id, name: `Part ${id}`, release: 1, request: `Add part ${id}.`, state, run_id: null, waits_for,
+    scope_in: [], scope_out: [], done_when: [], doing: "", spent_usd: 0, open_faults: 0, designed, finished_at: null,
+  });
+  answerWith(200, [{
+    app: "Bench Tracker", plan_run: "0001-plan", app_exists: true, planned_at: null,
+    modules: [module("M1", "under_way", [], true), module("M2", "not_started", ["M1"], false), module("M3", "not_started", ["M2"], false)],
+  }]);
+  show(<Modules />);
+  expect(await screen.findByRole("link", { name: "Design early M2 of Bench Tracker" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /M3 of Bench Tracker/ })).toBeNull();
 });

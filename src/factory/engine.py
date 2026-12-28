@@ -10,12 +10,13 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from factory import ahead, asking, creating, earlier, limits, several
+from factory import ahead, asking, creating, earlier, limits, milestones, several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import Code, CodeOrder, by_file, new_file
 from factory.config import AgentSpec, App, form_problems, read_yaml
@@ -155,6 +156,7 @@ class Engine:
         self, flow: Flow, records: Records, apps: Sequence[App], messages: Messages
     ) -> None:
         self.flow = flow
+        flow.held = partial(milestones.held_by, records)
         self.factory = flow.factory
         self.workflow = flow.workflow
         self.records = records

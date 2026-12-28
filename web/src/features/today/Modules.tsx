@@ -20,6 +20,8 @@ const SCOPE = [
   ["done_when", "Done when"],
 ] as const;
 
+const BUSY = ["needs_you", "under_way", "starting"];
+
 /**
  * Fills the New request form with a module's request. The person reads it there and
  * sends it, so nothing starts from this list by itself.
@@ -88,7 +90,7 @@ function fillReview(product: PlannedProduct, last: PlannedModule) {
  * Null while there is work, or nothing left to start.
  */
 function nextOf(product: PlannedProduct) {
-  const busy = product.modules.some((m) => ["needs_you", "under_way", "starting"].includes(m.state));
+  const busy = product.modules.some((m) => BUSY.includes(m.state));
   const finished = product.modules
     .filter((m) => m.state === "done")
     .sort((a, b) => (a.finished_at ?? "").localeCompare(b.finished_at ?? ""));
@@ -130,10 +132,24 @@ export function NextModule({ product, last, next }: ReturnType<typeof useNextMod
   );
 }
 
+/**
+ * How a module can be started now. "early" means its design can be made while the one
+ * module it waits for is built. Two modules at most are in hand.
+ */
+function startOf(product: PlannedProduct, module: PlannedModule): "now" | "early" | null {
+  if (module.state !== "not_started" && module.state !== "stopped") return null;
+  const busy = product.modules.filter((m) => BUSY.includes(m.state));
+  if (busy.length > 1) return null;
+  if (module.waits_for.length === 0) return "now";
+  const [before] = busy;
+  return before && before.designed && module.waits_for.every((id) => id === before.id) ? "early" : null;
+}
+
 function Row({ product, module }: { product: PlannedProduct; module: PlannedModule }) {
   const open = module.state === "not_started" || module.state === "stopped";
   const waits = open && module.waits_for.length > 0;
-  const start = module.state === "stopped" ? "Start again" : "Start";
+  const how = startOf(product, module);
+  const start = how === "early" ? "Design early" : module.state === "stopped" ? "Start again" : "Start";
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule py-2 first:border-t-0">
       <div className="min-w-0 flex-1 basis-56">
@@ -154,7 +170,7 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
           Open
         </a>
       )}
-      {open && !waits && (
+      {how && (
         <a href="#/new" onClick={() => fill(product, module)} aria-label={`${start} ${module.id} of ${product.app}`} className={`${BUTTON} ${LOOKS.main}`}>
           {start}
         </a>

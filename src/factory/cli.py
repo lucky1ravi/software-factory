@@ -637,6 +637,12 @@ def save(options: argparse.Namespace) -> None:
     minutes = desk.people.minutes_to_reset(options.run_id)
     if minutes:
         values["sleep"] = str(minutes)
+    state = desk.records.load(options.run_id)
+    if state.status in ("done", "stopped") and any(
+        one.waiting and one.waiting.kind == "earlier" for one in desk.records.all()
+    ):
+        # A later milestone waits for this one. Wake it now, not at the next timer.
+        values["sleep"] = "0"
     for number, ticket in enumerate(tickets, 1):
         (options.tickets / f"{number}.txt").write_text(ticket.title, encoding="utf-8")
         (options.tickets / f"{number}.md").write_text(ticket.text, encoding="utf-8")
