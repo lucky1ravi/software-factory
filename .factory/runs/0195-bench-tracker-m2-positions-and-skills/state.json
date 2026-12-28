@@ -637,6 +637,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "01-intake.yaml": "403e5635ce15dceb82a4b753608ac6c87097ce9cdc26f9e69791ee4cfbb379fc"
    },
@@ -669,6 +670,7 @@
     "How does date opened work? (suggested: \"Today\" is the date in India; any past date is allowed; it can be corrected when editing.)"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "02-brief.md": "3b1f0a45cf10eac4e04bb346793a3fc9437d33ef8f9e599f1b0dce1da00c673c"
    },
@@ -695,6 +697,7 @@
     "REQ-11: product-plan.md isn't a file that a requirement can come from."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -743,6 +746,7 @@
     "REQ-18, Changes to skills in the change log: the admin's \"kind of record\" filter offers \"Skill\"",
     "REQ-18, Changes to skills in the change log: a rename makes one entry for the skill and none for the positions that have it"
    ],
+   "left": [],
    "files": {
     "02-brief.md": "24dd11ba69731eb41876d0ae9da71b44d4744ea28df7c91e83ef626ed265c176",
     "02-prd.md": "464a5f62a115c8bedf3be583251a0621b9916bc24dfc9deac7aabd80ae97b3c1"
@@ -766,6 +770,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "3fea3f627988ce1dbb89342690f8c2273f2b62c7af7f74eb3a88b04affaa801e"
    },
@@ -817,6 +822,7 @@
     "REQ-18, Changes to skills in the change log: the admin's \"kind of record\" filter offers \"Skill\"",
     "REQ-18, Changes to skills in the change log: a rename makes one entry for the skill and none for the positions that have it"
    ],
+   "left": [],
    "files": {
     "02-prd.md": "90c984cab3fa6cdc5a7f69faed859e6ae806a0fbc99ffb030adfa70d6b93782f"
    },
@@ -839,6 +845,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "03-spec-review.md": "f5a6be44d263757d862ec722feb7d8389846c6d917fe81d45752ae17e20d5006"
    },
@@ -861,6 +868,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "a647d467b4c7c977d08443dcb3be8893e86b58e4e0fe1102f89e72eccb6944ae",
     "prototype/index.html": "b956c31fe470ece8b5845b61cb89ab286c2f6871ab0a8d7475678695ac304a21",
@@ -915,6 +923,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "e1f6d903686ffaba7cfbba9bc644599b396a07748027cc003c76029361640c8e"
    },
@@ -937,6 +946,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-notes.md": "da61cceed320b47da67e946e81a78ef2e8622294ad66630c51ba7a1c3b41fe50",
     "prototype/index.html": "256dda8d8e7db5061bbfb35409aa5dde8c8e098a458683aeb5bd5501d5daca0d",
@@ -963,6 +973,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "04-prototype-review.md": "ae1954a01cb017455d72d2258f97f7e7b374cec2289cc3e029dcd1127ead93cb"
    },
@@ -987,6 +998,7 @@
    "notes": [
     "This costs US$0.00 more a month, or between US$0.00 and US$0.00."
    ],
+   "left": [],
    "files": {
     "05-architecture.md": "b3d80c7793b9cffe70a116ad0a8a97b62dec9a8f513a284e9dcd6a117ad7fe18",
     "05-cost-estimate.md": "4f4a4f21c6149bca33355113b60f83780f66275a4ee61d6ab3984fdd76295863",
@@ -1011,6 +1023,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "06-threat-model.md": "22071c2e8c47fe1d2b82f13e61c0b7351b1a4be517d13c845c5bac12a07d92fd"
    },
@@ -1033,6 +1046,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "07-held-out.md": "d652ccc0faa5c07cbdc4f45bd5543684277f6ca486a632dd4396a2bb0429d12f",
     "07-test-plan.md": "e376dc6768f4dd3dd9ccb8191045b074da6ae995d6c4097a9f612137f52840e1",
@@ -1083,6 +1097,7 @@
     "T-009 has backend/src/test/java/com/wissen/product/acceptance/M2Req18SkillLogTest.java, which tests REQ-18.a, but not this check."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1103,6 +1118,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "08-tasks.yaml": "0335daabdc4d9eaa6baa5e39cd2aa1124527a23638bd512cf26864936869e6c4"
    },
@@ -1128,6 +1144,7 @@
     "backend/src/test/java/com/wissen/product/data/DatabaseRulesTest.java is an old test, and 5 of its lines are gone or different. Is it still as strict as before?",
     "The Builder noticed this and left it as it is: - The empty `package.json` above `app/` and the Mockito start-up error belong to the build box, not to the app."
    ],
+   "left": [],
    "files": {
     "tasks/T-001/09-build-log.md": "9038f2110738cbbeb94d92c57b595d6eba670e8aa10b4fbcf64251f29d894e21",
     "tasks/T-001/screens/add-user-desktop.png": "8b192ac7940d078dc6d09b1171facdbcc8f345b8c50b522eede99e44acc3eb8b",
@@ -1165,6 +1182,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/10-verification.yaml": "5011a7ec9674ec34b2673030b951533f89bcb69f2e9828637cf05a5d305eebbc"
    },
@@ -1187,6 +1205,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-001/06-security-review.md": "80b7ee35c7d49561e0fcadcf7fb93b6105805cbe781a09a397f32d753be1a72f"
    },
@@ -1212,6 +1231,7 @@
     "This is a big change, with 496 lines.",
     "The Builder noticed this and left it as it is: - A Member who types `#/skills` sees the existing \"You can't open this page\", whose text speaks only of the admin's pages. - For T-009: a rename should call `SkillRepository.takeTurns` as an add does, so that the two can't collide on one name."
    ],
+   "left": [],
    "files": {
     "tasks/T-002/09-build-log.md": "6a7b97e8b3e5e2e82fdc8c6fe71fdcb8dd6c8dbb61e14a2b54eb432fe4a302a6",
     "tasks/T-002/screens/add-user-desktop.png": "aa86aa835398a6b249476440ae9903bad2291f9050c14a4d2e1998faafc2d87b",
@@ -1248,6 +1268,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/10-verification.yaml": "a1d11b47b0f9afa1361bce9c3d9c3ed5e51d2ba3f0450280645125081d14815b"
    },
@@ -1270,6 +1291,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-002/06-security-review.md": "f1e770eff14986c7745ec89d3f4ac9e3f13d518ca1a2a39d8d477f5cf7213847"
    },
@@ -1294,6 +1316,7 @@
    "notes": [
     "This is a big change, with 558 lines."
    ],
+   "left": [],
    "files": {
     "tasks/T-003/09-build-log.md": "f9659d85c48b312c2aba799825069992fd2eefd583782663fd1e57c8d4f45619",
     "tasks/T-003/screens/add-user-desktop.png": "aa86aa835398a6b249476440ae9903bad2291f9050c14a4d2e1998faafc2d87b",
@@ -1333,6 +1356,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/10-verification.yaml": "6808ab6adae490e63b45b0a03f1a8473676c0f6855b6779e74f726caa00596d9"
    },
@@ -1355,6 +1379,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-003/06-security-review.md": "3adf646ab1815e2a57614dd1dc441d14364780125c5baa648bf7168452f5aea6"
    },
@@ -1379,6 +1404,7 @@
     "A hidden test for REQ-14.c fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1406,6 +1432,7 @@
     "The Builder noticed this and left it as it is: From the code, not tried: adding on the Skills screen itself (`AddSkill.tsx`) while its list is still loading may show the old list in the same way. I left it, as it is not this task. `NotAllowed.tsx` says \"Only the admin can see user management, the change log and their downloads\". A delivery manager who opens the new-position address now reads that too, under the right heading. I left the \u2026",
     "A hidden test for REQ-14.c still fails. It may need a later task, so it runs again with task T-005. It has to pass before the run ends."
    ],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "be9f8af6ab9bd2b68292013ae34228a72ff8f2ac1ef1dbcfbc2e81a815f2a570",
     "tasks/T-004/screens/add-position-desktop.png": "edf972818b44a22d85daa8bdbf872cdb29dabc7b27d2d1162646809e92388b8d",
@@ -1446,6 +1473,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/10-verification.yaml": "aae95038c69ababf40c1642be10cf6bab1d3ee4a352fcf538cb2929de3dfe6d2"
    },
@@ -1474,6 +1502,7 @@
     "This is a big change, with 617 lines.",
     "The Builder noticed this and left it as it is: The prototype also goes to the top on every change of screen. The app doesn't, so \"Position saved\" may start partly scrolled. Not tried, and left as it is. From the code, not tried: adding on the Skills screen itself (`AddSkill.tsx`) while its list is still loading may show the old list in the same way. I left it, as it is not this task. `NotAllowed.tsx` says \"Only the admin can see user \u2026"
    ],
+   "left": [],
    "files": {
     "tasks/T-004/09-build-log.md": "8c6801e38efa1bb399438d2e04de088174626515e6b2e8167b9b7bedcacd04aa",
     "tasks/T-004/screens/add-position-desktop.png": "edf972818b44a22d85daa8bdbf872cdb29dabc7b27d2d1162646809e92388b8d",
@@ -1514,6 +1543,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/10-verification.yaml": "c48adb08b54908d88edcc6b482edf9d43b0c2708f3c045890f639d1f46352281"
    },
@@ -1536,6 +1566,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-004/06-security-review.md": "b3dd0a165962c83bdbb0c4cebdd5d2363cb3d150230cd127ead28c707e825151"
    },
@@ -1560,6 +1591,7 @@
     "SkillTest.a_member_and_unnamed_calls_are_refused (line 73, written in an earlier task) expects 403 for GET /api/positions, but this task and its acceptance tests need that call to work. May I change only that line to get(\"/api/positions/other/more\"), an address that stays unnamed, so the test still checks that unnamed calls are refused? (suggested: Yes, change that one line)\n   - Choose one: Yes, change that one line | No, leave the test as it is"
    ],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/09-build-log.md": "5d6ed9e3966b10ac2f0b44fa9056b8f788351814854ea08207ea00bb00610c4e",
     "tasks/T-005/screens/add-position-desktop.png": "32b3ea6c57c6040819dd7d22002dc7f4fbc76e9758ee833a8b1372e2f3beef6f",
@@ -1610,6 +1642,7 @@
     "A hidden test for REQ-14.c fails."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [],
@@ -1634,6 +1667,7 @@
     "backend/src/test/java/com/wissen/product/skill/SkillTest.java is an old test, and 1 of its lines are gone or different. Is it still as strict as before?",
     "The Builder noticed this and left it as it is: `SignInTest` failed once in an earlier full run (a reused one-time code got 200, not 401) and passed on its own. It may depend on timing; I didn't check further."
    ],
+   "left": [],
    "files": {
     "tasks/T-005/09-build-log.md": "783b1623198e5f4ea01a723c979ad4e0d4ce2a5d68f1678a5d2f073cc2679ba5",
     "tasks/T-005/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
@@ -1683,6 +1717,7 @@
    "notes": [
     "Please look at REQ-6.f yourself: Open #/positions at 360 px with the longest position (60-character code name, 100-character title and location, 10 skills). Every value should be readable with no sideways scroll. Also look at 640 to 700 px for a \"cancelled\" badge running into the date."
    ],
+   "left": [],
    "files": {
     "tasks/T-005/10-verification.yaml": "673f0d2fa9c8bedcd68d8bd825fdc533a567dcfe5106fe1ea40461f7de19ced8"
    },
@@ -1705,6 +1740,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-005/06-security-review.md": "4a9c1737c606f6e95c7cd953e22fa9ec81a45b970abe33f6dc0143efa5fa6414"
    },
@@ -1730,6 +1766,7 @@
     "A security check fails. backend/src/main/java/com/wissen/product/position/PositionRepository.java line 75: A database query is put together from text. Use named parameters [query-built-from-text-java]. Change the code or the package. A comment that hides it has no effect."
    ],
    "notes": [],
+   "left": [],
    "files": {},
    "removed": [],
    "denied": [
@@ -1756,6 +1793,7 @@
    "notes": [
     "frontend/src/App.tsx has changed, but it isn't in the plan for this task."
    ],
+   "left": [],
    "files": {
     "tasks/T-006/09-build-log.md": "fc3712c593882305383a1442760b0d835afed5d5d32b7db3368c264b47cbd54d",
     "tasks/T-006/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
@@ -1798,6 +1836,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/10-verification.yaml": "b50af9f2bdf6af9dac49a50f16d0409d7f71a6008adee6654dc941eed33853a3"
    },
@@ -1820,6 +1859,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-006/06-security-review.md": "788deee589791a6870d0427faff075f51bea7fa43be11ab5f5bb49aac14f4aa5"
    },
@@ -1842,6 +1882,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/09-build-log.md": "a34aeb8d1e79b92c298287bd2b2fb78b03d2d4f3f8bcf2c02481d32c36f4254d",
     "tasks/T-007/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
@@ -1884,6 +1925,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/10-verification.yaml": "df26fa87855655eb167144823acd7bd19dbaad5058d06a011bd68483849d34ae"
    },
@@ -1906,6 +1948,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-007/06-security-review.md": "42d4a558cab8bb78f218eab020f2591c2c939cf136661f53c387983344cd7f5b"
    },
@@ -1931,6 +1974,7 @@
     "This is a big change, with 721 lines.",
     "The Builder noticed this and left it as it is: `AddPositionPage.test.tsx` now tests `PositionForm` and keeps its old name."
    ],
+   "left": [],
    "files": {
     "tasks/T-008/09-build-log.md": "f496a5f0a5e16c6db2460426a03e07872f81e7c1ac7e6a423779e56077633f49",
     "tasks/T-008/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
@@ -1977,6 +2021,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-008/10-verification.yaml": "5627ff2743cc48afb2f2b060288f3a164e4c8bd78da2d4f06c23fa2ac1f9649e"
    },
@@ -2002,6 +2047,7 @@
     "This is a big change, with 747 lines.",
     "The Builder noticed this and left it as it is: `AddPositionPage.test.tsx` now tests `PositionForm` and keeps its old name. The edit page counts loads for as long as it is open. Changing the id in the address from one edit page straight to another, after loading new values, would show the message there too."
    ],
+   "left": [],
    "files": {
     "tasks/T-008/09-build-log.md": "ebd4f188a5480fd368d239b678ca0a08bcda14dd9d098b691b625c816aea6edd",
     "tasks/T-008/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
@@ -2044,6 +2090,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-008/10-verification.yaml": "afb3eea812e2b40231d549aefb39b21f96e99c5fb938d6f0327045ef567342ea"
    },
@@ -2066,6 +2113,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-008/06-security-review.md": "3224ecf48614b48d015849f3d3131af4ba84840c4e0940ee706e0a0a8620a987"
    },
@@ -2090,6 +2138,7 @@
    "notes": [
     "frontend/src/App.tsx has changed, but it isn't in the plan for this task."
    ],
+   "left": [],
    "files": {
     "tasks/T-009/09-build-log.md": "e6658c0084b69dfaf3b1d001de0c832e1aecb054f9b7094de233e75c6244e57a",
     "tasks/T-009/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
@@ -2139,6 +2188,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-009/10-verification.yaml": "0fc424a4e23257b50333213215be42bd2fa7e515d91982d270d6e89c1dacdd10"
    },
@@ -2161,6 +2211,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-009/06-security-review.md": "dfd3fd86f4fc5d8c5c0fcd3f82773e16bca2cb06c040d5c59ac2f6e9c818fd02"
    },
@@ -2185,6 +2236,7 @@
    "notes": [
     "The Builder noticed this and left it as it is: In earlier screen test runs from a copy, a few runs ended with `window is not defined` after all tests had passed, reported for `m2-req1-lost-answer` and `m2-req5-two-editors`. It did not come back in the last three runs. I did not find the cause or whether it happens without this change."
    ],
+   "left": [],
    "files": {
     "tasks/T-010/09-build-log.md": "347e307558e2c629d829dcd4e4e279a0bec777c570c6a2d57f1d2e69364d5843",
     "tasks/T-010/screens/add-position-desktop.png": "bfe27565c3d242917689d16a896d83e0602e37a162345237b82ea9af7bc2a7bb",
@@ -2227,6 +2279,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-010/10-verification.yaml": "7ad929fd6d3e514025d734342dd3cf240b8fe84cb96bb5c582a0b55609f22d75"
    },
@@ -2249,6 +2302,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "tasks/T-010/06-security-review.md": "7f3a4593e51955165119a11e650710577835f109adc7092bbcce6a109b66e77a"
    },
@@ -2271,6 +2325,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "3d7cc84d811f2fc78ac55942ac924035b6f63204c0ad8c94fcf39968c5b422a1"
    },
@@ -2293,6 +2348,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "3ee57eb0d1c9c31934cb254bed45f73a5dac7d4733782e2acb83c026a378eb74"
    },
@@ -2315,6 +2371,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "2a8d536427f106474a1ab56203c7a30f64ab391a9984b1e3e173cbb41b5dbb7e"
    },
@@ -2337,6 +2394,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "0137ee509aaf849df2d274731648d43a40377c44ab213a60d7ff39c59ab3d30d"
    },
@@ -2359,6 +2417,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "11-release-plan.md": "303430754dbc1efcb3dc530e447f31996b92d3a482feb8d194592486b858cf87"
    },
@@ -2381,6 +2440,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "10-verification.yaml": "4ba0e9f50833787bda774e15503ee47abb9827a15b99e4cf20df086ec9eb3737"
    },
@@ -2403,6 +2463,7 @@
    "outcome": "passed",
    "problems": [],
    "notes": [],
+   "left": [],
    "files": {
     "12-code-map.md": "1516c732458d261c6763f18abc850738386aefedff9766d9c4e2e4c365dbdf7a",
     "12-handover.md": "696a44dc92e3d43a25380919c4c34e336b9c9e850949df0890a2e68dd5b6e40b",
@@ -4723,6 +4784,11 @@
    "at": "2026-12-27T15:40:13+00:00",
    "by": "control program",
    "what": "finished"
+  },
+  {
+   "at": "2026-12-28T07:28:14+00:00",
+   "by": "lucky1ravi",
+   "what": "rejected lesson L87"
   }
  ],
  "pulls": {
@@ -4762,5 +4828,6 @@
   "https://github.com/lucky1ravi/bench-tracker/pull/25": "not-started"
  },
  "to_merge": null,
- "apps": []
+ "apps": [],
+ "ahead": []
 }
