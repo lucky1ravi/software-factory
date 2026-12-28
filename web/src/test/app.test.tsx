@@ -796,7 +796,7 @@ test("the models of the agents can be set for the chosen provider", async () => 
   answerWith(200, {
     active: "anthropic", may: true, can_save_logins: true, secrets_page: "https://github.com/x/y/settings/secrets/actions",
     providers: [{
-      id: "anthropic", name: "Anthropic (Claude)", guide: "# Set up Anthropic",
+      id: "anthropic", name: "Anthropic (Claude)", guide: "# Set up Anthropic\n\n![The menu](images/anthropic-menu.png)",
       logins: [{ name: "ANTHROPIC_API_KEY", label: "API key", help: "", saved: false }],
       models: [{ id: "small", name: "Small" }, { id: "big", name: "Big" }], test: null,
     }],
@@ -807,4 +807,5 @@ test("the models of the agents can be set for the chosen provider", async () => 
   await userEvent.click(screen.getByRole("button", { name: "All strongest" }));
   expect(list).toHaveValue("big");
   expect(screen.getByRole("button", { name: "Test connection" })).toBeInTheDocument();
+  expect(screen.getByAltText("The menu")).toHaveAttribute("src", "/api/guide-pictures/anthropic-menu.png");
 });

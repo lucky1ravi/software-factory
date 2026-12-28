@@ -98,8 +98,9 @@ A provider's step is done only with its guide and a successful real test.
 - The connector is `src/factory/providers.py`. The factory's messages and money limits still
   speak of Claude; they move behind the connector when the second provider arrives.
 - The models offered are the three the connector lists, not asked from Anthropic.
-- The guide is `docs/providers/anthropic.md`, also shown in the app. Its pictures are still to
-  be added.
+- The guide is `docs/providers/anthropic.md`, also shown in the app, with pictures of the app's
+  screens. Pictures of the terminal and the Claude Console are still to be added.
+- The connection test passed with a real login on 28 December 2026.
 - **What has been checked** (which agent and model passed its tests, and asking before an
   untested one) isn't built. The screen only warns about a model other than the usual one.
 

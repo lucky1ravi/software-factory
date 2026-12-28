@@ -12,6 +12,10 @@ logins. **Never paste a login into a chat, a file or a request.**
 
 One is enough. If you add both, check in the Claude Code documentation which one is used.
 
+Both are saved on the same screen. Open **AI providers** in the menu at the top:
+
+![The menu, with AI providers marked](images/anthropic-menu.png)
+
 ## Claude plan token
 
 1. Install Claude Code on your computer, if you don't have it.
@@ -20,11 +24,15 @@ One is enough. If you add both, check in the Claude Code documentation which one
 4. Paste the token into **Claude plan token** and press **Save Claude plan token**. The line
    then says **Saved**.
 
+   ![The box for the Claude plan token](images/anthropic-token.png)
+
 ## API key
 
 1. Open <https://platform.claude.com> and sign in.
 2. Make a new API key, and copy it. It is shown only once.
 3. In the factory app, open **AI providers**, paste it into **API key** and press **Save API key**.
+
+   ![The box for the API key](images/anthropic-key.png)
 
 ## If the app can't save it
 
@@ -34,6 +42,8 @@ then reload the page. Or add it on GitHub yourself: your factory's repository, *
 `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`.
 
 ## Test it
+
+![Test connection, after a test that passed](images/anthropic-test.png)
 
 Press **Test connection**. It asks Claude one tiny question on GitHub, which costs a few cents
 of the plan or key. After a few minutes, reload: the card says **the login works** or
@@ -52,9 +62,11 @@ Under **Provider and models**, pick a model for each agent, or use **Usual model
 **All cheapest** or **All strongest**, then **Save**. An agent with another model than its usual
 one hasn't passed its tests with it.
 
+![Provider and models, with a model for each agent](images/anthropic-models.png)
+
 ## Remove a login
 
 On GitHub: **Settings**, **Secrets and variables**, **Actions**, then delete the secret. Also
 revoke the token or key where you made it.
 
-*Pictures of these screens are still to be added.*
+*Pictures of the terminal and of the Claude Console are still to be added.*

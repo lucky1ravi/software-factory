@@ -80,6 +80,7 @@ class Settings:
 
 
 PROVIDER_TEST = "providers-test.yml"
+GUIDE_PICTURE = re.compile(r"[a-z0-9-]+\.png")
 
 
 def _text(path: Path) -> str:
@@ -488,6 +489,14 @@ class Service:
                 )
             ],
         }
+
+    def guide_picture(self, name: str) -> Path:
+        """A picture of a provider's guide, from the guides' own folder."""
+        folder = self.settings.factory.home / "docs" / "providers" / "images"
+        path = folder / name
+        if not GUIDE_PICTURE.fullmatch(name) or not path.is_file():
+            raise NotFound("There is no such picture.")
+        return path
 
     def save_login(self, provider: str, name: str, value: str) -> None:
         self._may_set_up()
