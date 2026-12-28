@@ -155,8 +155,9 @@ Found while building them:
 - The to-do list went through the whole route on 25 December (8 tasks, US$15.73), and then
   one fix for a fault found by trying it in a browser (US$1.63). Nothing was released.
 - One request for two or more apps was tested only with a stand-in for Claude.
-- A "Something else" project was never made in a full run, and its npm package list was never
-  made for real.
+- A "Something else" project was never made in a full run. Its npm package list was made for
+  real on 28 December, on a made-up project on your computer: no script of the project ran,
+  nothing was installed, and a known weak package was found. Not tried for Go or Rust.
 - The approval screen's warning about an app's own tests was tried with a stand-in for
   GitHub, and its script once with the real `todo-list`. No run has used it yet.
 - The AWS setup of a product was never applied. No app is running, so alerts and the hourly health check are untried.
