@@ -1641,6 +1641,11 @@
    "at": "2026-12-28T07:32:04+00:00",
    "by": "lucky1ravi",
    "what": "rejected lesson L79"
+  },
+  {
+   "at": "2026-12-28T07:46:56+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L80: \"In sign-in and permission code, decide the next step from the same state the request was checked against, and don't read it from the session or database again after other work unless it is locked.\""
   }
  ],
  "pulls": {
