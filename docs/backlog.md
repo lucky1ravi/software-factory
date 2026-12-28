@@ -7,7 +7,6 @@ Last updated: 28 December 2026.
 
 | What | Why it matters |
 | --- | --- |
-| Say whether the factory should make new apps' repositories public | All seven are public now, so GitHub runs their checks. A new app is still made private, and its checks would not start until GitHub billing is sorted |
 | Say yes or no to the proposed lessons (Lessons screen) | Agents use a lesson only after your yes. L26 to L28 are approved. L29 and L30, from the double-tap fix, are among those that wait |
 | Before any release of the to-do list: give `budget_email` for one environment | The budget alert is made only with an address. The other safety changes are merged, and `staging` and `production` take releases from `main` only. The repository is public now, so you can also set a required reviewer for `production` on GitHub |
 | Give the secret `APPS_TOKEN` the permission **Actions: Read-only** | Without it the approval screen can't say how an app's own tests on GitHub ended |
@@ -173,6 +172,8 @@ Found while building them:
   finishes, not that the plan is good.
 - Waking a paused run at the reset time was tested with made-up messages, not with a real one.
 - Rolling back a bad release was never tried.
+- The choice of a public or private repository for a new app (28 December) was tried with
+  stand-ins only. No real new app was made with it.
 - The pilot app (`smart-queue-pilot`) was moved to Spring Boot 4.2.1 and run with Docker and a
   real database on 28 December. No serious weak packages are left; one minor note on `jjwt`
   stays, about a feature the app doesn't use. Its tests that failed just after midnight, or
