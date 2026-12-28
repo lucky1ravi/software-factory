@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -65,3 +66,14 @@ def test_a_chosen_model_is_the_one_an_agent_gets() -> None:
     assert changed.at_most("claude-haiku-5-5").model_for("builder") == (
         "claude-haiku-5-5"
     )
+
+
+def test_every_picture_that_a_guide_names_is_there() -> None:
+    guides = REPO / "docs" / "providers"
+    named = [
+        picture
+        for guide in guides.glob("*.md")
+        for picture in re.findall(r"!\[[^\]]+\]\(([^)]+)\)", guide.read_text("utf-8"))
+    ]
+    assert named
+    assert all((guides / picture).is_file() for picture in named)

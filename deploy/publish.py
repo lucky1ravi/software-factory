@@ -20,7 +20,15 @@ STACK = "software-factory-app"
 # Mumbai, the region of the factory's standard tools.
 REGION = "ap-south-1"
 # What the running app reads from the repository.
-COPIED = (".factory", "agents", "checks", "permissions", "schemas", "skills")
+COPIED = (
+    ".factory",
+    "agents",
+    "checks",
+    "docs/providers",
+    "permissions",
+    "schemas",
+    "skills",
+)
 # Linux wheels, so that a package built on Windows runs on Lambda.
 PLATFORMS = ("manylinux2014_x86_64", "manylinux_2_28_x86_64", "manylinux_2_34_x86_64")
 sys.path.insert(0, str(HOME / "src"))

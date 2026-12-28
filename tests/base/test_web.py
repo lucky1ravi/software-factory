@@ -895,3 +895,11 @@ def test_the_provider_and_models_can_be_chosen(
     body["models"] = {"builder": "gpt-9"}
     again = client.post("/api/providers", json=body, headers={"x-factory-app": "1"})
     assert again.status_code >= 400
+
+
+def test_only_the_guides_own_pictures_are_served(client: TestClient) -> None:
+    shown = client.get("/api/guide-pictures/anthropic-menu.png")
+    assert shown.status_code == 200
+    assert shown.headers["content-type"] == "image/png"
+    for name in ("nothing.png", "..%5Canthropic.md", "anthropic-menu.svg"):
+        assert client.get(f"/api/guide-pictures/{name}").status_code == 404

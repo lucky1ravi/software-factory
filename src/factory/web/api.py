@@ -420,6 +420,10 @@ def _writing(app: FastAPI, session: Session) -> None:
     def providers(request: Request) -> dict[str, Any]:
         return session.use(request).provider_settings()
 
+    @app.get("/api/guide-pictures/{name}")
+    def guide_picture(request: Request, name: str) -> FileResponse:
+        return FileResponse(session.use(request).guide_picture(name))
+
     @app.post("/api/providers")
     def save_provider(request: Request, body: ProviderBody) -> dict[str, bool]:
         session.use(request).save_provider(body.active, body.models)

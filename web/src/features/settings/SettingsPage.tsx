@@ -14,6 +14,12 @@ import { when } from "../../format";
 
 const LINK = "underline underline-offset-4";
 
+/** A guide names its pictures "images/name.png"; the app serves those and no others. */
+function guidePicture(src: string): string | null {
+  const name = /^images\/([a-z0-9-]+\.png)$/.exec(src)?.[1];
+  return name ? `/api/guide-pictures/${name}` : null;
+}
+
 function Login({ settings, provider, login }: { settings: ProviderSettings; provider: Provider; login: Provider["logins"][number] }) {
   const [value, setValue] = useState("");
   const send = useSend((body: { provider: string; name: string; value: string }) => post("/api/providers/login", body));
@@ -52,7 +58,7 @@ function ProviderCard({ settings, provider }: { settings: ProviderSettings; prov
       <details className="mb-4">
         <summary className={LINK}>How to set this up</summary>
         <div className="mt-2 max-w-2xl">
-          <Markdown text={provider.guide} />
+          <Markdown text={provider.guide} picture={guidePicture} />
         </div>
       </details>
       <div className="max-w-2xl space-y-4">
