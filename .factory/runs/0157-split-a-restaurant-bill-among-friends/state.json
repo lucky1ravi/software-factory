@@ -2529,6 +2529,11 @@
    "at": "2026-12-28T07:38:22+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L33: For every automated login that can change production, state in the design which pipeline runs may use it (only the protected release branch of that repository), that it is short-lived with no stored cloud keys, and which few resources it can reach. Add a test that a run from another branch or a pull request is refused."
+  },
+  {
+   "at": "2026-12-28T07:44:03+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L38: Give sibling elements in a list or container keys that are unique among them, even when a key is only there to force a remount; add what identifies each one. Test forms by submitting more than once, correcting one field in between, and check exactly which messages are shown."
   }
  ],
  "pulls": {
