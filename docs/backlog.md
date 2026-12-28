@@ -7,21 +7,27 @@ Last updated: 28 December 2026.
 
 | What | Why it matters |
 | --- | --- |
-| Say yes or no to the proposed lessons (Lessons screen) | Agents use a lesson only after your yes. L26 to L28 are approved. L29 and L30, from the double-tap fix, are among those that wait |
+| 31 lessons still wait (Lessons screen) | On 28 December you approved 41 for every run, rejected 23 and chose to leave the rest waiting. Agents use a lesson only after your yes |
 | Before any release of the to-do list: give `budget_email` for one environment | The budget alert is made only with an address. The other safety changes are merged, and `staging` and `production` take releases from `main` only. The repository is public now, so you can also set a required reviewer for `production` on GitHub |
 | Give the secret `APPS_TOKEN` the permission **Actions: Read-only** | Without it the approval screen can't say how an app's own tests on GitHub ended |
 | Double tap "Delete" on a real phone | The tests have no real phone |
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
-| Approve or change the screen design | It was never confirmed |
-| Confirm the security findings proposed as accepted | They stay open until you do |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
-| Choose the database on AWS, or none for now | About US$9 to 17 a month for the recommended one. Nothing is created until you say yes |
-| Choose the first real product | Suggested: a hiring and bench tracker for Wissen |
+| Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | Say when to run the new agent tests | They use your Claude limit. Until then the newest cases and attack tests are unproven |
-| Set a monthly money limit | None is set, so agents can't judge "too costly" |
-| Say who uses the factory in the first 3 months | It decides roles, sign-in and support |
-| Later: a Wissen Claude API key, GitHub organisation and AWS account | Needed before team or client use |
+| A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
+
+## Decided
+
+28 December 2026:
+
+- No monthly limit yet for what an app costs to run.
+- A small Wissen team uses the factory in the first 3 months.
+- The screen design is approved (`screens.md`).
+- The security findings that were set aside are accepted until their end dates.
+- The first real product is the hiring and bench tracker. Its modules 3 to 6 stay on hold
+  until you say.
 
 ## Under way: three test apps
 
@@ -161,7 +167,6 @@ Found while building them:
 - The approval screen's warning about an app's own tests was tried with a stand-in for
   GitHub, and its script once with the real `todo-list`. No run has used it yet.
 - The AWS setup of a product was never applied. No app is running, so alerts and the hourly health check are untried.
-- Uploading files was not tried against GitHub.
 - Company sign-in and password reset by email were tried on 28 December with stand-ins on
   a test machine: a Keycloak server and a mail server that asks for an encrypted line and a
   password. Both worked, and a person with no account, or from another domain, was refused.
