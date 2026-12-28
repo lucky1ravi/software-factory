@@ -21,6 +21,7 @@ const TEST_STEP: GuideStep = {
     "Press Test connection. It asks one tiny question on GitHub, which costs a few cents.",
     "The result appears here in a few minutes. Press Refresh to look again.",
   ],
+  picture: { src: "/assets/guides/test.png", alt: "Connection test, after a test that passed" },
 };
 
 const USE_STEP: GuideStep = {
@@ -29,6 +30,7 @@ const USE_STEP: GuideStep = {
     "Open Provider and models in the menu at the side.",
     "Pick the provider in use, then a model for each agent, and press Save.",
   ],
+  picture: { src: "/assets/guides/models.png", alt: "Provider and models" },
 };
 
 export const GUIDES: Record<string, Guide> = {
@@ -48,6 +50,7 @@ export const GUIDES: Record<string, Guide> = {
       {
         title: "Save it here",
         lines: ["Paste it into its box under Sign in, and press Save. The box then says Saved."],
+        picture: { src: "/assets/guides/anthropic-signin.png", alt: "The Sign in part of the Anthropic page" },
       },
       TEST_STEP,
       USE_STEP,
@@ -92,6 +95,7 @@ export const GUIDES: Record<string, Guide> = {
           "Under Connection settings, set your AWS region and press Save settings.",
           "Change the model IDs only if your account uses others.",
         ],
+        picture: { src: "/assets/guides/bedrock-signin.png", alt: "The Sign in and Connection settings parts of the Amazon Bedrock page" },
       },
       TEST_STEP,
       USE_STEP,
