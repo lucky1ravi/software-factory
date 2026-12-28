@@ -1,6 +1,6 @@
 # Plan: run a product like a team, milestone by milestone
 
-Written on 28 December 2026. **Steps 1 to 3 were approved the same day. Steps 4 to 6 aren't.**
+Written on 28 December 2026. **Steps 1 to 4 were approved the same day. Steps 5 and 6 aren't.**
 
 ## What you asked for
 
@@ -69,6 +69,8 @@ working on two milestones.
 - After a milestone, it compares what was built with the plan and proposes changes to later
   milestones. Nothing changes until you approve.
 - Claude: one short run for each milestone.
+- Built as a second job for the planner: **Review the plan first** on Today fills in the request.
+  You send it, so no run starts by itself.
 
 ### 5. Work one milestone ahead
 

@@ -51,6 +51,8 @@ class Product:
     app: str
     plan_run: str
     modules: tuple[Module, ...]
+    # When the plan was approved. Older than a module's end means: not looked at since.
+    planned_at: str | None = None
 
 
 def products(
@@ -70,7 +72,9 @@ def products(
         entries = _entries(reader.blob(listed).decode("utf-8", "replace"))
         if entries:
             modules = _modules(app, run, entries, snapshot, reader, factory, starting)
-            found[app] = Product(app, run.state.run_id, modules)
+            log = run.state.log
+            at = log[-1].at if log else None
+            found[app] = Product(app, run.state.run_id, modules, at)
     return [found[app] for app in sorted(found)]
 
 
