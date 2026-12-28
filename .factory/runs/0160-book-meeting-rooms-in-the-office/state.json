@@ -5540,6 +5540,11 @@
    "at": "2026-12-28T07:34:41+00:00",
    "by": "lucky1ravi",
    "what": "approved lesson L36: When people sign in to an app, treat sign-out as part of sign-in, not as a later extra: put it in the sign-in requirement on a \"Suggested\" line, with a check that only the sign-in page shows afterwards, also after going back."
+  },
+  {
+   "at": "2026-12-28T07:37:34+00:00",
+   "by": "lucky1ravi",
+   "what": "approved lesson L37: Before handing over, check every row action and message against the current state and a narrow phone: offer an action only where the rules allow it (otherwise say why), show the answer to a form beside its button and in view, give the menu its own row, and leave sign-in fields empty after signing out."
   }
  ],
  "pulls": {
