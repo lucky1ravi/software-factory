@@ -148,7 +148,8 @@ def machines(bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> M
     """The three machines, with the stand-in in place of Claude Code."""
     stand_in = (sys.executable, str(STAND_IN), str(bench.scenario))
     monkeypatch.setattr(
-        "factory.cli.ClaudeCode", lambda home, env: ClaudeCode(home, env, stand_in)
+        "factory.providers.ClaudeCode",
+        lambda home, env: ClaudeCode(home, env, stand_in),
     )
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "stand-in")
     write_apps(bench.home)

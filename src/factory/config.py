@@ -193,10 +193,16 @@ class Factory:
     agents: Mapping[str, AgentSpec]
     # Mistakes that agents are told about before their work.
     known: tuple[Mistake, ...] = ()
+    # Models a person chose on the Settings screen, by agent.
+    chosen: Mapping[str, str] = field(default_factory=dict)
 
     def is_built(self, agent: str) -> bool:
         """An agent counts as built once its worker file exists."""
         return (self.home / "agents" / f"{agent}.md").is_file()
+
+    def model_for(self, agent: str) -> str:
+        """The model a person chose for this agent, or else the usual one."""
+        return self.chosen.get(agent, self.agents[agent].model)
 
     def at_most(self, model: str) -> Factory:
         """The same factory, with no agent on a dearer model than this one."""
@@ -204,7 +210,11 @@ class Factory:
             name: replace(spec, model=min(spec.model, model, key=MODELS.index))
             for name, spec in self.agents.items()
         }
-        return replace(self, agents=agents)
+        chosen = {
+            name: min(picked, model, key=MODELS.index)
+            for name, picked in self.chosen.items()
+        }
+        return replace(self, agents=agents, chosen=chosen)
 
     def form(self, name: str) -> dict[str, Any]:
         """Load one of the forms that agents' answers must match."""
@@ -255,7 +265,20 @@ def load_factory(home: Path) -> Factory:
     unknown = {spec.model for spec in agents.values()} - set(MODELS)
     if unknown:
         raise ConfigError(f"roster.yaml names unknown models: {sorted(unknown)}")
-    return Factory(home, agents, known=read_known(home / KNOWN_FILE))
+    chosen = _chosen_models(home, agents)
+    return Factory(home, agents, known=read_known(home / KNOWN_FILE), chosen=chosen)
+
+
+def _chosen_models(home: Path, agents: Mapping[str, AgentSpec]) -> dict[str, str]:
+    """The models chosen on the Settings screen, for agents that there are."""
+    path = home / ".factory" / "providers.yaml"
+    if not path.is_file():
+        return {}
+    listed = (read_yaml(path) or {}).get("models") or {}
+    unknown = sorted(set(listed.values()) - set(MODELS))
+    if unknown:
+        raise ConfigError(f"providers.yaml names unknown models: {unknown}")
+    return {name: model for name, model in listed.items() if name in agents}
 
 
 def _agent(name: str, entry: Mapping[str, Any]) -> AgentSpec:

@@ -17,6 +17,7 @@ import type {
   Ticket,
   ConnectOptions,
   Estimate,
+  ProviderSettings,
 } from "./types";
 
 export const useSetup = () =>
@@ -58,6 +59,9 @@ export const useFactorySettings = () =>
     queryFn: () => get<FactorySettings>("/api/settings"),
     staleTime: Infinity,
   });
+
+export const useProviders = () =>
+  useQuery({ queryKey: ["providers"], queryFn: () => get<ProviderSettings>("/api/providers") });
 
 export const useEstimate = () =>
   useQuery({ queryKey: ["estimate"], queryFn: () => get<Estimate[]>("/api/estimate") });

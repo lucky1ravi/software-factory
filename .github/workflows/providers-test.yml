@@ -1,0 +1,29 @@
+# The Settings screen starts this to see whether the chosen AI provider's login works.
+# It asks one tiny question, which costs a few cents of the plan or the key.
+name: Test the AI provider
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider: { description: The provider that is chosen, required: true }
+
+permissions: {}
+
+run-name: Test ${{ inputs.provider }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: read }
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - run: scripts/install-claude.sh
+      - run: .venv/bin/python -m factory provider-test
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

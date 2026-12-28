@@ -12,9 +12,9 @@ from typing import Any
 
 import yaml
 
-from factory import creating, several
+from factory import creating, providers, several
 from factory.config import App, Factory, Workflow
-from factory.errors import NotAllowedError
+from factory.errors import ConfigError, NotAllowedError
 from factory.flow import TASKS_FILE
 from factory.new_app import slug_of
 from factory.scores import score_cards
@@ -22,7 +22,7 @@ from factory.state import Clock, utc_now
 from factory.uploads import BRANCH, Fetch, mark, pack
 from factory.web import connect
 from factory.web import modules as module_list
-from factory.web import releases, views
+from factory.web import releases, secrets_store, views
 from factory.web.decide import (
     Decision,
     DecisionError,
@@ -79,6 +79,13 @@ class Settings:
     version: str = ""
 
 
+PROVIDER_TEST = "providers-test.yml"
+
+
+def _text(path: Path) -> str:
+    return path.read_text("utf-8") if path.is_file() else ""
+
+
 class Service:
     """Reads the runs and sends decisions, for one person."""
 
@@ -96,6 +103,10 @@ class Service:
         self.reader = reader
         self.settings = settings
         self.clock = clock
+        # Where a provider's login is saved. None where this computer can't do it.
+        self.secrets: secrets_store.Secrets | None = secrets_store.find(
+            getattr(remote, "repo", "")
+        )
 
     def me(self) -> views.Person:
         return views.person(self.remote.viewer(), self.settings.workflow)
@@ -421,6 +432,131 @@ class Service:
                 "one, or send the request without files."
             ) from error
         return mark(upload)
+
+    def provider_settings(self) -> dict[str, Any]:
+        """Everything for the Settings screen."""
+        choice = self._provider_choice()
+        saved: set[str] | None = None
+        if self.secrets and self.me().approver:
+            try:
+                saved = self.secrets.names()
+            except DecisionError:
+                saved = None
+        guides = self.settings.factory.home / "docs" / "providers"
+        repo_url = self.remote.compare_url("x").split("/compare/")[0]
+        runs = self.remote.app_runs(self._own_repo(), PROVIDER_TEST) or []
+        factory = self.settings.factory
+        chosen = choice.models or {}
+        return {
+            "active": choice.active,
+            "may": self.me().approver,
+            "can_save_logins": saved is not None,
+            "secrets_page": f"{repo_url}/settings/secrets/actions",
+            "providers": [
+                {
+                    "id": one.id,
+                    "name": one.name,
+                    "guide": _text(guides / f"{one.id}.md"),
+                    "logins": [
+                        {
+                            **asdict(login),
+                            "saved": None if saved is None else login.name in saved,
+                        }
+                        for login in one.logins
+                    ],
+                    "models": [asdict(model) for model in one.models],
+                    "test": next(
+                        (
+                            {"conclusion": run.conclusion, "at": run.at}
+                            for run in runs
+                            if run.title == f"Test {one.id}"
+                        ),
+                        None,
+                    ),
+                }
+                for one in providers.PROVIDERS.values()
+            ],
+            "agents": [
+                {
+                    "name": name,
+                    "title": spec.title,
+                    "usual": spec.model,
+                    "model": chosen.get(name, spec.model),
+                }
+                for name, spec in sorted(
+                    factory.agents.items(), key=lambda item: item[1].number
+                )
+            ],
+        }
+
+    def save_login(self, provider: str, name: str, value: str) -> None:
+        self._may_set_up()
+        one = providers.PROVIDERS.get(provider)
+        if not one or name not in {login.name for login in one.logins}:
+            raise DecisionError("The provider takes no such login.")
+        if not value.strip():
+            raise DecisionError("The login is empty.")
+        if not self.secrets:
+            raise DecisionError(
+                "This computer can't save it. Add it on GitHub's secrets page."
+            )
+        self.secrets.save(name, value.strip())
+
+    def save_provider(self, active: str, models: dict[str, str]) -> None:
+        self._may_set_up()
+        agents = self.settings.factory.agents
+        if unknown := sorted(set(models) - set(agents)):
+            raise DecisionError(f"There is no agent {unknown[0]!r}.")
+        if problem := providers.problem_with(active, models):
+            raise DecisionError(problem)
+        own = {n: m for n, m in models.items() if m != agents[n].model}
+        text = providers.written(providers.Choice(active, own))
+        try:
+            self.remote.put_files(
+                self.remote.default_branch(),
+                {providers.SETTINGS: text.encode()},
+                "Choose the AI provider and models",
+            )
+        except RemoteError as error:
+            if error.status not in (403, 404, 422):
+                raise
+            raise DecisionError(
+                "GitHub refused the change. It needs a key with Contents "
+                "'Read and write'."
+            ) from error
+
+    def test_provider(self, provider: str) -> None:
+        self._may_set_up()
+        if provider != self._provider_choice().active:
+            raise DecisionError("Save this provider as the active one first.")
+        try:
+            self.remote.start_workflow(PROVIDER_TEST, {"provider": provider})
+        except RemoteError as error:
+            if error.status not in (403, 404):
+                raise
+            raise DecisionError(
+                "The test can't be started. It needs a key with Actions "
+                "'Read and write'."
+            ) from error
+
+    def _may_set_up(self) -> None:
+        if not self.me().approver:
+            raise DecisionError("Only an approver can set up AI providers.")
+
+    def _own_repo(self) -> str:
+        url = self.remote.compare_url("x").split("/compare/")[0]
+        return url.removeprefix("https://github.com/")
+
+    def _provider_choice(self) -> providers.Choice:
+        """As it is on GitHub, since that is what the next step reads."""
+        listed = self.remote.tree(self.remote.default_branch())
+        sha = listed.get(providers.SETTINGS)
+        if not sha:
+            return providers.Choice()
+        try:
+            return providers.parse(self.reader.blob(sha).decode("utf-8", "replace"))
+        except ConfigError as error:
+            raise DecisionError(str(error)) from error
 
     def connect_options(self) -> dict[str, Any]:
         """What the form for connecting an app needs."""

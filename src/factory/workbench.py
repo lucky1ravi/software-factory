@@ -15,7 +15,6 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from factory.claude import ClaudeCode
 from factory.code import (
     Code,
     CodeOrder,
@@ -39,6 +38,7 @@ from factory.packages import (
     read_bom,
     with_changes,
 )
+from factory.providers import Runner
 from factory.scan import Scan, Scans, ScanSettings, scan
 from factory.screens import ScreenLook, photograph, tour_browser
 from factory.stepfolder import APP, AgentResult, StepFolder
@@ -115,7 +115,7 @@ def _earlier(folder: StepFolder, code: Code) -> None:
         code.apply(patch)
 
 
-def run_agent(claude: ClaudeCode, folder: StepFolder) -> AgentResult:
+def run_agent(claude: Runner, folder: StepFolder) -> AgentResult:
     """Run the session of a prepared step, with the app's code if it needs it."""
     earlier = folder.result()
     if earlier:

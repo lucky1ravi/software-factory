@@ -9,6 +9,7 @@ import MoneyPage from "./features/money/MoneyPage";
 import ReportPage from "./features/report/ReportPage";
 import NewRequestPage from "./features/request/NewRequestPage";
 import RunPage from "./features/run/RunPage";
+import SettingsPage from "./features/settings/SettingsPage";
 import SignInPage from "./features/signin/SignInPage";
 import TodayPage from "./features/today/TodayPage";
 import { useRoute, type Route } from "./router";
@@ -31,6 +32,8 @@ function page(route: Route) {
       return <AlertsPage />;
     case "factory":
       return <FactoryPage />;
+    case "settings":
+      return <SettingsPage />;
     default:
       return <TodayPage />;
   }

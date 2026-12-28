@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from factory import creating, database, health, several
+from factory import creating, database, health, providers, several
 from factory import starter_update as starter_update_files
 from factory import together as together_files
 from factory import watch
@@ -29,7 +29,7 @@ from factory.agent_tests import (
     run_cases,
     score,
 )
-from factory.claude import ClaudeCode, current_environment
+from factory.claude import Question, current_environment
 from factory.commands import HELP, carry_out, read_command
 from factory.config import (
     MODELS,
@@ -346,7 +346,7 @@ def start(options: argparse.Namespace) -> None:
 def run(options: argparse.Namespace) -> None:
     """Take steps on this computer until the run waits, stops or ends."""
     engine = open_desk(options).engine
-    claude = ClaudeCode(options.home, current_environment())
+    claude = providers.runner(options.home, current_environment())
     with tempfile.TemporaryDirectory() as scratch:
         planned = engine.plan(options.run_id, Path(scratch) / "step")
         while planned.folder:
@@ -591,7 +591,7 @@ def try_out_change(options: argparse.Namespace) -> None:
 def work(options: argparse.Namespace) -> None:
     """Run the agent of a prepared step. Only this part needs Claude access."""
     folder = StepFolder(options.folder)
-    result = run_agent(ClaudeCode(options.home, current_environment()), folder)
+    result = run_agent(providers.runner(options.home, current_environment()), folder)
     log.info("%s", result.problem or f"Finished in {result.turns} turns.")
     write_outputs(options.outputs, {"pages": str(was_changed(folder)).lower()})
 
@@ -729,6 +729,24 @@ def remind(options: argparse.Namespace) -> None:
     write_outputs(options.outputs, {"wake": " ".join(people.go_on())})
 
 
+def provider_test(options: argparse.Namespace) -> None:
+    """Ask the chosen provider one tiny question, to see that the login works."""
+    home = options.home
+    chosen = providers.PROVIDERS[providers.read(home).active]
+    form = {
+        "type": "object",
+        "properties": {"ok": {"type": "boolean"}},
+        "required": ["ok"],
+        "additionalProperties": False,
+    }
+    model = chosen.models[0]
+    question = Question(model.id, 'Answer with "ok": true.', form, usd=0.2, seconds=120)
+    result = chosen.runner(home, current_environment()).ask(question)
+    if not result.ok:
+        raise ConfigError(f"{chosen.name} didn't answer. {result.problem}")
+    log.info("%s answered with %s. The login works.", chosen.name, model.name)
+
+
 def wake(options: argparse.Namespace) -> None:
     """Wake up the runs that waited for the Claude plan, when it works again."""
     people = open_desk(options).people
@@ -771,7 +789,7 @@ def test(options: argparse.Namespace) -> None:
     """Run an agent's test cases, or score answers that are already there."""
     factory = load_factory(options.home).at_most(options.model)
     cases = load_cases(factory, options.agent, options.set).only(options.only)
-    model = factory.agents[options.agent].model
+    model = factory.model_for(options.agent)
     passed = 0
     for _ in range(options.times):
         report = _tested(options, factory, cases)
@@ -792,7 +810,7 @@ def _tested(
 ) -> Report | WrittenReport:
     """One run of the test cases, with its scores."""
     apps = load_apps(factory, options.home / ".factory" / "apps.yaml")
-    claude = ClaudeCode(options.home, current_environment())
+    claude = providers.runner(options.home, current_environment())
     answers = read_json(options.answers) if options.answers else None
     report: Report | WrittenReport
     with tempfile.TemporaryDirectory() as scratch:
@@ -835,7 +853,7 @@ def lesson_tests(options: argparse.Namespace) -> None:
         outcomes = read_outcomes(options.apply)
     else:
         factory = load_factory(options.home)
-        claude = ClaudeCode(options.home, current_environment())
+        claude = providers.runner(options.home, current_environment())
         outcomes = try_lessons(
             factory, records_root, claude, options.max_usd, options.lesson
         )
@@ -905,6 +923,7 @@ def parser() -> argparse.ArgumentParser:
 
     add(run, "run").add_argument("run_id")
     add(status, "status")
+    add(provider_test, "provider-test")
 
     entry = add(do, "do")
     entry.add_argument("run_id")

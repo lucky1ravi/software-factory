@@ -15,12 +15,13 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from factory.claude import ClaudeCode, Question
+from factory.claude import Question
 from factory.config import AgentSpec, Factory
 from factory.errors import FactoryError
 from factory.guards import secrets_in
 from factory.known import known_text
 from factory.lessons import Lesson, LessonBook, broken_checks, for_agent, read_as
+from factory.providers import Runner
 from factory.state import RunState
 from factory.stepfolder import StepFolder, StepOrder, matches
 
@@ -141,7 +142,7 @@ def replay(
     factory: Factory,
     records_root: Path,
     lesson: Lesson,
-    claude: ClaudeCode,
+    claude: Runner,
     out: Path,
 ) -> Outcome:
     """Let the agent do its step again with the lesson, and judge the new work."""
@@ -161,7 +162,7 @@ def replay(
         run_id=f"test-{lesson.id.casefold()}",
         agent=spec.name,
         token="test",
-        model=spec.model,
+        model=factory.model_for(spec.name),
         turns=spec.turns,
         usd=spec.usd["S"],
         seconds=spec.minutes * 60,
@@ -207,7 +208,7 @@ def replay(
 def try_lessons(
     factory: Factory,
     records_root: Path,
-    claude: ClaudeCode,
+    claude: Runner,
     max_usd: float,
     only: str = "",
 ) -> list[Outcome]:

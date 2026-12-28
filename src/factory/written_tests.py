@@ -20,7 +20,7 @@ from typing import Any
 import yaml
 
 from factory.agent_tests import Case, CaseSet
-from factory.claude import ClaudeCode, Question
+from factory.claude import Question
 from factory.config import App, Factory, Workflow
 from factory.desk import Desk, connect
 from factory.documents import SUGGESTED, said, under
@@ -28,6 +28,7 @@ from factory.errors import ConfigError
 from factory.known_apps import Workshop
 from factory.pages import PAGE, look_at, open_in_browser
 from factory.pending import MERGED
+from factory.providers import Runner
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -107,7 +108,7 @@ class Bench:
     factory: Factory
     workflow: Workflow
     apps: tuple[App, ...]
-    claude: ClaudeCode
+    claude: Runner
     out: Path
     workshop: Workshop | None = None
 

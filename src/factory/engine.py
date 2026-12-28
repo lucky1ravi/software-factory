@@ -496,7 +496,7 @@ class Engine:
                 run_id=state.run_id,
                 agent=spec.name,
                 token=token,
-                model=spec.model,
+                model=self.factory.model_for(spec.name),
                 turns=spec.turns,
                 usd=allowed.usd,
                 seconds=allowed.seconds,

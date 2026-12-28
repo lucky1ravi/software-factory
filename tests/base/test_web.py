@@ -879,3 +879,19 @@ def test_a_plan_that_nobody_approved_has_no_modules_to_start(
 ) -> None:
     planned(remote, approved=False)
     assert client.get("/api/modules").json() == []
+
+
+def test_the_provider_and_models_can_be_chosen(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    shown = client.get("/api/providers").json()
+    assert shown["active"] == "anthropic" and not shown["can_save_logins"]
+    assert shown["providers"][0]["models"]
+    body = {"active": "anthropic", "models": {"builder": "claude-opus-5-6"}}
+    sent = client.post("/api/providers", json=body, headers={"x-factory-app": "1"})
+    assert sent.status_code == 200
+    _, files, _ = remote.uploaded[-1]
+    assert b"builder: claude-opus-5-6" in files[".factory/providers.yaml"]
+    body["models"] = {"builder": "gpt-9"}
+    again = client.post("/api/providers", json=body, headers={"x-factory-app": "1"})
+    assert again.status_code >= 400

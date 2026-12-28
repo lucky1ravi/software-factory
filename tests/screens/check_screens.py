@@ -25,7 +25,17 @@ ROOT = Path(__file__).resolve().parents[2]
 AXE = ROOT / "web" / "node_modules" / "axe-core" / "axe.min.js"
 PORT = 8799
 BASE = f"http://127.0.0.1:{PORT}"
-SCREENS = ("", "new", "connect", "lessons", "money", "report", "alerts", "factory")
+SCREENS = (
+    "",
+    "new",
+    "connect",
+    "lessons",
+    "money",
+    "report",
+    "alerts",
+    "factory",
+    "settings",
+)
 SIZES = (("desktop", 1280, "light"), ("phone", 390, "light"), ("dark", 1280, "dark"))
 FIND = """axe.run().then(r => r.violations.map(
     v => `${v.id}: ${v.help} (${v.nodes[0].target.join(' ')})`))"""

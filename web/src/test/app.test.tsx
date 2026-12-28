@@ -25,6 +25,7 @@ import LessonCard from "../features/lessons/LessonCard";
 import Estimate from "../features/request/Estimate";
 import NewRequestPage from "../features/request/NewRequestPage";
 import Modules, { NextModule, useNextModules } from "../features/today/Modules";
+import SettingsPage from "../features/settings/SettingsPage";
 import PastRuns from "../features/today/PastRuns";
 import { byProduct } from "../features/today/products";
 import Releases from "../features/today/Releases";
@@ -789,4 +790,21 @@ test("the next module can be designed early once the current design is approved"
   show(<Modules />);
   expect(await screen.findByRole("link", { name: "Design early M2 of Bench Tracker" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /M3 of Bench Tracker/ })).toBeNull();
+});
+
+test("the models of the agents can be set for the chosen provider", async () => {
+  answerWith(200, {
+    active: "anthropic", may: true, can_save_logins: true, secrets_page: "https://github.com/x/y/settings/secrets/actions",
+    providers: [{
+      id: "anthropic", name: "Anthropic (Claude)", guide: "# Set up Anthropic",
+      logins: [{ name: "ANTHROPIC_API_KEY", label: "API key", help: "", saved: false }],
+      models: [{ id: "small", name: "Small" }, { id: "big", name: "Big" }], test: null,
+    }],
+    agents: [{ name: "builder", title: "Builder", usual: "small", model: "small" }],
+  });
+  show(<SettingsPage />);
+  const list = await screen.findByRole("combobox", { name: "Builder" });
+  await userEvent.click(screen.getByRole("button", { name: "All strongest" }));
+  expect(list).toHaveValue("big");
+  expect(screen.getByRole("button", { name: "Test connection" })).toBeInTheDocument();
 });
