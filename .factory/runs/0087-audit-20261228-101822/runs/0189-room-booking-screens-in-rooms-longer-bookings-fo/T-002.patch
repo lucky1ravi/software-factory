@@ -1,0 +1,581 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/ChangeScreenTest.java b/backend/src/test/java/com/wissen/product/acceptance/ChangeScreenTest.java
+new file mode 100644
+index 0000000..317ba30
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/ChangeScreenTest.java
+@@ -0,0 +1,68 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.List;
++import java.util.Map;
++import org.junit.jupiter.api.Test;
++
++/** REQ-2: change the screen of an existing room. */
++class ChangeScreenTest extends ScreenApi {
++
++    private List<Map<String, Object>> savedBookings(Room room) {
++        return database.sql("SELECT * FROM booking WHERE room_id = :room ORDER BY id")
++                .param("room", room.id())
++                .query().listOfRows();
++    }
++
++    @Test
++    void req_2_a_the_manager_gives_a_room_a_screen() throws Exception {
++        Room room = room();
++
++        Reply reply = setScreen(manager(), room.id(), true);
++
++        assertThat(reply.status()).as(reply.body()).isEqualTo(200);
++        assertThat(managedRoom(room.name())).containsEntry("screen", true);
++    }
++
++    @Test
++    void req_2_b_taking_the_screen_off_leaves_the_bookings() throws Exception {
++        Person staff = person();
++        Room room = roomWithScreen();
++        booked(staff, room, day(2), "09:00", "10:00", "First");
++        booked(staff, room, day(3), "09:00", "10:00", "Second");
++        List<Map<String, Object>> saved = savedBookings(room);
++        List<Map<String, Object>> mine = myBookings(staff);
++
++        Reply reply = setScreen(manager(), room.id(), false);
++
++        assertThat(reply.status()).as(reply.body()).isEqualTo(200);
++        assertThat(managedRoom(room.name())).containsEntry("screen", false);
++        assertThat(savedBookings(room)).isEqualTo(saved);
++        assertThat(myBookings(staff)).isEqualTo(mine);
++    }
++
++    @Test
++    void req_2_c_staff_cannot_change_a_screen() throws Exception {
++        Person staff = person();
++        Room room = room();
++        Map<String, Object> before = managedRoom(room.name());
++
++        Reply reply = setScreen(staff.session(), room.id(), true);
++
++        assertThat(reply.status()).isEqualTo(403);
++        assertThat(managedRoom(room.name())).isEqualTo(before);
++    }
++
++    @Test
++    void req_2_d_a_removed_room_is_not_changed() throws Exception {
++        Room room = room();
++        assertThat(removeRoom(manager(), room.id(), 0).ok()).isTrue();
++
++        Reply reply = setScreen(manager(), room.id(), true);
++
++        assertRefused(reply, 409, "removed");
++        assertThat(database.sql("SELECT has_screen FROM room WHERE id = :id")
++                .param("id", room.id()).query(Boolean.class).single()).isFalse();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java b/backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java
+new file mode 100644
+index 0000000..0662994
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/ScreenShownTest.java
+@@ -0,0 +1,31 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-4: which rooms have a screen. */
++class ScreenShownTest extends ScreenApi {
++
++    @Test
++    void req_4_a_the_day_says_for_each_room_whether_it_has_a_screen() throws Exception {
++        Person staff = person();
++        Room with = roomWithScreen();
++        Room without = room();
++
++        assertThat(shownRoom(staff.session(), day(1), with.name())).containsEntry("screen", true);
++        assertThat(shownRoom(staff.session(), day(1), without.name())).containsEntry("screen", false);
++    }
++
++    @Test
++    void req_4_d_signed_out_there_is_no_room_data() throws Exception {
++        Room room = room();
++
++        for (String path : new String[] {"/api/days/today", "/api/days/" + day(1), "/api/rooms"}) {
++            Reply reply = read(new MockHttpSession(), path);
++            assertThat(reply.status()).as(path).isEqualTo(401);
++            assertThat(reply.body()).as(path).doesNotContain(room.name()).doesNotContain("\"screen\"");
++        }
++    }
++}
+diff --git a/frontend/src/acceptance/req2-change-screen.test.tsx b/frontend/src/acceptance/req2-change-screen.test.tsx
+new file mode 100644
+index 0000000..7111eec
+--- /dev/null
++++ b/frontend/src/acceptance/req2-change-screen.test.tsx
+@@ -0,0 +1,56 @@
++import { screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { describe, expect, it } from "vitest";
++import { ManageRoomsPage } from "../features/rooms/ManageRoomsPage";
++import { listed, offline, ok, refused, server, show } from "./support";
++
++const NEEM = { id: 1, name: "Neem", size: 4, screen: false, futureBookings: 0, goingOn: false };
++const press = async () => userEvent.click(await screen.findByRole("button", { name: /^Add screen/ }));
++
++describe("changing a room's screen", () => {
++  it("[REQ-2.a] the manager gives a room a screen, and the list shows it", async () => {
++    let rooms = [NEEM];
++    const sent: unknown[] = [];
++    server((path, init) => {
++      if (init?.method !== "POST") {
++        return ok(rooms);
++      }
++      sent.push([path, JSON.parse(String(init.body))]);
++      rooms = [{ ...NEEM, screen: true }];
++      return ok({ message: "Saved. Neem now has a video screen." });
++    });
++    show(<ManageRoomsPage />);
++
++    await press();
++
++    await waitFor(() => expect(listed("Neem").textContent).toContain("Video screen"));
++    expect(sent).toEqual([["/api/rooms/1/screen", { screen: true }]]);
++  });
++
++  it("[REQ-2.d] says that it was not saved when the room has been removed", async () => {
++    let rooms = [NEEM];
++    server((_path, init) => {
++      if (init?.method !== "POST") {
++        return ok(rooms);
++      }
++      rooms = [];
++      return refused(409, "Neem has been removed.");
++    });
++    show(<ManageRoomsPage />);
++
++    await press();
++
++    await waitFor(() => expect(document.body.textContent).toContain("Not saved"));
++    expect(document.body.textContent).toContain("Neem has been removed.");
++  });
++
++  it("[REQ-2.e] a lost connection is not shown as saved", async () => {
++    server((_path, init) => (init?.method === "POST" ? offline() : ok([NEEM])));
++    show(<ManageRoomsPage />);
++
++    await press();
++
++    await waitFor(() => expect(document.body.textContent).toContain("Not saved"));
++    expect(listed("Neem").textContent).not.toContain("Video screen");
++  });
++});
+diff --git a/frontend/src/acceptance/req4-shown.test.tsx b/frontend/src/acceptance/req4-shown.test.tsx
+new file mode 100644
+index 0000000..21381a8
+--- /dev/null
++++ b/frontend/src/acceptance/req4-shown.test.tsx
+@@ -0,0 +1,46 @@
++import { screen } from "@testing-library/react";
++import { describe, expect, it } from "vitest";
++import { ManageRoomsPage } from "../features/rooms/ManageRoomsPage";
++import { RoomsPage } from "../features/rooms/RoomsPage";
++import { aDay, listed, ok, room, server, show } from "./support";
++
++const inUse = (id: number, name: string, has: boolean) => ({
++  id,
++  name,
++  size: 4,
++  screen: has,
++  futureBookings: 0,
++  goingOn: false,
++});
++const loaded = () => screen.findByRole("button", { name: "Remove Neem" });
++
++describe("which rooms have a screen", () => {
++  it("[REQ-4.a] the Rooms screen says Video screen on a room with one", async () => {
++    server(() => ok(aDay()));
++    show(<RoomsPage />);
++    await screen.findByRole("region", { name: "Tulsi" });
++
++    expect(room("Tulsi")!.textContent).toContain("Video screen");
++  });
++
++  it("[REQ-4.b] Manage rooms says Video screen on a room with one", async () => {
++    server(() => ok([inUse(1, "Neem", false), inUse(2, "Tulsi", true)]));
++    show(<ManageRoomsPage />);
++    await loaded();
++
++    expect(listed("Tulsi").textContent).toContain("Video screen");
++  });
++
++  it("[REQ-4.c] a room without a screen says nothing about it on either screen", async () => {
++    server(() => ok(aDay()));
++    const rooms = show(<RoomsPage />);
++    await screen.findByRole("region", { name: "Neem" });
++    expect(room("Neem")!.textContent).not.toMatch(/video screen|no screen/i);
++    rooms.unmount();
++
++    server(() => ok([inUse(1, "Neem", false)]));
++    show(<ManageRoomsPage />);
++    await loaded();
++    expect(listed("Neem").textContent).not.toMatch(/video screen|no screen/i);
++  });
++});
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/ChangeScreenHeldOutTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/ChangeScreenHeldOutTest.java
+new file mode 100644
+index 0000000..2593740
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/ChangeScreenHeldOutTest.java
+@@ -0,0 +1,42 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.ScreenApi;
++import org.junit.jupiter.api.Test;
++
++class ChangeScreenHeldOutTest extends ScreenApi {
++
++    @Test
++    void req_2_a_saying_the_same_twice_does_not_turn_it_back() throws Exception {
++        Room room = room();
++
++        Reply first = setScreen(manager(), room.id(), true);
++        Reply second = setScreen(manager(), room.id(), true);
++
++        assertThat(first.status()).as(first.body()).isEqualTo(200);
++        assertThat(second.status()).as(second.body()).isEqualTo(200);
++        assertThat(managedRoom(room.name())).containsEntry("screen", true);
++    }
++
++    @Test
++    void req_2_a_a_call_without_a_value_changes_nothing() throws Exception {
++        Room room = roomWithScreen();
++
++        Reply reply = send(manager(), "/api/rooms/" + room.id() + "/screen", "{}");
++
++        assertThat(reply.status()).as(reply.body()).isEqualTo(400);
++        assertThat(managedRoom(room.name())).containsEntry("screen", true);
++    }
++
++    @Test
++    void req_3_b_a_screen_set_in_the_app_is_saved_in_the_database() throws Exception {
++        Room room = roomWithScreen();
++        Room other = room();
++
++        assertThat(database.sql("SELECT has_screen FROM room WHERE id = :id")
++                .param("id", room.id()).query(Boolean.class).single()).isTrue();
++        assertThat(database.sql("SELECT has_screen FROM room WHERE id = :id")
++                .param("id", other.id()).query(Boolean.class).single()).isFalse();
++    }
++}
+diff --git a/frontend/src/acceptance/heldout/change-screen.test.tsx b/frontend/src/acceptance/heldout/change-screen.test.tsx
+new file mode 100644
+index 0000000..470ed8d
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/change-screen.test.tsx
+@@ -0,0 +1,27 @@
++import { screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { describe, expect, it } from "vitest";
++import { ManageRoomsPage } from "../../features/rooms/ManageRoomsPage";
++import { listed, offline, ok, server, show } from "../support";
++
++const NEEM = { id: 1, name: "Neem", size: 4, screen: true, futureBookings: 0, goingOn: false };
++
++describe("taking a screen off", () => {
++  it("[REQ-2.e] a lost connection while taking it off keeps the tag and says not saved", async () => {
++    const sent: unknown[] = [];
++    server((path, init) => {
++      if (init?.method !== "POST") {
++        return ok([NEEM]);
++      }
++      sent.push([path, JSON.parse(String(init.body))]);
++      return offline();
++    });
++    show(<ManageRoomsPage />);
++
++    await userEvent.click(await screen.findByRole("button", { name: /^Take screen off/ }));
++
++    await waitFor(() => expect(document.body.textContent).toContain("Not saved"));
++    expect(listed("Neem").textContent).toContain("Video screen");
++    expect(sent).toEqual([["/api/rooms/1/screen", { screen: false }]]);
++  });
++});
+diff --git a/backend/src/main/java/com/wissen/product/room/RoomController.java b/backend/src/main/java/com/wissen/product/room/RoomController.java
+index 0c52766..e37056b 100644
+--- a/backend/src/main/java/com/wissen/product/room/RoomController.java
++++ b/backend/src/main/java/com/wissen/product/room/RoomController.java
+@@ -36,12 +36,16 @@ class RoomController {
+     record RoomInUse(long id, String name, int size, boolean screen, int futureBookings, boolean goingOn) {
+     }
+ 
++    /** Whether the room is to have a video screen. */
++    record ScreenWanted(Boolean screen) {
++    }
++
+     /** How many bookings the manager was shown, and agreed to cancel. */
+     record Confirmed(Integer bookings) {
+     }
+ 
+     /** What to say on the screen. */
+-    record Removed(String message) {
++    record Done(String message) {
+     }
+ 
+     private record Found(String name, boolean removed) {
+@@ -94,13 +98,30 @@ class RoomController {
+         }
+     }
+ 
++    /** Sets what was sent and never flips it, so that sending it twice does no harm. */
++    @PostMapping("/api/rooms/{id}/screen")
++    Done setScreen(@PathVariable long id, @RequestBody ScreenWanted wanted) {
++        if (wanted.screen() == null) {
++            throw new AppException(HttpStatus.BAD_REQUEST, "Say whether the room has a video screen.");
++        }
++        String name = database.sql("""
++                        UPDATE room SET has_screen = :screen WHERE id = :id AND removed_at IS NULL RETURNING name
++                        """)
++                .param("screen", wanted.screen())
++                .param("id", id)
++                .query(String.class)
++                .optional()
++                .orElseThrow(() -> whyUnchanged(id));
++        return new Done("Saved. " + name + (wanted.screen() ? " now has" : " no longer has") + " a video screen.");
++    }
++
+     /**
+      * The room is locked, then its bookings to come, in the order of their numbers. The room is only marked
+      * as removed. Bookings that have started are left as they are.
+      */
+     @Transactional
+     @PostMapping("/api/rooms/{id}/remove")
+-    Removed remove(@PathVariable long id, @RequestBody Confirmed confirmed) {
++    Done remove(@PathVariable long id, @RequestBody Confirmed confirmed) {
+         Found room = database.sql("""
+                         SELECT name, removed_at IS NOT NULL AS removed FROM room WHERE id = :id FOR NO KEY UPDATE
+                         """)
+@@ -137,7 +158,17 @@ class RoomController {
+                 .param("now", now)
+                 .param("id", id)
+                 .update();
+-        return new Removed(room.name() + " is removed. " + bookings(toCome.size()) + " cancelled.");
++        return new Done(room.name() + " is removed. " + bookings(toCome.size()) + " cancelled.");
++    }
++
++    /** A room is never deleted or brought back, so one that wasn't changed is missing or removed. */
++    private AppException whyUnchanged(long id) {
++        return database.sql("SELECT name FROM room WHERE id = :id")
++                .param("id", id)
++                .query(String.class)
++                .optional()
++                .map(name -> new AppException(HttpStatus.CONFLICT, name + " has been removed."))
++                .orElseGet(() -> new AppException(HttpStatus.NOT_FOUND, "There is no such room."));
+     }
+ 
+     private static String bookings(int count) {
+diff --git a/e2e/tour-data.mjs b/e2e/tour-data.mjs
+index e4e19f5..b5f0a4c 100644
+--- a/e2e/tour-data.mjs
++++ b/e2e/tour-data.mjs
+@@ -19,6 +19,8 @@ export async function addRecords(api) {
+   const next = new Date(`${today}T00:00:00Z`);
+   next.setUTCDate(next.getUTCDate() + 1);
+   const day = next.toISOString().slice(0, 10);
++  // One room with a screen, so that the pictures show both kinds.
++  await api("POST", `/api/rooms/${rooms[0].id}/screen`, { screen: true });
+   for (const [room, start, end, title] of [
+     [rooms[0], "10:00", "11:00", "Sprint check-in"],
+     [rooms[1], "15:00", "17:00", "Year-end all-hands: results, thank-yous and plans for the new year"],
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.test.tsx b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+index 6bcceef..ae5faba 100644
+--- a/frontend/src/features/rooms/ManageRoomsPage.test.tsx
++++ b/frontend/src/features/rooms/ManageRoomsPage.test.tsx
+@@ -93,4 +93,30 @@ describe("manage rooms", () => {
+     expect(screen.queryByRole("dialog")).toBeNull();
+     expect(sent).toEqual([{ bookings: 1 }, { bookings: 2 }]);
+   });
++
++  it("says saved when the answer got lost but the list has the change, until the next action", async () => {
++    HTMLDialogElement.prototype.showModal = function () {
++      this.open = true;
++    };
++    let rooms = [{ ...NEEM, screen: false }];
++    vi.stubGlobal("fetch", vi.fn((_path: string, init: RequestInit) => {
++      if (init.method !== "POST") {
++        return Promise.resolve(new Response(JSON.stringify(rooms)));
++      }
++      rooms = [{ ...NEEM, screen: true }];
++      return Promise.reject(new TypeError("offline"));
++    }));
++    render(
++      <QueryClientProvider client={new QueryClient()}>
++        <ManageRoomsPage />
++      </QueryClientProvider>,
++    );
++
++    await userEvent.click(await screen.findByRole("button", { name: "Add screen to Neem" }));
++
++    expect((await screen.findByRole("status")).textContent).toBe("Saved. Neem now has a video screen.");
++    expect(screen.getByRole("button", { name: "Take screen off Neem" })).toBeDefined();
++    await userEvent.click(screen.getByRole("button", { name: "Remove Neem" }));
++    expect(screen.queryByRole("status")).toBeNull();
++  });
+ });
+diff --git a/frontend/src/features/rooms/ManageRoomsPage.tsx b/frontend/src/features/rooms/ManageRoomsPage.tsx
+index 5473dbe..62983cf 100644
+--- a/frontend/src/features/rooms/ManageRoomsPage.tsx
++++ b/frontend/src/features/rooms/ManageRoomsPage.tsx
+@@ -5,6 +5,7 @@ import type { RoomInUse } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
++import { useChangeScreen } from "./changeScreen";
+ import { RemoveRoomDialog, removalProblem, useRemoveRoom } from "./removeRoom";
+ import { ScreenTag } from "./ScreenTag";
+ 
+@@ -18,9 +19,9 @@ function refusal(error: Error | null): Error | null {
+ 
+ const people = (size: number) => `${size} ${size === 1 ? "person" : "people"}`;
+ 
+-function AddRoom() {
++function useAddRoom() {
+   const queries = useQueryClient();
+-  const add = useMutation({
++  return useMutation({
+     mutationFn: (form: HTMLFormElement) => {
+       const data = new FormData(form);
+       const size = data.get("size");
+@@ -34,8 +35,18 @@ function AddRoom() {
+     onSettled: () => queries.invalidateQueries({ queryKey: ["rooms"] }),
+     networkMode: "always",
+   });
++}
++
++interface AddRoomProps {
++  add: ReturnType<typeof useAddRoom>;
++  /** Called before the room is sent. */
++  onAdd: () => void;
++}
++
++function AddRoom({ add, onAdd }: AddRoomProps) {
+   const submit = (event: FormEvent<HTMLFormElement>) => {
+     event.preventDefault();
++    onAdd();
+     add.mutate(event.currentTarget);
+   };
+   return (
+@@ -73,14 +84,24 @@ export function ManageRoomsPage() {
+   const remove = useRemoveRoom(() => setAsked(undefined));
+   // Gone from the list means that there is nothing left to ask.
+   const room = rooms.data?.find((one) => one.id === asked);
++  const add = useAddRoom();
++  const change = useChangeScreen();
++  // A new action clears the last message. A call still running keeps its place, so its answer shows.
++  const clearMessages = () => [add, remove, change].forEach((call) => call.isPending || call.reset());
+   const ask = (id: number) => {
+-    remove.reset();
++    clearMessages();
+     setAsked(id);
+   };
+   return (
+     <>
+       <h1 className="text-2xl font-semibold">Manage rooms</h1>
+       {!room && <Problem error={removalProblem(remove.error)} />}
++      <Problem error={change.error} />
++      {change.data && (
++        <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
++          {change.data}
++        </p>
++      )}
+       {remove.data && (
+         <p role="status" className="mt-3 rounded-md border border-brand/40 bg-tint px-3 py-2 wrap-anywhere">
+           {remove.data.message}
+@@ -102,14 +123,28 @@ export function ManageRoomsPage() {
+                     {room.futureBookings === 1 ? "booking" : "bookings"} to come
+                   </span>
+                 </span>
+-                <Button type="button" look="danger" aria-label={`Remove ${room.name}`} onClick={() => ask(room.id)}>
+-                  Remove
+-                </Button>
++                <span className="flex flex-wrap gap-2">
++                  <Button
++                    type="button"
++                    look="plain"
++                    aria-label={room.screen ? `Take screen off ${room.name}` : `Add screen to ${room.name}`}
++                    disabled={change.isPending}
++                    onClick={() => {
++                      clearMessages();
++                      change.mutate({ room, wanted: !room.screen });
++                    }}
++                  >
++                    {room.screen ? "Take screen off" : "Add screen"}
++                  </Button>
++                  <Button type="button" look="danger" aria-label={`Remove ${room.name}`} onClick={() => ask(room.id)}>
++                    Remove
++                  </Button>
++                </span>
+               </li>
+             ))}
+           </ul>
+         </div>
+-        <AddRoom />
++        <AddRoom add={add} onAdd={clearMessages} />
+       </div>
+       {room && <RemoveRoomDialog room={room} remove={remove} onClose={() => setAsked(undefined)} />}
+     </>
+diff --git a/frontend/src/features/rooms/changeScreen.ts b/frontend/src/features/rooms/changeScreen.ts
+new file mode 100644
+index 0000000..38c153c
+--- /dev/null
++++ b/frontend/src/features/rooms/changeScreen.ts
+@@ -0,0 +1,46 @@
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { ApiError, get, post } from "../../api/client";
++import type { RoomInUse } from "../../api/types";
++
++interface Change {
++  room: RoomInUse;
++  wanted: boolean;
++}
++
++const saved = (name: string, screen: boolean) =>
++  `Saved. ${name} ${screen ? "now has" : "no longer has"} a video screen.`;
++
++/** Gives a room a screen or takes it off. Both the data and the error are what to say. */
++export function useChangeScreen() {
++  const queries = useQueryClient();
++  return useMutation({
++    mutationFn: async ({ room, wanted }: Change) => {
++      try {
++        const answer = await post<{ message: string }>(`/api/rooms/${room.id}/screen`, { screen: wanted });
++        return answer.message;
++      } catch (error) {
++        // A refusal says that nothing was saved.
++        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
++          throw new Error(`Not saved. ${error.message}`);
++        }
++        // Without a clear answer, only the list can tell. One asked for earlier may be out of date.
++        await queries.cancelQueries({ queryKey: ["rooms"] });
++        const rooms = await queries
++          .fetchQuery({
++            queryKey: ["rooms"],
++            queryFn: () => get<RoomInUse[]>("/api/rooms"),
++            retry: false,
++            networkMode: "always",
++          })
++          // Not lost: a list that can't be loaded leads to "Not saved" below, and shows its own error.
++          .catch(() => undefined);
++        if (rooms?.find((one) => one.id === room.id)?.screen === wanted) {
++          return saved(room.name, wanted);
++        }
++        throw new Error(`Not saved. ${room.name} has not been changed. Check your connection and try again.`);
++      }
++    },
++    onSettled: () => queries.invalidateQueries({ queryKey: ["rooms"] }),
++    networkMode: "always",
++  });
++}

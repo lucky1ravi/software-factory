@@ -1,0 +1,378 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/ManagerThreeHoursTest.java b/backend/src/test/java/com/wissen/product/acceptance/ManagerThreeHoursTest.java
+new file mode 100644
+index 0000000..7dff5cc
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/ManagerThreeHoursTest.java
+@@ -0,0 +1,81 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.List;
++import java.util.Map;
++import org.junit.jupiter.api.Test;
++
++/** REQ-7: the manager books up to 3 hours, staff up to 2. */
++class ManagerThreeHoursTest extends RoomBookingApi {
++
++    @Test
++    void req_7_a_the_manager_books_3_hours() throws Exception {
++        Person boss = otherManager();
++        Room room = room();
++
++        booked(boss, room, day(2), "10:00", "13:00", "Quarterly planning");
++
++        List<Map<String, Object>> shown = shownBookings(boss.session(), day(2), room.name());
++        assertThat(shown).hasSize(1);
++        assertThat(shown.get(0)).containsEntry("start", "10:00").containsEntry("end", "13:00");
++    }
++
++    @Test
++    void req_7_b_the_manager_cannot_book_3_and_a_half_hours() throws Exception {
++        Person boss = otherManager();
++        Room room = room();
++
++        Reply reply = book(boss, room, day(2), "10:00", "13:30", "Too long");
++
++        assertRefused(reply, 400, "3 hours");
++        assertThat(bookingsIn(room)).isZero();
++    }
++
++    @Test
++    void req_7_c_staff_cannot_book_2_and_a_half_hours() throws Exception {
++        Person staff = person();
++        Room room = room();
++
++        Reply reply = book(staff, room, day(2), "10:00", "12:30", "Too long");
++
++        assertRefused(reply, 400, "2 hours");
++        assertThat(bookingsIn(room)).isZero();
++    }
++
++    @Test
++    void req_7_d_staff_still_book_2_hours() throws Exception {
++        Person staff = person();
++        Room room = room();
++
++        booked(staff, room, day(2), "10:00", "12:00", "Two hours");
++
++        assertThat(bookingsIn(room)).isEqualTo(1);
++    }
++
++    @Test
++    void req_7_e_3_hours_over_another_booking_are_refused() throws Exception {
++        Person staff = person();
++        Person boss = otherManager();
++        Room room = room();
++        long other = booked(staff, room, day(2), "12:00", "13:00", "Already there");
++
++        Reply reply = book(boss, room, day(2), "10:00", "13:00", "Over it");
++
++        assertRefused(reply, 409, "taken");
++        assertThat(bookingsIn(room)).isEqualTo(1);
++        assertThat(isCancelled(other)).isFalse();
++    }
++
++    @Test
++    void req_7_f_the_same_3_hour_booking_sent_again_is_still_one() throws Exception {
++        Person boss = otherManager();
++        Room room = room();
++        booked(boss, room, day(2), "14:00", "17:00", "Once");
++
++        Reply again = book(boss, room, day(2), "14:00", "17:00", "Once");
++
++        assertThat(again.ok()).as(again.body()).isTrue();
++        assertThat(bookingsIn(room)).isEqualTo(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java
+index 8c02a14..b974b4c 100644
+--- a/backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/BookingRulesHeldOutTest.java
+@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
+ class BookingRulesHeldOutTest extends RoomBookingApi {
+ 
+     @Test
+-    void req_7_a_the_first_and_last_step_and_100_characters_are_allowed() throws Exception {
++    void req_7_d_the_first_and_last_step_and_100_characters_are_allowed() throws Exception {
+         Person person = person();
+         Room room = room();
+ 
+@@ -20,7 +20,7 @@ class BookingRulesHeldOutTest extends RoomBookingApi {
+     }
+ 
+     @Test
+-    void req_8_a_a_booking_around_or_inside_another_is_refused() throws Exception {
++    void req_7_e_a_booking_around_or_inside_another_is_refused() throws Exception {
+         Person first = person();
+         Person second = person();
+         Room room = room();
+@@ -33,7 +33,7 @@ class BookingRulesHeldOutTest extends RoomBookingApi {
+     }
+ 
+     @Test
+-    void req_8_d_a_repeated_third_booking_is_not_refused_by_the_limit() throws Exception {
++    void req_7_f_a_repeated_third_booking_is_not_refused_by_the_limit() throws Exception {
+         Person person = person();
+         Room room = room();
+         for (int i = 1; i <= 3; i++) {
+@@ -47,16 +47,7 @@ class BookingRulesHeldOutTest extends RoomBookingApi {
+     }
+ 
+     @Test
+-    void req_9_b_the_manager_cannot_book_longer_either() throws Exception {
+-        Person boss = otherManager();
+-        Room room = room();
+-
+-        assertRefused(book(boss, room, day(2), "13:00", "15:30", "Long"), 400, "2 hours");
+-        assertThat(bookingsIn(room)).isZero();
+-    }
+-
+-    @Test
+-    void req_10_a_the_manager_has_the_same_limit_of_3() throws Exception {
++    void req_8_b_the_manager_has_the_same_limit_of_3() throws Exception {
+         Person boss = otherManager();
+         Room room = room();
+         for (int i = 1; i <= 3; i++) {
+@@ -68,7 +59,7 @@ class BookingRulesHeldOutTest extends RoomBookingApi {
+     }
+ 
+     @Test
+-    void req_11_b_the_manager_cannot_book_the_15th_day() throws Exception {
++    void req_7_b_the_manager_cannot_book_the_15th_day() throws Exception {
+         Person boss = otherManager();
+         Room room;
+         LocalDate today;
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/LocalRunHeldOutTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/LocalRunHeldOutTest.java
+new file mode 100644
+index 0000000..e3cd322
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/LocalRunHeldOutTest.java
+@@ -0,0 +1,18 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.io.IOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import org.junit.jupiter.api.Test;
++
++class LocalRunHeldOutTest {
++
++    @Test
++    void req_9_b_the_readme_does_not_name_them() throws IOException {
++        assertThat(Files.readString(Path.of("..", "README.md")))
++                .doesNotContain("APP_SECRET_KEY")
++                .doesNotContain("FIRST_COMPANY");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/ThreeHoursHeldOutTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/ThreeHoursHeldOutTest.java
+new file mode 100644
+index 0000000..e51d944
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/ThreeHoursHeldOutTest.java
+@@ -0,0 +1,43 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.wissen.product.acceptance.RoomBookingApi;
++import org.junit.jupiter.api.Test;
++import org.springframework.dao.DataIntegrityViolationException;
++
++class ThreeHoursHeldOutTest extends RoomBookingApi {
++
++    @Test
++    void req_7_a_the_last_3_hours_of_the_day_can_be_booked_by_the_manager() throws Exception {
++        Person boss = otherManager();
++        Room room = room();
++
++        booked(boss, room, day(5), "17:00", "20:00", "Late");
++
++        assertThat(bookingsIn(room)).isEqualTo(1);
++    }
++
++    @Test
++    void req_7_b_the_manager_is_told_3_hours_when_far_too_long() throws Exception {
++        Person boss = otherManager();
++        Room room = room();
++
++        assertRefused(book(boss, room, day(2), "08:00", "20:00", "All day"), 400, "3 hours");
++        assertThat(bookingsIn(room)).isZero();
++    }
++
++    @Test
++    void req_7_b_the_database_still_refuses_a_cancelled_booking_without_a_reason() throws Exception {
++        Person staff = person();
++        Room room = room();
++        long booking = booked(staff, room, day(2), "09:00", "10:00", "Kept");
++
++        assertThatThrownBy(() -> database.sql("UPDATE booking SET cancelled_at = now() WHERE id = :id")
++                .param("id", booking).update())
++                .isInstanceOf(DataIntegrityViolationException.class);
++        assertThatThrownBy(() -> stored(staff, room, now().plusDays(3), now().plusDays(3).plusMinutes(210), "Long"))
++                .isInstanceOf(DataIntegrityViolationException.class);
++    }
++}
+diff --git a/frontend/src/acceptance/heldout/manager-hours.test.tsx b/frontend/src/acceptance/heldout/manager-hours.test.tsx
+new file mode 100644
+index 0000000..7d3fa1e
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/manager-hours.test.tsx
+@@ -0,0 +1,17 @@
++import { screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { describe, expect, it } from "vitest";
++import { RoomsPage } from "../../features/rooms/RoomsPage";
++import { aDay, ok, server, show } from "../support";
++
++describe("the longest booking on the screen", () => {
++  it("[REQ-7.a] the manager reads 3 hours, on the screen and in the booking box", async () => {
++    server(() => ok(aDay()));
++    show(<RoomsPage manager />);
++
++    await userEvent.click(await screen.findByRole("button", { name: "Book Neem" }));
++
++    expect(screen.getByRole("dialog").textContent).toContain("3 hours");
++    expect(document.body.textContent).not.toContain("2 hours");
++  });
++});
+diff --git a/backend/src/main/java/com/wissen/product/booking/BookingController.java b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+index 9a81595..2737486 100644
+--- a/backend/src/main/java/com/wissen/product/booking/BookingController.java
++++ b/backend/src/main/java/com/wissen/product/booking/BookingController.java
+@@ -3,6 +3,7 @@ package com.wissen.product.booking;
+ import static com.wissen.product.booking.DayController.time;
+ import static com.wissen.product.config.TimeConfig.OFFICE;
+ 
++import com.wissen.product.account.Role;
+ import com.wissen.product.auth.SignedInUser;
+ import com.wissen.product.web.AppException;
+ import java.time.Clock;
+@@ -31,7 +32,9 @@ class BookingController {
+     private static final LocalTime CLOSES = LocalTime.of(20, 0);
+     private static final int STEP_MINUTES = 30;
+     private static final int LONGEST_TITLE = 100;
+-    private static final Duration LONGEST_BOOKING = Duration.ofHours(2);
++    private static final Duration LONGEST_FOR_STAFF = Duration.ofHours(2);
++    // The database takes up to 3 hours from anyone: only this class holds staff to 2.
++    private static final Duration LONGEST_FOR_MANAGER = Duration.ofHours(3);
+     private static final int MOST_TO_COME = 3;
+ 
+     record NewBooking(Long room, LocalDate day, LocalTime start, LocalTime end, String title) {
+@@ -62,7 +65,7 @@ class BookingController {
+             throw refused("Pick a room, a day, a start and an end.");
+         }
+         String title = title(wanted.title());
+-        checkTimes(wanted.start(), wanted.end());
++        checkTimes(wanted.start(), wanted.end(), person.role());
+         OffsetDateTime start = moment(wanted.day(), wanted.start());
+         OffsetDateTime end = moment(wanted.day(), wanted.end());
+         lockPerson(person.id());
+@@ -192,7 +195,7 @@ class BookingController {
+         return title;
+     }
+ 
+-    private static void checkTimes(LocalTime start, LocalTime end) {
++    private static void checkTimes(LocalTime start, LocalTime end, Role role) {
+         if (!onAStep(start) || !onAStep(end)) {
+             throw refused("Times go in steps of 30 minutes.");
+         }
+@@ -202,8 +205,9 @@ class BookingController {
+         if (!end.isAfter(start)) {
+             throw refused("The end must be after the start.");
+         }
+-        if (Duration.between(start, end).compareTo(LONGEST_BOOKING) > 0) {
+-            throw refused("The limit is " + LONGEST_BOOKING.toHours() + " hours for one booking.");
++        Duration longest = role == Role.MANAGER ? LONGEST_FOR_MANAGER : LONGEST_FOR_STAFF;
++        if (Duration.between(start, end).compareTo(longest) > 0) {
++            throw refused("The limit is " + longest.toHours() + " hours for one booking.");
+         }
+     }
+ 
+diff --git a/frontend/src/features/rooms/BookingDialog.tsx b/frontend/src/features/rooms/BookingDialog.tsx
+index 0093ec7..e2e98af 100644
+--- a/frontend/src/features/rooms/BookingDialog.tsx
++++ b/frontend/src/features/rooms/BookingDialog.tsx
+@@ -28,6 +28,8 @@ interface Props {
+   firstStart: string;
+   /** How many bookings of my own are still to come. */
+   toCome: number;
++  /** The longest booking that this person may make. */
++  longestHours: number;
+   onBooked: (made: Made) => void;
+   onClose: () => void;
+ }
+@@ -81,7 +83,7 @@ function times(first: number, last: number) {
+   return all;
+ }
+ 
+-export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome, onBooked, onClose }: Props) {
++export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome, longestHours, onBooked, onClose }: Props) {
+   const [pickedDay, setPickedDay] = useState(day);
+   const open = minutes(firstStart);
+   // Today is left out once its last start has passed.
+@@ -185,7 +187,9 @@ export function BookingDialog({ rooms, room, day, calendar, firstStart, toCome,
+           </Choice>
+         </div>
+         <Field label="Title" name="title" autoComplete="off" />
+-        <p className="text-sm text-soft">At most 2 hours. You have {toCome} of 3 bookings to come. India time (IST).</p>
++        <p className="text-sm text-soft">
++          At most {longestHours} hours. You have {toCome} of 3 bookings to come. India time (IST).
++        </p>
+         <div className="flex flex-wrap gap-2">
+           <Button type="submit" disabled={book.isPending}>
+             Book room
+diff --git a/frontend/src/features/rooms/RoomsPage.test.tsx b/frontend/src/features/rooms/RoomsPage.test.tsx
+index aa6b651..3e1d8b0 100644
+--- a/frontend/src/features/rooms/RoomsPage.test.tsx
++++ b/frontend/src/features/rooms/RoomsPage.test.tsx
+@@ -89,6 +89,16 @@ describe("the rooms for a day", () => {
+     expect(await screen.findByRole("heading", { name: "Neem" })).toBeDefined();
+   });
+ 
++  it.each([
++    ["staff", false, 2],
++    ["the office manager", true, 3],
++  ])("names the limit of %s on the screen and in the booking box", async (_who, manager, hours) => {
++    open(() => ok(TODAY), manager);
++    await userEvent.setup().click(await screen.findByRole("button", { name: "Book Neem" }));
++    expect(screen.getByText(new RegExp(`Up to ${hours} hours at a time`))).toBeDefined();
++    expect(screen.getByText(new RegExp(`At most ${hours} hours\\.`))).toBeDefined();
++  });
++
+   async function fillIn(post: () => Promise<Response>) {
+     open((path) => (path === "/api/bookings" ? post() : ok(TODAY)));
+     const user = userEvent.setup();
+diff --git a/frontend/src/features/rooms/RoomsPage.tsx b/frontend/src/features/rooms/RoomsPage.tsx
+index c851ed4..0965e7f 100644
+--- a/frontend/src/features/rooms/RoomsPage.tsx
++++ b/frontend/src/features/rooms/RoomsPage.tsx
+@@ -15,6 +15,8 @@ function dayInAddress(): string {
+ }
+ 
+ export function RoomsPage({ manager = false }: { manager?: boolean }) {
++  // Only for the words on the screen: the server holds each person to their limit.
++  const longestHours = manager ? 3 : 2;
+   const [picked, setPicked] = useState(dayInAddress);
+   // Kept while another day loads or fails, so that a day can still be picked.
+   const [calendar, setCalendar] = useState<{ today: string; lastDay: string }>();
+@@ -98,7 +100,7 @@ export function RoomsPage({ manager = false }: { manager?: boolean }) {
+         <p className="mt-2 text-sm text-soft">
+           You can book today and the next 14 days, up to {dayName(calendar.lastDay)}.
+           <br />
+-          Up to 2 hours at a time, at most 3 bookings to come.
++          Up to {longestHours} hours at a time, at most 3 bookings to come.
+         </p>
+       )}
+       {made && (
+@@ -149,6 +151,7 @@ export function RoomsPage({ manager = false }: { manager?: boolean }) {
+           calendar={calendar}
+           firstStart={day.data.firstStart}
+           toCome={day.data.toCome}
++          longestHours={longestHours}
+           onBooked={booked}
+           onClose={() => setBooking(undefined)}
+         />

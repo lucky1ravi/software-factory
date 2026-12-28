@@ -1,0 +1,1457 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req02DateOpenedTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req02DateOpenedTest.java
+new file mode 100644
+index 0000000..9068fe6
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req02DateOpenedTest.java
+@@ -0,0 +1,82 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.auth.SignedInUser;
++import java.time.LocalDate;
++import java.time.ZoneId;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req02DateOpenedTest extends BenchApi {
++
++    private static String indiaToday() {
++        return LocalDate.now(ZoneId.of("Asia/Kolkata")).toString();
++    }
++
++    private String serverToday(SignedInUser who) throws Exception {
++        Answer answer = send(get("/api/positions/today").with(as(who)));
++        assertThat(answer.status()).as("today: " + answer.body()).isEqualTo(200);
++        return JsonPath.read(answer.body(), "$.date");
++    }
++
++    @Test
++    void req_2_a_today_is_the_date_in_india() throws Exception {
++        Bench b = bench("Today");
++        // Taken before and after, so that midnight in India can't break it.
++        String before = indiaToday();
++        String said = serverToday(b.recruiter());
++        assertThat(said).isIn(before, indiaToday());
++    }
++
++    @Test
++    void req_2_b_tomorrow_in_india_is_refused_when_adding_and_editing() throws Exception {
++        Bench b = bench("Future");
++        String java = skill(b.recruiter(), "Java");
++        String id = added(b.recruiter(),
++                position("Falcon", "Java developer", "Pune", "OPEN", "2024-11-01", java));
++        String day;
++        Answer add;
++        Answer edit;
++        // Asked again if India's day changed in between.
++        do {
++            day = indiaToday();
++            String tomorrow = LocalDate.parse(day).plusDays(1).toString();
++            add = postPosition(b.recruiter(),
++                    position("Teak", "QA engineer", "Pune", "OPEN", tomorrow, java));
++            Map<String, Object> body = form(b.recruiter(), id);
++            body.put("dateOpened", tomorrow);
++            edit = putPosition(b.recruiter(), id, body);
++        } while (!day.equals(indiaToday()));
++        assertThat(add.status()).isEqualTo(400);
++        assertThat(add.body()).containsIgnoringCase("future");
++        assertThat(edit.status()).isEqualTo(400);
++        assertThat(total(b.recruiter())).isEqualTo(1);
++        assertThat(read(b.recruiter(), id)).containsEntry("dateOpened", "2024-11-01");
++    }
++
++    @Test
++    void req_2_c_a_date_a_year_ago_and_today_are_saved() throws Exception {
++        Bench b = bench("Past");
++        String java = skill(b.recruiter(), "Java");
++        for (String date : List.of(LocalDate.parse(indiaToday()).minusYears(1).toString(),
++                indiaToday())) {
++            String id = added(b.recruiter(),
++                    position("Falcon", "Java developer", "Pune", "OPEN", date, java));
++            assertThat(read(b.recruiter(), id)).containsEntry("dateOpened", date);
++        }
++    }
++
++    @Test
++    void req_2_d_an_empty_date_is_refused() throws Exception {
++        Bench b = bench("No date");
++        String java = skill(b.recruiter(), "Java");
++        Answer answer = postPosition(b.recruiter(),
++                position("Falcon", "Java developer", "Pune", "OPEN", "", java));
++        assertThat(answer.status()).isEqualTo(400);
++        assertThat(answer.body()).containsIgnoringCase("date");
++        assertThat(total(b.recruiter())).isZero();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req03EditTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req03EditTest.java
+new file mode 100644
+index 0000000..02912c4
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req03EditTest.java
+@@ -0,0 +1,55 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req03EditTest extends BenchApi {
++
++    private String falcon(Bench b) throws Exception {
++        String java = skill(b.recruiter(), "Java");
++        return added(b.recruiter(),
++                position("Falcon", "Java developer", "Pune", "OPEN", "2024-11-01", java));
++    }
++
++    @Test
++    void req_3_a_a_new_title_and_date_are_shown_after_saving() throws Exception {
++        Bench b = bench("Edit");
++        String id = falcon(b);
++        Map<String, Object> body = form(b.recruiter(), id);
++        body.put("title", "Lead developer");
++        body.put("dateOpened", "2024-10-15");
++        assertThat(putPosition(b.recruiter(), id, body).status()).isEqualTo(200);
++        assertThat(read(b.recruiter(), id)).containsEntry("title", "Lead developer")
++                .containsEntry("dateOpened", "2024-10-15").containsEntry("codeName", "Falcon");
++    }
++
++    @Test
++    void req_3_b_an_edit_without_skills_or_location_changes_nothing() throws Exception {
++        Bench b = bench("Edit empty");
++        String id = falcon(b);
++        Map<String, Object> noSkills = form(b.recruiter(), id);
++        noSkills.put("skillIds", List.of());
++        Answer first = putPosition(b.recruiter(), id, noSkills);
++        assertThat(first.status()).isEqualTo(400);
++        assertThat(first.body()).containsIgnoringCase("skill");
++        Map<String, Object> noPlace = form(b.recruiter(), id);
++        noPlace.put("location", "  ");
++        Answer second = putPosition(b.recruiter(), id, noPlace);
++        assertThat(second.status()).isEqualTo(400);
++        assertThat(second.body()).containsIgnoringCase("location");
++        assertThat(read(b.recruiter(), id)).containsEntry("location", "Pune");
++        assertThat(skillsOf(read(b.recruiter(), id))).containsExactly("Java");
++    }
++
++    @Test
++    void req_3_c_a_delivery_manager_cannot_edit() throws Exception {
++        Bench b = bench("Manager edit");
++        String id = falcon(b);
++        Map<String, Object> body = form(b.manager(), id);
++        body.put("title", "Changed by a manager");
++        assertThat(putPosition(b.manager(), id, body).status()).isEqualTo(403);
++        assertThat(read(b.manager(), id)).containsEntry("title", "Java developer");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req04StatusTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req04StatusTest.java
+new file mode 100644
+index 0000000..d22b4f0
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req04StatusTest.java
+@@ -0,0 +1,51 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.auth.SignedInUser;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req04StatusTest extends BenchApi {
++
++    private String opened(Bench b, String status) throws Exception {
++        String java = skill(b.recruiter(), "Java");
++        return added(b.recruiter(),
++                position("Falcon", "Java developer", "Pune", status, "2024-11-01", java));
++    }
++
++    private void setStatus(SignedInUser who, String id, String status) throws Exception {
++        Map<String, Object> body = form(who, id);
++        body.put("status", status);
++        Answer answer = putPosition(who, id, body);
++        assertThat(answer.status()).as(answer.body()).isEqualTo(200);
++    }
++
++    @Test
++    void req_4_a_a_cancelled_position_stays_in_the_list() throws Exception {
++        Bench b = bench("Cancel");
++        String id = opened(b, "OPEN");
++        setStatus(b.recruiter(), id, "CANCELLED");
++        assertThat(read(b.recruiter(), id)).containsEntry("status", "CANCELLED");
++        assertThat(codes(b.recruiter())).containsExactly("Falcon");
++    }
++
++    @Test
++    void req_4_b_reopening_keeps_the_date_opened() throws Exception {
++        Bench b = bench("Reopen");
++        String id = opened(b, "CANCELLED");
++        setStatus(b.recruiter(), id, "OPEN");
++        assertThat(read(b.recruiter(), id)).containsEntry("status", "OPEN")
++                .containsEntry("dateOpened", "2024-11-01");
++    }
++
++    @Test
++    void req_4_d_a_delivery_manager_cannot_change_the_status() throws Exception {
++        Bench b = bench("Manager status");
++        String id = opened(b, "OPEN");
++        Map<String, Object> body = form(b.manager(), id);
++        body.put("status", "CANCELLED");
++        assertThat(putPosition(b.manager(), id, body).status()).isEqualTo(403);
++        assertThat(read(b.manager(), id)).containsEntry("status", "OPEN");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req17PositionLogTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req17PositionLogTest.java
+new file mode 100644
+index 0000000..8a6844d
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req17PositionLogTest.java
+@@ -0,0 +1,93 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req17PositionLogTest extends BenchApi {
++
++    private String falcon(Bench b) throws Exception {
++        String java = skill(b.recruiter(), "Java");
++        return added(b.recruiter(),
++                position("Falcon", "Java developer", "Pune", "OPEN", "2024-11-01", java));
++    }
++
++    @Test
++    void req_17_a_a_status_change_names_who_what_old_new_and_time() throws Exception {
++        Bench b = bench("Status log");
++        String id = falcon(b);
++        Map<String, Object> body = form(b.recruiter(), id);
++        body.put("status", "CANCELLED");
++        assertThat(putPosition(b.recruiter(), id, body).status()).isEqualTo(200);
++        List<Entry> entries = logOf(b.admin(), "Position");
++        assertThat(entries).hasSize(7);
++        Entry entry = entries.getFirst();
++        // The test users are named after their role.
++        assertThat(entry.who()).contains("RECRUITER");
++        assertThat(entry.record()).contains("Falcon", "Java developer");
++        assertThat(entry.field()).isEqualToIgnoringCase("status");
++        assertThat(entry.oldValue()).isEqualToIgnoringCase("open");
++        assertThat(entry.newValue()).isEqualToIgnoringCase("cancelled");
++        assertThat(entry.time()).matches("\\d{4}-\\d{2}-\\d{2}.*(Z|UTC)");
++    }
++
++    @Test
++    void req_17_b_a_new_position_is_logged_with_its_six_values() throws Exception {
++        Bench b = bench("Add log");
++        falcon(b);
++        List<Entry> entries = logOf(b.admin(), "Position");
++        assertThat(entries).hasSize(6);
++        assertThat(entries).extracting(e -> e.field().toLowerCase(Locale.ROOT))
++                .containsExactlyInAnyOrder("code name", "title", "skills", "location", "status",
++                        "date opened");
++        assertThat(entries).extracting(Entry::newValue)
++                .contains("Falcon", "Java developer", "Java", "Pune")
++                .anyMatch(v -> v.equalsIgnoreCase("open"))
++                .anyMatch(v -> v.contains("2024"));
++        assertThat(entries).allMatch(e -> e.oldValue().isEmpty());
++    }
++
++    @Test
++    void req_17_c_a_refused_save_or_one_that_changes_nothing_adds_no_entry() throws Exception {
++        Bench b = bench("Quiet save");
++        String id = falcon(b);
++        assertThat(putPosition(b.recruiter(), id, form(b.recruiter(), id)).status())
++                .isEqualTo(200);
++        Map<String, Object> bad = form(b.recruiter(), id);
++        bad.put("title", "");
++        assertThat(putPosition(b.recruiter(), id, bad).status()).isEqualTo(400);
++        Map<String, Object> stale = form(b.recruiter(), id);
++        stale.put("version", 999);
++        stale.put("title", "Too late");
++        assertThat(putPosition(b.recruiter(), id, stale).status()).isEqualTo(409);
++        assertThat(logOf(b.admin(), "Position")).hasSize(6);
++    }
++
++    @Test
++    void req_17_d_a_save_that_cannot_be_logged_is_not_made() throws Exception {
++        Bench b = bench("Broken position log");
++        String id = falcon(b);
++        Map<String, Object> body = form(b.recruiter(), id);
++        body.put("title", "After");
++        String name = "refuse_" + b.admin().companyId().toString().replace("-", "");
++        asOwner("CREATE FUNCTION " + name + "() RETURNS trigger LANGUAGE plpgsql AS "
++                + "$$ BEGIN RAISE EXCEPTION 'no log'; END $$");
++        asOwner("CREATE TRIGGER " + name + " BEFORE INSERT ON history FOR EACH ROW WHEN "
++                + "(NEW.company_id = '" + b.admin().companyId() + "') EXECUTE FUNCTION " + name
++                + "()");
++        try {
++            boolean told;
++            try {
++                told = putPosition(b.recruiter(), id, body).status() >= 500;
++            } catch (Exception failed) {
++                told = true;
++            }
++            assertThat(told).isTrue();
++            assertThat(read(b.recruiter(), id)).containsEntry("title", "Java developer");
++        } finally {
++            asOwner("DROP TRIGGER " + name + " ON history");
++            asOwner("DROP FUNCTION " + name + "()");
++        }
++    }
++}
+diff --git a/frontend/src/acceptance/m2-req17-log-filter.test.tsx b/frontend/src/acceptance/m2-req17-log-filter.test.tsx
+new file mode 100644
+index 0000000..ef71e5f
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req17-log-filter.test.tsx
+@@ -0,0 +1,20 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "./app";
++import { benchServer, field, start } from "./bench";
++
++const offered = (list: HTMLElement) =>
++  [...list.querySelectorAll("option")].map((one) => one.textContent);
++
++it("[REQ-17.b] the change log's kind filter offers Position and Skill", async () => {
++  benchServer({ role: "ADMIN" });
++  await start("#/history");
++  const kind = await field(/^kind of record/i);
++  await waitFor(() => expect(offered(kind)).toEqual(expect.arrayContaining(["Position", "Skill"])), WAIT);
++}, 30000);
++
++it("[REQ-17.b] the change log's kind filter still offers User", async () => {
++  benchServer({ role: "ADMIN" });
++  await start("#/history");
++  expect(offered(await field(/^kind of record/i))).toContain("User");
++}, 30000);
+diff --git a/frontend/src/acceptance/m2-req2-date.test.tsx b/frontend/src/acceptance/m2-req2-date.test.tsx
+new file mode 100644
+index 0000000..bc1026c
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req2-date.test.tsx
+@@ -0,0 +1,12 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "./app";
++import { DATE, benchServer, field, start } from "./bench";
++
++it("[REQ-2.a] a new position shows India's date from the server, not the device's", async () => {
++  // A day that the machine running the test can't be on.
++  benchServer({ today: "2019-12-27" });
++  await start("#/positions/add");
++  const date = await field(DATE);
++  await waitFor(() => expect(date.value).toBe("2019-12-27"), WAIT);
++}, 30000);
+diff --git a/frontend/src/acceptance/m2-req3-edit.test.tsx b/frontend/src/acceptance/m2-req3-edit.test.tsx
+new file mode 100644
+index 0000000..aa35447
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req3-edit.test.tsx
+@@ -0,0 +1,32 @@
++import { screen } from "@testing-library/react";
++import { expect, it } from "vitest";
++import {
++  SAVE,
++  SAVE_FAILED,
++  TITLE,
++  benchServer,
++  field,
++  position,
++  press,
++  sees,
++  start,
++  write,
++} from "./bench";
++
++it("[REQ-3.d] without a connection an edit says the save failed and keeps what was typed", async () => {
++  const falcon = position(1, "Falcon");
++  const server = benchServer({ positions: [falcon] });
++  await start(`#/positions/${falcon.id}/edit`);
++  await write(TITLE, "Lead developer");
++  server.lost = () => true;
++  window.dispatchEvent(new Event("offline"));
++  try {
++    await press(SAVE);
++    await sees(SAVE_FAILED);
++    expect((await field(TITLE)).value).toBe("Lead developer");
++    expect(server.positions[0]?.title).toBe("Java developer");
++    expect(screen.queryByText(/position saved/i)).toBeNull();
++  } finally {
++    window.dispatchEvent(new Event("online"));
++  }
++}, 60000);
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java
+new file mode 100644
+index 0000000..4566f70
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req04FilledTest.java
+@@ -0,0 +1,23 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req04FilledTest extends BenchApi {
++
++    @Test
++    void req_4_c_an_admin_puts_a_filled_position_on_hold() throws Exception {
++        Bench b = bench("Filled");
++        String java = skill(b.admin(), "Java");
++        String id = added(b.admin(),
++                position("Teak", "QA engineer", "Pune", "FILLED", "2024-05-05", java));
++        Map<String, Object> body = form(b.admin(), id);
++        body.put("status", "ON_HOLD");
++        assertThat(putPosition(b.admin(), id, body).status()).isEqualTo(200);
++        assertThat(read(b.admin(), id)).containsEntry("status", "ON_HOLD")
++                .containsEntry("dateOpened", "2024-05-05");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req17SkillsChangeLogTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req17SkillsChangeLogTest.java
+new file mode 100644
+index 0000000..e69c320
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req17SkillsChangeLogTest.java
+@@ -0,0 +1,38 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req17SkillsChangeLogTest extends BenchApi {
++
++    @Test
++    void req_17_a_a_change_of_skills_and_location_logs_one_entry_each() throws Exception {
++        Bench b = bench("Skills log");
++        String java = skill(b.recruiter(), "Java");
++        String aws = skill(b.recruiter(), "AWS");
++        String id = added(b.recruiter(),
++                position("Teak", "QA engineer", "Pune", "OPEN", "2024-11-01", java));
++        Map<String, Object> body = form(b.admin(), id);
++        body.put("skillIds", List.of(java, aws));
++        body.put("location", "Chennai");
++        assertThat(putPosition(b.admin(), id, body).status()).isEqualTo(200);
++        List<Entry> entries = logOf(b.admin(), "Position");
++        assertThat(entries).hasSize(8);
++        List<Entry> latest = entries.subList(0, 2);
++        assertThat(latest).allMatch(e -> e.who().contains("ADMIN"));
++        assertThat(latest).extracting(e -> e.field().toLowerCase(Locale.ROOT))
++                .containsExactlyInAnyOrder("skills", "location");
++        for (Entry entry : latest) {
++            if (entry.field().equalsIgnoreCase("skills")) {
++                assertThat(entry.oldValue()).isEqualTo("Java");
++                assertThat(entry.newValue()).contains("AWS", "Java");
++            } else {
++                assertThat(entry.oldValue()).isEqualTo("Pune");
++                assertThat(entry.newValue()).isEqualTo("Chennai");
++            }
++        }
++    }
++}
+diff --git a/frontend/src/acceptance/heldout/m2-req17-broken-server.test.tsx b/frontend/src/acceptance/heldout/m2-req17-broken-server.test.tsx
+new file mode 100644
+index 0000000..dceb12c
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req17-broken-server.test.tsx
+@@ -0,0 +1,16 @@
++import { expect, it } from "vitest";
++import { SAVE, SAVE_FAILED, TITLE, benchServer, field, position, press, sees, start, write } from "../bench";
++
++it("[REQ-17.d] an answer that is not JSON is shown as a failed save", async () => {
++  const falcon = position(1, "Falcon");
++  const server = benchServer({ positions: [falcon] });
++  server.instead = (call) =>
++    call.method === "PUT"
++      ? new Response("<html><body>Error</body></html>", { status: 500 })
++      : undefined;
++  await start(`#/positions/${falcon.id}/edit`);
++  await write(TITLE, "Lead developer");
++  await press(SAVE);
++  await sees(SAVE_FAILED);
++  expect((await field(TITLE)).value).toBe("Lead developer");
++}, 60000);
+diff --git a/frontend/src/acceptance/heldout/m2-req3-manager-address.test.tsx b/frontend/src/acceptance/heldout/m2-req3-manager-address.test.tsx
+new file mode 100644
+index 0000000..ab1f92b
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req3-manager-address.test.tsx
+@@ -0,0 +1,11 @@
++import { screen } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { benchServer, position, sees, start } from "../bench";
++
++it("[REQ-3.c] a delivery manager who opens the edit address gets no form", async () => {
++  const falcon = position(1, "Falcon");
++  benchServer({ role: "DELIVERY_MANAGER", positions: [falcon] });
++  await start(`#/positions/${falcon.id}/edit`);
++  await sees(/can.t open this page/i);
++  expect(screen.queryByRole("button", { name: /^save$/i })).toBeNull();
++}, 30000);
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index d720941..28cbdaa 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -53,6 +53,8 @@ public class SecurityConfig {
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+                         .requestMatchers(HttpMethod.POST, "/api/positions")
+                                 .hasAnyRole("ADMIN", "RECRUITER")
++                        .requestMatchers(HttpMethod.PUT, "/api/positions/{id}")
++                                .hasAnyRole("ADMIN", "RECRUITER")
+                         // Each call of positions and skills is named above, with its roles.
+                         .requestMatchers("/api/positions/**", "/api/skills/**").denyAll()
+                         // Only this product's own sign-in gives these roles.
+diff --git a/backend/src/main/java/com/wissen/product/position/Position.java b/backend/src/main/java/com/wissen/product/position/Position.java
+index 5a68eec..0159465 100644
+--- a/backend/src/main/java/com/wissen/product/position/Position.java
++++ b/backend/src/main/java/com/wissen/product/position/Position.java
+@@ -9,6 +9,14 @@ import java.util.UUID;
+ public record Position(UUID id, String codeName, String title, List<Skill> skills, String location,
+         PositionStatus status, LocalDate dateOpened, int version) {
+ 
++    Position withSkills(List<Skill> others) {
++        return new Position(id, codeName, title, others, location, status, dateOpened, version);
++    }
++
++    Position withVersion(int other) {
++        return new Position(id, codeName, title, skills, location, status, dateOpened, other);
++    }
++
+     /** Whether both say the same, however often either was saved. */
+     boolean sameValues(Position other) {
+         return equals(new Position(other.id, other.codeName, other.title, other.skills,
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionController.java b/backend/src/main/java/com/wissen/product/position/PositionController.java
+index b274ac6..c5eb88b 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionController.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionController.java
+@@ -10,6 +10,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.PutMapping;
+ import org.springframework.web.bind.annotation.RequestBody;
+ import org.springframework.web.bind.annotation.RequestMapping;
+ import org.springframework.web.bind.annotation.RequestParam;
+@@ -56,4 +57,10 @@ public class PositionController {
+     Position add(@AuthenticationPrincipal SignedInUser user, @RequestBody PositionRules.Sent sent) {
+         return positions.add(user.companyId(), user.id(), sent);
+     }
++
++    @PutMapping("/{id}")
++    Position edit(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
++            @RequestBody PositionRules.Sent sent) {
++        return positions.edit(user.companyId(), user.id(), id, sent);
++    }
+ }
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionRepository.java b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+index 60dfe2d..7740c6d 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionRepository.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionRepository.java
+@@ -71,6 +71,40 @@ class PositionRepository {
+                 .optional();
+     }
+ 
++    /** As byId, and nobody else can change the position until the transaction ends. */
++    Optional<Position> lockedById(UUID id) {
++        // Locked first, so that the values read next are those of the latest save.
++        database.sql("SELECT id FROM positions WHERE id = :id FOR UPDATE")
++                .param("id", id)
++                .query(UUID.class)
++                .optional();
++        return byId(id);
++    }
++
++    void update(Position position) {
++        database.sql("""
++                        UPDATE positions SET code_name = :codeName, title = :title,
++                               location = :location, location_key = :key, status = :status,
++                               opened_on = :opened, version = :version
++                        WHERE id = :id
++                        """)
++                .param("id", position.id())
++                .param("codeName", position.codeName())
++                .param("title", position.title())
++                .param("location", position.location())
++                .param("key", CleanText.key(position.location()))
++                .param("status", position.status().name())
++                .param("opened", position.dateOpened())
++                .param("version", position.version())
++                .update();
++    }
++
++    void removeSkills(UUID position) {
++        database.sql("DELETE FROM position_skills WHERE position_id = :position")
++                .param("position", position)
++                .update();
++    }
++
+     long count(PositionFilter filter) {
+         return matching("SELECT count(*) FROM positions" + MATCHING, filter)
+                 .query(Long.class)
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionRules.java b/backend/src/main/java/com/wissen/product/position/PositionRules.java
+index 8441163..ae505b6 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionRules.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionRules.java
+@@ -18,7 +18,12 @@ final class PositionRules {
+ 
+     /** A position as it is sent: nothing in it is checked yet. */
+     record Sent(UUID id, String codeName, String title, List<String> skillIds, String location,
+-            String status, String dateOpened) {
++            String status, String dateOpened, Integer version) {
++
++        /** When editing, the address says which position it is. */
++        Sent withId(UUID id) {
++            return new Sent(id, codeName, title, skillIds, location, status, dateOpened, version);
++        }
+     }
+ 
+     /** More ids than this are not even looked up. */
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionService.java b/backend/src/main/java/com/wissen/product/position/PositionService.java
+index bde2cb0..dad5988 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionService.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionService.java
+@@ -12,8 +12,12 @@ import java.time.ZoneId;
+ import java.time.format.DateTimeFormatter;
+ import java.util.List;
+ import java.util.Locale;
++import java.util.Objects;
+ import java.util.UUID;
++import java.util.function.BiConsumer;
++import java.util.function.Function;
+ import java.util.stream.Collectors;
++import java.util.stream.Stream;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.stereotype.Service;
+@@ -62,21 +66,22 @@ public class PositionService {
+ 
+     public Position byId(UUID company, UUID id) {
+         return scope.call(company, () -> positions.byId(id))
+-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Position not found."));
++                .orElseThrow(PositionService::notFound);
++    }
++
++    private static AppException notFound() {
++        return new AppException(HttpStatus.NOT_FOUND, "Position not found.");
+     }
+ 
+     /** Sending the same position again gives the stored one and changes nothing. */
+     Position add(UUID company, UUID actor, PositionRules.Sent sent) {
+         List<UUID> ids = PositionRules.idsToLookUp(sent);
+-        // A list too long to read is refused before the database is asked anything.
+-        if (sent.skillIds() != null && sent.skillIds().size() > PositionRules.MOST_IDS_READ) {
+-            PositionRules.checked(sent, List.of(), today());
+-        }
++        refuseTooManyIds(sent);
+         return scope.call(company, () -> {
+             Position position = PositionRules.checked(sent, skills.withIds(ids), today());
+             if (positions.add(company, position)) {
+                 positions.addSkills(company, position.id(), position.skills());
+-                log(company, actor, position);
++                log(company, actor, null, position);
+                 return position;
+             }
+             return positions.byId(position.id())
+@@ -86,17 +91,59 @@ public class PositionService {
+         });
+     }
+ 
+-    private void log(UUID company, UUID actor, Position position) {
++    /** The version sent is the one the form was opened with. An older one saves nothing. */
++    Position edit(UUID company, UUID actor, UUID id, PositionRules.Sent sent) {
++        List<UUID> ids = PositionRules.idsToLookUp(sent);
++        refuseTooManyIds(sent);
++        return scope.call(company, () -> {
++            Position stored = positions.lockedById(id).orElseThrow(PositionService::notFound);
++            if (!Objects.equals(sent.version(), stored.version())) {
++                throw new AppException(HttpStatus.CONFLICT, "POSITION_CHANGED",
++                        "Someone else changed this position.");
++            }
++            // One read of the names for old and new, so that a rename made just now is no change.
++            List<UUID> oldIds = stored.skills().stream().map(Skill::id).toList();
++            List<Skill> named = skills.withIds(
++                    Stream.concat(oldIds.stream(), ids.stream()).distinct().toList());
++            Position before = stored.withSkills(having(named, oldIds));
++            Position after = PositionRules.checked(sent.withId(id), having(named, ids), today())
++                    .withVersion(stored.version() + 1);
++            if (before.sameValues(after)) {
++                return before;
++            }
++            positions.update(after);
++            positions.removeSkills(id);
++            positions.addSkills(company, id, after.skills());
++            log(company, actor, before, after);
++            return after;
++        });
++    }
++
++    // A list too long to read is refused before the database is asked anything.
++    private void refuseTooManyIds(PositionRules.Sent sent) {
++        if (sent.skillIds() != null && sent.skillIds().size() > PositionRules.MOST_IDS_READ) {
++            PositionRules.checked(sent, List.of(), today());
++        }
++    }
++
++    private static List<Skill> having(List<Skill> named, List<UUID> ids) {
++        return named.stream().filter(skill -> ids.contains(skill.id())).toList();
++    }
++
++    /** One entry for each field that differs. before is null for a new position. */
++    private void log(UUID company, UUID actor, Position before, Position after) {
+         History.Who who = accounts.byId(actor).orElseThrow().asWho();
+-        History.Subject subject = new History.Subject("Position", position.id(),
+-                position.codeName() + ", " + position.title());
+-        history.add(company, who, subject, "Code name", null, position.codeName());
+-        history.add(company, who, subject, "Title", null, position.title());
+-        history.add(company, who, subject, "Skills", null,
+-                position.skills().stream().map(Skill::name).collect(Collectors.joining("; ")));
+-        history.add(company, who, subject, "Location", null, position.location());
+-        history.add(company, who, subject, "Status", null, position.status().getLabel());
+-        history.add(company, who, subject, "Date opened", null,
+-                position.dateOpened().format(LOGGED_DATE));
++        History.Subject subject = new History.Subject("Position", after.id(),
++                after.codeName() + ", " + after.title());
++        BiConsumer<String, Function<Position, String>> entry = (field, value) -> history.add(
++                company, who, subject, field,
++                before == null ? null : value.apply(before), value.apply(after));
++        entry.accept("Code name", Position::codeName);
++        entry.accept("Title", Position::title);
++        entry.accept("Skills", position -> position.skills().stream().map(Skill::name)
++                .collect(Collectors.joining("; ")));
++        entry.accept("Location", Position::location);
++        entry.accept("Status", position -> position.status().getLabel());
++        entry.accept("Date opened", position -> position.dateOpened().format(LOGGED_DATE));
+     }
+ }
+diff --git a/backend/src/test/java/com/wissen/product/position/PositionTest.java b/backend/src/test/java/com/wissen/product/position/PositionTest.java
+index 0545c28..0d62879 100644
+--- a/backend/src/test/java/com/wissen/product/position/PositionTest.java
++++ b/backend/src/test/java/com/wissen/product/position/PositionTest.java
+@@ -151,4 +151,45 @@ class PositionTest extends BenchApi {
+         assertThat(send(get("/api/positions/" + form.get("id")).with(as(b.admin()))).status())
+                 .isEqualTo(404);
+     }
++
++    @Test
++    void an_edit_logs_only_what_changed_and_an_unchanged_one_keeps_the_version() throws Exception {
++        Bench b = bench("Edit log");
++        String java = skill(b.recruiter(), "Java");
++        String aws = skill(b.recruiter(), "AWS");
++        String id = added(b.recruiter(),
++                position("Falcon", "Dev", "Pune", "OPEN", "2026-01-01", java, aws));
++        Map<String, Object> same = form(b.recruiter(), id);
++        same.put("skillIds", List.of(java, aws, java));
++
++        assertThat(putPosition(b.recruiter(), id, same).status()).isEqualTo(200);
++        assertThat(read(b.recruiter(), id)).containsEntry("version", 1);
++        Map<String, Object> fewer = form(b.recruiter(), id);
++        fewer.put("skillIds", List.of(java));
++        assertThat(putPosition(b.recruiter(), id, fewer).status()).isEqualTo(200);
++
++        assertThat(read(b.recruiter(), id)).containsEntry("version", 2);
++        assertThat(skillsOf(read(b.recruiter(), id))).containsExactly("Java");
++        assertThat(logOf(b.admin(), "Position")).extracting(Entry::text)
++                .hasSize(7)
++                .anyMatch(line -> line.endsWith("|Skills|AWS; Java|Java"));
++    }
++
++    @Test
++    void an_edit_is_held_to_the_limit_of_ids_and_to_the_company() throws Exception {
++        Bench own = bench("Edit own");
++        Bench other = bench("Edit other");
++        String theirs = skill(other.recruiter(), "Go");
++        String position = added(other.recruiter(),
++                position("Kite", "Dev", "Pune", "OPEN", "2026-01-01", theirs));
++        Map<String, Object> body = form(other.recruiter(), position);
++
++        assertThat(putPosition(own.recruiter(), position, body).status()).isEqualTo(404);
++        body.put("skillIds", Stream.generate(() -> UUID.randomUUID().toString()).limit(101).toList());
++        Answer tooMany = putPosition(other.recruiter(), position, body);
++
++        assertThat(tooMany.status()).isEqualTo(400);
++        assertThat(tooMany.body()).contains("at most 10 skills (it has 101)");
++        assertThat(skillsOf(read(other.recruiter(), position))).containsExactly("Go");
++    }
+ }
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index f3df1ba..3a3394b 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -8,7 +8,8 @@ import { NotAllowed } from "./components/NotAllowed";
+ import { Problem } from "./components/Problem";
+ import { HistoryPage } from "./features/history/HistoryPage";
+ import { HomePage } from "./features/home/HomePage";
+-import { AddPositionPage } from "./features/positions/AddPositionPage";
++import { EditPositionPage } from "./features/positions/EditPositionPage";
++import { PositionForm } from "./features/positions/PositionForm";
+ import { PositionPage } from "./features/positions/PositionPage";
+ import { PositionsArea } from "./features/positions/PositionsArea";
+ import { PositionsPage } from "./features/positions/PositionsPage";
+@@ -83,6 +84,7 @@ export function App() {
+     setEnded(false);
+     await forget();
+   };
++  const editsPositions = me.data.role === "ADMIN" || me.data.role === "RECRUITER";
+   return (
+     <HashRouter>
+       <Routes>
+@@ -109,19 +111,20 @@ export function App() {
+                 me.data.role === "MEMBER" ? <NotAllowed /> : <PositionsPage role={me.data.role} />
+               }
+             />
++            <Route path="add" element={editsPositions ? <PositionForm /> : <NotAllowed />} />
+             <Route
+-              path="add"
++              path=":id"
+               element={
+-                me.data.role === "ADMIN" || me.data.role === "RECRUITER" ? (
+-                  <AddPositionPage />
+-                ) : (
++                me.data.role === "MEMBER" ? (
+                   <NotAllowed />
++                ) : (
++                  <PositionPage canEdit={editsPositions} />
+                 )
+               }
+             />
+             <Route
+-              path=":id"
+-              element={me.data.role === "MEMBER" ? <NotAllowed /> : <PositionPage />}
++              path=":id/edit"
++              element={editsPositions ? <EditPositionPage /> : <NotAllowed />}
+             />
+           </Route>
+           <Route path="*" element={<Navigate to="/" replace />} />
+diff --git a/frontend/src/api/client.ts b/frontend/src/api/client.ts
+index 466d715..bd2bdda 100644
+--- a/frontend/src/api/client.ts
++++ b/frontend/src/api/client.ts
+@@ -88,6 +88,10 @@ export async function post<T>(path: string, data?: unknown): Promise<T> {
+   return send<T>("POST", path, data);
+ }
+ 
++export async function put<T>(path: string, data: unknown): Promise<T> {
++  return send<T>("PUT", path, data);
++}
++
+ export async function patch<T>(path: string, data: unknown): Promise<T> {
+   return send<T>("PATCH", path, data);
+ }
+diff --git a/frontend/src/features/positions/AddPositionPage.tsx b/frontend/src/features/positions/AddPositionPage.tsx
+deleted file mode 100644
+index 78983f2..0000000
+--- a/frontend/src/features/positions/AddPositionPage.tsx
++++ /dev/null
+@@ -1,164 +0,0 @@
+-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+-import { useState, type FormEvent } from "react";
+-import { Link, useNavigate } from "react-router-dom";
+-import { ApiError, get, post } from "../../api/client";
+-import type { Position, PositionStatus, Skill } from "../../api/types";
+-import { Button } from "../../components/Button";
+-import { Field } from "../../components/Field";
+-import { SkillPicker } from "./SkillPicker";
+-import { day, STATUS_NAMES } from "./words";
+-
+-/** The server holds the rules, so the form checks and cuts nothing: it shows what was refused. */
+-export function AddPositionPage() {
+-  const queries = useQueryClient();
+-  const navigate = useNavigate();
+-  // One id for this form, so that saving twice adds one position.
+-  const [id] = useState(() => crypto.randomUUID());
+-  const [codeName, setCodeName] = useState("");
+-  const [title, setTitle] = useState("");
+-  const [skills, setSkills] = useState<Skill[]>([]);
+-  const [location, setLocation] = useState("");
+-  const [status, setStatus] = useState<PositionStatus>("OPEN");
+-  // Undefined until the person changes it: until then it is today.
+-  const [chosenDate, setChosenDate] = useState<string>();
+-  const [addingSkill, setAddingSkill] = useState(false);
+-  // Asked anew for each form, and not again while it is open.
+-  const today = useQuery({
+-    queryKey: ["today"],
+-    queryFn: () => get<{ date: string }>("/api/positions/today"),
+-    retry: false,
+-    gcTime: 0,
+-    staleTime: Infinity,
+-    refetchOnMount: "always",
+-  });
+-  const dateOpened = chosenDate ?? today.data?.date ?? "";
+-  const save = useMutation({
+-    mutationFn: () =>
+-      post<Position>("/api/positions", {
+-        id,
+-        codeName,
+-        title,
+-        skillIds: skills.map((skill) => skill.id),
+-        location,
+-        status,
+-        dateOpened,
+-      }),
+-    onSuccess: async (position) => {
+-      queries.setQueryData(["positions", position.id], position);
+-      await navigate(`/positions/${position.id}`, { state: { saved: true } });
+-    },
+-    // The reasons are shown above the form, and Save is below it: on a phone they are off screen.
+-    onError: () => window.scrollTo(0, 0),
+-  });
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    save.mutate();
+-  };
+-  return (
+-    <div className="max-w-xl space-y-4">
+-      <h1 className="text-2xl font-semibold">Add position</h1>
+-      {save.error && <Refusal error={save.error} id={id} />}
+-      <form
+-        noValidate
+-        onSubmit={submit}
+-        className="space-y-4 rounded border border-line bg-white p-4"
+-      >
+-        <Field
+-          label="Code name"
+-          hint="At most 60 characters"
+-          autoComplete="off"
+-          value={codeName}
+-          onChange={(event) => setCodeName(event.target.value)}
+-        />
+-        <Field
+-          label="Title"
+-          hint="At most 100 characters"
+-          autoComplete="off"
+-          value={title}
+-          onChange={(event) => setTitle(event.target.value)}
+-        />
+-        <SkillPicker
+-          chosen={skills}
+-          onChange={setSkills}
+-          saving={save.isPending}
+-          onAdding={setAddingSkill}
+-        />
+-        <Field
+-          label="Location"
+-          hint="At most 100 characters"
+-          autoComplete="off"
+-          value={location}
+-          onChange={(event) => setLocation(event.target.value)}
+-        />
+-        <label className="block space-y-1 font-medium">
+-          Status
+-          <select
+-            value={status}
+-            onChange={(event) => setStatus(event.target.value as PositionStatus)}
+-          >
+-            {Object.entries(STATUS_NAMES).map(([value, name]) => (
+-              <option key={value} value={value}>
+-                {name}
+-              </option>
+-            ))}
+-          </select>
+-        </label>
+-        <Field
+-          label="Date opened"
+-          type="date"
+-          hint={
+-            today.data && `Today in India is ${day(today.data.date)}. It can't be later.`
+-          }
+-          value={dateOpened}
+-          onChange={(event) => setChosenDate(event.target.value)}
+-        />
+-        {today.error && (
+-          <p role="alert" className="text-danger">
+-            Could not load today&apos;s date. {today.error.message}
+-          </p>
+-        )}
+-        <div className="flex flex-wrap items-center gap-4">
+-          <Button type="submit" disabled={save.isPending || addingSkill}>
+-            Save
+-          </Button>
+-          <button
+-            type="button"
+-            className="rounded border border-brand bg-white px-4 py-2 font-medium text-brand"
+-            onClick={() => void navigate("/positions")}
+-          >
+-            Cancel
+-          </button>
+-        </div>
+-      </form>
+-    </div>
+-  );
+-}
+-
+-/** Why nothing, or perhaps nothing, was saved. */
+-function Refusal({ error, id }: { error: Error; id: string }) {
+-  const refused = error instanceof ApiError ? error : undefined;
+-  const added = refused?.code === "POSITION_ADDED";
+-  let lines: string[];
+-  if (refused?.status === 400) {
+-    lines = refused.errors.length ? refused.errors : [refused.message];
+-  } else if (added) {
+-    lines = [refused.message];
+-  } else {
+-    lines = [refused ? `Save failed. ${refused.message}` : "Save failed. Try again."];
+-  }
+-  return (
+-    <div role="alert" className="space-y-1 text-danger [overflow-wrap:anywhere]">
+-      {refused?.status === 400 && <p className="font-semibold">Not saved.</p>}
+-      <ul>
+-        {lines.map((line) => (
+-          <li key={line}>{line}</li>
+-        ))}
+-      </ul>
+-      {added && (
+-        <Link to={`/positions/${id}`} className="underline">
+-          Open the saved position
+-        </Link>
+-      )}
+-    </div>
+-  );
+-}
+diff --git a/frontend/src/features/positions/EditPositionPage.test.tsx b/frontend/src/features/positions/EditPositionPage.test.tsx
+new file mode 100644
+index 0000000..6630a69
+--- /dev/null
++++ b/frontend/src/features/positions/EditPositionPage.test.tsx
+@@ -0,0 +1,66 @@
++import { QueryClient } from "@tanstack/react-query";
++import { afterAll, expect, it, vi } from "vitest";
++import {
++  SAVE,
++  TITLE,
++  benchServer,
++  changes,
++  field,
++  position,
++  press,
++  sees,
++  start,
++  text,
++  write,
++} from "../../acceptance/bench";
++
++// The apps of earlier tests stay open. Their last updates must run while there is still a window.
++afterAll(() => new Promise((done) => setTimeout(done, 100)));
++
++it("keeps its values and version until the new ones are asked for", async () => {
++  const refetch = vi.spyOn(QueryClient.prototype, "mount");
++  const falcon = position(1, "Falcon");
++  const server = benchServer({ positions: [falcon] });
++  await start(`#/positions/${falcon.id}/edit`);
++  await write(TITLE, "My title");
++  server.positions[0] = { ...falcon, title: "Their title", version: 2 };
++  // The app's own data is loaded again behind the open form.
++  const client = refetch.mock.contexts[0] as QueryClient;
++  await client.refetchQueries();
++
++  expect((await field(TITLE)).value).toBe("My title");
++  await press(SAVE);
++  await sees("Someone else changed this position. Nothing was saved.");
++  expect(changes(server, "PUT", /positions/)[0]?.body).toMatchObject({ version: 1 });
++
++  await press(/load the new values/i);
++  await sees("These are the new values");
++  expect((await field(TITLE)).value).toBe("Their title");
++  await write(TITLE, "My title");
++  await press(SAVE);
++  await sees("Position saved");
++  expect(server.positions[0]).toMatchObject({ title: "My title", version: 3 });
++}, 60000);
++
++it("speaks of new values only when they were asked for, also after trying again", async () => {
++  const falcon = position(1, "Falcon");
++  const server = benchServer({ positions: [falcon] });
++  server.lost = (call) => call.path === `/api/positions/${falcon.id}`;
++  await start(`#/positions/${falcon.id}/edit`);
++  await sees("Could not load the position");
++  server.lost = () => false;
++  await press(/try again/i);
++  expect((await field(TITLE)).value).toBe(falcon.title);
++  expect(text()).not.toMatch("These are the new values");
++
++  server.positions[0] = { ...falcon, title: "Their title", version: 2 };
++  await press(SAVE);
++  await sees("Someone else changed this position. Nothing was saved.");
++  server.lost = (call) => call.method === "GET" && call.path === `/api/positions/${falcon.id}`;
++  await press(/load the new values/i);
++  await sees("Could not load the position");
++  server.lost = () => false;
++  await press(/try again/i);
++  await sees("These are the new values");
++  expect((await field(TITLE)).value).toBe("Their title");
++}, 60000);
+diff --git a/frontend/src/features/positions/EditPositionPage.tsx b/frontend/src/features/positions/EditPositionPage.tsx
+new file mode 100644
+index 0000000..8a81903
+--- /dev/null
++++ b/frontend/src/features/positions/EditPositionPage.tsx
+@@ -0,0 +1,54 @@
++import { useQuery } from "@tanstack/react-query";
++import { useState } from "react";
++import { useParams } from "react-router-dom";
++import { get } from "../../api/client";
++import type { Position } from "../../api/types";
++import { BackToPositions, isMissing, NotFound } from "./NotFound";
++import { PositionForm } from "./PositionForm";
++
++/** Gets the position anew for the form, which then keeps what it got. */
++export function EditPositionPage() {
++  const { id = "" } = useParams();
++  // Counts the loads of new values that were asked for. Each one starts the form again.
++  const [loads, setLoads] = useState(0);
++  const position = useQuery({
++    queryKey: ["positions", id, "edit"],
++    queryFn: () => get<Position>(`/api/positions/${encodeURIComponent(id)}`),
++    retry: false,
++    // Never an older copy from the cache: its version would be refused.
++    gcTime: 0,
++    staleTime: Infinity,
++    refetchOnMount: "always",
++  });
++  const load = async () => {
++    const fresh = await position.refetch();
++    if (fresh.isSuccess) setLoads((before) => before + 1);
++  };
++  // With nothing loaded yet there is no form to replace, and nothing new to tell of.
++  const retry = () => (position.data ? load() : position.refetch());
++  if (!position.data && isMissing(position.error)) {
++    return <NotFound />;
++  }
++  return (
++    <div className="space-y-4">
++      <BackToPositions />
++      {position.isPending && <p>Loading…</p>}
++      {position.error && (
++        <div role="alert" className="space-y-2">
++          <p className="text-danger">Could not load the position. {position.error.message}</p>
++          <button type="button" className="underline" onClick={() => void retry()}>
++            Try again
++          </button>
++        </div>
++      )}
++      {position.data && (
++        <PositionForm
++          key={`${id} ${loads}`}
++          initial={position.data}
++          onLoad={() => void load()}
++          reloaded={loads > 0}
++        />
++      )}
++    </div>
++  );
++}
+diff --git a/frontend/src/features/positions/NotFound.tsx b/frontend/src/features/positions/NotFound.tsx
+new file mode 100644
+index 0000000..ef1fd36
+--- /dev/null
++++ b/frontend/src/features/positions/NotFound.tsx
+@@ -0,0 +1,26 @@
++import { Link } from "react-router-dom";
++import { ApiError } from "../../api/client";
++
++/** 400 is an id that can't be read. To the person both mean the same. */
++export const isMissing = (error: Error | null) =>
++  error instanceof ApiError && [400, 404].includes(error.status);
++
++export function BackToPositions() {
++  return (
++    <p>
++      <Link to="/positions" className="underline">
++        Back to positions
++      </Link>
++    </p>
++  );
++}
++
++export function NotFound() {
++  return (
++    <div className="space-y-4">
++      <BackToPositions />
++      <h1 className="text-2xl font-semibold">Position not found</h1>
++      <p className="rounded border border-line bg-white p-3">There is no position at this address.</p>
++    </div>
++  );
++}
+diff --git a/frontend/src/features/positions/PositionForm.tsx b/frontend/src/features/positions/PositionForm.tsx
+new file mode 100644
+index 0000000..c1b3cbe
+--- /dev/null
++++ b/frontend/src/features/positions/PositionForm.tsx
+@@ -0,0 +1,194 @@
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import { useState, type FormEvent } from "react";
++import { Link, useNavigate } from "react-router-dom";
++import { ApiError, get, post, put } from "../../api/client";
++import type { Position, PositionStatus, Skill } from "../../api/types";
++import { Button } from "../../components/Button";
++import { Field } from "../../components/Field";
++import { SkillPicker } from "./SkillPicker";
++import { day, STATUS_NAMES } from "./words";
++
++interface Props {
++  /** The position being edited, as it was when the form opened. None when adding. */
++  initial?: Position;
++  /** Replaces what was typed with the values that are saved now. */
++  onLoad?: () => void;
++  /** The values in this form were loaded after somebody else had saved. */
++  reloaded?: boolean;
++}
++
++/**
++ * For adding and editing. The server holds the rules, so the form checks and cuts nothing: it
++ * shows what was refused. It reads initial once, so data loaded later can't change an open form
++ * or its version.
++ */
++export function PositionForm({ initial, onLoad, reloaded }: Props) {
++  const queries = useQueryClient();
++  const navigate = useNavigate();
++  // One id for this form, so that saving twice adds one position.
++  const [id] = useState(() => initial?.id ?? crypto.randomUUID());
++  const [version] = useState(initial?.version);
++  const [codeName, setCodeName] = useState(initial?.codeName ?? "");
++  const [title, setTitle] = useState(initial?.title ?? "");
++  const [skills, setSkills] = useState<Skill[]>(initial?.skills ?? []);
++  const [location, setLocation] = useState(initial?.location ?? "");
++  const [status, setStatus] = useState<PositionStatus>(initial?.status ?? "OPEN");
++  // Undefined on a new form until the person changes it: until then it is today.
++  const [chosenDate, setChosenDate] = useState(initial?.dateOpened);
++  const [addingSkill, setAddingSkill] = useState(false);
++  // Asked anew for each form, and not again while it is open.
++  const today = useQuery({
++    queryKey: ["today"],
++    queryFn: () => get<{ date: string }>("/api/positions/today"),
++    retry: false,
++    gcTime: 0,
++    staleTime: Infinity,
++    refetchOnMount: "always",
++  });
++  const dateOpened = chosenDate ?? today.data?.date ?? "";
++  const save = useMutation({
++    mutationFn: () => {
++      const values = {
++        codeName,
++        title,
++        skillIds: skills.map((skill) => skill.id),
++        location,
++        status,
++        dateOpened,
++      };
++      return initial
++        ? put<Position>(`/api/positions/${id}`, { ...values, version })
++        : post<Position>("/api/positions", { ...values, id });
++    },
++    onSuccess: async (position) => {
++      queries.setQueryData(["positions", position.id], position);
++      await navigate(`/positions/${position.id}`, { state: { saved: true } });
++    },
++    // The reasons are shown above the form, and Save is below it: on a phone they are off screen.
++    onError: () => window.scrollTo(0, 0),
++  });
++  const submit = (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    save.mutate();
++  };
++  return (
++    <div className="max-w-xl space-y-4">
++      <h1 className="text-2xl font-semibold">{initial ? "Edit position" : "Add position"}</h1>
++      {save.error && <Refusal error={save.error} id={id} onLoad={onLoad} />}
++      {reloaded && !save.error && (
++        <p role="status" className="rounded border border-brand bg-white p-3">
++          These are the new values. Make your change and save again.
++        </p>
++      )}
++      <form
++        noValidate
++        onSubmit={submit}
++        className="space-y-4 rounded border border-line bg-white p-4"
++      >
++        <Field
++          label="Code name"
++          hint="At most 60 characters"
++          autoComplete="off"
++          value={codeName}
++          onChange={(event) => setCodeName(event.target.value)}
++        />
++        <Field
++          label="Title"
++          hint="At most 100 characters"
++          autoComplete="off"
++          value={title}
++          onChange={(event) => setTitle(event.target.value)}
++        />
++        <SkillPicker
++          chosen={skills}
++          onChange={setSkills}
++          saving={save.isPending}
++          onAdding={setAddingSkill}
++        />
++        <Field
++          label="Location"
++          hint="At most 100 characters"
++          autoComplete="off"
++          value={location}
++          onChange={(event) => setLocation(event.target.value)}
++        />
++        <label className="block space-y-1 font-medium">
++          Status
++          <select
++            value={status}
++            onChange={(event) => setStatus(event.target.value as PositionStatus)}
++          >
++            {Object.entries(STATUS_NAMES).map(([value, name]) => (
++              <option key={value} value={value}>
++                {name}
++              </option>
++            ))}
++          </select>
++        </label>
++        <Field
++          label="Date opened"
++          type="date"
++          hint={
++            today.data && `Today in India is ${day(today.data.date)}. It can't be later.`
++          }
++          value={dateOpened}
++          onChange={(event) => setChosenDate(event.target.value)}
++        />
++        {today.error && (
++          <p role="alert" className="text-danger">
++            Could not load today&apos;s date. {today.error.message}
++          </p>
++        )}
++        <div className="flex flex-wrap items-center gap-4">
++          <Button type="submit" disabled={save.isPending || addingSkill}>
++            Save
++          </Button>
++          <button
++            type="button"
++            className="rounded border border-brand bg-white px-4 py-2 font-medium text-brand"
++            onClick={() => void navigate(initial ? `/positions/${id}` : "/positions")}
++          >
++            Cancel
++          </button>
++        </div>
++      </form>
++    </div>
++  );
++}
++
++/** Why nothing, or perhaps nothing, was saved. */
++function Refusal({ error, id, onLoad }: { error: Error; id: string; onLoad?: () => void }) {
++  const refused = error instanceof ApiError ? error : undefined;
++  const added = refused?.code === "POSITION_ADDED";
++  const changed = refused?.code === "POSITION_CHANGED";
++  let lines: string[];
++  if (refused?.status === 400) {
++    lines = refused.errors.length ? refused.errors : [refused.message];
++  } else if (added) {
++    lines = [refused.message];
++  } else if (changed) {
++    lines = [`${refused.message} Nothing was saved.`];
++  } else {
++    lines = [refused ? `Save failed. ${refused.message}` : "Save failed. Try again."];
++  }
++  return (
++    <div role="alert" className="space-y-1 text-danger [overflow-wrap:anywhere]">
++      {refused?.status === 400 && <p className="font-semibold">Not saved.</p>}
++      <ul>
++        {lines.map((line) => (
++          <li key={line}>{line}</li>
++        ))}
++      </ul>
++      {added && (
++        <Link to={`/positions/${id}`} className="underline">
++          Open the saved position
++        </Link>
++      )}
++      {changed && (
++        <button type="button" className="underline" onClick={onLoad}>
++          Load the new values
++        </button>
++      )}
++    </div>
++  );
++}
+diff --git a/frontend/src/features/positions/PositionPage.tsx b/frontend/src/features/positions/PositionPage.tsx
+index 2e812c7..aae9d7d 100644
+--- a/frontend/src/features/positions/PositionPage.tsx
++++ b/frontend/src/features/positions/PositionPage.tsx
+@@ -1,13 +1,16 @@
+ import { useQuery } from "@tanstack/react-query";
+-import { Link, useLocation, useParams } from "react-router-dom";
+-import { ApiError, get } from "../../api/client";
++import { useLocation, useNavigate, useParams } from "react-router-dom";
++import { get } from "../../api/client";
+ import type { Position } from "../../api/types";
++import { Button } from "../../components/Button";
++import { BackToPositions, isMissing, NotFound } from "./NotFound";
+ import { StatusBadge } from "./StatusBadge";
+ import { day } from "./words";
+ 
+ /** One position with its values. */
+-export function PositionPage() {
++export function PositionPage({ canEdit }: { canEdit: boolean }) {
+   const { id = "" } = useParams();
++  const navigate = useNavigate();
+   const saved = (useLocation().state as { saved?: boolean } | null)?.saved;
+   // No repeats: a failure is said at once.
+   const position = useQuery({
+@@ -15,31 +18,13 @@ export function PositionPage() {
+     queryFn: () => get<Position>(`/api/positions/${encodeURIComponent(id)}`),
+     retry: false,
+   });
+-  const back = (
+-    <p>
+-      <Link to="/positions" className="underline">
+-        Back to positions
+-      </Link>
+-    </p>
+-  );
+-  // 400 is an id that can't be read. To the person both mean the same.
+-  const missing =
+-    position.error instanceof ApiError && [400, 404].includes(position.error.status);
+-  if (missing) {
+-    return (
+-      <div className="space-y-4">
+-        {back}
+-        <h1 className="text-2xl font-semibold">Position not found</h1>
+-        <p className="rounded border border-line bg-white p-3">
+-          There is no position at this address.
+-        </p>
+-      </div>
+-    );
++  if (isMissing(position.error)) {
++    return <NotFound />;
+   }
+   const one = position.data;
+   return (
+     <div className="space-y-4">
+-      {back}
++      <BackToPositions />
+       {saved && (
+         <p role="status" className="rounded border border-brand bg-white p-3">
+           Position saved
+@@ -57,7 +42,14 @@ export function PositionPage() {
+       )}
+       {one && (
+         <>
+-          <h1 className="text-2xl font-semibold [overflow-wrap:anywhere]">{one.codeName}</h1>
++          <div className="flex flex-wrap items-center justify-between gap-3">
++            <h1 className="min-w-0 text-2xl font-semibold [overflow-wrap:anywhere]">
++              {one.codeName}
++            </h1>
++            {canEdit && (
++              <Button onClick={() => void navigate(`/positions/${one.id}/edit`)}>Edit</Button>
++            )}
++          </div>
+           <dl className="grid gap-x-6 gap-y-1 rounded border border-line bg-white p-4 [overflow-wrap:anywhere] sm:grid-cols-[auto_1fr]">
+             {[
+               ["Code name", one.codeName],

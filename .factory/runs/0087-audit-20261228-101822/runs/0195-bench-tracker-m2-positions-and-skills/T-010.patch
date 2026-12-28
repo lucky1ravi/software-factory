@@ -1,0 +1,363 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/M2Req11CsvTest.java b/backend/src/test/java/com/wissen/product/acceptance/M2Req11CsvTest.java
+new file mode 100644
+index 0000000..d4c4b90
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/M2Req11CsvTest.java
+@@ -0,0 +1,58 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.wissen.product.auth.SignedInUser;
++import java.time.LocalDate;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req11CsvTest extends BenchApi {
++
++    private List<List<String>> file(SignedInUser who, Map<String, String> filter)
++            throws Exception {
++        return csv(who, "/api/positions/csv", filter);
++    }
++
++    @Test
++    void req_11_a_the_file_holds_every_open_position_with_six_columns() throws Exception {
++        Bench b = bench("File");
++        String java = skill(b.recruiter(), "Java");
++        String aws = skill(b.recruiter(), "AWS");
++        for (int i = 0; i < 65; i++) {
++            added(b.recruiter(), position("P" + i, "Developer", "Pune",
++                    i < 60 ? "OPEN" : "CANCELLED",
++                    LocalDate.of(2024, 1, 1).plusDays(i).toString(), java, aws));
++        }
++        List<List<String>> rows = file(b.manager(), Map.of("status", "OPEN"));
++        assertThat(rows).hasSize(61);
++        assertThat(rows.getFirst().stream().map(c -> c.toLowerCase(Locale.ROOT)))
++                .containsExactly("code name", "title", "skills", "location", "status",
++                        "date opened");
++        assertThat(rows.get(1)).containsExactly("P59", "Developer", "AWS; Java", "Pune", "open",
++                "2024-02-29");
++        assertThat(rows.getLast().getFirst()).isEqualTo("P0");
++    }
++
++    @Test
++    void req_11_b_a_formula_title_is_made_harmless() throws Exception {
++        Bench b = bench("Formula");
++        String java = skill(b.recruiter(), "Java");
++        added(b.recruiter(), position("Falcon", "=1+1", "Pune", "OPEN", "2024-03-03", java));
++        assertThat(file(b.recruiter(), Map.of()).get(1).get(1)).isEqualTo("'=1+1");
++    }
++
++    @Test
++    void req_11_c_filters_that_match_nothing_give_only_the_header() throws Exception {
++        Bench b = bench("Empty file");
++        String java = skill(b.recruiter(), "Java");
++        added(b.recruiter(), position("Falcon", "Dev", "Pune", "OPEN", "2024-03-03", java));
++        assertThat(file(b.manager(), Map.of("status", "FILLED"))).hasSize(1);
++    }
++
++    @Test
++    void req_11_e_someone_not_signed_in_gets_no_file() throws Exception {
++        assertThat(send(get("/api/positions/csv")).status()).isEqualTo(401);
++    }
++}
+diff --git a/frontend/src/acceptance/m2-req11-download.test.tsx b/frontend/src/acceptance/m2-req11-download.test.tsx
+new file mode 100644
+index 0000000..0eee66e
+--- /dev/null
++++ b/frontend/src/acceptance/m2-req11-download.test.tsx
+@@ -0,0 +1,11 @@
++import { it } from "vitest";
++import { benchServer, position, press, sees, start } from "./bench";
++
++it("[REQ-11.d] without a connection the page says the download failed", async () => {
++  const server = benchServer({ role: "DELIVERY_MANAGER", positions: [position(1, "Falcon")] });
++  await start("#/positions");
++  await sees(/Falcon/);
++  server.lost = (call) => call.path === "/api/positions/csv";
++  await press(/download csv/i);
++  await sees(/download(ing)?( has)? failed/i);
++}, 60000);
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java
+new file mode 100644
+index 0000000..0564862
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/M2Req11CsvOtherCellsTest.java
+@@ -0,0 +1,21 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.BenchApi;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class M2Req11CsvOtherCellsTest extends BenchApi {
++
++    @Test
++    void req_11_b_formulas_in_code_name_location_and_skill_are_harmless_too() throws Exception {
++        Bench b = bench("Formula everywhere");
++        String sum = skill(b.recruiter(), "@SUM(A1)");
++        added(b.recruiter(), position("+cmd", "Dev", "-2+3", "OPEN", "2024-03-03", sum));
++        List<String> row = csv(b.manager(), "/api/positions/csv", Map.of()).get(1);
++        assertThat(row.get(0)).isEqualTo("'+cmd");
++        assertThat(row.get(2)).isEqualTo("'@SUM(A1)");
++        assertThat(row.get(3)).isEqualTo("'-2+3");
++    }
++}
+diff --git a/frontend/src/acceptance/heldout/m2-req11-filtered-file.test.tsx b/frontend/src/acceptance/heldout/m2-req11-filtered-file.test.tsx
+new file mode 100644
+index 0000000..7f3ed09
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/m2-req11-filtered-file.test.tsx
+@@ -0,0 +1,22 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "../app";
++import { benchServer, changes, pick, position, press, sees, start, text } from "../bench";
++
++it("[REQ-11.a] the download asks for the filters that are picked", async () => {
++  const server = benchServer({
++    role: "DELIVERY_MANAGER",
++    positions: [position(1, "Falcon"), position(2, "Teak", { status: "CANCELLED" })],
++  });
++  await start("#/positions");
++  await sees(/Teak/);
++  await pick(/^status/i, "open");
++  await pick(/^location/i, "Pune");
++  await waitFor(() => expect(text()).not.toContain("Teak"), WAIT);
++  await press(/download csv/i);
++  await waitFor(() => {
++    const asked = changes(server, "GET", /^\/api\/positions\/csv$/).at(-1);
++    expect(asked?.query.get("status")).toBe("OPEN");
++    expect(asked?.query.get("location")?.toLowerCase()).toBe("pune");
++  }, WAIT);
++}, 60000);
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index df735ba..6bf68a5 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -50,7 +50,8 @@ public class SecurityConfig {
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+                         .requestMatchers(HttpMethod.PATCH, "/api/skills/{id}").hasRole("ADMIN")
+                         .requestMatchers(HttpMethod.GET, "/api/positions", "/api/positions/today",
+-                                        "/api/positions/locations", "/api/positions/{id}")
++                                        "/api/positions/locations", "/api/positions/csv",
++                                        "/api/positions/{id}")
+                                 .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
+                         .requestMatchers(HttpMethod.POST, "/api/positions")
+                                 .hasAnyRole("ADMIN", "RECRUITER")
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionController.java b/backend/src/main/java/com/wissen/product/position/PositionController.java
+index c5eb88b..0c4860a 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionController.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionController.java
+@@ -1,11 +1,15 @@
+ package com.wissen.product.position;
+ 
+ import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.skill.SkillRepository.Skill;
++import com.wissen.product.web.CsvDownload;
+ import java.time.LocalDate;
+ import java.util.List;
+ import java.util.UUID;
++import java.util.stream.Collectors;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.http.HttpStatus;
++import org.springframework.http.ResponseEntity;
+ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PathVariable;
+@@ -37,6 +41,27 @@ public class PositionController {
+         return positions.page(user.companyId(), PositionFilter.of(status, skill, location), page);
+     }
+ 
++    @GetMapping("/csv")
++    ResponseEntity<byte[]> csv(@AuthenticationPrincipal SignedInUser user,
++            @RequestParam(defaultValue = "") String status,
++            @RequestParam(defaultValue = "") String skill,
++            @RequestParam(defaultValue = "") String location) {
++        List<List<String>> rows = positions
++                .all(user.companyId(), PositionFilter.of(status, skill, location))
++                .stream()
++                .map(PositionController::row)
++                .toList();
++        return CsvDownload.of("positions.csv", List.of("Code name", "Title", "Skills", "Location",
++                "Status", "Date opened"), rows);
++    }
++
++    private static List<String> row(Position position) {
++        return List.of(position.codeName(), position.title(),
++                position.skills().stream().map(Skill::name).collect(Collectors.joining("; ")),
++                position.location(), position.status().getLabel(),
++                position.dateOpened().toString());
++    }
++
+     @GetMapping("/locations")
+     List<String> locations(@AuthenticationPrincipal SignedInUser user) {
+         return positions.locations(user.companyId());
+diff --git a/backend/src/main/java/com/wissen/product/position/PositionService.java b/backend/src/main/java/com/wissen/product/position/PositionService.java
+index dad5988..722eda7 100644
+--- a/backend/src/main/java/com/wissen/product/position/PositionService.java
++++ b/backend/src/main/java/com/wissen/product/position/PositionService.java
+@@ -56,6 +56,11 @@ public class PositionService {
+         });
+     }
+ 
++    /** Every match, in the order of the list. */
++    List<Position> all(UUID company, PositionFilter filter) {
++        return scope.call(company, () -> positions.newest(filter, Integer.MAX_VALUE, 0));
++    }
++
+     List<String> locations(UUID company) {
+         return scope.call(company, positions::locations);
+     }
+diff --git a/backend/src/test/java/com/wissen/product/position/PositionListTest.java b/backend/src/test/java/com/wissen/product/position/PositionListTest.java
+index cffec60..45af38f 100644
+--- a/backend/src/test/java/com/wissen/product/position/PositionListTest.java
++++ b/backend/src/test/java/com/wissen/product/position/PositionListTest.java
+@@ -9,6 +9,7 @@ import com.wissen.product.acceptance.BenchApi;
+ import java.util.ArrayList;
+ import java.util.Collections;
+ import java.util.List;
++import java.util.Map;
+ import org.junit.jupiter.api.Test;
+ 
+ class PositionListTest extends BenchApi {
+@@ -99,6 +100,21 @@ class PositionListTest extends BenchApi {
+         assertThat(JsonPath.<List<?>>read(answer.body(), "$.entries[0].skills")).hasSize(10);
+     }
+ 
++    @Test
++    void a_download_of_2000_positions_holds_them_all_and_comes_in_under_three_seconds()
++            throws Exception {
++        Bench b = bench("Many to download");
++        many(b);
++
++        long start = System.nanoTime();
++        List<List<String>> rows = csv(b.manager(), "/api/positions/csv", Map.of());
++        long millis = (System.nanoTime() - start) / 1_000_000;
++
++        assertThat(millis).isLessThan(3000);
++        assertThat(rows).hasSize(2001);
++        assertThat(rows.get(1).get(2).split("; ")).hasSize(10);
++    }
++
+     private void many(Bench b) throws Exception {
+         String company = b.admin().companyId().toString();
+         asOwner("""
+diff --git a/frontend/src/features/positions/PositionsDownload.tsx b/frontend/src/features/positions/PositionsDownload.tsx
+new file mode 100644
+index 0000000..4ef3197
+--- /dev/null
++++ b/frontend/src/features/positions/PositionsDownload.tsx
+@@ -0,0 +1,37 @@
++import { useMutation } from "@tanstack/react-query";
++import { download } from "../../api/client";
++
++interface Props {
++  /** The list's filters, without the page: the file holds every page. */
++  filters: string;
++}
++
++export function PositionsDownload({ filters }: Props) {
++  const file = useMutation({
++    mutationFn: () => download(`/api/positions/csv?${filters}`, "positions.csv"),
++    // Offline, say that it failed instead of waiting.
++    networkMode: "always",
++  });
++  return (
++    <>
++      <button
++        type="button"
++        className="rounded border border-line bg-white px-4 py-2 font-medium disabled:opacity-60"
++        onClick={() => file.mutate()}
++        disabled={file.isPending}
++      >
++        Download CSV
++      </button>
++      {file.isError && (
++        <p role="alert" className="w-full text-danger">
++          The download failed. Check your connection and try again.
++        </p>
++      )}
++      {file.isSuccess && (
++        <p role="status" className="w-full">
++          Saved positions.csv with every position that matches the filters, from all pages.
++        </p>
++      )}
++    </>
++  );
++}
+diff --git a/frontend/src/features/positions/PositionsPage.tsx b/frontend/src/features/positions/PositionsPage.tsx
+index 02cfa65..610a019 100644
+--- a/frontend/src/features/positions/PositionsPage.tsx
++++ b/frontend/src/features/positions/PositionsPage.tsx
+@@ -5,8 +5,9 @@ import { get } from "../../api/client";
+ import type { Position, PositionPage as Positions, Role } from "../../api/types";
+ import { Button } from "../../components/Button";
+ import { PositionFilters } from "./PositionFilters";
++import { PositionsDownload } from "./PositionsDownload";
+ import { StatusBadge } from "./StatusBadge";
+-import { query, useView } from "./view";
++import { filterQuery, query, useView } from "./view";
+ import { day } from "./words";
+ 
+ // On a phone each position is a card, and each value carries its column's name.
+@@ -34,7 +35,8 @@ export function PositionsPage({ role }: { role: Role }) {
+   const [view, setView] = useView();
+   const { page } = view;
+   const setPage = (next: number) => setView({ ...view, page: next });
+-  const filtered = view.status !== "" || view.skill !== "" || view.location !== "";
++  const filters = filterQuery(view);
++  const filtered = filters !== "";
+   // No repeats: a failure is said at once.
+   const list = useQuery({
+     queryKey: ["positions", "list", view],
+@@ -53,11 +55,15 @@ export function PositionsPage({ role }: { role: Role }) {
+     <div className="space-y-4">
+       <div className="flex flex-wrap items-center justify-between gap-3">
+         <h1 className="text-2xl font-semibold">Positions</h1>
+-        {(role === "ADMIN" || role === "RECRUITER") && (
+-          <Link to="/positions/add" className="rounded bg-brand px-4 py-2 font-semibold text-white">
+-            Add position
+-          </Link>
+-        )}
++        <div className="flex flex-wrap items-center gap-3">
++          {/* A new filter takes away what was said about the last download. */}
++          <PositionsDownload key={filters} filters={filters} />
++          {(role === "ADMIN" || role === "RECRUITER") && (
++            <Link to="/positions/add" className="rounded bg-brand px-4 py-2 font-semibold text-white">
++              Add position
++            </Link>
++          )}
++        </div>
+       </div>
+       <PositionFilters
+         view={view}
+diff --git a/frontend/src/features/positions/view.ts b/frontend/src/features/positions/view.ts
+index 90002af..d9e6db8 100644
+--- a/frontend/src/features/positions/view.ts
++++ b/frontend/src/features/positions/view.ts
+@@ -17,11 +17,18 @@ export type ViewState = [View, Dispatch<SetStateAction<View>>];
+ /** The view that PositionsArea keeps. */
+ export const useView = () => useOutletContext<ViewState>();
+ 
+-/** What the server is asked for this view. */
+-export function query({ status, skill, location, page }: View): string {
+-  const asked = new URLSearchParams({ page: String(page) });
++/** The filters of this view, as the server is asked for them. */
++export function filterQuery({ status, skill, location }: View): string {
++  const asked = new URLSearchParams();
+   if (status) asked.set("status", status);
+   if (skill) asked.set("skill", skill);
+   if (location) asked.set("location", location);
+   return asked.toString();
+ }
++
++/** What the server is asked for this page of the list. */
++export function query(view: View): string {
++  const asked = new URLSearchParams(filterQuery(view));
++  asked.set("page", String(view.page));
++  return asked.toString();
++}

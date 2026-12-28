@@ -1,0 +1,786 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/CodeBeforePasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/CodeBeforePasswordTest.java
+new file mode 100644
+index 0000000..bc978c7
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/CodeBeforePasswordTest.java
+@@ -0,0 +1,113 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-7: the authenticator code is asked before the new password. */
++class CodeBeforePasswordTest extends TemporaryWithAuthenticator {
++
++    @Test
++    void req_7_a_after_the_temporary_password_comes_the_code() throws Exception {
++        SignedInUser admin = company("Code first");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(me(session)).isEqualTo(401);
++    }
++
++    @Test
++    void req_7_a_without_an_authenticator_the_new_password_still_comes_first() throws Exception {
++        SignedInUser admin = company("Reset");
++        SignedInUser user = staff(admin);
++        signUp(user);
++        assertThat(action(admin, user.id(), "reset-authenticator").ok()).isTrue();
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        MockHttpSession session = accepted(email(user), TEMPORARY, "NEW_PASSWORD");
++        Answer saved = newPassword(session, CHOSEN);
++        assertThat(saved.status()).isEqualTo(200);
++        assertThat(saved.body()).contains("SET_UP_CODE");
++    }
++
++    @Test
++    void req_7_b_code_then_new_password_signs_in_without_a_second_code() throws Exception {
++        SignedInUser admin = company("Then password");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++        assertThat(me(session)).as("not signed in before the new password").isEqualTo(401);
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(session)).isEqualTo(200);
++        assertThat(passwordStatus(person.email(), TEMPORARY)).isEqualTo(401);
++        accepted(person.email(), CHOSEN, "CODE");
++    }
++
++    @Test
++    void req_7_c_a_wrong_code_does_not_open_the_new_password_and_is_counted() throws Exception {
++        SignedInUser admin = company("Wrong code");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(code(session, wrongCode(person)).status()).isEqualTo(401);
++        assertThat(failedTries(user)).isEqualTo(1);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_7_d_a_new_password_without_the_code_is_refused() throws Exception {
++        SignedInUser admin = company("Skipped");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        assertThat(passwordStatus(person.email(), CHOSEN)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_7_e_stopping_after_the_code_signs_nobody_in_and_asks_again() throws Exception {
++        SignedInUser admin = company("Stopped");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++        assertThat(me(session)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_7_g_deactivated_after_the_code_the_new_password_is_not_saved() throws Exception {
++        SignedInUser admin = company("Gone");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++        assertThat(action(admin, user.id(), "deactivate").ok()).isTrue();
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        assertThat(action(admin, user.id(), "reactivate").ok()).isTrue();
++        assertThat(passwordStatus(person.email(), CHOSEN)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_7_h_a_refused_password_can_be_corrected_without_another_code() throws Exception {
++        SignedInUser admin = company("Corrected");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++        assertThat(newPassword(session, "eleven char").status()).isEqualTo(400);
++        assertThat(newPassword(session, "a".repeat(129)).status()).isEqualTo(400);
++        assertThat(newPassword(session, TEMPORARY).status()).isEqualTo(400);
++        assertThat(me(session)).isEqualTo(401);
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(session)).isEqualTo(200);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RecoveryBeforePasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/RecoveryBeforePasswordTest.java
+new file mode 100644
+index 0000000..c1e46ef
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RecoveryBeforePasswordTest.java
+@@ -0,0 +1,61 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** REQ-8: a recovery code may take the place of the code before the new password. */
++class RecoveryBeforePasswordTest extends TemporaryWithAuthenticator {
++
++    @Test
++    void req_8_a_a_recovery_code_leads_to_the_new_password_and_then_signs_in() throws Exception {
++        SignedInUser admin = company("No phone");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(recovery(session, person.recoveryCodes().get(0)).ok()).isTrue();
++        assertThat(me(session)).as("not signed in before the new password").isEqualTo(401);
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(session)).isEqualTo(200);
++    }
++
++    @Test
++    void req_8_b_a_recovery_code_is_spent_even_when_the_user_stops() throws Exception {
++        SignedInUser admin = company("Spent");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        String one = person.recoveryCodes().get(0);
++        MockHttpSession first = atCodeStep(person);
++        assertThat(recovery(first, one).ok()).isTrue();
++        assertThat(me(first)).isEqualTo(401);
++        // The temporary password still works, and the code does not.
++        assertThat(recovery(atCodeStep(person), one).status()).isEqualTo(401);
++    }
++
++    @Test
++    void req_8_c_a_wrong_recovery_code_does_not_open_the_new_password() throws Exception {
++        SignedInUser admin = company("Wrong recovery");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(recovery(session, "AAAA-AAAA-AAAA-AAAA").status()).isEqualTo(401);
++        assertThat(failedTries(user)).isEqualTo(1);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        atCodeStep(person);
++    }
++
++    @Test
++    void req_8_d_a_refused_password_needs_no_second_recovery_code() throws Exception {
++        SignedInUser admin = company("One code");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(recovery(session, person.recoveryCodes().get(0)).ok()).isTrue();
++        assertThat(newPassword(session, "eleven char").status()).isEqualTo(400);
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(session)).isEqualTo(200);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java b/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
+index b26af12..1dfe8cb 100644
+--- a/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
++++ b/backend/src/test/java/com/wissen/product/acceptance/Req16TemporaryPasswordTest.java
+@@ -15,18 +15,20 @@ import org.springframework.mock.web.MockHttpSession;
+ class Req16TemporaryPasswordTest extends Acceptance {
+ 
+     @Test
+-    void req_16_a_the_old_password_stops_and_the_temporary_one_must_be_replaced() throws Exception {
++    void req_7_a_the_old_password_stops_and_the_temporary_one_is_taken() throws Exception {
+         SignedInUser admin = company("Temp");
+         SignedInUser user = staff(admin);
+         Person person = signUp(user);
+         assertThat(temporaryPassword(admin, user.id(), "twelve chars").ok()).isTrue();
+         assertThat(password(new MockHttpSession(), person.email(), OWN_PASSWORD).status())
+                 .isEqualTo(401);
+-        accepted(person.email(), "twelve chars", "NEW_PASSWORD");
++        // Which step comes next is REQ-7's business (CodeBeforePasswordTest).
++        assertThat(password(new MockHttpSession(), person.email(), "twelve chars").status())
++                .isEqualTo(200);
+     }
+ 
+     @Test
+-    void req_16_b_eleven_characters_are_refused_and_the_old_password_works() throws Exception {
++    void req_7_a_a_temporary_password_of_eleven_characters_is_refused() throws Exception {
+         SignedInUser admin = company("Temp short");
+         SignedInUser user = staff(admin);
+         assertThat(temporaryPassword(admin, user.id(), "eleven char").status()).isEqualTo(400);
+@@ -34,7 +36,7 @@ class Req16TemporaryPasswordTest extends Acceptance {
+     }
+ 
+     @Test
+-    void req_16_c_an_admin_cannot_set_their_own_temporary_password() throws Exception {
++    void req_7_a_an_admin_cannot_set_their_own_temporary_password() throws Exception {
+         SignedInUser admin = company("Temp own");
+         assertThat(temporaryPassword(admin, admin.id(), TEMPORARY).status()).isEqualTo(409);
+         accepted(email(admin), PASSWORD, "NEW_PASSWORD");
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/TemporaryWithAuthenticator.java b/backend/src/test/java/com/wissen/product/acceptance/TemporaryWithAuthenticator.java
+new file mode 100644
+index 0000000..d96ba20
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/TemporaryWithAuthenticator.java
+@@ -0,0 +1,43 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.auth.SignedInUser;
++import org.springframework.mock.web.MockHttpSession;
++
++/** What the tests of a sign-in with a temporary password and an authenticator share. */
++public abstract class TemporaryWithAuthenticator extends Acceptance {
++
++    protected static final String CHOSEN = "the password chosen later";
++
++    /** A user who had set up an authenticator and was then given a temporary password. */
++    protected Person withTemporaryPassword(SignedInUser admin, SignedInUser user) throws Exception {
++        Person person = signUp(user);
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        forgetUsedCode(user);
++        return person;
++    }
++
++    /** The session after the temporary password, which must lead to the code step. */
++    protected MockHttpSession atCodeStep(Person person) throws Exception {
++        return accepted(person.email(), TEMPORARY, "CODE");
++    }
++
++    protected void rightCode(MockHttpSession session, Person person) throws Exception {
++        assertThat(code(session, totp(person.secret())).ok()).as("the right code").isTrue();
++    }
++
++    /** Six digits that the authenticator does not show now. */
++    protected static String wrongCode(Person person) throws Exception {
++        return "%06d".formatted((Integer.parseInt(totp(person.secret())) + 500_000) % 1_000_000);
++    }
++
++    protected int failedTries(SignedInUser user) {
++        return scope.call(user.companyId(),
++                () -> accounts.byId(user.id()).orElseThrow().failedSignIns());
++    }
++
++    protected int passwordStatus(String email, String password) throws Exception {
++        return password(new MockHttpSession(), email, password).status();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/CodeBeforePasswordHeldOutTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/CodeBeforePasswordHeldOutTest.java
+new file mode 100644
+index 0000000..880f60d
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/CodeBeforePasswordHeldOutTest.java
+@@ -0,0 +1,56 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.TemporaryWithAuthenticator;
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++class CodeBeforePasswordHeldOutTest extends TemporaryWithAuthenticator {
++
++    @Test
++    void req_7_c_five_wrong_codes_lock_the_temporary_password_too() throws Exception {
++        SignedInUser admin = company("Five codes");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        for (int i = 0; i < 5; i++) {
++            assertThat(code(session, wrongCode(person)).status()).isEqualTo(401);
++        }
++        assertThat(code(session, totp(person.secret())).status()).isEqualTo(401);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(passwordStatus(person.email(), TEMPORARY)).isEqualTo(401);
++    }
++
++    @Test
++    void req_7_d_an_admin_with_a_temporary_password_cannot_skip_the_code() throws Exception {
++        SignedInUser admin = company("Admin skips");
++        SignedInUser other = user(admin.companyId(), admin.role());
++        Person person = withTemporaryPassword(admin, other);
++        MockHttpSession session = atCodeStep(person);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        assertThat(me(session)).isEqualTo(401);
++        // The code still leads on, in a new sign-in.
++        MockHttpSession again = atCodeStep(person);
++        rightCode(again, person);
++        assertThat(newPassword(again, CHOSEN).status()).isEqualTo(200);
++        assertThat(me(again)).isEqualTo(200);
++    }
++
++    @Test
++    void req_8_c_a_used_recovery_code_does_not_open_the_new_password() throws Exception {
++        SignedInUser admin = company("Used before");
++        SignedInUser user = staff(admin);
++        Person person = signUp(user);
++        String one = person.recoveryCodes().get(3);
++        assertThat(recovery(accepted(person.email(), OWN_PASSWORD, "CODE"), one).status())
++                .isEqualTo(200);
++        assertThat(temporaryPassword(admin, user.id(), TEMPORARY).ok()).isTrue();
++        MockHttpSession session = atCodeStep(person);
++        assertThat(recovery(session, one).status()).isEqualTo(401);
++        assertThat(failedTries(user)).isEqualTo(1);
++        assertThat(newPassword(session, CHOSEN).status()).isBetween(400, 499);
++        atCodeStep(person);
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java b/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
+index 77841a9..5d2d4d7 100644
+--- a/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
++++ b/backend/src/main/java/com/wissen/product/auth/CompanySignIn.java
+@@ -56,7 +56,9 @@ public class CompanySignIn implements AuthenticationSuccessHandler {
+             sessions.open(account, request, response);
+             log.info("Signed in with the company login: account {}", account.id());
+         } else {
+-            SignInController.keep(request.getSession(), account, SignInController.codeStep(account));
++            // The company's login stands in for the password, so no new one is asked.
++            SignInController.keep(request.getSession(), account, SignInController.codeStep(account),
++                    false);
+         }
+         response.sendRedirect(request.getContextPath() + "/");
+     }
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInController.java b/backend/src/main/java/com/wissen/product/auth/SignInController.java
+index d9845e4..809f237 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignInController.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignInController.java
+@@ -32,7 +32,7 @@ public class SignInController {
+      * here until it has given a right code.
+      */
+     record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until, String newSecret,
+-            Proof proof) implements Serializable {
++            Proof proof, boolean newPasswordDue) implements Serializable {
+ 
+         @Override
+         public String toString() {
+@@ -72,6 +72,10 @@ public class SignInController {
+     record Recovery(@NotBlank @Size(max = 100) String code) {
+     }
+ 
++    /** A half-finished sign-in as it was checked, with its account. */
++    private record Waiting(Pending pending, Account account) {
++    }
++
+     record Step(SignInService.Next next) {
+     }
+ 
+@@ -79,8 +83,11 @@ public class SignInController {
+     record Options(boolean passwordReset, boolean companySignIn, SignInService.Next next) {
+     }
+ 
+-    /** New recovery codes are shown once, right after a phone was set up. */
+-    record SignedIn(List<String> recoveryCodes) {
++    /**
++     * New recovery codes are shown once, right after a phone was set up. A next step means
++     * that the person isn't signed in yet.
++     */
++    record SignedIn(List<String> recoveryCodes, SignInService.Next next) {
+     }
+ 
+     private static final String PENDING = "pending-sign-in";
+@@ -108,38 +115,46 @@ public class SignInController {
+         if (old != null) {
+             old.invalidate();
+         }
+-        SignInService.Next next = account.mustChangePassword()
++        // Who has an authenticator gives its code first, and only then a new password.
++        SignInService.Next next = account.mustChangePassword() && !account.secondFactorConfirmed()
+                 ? SignInService.Next.NEW_PASSWORD
+                 : codeStep(account);
+-        keep(request.getSession(true), account, next);
++        keep(request.getSession(true), account, next, account.mustChangePassword());
+         return new Step(next);
+     }
+ 
+     @PostMapping("/new-password")
+-    Step newPassword(@Valid @RequestBody NewPassword body, HttpSession session) {
+-        Account account = waiting(session, SignInService.Next.NEW_PASSWORD);
++    Step newPassword(@Valid @RequestBody NewPassword body, HttpServletRequest request,
++            HttpServletResponse response) {
++        HttpSession session = request.getSession(false);
++        Account account = waiting(session, SignInService.Next.NEW_PASSWORD).account();
+         Account changed = signIn.changePassword(account, body.password());
+-        SignInService.Next next = codeStep(changed);
+-        keep(session, changed, next);
+-        return new Step(next);
++        // With an authenticator, this step is reached only after its code or a recovery code.
++        if (changed.secondFactorConfirmed()) {
++            open(changed, request, response);
++            return new Step(null);
++        }
++        keep(session, changed, SignInService.Next.SET_UP_CODE, false);
++        return new Step(SignInService.Next.SET_UP_CODE);
+     }
+ 
+     @GetMapping("/code-setup")
+     SignInService.Setup codeSetup(HttpSession session) {
+-        Account account = waiting(session, SignInService.Next.SET_UP_CODE);
++        Account account = waiting(session, SignInService.Next.SET_UP_CODE).account();
+         SignInService.Setup setup = signIn.newSecondFactor(account);
+         Pending pending = (Pending) session.getAttribute(PENDING);
+         session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.next(),
+-                pending.until(), setup.secret(), pending.proof()));
++                pending.until(), setup.secret(), pending.proof(), pending.newPasswordDue()));
+         return setup;
+     }
+ 
+     @PostMapping("/code")
+     SignedIn code(@Valid @RequestBody Code body, HttpServletRequest request,
+             HttpServletResponse response) {
+-        HttpSession session = request.getSession(false);
+-        Account account = waiting(session, SignInService.Next.SET_UP_CODE, SignInService.Next.CODE);
+-        Pending pending = (Pending) session.getAttribute(PENDING);
++        Waiting waiting = waiting(request.getSession(false),
++                SignInService.Next.SET_UP_CODE, SignInService.Next.CODE);
++        Pending pending = waiting.pending();
++        Account account = waiting.account();
+         List<String> recoveryCodes = List.of();
+         if (pending.next() == SignInService.Next.CODE) {
+             signIn.checkCode(account, body.code());
+@@ -148,34 +163,50 @@ public class SignInController {
+         } else {
+             throw SignInService.startAgain();
+         }
+-        session.removeAttribute(PENDING);
+-        sessions.open(account, request, response);
+-        return new SignedIn(recoveryCodes);
++        SignInService.Next next = passwordStepOrOpen(account, pending, request, response);
++        return new SignedIn(recoveryCodes, next);
+     }
+ 
+     @PostMapping("/recovery")
+     SignedIn recovery(@Valid @RequestBody Recovery body, HttpServletRequest request,
+             HttpServletResponse response) {
+-        HttpSession session = request.getSession(false);
+-        Account account = waiting(session, SignInService.Next.CODE);
++        Waiting waiting = waiting(request.getSession(false), SignInService.Next.CODE);
++        Account account = waiting.account();
+         signIn.useRecoveryCode(account, body.code());
+-        session.removeAttribute(PENDING);
++        // Not read from the session again: a parallel request may have changed it by now.
++        return new SignedIn(List.of(), passwordStepOrOpen(account, waiting.pending(), request, response));
++    }
++
++    /** After the second factor: the step that is still due, or null once signed in. */
++    private SignInService.Next passwordStepOrOpen(Account account, Pending pending,
++            HttpServletRequest request, HttpServletResponse response) {
++        if (pending.newPasswordDue()) {
++            keep(request.getSession(false), account, SignInService.Next.NEW_PASSWORD, false);
++            return SignInService.Next.NEW_PASSWORD;
++        }
++        open(account, request, response);
++        return null;
++    }
++
++    private void open(Account account, HttpServletRequest request, HttpServletResponse response) {
++        request.getSession(false).removeAttribute(PENDING);
+         sessions.open(account, request, response);
+-        return new SignedIn(List.of());
++        signIn.signedIn(account);
+     }
+ 
+     static SignInService.Next codeStep(Account account) {
+         return account.secondFactorConfirmed() ? SignInService.Next.CODE : SignInService.Next.SET_UP_CODE;
+     }
+ 
+-    static void keep(HttpSession session, Account account, SignInService.Next next) {
++    static void keep(HttpSession session, Account account, SignInService.Next next,
++            boolean newPasswordDue) {
+         Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
+         Proof proof = new Proof(account.passwordHash(), account.signInResets(), account.secondFactorSecret());
+         session.setAttribute(PENDING,
+-                new Pending(account.companyId(), account.id(), next, until, null, proof));
++                new Pending(account.companyId(), account.id(), next, until, null, proof, newPasswordDue));
+     }
+ 
+-    private Account waiting(HttpSession session, SignInService.Next... allowed) {
++    private Waiting waiting(HttpSession session, SignInService.Next... allowed) {
+         Object stored = session == null ? null : session.getAttribute(PENDING);
+         if (stored instanceof Pending pending
+                 && pending.until().isAfter(Instant.now())
+@@ -188,7 +219,7 @@ public class SignInController {
+                     || !Objects.equals(account.secondFactorSecret(), proof.secondFactorSecret())) {
+                 throw SignInService.startAgain();
+             }
+-            return account;
++            return new Waiting(pending, account);
+         }
+         throw SignInService.startAgain();
+     }
+diff --git a/backend/src/main/java/com/wissen/product/auth/SignInService.java b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+index 94e6b68..3312e9e 100644
+--- a/backend/src/main/java/com/wissen/product/auth/SignInService.java
++++ b/backend/src/main/java/com/wissen/product/auth/SignInService.java
+@@ -26,9 +26,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
+ import org.springframework.stereotype.Service;
+ 
+ /**
+- * Signing in: password, then a new password if it was set by someone else, then the
+- * code from an authenticator app, or a recovery code when the phone is lost. Too many
+- * wrong tries lock the account for a while.
++ * Signing in: password, then the code from an authenticator app, or a recovery code when
++ * the phone is lost. A password set by someone else is replaced after that code, or before
++ * the authenticator is set up. Too many wrong tries lock the account for a while.
+  */
+ @Slf4j
+ @Service
+@@ -102,7 +102,12 @@ public class SignInService {
+         }
+         String hash = passwordWork.encode(newPassword);
+         return scope.call(seen.companyId(), () -> {
+-            unchanged(seen, accounts.lockById(seen.id()).orElseThrow());
++            Account now = accounts.lockById(seen.id()).orElseThrow();
++            // Wrong tries elsewhere may have locked the account since the code was accepted.
++            if (now.isLocked(clock.instant())) {
++                throw refused("a locked account " + seen.id());
++            }
++            unchanged(seen, now);
+             accounts.setPassword(seen.id(), hash);
+             Account account = accounts.byId(seen.id()).orElseThrow();
+             history.add(account.companyId(), account.asWho(), account.asSubject(), "Password",
+@@ -139,7 +144,6 @@ public class SignInService {
+                     "Not set up", "Set up");
+             return null;
+         });
+-        signedIn(seen);
+         return codes;
+     }
+ 
+@@ -159,7 +163,6 @@ public class SignInService {
+             accounts.acceptSecondFactor(account.id(), step.getAsLong());
+             return null;
+         });
+-        signedIn(seen);
+     }
+ 
+     /** Uses up one recovery code in place of the authenticator's, which stays as it is. */
+@@ -174,11 +177,10 @@ public class SignInService {
+             return null;
+         });
+         log.info("Recovery code used: account {}", seen.id());
+-        signedIn(seen);
+     }
+ 
+     // Sign-ins are not changes: they go to the program log, not to the change log.
+-    private static void signedIn(Account account) {
++    void signedIn(Account account) {
+         log.info("Signed in: account {}", account.id());
+     }
+ 
+diff --git a/backend/src/test/java/com/wissen/product/auth/LockAfterCodeTest.java b/backend/src/test/java/com/wissen/product/auth/LockAfterCodeTest.java
+new file mode 100644
+index 0000000..1977d87
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/auth/LockAfterCodeTest.java
+@@ -0,0 +1,29 @@
++package com.wissen.product.auth;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.acceptance.TemporaryWithAuthenticator;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++/** A lock that starts between the code and the new password still holds. */
++class LockAfterCodeTest extends TemporaryWithAuthenticator {
++
++    @Test
++    void aLockedAccountCannotSaveTheNewPassword() throws Exception {
++        SignedInUser admin = company("Locked after code");
++        SignedInUser user = staff(admin);
++        Person person = withTemporaryPassword(admin, user);
++        MockHttpSession session = atCodeStep(person);
++        rightCode(session, person);
++
++        for (int attempt = 0; attempt < 5; attempt++) {
++            assertThat(passwordStatus(person.email(), "a wrong password")).isEqualTo(401);
++        }
++
++        assertThat(newPassword(session, CHOSEN).status()).isEqualTo(401);
++        assertThat(me(session)).isEqualTo(401);
++        assertThat(scope.call(user.companyId(),
++                () -> accounts.byId(user.id()).orElseThrow().mustChangePassword())).isTrue();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/auth/ParallelSecondFactorTest.java b/backend/src/test/java/com/wissen/product/auth/ParallelSecondFactorTest.java
+new file mode 100644
+index 0000000..b0124de
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/auth/ParallelSecondFactorTest.java
+@@ -0,0 +1,72 @@
++package com.wissen.product.auth;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.doAnswer;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.when;
++
++import com.wissen.product.account.Account;
++import java.util.Optional;
++import java.util.UUID;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.mockito.stubbing.Answer;
++import org.springframework.mock.web.MockHttpServletRequest;
++import org.springframework.mock.web.MockHttpServletResponse;
++import org.springframework.mock.web.MockHttpSession;
++
++/** A second request in the same session, finishing first, can't drop the new password. */
++class ParallelSecondFactorTest {
++
++    private final SignInService signIn = mock(SignInService.class);
++    private final SignedInSessions sessions = mock(SignedInSessions.class);
++    private final SignInController controller = new SignInController(signIn, sessions, null, null);
++    private final Account account = mock(Account.class);
++    private final MockHttpSession session = new MockHttpSession();
++    private final MockHttpServletRequest request = new MockHttpServletRequest();
++
++    @BeforeEach
++    void atTheCodeStepWithANewPasswordDue() {
++        UUID companyId = UUID.randomUUID();
++        UUID id = UUID.randomUUID();
++        when(account.companyId()).thenReturn(companyId);
++        when(account.id()).thenReturn(id);
++        when(account.passwordHash()).thenReturn("hash");
++        when(signIn.current(companyId, id)).thenReturn(Optional.of(account));
++        SignInController.keep(session, account, SignInService.Next.CODE, true);
++        request.setSession(session);
++    }
++
++    @Test
++    void aRecoveryCodeStillAsksForTheNewPassword() {
++        doAnswer(otherRequestFinishesFirst()).when(signIn).useRecoveryCode(account, "recovery");
++
++        var answer = controller.recovery(new SignInController.Recovery("recovery"), request,
++                new MockHttpServletResponse());
++
++        assertThat(answer.next()).isEqualTo(SignInService.Next.NEW_PASSWORD);
++        verify(sessions, never()).open(any(), any(), any());
++    }
++
++    @Test
++    void anAuthenticatorCodeStillAsksForTheNewPassword() {
++        doAnswer(otherRequestFinishesFirst()).when(signIn).checkCode(account, "123456");
++
++        var answer = controller.code(new SignInController.Code("123456"), request,
++                new MockHttpServletResponse());
++
++        assertThat(answer.next()).isEqualTo(SignInService.Next.NEW_PASSWORD);
++        verify(sessions, never()).open(any(), any(), any());
++    }
++
++    /** What the other request leaves in the session: no new password is due any more. */
++    private Answer<Void> otherRequestFinishesFirst() {
++        return invocation -> {
++            SignInController.keep(session, account, SignInService.Next.NEW_PASSWORD, false);
++            return null;
++        };
++    }
++}
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index e7341e2..17e04b3 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -10,9 +10,13 @@ export interface SignInOptions {
+   next: NextStep | null;
+ }
+ 
+-/** Recovery codes come only when a phone was just set up. */
++/**
++ * Recovery codes come only when a phone was just set up. A next step means that the person
++ * isn't signed in yet.
++ */
+ export interface SignedIn {
+   recoveryCodes: string[];
++  next?: NextStep | null;
+ }
+ 
+ export interface Me {
+diff --git a/frontend/src/features/signin/NewPasswordStep.tsx b/frontend/src/features/signin/NewPasswordStep.tsx
+index 3c50395..291b9da 100644
+--- a/frontend/src/features/signin/NewPasswordStep.tsx
++++ b/frontend/src/features/signin/NewPasswordStep.tsx
+@@ -6,10 +6,11 @@ import { Button } from "../../components/Button";
+ import { Field } from "../../components/Field";
+ import { Problem } from "../../components/Problem";
+ 
+-export function NewPasswordStep({ onNext }: { onNext: (next: NextStep) => void }) {
++/** `next` is null when saving the password has signed the person in. */
++export function NewPasswordStep({ onNext }: { onNext: (next: NextStep | null) => void }) {
+   const change = useMutation({
+     mutationFn: (password: string) =>
+-      post<{ next: NextStep }>("/api/sign-in/new-password", { password }),
++      post<{ next: NextStep | null }>("/api/sign-in/new-password", { password }),
+     onSuccess: (answer) => onNext(answer.next),
+   });
+   const submit = (event: FormEvent<HTMLFormElement>) => {
+diff --git a/frontend/src/features/signin/SignInPage.test.tsx b/frontend/src/features/signin/SignInPage.test.tsx
+index 7c8cd2d..7e81e91 100644
+--- a/frontend/src/features/signin/SignInPage.test.tsx
++++ b/frontend/src/features/signin/SignInPage.test.tsx
+@@ -55,6 +55,29 @@ describe("signing in", () => {
+     await vi.waitFor(() => expect(done).toHaveBeenCalled());
+   });
+ 
++  it("asks for the new password after a recovery code, then is signed in", async () => {
++    const done = vi.fn();
++    server(
++      [200, { next: "CODE" }],
++      [200, { recoveryCodes: [], next: "NEW_PASSWORD" }],
++      [200, { next: null }],
++    );
++    const user = await signIn(done);
++    await user.click(await screen.findByRole("button", { name: "I don't have my phone" }));
++    await user.type(screen.getByLabelText("Recovery code"), "AAAA-BBBB-CCCC-DDDD");
++    await user.click(screen.getByRole("button", { name: "Use this code" }));
++    await user.type(await screen.findByLabelText("New password"), "another long password");
++    expect(done).not.toHaveBeenCalled();
++    await user.click(screen.getByRole("button", { name: "Save password" }));
++    await vi.waitFor(() => expect(done).toHaveBeenCalled());
++  });
++
++  it("shows the new-password step again after a reload", async () => {
++    serverOffering({ ...PASSWORD_ONLY, next: "NEW_PASSWORD" });
++    show();
++    expect(await screen.findByLabelText("New password")).toBeDefined();
++  });
++
+   it("shows new recovery codes once, before going on", async () => {
+     const done = vi.fn();
+     server([200, { next: "CODE" }], [200, { recoveryCodes: ["AAAA-BBBB-CCCC-DDDD"] }]);
+diff --git a/frontend/src/features/signin/SignInPage.tsx b/frontend/src/features/signin/SignInPage.tsx
+index ed0c642..70f46bd 100644
+--- a/frontend/src/features/signin/SignInPage.tsx
++++ b/frontend/src/features/signin/SignInPage.tsx
+@@ -26,7 +26,9 @@ export function SignInPage({ ended, onDone }: { ended?: boolean; onDone: () => v
+   const companyRefused = window.location.hash === "#signin-failed";
+   const [codes, setCodes] = useState<string[]>([]);
+   const signedIn = (answer: SignedIn) => {
+-    if (answer.recoveryCodes.length > 0) {
++    if (answer.next) {
++      setStep(answer.next);
++    } else if (answer.recoveryCodes.length > 0) {
+       setCodes(answer.recoveryCodes);
+     } else {
+       onDone();
+@@ -71,7 +73,9 @@ export function SignInPage({ ended, onDone }: { ended?: boolean; onDone: () => v
+               </button>
+             </>
+           )}
+-          {step === "NEW_PASSWORD" && <NewPasswordStep onNext={setStep} />}
++          {step === "NEW_PASSWORD" && (
++            <NewPasswordStep onNext={(next) => (next ? setStep(next) : onDone())} />
++          )}
+           {step === "SET_UP_CODE" && <CodeSetup />}
+           {(step === "SET_UP_CODE" || step === "CODE") && <CodeStep onDone={signedIn} />}
+           {step === "CODE" && (
