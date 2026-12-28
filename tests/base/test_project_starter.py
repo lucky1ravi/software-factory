@@ -289,3 +289,11 @@ def test_a_lock_file_is_added_the_way_it_was_made(tmp_path: Path) -> None:
         Code(app, tmp_path / str(number) / "history").apply(patch)
 
         assert (app / "package-lock.json").read_text(encoding="utf-8") == text
+
+
+def test_the_files_that_put_it_online_are_the_factorys(tmp_path: Path) -> None:
+    (tmp_path / "07-first-project.md").write_text(WORDS)
+    code = CodeFacts({name: "+x" for name in (*SCRIPTS, "infra/app.tf")}, (GOOD, GOOD))
+    given = CheckInput({"status": "done"}, tmp_path, (), False, code=code)
+    said = [finding.text for finding in CHECKS.check(given) if finding.kind == "fix"]
+    assert said == ["app/infra/app.tf is the factory's. Put it back as it was."]

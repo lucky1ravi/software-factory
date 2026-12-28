@@ -241,6 +241,10 @@ def test_a_product_can_be_of_any_kind(home: Path, tmp_path: Path) -> None:
     assert (new / "scripts" / "test.sh").is_file()
     assert (new / ".github/workflows/ci.yml").is_file()
     assert not (new / "FACTORY.yaml").exists()
+    # What puts it online carries its name, and is locked against the first project.
+    assert 'default     = "night-loader"' in (new / "infra/variables.tf").read_text(
+        encoding="utf-8"
+    )
     factory = load_factory(home)
     apps = load_apps(factory, home / ".factory" / "apps.yaml")
     app = next(app for app in apps if app.name == "Night Loader")

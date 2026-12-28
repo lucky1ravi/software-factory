@@ -80,7 +80,7 @@ NEW_MAP = "12-code-map.md"
 STARTER_MAP = "starter.md"
 # Starters that are a working app already. The others get their first project from
 # an agent, so there is nothing to design on yet.
-STARTERS_WITH_A_MAP = ("page", "web", "android")
+STARTERS_WITH_A_MAP = ("page", "web", "android", "any")
 REPORT_FORM = "14-report"
 HAND_OVER_FORM = "hand-over"
 # How the Task Planner's note about a person's first steps starts.

@@ -1,0 +1,30 @@
+# Checks that the AWS files of the starter kits are ones that Terraform accepts.
+name: AWS files of the starter kits
+
+on:
+  pull_request:
+    paths: ["starter*/infra/**", ".github/workflows/infra.yml"]
+  push:
+    branches: [master]
+    paths: ["starter*/infra/**", ".github/workflows/infra.yml"]
+
+permissions: { contents: read }
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        kit: [starter, starter-page, starter-any]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # No sign-in and no AWS account: nothing is planned or created.
+      - name: Ask Terraform whether the files are right
+        env:
+          KIT: ${{ matrix.kit }}
+        run: |
+          docker run --rm -v "$PWD/$KIT/infra:/infra" -w /infra --entrypoint sh hashicorp/terraform:1.13 \
+            -c 'terraform init -backend=false -input=false > /dev/null && terraform validate'

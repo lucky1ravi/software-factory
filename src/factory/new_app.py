@@ -86,7 +86,10 @@ KITS = {
         "starter-any",
         ("personal-data",),
         {"README.md": ("# {}\n", "Product")},
-        {},
+        {
+            "infra/variables.tf": 'default     = "{}"',
+            "infra/example.tfvars": 'product        = "{}"',
+        },
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
     ),
     "agent": Kit(

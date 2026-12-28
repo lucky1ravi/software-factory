@@ -42,6 +42,9 @@ def _problems(folder: Path, code: CodeFacts) -> Iterator[str]:
     for name in DOCUMENT_PARTS:
         if not part(text, name):
             yield f'{DOCUMENT} needs text under "## {name}".'
+    for name in code.changed:
+        if name.startswith("infra/"):
+            yield f"app/{name} is the factory's. Put it back as it was."
     for script in SCRIPTS:
         if script not in code.changed:
             yield f"app/{script} is still the empty one. Write it for this project."

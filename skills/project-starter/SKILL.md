@@ -34,6 +34,8 @@ The factory finds its way in every such project by the same names. Keep to them 
 | `app/scripts/set-up.sh` | gets the packages | only you |
 | `app/scripts/test.sh` | runs all tests | only you |
 | `app/scripts/acceptance.sh` | runs only the tests in `tests/acceptance/` | only you |
+| `app/Dockerfile` | starts the server, if the product has one | only you |
+| `app/infra/` | puts it online | the factory. Don't change it |
 
 Later, nobody but you has changed the build files and the list of packages. So:
 
@@ -51,6 +53,17 @@ Each one starts with `#!/usr/bin/env bash` and `set -euo pipefail`, and works fr
 - **test.sh** and **acceptance.sh** run the tests without the internet. Each writes its report in the JUnit XML format under `reports/`, also when a test fails, and ends with an error then.
 - In a report, each test must show the file or class that it is in, and its own name. The Test Designer's tables are compared with these.
 - The machine is a standard Ubuntu machine of GitHub, with the usual tools for Node, Python, Java with Maven, Go and .NET.
+
+## A product with a server
+
+If the product answers over HTTP (a web app, an API, a service), write `Dockerfile` so that it can be put online. The factory's files in `infra/` expect exactly this:
+
+- the server listens on port 8080 (also given as the setting `PORT`);
+- `GET /health` answers 200 without a sign-in, and says nothing about the inside of the product;
+- the last stage sets `USER` to a number above 10000, never the administrator;
+- base images carry an exact version, and no secret is copied into the image.
+
+No database is provided online. If the design needs one, say so under "What to look at before you merge". A library, a command or a desktop program gets no `Dockerfile`.
 
 ## How to work
 

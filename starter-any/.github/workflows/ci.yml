@@ -19,3 +19,25 @@ jobs:
         run: |
           bash scripts/set-up.sh
           bash scripts/test.sh
+
+  # A project with a server is built as it will run online, started, and asked how it is.
+  journey:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Start the product as it runs online
+        run: |
+          if [ ! -f Dockerfile ]; then
+            echo "No Dockerfile: this project has no server to put online."
+            exit 0
+          fi
+          docker build -t product .
+          user=$(docker image inspect product --format '{{.Config.User}}')
+          case "${user%%:*}" in
+            '' | root | 0) echo "::error::The image runs as the administrator. Set USER in the Dockerfile."; exit 1 ;;
+          esac
+          docker run -d --name product -p 8080:8080 -e PORT=8080 product
+          curl -sSf --retry 30 --retry-delay 3 --retry-all-errors http://127.0.0.1:8080/health ||
+            { docker logs product; exit 1; }
