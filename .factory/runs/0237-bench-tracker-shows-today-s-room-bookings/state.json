@@ -350,14 +350,21 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 5,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-1",
+  "since": "2026-12-29T03:39:08+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -663,15 +670,19 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T03:39:08+00:00",
+   "usd": 0.33854480000000003,
+   "turns": 20,
+   "session": "1e14cae1-0f7f-4f28-a44e-4b3f45837f72",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "[Bench Tracker] The map of the app says the text under \"You can't open this page\" mentions only the admin's pages. A Member refused \"Today's rooms\" (REQ-10.b) would probably read that wrong explanation in the built app; the prototype shows the heading alone."
+   ],
+   "files": {
+    "04-prototype-review.md": "53fd8b705bdfcf8520f32c51bd98a594f09da3234656b198778923f654018043"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -713,6 +724,11 @@
    "at": "2026-12-29T03:20:28+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-29T03:39:08+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-1"
   }
  ],
  "pulls": {},
