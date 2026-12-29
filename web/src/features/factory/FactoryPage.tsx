@@ -14,6 +14,7 @@ export default function FactoryPage() {
     <>
       <Band title="Agents and gates" note="Read only. Changing them is a change to the factory's code, which you review like any other." />
       <Body>
+        <div className="grid items-start gap-5 2xl:grid-cols-2">
         <Card title="Agents">
           <div className="overflow-x-auto">
             <table className="w-full text-left">
@@ -40,6 +41,7 @@ export default function FactoryPage() {
         <Card title="How the agents do">
           <ScoreCards agents={agents} />
         </Card>
+        </div>
         <Card title="Gates">
           <ul>
             {gates.map((gate) => <li key={gate.name}>Gate {gate.name.replace("gate-", "")}: {gate.title}</li>)}

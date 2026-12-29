@@ -23,7 +23,7 @@ export default function Nav({ current, web }: Props) {
   const waiting = useLessons().data?.filter((one) => one.status === "waiting").length ?? 0;
   return (
     <header className="border-b border-rule bg-sheet print:hidden">
-      <nav aria-label="Main" className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 px-4">
+      <nav aria-label="Main" className="flex flex-wrap items-center gap-x-6 px-4 sm:px-6 lg:px-8">
         <a href="#/" className="flex min-h-14 items-center gap-2 font-head text-lg font-semibold">
           <Barrier size={26} />
           Software factory

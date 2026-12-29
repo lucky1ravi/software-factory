@@ -56,7 +56,7 @@ export default function DocumentView({ id, name, documents, seen }: Props) {
         )}
       </header>
       {/* A long document scrolls here, so that the page stays short. */}
-      <div tabIndex={0} role="region" aria-label={`Text of ${title}`} className="max-h-[70vh] overflow-auto px-4 py-4 sm:px-5 print:max-h-none print:overflow-visible print:p-0">
+      <div tabIndex={0} role="region" aria-label={`Text of ${title}`} className="max-h-[80vh] overflow-auto px-4 py-4 sm:px-5 print:max-h-none print:overflow-visible print:p-0">
         <ErrorNote error={file.error} />
         {file.data?.control && (
           <table className="mb-4 hidden text-sm print:table">

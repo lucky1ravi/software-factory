@@ -90,6 +90,7 @@ export default function NewRequestPage() {
             <span className="font-semibold">Anyone can read what you send.</span> This factory's repository is public on GitHub, so your words, files and links are too. Don't add client material or anything private.
           </p>
         )}
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
         <Card>
           <form onSubmit={submit} className="max-w-2xl space-y-4">
             <label className="block font-semibold">
@@ -194,6 +195,7 @@ export default function NewRequestPage() {
           </form>
         </Card>
         <Estimate />
+        </div>
       </Body>
     </>
   );

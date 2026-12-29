@@ -17,7 +17,7 @@ export default function Products({ runs }: { runs: Summary[] }) {
     <Card title="By product">
       <ul>
         {products.map((product) => (
-          <li key={product.name} className="grid gap-x-6 gap-y-1 border-t border-rule py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_6rem]">
+          <li key={product.name} className="grid gap-x-6 gap-y-1 border-t border-rule py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_6rem] xl:grid-cols-1">
             <div className="min-w-0">
               <h3 className="font-semibold break-words">{product.name}</h3>
               <p className="text-sm">
@@ -47,7 +47,7 @@ export default function Products({ runs }: { runs: Summary[] }) {
                 {product.lastFinished ? `, the last on ${when(product.lastFinished)}` : ""}
               </p>
             </div>
-            <p className="text-mute sm:text-right">
+            <p className="text-mute sm:text-right xl:text-left">
               {usd(product.spentUsd)}
               <span className="sr-only"> used in all</span>
             </p>

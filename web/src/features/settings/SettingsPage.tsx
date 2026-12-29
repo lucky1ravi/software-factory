@@ -279,7 +279,7 @@ function Models({ settings }: { settings: ProviderSettings }) {
   return (
     <form onSubmit={submit} className="space-y-5">
       <Card title="Provider in use">
-        <fieldset className="grid gap-3 sm:grid-cols-2">
+        <fieldset className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <legend className="sr-only">Provider in use</legend>
           {settings.providers.map((one) => (
             <label key={one.id} className="flex cursor-pointer gap-3 rounded-lg border border-rule p-3 has-checked:border-primary has-checked:bg-soft">
