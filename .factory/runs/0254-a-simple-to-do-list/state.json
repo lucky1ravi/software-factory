@@ -229,7 +229,7 @@
   }
  ],
  "position": 2,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -524,6 +524,27 @@
     "02-brief.md": "1cdc38dfe308a43b23d3e54e0f662f408e0dd43b8327232116732fdb11a8bfb8",
     "02-prd.md": "1f01c353cf5c4edd0e0c11d5a34be94a8c9cb79d0369b8276fa4ccdcbb28cf15"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 2,
+   "token": "485502299efb9d0c",
+   "started_at": "2026-12-29T15:29:52+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1200,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
