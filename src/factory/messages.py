@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from factory import plain
 from factory.config import Factory, Workflow
+from factory.notes import sort_notes
 from factory.pages import PAGE, PICTURES, REPORT
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -315,9 +316,17 @@ class Messages:
         )
 
     def notes(self, notes: Sequence[str]) -> str:
-        """What an agent chose itself, because nobody had decided it."""
-        return (
-            f"Nobody decided these points yet, so please check them:\n{bullets(notes)}"
+        """The targets, and what an agent chose because nobody had decided it."""
+        found = sort_notes(notes)
+        groups = {
+            "**Targets**, and how each is measured": found.targets,
+            "**Assumptions.** Nobody said these, so please check them": (
+                found.assumptions
+            ),
+            "Nobody decided these points yet, so please check them": found.others,
+        }
+        return "\n\n".join(
+            f"{title}:\n{bullets(lines)}" for title, lines in groups.items() if lines
         )
 
     def left(self, left: Sequence[str]) -> str:

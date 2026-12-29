@@ -16,9 +16,9 @@ The factory has its own screens, so you don't need to open GitHub. They show wha
 
 ## Use it
 
-Press **New request** in the app, or open **Issues → New issue → Request**, and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, at most 10, each with a suggested answer. Agent 3 then looks for faults in the requirements, and agent 2 corrects them.
+Press **New request** in the app, or open **Issues → New issue → Request**, and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, as many as it needs, each with a suggested answer. For a new product it always settles who uses it and how many, the busiest hour, growth, speed, downtime, data about people, how long that is kept, laws, and devices. Agent 3 then looks for faults in the requirements, and agent 2 corrects them.
 
-If the work has screens, agent 4 builds a clickable prototype with sample data. A program opens it in a real browser, clicks every button and takes pictures, and agent 3 compares it with the requirements. At Gate 1 you see the pictures of all screens, how to open the prototype on your own computer, and what is still open after the second look.
+If the work has screens, agent 4 builds a clickable prototype with sample data. A program opens it in a real browser, clicks every button and takes pictures, and agent 3 compares it with the requirements. At Gate 1 you see the targets and how each is measured, everything that nobody said, the pictures of all screens, how to open the prototype on your own computer, and what is still open after the second look.
 
 After Gate 1, agent 5 designs how to build it: the tools, the parts, the calls, the data and the monthly cost. It writes a decision record for every big choice. It uses what the app already has, and anything new is shown to you at Gate 2 with the reason. Agent 6 then looks for ways to attack or misuse the design, and agent 5 closes the holes. What is still open after the second look comes to you at Gate 2.
 
@@ -229,7 +229,7 @@ Every morning the workflow **Watch the apps** checks each app's packages against
 
 ## The rules it keeps
 
-- **Money and time:** a small run gets US$5 and 1 hour, a medium one US$40 and 6 hours, and a large one US$250 and 24 hours. All runs together get US$150 a day. You get a warning at 80%, and at the limit the run stops.
+- **Money and time:** a small run gets US$50 and 10 hours, a medium one US$400 and 60 hours, and a large one US$2,500 and 240 hours. All runs together get US$5,000 a day. You get a warning at 80%, and at the limit the run stops.
 - **Your Claude plan:** when it's used up, the run waits and goes on by itself soon after the limit resets, day or night. In a public repository a job sleeps until then (`wake.yml`). A timer looks too, but GitHub often runs it hours late, so in a private repository the wait can be longer. `/again` tries sooner.
 - **Tries:** an agent gets three tries. When the same failure comes back, a person decides.
 - **Files:** an agent sees only its own input files, and can hand over only the files on its list.

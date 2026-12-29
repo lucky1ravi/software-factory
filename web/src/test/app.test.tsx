@@ -60,7 +60,7 @@ const DETAIL: Detail = {
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
     answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
   },
-  question: "", questions: [], notes: [], open_points: [], left_over: [], pulls: {}, app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
+  question: "", questions: [], targets: [], assumptions: [], notes: [], open_points: [], left_over: [], pulls: {}, app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
   agents: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }], feedback: true,
 };
@@ -379,6 +379,16 @@ test("at a gate, the buttons are at the top, with risks and changes under them",
   const places = order.map((words) => text.indexOf(words));
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(places[0]).toBeGreaterThanOrEqual(0);
+});
+
+test("the first gate shows every target and every assumption", () => {
+  const targets = ["Users: 12 people (measured: 12 accounts)", "Speed: a page opens within 2 seconds (measured: timed on a phone)"];
+  const assumptions = ["Speed: a page opens within 2 seconds.", "REQ-1, Add a task: the newest task comes first"];
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, targets, assumptions }} busy={false} />);
+  expect(screen.getByRole("heading", { name: "Targets" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Assumptions" })).toBeInTheDocument();
+  for (const line of [...targets, ...assumptions]) expect(screen.getByText(line)).toBeInTheDocument();
+  expect(screen.queryByText("The agents reported no open points and no risks.")).not.toBeInTheDocument();
 });
 
 test("a finished run keeps what was left, and starts a request for it", async () => {

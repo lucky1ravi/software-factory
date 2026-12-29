@@ -21,6 +21,7 @@ from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
 from factory.messages import APP_TESTS
+from factory.notes import sort_notes
 from factory.plain import Why, why
 from factory.routes import RouteStep, folder_of
 from factory.state import RunState, Waiting
@@ -223,6 +224,9 @@ class Detail:
     question: str
     # The same questions one by one, so that each gets its own answer.
     questions: tuple[Asked, ...]
+    # What the product has to reach, and what nobody said. For the first gate.
+    targets: tuple[str, ...]
+    assumptions: tuple[str, ...]
     notes: tuple[str, ...]
     open_points: tuple[str, ...]
     # Faults that stay in the app and things that nobody checked, to the run's end.
@@ -384,6 +388,7 @@ def detail(
     if state.status not in ("waiting", "stopped"):
         question = ""
     may = actions(state, factory, workflow, who)
+    noted = sort_notes(state.notes)
     return Detail(
         summary=summary(run, factory),
         steps=tuple(
@@ -395,7 +400,9 @@ def detail(
         question=question,
         questions=asking.read(question) if _asks(waiting) else (),
         # A point that is already listed as open isn't listed a second time.
-        notes=tuple(n for n in state.notes if n not in state.open_points),
+        targets=noted.targets,
+        assumptions=noted.assumptions,
+        notes=tuple(n for n in noted.others if n not in state.open_points),
         open_points=tuple(state.open_points),
         left_over=tuple(state.left_over),
         pulls=state.pulls,

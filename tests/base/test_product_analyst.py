@@ -13,6 +13,7 @@ from factory.agent_tests import load_cases
 from factory.checks import CheckInput, load_checks
 from factory.config import form_problems, load_factory
 from factory.documents import said
+from factory.notes import sort_notes
 
 FACTORY = load_factory(REPO)
 AGENT_2 = "product-analyst"
@@ -33,6 +34,18 @@ Members can cancel a class.
 ## Questions
 1. Who is told? (suggested: the trainer)
 """
+TOPICS = (
+    "Users",
+    "Busiest hour",
+    "Growth",
+    "Speed",
+    "Downtime",
+    "Personal data",
+    "Kept for",
+    "Laws",
+    "Devices and browsers",
+)
+NEW = "type: new_product\n"
 DECIDED = """# Cancel a class
 
 ## Goal
@@ -74,23 +87,25 @@ The trainer gets a message about it.
 """
 
 
-def findings(folder: Path, status: str = "done", **files: str) -> list[str]:
+def findings(folder: Path, status: str = "done", **files: Any) -> list[str]:
     """What the checks say. Files are named by their role."""
     names = {
         "request": "00-request.md",
         "answers": "00-answers.md",
         "brief": "02-brief.md",
         "prd": "02-prd.md",
+        "intake": "01-intake.yaml",
     }
+    asked = files.pop("asked", QUESTIONS)
+    files.setdefault("intake", REQUEST)
     for role, text in files.items():
         (folder / names[role]).write_text(text, encoding="utf-8")
-    # An agent wrote this file, so it proves nothing, whatever it says.
-    (folder / "01-intake.yaml").write_text(REQUEST, encoding="utf-8")
+    # An agent wrote the intake form, so it proves nothing, whatever it says.
     checks = load_checks(FACTORY, AGENT_2)
     assert checks is not None
     answer: dict[str, Any] = {"status": status, "summary": "Done."}
     if status == "needs_answer":
-        answer["questions"] = QUESTIONS
+        answer["questions"] = asked
     found = checks.check(CheckInput(answer, folder, (), person_answered=False))
     return [f"{finding.kind}: {finding.text}" for finding in found]
 
@@ -144,7 +159,7 @@ def test_a_missing_rule_goes_to_a_person(tmp_path: Path) -> None:
     prd = PRD.replace("- Screen: no", "- Suggested: only the first one\n- Screen: no")
     files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED, "prd": prd}
     assert findings(tmp_path, **files) == [
-        "note: REQ-2, Tell the trainer: only the first one"
+        "note: Assumption: REQ-2, Tell the trainer: only the first one"
     ]
 
 
@@ -221,7 +236,11 @@ def test_a_number_makes_a_vague_word_clear(tmp_path: Path) -> None:
         ("needs_answer", {}, "02-brief.md is missing"),
         ("needs_answer", {"brief": DECIDED}, "lists 0 questions, and your form"),
         ("needs_answer", {"brief": BRIEF.replace("## Goal", "")}, 'no "## Goal"'),
-        ("needs_answer", {"brief": BRIEF + "word " * 600}, "must fit on one page"),
+        (
+            "needs_answer",
+            {"brief": BRIEF.replace("Members", "word " * 600)},
+            "must fit on one page",
+        ),
         ("done", {"brief": BRIEF, "prd": PRD}, "can't have open questions"),
         ("done", {"brief": "## Goal\nx", "prd": PRD}, 'under "## Decisions"'),
         ("done", {"brief": DECIDED}, "02-prd.md is missing"),
@@ -262,7 +281,7 @@ def test_curly_quotes_count_as_straight_ones() -> None:
     assert said("it's \u201cdone\u201d", 'It\u2019s "done"')
 
 
-@pytest.mark.parametrize(("name", "count"), [("cases", 8), ("held-back", 3)])
+@pytest.mark.parametrize(("name", "count"), [("cases", 9), ("held-back", 3)])
 def test_the_test_requests_are_complete(name: str, count: int) -> None:
     cases = load_cases(FACTORY, AGENT_2, name).cases
     assert len({case.name for case in cases}) == count
@@ -311,3 +330,128 @@ def test_an_attached_file_can_be_where_a_requirement_comes_from(
     found = "\n".join(findings(tmp_path, **files))
 
     assert problem in found if problem else found == ""
+
+
+def questions(count: int) -> list[dict[str, str]]:
+    return [{"question": f"Point {n}?", "suggested": "yes"} for n in range(count)]
+
+
+def new_brief(count: int, **settled: str) -> str:
+    """A brief whose topics are the first questions, unless `settled` says where."""
+    rows = [
+        f"| {topic} | {settled.get(topic.split()[0], f'Question {number}')} |"
+        for number, topic in enumerate(TOPICS, 1)
+    ]
+    listed = [f"{n}. Point {n - 1}? (suggested: yes)" for n in range(1, count + 1)]
+    return "\n".join(
+        ["# To-do", "", "## Goal", "Tasks.", "", "## Size and rules"]
+        + ["| Topic | Where it is settled |", "| --- | --- |", *rows]
+        + ["", "## Questions", *listed, ""]
+    )
+
+
+def new_prd(old: str = "", new: str = "") -> str:
+    """Requirements of a new product: one topic was said, and the rest is assumed."""
+    rows = [
+        f"| {topic} | 5 of them | Count them | "
+        + ('00-answers.md, "2 hours before" |' if topic == "Users" else "Assumed |")
+        for topic in TOPICS
+    ]
+    lines = [f"- {topic}: 5 of them." for topic in TOPICS[1:]]
+    parts = ["## Targets", "| Topic | Target | How it is measured | From |"]
+    parts += ["| --- | --- | --- | --- |", *rows, "", "## Assumptions", *lines, "", ""]
+    text = "\n".join(parts)
+    assert old in text
+    text = text.replace(old, new, 1) if old else text
+    return PRD.replace("## Requirements", f"{text}## Requirements")
+
+
+def test_there_is_no_limit_on_the_number_of_questions(tmp_path: Path) -> None:
+    asked = questions(60)
+    form = {"status": "needs_answer", "summary": "x", "questions": asked}
+    assert form_problems(FACTORY.form("hand-over"), form) == []
+    files = {"request": REQUEST, "brief": new_brief(60), "intake": NEW}
+    assert findings(tmp_path, "needs_answer", asked=asked, **files) == []
+
+
+@pytest.mark.parametrize("topic", TOPICS)
+def test_a_new_product_needs_every_topic(tmp_path: Path, topic: str) -> None:
+    lines = new_brief(9).splitlines()
+    brief = "\n".join(x for x in lines if not x.startswith(f"| {topic} |"))
+    files = {"request": REQUEST, "intake": NEW}
+    found = findings(tmp_path, "needs_answer", asked=questions(9), brief=brief, **files)
+    assert found == [
+        f'fix: 02-brief.md needs a row for "{topic}" under "## Size and rules".'
+    ]
+    lines = new_prd().splitlines()
+    prd = "\n".join(x for x in lines if not x.startswith(f"| {topic} |"))
+    files |= {"answers": ANSWERS, "brief": DECIDED, "prd": prd}
+    assert findings(tmp_path, **files) == [
+        f'fix: 02-prd.md needs a row for "{topic}" under "## Targets".'
+    ]
+
+
+@pytest.mark.parametrize(
+    ("where", "problem"),
+    [
+        ('00-request.md, "until 2 hours"', ""),
+        ('00-request.md, "about 20 staff"', "Copy the words exactly"),
+        ('01-intake.yaml, "new_product"', "isn't a file in which the person"),
+        ("Question 12", "names question 12, which isn't there"),
+        ("Doesn't apply", "needs a source like"),
+        ("It is a small app", "needs a source like"),
+    ],
+)
+def test_a_topic_is_asked_or_was_said(tmp_path: Path, where: str, problem: str) -> None:
+    files = {"request": REQUEST, "intake": NEW, "brief": new_brief(9, Users=where)}
+    found = "\n".join(findings(tmp_path, "needs_answer", asked=questions(9), **files))
+    assert problem in found if problem else found == ""
+
+
+def test_a_change_to_an_app_needs_no_topics(tmp_path: Path) -> None:
+    files = {"request": REQUEST, "brief": BRIEF, "intake": "type: change\n"}
+    assert findings(tmp_path, "needs_answer", **files) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        ("| Users | 5 of them", "| Users | a few people", "needs a number in digits"),
+        ("| Users | 5 of them", "| Users | Doesn't apply: nobody", ""),
+        ("| Users | 5 of them", "| Users | Doesn't apply", "needs a number"),
+        ("| Laws | 5 of them", "| Laws | GDPR", ""),
+        ("| Laws | 5 of them", "| Laws | reasonable ones", "needs a number"),
+        ("| Users | 5 of them | Count them", "| Users | 5 of them | ", "how it is"),
+        ("| Users | 5 of them", "| Users", "exactly four cells"),
+        ("| Users |", "| Costs |", '"Costs" isn\'t one of'),
+        ('"2 hours before"', '"a day before"', "isn't in the person's own answer"),
+        ("- Speed: 5 of them.", "", 'needs "- Speed: ..."'),
+    ],
+)
+def test_each_rule_for_targets(
+    tmp_path: Path, old: str, new: str, problem: str
+) -> None:
+    files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED, "intake": NEW}
+    found = findings(tmp_path, prd=new_prd(old, new), **files)
+    fixes = [text for text in found if text.startswith("fix")]
+    assert problem in "\n".join(fixes) if problem else fixes == []
+
+
+def test_nothing_is_assumed_before_it_was_asked(tmp_path: Path) -> None:
+    prd = new_prd().replace('00-answers.md, "Yes, the trainer"', '00-request.md, "it"')
+    files = {"request": REQUEST, "brief": DECIDED, "intake": NEW, "prd": prd}
+    assert "Ask before you assume" in "\n".join(findings(tmp_path, **files))
+
+
+def test_the_gate_gets_every_target_and_every_assumption(tmp_path: Path) -> None:
+    prd = new_prd().replace("- Screen: no", "- Suggested: only once\n- Screen: no")
+    files = {"request": REQUEST, "answers": ANSWERS, "brief": DECIDED, "intake": NEW}
+    found = [x.removeprefix("note: ") for x in findings(tmp_path, prd=prd, **files)]
+    sorted_out = sort_notes(found)
+    assert [x.split(":")[0] for x in sorted_out.targets] == list(TOPICS)
+    assert sum("Assumed" in x for x in sorted_out.targets) == 8
+    assert [x.split(":")[0] for x in sorted_out.assumptions] == [
+        *TOPICS[1:],
+        "REQ-2, Tell the trainer",
+    ]
+    assert sorted_out.others == ()

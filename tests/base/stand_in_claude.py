@@ -89,6 +89,26 @@ Staff can do what was asked.
 ## Later
 - None
 """
+TOPICS = (
+    "Users",
+    "Busiest hour",
+    "Growth",
+    "Speed",
+    "Downtime",
+    "Personal data",
+    "Kept for",
+    "Laws",
+    "Devices and browsers",
+)
+TARGETS = """## Targets
+| Topic | Target | How it is measured | From |
+| --- | --- | --- | --- |
+{rows}
+
+## Assumptions
+- None
+
+"""
 REVIEW = """# Review
 
 ## Issues
@@ -447,7 +467,13 @@ def analyze(questions: list[dict[str, str]], suggested: str) -> None:
         return
     write("02-brief.md", brief + "\n## Decisions\n- The suggestion counts.\n")
     words = Path("00-request.md").read_text(encoding="utf-8").split()[-4:]
-    write("02-prd.md", PRD.format(words=" ".join(words), suggested=suggested))
+    prd = PRD.format(words=" ".join(words), suggested=suggested)
+    if "type: new_product" in Path("01-intake.yaml").read_text(encoding="utf-8"):
+        row = f'5 of them | Count them | 00-request.md, "{" ".join(words)}" |'
+        rows = "\n".join(f"| {topic} | {row}" for topic in TOPICS)
+        size = TARGETS.format(rows=rows)
+        prd = prd.replace("## Requirements", f"{size}## Requirements")
+    write("02-prd.md", prd)
 
 
 def criticize(issues: list[dict[str, str]], order: str) -> None:

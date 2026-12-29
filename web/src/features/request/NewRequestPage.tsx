@@ -156,7 +156,7 @@ export default function NewRequestPage() {
             {(isNew || form.plan_first) && (
               <fieldset className="space-y-3">
                 <legend className="font-semibold">About the new product</legend>
-                <p className="text-mute">You can leave these empty. The agents then assume, and say what they assumed.</p>
+                <p className="text-mute">You can leave these empty. The agents ask you about what is missing.</p>
                 {NEEDS.map(({ key, ask, example }) => (
                   <label key={key} className="block font-semibold">
                     {ask}

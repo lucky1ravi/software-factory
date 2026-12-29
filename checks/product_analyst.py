@@ -7,25 +7,54 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+import yaml
+
 from factory.checks import CheckInput, Finding
 from factory.documents import (
+    ACCEPTS,
     ANSWERS,
     ATTACHED,
     PRD,
     SPOKEN,
     WRITTEN,
     Requirement,
+    assumptions,
     is_linked_page,
+    own_words,
     part,
+    quotes,
     readable,
     requirements,
     said,
+    table_rows,
+    targets,
     was_replaced,
 )
+from factory.notes import ASSUMPTION, TARGET
 
 BRIEF = "02-brief.md"
-SOURCES = "00-sources.md"
+SOURCES, INTAKE = "00-sources.md", "01-intake.yaml"
+# The approved plan of the whole product says things about size too.
+PLAN = "product-plan.md"
 BRIEF_WORDS = 600
+# What must be settled for every new product, and the brief's list of it.
+TOPICS = (
+    "Users",
+    "Busiest hour",
+    "Growth",
+    "Speed",
+    "Downtime",
+    "Personal data",
+    "Kept for",
+    "Laws",
+    "Devices and browsers",
+)
+WITH_A_NUMBER = TOPICS[:5]
+SETTLED = "Size and rules"
+# These grow with the questions, and there may be as many as are needed.
+NOT_COUNTED = ("Questions", SETTLED, "Decisions")
+ASKED = re.compile(r"question (\d+)", re.IGNORECASE)
+NOT_NEEDED = re.compile(r"(?:doesn['\u2019]t|does not) apply\W+\w+", re.IGNORECASE)
 PRD_PARTS = ("Goal", "Users", "Requirements", "Out of scope", "Later")
 SCREEN = re.compile(r"^- Screen: (?:yes|no)\b", re.MULTILINE)
 # The request of a planned module lists what a person tries at the end.
@@ -47,12 +76,15 @@ def check(given: CheckInput) -> list[Finding]:
     match given.answer["status"]:
         case "needs_answer":
             questions = len(given.answer.get("questions") or [])
-            return _fixes(_brief(given.files, questions))
+            return _fixes(
+                [*_brief(given.files, questions), *_topics(given.files, questions)]
+            )
         case "done":
             problems = _fixes(
                 [
                     *_brief(given.files, 0),
                     *_prd(given.files),
+                    *_targets(given.files),
                     *_every_source(given.files),
                 ]
             )
@@ -82,12 +114,113 @@ def _every_source(folder: Path) -> Iterator[str]:
 
 
 def _notes(folder: Path) -> list[Finding]:
-    """Rules that nobody gave, for a person to check."""
-    return [
-        Finding("note", f"{item.name}, {item.title}: {rule}")
-        for item in requirements((folder / PRD).read_text(encoding="utf-8"))
+    """The targets, and everything that nobody said, for a person to check."""
+    prd = (folder / PRD).read_text(encoding="utf-8")
+    goals = [
+        f"{TARGET}{row.topic}: {row.target} (measured: {row.measured})"
+        + (" Assumed: nobody said this." if row.assumed else "")
+        for row in targets(prd)
+    ]
+    open_rules = [f"{ASSUMPTION}{line}" for line in assumptions(prd)] + [
+        f"{ASSUMPTION}{item.name}, {item.title}: {rule}"
+        for item in requirements(prd)
         for rule in item.suggested
     ]
+    return [Finding("note", text) for text in goals + open_rules]
+
+
+def _is_new(folder: Path) -> bool:
+    """Whether this run makes a new product."""
+    path = folder / INTAKE
+    form = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+    return isinstance(form, dict) and form.get("type") == "new_product"
+
+
+def _topics(folder: Path, questions: int) -> Iterator[str]:
+    """For a new product, every topic is asked, or was said already."""
+    # Later questions are about the answers, and the topics were settled before.
+    if not _is_new(folder) or (folder / ANSWERS).is_file():
+        return
+    path = folder / BRIEF
+    text = readable(path.read_text(encoding="utf-8")) if path.is_file() else ""
+    rows = [row for row in table_rows(part(text, SETTLED) or "") if len(row) == 2]
+    yield from _names([row[0] for row in rows], BRIEF, SETTLED)
+    for topic, where in rows:
+        if asked := ASKED.fullmatch(where.rstrip(".")):
+            if not 1 <= int(asked[1]) <= questions:
+                yield f"{BRIEF}: {topic} names question {asked[1]}, which isn't there."
+        else:
+            yield from _quoted(f"{BRIEF}: {topic}", where, folder, 'or "Question 3"')
+
+
+def _names(found: list[str], document: str, heading: str) -> Iterator[str]:
+    """Every topic is in the table, under its own name."""
+    for topic in TOPICS:
+        if topic not in found:
+            yield f'{document} needs a row for "{topic}" under "## {heading}".'
+    for topic in found:
+        if topic not in TOPICS:
+            yield f'{document}: "{topic}" isn\'t one of: {", ".join(TOPICS)}.'
+
+
+def _quoted(what: str, where: str, folder: Path, other: str) -> Iterator[str]:
+    """The person really said this. A suggestion that they accepted isn't enough."""
+    found = quotes("Source", f"- Source: {where}")
+    if not found:
+        yield f'{what} needs a source like: 00-request.md, "exact words", {other}.'
+        return
+    name, words = found[0]
+    path = folder / name
+    attached = ATTACHED.fullmatch(name)
+    known = SPOKEN.fullmatch(name) or attached or name == PLAN
+    if not known or not path.is_file() or is_linked_page(path):
+        yield f"{what}: {name} isn't a file in which the person says this."
+        return
+    if attached and path.suffix not in WRITTEN:
+        return
+    text = path.read_text(encoding="utf-8")
+    if name == ANSWERS:
+        if not said(words, own_words(text)) or ACCEPTS.fullmatch(words.strip(" .")):
+            yield (
+                f"{what}: \"{words}\" isn't in the person's own answer. If your "
+                f"suggestion counts, write {other}."
+            )
+    elif not said(words, text):
+        yield f'{what}: "{words}" isn\'t in {name}. Copy the words exactly.'
+
+
+def _targets(folder: Path) -> Iterator[str]:
+    """For a new product, every topic has a target, and nothing is assumed silently."""
+    path = folder / PRD
+    if not _is_new(folder) or not path.is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    rows = targets(text)
+    if len(rows) != len(list(table_rows(part(readable(text), "Targets") or ""))):
+        yield f'{PRD}: every row under "## Targets" needs exactly four cells.'
+    yield from _names([row.topic for row in rows], PRD, "Targets")
+    if not part(text, "Assumptions"):
+        yield f'{PRD} needs text under "## Assumptions", such as "None".'
+    listed = assumptions(text)
+    for row in rows:
+        what = f'{PRD}: the target "{row.topic}"'
+        if not row.target or not row.measured:
+            yield f"{what} needs a target, and how it is measured."
+        needed = not NOT_NEEDED.match(row.target)
+        if needed and not re.search(r"\d", row.target):
+            vague = VAGUE.search(row.target)
+            if row.topic in WITH_A_NUMBER or vague:
+                yield (
+                    f"{what} needs a number in digits, or: Doesn't apply, and the "
+                    "reason."
+                )
+        if not row.assumed:
+            yield from _quoted(what, row.source, folder, 'or "Assumed"')
+            continue
+        if not (folder / ANSWERS).is_file():
+            yield f"{what} is assumed, but you never asked. Ask before you assume."
+        if not any(line.startswith(f"{row.topic}:") for line in listed):
+            yield f'{what} is assumed, so "## Assumptions" needs "- {row.topic}: ...".'
 
 
 def _brief(folder: Path, questions: int) -> Iterator[str]:
@@ -96,9 +229,15 @@ def _brief(folder: Path, questions: int) -> Iterator[str]:
         yield f"{BRIEF} is missing."
         return
     text = path.read_text(encoding="utf-8")
-    words = len(text.split())
+    counted = text
+    for name in NOT_COUNTED:
+        counted = counted.replace(part(text, name) or "", "")
+    words = len(counted.split())
     if words > BRIEF_WORDS:
-        yield f"{BRIEF} has {words} words. It must fit on one page: {BRIEF_WORDS}."
+        yield (
+            f"{BRIEF} has {words} words. It must fit on one page: {BRIEF_WORDS}. "
+            f"These parts don't count: {', '.join(NOT_COUNTED)}."
+        )
     if part(text, "Goal") is None:
         yield f'{BRIEF} has no "## Goal".'
     written = len(re.findall(r"^\d+\. ", part(text, "Questions") or "", re.MULTILINE))

@@ -23,7 +23,7 @@ from factory.agent_tests import Case, CaseSet
 from factory.claude import Question
 from factory.config import App, Factory, Workflow
 from factory.desk import Desk, connect
-from factory.documents import SUGGESTED, said, under
+from factory.documents import SUGGESTED, assumptions, said, targets, under
 from factory.errors import ConfigError
 from factory.known_apps import Workshop
 from factory.pages import PAGE, look_at, open_in_browser
@@ -456,7 +456,9 @@ def _unfinished(finished: bool, entry: Mapping[str, Any]) -> str:
 
 def _marked(item: Mapping[str, Any], document: str) -> bool:
     """Whether these words stand on a line that a person gets to check."""
-    return any(said(item["words"], line) for line in SUGGESTED.findall(document))
+    lines = SUGGESTED.findall(document) + assumptions(document)
+    lines += [row.target for row in targets(document) if row.assumed]
+    return any(said(item["words"], line) for line in lines)
 
 
 def _line(item: Mapping[str, Any]) -> str:
