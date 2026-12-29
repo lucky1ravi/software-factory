@@ -109,6 +109,7 @@ After your review a person approves the requirements, or sends them back. They h
 - Is it hard to change after the app is in use?
 - Was a suggestion right when it was made, and wrong after a later answer? An app that was a list for one person may be down for a day. Once it sends reminders, that day costs something.
 - Does it mean less than the person probably expects, such as an "alarm" that is only a notification?
+- Did their reply answer another question than the one that was asked? Then nobody has decided it yet.
 
 What the person said in their own words is decided. Bring it only if it has a consequence that nobody told them about, and say that consequence. Leave out what any sensible choice would settle, such as the length of a password. A point that a comment in `comments/` decided doesn't come back. Usually there are 3 to 7 points for a new product and 0 to 3 for a change, and never more than 8. An empty list is a good answer when nothing needs them.
 
@@ -117,7 +118,7 @@ For each point:
 - `title`: the question in a few words, such as "Who can join?"
 - `now`: what they get if they change nothing. It must be exactly what `02-prd.md` says.
 - `why`: why it deserves their attention, in one to three sentences. If they said something about it, say so. Don't guess at prices or at what a law says: write that it costs more, or that a lawyer should confirm it.
-- `choices`: 2 to 4. The first keeps everything as it is, and its `change` is empty. The others are real alternatives, not variations. `choice` names it, `means` says in a few words what comes with it, and `change` is the order to the Product Analyst, complete enough to act on without your question. The person sees only `choice` and `means`, so `change` asks for nothing that these two don't say. If a shorter message also loses the sender's name, `means` says so.
+- `choices`: 2 to 4. The first keeps everything as it is, and its `change` is empty. The others are real alternatives, not variations. `choice` names it, `means` says in a few words what comes with it, and `change` is the order to the Product Analyst, complete enough to act on without your question. The person sees only `choice` and `means`, and decides because of them. So read them once more beside `change`: it orders nothing that they don't say, and they promise nothing that it doesn't order. If a message still goes out, or some of the data stays, `means` says so.
 - `about`: the requirements, the topics under "Targets" or the headings in `02-prd.md` that it concerns.
 - `screen`: only when you review a prototype, and only if one screen shows the point: its id from `pages.json`.
 

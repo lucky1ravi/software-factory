@@ -8,6 +8,8 @@ interface Props {
   documents: RunDocument[];
   /** The folder of the app in hand. Empty for a run with one app. */
   part: string;
+  /** What the request is about. The screen that it names is shown first. */
+  title: string;
   seen: string;
 }
 
@@ -24,7 +26,21 @@ function byScreen(pictures: RunDocument[]): [string, RunDocument[]][] {
   return [...screens].sort(([a], [b]) => a.localeCompare(b, "en"));
 }
 
-const heading = (name: string) => (name ? name.charAt(0).toUpperCase() + name.slice(1).replaceAll("-", " ") : "First page");
+/** The name of a file has no apostrophe: "today-s-rooms" means "Today's rooms". */
+function heading(name: string): string {
+  const words = name.replace(/-s(?=-|$)/g, "'s").replaceAll("-", " ");
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "First page";
+}
+
+/** A picture of the built app. All of them are looked at together. */
+export const isScreen = (doc: RunDocument) => PICTURE.test(doc.name);
+
+/** The screen that shares the most words with the title, or else the first one. */
+function fitting(screens: [string, RunDocument[]][], title: string): string {
+  const words: string[] = title.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+  const shared = (name: string) => name.split("-").filter((word) => words.includes(word)).length;
+  return screens.map(([name]) => name).reduce((best, name) => (shared(name) > shared(best) ? name : best));
+}
 
 /** The newest pictures of this app's built screens: those of the last task that has any. */
 export function newestScreens(documents: RunDocument[], part = ""): RunDocument[] {
@@ -54,12 +70,13 @@ function Picture({ id, picture, screen, seen }: { id: string; picture: RunDocume
 }
 
 /** What was built, as a person would see it, before they approve it. One screen at a time. */
-export default function ScreensCard({ id, documents, part, seen }: Props) {
-  const [chosen, setChosen] = useState("");
+export default function ScreensCard({ id, documents, part, title, seen }: Props) {
+  const [chosen, setChosen] = useState<string | null>(null);
   const screens = byScreen(newestScreens(documents, part));
   if (!screens.length) return null;
   const more = screens.some(([name]) => name);
-  const [open, pictures] = screens.find(([name]) => name === chosen) ?? screens[0]!;
+  const first = fitting(screens, title);
+  const [open, pictures] = screens.find(([name]) => name === (chosen ?? first)) ?? screens[0]!;
   return (
     <section aria-labelledby="screens" className="rounded-xl border border-rule bg-sheet p-4 sm:p-5 print:hidden">
       <h2 id="screens">How it looks now</h2>

@@ -7,7 +7,7 @@ import Sure from "../../components/Sure";
 import { runLink } from "../../router";
 import AppTests from "../run/AppTests";
 import { LINK } from "./ChangeField";
-import { asText, changes, chosen, isDecided, many, message, whoCorrects, type Part, type Picked } from "./picked";
+import { asText, changes, chosen, faultsOf, isDecided, many, message, whoCorrects, type Part, type Picked } from "./picked";
 import { copyText, saveText } from "./share";
 import Title from "./Title";
 
@@ -62,8 +62,10 @@ export default function FinishStep({ detail, picked, waits, onChange, onGo, onAp
   const canSendBack = Boolean(actions.approve) && orders.length > 0;
 
   const does = detail.why?.choices.find((one) => one.name.startsWith("Approve"))?.does ?? "The work goes on.";
+  const stay = review.faults.filter((fault, at) => fault.new && !picked.faults[at]).length;
   let title = "Nothing to change. Ready to approve";
   let then = `When you approve, ${does.charAt(0).toLowerCase()}${does.slice(1)}`;
+  if (stay > 0) then += ` ${many(stay, faultsOf(review).before > 0 ? "new fault" : "known fault")} ${stay === 1 ? "stays" : "stay"} in for now.`;
   if (orders.length > 0) {
     title = `${many(orders.length, "thing")} to change, then it comes back to you`;
     then = "The agents make these changes, and you see this gate once more.";

@@ -15,6 +15,12 @@ interface Props {
   onShow: (screen: string) => void;
 }
 
+/** What a text says, without its signs and the number of the task. */
+const plain = (text: string) => text.replace(/^T-\d+: /, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+
+/** Whether the agents' own words say more than the title and the text under it. */
+const saysMore = ({ texts, title, more }: Fault) => texts.length > 1 || plain(texts[0]!) !== plain(title + more);
+
 /** Faults that are still in. What the reviewer wants put right is ticked already. */
 export default function FaultsStep({ review, picked, prototype, onChange, onShow }: Props) {
   const { fresh, before } = faultsOf(review);
@@ -46,10 +52,12 @@ export default function FaultsStep({ review, picked, prototype, onChange, onShow
             <OpenIt prototype={prototype} screen={fault.screen} about={fault.title} className="mt-1 inline-block lg:hidden">See the screen</OpenIt>
           </>
         )}
-        <details className="mt-1 text-sm text-mute">
-          <summary>{fault.texts.length > 1 ? `Reported ${fault.texts.length} times, in the agents' words` : "In the agent's words"}</summary>
-          {fault.texts.map((text) => <p key={text} className="mt-1">{text}</p>)}
-        </details>
+        {saysMore(fault) && (
+          <details className="mt-1 text-sm text-mute">
+            <summary>{fault.texts.length > 1 ? `Reported ${fault.texts.length} times, in the agents' words` : "In the agent's words"}</summary>
+            {fault.texts.map((text) => <p key={text} className="mt-1">{text}</p>)}
+          </details>
+        )}
       </div>
     </li>
   );

@@ -230,6 +230,31 @@ test("many small rules are closed by requirement, and can be searched", async ()
   expect(screen.queryByText("Point 4")).toBeNull();
 });
 
+test("a point that no agent could settle takes a remark", async () => {
+  const text = "No program could look at what happens on the servers.";
+  const themes = [{ title: "Points to check", about: "", undecided: true, rules: [{ text, title: "", parts: [text] }] }, ...REVIEW.themes];
+  const { sent } = open({ ...DETAIL, review: { ...REVIEW, decisions: [], faults: [], themes } });
+  await goTo("Details");
+  await heading("1 point to check, and 1 small rule");
+  expect(screen.getByText(/^Read the points first/)).toBeInTheDocument();
+  await press(`Say what should happen: ${text}`);
+  await userEvent.type(screen.getByLabelText(`What should happen: ${text}`), "Show me the plan");
+  await goTo("Finish");
+  await press("Send back with 1 change");
+  await heading("Sent back with 1 change");
+  expect(sent().text).toContain(`1. Show me the plan (about: ${text})`);
+});
+
+test("the agent's own words are there only if they say more", async () => {
+  const fault = { open: false, screen: "", new: true };
+  const same = { ...fault, texts: ["T-002: `client()` sends it. Nothing hides it."], title: "client() sends it.", more: "Nothing hides it." };
+  open({ ...DETAIL, review: { ...REVIEW, faults: [same, { ...fault, texts: ["REQ-4: It is slow."], title: "It is slow.", more: "" }] } });
+  await goTo("Faults");
+  await heading("2 known faults. Which should be put right?");
+  expect(screen.getAllByText("In the agent's words")).toHaveLength(1);
+  expect(screen.getByText("REQ-4: It is slow.")).toBeInTheDocument();
+});
+
 test("a gate without a prototype starts with its documents and the change it is about", async () => {
   const plan = { name: "11-release-plan.md", title: "Release plan", group: "Release", new: true, since: "new" as const };
   const text = "GitHub's own tests on this change failed.";
@@ -286,7 +311,7 @@ test("a field that opens and closes doesn't lose the keyboard", async () => {
 
 test("without a change it can be approved, and the choices go into the record", async () => {
   const why = { happened: "", choices: [{ name: "Approve gate 1", does: "You agree on what will be built." }], routine: true };
-  const { sent } = open({ ...DETAIL, why, review: { ...REVIEW, faults: [] } });
+  const { sent } = open({ ...DETAIL, why, review: { ...REVIEW, faults: [REVIEW.faults[1]!] } });
   await press("Start");
   await heading("Who can join?");
   await userEvent.keyboard("1{Enter}");
@@ -294,7 +319,7 @@ test("without a change it can be approved, and the choices go into the record", 
   await userEvent.keyboard("1");
   await goTo("Finish");
   await heading("Nothing to change. Ready to approve");
-  expect(screen.getByText("When you approve, you agree on what will be built.")).toBeInTheDocument();
+  expect(screen.getByText("When you approve, you agree on what will be built. 1 known fault stays in for now.")).toBeInTheDocument();
   await press("Approve gate 1");
   await heading("Your approval is sent");
   expect(sent()).toMatchObject({ command: "approve", gate: "gate-1", text: "decided: Who can join? Anyone; How long may it be down? A day is fine" });

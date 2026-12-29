@@ -31,13 +31,16 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
   const { points, rules } = rulesOf(review);
   const small = `${many(rules, "small rule")}, already filled in`;
   const check = many(points, "point to check", "points to check");
+  let about = "Nobody told the agents these, so they chose. You can go on, or open what you care about.";
+  if (points > 0) about = "Read this before you decide.";
+  if (points > 0 && rules > 0) about = "Read the points first. The agents chose the small rules, so open only what you care about.";
   const word = wanted.trim().toLowerCase();
   const themes = review.themes
     .map((theme) => ({ ...theme, rules: theme.rules.filter((rule) => rule.text.toLowerCase().includes(word)) }))
     .filter((theme) => theme.rules.length > 0);
   const found = themes.reduce((sum, theme) => sum + theme.rules.length, 0);
   const changed = (some: Rule[]) => some.filter((rule) => picked.rules[rule.text]?.trim()).length;
-  const one = (rule: Rule) => (
+  const one = (rule: Rule, remark: boolean) => (
     <div key={rule.text} className={`px-4 py-2 ${picked.rules[rule.text] === undefined ? "" : "bg-chosen"}`}>
       {rule.parts.length > 1 ? (
         <ul className="mb-1 max-w-[80ch] list-disc pl-5">{rule.parts.map((part) => <li key={part}>{part}</li>)}</ul>
@@ -47,13 +50,14 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
       <ChangeField
         about={[rule.title, rule.parts[0]].filter(Boolean).join(", ")}
         value={picked.rules[rule.text]}
+        remark={remark}
         onChange={(next) => onChange({ rules: put(picked.rules, rule.text, next) })}
       />
     </div>
   );
   return (
     <>
-      <Title about="Nobody told the agents these, so they chose. You can go on, or open what you care about.">
+      <Title about={about}>
         {points === 0 ? small : rules === 0 ? check : `${check}, and ${many(rules, "small rule")}`}
       </Title>
       {points + rules > LONG && (
@@ -80,12 +84,12 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
                     <h3 className="inline">{title}</h3>{" "}
                     <span className="text-mute">{some.length}{changed(some) > 0 && `, ${changed(some)} to change`}</span>
                   </summary>
-                  <div className="pb-1 pl-3">{some.map(one)}</div>
+                  <div className="pb-1 pl-3">{some.map((rule) => one(rule, theme.undecided))}</div>
                 </details>
               ) : (
                 <section key={title || some[0]!.text} className="border-t border-rule py-1">
                   {title && <h3 className="px-4 pt-2">{title}</h3>}
-                  {some.map(one)}
+                  {some.map((rule) => one(rule, theme.undecided))}
                 </section>
               ),
             )}

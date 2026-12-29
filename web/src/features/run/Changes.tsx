@@ -1,6 +1,7 @@
 import type { RunDocument } from "../../api/types";
 import { runLink } from "../../router";
 import { isPicture, isPrototype, openAddress } from "./prototype";
+import { isScreen } from "./ScreensCard";
 
 interface Props {
   id: string;
@@ -34,10 +35,12 @@ function Links({ id, seen, title, documents }: Props & { title: string }) {
   );
 }
 
+/** Without the pictures. They are looked at together, not one by one. */
+export const toRead = (documents: RunDocument[]) => documents.filter((doc) => !isPicture(doc) && !isScreen(doc));
+
 /** What to read, and what is different from the last time somebody decided. */
 export default function Changes({ id, seen, documents }: Props) {
-  // The prototype's pictures are looked at with it, not one by one.
-  const listed = documents.filter((doc) => !isPicture(doc));
+  const listed = toRead(documents);
   const links = (title: string, list: RunDocument[]) => <Links id={id} seen={seen} title={title} documents={list} />;
   if (listed.every((doc) => !doc.since)) return links("Read before you decide", listed);
   const since = (what: RunDocument["since"]) => listed.filter((doc) => doc.since === what);

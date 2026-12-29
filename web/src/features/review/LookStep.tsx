@@ -1,6 +1,6 @@
 import type { Detail } from "../../api/types";
 import AppTests from "../run/AppTests";
-import Changes from "../run/Changes";
+import Changes, { toRead } from "../run/Changes";
 import { isPrototype, newPrototype } from "../run/prototype";
 import PrototypeLinks from "../run/PrototypeLinks";
 import ScreensCard from "../run/ScreensCard";
@@ -18,10 +18,10 @@ function ahead({ review }: Detail): string {
 
 /** First see what it is about, then judge it. */
 export default function LookStep({ id, detail }: { id: string; detail: Detail }) {
-  const { documents, seen, pull, part, app_tests } = detail;
+  const { documents, seen, pull, part, app_tests, summary } = detail;
   const page = newPrototype(documents);
-  const fresh = documents.filter((doc) => doc.new && !isPrototype(doc));
-  const toRead = <Changes id={id} seen={seen} documents={fresh} />;
+  const fresh = toRead(documents.filter((doc) => doc.new && !isPrototype(doc)));
+  const list = <Changes id={id} seen={seen} documents={fresh} />;
   return (
     <>
       <Title about={ahead(detail)}>{page ? "First, try it" : "First, see what it is about"}</Title>
@@ -39,7 +39,7 @@ export default function LookStep({ id, detail }: { id: string; detail: Detail })
         {!page && fresh.length > 0 && (
           <section aria-labelledby="to-read" className="space-y-3 rounded-xl border border-rule bg-sheet p-4 sm:p-5">
             <h2 id="to-read">Documents</h2>
-            {toRead}
+            {list}
           </section>
         )}
         {(pull || app_tests) && (
@@ -54,11 +54,11 @@ export default function LookStep({ id, detail }: { id: string; detail: Detail })
             {app_tests && <AppTests {...app_tests} />}
           </div>
         )}
-        <ScreensCard id={id} documents={documents} part={part} seen={seen} />
+        <ScreensCard id={id} documents={documents} part={part} title={summary.title} seen={seen} />
         {page && fresh.length > 0 && (
           <details className="rounded-xl border border-rule bg-sheet p-4">
             <summary><h2 className="inline text-base">Documents, if you want to read more</h2></summary>
-            <div className="mt-3 space-y-3">{toRead}</div>
+            <div className="mt-3 space-y-3">{list}</div>
           </details>
         )}
       </div>

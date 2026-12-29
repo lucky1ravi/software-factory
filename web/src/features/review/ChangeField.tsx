@@ -2,14 +2,19 @@ interface Props {
   /** What this is about, for people who can't see where the field stands. */
   about: string;
   value: string | undefined;
+  /** It is a remark about a point, and not another value for it. */
+  remark?: boolean;
   onChange: (value: string | undefined) => void;
 }
 
 export const LINK = "min-h-6 text-left font-semibold text-primary underline underline-offset-4";
 
 /** Keeps something as it is, until a person wants it different. */
-export default function ChangeField({ about, value, onChange }: Props) {
+export default function ChangeField({ about, value, remark = false, onChange }: Props) {
   const open = value !== undefined;
+  const words = remark
+    ? { label: "What should happen", hint: "What should happen?", button: open ? "Take it back" : "Say what should happen" }
+    : { label: "What it should be instead", hint: "What should it be?", button: open ? "Keep as it was" : "Change" };
   return (
     <div className="space-y-1">
       {open && (
@@ -18,14 +23,14 @@ export default function ChangeField({ about, value, onChange }: Props) {
           type="text"
           autoFocus
           value={value}
-          aria-label={`What it should be instead: ${about}`}
-          placeholder="What should it be?"
+          aria-label={`${words.label}: ${about}`}
+          placeholder={words.hint}
           onChange={(event) => onChange(event.target.value)}
         />
       )}
       {/* One button for both, so the focus stays on it. */}
-      <button type="button" className={LINK} aria-label={`${open ? "Keep as it was" : "Change"}: ${about}`} onClick={() => onChange(open ? undefined : "")}>
-        {open ? "Keep as it was" : "Change"}
+      <button type="button" className={LINK} aria-label={`${words.button}: ${about}`} onClick={() => onChange(open ? undefined : "")}>
+        {words.button}
       </button>
     </div>
   );

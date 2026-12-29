@@ -96,6 +96,11 @@ def test_a_fault_that_two_agents_report_is_shown_once_with_both_texts() -> None:
             "REQ-1; signup: The button is hidden.",
             "REQ-1; signup: The button is too small on a phone.",
         ),
+        # Small words such as "is" and "the" don't make them alike.
+        (
+            "The date is not on the page when it is the last.",
+            "The name is not on the page when it is the first.",
+        ),
         # An empty remark must not hide a real one, as it did in a real run.
         (
             "T-001: The Builder noticed this and left it as it is: Nothing else.",

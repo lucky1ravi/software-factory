@@ -41,9 +41,9 @@ SAME_FAULT = 0.4
 # An assumption is shown beside its target if more than this part of it is new there.
 NEW_WORDS = 0.5
 SMALL_WORDS = re.compile(
-    r"(?:a|an|and|are|as|at|be|but|by|for|from|has|have|if|in|into|is|isn|it|its|no|not"
+    r"\b(?:a|an|and|are|as|at|be|but|by|for|from|has|have|if|in|into|is|isn|it|its|no|not"
     r"|of|on|only|or|so|still|than|that|the|their|them|then|there|this|to|was|when|which"
-    r"|who|will|with|you|your)"
+    r"|who|will|with|you|your)\b"
 )
 
 
@@ -75,7 +75,7 @@ class Theme:
     title: str
     about: str
     rules: tuple[Rule, ...]
-    # Whether these are points that nobody decided, so a person should read them.
+    # Whether these are points that no agent could settle, so a person should read them.
     undecided: bool = False
 
 
@@ -169,7 +169,7 @@ def _themes(
 ) -> Iterator[Theme]:
     """The rules under the themes that the reviewer named, and the rest after them."""
     if others:
-        about = "The agents chose these because nobody had decided them."
+        about = "Nobody decided these yet, or no program could check them."
         yield Theme("Points to check", about, tuple(map(_rule, others)), undecided=True)
     rest = list(rules)
     for theme in named:

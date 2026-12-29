@@ -694,12 +694,31 @@ test("the pictures show one screen at a time, the first page first", async () =>
   const picture = (name: string) => ({ name, title: name, group: "How it looks", new: true, since: "" as const });
   const all = ["screens/team-phone.png", "screens/phone.png", "screens/team-desktop.png", "screens/desktop.png"].map(picture);
   expect(newestScreens(all)).toHaveLength(4);
-  show(<ScreensCard id="0001-x" documents={all} part="" seen="1" />);
+  show(<ScreensCard id="0001-x" documents={all} part="" title="Move to another room" seen="1" />);
   expect(screen.getAllByRole("button").map((one) => one.textContent)).toEqual(["First page", "Team"]);
   expect(screen.getAllByRole("region", { name: /^First page, on a/ })).toHaveLength(2);
   await userEvent.click(screen.getByRole("button", { name: "Team" }));
   expect(screen.getAllByRole("region", { name: /^Team, on a/ })).toHaveLength(2);
   expect(screen.queryByRole("region", { name: /^First page/ })).toBeNull();
+});
+
+test("the pictures start with the screen that the request names", () => {
+  const picture = (name: string) => ({ name, title: name, group: "How it looks", new: true, since: "" as const });
+  const all = ["", "add-position-", "today-s-rooms-"].map((name) => picture(`tasks/T-001/screens/${name}desktop.png`));
+  show(<ScreensCard id="0001-x" documents={all} part="" title="It shows today's room bookings" seen="1" />);
+  expect(screen.getByRole("button", { name: "Today's rooms" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getAllByRole("region").map((one) => one.getAttribute("aria-label"))).toEqual(["Today's rooms, on a computer"]);
+});
+
+test("pictures are looked at together, and not listed among the documents", () => {
+  const doc = { group: "", new: true, since: "" as const };
+  const documents = [
+    { ...doc, name: "tasks/T-001/10-verification.yaml", title: "Independent check" },
+    { ...doc, name: "tasks/T-001/screens/phone.png", title: "On a phone" },
+  ];
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents }} busy={false} />);
+  expect(screen.getByRole("link", { name: "Independent check" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "On a phone" })).toBeNull();
 });
 
 test("with two apps, the pictures are those of the app in hand", () => {

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -62,6 +63,7 @@ CODE_TITLES = {
     "07-acceptance": "Acceptance tests (code)",
     "07-held-out": "Held-back tests (code)",
     "09-change": "Code change",
+    "11-change": "Code change for the release",
 }
 TITLES = {
     "00-request": "Your request",
@@ -88,7 +90,6 @@ TITLES = {
     "09-sbom": "Package list",
     "10-verification": "Independent check",
     "11-release-plan": "Release plan",
-    "11-change": "Code change for the release",
     "12-change": "The whole change",
     "15-product-plan": "Product plan",
     "15-modules": "Modules",
@@ -668,7 +669,8 @@ def title_of(name: str) -> str:
 
 
 def _as_words(slug: str) -> str:
-    words = slug.replace("-", " ")
+    # The name of a file has no apostrophe: "today-s-rooms" means "Today's rooms".
+    words = re.sub(r"-s(?=-|$)", "'s", slug).replace("-", " ")
     return words[:1].upper() + words[1:]
 
 

@@ -57,7 +57,7 @@ export function faultsOf(review: Review): { fresh: number; before: number } {
   return { fresh, before: review.faults.length - fresh };
 }
 
-/** How many points nobody decided, and how many small rules the agents filled in. */
+/** How many points no agent could settle, and how many small rules they filled in. */
 export function rulesOf(review: Review): { points: number; rules: number } {
   const count = (undecided: boolean) =>
     review.themes.filter((theme) => theme.undecided === undecided).reduce((sum, theme) => sum + theme.rules.length, 0);
@@ -118,10 +118,10 @@ export function changes(review: Review, picked: Picked): Change[] {
     const order = picked.faults[at] ? `Put this right. ${fault.texts.map(quiet).join(" Also reported as: ")}` : "";
     return { part: "Faults", title: "Fault to put right", words: fault.title, order };
   });
-  const rules = review.themes.flatMap((theme) => theme.rules).map(({ title, text }): Change => {
+  const rules = review.themes.flatMap((theme) => theme.rules.map(({ title, text }): Change => {
     const wish = (picked.rules[text] ?? "").trim();
-    return { part: "Details", title: title || text, words: wish, order: wish && `${wish} (it was: ${quiet(text)})` };
-  });
+    return { part: "Details", title: title || text, words: wish, order: wish && `${wish} (${theme.undecided ? "about" : "it was"}: ${quiet(text)})` };
+  }));
   const more = picked.more.trim();
   const all = [...decisions, ...numbers, ...faults, ...rules, { part: "Finish" as const, title: "Also", words: more, order: more }];
   return all.filter((one) => one.order);
