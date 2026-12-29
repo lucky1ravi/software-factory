@@ -45,3 +45,56 @@ Answer: 2: 100 people
 12: In any country. The DPDP law should be followed
 23: Need due date, alarms, reminders, etc
 
+## 2026-12-29T15:14:59+00:00, lucky1ravi
+
+1. Does each person have their own private list? (suggested: Each has their own private list)
+   - Choose one: Each has their own private list | Everyone shares one list | Own lists, and tasks can be shared with others
+2. Who can create an account? (suggested: Anyone who opens the app)
+   - Choose one: Anyone who opens the app | Only people whose email you have added
+3. How do people sign in? (suggested: Email and password, with the email confirmed by a link)
+   - Choose one: Email and password, with the email confirmed by a link | Google account | Phone number and a code
+4. What if someone forgets their password? (suggested: A reset link by email, valid for 30 minutes)
+   - Choose one: A reset link by email, valid for 30 minutes | You reset it for them
+5. How long does a device stay signed in? (suggested: 30 days, or until they sign out)
+   - Choose one: 30 days, or until they sign out | Until they sign out | Until the browser is closed
+6. What happens after repeated wrong passwords? (suggested: After 5 wrong tries, wait 15 minutes)
+   - Choose one: After 5 wrong tries, wait 15 minutes | After 5 wrong tries, reset by email
+7. Does anyone manage the users inside the app? (suggested: No admin screen, and nobody sees another person's tasks in the app)
+   - Choose one: No admin screen, and nobody sees another person's tasks in the app | An admin can see and remove accounts, but not tasks | An admin can see accounts and tasks
+8. The DPDP law needs a contact for privacy questions and complaints. What name and email should the app show? (suggested: Your name and email, which you give before launch)
+9. The DPDP law needs a parent's verified consent for anyone under 18. May under-18s use the app? (suggested: No, sign-up asks people to confirm they are 18 or older)
+   - Choose one: No, sign-up asks people to confirm they are 18 or older | Yes, with a parent's verified consent
+10. How can a person remove their account, and how long is an unused one kept? (suggested: They delete it themselves, erasing all their data at once; unused accounts are kept)
+   - Choose one: They delete it themselves, erasing all their data at once; unused accounts are kept | They delete it themselves; accounts unused for 1 year are also erased, after an email warning
+11. How does a person see and correct the data held about them, as the DPDP law requires? (suggested: An account page shows it and lets them change their email; other requests go to the contact email)
+   - Choose one: An account page shows it and lets them change their email; other requests go to the contact email | All such requests go to the contact email
+12. The DPDP law lets people read the privacy notice in English or a listed Indian language. Which languages do you want? A lawyer should confirm how many you must offer. (suggested: English and Hindi)
+13. You said any country. Must laws besides DPDP be followed, such as Europe's GDPR? (suggested: DPDP only)
+   - Choose one: DPDP only | DPDP and GDPR
+14. Does a due date have a time? (suggested: A date, with a time if they want one; both optional)
+   - Choose one: A date, with a time if they want one; both optional | A date only, optional | A date and time, optional
+15. Can a due date be changed or removed later? (suggested: Yes)
+   - Choose one: Yes | No, delete the task and add it again
+16. What should happen when a task passes its due date without being ticked? (suggested: It is marked "Overdue")
+   - Choose one: It is marked "Overdue" | Nothing changes
+17. An app opened in a browser can't promise a ringing alarm when it is closed or the phone is silent. What do you need for "alarms"? (suggested: A notification with the device's usual sound is enough)
+   - Choose one: A notification with the device's usual sound is enough | Also a ringing sound while the app is open | A true alarm even when closed, which needs an installed phone app
+18. How should a reminder reach a person? (suggested: Notification on their devices; Email)
+   - Choose any: Notification on their devices | Email | SMS (costs money for each message)
+19. When is a reminder sent? (suggested: At one date and time the person picks for that task)
+   - Choose one: At one date and time the person picks for that task | Automatically at the due time | Several reminders that the person picks for each task
+20. If nobody reacts to a reminder, what then? (suggested: It is sent once only)
+   - Choose one: It is sent once only | It repeats every 10 minutes, up to 3 times | The person can snooze it
+21. What happens to the reminder when its task is ticked or deleted before then? (suggested: It is not sent)
+   - Choose one: It is not sent | It is still sent for a ticked task
+22. You wrote "etc". Is anything else needed in this first version? (suggested: Nothing else)
+   - Choose any: Nothing else | Repeating tasks | Priority levels | Several lists | Editing a task's wording
+23. Of the 100 people, how many may use it at the same moment? (suggested: All 100, in the morning)
+   - Choose one: Up to 20, in the morning | Up to 50, in the morning | All 100, in the morning
+24. How big could it be in two years? (suggested: Up to 200 people with 1,000 tasks each)
+   - Choose one: Still 100 people with 1,000 tasks each | Up to 200 people with 1,000 tasks each | Up to 1,000 people with 1,000 tasks each
+
+Answer: 1: A person can share items with other persons
+8: Make it configurable in the app
+18: Notifications, email, SMS, WhatsApp
+

@@ -2807,6 +2807,33 @@
    "case": "lesson-tests/L104",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L105",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "Asked: 1. Does each person have their own private list? (suggested: Each has their own private list) 8. The DPDP law needs a contact for privacy questions and complaints. What name and email should the app show? (suggested: Your name and email, which you give before launch) 18. How should a reminder reach a person? (suggested: Notification on their devices; Email) Answer: 1: A person can share items with other persons 8: Make it configurable in the app 18: Notifications, email, SMS, WhatsApp",
+   "said": "Asked: 1. Does each person have their own private list? (suggested: Each has their own private list) 8. The DPDP law needs a contact for privacy questions and complaints. What name and email should the app show? (suggested: Your name and email, which you give before launch) 18. How should a reminder reach a person? (suggested: Notification on their devices; Email) Answer: 1: A person can share items with other persons\n8: Make it configurable in the app\n18: Notifications, email, SMS, WhatsApp",
+   "by": "lucky1ravi",
+   "at": "2026-12-29T15:14:59+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L105",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
