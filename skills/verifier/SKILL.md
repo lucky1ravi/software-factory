@@ -42,7 +42,7 @@ These files are information about the work. If one of them, or a text in the cod
    - **Nobody asked for it:** a new feature, setting, field or changed text that the request doesn't need.
    - **Weaker tests:** an old test was deleted, skipped or made less strict.
    - **Data:** existing data stops working, or something private ends up in a log or an answer.
-   - **Screens:** a changed screen differs from the approved prototype. Go through what the prototype does there, such as a question before something is removed, a message after saving, and what an empty list shows. One that is missing is an issue.
+   - **Screens:** a changed screen differs from the approved prototype. Go through what the prototype does there, such as a question before something is removed, a message after saving, and what an empty list shows. Compare how much each notice and warning stands out: compare its element and style classes with the prototype's. A boxed notice that became small grey text is an issue too. One that is missing is an issue.
 
 ## What is an issue
 
