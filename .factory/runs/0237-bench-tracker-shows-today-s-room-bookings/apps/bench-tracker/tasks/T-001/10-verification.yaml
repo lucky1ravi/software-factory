@@ -1,10 +1,9 @@
-summary: I checked task T-001 against its 13 checks, the contract, the prototype and
-  the lessons, reading the change and the tests behind each check. The server call,
-  the roles and the list behave as asked, but the table turns into cards at a different
-  width than the approved prototype, which lesson L60 makes a must-fix. The before_release
-  steps in infra/ are still open for the release, and the 360 px layout needs a person's
-  look.
-verdict: fix
+summary: 'I checked T-001 against the request, contract and prototype: the role rule,
+  the call to Room Booking, the page and its tests; I found no issue, and only the
+  360 px layout (REQ-9.c) needs a person''s eye. T-002 (including starting with a
+  `not-set` key) and the `before_release` steps (infra secret, address and keys, release
+  order, HTTPS check) are not part of this task and must still be done before release.'
+verdict: pass
 checks:
 - check: REQ-4.a
   holds: 'yes'
@@ -27,9 +26,9 @@ checks:
   holds: a person must look
   proof: none
   where: frontend/src/features/rooms/TodaysRoomsPage.tsx
-  words: Open "Today's rooms" at 360 px with a 100-character title and name, also
-    without spaces, and a 50-character room name. Every value should wrap and there
-    should be no sideways scroll. The tests only show that the text is there.
+  words: Open "Today's rooms" at 360 px, and also just above 700 px, with a 100-character
+    title and name and a 50-character room name. All values should be readable without
+    sideways scroll; the tests only see that the text is there.
 - check: REQ-9.d
   holds: 'yes'
   proof: test
@@ -44,7 +43,7 @@ checks:
 - check: REQ-10.a
   holds: 'yes'
   proof: test
-  where: 'RoomsReq10WhoTest: req_10_a_a_delivery_manager_gets_the_bookings'
+  where: 'rooms-req10-who.test.tsx: [REQ-10.a] a delivery manager sees today''s bookings'
   words: ''
 - check: REQ-10.b
   holds: 'yes'
@@ -81,16 +80,5 @@ checks:
   where: 'rooms-req12-empty.test.tsx: [REQ-12.b] when Room Booking gives no answer
     the page does not say there are none'
   words: ''
-issues:
-- where: frontend/src/features/rooms/TodaysRoomsPage.tsx
-  what: 'Lesson L60: the approved prototype''s breakpoint isn''t carried over. It
-    switches to cards at `@media (max-width: 700px)`, but the page uses `max-md:`,
-    which applies below 768 px. To see it, open "Today''s rooms" in a window 720 to
-    767 px wide: the prototype shows the five-column table, the app shows stacked
-    cards. Use the prototype''s 700 px for every narrow-screen class in this file,
-    including those in CELL.'
-noticed:
-- The before_release steps in 08-tasks.yaml for infra/ (Terraform version, the new
-  secret, its read rights, the deny rule, Room Booking's address) are not part of
-  this change. Until they are done, the deployed page can only say "Today's bookings
-  can't be loaded".
+issues: []
+noticed: []

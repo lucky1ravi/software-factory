@@ -414,8 +414,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 26,
- "status": "working",
+ "position": 27,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1787,15 +1787,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T11:22:05+00:00",
+   "usd": 0.48697440000000003,
+   "turns": 45,
+   "session": "d48b281f-b513-43bd-8149-72da96022372",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "Please look at REQ-9.c yourself: Open \"Today's rooms\" at 360 px, and also just above 700 px, with a 100-character title and name and a 50-character room name. All values should be readable without sideways scroll; the tests only see that the text is there."
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "apps/bench-tracker/tasks/T-001/10-verification.yaml": "fcf9c3d293df93e5f48570b6e6727fbb0cb7405d6b358b1edb3b1bd1861d7a5f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
