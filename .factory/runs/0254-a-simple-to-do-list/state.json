@@ -229,20 +229,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
- "fresh_from": 3,
- "waiting": {
-  "kind": "answer",
-  "what": "product-analyst",
-  "since": "2026-12-29T15:16:54+00:00",
-  "note": "1. What can someone do with a task you share with them? (suggested: See it, and tick or untick it)\n   - Choose one: Only see it | See it, and tick or untick it | See, tick, change the due date and delete it\n2. Who gets the reminder for a shared task? (suggested: Everyone on the task, at the one time its owner sets)\n   - Choose one: Everyone on the task, at the one time its owner sets | Each person sets their own reminder | Only the owner\n3. When one person ticks a shared task, is it done for everyone? (suggested: Yes, for everyone)\n   - Choose one: Yes, for everyone | No, each person ticks their own\n4. How do you choose whom to share with? (suggested: Type the email of their account)\n   - Choose one: Type the email of their account | Pick from a list of everyone with an account\n5. What if the email you share with has no account? (suggested: The app says so, and nothing is sent)\n   - Choose one: The app says so, and nothing is sent | They get an email inviting them to sign up\n6. Must the other person accept a shared task before it appears? (suggested: No, it appears at once, showing who shared it)\n   - Choose one: No, it appears at once, showing who shared it | Yes, they accept or decline it\n7. How is a person told that a task was shared with them? (suggested: A notification and an email)\n   - Choose one: A notification and an email | Only by seeing it in their list | By every way they use for reminders\n8. Who can end the sharing of a task? (suggested: The owner can remove a person, and a person can remove themselves)\n   - Choose one: The owner can remove a person, and a person can remove themselves | Only the owner\n9. May someone you shared a task with share it further? (suggested: No, only the owner shares)\n   - Choose one: No, only the owner shares | Yes\n10. With how many people can one task be shared? (suggested: Up to 20)\n   - Choose one: Up to 5 | Up to 20 | No limit\n11. What happens to a shared task when its owner deletes it, or deletes their account? (suggested: It is removed for everyone)\n   - Choose one: It is removed for everyone | The others keep a copy\n12. You want the privacy contact set in the app, but there is no managing screen yet. Who may change it? (suggested: Only one owner account, yours, which still sees no one else's tasks)\n   - Choose one: Only one owner account, yours, which still sees no one else's tasks | Several admin accounts that you name\n13. What happens while no privacy contact has been filled in? (suggested: Nobody else can sign up until it is filled in)\n   - Choose one: Nobody else can sign up until it is filled in | People can sign up, and no contact is shown\n14. SMS and WhatsApp cost money for each message and need accounts with a sending service. Will you open and pay for them? (suggested: Yes, I will open and pay for them before launch)\n   - Choose one: Yes, I will open and pay for them before launch | No, leave SMS and WhatsApp for later\n15. Who decides which ways (notification, email, SMS, WhatsApp) a reminder reaches a person? (suggested: Each person switches each way on or off for themselves)\n   - Choose one: Each person switches each way on or off for themselves | The person picks the ways for each task | Every reminder goes by all four\n16. SMS and WhatsApp need a phone number. How is it collected? (suggested: Optional, added by the person and confirmed with a code)\n   - Choose one: Optional, added by the person and confirmed with a code | Required at sign-up and confirmed with a code | Optional, and not confirmed\n17. Which phone numbers can get SMS and WhatsApp? Cost and registration differ by country. (suggested: Indian numbers only)\n   - Choose one: Indian numbers only | Numbers from any country\n18. How many SMS and WhatsApp reminders may one person get in a day? This limits your bill. (suggested: Up to 10 of each)\n   - Choose one: Up to 5 of each | Up to 10 of each | No limit",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 4,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -404,6 +397,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "32ef8561dbb5ca7b",
+   "started_at": "2026-12-29T15:20:20+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -414,7 +428,7 @@
  "open_points": [],
  "broke": [],
  "learning": [
-  "L105"
+  "L106"
  ],
  "warned": [],
  "log": [
@@ -447,6 +461,11 @@
    "at": "2026-12-29T15:16:54+00:00",
    "by": "control program",
    "what": "waits: answer product-analyst"
+  },
+  {
+   "at": "2026-12-29T15:20:20+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},

@@ -98,3 +98,47 @@ Answer: 1: A person can share items with other persons
 8: Make it configurable in the app
 18: Notifications, email, SMS, WhatsApp
 
+## 2026-12-29T15:20:20+00:00, lucky1ravi
+
+1. What can someone do with a task you share with them? (suggested: See it, and tick or untick it)
+   - Choose one: Only see it | See it, and tick or untick it | See, tick, change the due date and delete it
+2. Who gets the reminder for a shared task? (suggested: Everyone on the task, at the one time its owner sets)
+   - Choose one: Everyone on the task, at the one time its owner sets | Each person sets their own reminder | Only the owner
+3. When one person ticks a shared task, is it done for everyone? (suggested: Yes, for everyone)
+   - Choose one: Yes, for everyone | No, each person ticks their own
+4. How do you choose whom to share with? (suggested: Type the email of their account)
+   - Choose one: Type the email of their account | Pick from a list of everyone with an account
+5. What if the email you share with has no account? (suggested: The app says so, and nothing is sent)
+   - Choose one: The app says so, and nothing is sent | They get an email inviting them to sign up
+6. Must the other person accept a shared task before it appears? (suggested: No, it appears at once, showing who shared it)
+   - Choose one: No, it appears at once, showing who shared it | Yes, they accept or decline it
+7. How is a person told that a task was shared with them? (suggested: A notification and an email)
+   - Choose one: A notification and an email | Only by seeing it in their list | By every way they use for reminders
+8. Who can end the sharing of a task? (suggested: The owner can remove a person, and a person can remove themselves)
+   - Choose one: The owner can remove a person, and a person can remove themselves | Only the owner
+9. May someone you shared a task with share it further? (suggested: No, only the owner shares)
+   - Choose one: No, only the owner shares | Yes
+10. With how many people can one task be shared? (suggested: Up to 20)
+   - Choose one: Up to 5 | Up to 20 | No limit
+11. What happens to a shared task when its owner deletes it, or deletes their account? (suggested: It is removed for everyone)
+   - Choose one: It is removed for everyone | The others keep a copy
+12. You want the privacy contact set in the app, but there is no managing screen yet. Who may change it? (suggested: Only one owner account, yours, which still sees no one else's tasks)
+   - Choose one: Only one owner account, yours, which still sees no one else's tasks | Several admin accounts that you name
+13. What happens while no privacy contact has been filled in? (suggested: Nobody else can sign up until it is filled in)
+   - Choose one: Nobody else can sign up until it is filled in | People can sign up, and no contact is shown
+14. SMS and WhatsApp cost money for each message and need accounts with a sending service. Will you open and pay for them? (suggested: Yes, I will open and pay for them before launch)
+   - Choose one: Yes, I will open and pay for them before launch | No, leave SMS and WhatsApp for later
+15. Who decides which ways (notification, email, SMS, WhatsApp) a reminder reaches a person? (suggested: Each person switches each way on or off for themselves)
+   - Choose one: Each person switches each way on or off for themselves | The person picks the ways for each task | Every reminder goes by all four
+16. SMS and WhatsApp need a phone number. How is it collected? (suggested: Optional, added by the person and confirmed with a code)
+   - Choose one: Optional, added by the person and confirmed with a code | Required at sign-up and confirmed with a code | Optional, and not confirmed
+17. Which phone numbers can get SMS and WhatsApp? Cost and registration differ by country. (suggested: Indian numbers only)
+   - Choose one: Indian numbers only | Numbers from any country
+18. How many SMS and WhatsApp reminders may one person get in a day? This limits your bill. (suggested: Up to 10 of each)
+   - Choose one: Up to 5 of each | Up to 10 of each | No limit
+
+Answer: 1: It depends on the mode in which it is shared, like edit, update, view only
+2: Everyone with whom it is shared
+11: Everyone gets a notification
+18: This should be configurable by each logged-in user
+

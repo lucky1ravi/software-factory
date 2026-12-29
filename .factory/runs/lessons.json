@@ -2834,6 +2834,33 @@
    "case": "lesson-tests/L105",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L106",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "Asked: 1. What can someone do with a task you share with them? (suggested: See it, and tick or untick it) 2. Who gets the reminder for a shared task? (suggested: Everyone on the task, at the one time its owner sets) 11. What happens to a shared task when its owner deletes it, or deletes their account? (suggested: It is removed for everyone) 18. How many SMS and WhatsApp reminders may one person get in a day? This limits your bill. (suggested: Up to 10 of each) Answer: 1: It depends on the mode in which it is shared, like edit, update, view only 2: Everyone with whom it is shared 11: Everyone g",
+   "said": "Asked: 1. What can someone do with a task you share with them? (suggested: See it, and tick or untick it) 2. Who gets the reminder for a shared task? (suggested: Everyone on the task, at the one time its owner sets) 11. What happens to a shared task when its owner deletes it, or deletes their account? (suggested: It is removed for everyone) 18. How many SMS and WhatsApp reminders may one person get in a day? This limits your bill. (suggested: Up to 10 of each) Answer: 1: It depends on the mode in which it is shared, like edit, update, view only\n2: Everyone with whom it is shared\n11: Everyone gets a notification\n18: This should be configurable by each logged-in user",
+   "by": "lucky1ravi",
+   "at": "2026-12-29T15:20:20+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L106",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
