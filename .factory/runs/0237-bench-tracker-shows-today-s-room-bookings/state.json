@@ -351,13 +351,20 @@
   }
  ],
  "position": 6,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "architect",
+  "since": "2026-12-29T04:49:19+00:00",
+  "note": "1. You settled that Room Booking copies how Bench Tracker's calls under /api/apps/ work. I got no code, and its description doesn't list these calls. How does a calling app send its key there? Both apps are built to this, so a wrong guess means changing both. If it's none of these, please paste the lines from the code that check the key. I suggest the first one because it's the usual form, not because I saw it. (suggested: In the header Authorization: Bearer <key>)\n   - Choose one: In the header Authorization: Bearer <key> | In a header X-Api-Key: <key> | The code has no such calls: use Authorization: Bearer <key>\n2. How many copies of Bench Tracker run in production? Its infra/README.md says 2, but sign-ins are kept in memory, so with 2 copies people would be signed out at random. The new page works either way. (suggested: One copy; correct the README and any setting that says 2)\n   - Choose one: One copy; correct the README and any setting that says 2 | Two copies; plan separate work to share sign-ins first",
+  "back_to": 6,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -688,15 +695,23 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-29T04:49:19+00:00",
+   "usd": 0.7521488000000001,
+   "turns": 19,
+   "session": "5e0ad0a6-9d35-4606-891f-b9a08f04415d",
+   "outcome": "asked",
+   "problems": [
+    "You settled that Room Booking copies how Bench Tracker's calls under /api/apps/ work. I got no code, and its description doesn't list these calls. How does a calling app send its key there? Both apps are built to this, so a wrong guess means changing both. If it's none of these, please paste the lines from the code that check the key. I suggest the first one because it's the usual form, not because I saw it. (suggested: In the header Authorization: Bearer <key>)\n   - Choose one: In the header Authorization: Bearer <key> | In a header X-Api-Key: <key> | The code has no such calls: use Authorization: Bearer <key>",
+    "How many copies of Bench Tracker run in production? Its infra/README.md says 2, but sign-ins are kept in memory, so with 2 copies people would be signed out at random. The new page works either way. (suggested: One copy; correct the README and any setting that says 2)\n   - Choose one: One copy; correct the README and any setting that says 2 | Two copies; plan separate work to share sign-ins first"
+   ],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "05-architecture.md": "4130bfe29c3dd290b0b4ecc953146e27d18367567ddc8ea7dd95f5616d4e860f",
+    "05-contract.md": "3f7665a2810d6a5332f105a416201720395d84eade990e27f84e383bd27a5af3",
+    "05-cost-estimate.md": "a44d7692273054713c30d53c74d31dafd6f59049d0bdbd9e7aa544f039336f9d",
+    "05-data-model.md": "14179f59a9931174d7f7beed866a26365efda7ceb2aaf8bb482277eec34bbe7b"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -789,6 +804,11 @@
    "at": "2026-12-29T04:45:47+00:00",
    "by": "lucky1ravi",
    "what": "approved gate-1"
+  },
+  {
+   "at": "2026-12-29T04:49:19+00:00",
+   "by": "control program",
+   "what": "waits: answer architect"
   }
  ],
  "pulls": {},
