@@ -177,8 +177,8 @@ Found while building them:
   finishes, not that the plan is good.
 - Waking a paused run at the reset time was tested with made-up messages, not with a real one.
 - Rolling back a bad release was never tried.
-- The choice of a public or private repository for a new app (28 December) was tried with
-  stand-ins only. No real new app was made with it.
+- Every new app is public since 29 December (client work stays private). No real new app was
+  made this way yet.
 - The pilot app (`smart-queue-pilot`) was moved to Spring Boot 4.2.1 and run with Docker and a
   real database on 28 December. No serious weak packages are left; one minor note on `jjwt`
   stays, about a feature the app doesn't use. Its tests that failed just after midnight, or
