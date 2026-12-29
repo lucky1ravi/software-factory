@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from factory.errors import RecordError
 from factory.lessons import LESSONS_FILE, Lesson, read_lessons
@@ -19,6 +21,8 @@ PLANS = ROOT + "memory/"
 REQUEST_FILE = "00-request.md"
 # Screens ask often. Within this time they get the same answer.
 FRESH_SECONDS = 8.0
+# A checksum of Git, which also names a file that is kept on this computer.
+CHECKSUM = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 # Files asked from GitHub at the same time. It allows many more, and asks for care.
 AT_ONCE = 8
 
@@ -66,18 +70,43 @@ class Reader:
         remote: Remote,
         branch: str,
         clock: Callable[[], float] = time.monotonic,
+        cache: Path | None = None,
     ) -> None:
         self.remote = remote
         self.branch = branch
         self._clock = clock
         self._blobs: dict[str, bytes] = {}
+        # Files are kept here too, so that a new start doesn't ask for them again.
+        self._cache = cache
+        # Each run as last read, by the checksums of the files that it was made from.
+        self._runs: dict[tuple[str, str], Run] = {}
         self._last: tuple[float, Snapshot] | None = None
 
     def blob(self, sha: str) -> bytes:
         """A file's content. A checksum never changes its content."""
         if sha not in self._blobs:
-            self._blobs[sha] = self.remote.blob(sha)
+            self._blobs[sha] = self._load(sha)
         return self._blobs[sha]
+
+    def _load(self, sha: str) -> bytes:
+        """From the copy on this computer, or from GitHub."""
+        kept = self._cache / sha if self._cache and CHECKSUM.fullmatch(sha) else None
+        if kept:
+            try:
+                return kept.read_bytes()
+            except OSError:
+                pass
+        data = self.remote.blob(sha)
+        if kept:
+            try:
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                # Written aside and moved, so that a cut-off write is never read.
+                part = kept.with_suffix(".part")
+                part.write_bytes(data)
+                part.replace(kept)
+            except OSError:
+                pass
+        return data
 
     def fetch(self, shas: Iterable[str]) -> None:
         """Get several files together. One after another, the first look at a few
@@ -85,7 +114,7 @@ class Reader:
         missing = {sha for sha in shas if sha not in self._blobs}
         if missing:
             with ThreadPoolExecutor(AT_ONCE) as pool:
-                for sha, data in pool.map(lambda s: (s, self.remote.blob(s)), missing):
+                for sha, data in pool.map(lambda s: (s, self._load(s)), missing):
                     self._blobs[sha] = data
 
     def snapshot(self, fresh: bool = False) -> Snapshot:
@@ -149,13 +178,19 @@ class Reader:
         )
 
     def _run(self, files: Mapping[str, str]) -> Run:
+        key = (files[STATE_FILE], files.get(REQUEST_FILE, ""))
+        known = self._runs.get(key)
+        if known:
+            # Only its other files may have changed since it was read.
+            return Run(known.state, files, known.title)
         state = RunState.from_json(self._json(files[STATE_FILE]))
         title = state.run_id
         if REQUEST_FILE in files:
             text = self.blob(files[REQUEST_FILE]).decode("utf-8", "replace")
             first = text.split("\n", 1)[0].lstrip("# ").strip()
             title = first or title
-        return Run(state, files, title)
+        self._runs[key] = Run(state, files, title)
+        return self._runs[key]
 
     def _json(self, sha: str) -> dict[str, str]:
         data = json.loads(self.blob(sha))

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Summary } from "../../api/types";
+import { useRuns } from "../../api/queries";
 import Card from "../../components/Card";
 import { usd, when } from "../../format";
 import { runLink } from "../../router";
@@ -9,22 +9,24 @@ import { kindOf, stateOfRun } from "../requests/runs";
 const PAGE = 25;
 
 /** A product's requests in the order they were sent, numbered from the first one. */
-export default function Development({ runs }: { runs: Summary[] }) {
+export default function Development({ product }: { product: string }) {
   const [oldestFirst, setOldestFirst] = useState(true);
   const [page, setPage] = useState(0);
-  const inOrder = [...runs].sort((a, b) => a.started_at.localeCompare(b.started_at)).map((run, index) => ({ run, step: index + 1 }));
-  const list = oldestFirst ? inOrder : [...inOrder].reverse();
-  const pages = Math.max(1, Math.ceil(list.length / PAGE));
-  const at = Math.min(page, pages - 1);
+  const runs = useRuns({ product, sort: "started", down: !oldestFirst, page, size: PAGE });
   const button = "min-h-9 rounded-md border border-rule px-3 text-sm font-semibold disabled:opacity-40";
-  if (!runs.length) return <Card><p className="text-mute">Nothing has been developed for this product yet.</p></Card>;
+  if (!runs.data) return <Card><p className="text-mute">{runs.error ? runs.error.message : "Reading…"}</p></Card>;
+  const { rows, total, page: at } = runs.data;
+  if (!total) return <Card><p className="text-mute">Nothing has been developed for this product yet.</p></Card>;
+  const pages = Math.ceil(total / PAGE);
+  // The number of a request counts from the product's first one, whichever way it is shown.
+  const list = rows.map((run, index) => ({ run, step: oldestFirst ? at * PAGE + index + 1 : total - at * PAGE - index }));
   return (
     <Card title="Development, step by step">
       <button type="button" className={button} onClick={() => { setOldestFirst(!oldestFirst); setPage(0); }}>
         {oldestFirst ? "Show newest first" : "Show oldest first"}
       </button>
       <ol className="mt-4">
-        {list.slice(at * PAGE, (at + 1) * PAGE).map(({ run, step }) => {
+        {list.map(({ run, step }) => {
           const state = stateOfRun(run);
           return (
             <li key={run.id} className="group relative flex gap-4 pb-5 last:pb-0">

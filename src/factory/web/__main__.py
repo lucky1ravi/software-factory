@@ -6,6 +6,7 @@ import argparse
 import logging
 import threading
 import webbrowser
+from pathlib import Path
 
 import uvicorn
 
@@ -29,7 +30,10 @@ def session(options: argparse.Namespace, known: Settings) -> Session:
 
     def sign_in(token: str) -> Service:
         remote = GitHub(options.repo, token)
-        service = Service(remote, Reader(remote, options.records_branch), known)
+        # What was read from GitHub, so that the next start is quick.
+        cache = Path.home() / ".software-factory" / "cache" / options.repo
+        reader = Reader(remote, options.records_branch, cache=cache)
+        service = Service(remote, reader, known)
         # Both fail here, and not later, if the token can't do its work.
         service.home()
         tokens.keep(options.repo, token)

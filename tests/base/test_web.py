@@ -32,7 +32,7 @@ from factory.web.decide import Decision, DecisionError, command_line, stop_all_l
 from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
 from factory.web.known import settings
 from factory.web.reading import ROOT, Reader, Run
-from factory.web.remote import AppRun, Remote, RemoteError, _why
+from factory.web.remote import AppRun, GitHub, Remote, RemoteError, _why
 from factory.web.service import Conflict, NotFound, Service
 from factory.web.views import documents, task_names, title_of
 
@@ -87,7 +87,48 @@ def test_home_shows_first_what_waits_for_a_person(client: TestClient) -> None:
     assert home["today_usd"] > 0 and home["day_usd"] == 150
     assert home["warn_at"] == 0.8
     by_month = sum(month["usd"] for month in home["months"])
-    assert by_month == pytest.approx(sum(run["spent_usd"] for run in home["runs"]))
+    assert by_month == pytest.approx(home["spent_usd"])
+    assert sum(home["counts"].values()) >= len(home["runs"])
+
+
+def test_runs_are_searched_sorted_and_given_in_pages(client: TestClient) -> None:
+    every = client.get("/api/runs").json()
+    assert every["total"] > 2 and every["page"] == 0
+    first = client.get("/api/runs?size=2&sort=issue&down=false").json()
+    second = client.get("/api/runs?size=2&sort=issue&down=false&page=1").json()
+    issues = [r["issue"] for r in first["rows"] + second["rows"]]
+    assert issues == sorted(r["issue"] for r in every["rows"])[:4]
+    # A page past the end gives the last one.
+    assert client.get("/api/runs?size=2&page=99").json()["rows"]
+    found = client.get("/api/runs?q=rating+STARS").json()
+    assert [r["id"] for r in found["rows"]] == [STOPPED]
+    assert client.get("/api/runs?state=done").json()["rows"][0]["id"] == DONE
+    assert client.get("/api/runs?product=nothing").json()["total"] == 0
+
+
+def test_each_product_is_summed_up(client: TestClient) -> None:
+    (product,) = client.get("/api/products").json()
+    every = client.get("/api/runs?size=100").json()["rows"]
+    assert product["name"] == "smart-queue"
+    assert product["needsYou"] == 2 and product["next"]["id"] in (ASK, SCOPE)
+    assert product["spentUsd"] == pytest.approx(
+        sum(r["spent_usd"] for r in every if r["app"] == "smart-queue"), abs=0.01
+    )
+
+
+def test_a_new_start_reads_from_this_computer(tmp_path: Path) -> None:
+    asked: list[str] = []
+
+    class Once:
+        def blob(self, sha: str) -> bytes:
+            asked.append(sha)
+            return b"text"
+
+    sha = "a" * 40
+    for _ in range(2):
+        reader = Reader(cast(Remote, Once()), "factory-runs", cache=tmp_path / "c")
+        assert reader.blob(sha) == b"text"
+    assert asked == [sha]
 
 
 def test_a_gate_offers_to_approve_and_to_send_back(service: Service) -> None:
@@ -906,3 +947,22 @@ def test_a_providers_settings_are_saved_and_checked(
         "/api/providers/settings", json=body, headers={"x-factory-app": "1"}
     )
     assert again.status_code >= 400
+
+
+def test_a_branch_that_github_cuts_short_is_read_folder_by_folder() -> None:
+    folders = {
+        "top": [{"type": "tree", "path": ".factory", "sha": "f"}],
+        "f": [{"type": "tree", "path": "runs", "sha": "r"}],
+        "r": [{"type": "tree", "path": "0001-a", "sha": "a"}],
+        "a": [{"type": "blob", "path": "state.json", "sha": "s"}],
+    }
+
+    class Cut(GitHub):
+        def _get(self, path: str) -> Any:
+            name = path.split("/git/trees/")[1].split("?")[0]
+            if name == "factory-runs":
+                return {"sha": "top", "truncated": True, "tree": []}
+            return {"tree": folders[name]}
+
+    found = Cut("o/r", "t").tree("factory-runs")
+    assert found == {".factory/runs/0001-a/state.json": "s"}

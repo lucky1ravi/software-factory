@@ -120,7 +120,13 @@ class Service:
         runs = [views.summary(run, factory) for run in snapshot.runs]
         return {
             "me": self.me(),
-            "runs": views.latest_first(runs),
+            # Not every run ever made: the lists ask for those a page at a time.
+            "runs": views.latest_first(views.current(runs)),
+            "counts": {
+                state: sum(views.state_of(run) == state for run in runs)
+                for state in views.STATES
+            },
+            "spent_usd": round(sum(run.spent_usd for run in runs), 2),
             "starting": starting,
             "busy": sorted(self.remote.busy_issues()),
             "stopped_by": snapshot.stopped_by,
@@ -132,6 +138,19 @@ class Service:
             "months": views.usd_by_month(snapshot, workflow),
             "damaged": snapshot.damaged,
         }
+
+    def _summaries(self) -> list[views.Summary]:
+        factory = self.settings.factory
+        runs = self.reader.snapshot().runs
+        return [views.summary(run, factory) for run in runs]
+
+    def runs_page(self, **wanted: Any) -> dict[str, Any]:
+        """One page of all runs, searched, filtered and sorted."""
+        return views.page_of_runs(self._summaries(), **wanted)
+
+    def products(self) -> list[dict[str, Any]]:
+        """One line for each app that has had a run."""
+        return views.products(self._summaries())
 
     def modules(self) -> list[dict[str, Any]]:
         """The modules of each planned product, and where each one is."""

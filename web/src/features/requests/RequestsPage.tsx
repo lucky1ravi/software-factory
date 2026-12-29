@@ -1,21 +1,17 @@
-import { useHome } from "../../api/queries";
+import { useProducts } from "../../api/queries";
+import type { Summary } from "../../api/types";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import DataTable, { type Filter } from "../../components/DataTable";
-import Loading from "../../components/Loading";
-import type { Summary } from "../../api/types";
-import { appsOf } from "../today/products";
-import { KIND_FILTER, RUN_COLUMNS, runWords, STATE_FILTER } from "./runs";
+import { KIND_FILTER, RUN_COLUMNS, STATE_FILTER, useRunPages } from "./runs";
 
 export default function RequestsPage() {
-  const home = useHome();
-  if (!home.data) return <Loading error={home.error} />;
-  const { runs } = home.data;
+  const source = useRunPages();
+  const names = (useProducts().data ?? []).map((product) => product.name).sort();
   const products: Filter<Summary> = {
     key: "product",
     label: "Product",
-    options: [...new Set(runs.flatMap(appsOf))].sort().map((name) => ({ value: name, label: name })),
-    match: (run, value) => appsOf(run).includes(value),
+    options: names.map((name) => ({ value: name, label: name })),
   };
   return (
     <>
@@ -23,10 +19,10 @@ export default function RequestsPage() {
       <Body>
         <DataTable
           name="requests"
-          rows={runs}
+          source={source}
           columns={RUN_COLUMNS}
           id={(run) => run.id}
-          words={runWords}
+          words={() => ""}
           filters={[STATE_FILTER, KIND_FILTER, products]}
           start={{ key: "started", down: true }}
           empty="No requests yet."

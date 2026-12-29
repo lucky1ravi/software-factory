@@ -1,5 +1,6 @@
+import { useRuns, type RunsWanted } from "../../api/queries";
 import type { Summary } from "../../api/types";
-import type { Column, Filter } from "../../components/DataTable";
+import type { Column, Filter, TableView } from "../../components/DataTable";
 import { usd, when } from "../../format";
 import { runLink } from "../../router";
 
@@ -60,14 +61,25 @@ export const STATE_FILTER: Filter<Summary> = {
   key: "state",
   label: "State",
   options: Object.entries(STATES).map(([value, label]) => ({ value, label })),
-  match: (run, value) => stateOfRun(run) === value,
 };
 
 export const KIND_FILTER: Filter<Summary> = {
   key: "kind",
   label: "Kind",
   options: Object.entries(KINDS).map(([value, label]) => ({ value, label })),
-  match: (run, value) => run.type === value,
 };
 
-export const runWords = (run: Summary): string => `${run.issue ?? ""} ${run.title} ${run.app ?? ""} ${run.headline} ${run.started_by}`;
+/** A table of runs that the server searches, sorts and pages. `only` always holds. */
+export function useRunPages(only: RunsWanted = {}) {
+  return function useSource(view: TableView) {
+    return useRuns({
+      q: view.words.trim(),
+      ...view.chosen,
+      sort: view.key,
+      down: view.down,
+      page: view.page,
+      size: view.size,
+      ...only,
+    });
+  };
+}

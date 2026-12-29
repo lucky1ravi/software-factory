@@ -1,4 +1,4 @@
-import { useApps, useHome, useTickets } from "../../api/queries";
+import { useApps, useHome, useProducts, useTickets } from "../../api/queries";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Card from "../../components/Card";
@@ -22,16 +22,17 @@ function title(count: number): string {
 export default function TodayPage() {
   const home = useHome();
   const apps = useApps();
+  const used = useProducts();
   const tickets = useTickets();
   const next = useNextModules();
   if (!home.data) return <Loading error={home.error} />;
-  const { runs, starting, damaged, me } = home.data;
+  const { runs, starting, damaged, me, counts } = home.data;
   const yours = runs.filter((run) => run.needs_you);
   const moving = runs.filter((run) => !run.needs_you && run.status !== "done" && run.status !== "stopped");
   const done = runs
     .filter((run) => run.status === "done")
     .sort((a, b) => (b.finished_at ?? "").localeCompare(a.finished_at ?? ""));
-  const products = allProducts(runs, tickets.data ?? [], apps.data ?? []);
+  const products = allProducts(used.data ?? [], tickets.data ?? [], apps.data ?? []);
   const action = (waiting: string | null) => (waiting === "answer" ? "Answer" : "Review");
   const all = (count: number) => (
     <p>
@@ -48,7 +49,7 @@ export default function TodayPage() {
           figures={[
             { label: "Needs you", value: yours.length, attention: yours.length > 0 },
             { label: "Under way", value: moving.length + starting.length, href: "#/requests" },
-            { label: "Finished", value: done.length, href: "#/requests" },
+            { label: "Finished", value: counts.done, href: "#/requests" },
             { label: "Products", value: products.length, href: "#/products" },
             { label: "Open faults", value: tickets.data ? tickets.data.length : "Not read", href: "#/alerts" },
             { label: `Used today, of ${usd(home.data.day_usd)}`, value: usd(home.data.today_usd), href: "#/money" },
@@ -98,7 +99,7 @@ export default function TodayPage() {
                   </li>
                 ))}
               </ul>
-              {done.length > 8 && all(done.length)}
+              {counts.done > 8 && all(counts.done)}
             </Card>
           </div>
         </div>

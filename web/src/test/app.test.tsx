@@ -26,9 +26,8 @@ import Estimate from "../features/request/Estimate";
 import NewRequestPage from "../features/request/NewRequestPage";
 import Modules, { NextModule, useNextModules } from "../features/today/Modules";
 import SettingsPage from "../features/settings/SettingsPage";
-import DataTable from "../components/DataTable";
+import DataTable, { type TableView } from "../components/DataTable";
 import { allProducts } from "../features/today/products";
-import { byProduct } from "../features/today/products";
 import Releases from "../features/today/Releases";
 import StarterFixes from "../features/today/StarterFixes";
 import { inApp } from "../features/run/inApp";
@@ -591,25 +590,6 @@ test("while an agent works there is no second card saying so", () => {
   expect(screen.getByRole("region", { name: "Actions" })).toBeInTheDocument();
 });
 
-test("each app shows its cost, its faults and the run that has waited longest", () => {
-  const run = (over: object) =>
-    ({ id: "1", title: "A", app: "Shop", status: "done", spent_usd: 2, needs_you: false, since: null, finished_at: null, ...over }) as never;
-  const products = byProduct(
-    [
-      run({ finished_at: "2026-12-20T10:00:00+00:00" }),
-      run({ id: "2", status: "waiting", needs_you: true, since: "2026-12-22T10:00:00+00:00" }),
-      run({ id: "3", status: "waiting", needs_you: true, since: "2026-12-21T10:00:00+00:00" }),
-      run({ id: "4", app: "Shop + Stock", spent_usd: 4, status: "working" }),
-      run({ id: "5", app: null }),
-    ],
-    [{ issue: 9, title: "Shop, S2: nobody can pay", body: "", at: "", taken: false }],
-  );
-  expect(products.map((p) => p.name)).toEqual(["Shop", "Stock"]);
-  expect(products[0]).toMatchObject({ open: 3, finished: 1, spentUsd: 8, faults: 1 });
-  expect(products[0]?.next).toMatchObject({ id: "3" });
-  expect(products[1]).toMatchObject({ open: 1, spentUsd: 2, next: null });
-});
-
 test("a new app's size, speed and personal data go along with the request", async () => {
   sessionStorage.clear();
   const fetcher = vi.fn(async (path: string, _init?: RequestInit) =>
@@ -835,5 +815,28 @@ test("a list of a thousand is shown in pages, and can be searched and sorted", a
 test("a product's page has its own address, and a connected app without work is a product", () => {
   expect(readRoute("#/products/Room%20Booking/fixes")).toEqual({ page: "product", name: "Room Booking", tab: "fixes" });
   expect(readRoute("#/products/Shop")).toEqual({ page: "product", name: "Shop", tab: "overview" });
-  expect(allProducts([], [], [{ name: "Shop", about: "Sells", has_code: true }])).toMatchObject([{ name: "Shop", about: "Sells", needsYou: 0 }]);
+  const fault = { issue: 9, title: "Shop, S2: nobody can pay", body: "", at: "", taken: false };
+  expect(allProducts([], [fault], [{ name: "Shop", about: "Sells", has_code: true }])).toMatchObject([{ name: "Shop", about: "Sells", needsYou: 0, faults: 1 }]);
+});
+
+test("a table that the server pages asks for what is wanted and shows the total", async () => {
+  const asked: TableView[] = [];
+  show(
+    <DataTable
+      name="server"
+      source={(view) => {
+        asked.push(view);
+        return { data: { rows: [{ name: `Run ${view.page}` }], total: 900, page: view.page }, error: null };
+      }}
+      columns={[{ key: "name", title: "Run", show: (row) => row.name }]}
+      id={(row) => row.name}
+      words={() => ""}
+      start={{ key: "name", down: false }}
+      empty="None."
+    />,
+  );
+  expect(screen.getByText("1 to 1 of 900")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Run 1")).toBeInTheDocument();
+  expect(asked.at(-1)).toMatchObject({ page: 1, size: 25 });
 });

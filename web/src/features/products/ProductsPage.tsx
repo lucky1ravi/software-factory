@@ -1,4 +1,4 @@
-import { useApps, useHome, useTickets } from "../../api/queries";
+import { useApps, useProducts, useTickets } from "../../api/queries";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import DataTable, { type Column, type Filter } from "../../components/DataTable";
@@ -58,11 +58,11 @@ const SHOW: Filter<ProductRow> = {
 };
 
 export default function ProductsPage() {
-  const home = useHome();
+  const used = useProducts();
   const apps = useApps();
   const tickets = useTickets();
-  if (!home.data) return <Loading error={home.error} />;
-  const products = allProducts(home.data.runs, tickets.data ?? [], apps.data ?? []);
+  if (!used.data) return <Loading error={used.error} />;
+  const products = allProducts(used.data, tickets.data ?? [], apps.data ?? []);
   return (
     <>
       <Band title="Products" note="Open a product to see its history, its fixes and what it runs." />
