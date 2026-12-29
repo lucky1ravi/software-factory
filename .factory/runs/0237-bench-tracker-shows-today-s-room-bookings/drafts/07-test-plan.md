@@ -52,7 +52,26 @@ See 02-prd.md.
 | GET /api/apps/bookings/today | `RoomsReq09ListTest.req_9_a_room_booking_is_asked_as_the_agreement_says` |
 
 ## Not tested
-- REQ-1, REQ-2, REQ-3, REQ-6, REQ-7, REQ-8 (all checks): met by Room Booking, which tests them.
+- REQ-1.a: met by Room Booking, which tests it. The key that Bench Tracker sends is checked under REQ-9.a.
+- REQ-1.b: met by Room Booking, which tests it.
+- REQ-1.c: met by Room Booking, which tests it.
+- REQ-2.a: met by Room Booking, which tests it.
+- REQ-2.b: met by Room Booking, which tests it.
+- REQ-2.c: met by Room Booking, which tests it.
+- REQ-2.d: met by Room Booking, which tests it.
+- REQ-2.e: met by Room Booking, which tests it.
+- REQ-3.a: met by Room Booking, which tests it.
+- REQ-3.b: met by Room Booking, which tests it.
+- REQ-6.a: met by Room Booking, which tests it.
+- REQ-6.b: met by Room Booking, which tests it.
+- REQ-6.c: met by Room Booking, which tests it.
+- REQ-6.d: met by Room Booking, which tests it.
+- REQ-6.e: met by Room Booking, which tests it.
+- REQ-6.f: met by Room Booking, which tests it.
+- REQ-7.a: met by Room Booking, which tests it.
+- REQ-7.b: met by Room Booking, which tests it.
+- REQ-8.a: met by Room Booking, which tests it.
+- REQ-8.b: met by Room Booking, which tests it.
 - REQ-4.a, the restart and the refusal of the old key, and REQ-4.b in Room Booking: met by Room Booking. The Bench Tracker side is tested above.
 - REQ-5.b, Room Booking's logs and call record: met by Room Booking.
 - REQ-5.c: that the deployed address uses HTTPS is set in `infra/`. Whoever releases checks it.

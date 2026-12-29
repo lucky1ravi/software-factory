@@ -383,7 +383,7 @@
   }
  ],
  "position": 23,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1505,12 +1505,14 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-29T09:43:09+00:00",
+   "usd": 0.1623339,
+   "turns": 7,
+   "session": "f249b170-6446-4e38-a259-0df2e1c48f3d",
+   "outcome": "failed",
+   "problems": [
+    "vitest unhandled errors: Uncaught Exception: window is not defined gives different results on the same code. Find out what it depends on."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -1870,29 +1872,11 @@
   "test-designer: req-#.a has no test. add one, or a reason under \"not tested\".": 1,
   "test-designer: req-#.f has no test. add one, or a reason under \"not tested\".": 1,
   "test-designer: req-#.e has no test. add one, or a reason under \"not tested\".": 1,
-  "test-designer: req-#.d has no test. add one, or a reason under \"not tested\".": 1
+  "test-designer: req-#.d has no test. add one, or a reason under \"not tested\".": 1,
+  "test-designer: vitest unhandled errors: uncaught exception: window is not defined gives different results on the same code. find out what it depends on.": 1
  },
  "to_fix": [
-  "REQ-1.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-1.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-1.c has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-2.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-2.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-2.c has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-2.d has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-2.e has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-3.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-3.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-6.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-6.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-6.c has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-6.d has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-6.e has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-6.f has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-7.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-7.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-8.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-8.b has no test. Add one, or a reason under \"Not tested\"."
+  "vitest unhandled errors: Uncaught Exception: window is not defined gives different results on the same code. Find out what it depends on."
  ],
  "open_points": [],
  "broke": [
