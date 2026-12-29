@@ -1,0 +1,22 @@
+request: Room Booking should offer today's bookings to other apps through secret-key
+  API calls under /api/apps/, and Bench Tracker should show that list on a new page.
+app: Room Booking
+type: change
+size: M
+reason: Two existing apps get new behaviour for one feature (showing today's bookings),
+  including the API access it needs; Bench Tracker changes too.
+touches:
+- login
+- personal_data
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- Which booking details should the list show, including the name of the person who
+  booked?
+- Who in Bench Tracker may see the new page?
+- Who creates, stores and replaces the secret keys in Room Booking?
+- When do you need it?
+confidence: 0.93
