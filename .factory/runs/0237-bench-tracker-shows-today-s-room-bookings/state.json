@@ -415,7 +415,7 @@
   }
  ],
  "position": 35,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -2006,6 +2006,27 @@
    "problems": [
     "12-code-map.md has 14382 characters. Keep it under 12000: every later run reads it."
    ],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "handover-learning",
+   "position": 35,
+   "token": "7542d7bb5fddb3ab",
+   "started_at": "2026-12-29T12:22:28+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "left": [],
    "files": {},
