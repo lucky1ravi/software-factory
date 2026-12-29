@@ -350,8 +350,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 6,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -746,15 +746,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T05:01:57+00:00",
+   "usd": 0.3022139,
+   "turns": 14,
+   "session": "97ab662d-a2e9-40c2-b370-20172dc92df7",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "Bench Tracker runs two copies with sessions in memory, so deactivating someone or changing their role may not end their session on the other copy, and they could keep reading and downloading positions. Not checked in code."
+   ],
+   "files": {
+    "06-threat-model.md": "f8002aaedb05c3cad7ea5e7fea128c3f45a255fea6a206c576f9572f6ba46dfe"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -803,15 +807,24 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "architect and security-reviewer": 1
+ },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "Threat 1: Both apps: a `not-set` secret that Terraform only ignores changes to is still read back, so the real key lands in plain text in Terraform's state. Use `secret_string_wo` with a fixed version, and state as a rule that the release login may create the secret but not read its value (L33).",
+  "Threat 2: Room Booking: the firewall's logs and request samples can record the `Authorization` header with the key. Redact that header in the logging, turn request sampling off, and do the same for any other log that records headers.",
+  "Threat 3: Bench Tracker: with two copies and sessions in memory, a deactivated or downgraded person on the other copy may still get the bookings (REQ-10.c). `GET /api/room-bookings/today` must check the user's current state and role in the database before asking Room Booking, or the design must say the app already does so for every request; copies and settings stay as they are."
+ ],
  "open_points": [],
  "broke": [
   "L17",
-  "L89"
+  "L89",
+  "L33"
  ],
- "learning": [],
+ "learning": [
+  "L101"
+ ],
  "warned": [],
  "log": [
   {
