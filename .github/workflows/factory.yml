@@ -143,11 +143,27 @@ jobs:
       - name: Get the app's code
         if: steps.after.outputs.repo != '' || steps.event.outputs.repo != ''
         run: |
-          scripts/app.sh get "$REPO" "$BRANCH" code || rm -rf code
+          if [ -n "$APPS" ]; then
+            # A change to several apps: each one in its own folder, or none at all.
+            number=0
+            for one in $APPS; do
+              number=$((number + 1))
+              IFS='|' read -r name repo branch <<< "$one"
+              key="APPS_TOKEN_$number"
+              APPS_TOKEN="${!key}" scripts/app.sh get "$repo" "$branch" "code/$name" || { rm -rf code; break; }
+            done
+          else
+            scripts/app.sh get "$REPO" "$BRANCH" code || rm -rf code
+          fi
           .venv/bin/python -m factory lay-out step code
         env:
           REPO: ${{ steps.after.outputs.repo || steps.event.outputs.repo }}
           BRANCH: ${{ steps.after.outputs.branch || steps.event.outputs.branch }}
+          APPS: ${{ steps.after.outputs.apps || steps.event.outputs.apps }}
+          APPS_TOKEN_1: ${{ secrets[format('APPS_TOKEN_{0}', steps.after.outputs.login_1 || steps.event.outputs.login_1)] || secrets.APPS_TOKEN }}
+          APPS_TOKEN_2: ${{ secrets[format('APPS_TOKEN_{0}', steps.after.outputs.login_2 || steps.event.outputs.login_2)] || secrets.APPS_TOKEN }}
+          APPS_TOKEN_3: ${{ secrets[format('APPS_TOKEN_{0}', steps.after.outputs.login_3 || steps.event.outputs.login_3)] || secrets.APPS_TOKEN }}
+          APPS_TOKEN_4: ${{ secrets[format('APPS_TOKEN_{0}', steps.after.outputs.login_4 || steps.event.outputs.login_4)] || secrets.APPS_TOKEN }}
           APPS_TOKEN: ${{ secrets[format('APPS_TOKEN_{0}', steps.after.outputs.login || steps.event.outputs.login)] || secrets.APPS_TOKEN }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.after.outputs.has_step == 'true' || steps.event.outputs.has_step == 'true'

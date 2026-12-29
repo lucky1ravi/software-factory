@@ -535,7 +535,14 @@ def step_values(out: Path) -> dict[str, str]:
     minutes = math.ceil(order.seconds / 60) + SPARE_MINUTES
     if order.code is None:
         return {"has_step": "true", "minutes": str(minutes)}
+    # Each further app may have a key of its own, so each gets its login's name.
+    logins = {
+        f"login_{number}": login_suffix(repo)
+        for number, (_, repo, _) in enumerate(order.code.apps, 1)
+    }
     return {
+        **logins,
+        "apps": " ".join("|".join(one) for one in order.code.apps),
         "has_step": "true",
         "minutes": str(minutes + CODE_MINUTES),
         "repo": order.code.repo,

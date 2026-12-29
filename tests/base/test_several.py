@@ -125,6 +125,7 @@ def test_an_agent_sees_the_contract_and_only_its_own_apps_files(two: TwoApps) ->
     assert not [name for name in till["files"] if name.startswith("apps/")]
     architect = two.last_seen("architect")
     assert "Shop, then Till" in architect["prompt"]
+    assert "app/shop/, app/till/" in architect["prompt"]
 
 
 def test_an_app_the_factory_cant_change_stops_the_run(two: TwoApps) -> None:
