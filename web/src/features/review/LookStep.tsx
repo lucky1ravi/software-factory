@@ -6,6 +6,7 @@ import PrototypeLinks from "../run/PrototypeLinks";
 import ScreensCard from "../run/ScreensCard";
 import { many, others } from "./picked";
 import Title from "./Title";
+import WhyAgain from "./WhyAgain";
 
 /** What the rest of the review holds, in one or two sentences. */
 function ahead({ review }: Detail): string {
@@ -18,7 +19,7 @@ function ahead({ review }: Detail): string {
 
 /** First see what it is about, then judge it. */
 export default function LookStep({ id, detail }: { id: string; detail: Detail }) {
-  const { documents, seen, pull, part, app_tests, summary } = detail;
+  const { documents, seen, pull, part, app_tests, summary, question } = detail;
   const page = newPrototype(documents);
   const fresh = toRead(documents.filter((doc) => doc.new && !isPrototype(doc)));
   const list = <Changes id={id} seen={seen} documents={fresh} />;
@@ -26,6 +27,7 @@ export default function LookStep({ id, detail }: { id: string; detail: Detail })
     <>
       <Title about={ahead(detail)}>{page ? "First, try it" : "First, see what it is about"}</Title>
       <div className="space-y-5">
+        <WhyAgain text={question} />
         {page && (
           <div className="space-y-3">
             <p className="max-w-[62ch] text-base">

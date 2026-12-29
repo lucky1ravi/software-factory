@@ -11,6 +11,7 @@ from factory import review
 from factory.config import form_problems, load_factory
 from factory.messages import Messages
 from factory.notes import sort_notes
+from factory.state import Approval, Attempt
 from factory.web import views
 from factory.web.reading import Run
 
@@ -40,7 +41,7 @@ PHONE = (
 )
 PHONE_TOO = (
     "REQ-23: the limit of 5 codes a day is not stated per phone number, so strangers "
-    "could get paid codes. Counting them as well would close this."
+    "could get paid SMS codes. Counting them as well would close this."
 )
 OFFLINE = (
     'REQ-20, REQ-29; task: It says "Removed. Nothing will be sent.", which is not '
@@ -101,11 +102,29 @@ def test_a_fault_that_two_agents_report_is_shown_once_with_both_texts() -> None:
             "The date is not on the page when it is the last.",
             "The name is not on the page when it is the first.",
         ),
-        # An empty remark must not hide a real one, as it did in a real run.
+        # One other word can make it another fault.
         (
-            "T-001: The Builder noticed this and left it as it is: Nothing else.",
-            "T-002: The Builder noticed this and left it as it is: `client()`, which "
-            "the page doesn't use, sends a key to any address, also unencrypted.",
+            "The export leaves out the phone number.",
+            "The import leaves out the phone number.",
+        ),
+        (
+            "The export of tenants for an administrator leaves out the phone number "
+            "and the email address. Nobody can call them.",
+            "The import of tenants for an administrator leaves out the phone number "
+            "and the email address. Only a few people noticed it.",
+        ),
+        (
+            "Release plan, step 8: the two test bookings on staging are never deleted.",
+            "Release plan, step 9: the two test accounts on staging are never closed.",
+        ),
+        (
+            "A test is missing. Nobody tries the password reset with two leases.",
+            "A test is missing. Nobody tries the password change with two leases.",
+        ),
+        # A program writes the same words before each remark of the Builder.
+        (
+            "T-001: The Builder noticed this and left it as it is: It is slow.",
+            "T-002: The Builder noticed this and left it as it is: The menu flickers.",
         ),
     ],
 )
@@ -113,8 +132,23 @@ def test_different_faults_stay_apart(one: str, two: str) -> None:
     assert len(review.build([], [], [one, two]).faults) == 2
 
 
+def test_the_same_first_sentence_is_the_same_fault() -> None:
+    said = "No test clicked through the changed screens in a real browser."
+    both = [f"T-001: {said} Try them yourself.", f"T-001: {said} It took too long."]
+    (one,) = review.build([], [], both).faults
+    assert one.texts == tuple(both)
+
+
+@pytest.mark.parametrize("empty", ["Nothing else.", "None", "- nothing"])
+def test_a_report_of_nothing_is_no_fault(empty: str) -> None:
+    # A run that waits since before the check in `checks/builder.py` still has one.
+    remark = f"T-001: The Builder noticed this and left it as it is: {empty}"
+    real = "T-002: The Builder noticed this and left it as it is: - `it()` is slow."
+    (one,) = review.build([], [], [remark, real]).faults
+    assert (one.title, one.texts) == ("it() is slow.", (real,))
+
+
 def test_what_a_person_knew_at_the_last_approval_is_not_new() -> None:
-    repeated = "T-002: " + PHONE.partition(": ")[2]
     found = review.build([], [OFFLINE], [PHONE, "It is slow."], {PHONE, OFFLINE}).faults
     # The reviewer asks for it now, so it counts as new although it was known.
     assert [(one.title[:9], one.new) for one in found] == [
@@ -122,9 +156,35 @@ def test_what_a_person_knew_at_the_last_approval_is_not_new() -> None:
         ("The limit", False),
         ("It is slo", True),
     ]
-    # Another agent says the same again.
-    (one,) = review.build([], [], [PHONE, repeated], {PHONE}).faults
-    assert not one.new and one.texts == (PHONE, repeated)
+
+
+def test_a_new_report_is_never_hidden_behind_an_old_one() -> None:
+    said = "No test clicked through the changed screens in a real browser."
+    old, new = f"T-001: {said}", f"T-002: {said}"
+    (one,) = review.build([], [], [old, new], {old}).faults
+    assert one.new and one.texts == (new, old)
+    (one,) = review.build([], [], [old, new], {old, new}).faults
+    assert not one.new
+
+
+def test_a_fault_that_comes_back_is_new_again(bench: Bench) -> None:
+    bench.play({}, type="new_product", app=None)
+    bench.start()
+    state = bench.go()
+    fault = "The list is empty."
+
+    def tried(at: str, left: list[str]) -> Attempt:
+        return Attempt(
+            "verifier", 9, "", at, 1, 1, "T-001", at, outcome="passed", left=left
+        )
+
+    state.attempts = [tried("2026-12-01", [fault]), tried("2026-12-02", [])]
+    state.approvals = [Approval("gate-3", RAVI, "2026-12-03", "T-001", {})]
+    assert state.seen_faults == set()
+    state.attempts.append(tried("2026-12-04", [fault]))
+    assert state.left_over == [fault] and state.seen_faults == set()
+    state.approvals.append(Approval("gate-3", RAVI, "2026-12-05", "T-001", {}))
+    assert state.seen_faults == {fault}
 
 
 def test_a_hidden_test_that_runs_again_later_needs_nobody() -> None:
@@ -155,6 +215,25 @@ def test_an_assumption_stays_with_its_target_or_among_the_rules() -> None:
     ]
     (rest,) = found.themes
     assert [rule.text for rule in rest.rules] == ["Users: everybody has a smartphone."]
+
+
+def test_every_assumption_about_a_topic_stays() -> None:
+    assumed = "Assumed: nobody said this."
+    notes = [
+        f"Target: Users: 5 people of the staff (measured: x) {assumed}",
+        f"Target: Users: 50 visitors a day (measured: x) {assumed}",
+        "Assumption: Users: all visitors have a smartphone.",
+        "Assumption: Users: the staff share no account",
+        "Assumption: Users: the staff speak English.",
+        # Nearly the same words, with another number.
+        "Assumption: Users: 60 visitors a day.",
+    ]
+    found = review.build(notes, [], [])
+    assert [one.note for one in found.targets] == [
+        "The staff share no account. The staff speak English.",
+        "All visitors have a smartphone. 60 visitors a day.",
+    ]
+    assert found.themes == ()
 
 
 def test_a_title_is_for_a_person() -> None:

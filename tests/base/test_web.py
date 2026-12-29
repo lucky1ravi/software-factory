@@ -222,6 +222,24 @@ def test_a_gate_approved_in_the_review_is_not_approved_again(
     assert sent(remote, 12) == ["/approve gate-1 decided: x"]
 
 
+def test_a_gate_can_be_approved_again_after_its_merge_failed(
+    service: Service, remote: FakeRemote
+) -> None:
+    first = Decision("approve", "decided: x", gate="gate-3")
+    service.decide(PAPER, first, seen(service, PAPER))
+    path = f"{ROOT}{PAPER}/state.json"
+    state = json.loads(remote.files[path])
+    later = (NOW + timedelta(minutes=1)).isoformat()
+    state["waiting"] |= {"since": later, "note": "GitHub refused it."}
+    remote.files[path] = json.dumps(state).encode()
+    service.reader.snapshot(fresh=True)
+    found = service.run(PAPER)["detail"]
+    assert found.question == "GitHub refused it."
+    assert found.summary.headline.startswith("The merge didn't work")
+    service.decide(PAPER, Decision("approve", gate="gate-3"), found.seen)
+    assert sent(remote, 19) == ["/approve gate-3 decided: x", "/approve gate-3"]
+
+
 def test_a_later_gate_shows_what_is_new_there(service: Service) -> None:
     detail = service.run(PAPER)["detail"]
     # A person approved with the first two, in the design and in task 1.

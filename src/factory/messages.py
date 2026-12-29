@@ -210,6 +210,8 @@ class Messages:
         name = state.step.name
         task = f" for task {state.step.task}" if state.step.task else ""
         parts = [f"**{self.gate(name)}{task}. Your decision is needed.**"]
+        if state.waiting and state.waiting.note:
+            parts.append(quiet(state.waiting.note))
         seen, new = [n for n in state.files if not _shown(n)], state.new_files
         fresh = [self._file(state, name) for name in seen if name in new]
         known = [self._file(state, name) for name in seen if name not in new]

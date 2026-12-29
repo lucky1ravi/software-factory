@@ -188,6 +188,22 @@ test("a page that stays open shows the gate again once the changes are made", as
   await heading("First, try it");
 });
 
+test("a gate that is back because its merge failed says why, and can be approved again", async () => {
+  const review = { ...REVIEW, decisions: [], faults: [] };
+  const { moveOn } = open({ ...DETAIL, review });
+  await goTo("Finish");
+  await press("Approve gate 1");
+  await heading("Your approval is sent");
+  const question = "The merge didn't work: GitHub refused it.";
+  await moveOn({ ...AGAIN, review, question });
+  await heading("First, try it");
+  expect(screen.getByText(question)).toBeInTheDocument();
+  await goTo("Finish");
+  await heading("Nothing to change. Ready to approve");
+  expect(screen.getByText(question)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Approve gate 1" })).toBeEnabled();
+});
+
 test("what was known at the last approval is folded away, and is not ticked with the rest", async () => {
   const known = { ...REVIEW.faults[1]!, texts: ["T-001: An old one."], title: "An old one.", new: false };
   const { sent } = open({ ...DETAIL, review: { ...REVIEW, decisions: [], faults: [known, ...REVIEW.faults] } });
@@ -213,12 +229,23 @@ test("without anything new, the known faults are one closed line", async () => {
   expect(screen.queryByRole("button", { name: "Tick all" })).toBeNull();
 });
 
+/** One long theme with two rules for each requirement. */
+const LONG: Detail = {
+  ...DETAIL,
+  review: {
+    ...REVIEW,
+    themes: [{
+      title: "Small rules", about: "", undecided: false,
+      rules: Array.from({ length: 14 }, (_, at) => {
+        const part = at === 5 ? "The password has 8 characters" : `Point ${at}`;
+        return { text: `REQ-${at}, Page ${Math.floor(at / 2)}: ${part}`, title: `Page ${Math.floor(at / 2)}`, parts: [part] };
+      }),
+    }],
+  },
+};
+
 test("many small rules are closed by requirement, and can be searched", async () => {
-  const rules = Array.from({ length: 14 }, (_, at) => {
-    const part = at === 5 ? "The password has 8 characters" : `Point ${at}`;
-    return { text: `REQ-${at}, Page ${Math.floor(at / 2)}: ${part}`, title: `Page ${Math.floor(at / 2)}`, parts: [part] };
-  });
-  open({ ...DETAIL, review: { ...REVIEW, themes: [{ title: "Small rules", about: "", undecided: false, rules }] } });
+  open(LONG);
   await goTo("Details");
   await heading("14 small rules, already filled in");
   // Two rules of one requirement stand under its name.
@@ -229,6 +256,23 @@ test("many small rules are closed by requirement, and can be searched", async ()
   expect(screen.getByText("The password has 8 characters")).toBeInTheDocument();
   expect(screen.getByText("Small rules").closest("details")).toHaveAttribute("open");
   expect(screen.queryByText("Point 4")).toBeNull();
+});
+
+test("a search changes nothing that a person opened or wrote", async () => {
+  open(LONG);
+  await goTo("Details");
+  await userEvent.click(await screen.findByText("Page 2"));
+  await press("Change: Page 2, Point 4");
+  await userEvent.type(screen.getByLabelText("What it should be instead: Page 2, Point 4"), "Another one");
+  const search = screen.getByRole("searchbox", { name: "Find a rule" });
+  await userEvent.type(search, "point");
+  // Every letter goes into the search, although a field for a change is open.
+  expect(search).toHaveFocus();
+  expect(search).toHaveValue("point");
+  expect(screen.getByLabelText("What it should be instead: Page 2, Point 4")).toHaveValue("Another one");
+  await userEvent.clear(search);
+  expect(screen.getByText("Page 2").closest("details")).toHaveAttribute("open");
+  expect(screen.getByText("Page 3").closest("details")).not.toHaveAttribute("open");
 });
 
 test("a point that no agent could settle takes a remark", async () => {

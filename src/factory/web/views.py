@@ -787,6 +787,8 @@ def _headline(state: RunState, factory: Factory) -> str:
     if waiting is None:
         return "Waiting"
     match waiting.kind:
+        case "gate" if waiting.note:
+            return "The merge didn't work, so it waits for you again"
         case "gate":
             return "Waits for your approval"
         case "answer":

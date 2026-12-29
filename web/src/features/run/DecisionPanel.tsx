@@ -3,6 +3,7 @@ import type { Decision, Detail } from "../../api/types";
 import Button from "../../components/Button";
 import ErrorNote from "../../components/ErrorNote";
 import Markdown from "../../components/Markdown";
+import WhyAgain from "../review/WhyAgain";
 import AnswerForm from "./AnswerForm";
 import AppTests from "./AppTests";
 import Changes from "./Changes";
@@ -113,7 +114,8 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         {sent}
         {detail.app_tests && <AppTests {...detail.app_tests} />}
         {!finished && !question && !gate && !detail.why && <p>{summary.headline}.</p>}
-        {question && !oneByOne && !exact && !answered && <Markdown text={question} />}
+        {question && gate && !decided && <WhyAgain text={question} />}
+        {question && !gate && !oneByOne && !exact && !answered && <Markdown text={question} />}
         {detail.why && !finished && (
           <WhyWaiting why={detail.why} details={exact ? question : ""} />
         )}

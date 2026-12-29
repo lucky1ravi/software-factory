@@ -190,12 +190,15 @@ class People:
         if problem:
             self.flow.log(state, CONTROL, f"could not merge {pull}: {problem}")
             state.approvals.pop()
-            said = (
+            gate = state.step.name
+            why = (
                 f"The merge didn't work: {problem} You can merge {pull} yourself, and "
-                f"then reply `/approve {state.step.name}` again."
+                "then"
             )
+            # It waits anew, so the same press counts again, and the screen says why.
+            self.flow.wait(state, "gate", gate, f"{why} approve this gate again.")
             self.records.save(state)
-            return said
+            return f"{why} reply `/approve {gate}` again."
         maker = self.flow.maker(state.step.name)
         if maker:
             work = self.records.work(state)

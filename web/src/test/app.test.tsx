@@ -365,6 +365,7 @@ test("at a gate, the buttons are at the top, with the review and the changes und
   const doc = { title: "Requirements", group: "Scope", new: true };
   const detail: Detail = {
     ...DETAIL,
+    question: "The merge didn't work: GitHub refused it.",
     open_points: ["Who may see it?"],
     review: { ...DETAIL.review, faults: [{ texts: ["Who may see it?"], title: "Who may see it?", more: "", open: true, screen: "", new: true }] },
     documents: [
@@ -376,7 +377,7 @@ test("at a gate, the buttons are at the top, with the review and the changes und
   expect(screen.getByRole("heading", { name: "Changed since the last decision" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Not changed, and not approved yet" })).toBeInTheDocument();
   const text = container.textContent ?? "";
-  const order = ["Approve gate 1", "1 known fault", "Start the review", "Changed since"];
+  const order = ["Approve gate 1", "The merge didn't work", "1 known fault", "Start the review", "Changed since"];
   const places = order.map((words) => text.indexOf(words));
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(places[0]).toBeGreaterThanOrEqual(0);

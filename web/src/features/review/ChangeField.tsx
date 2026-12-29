@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 interface Props {
   /** What this is about, for people who can't see where the field stands. */
   about: string;
@@ -12,16 +14,22 @@ export const LINK = "min-h-6 text-left font-semibold text-primary underline unde
 /** Keeps something as it is, until a person wants it different. */
 export default function ChangeField({ about, value, remark = false, onChange }: Props) {
   const open = value !== undefined;
+  // The focus belongs in the field when a person just asked for it, and never when the
+  // field is only drawn again, such as during a search.
+  const [asked, setAsked] = useState(false);
+  const press = () => {
+    setAsked(!open);
+    onChange(open ? undefined : "");
+  };
   const words = remark
     ? { label: "What should happen", hint: "What should happen?", button: open ? "Take it back" : "Say what should happen" }
     : { label: "What it should be instead", hint: "What should it be?", button: open ? "Keep as it was" : "Change" };
   return (
     <div className="space-y-1">
       {open && (
-        // The person asked for this field a moment ago, so the focus belongs in it.
         <input
           type="text"
-          autoFocus
+          autoFocus={asked}
           value={value}
           aria-label={`${words.label}: ${about}`}
           placeholder={words.hint}
@@ -29,7 +37,7 @@ export default function ChangeField({ about, value, remark = false, onChange }: 
         />
       )}
       {/* One button for both, so the focus stays on it. */}
-      <button type="button" className={LINK} aria-label={`${words.button}: ${about}`} onClick={() => onChange(open ? undefined : "")}>
+      <button type="button" className={LINK} aria-label={`${words.button}: ${about}`} onClick={press}>
         {words.button}
       </button>
     </div>

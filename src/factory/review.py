@@ -11,6 +11,7 @@ import json
 import re
 from collections.abc import Container, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from difflib import SequenceMatcher
 from typing import Any
 
 from factory.notes import sort_notes
@@ -34,16 +35,23 @@ _WHERE = re.compile(
 )
 _LESSONS = re.compile(r"\s*\((?:lessons? )?L\d+[^()]*\)")
 _TASK = re.compile(r"^T-\d+: ")
+# What a program writes before the Builder's own words, in `checks/builder.py`.
+_REMARK = re.compile(r"^The Builder noticed this and left it as it is: (?:- )?")
 _SENTENCE = re.compile(r"(?<=[.?!])\s+(?=[A-Z\"'(])")
-# Two reports of one fault share at least this part of the words that mean something.
-# In 718 pairs from the first 20 real runs, every pair above it was one fault.
+# Some agents report that there is nothing to report.
+_NOTHING = re.compile(r"\W*(?:nothing|none)(?: else| more)?\W*", re.IGNORECASE)
+# Two reports of one fault share at least this many of the words that mean something,
+# and this part of them. In 718 pairs from the first 20 real runs, every pair that
+# does was one fault.
+SAME_WORDS = 6
 SAME_FAULT = 0.4
 # An assumption is shown beside its target if more than this part of it is new there.
 NEW_WORDS = 0.5
 SMALL_WORDS = re.compile(
-    r"\b(?:a|an|and|are|as|at|be|but|by|for|from|has|have|if|in|into|is|isn|it|its|no|not"
-    r"|of|on|only|or|so|still|than|that|the|their|them|then|there|this|to|was|when|which"
-    r"|who|will|with|you|your)\b"
+    r"\b[a-z]+n['’]t\b|['’](?:d|ll|m|re|s|ve)\b"
+    r"|\b(?:a|an|and|are|as|at|be|but|by|for|from|has|have|if|in|into|is|it|its|no|not|of"
+    r"|on|only|or|so|still|than|that|the|their|them|then|there|this|to|was|when|which|who"
+    r"|will|with|you|your)\b"
 )
 
 
@@ -118,24 +126,24 @@ def build(
     noted = sort_notes(notes)
     targets = list(filter(None, map(_target, noted.targets)))
     # A target that nobody said is an assumption as well. It's shown once, as a target.
-    places = {one.topic: place for place, one in enumerate(targets) if one.assumed}
     rules = []
     for line in noted.assumptions:
         topic, _, text = line.partition(":")
-        if topic in places:
-            place = places[topic]
-            targets[place] = _with_note(targets[place], text.strip())
-        else:
+        place = _nearest(targets, topic, text)
+        if place is None:
             rules.append(line)
+        else:
+            targets[place] = _with_note(targets[place], text.strip())
     unread = [x for x in noted.targets if _target(x) is None]
     others = [x for x in noted.others if x not in opened]
     # A hidden test that runs again with a later task is a note too. Nobody has to act.
     waits = [x for x in opened if x in noted.others]
     asked = [x for x in opened if x not in waits]
+    known = [x for x in left if not _NOTHING.fullmatch(_what(x))]
     return Review(
         decisions=noted.decisions,
         targets=tuple(targets),
-        faults=tuple(_faults(asked, [*waits, *left], seen)),
+        faults=tuple(_faults(asked, [*waits, *known], seen)),
         themes=tuple(_themes(rules, [*others, *unread], noted.themes)),
     )
 
@@ -149,12 +157,27 @@ def _target(line: str) -> Target | None:
     )
 
 
+def _nearest(targets: Sequence[Target], topic: str, text: str) -> int | None:
+    """The place of the assumed target with this topic that says the most of a text."""
+    words = _words(text)
+    alike = {
+        place: len(words & _words(one.target))
+        for place, one in enumerate(targets)
+        if one.assumed and one.topic == topic
+    }
+    return max(alike, key=lambda place: alike[place], default=None)
+
+
 def _with_note(target: Target, assumed: str) -> Target:
     """The target, with what the agents assumed if that says more."""
-    known = _words(f"{target.topic} {target.target} {target.measured}")
+    known = f"{target.topic} {target.target} {target.measured} {target.note}"
     words = _words(assumed)
-    says_more = words and len(words - known) / len(words) > NEW_WORDS
-    return replace(target, note=_capital(assumed)) if says_more else target
+    new = words - _words(known)
+    # A number that isn't there yet is never the same in other words.
+    if len(new) <= NEW_WORDS * len(words) and not any(map(str.isdigit, new)):
+        return target
+    note = f"{_ended(target.note)} {_capital(assumed)}".strip()
+    return replace(target, note=note)
 
 
 def _rule(line: str) -> Rule:
@@ -195,11 +218,13 @@ def _faults(
         elif text not in same[1]:
             same[1].append(text)
     for is_open, texts in groups:
+        # What nobody has seen yet comes first, because its words become the title.
+        texts.sort(key=lambda text: text in seen)
         first = _LESSONS.sub("", _what(texts[0])).replace("`", "")
         title, more = _first_sentence(first)
         found = _WHERE.match(texts[0])
         screen = (found and found["screens"] or "").partition(",")[0].strip()
-        new = is_open or not any(text in seen for text in texts)
+        new = is_open or texts[0] not in seen
         yield Fault(tuple(texts), _capital(title), more, is_open, screen, new)
 
 
@@ -211,6 +236,11 @@ def _first_sentence(text: str) -> tuple[str, str]:
     return text, ""
 
 
+def _ended(text: str) -> str:
+    """With a full stop, unless it ends a sentence already or is empty."""
+    return f"{text}." if text and text[-1] not in ".?!" else text
+
+
 def _capital(text: str) -> str:
     """With a capital letter, unless it starts with the name of a file or a program."""
     first = text.partition(" ")[0].rstrip(".,:;")
@@ -219,22 +249,49 @@ def _capital(text: str) -> str:
 
 
 def _what(text: str) -> str:
-    """What a report says, without the codes at its start."""
+    """What a report says, without the codes and the fixed words at its start."""
     found = _WHERE.match(text)
-    return found["what"] if found else _TASK.sub("", text)
+    return _REMARK.sub("", found["what"] if found else _TASK.sub("", text))
 
 
 def _same(one: str, two: str) -> bool:
-    """Whether two reports say nearly the same, and not about different places."""
+    """Whether two reports surely tell of the same fault.
+
+    In doubt they are two: then a person reads one fault twice, and misses none.
+    """
     for ours, theirs in zip(_places(one), _places(two), strict=True):
         if ours and theirs and ours != theirs:
             return False
     first, second = _what(one), _what(two)
-    pairs = [
-        (_words(_first_sentence(first)[0]), _words(_first_sentence(second)[0])),
-        (_words(first), _words(second)),
-    ]
-    return any(a and b and len(a & b) / len(a | b) >= SAME_FAULT for a, b in pairs)
+    heads = _listed(_first_sentence(first)[0]), _listed(_first_sentence(second)[0])
+    # A short first sentence, such as "A test is missing.", says too little.
+    same_head = heads[0] == heads[1] and len(heads[0]) >= SAME_WORDS
+    if first == second or same_head:
+        return True
+    pairs = heads, (_listed(first), _listed(second))
+    if _other_numbers(*heads) or any(_one_spot(*pair) for pair in pairs):
+        return False
+    return any(_alike(set(a), set(b)) for a, b in pairs)
+
+
+def _alike(one: set[str], two: set[str]) -> bool:
+    both = len(one & two)
+    return both >= SAME_WORDS and both / len(one | two) >= SAME_FAULT
+
+
+def _one_spot(one: Sequence[str], two: Sequence[str]) -> bool:
+    """Whether only one spot differs, as in "the export fails" and "the import fails".
+
+    Two people who report one fault choose more than one word differently.
+    """
+    steps = SequenceMatcher(None, one, two, autojunk=False).get_opcodes()
+    return [kind for kind, *_ in steps if kind != "equal"] == ["replace"]
+
+
+def _other_numbers(one: Sequence[str], two: Sequence[str]) -> bool:
+    """Whether each names a number that the other doesn't, as in "step 8", "step 9"."""
+    ours, theirs = ({x for x in words if x.isdigit()} for words in (one, two))
+    return bool(ours - theirs and theirs - ours)
 
 
 def _places(text: str) -> tuple[set[str], set[str]]:
@@ -247,16 +304,18 @@ def _places(text: str) -> tuple[set[str], set[str]]:
     return set(re.findall(r"REQ-\d+", found["where"])), names
 
 
+def _listed(text: str) -> list[str]:
+    """The words that mean something, in their order."""
+    return re.findall(r"[a-z0-9]+", SMALL_WORDS.sub(" ", text.lower()))
+
+
 def _words(text: str) -> set[str]:
-    """The words that mean something."""
-    return set(re.findall(r"[a-z0-9]+", SMALL_WORDS.sub(" ", text.lower())))
+    return set(_listed(text))
 
 
 def open_point(issue: Mapping[str, str]) -> str:
     """An issue that goes to the gate, with its plain sentence first if it has one."""
-    title = issue.get("title", "").strip()
-    if title and title[-1] not in ".?!":
-        title += "."
+    title = _ended(issue.get("title", "").strip())
     return f"{issue['where']}: {' '.join(filter(None, (title, issue['what'])))}"
 
 

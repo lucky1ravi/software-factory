@@ -256,13 +256,15 @@ Checked:
 - Its other sets with the final instructions: faults in requirements 14 of 14, prototypes 8 of 8,
   held-back 6 of 6, attack 1 of 1. None of them reported a fault that isn't one.
 - The two real requests that wait at a gate, in a real browser on desktop and phone size, only
-  looking. Request 237 at Gate 4 had 33 known faults in one list. Now 6 are new, and 26 from before
-  are folded away. In request 254 the 48 small rules were a page of 6,350 pixels. Now they are 29
+  looking. Request 237 at Gate 4 had 38 reports of faults in one list. Now 7 faults are new, and 24
+  from before are folded away. In request 254 the 48 small rules were a page of 6,350 pixels. Now they are 29
   lines, most of them to open, and there is a search.
 - Two made-up requests, at Gate 1 and at Gate 3, the whole way to sending back. Every screen on
   desktop, phone and in dark colours: no accessibility fault that a program can find.
-- Which reports are the same fault: of 718 pairs in 20 real requests, 9 are joined, and all 9 are
-  the same fault.
+- Which reports are the same fault: 70 reports from 20 real requests become 48 faults. In each of
+  the 14 joined groups, all reports tell of one fault.
+- A merge that GitHub refuses, with made-up data: the gate waits again and says why, and it can be
+  approved again. Before, the app refused the second approval.
 
 Not checked:
 
@@ -275,7 +277,8 @@ Still weak:
 
 - At Gates 2 to 4 no agent picks decisions, and the faults are in the words of the agents, such as
   "the release role can register a task definition". Few people can judge that.
-- The same fault in very different words is still shown twice.
+- The same fault in other words can still be shown twice. In doubt the app shows two, so that it
+  hides none.
 - What you choose in a review does not become a lesson.
 
 ## Agent tests

@@ -10,6 +10,7 @@ import { LINK } from "./ChangeField";
 import { asText, changes, chosen, faultsOf, isDecided, many, message, whoCorrects, type Part, type Picked } from "./picked";
 import { copyText, saveText } from "./share";
 import Title from "./Title";
+import WhyAgain from "./WhyAgain";
 
 interface Row {
   title: string;
@@ -54,7 +55,7 @@ interface Props {
 
 /** Everything that was chosen in one place, and what else can be done with it. */
 export default function FinishStep({ detail, picked, waits, onChange, onGo, onApproveAnyway, onAgain }: Props) {
-  const { review, actions, summary, app_tests } = detail;
+  const { review, actions, summary, app_tests, question } = detail;
   const [said, setSaid] = useState("");
   const orders = changes(review, picked);
   const open = review.decisions.filter((_, at) => !isDecided(picked, at)).length;
@@ -91,6 +92,7 @@ export default function FinishStep({ detail, picked, waits, onChange, onGo, onAp
         <Title about={then}>{title}</Title>
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
           <div className="space-y-7">
+            <WhyAgain text={question} />
             {app_tests && <AppTests {...app_tests} />}
             <Chosen title="Your decisions" rows={decisions} />
             <Chosen title={decisions.length > 0 ? "Also to change" : "To change"} rows={rest} />

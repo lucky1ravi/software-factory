@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -239,23 +239,13 @@ class RunState:
         Unlike a note, an approval doesn't clear them. An agent that does its work at
         the same step again says it anew.
         """
-        latest = {
-            (attempt.agent, attempt.position, attempt.task): attempt.left
-            for attempt in self.attempts
-            if attempt.outcome == "passed"
-        }
-        return list(dict.fromkeys(one for left in latest.values() for one in left))
+        return _left_in(self.attempts)
 
     @property
     def seen_faults(self) -> set[str]:
         """Faults that were in at the last approval, so a person knows them already."""
         since = self.approvals[-1].at if self.approvals else ""
-        return {
-            one
-            for attempt in self.attempts
-            if attempt.outcome == "passed" and attempt.started_at < since
-            for one in attempt.left
-        }
+        return set(_left_in(one for one in self.attempts if one.started_at < since))
 
     def tries_here(self, outcome: Outcome) -> list[Attempt]:
         """Tries at this step with this outcome, since a person last stepped in."""
@@ -290,6 +280,16 @@ class RunState:
             )
         except (KeyError, TypeError) as error:
             raise RecordError(f"A state.json file is damaged: {error}") from error
+
+
+def _left_in(attempts: Iterable[Attempt]) -> list[str]:
+    """What stays in after the latest work of each agent at each step."""
+    latest = {
+        (one.agent, one.position, one.task): one.left
+        for one in attempts
+        if one.outcome == "passed"
+    }
+    return list(dict.fromkeys(text for left in latest.values() for text in left))
 
 
 def _step(data: Mapping[str, Any]) -> RouteStep:
