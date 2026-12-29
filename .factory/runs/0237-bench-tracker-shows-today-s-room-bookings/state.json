@@ -383,20 +383,13 @@
   }
  ],
  "position": 11,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 19,
- "waiting": {
-  "kind": "decision",
-  "what": "builder",
-  "since": "2026-12-29T06:38:54+00:00",
-  "note": "Claude refused the login, so it may have expired. Run `claude setup-token` on your computer, and save the result in this repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN.",
-  "back_to": 11,
-  "reminded": []
- },
+ "fresh_from": 20,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1004,6 +997,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "6d093eca9419f727",
+   "started_at": "2026-12-29T07:01:27+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1165,6 +1179,11 @@
    "at": "2026-12-29T06:38:54+00:00",
    "by": "control program",
    "what": "waits: decision builder"
+  },
+  {
+   "at": "2026-12-29T07:01:27+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {},
