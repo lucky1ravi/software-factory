@@ -2780,6 +2780,33 @@
    "case": "",
    "test": "",
    "test_note": ""
+  },
+  {
+   "id": "L104",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "Asked: 2. Who will use it, and how many people? (suggested: Only me, 1 person) 3. Where should your tasks be? On one device there is no sign-in, but clearing the browser's data or losing the device loses them. (suggested: Kept on one device, with no sign-in) 12. In which country will you use it, and do any laws or work rules apply? Name the country if you pick none of the choices. (suggested: Private use, no special laws or work rules) 23. Do you want anything else in this first version? (suggested: No Answer: 2: 100 people 3: Multiple devices, with sign-in 12: In any country. The DPDP law sho",
+   "said": "Asked: 2. Who will use it, and how many people? (suggested: Only me, 1 person) 3. Where should your tasks be? On one device there is no sign-in, but clearing the browser's data or losing the device loses them. (suggested: Kept on one device, with no sign-in) 12. In which country will you use it, and do any laws or work rules apply? Name the country if you pick none of the choices. (suggested: Private use, no special laws or work rules) 23. Do you want anything else in this first version? (suggested: No Answer: 2: 100 people\n3: Multiple devices, with sign-in\n12: In any country. The DPDP law should be followed\n23: Need due date, alarms, reminders, etc",
+   "by": "lucky1ravi",
+   "at": "2026-12-29T15:08:14+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L104",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

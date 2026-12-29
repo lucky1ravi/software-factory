@@ -1,0 +1,20 @@
+request: The person wants a simple to-do list app where they can add a task, tick
+  it off when done and delete it.
+app: null
+type: new_product
+size: M
+reason: It asks for a working app and names no existing one; it is one small tool
+  with no sign-in or server mentioned, so M.
+touches: []
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- 'We already have an app called "Todo list": do you want a new app, or changes to
+  that one?'
+- 'Who will use it: only you, or several people?'
+- Should tasks be kept after closing the app, and be available on more than one device?
+- When do you need it?
+confidence: 0.8

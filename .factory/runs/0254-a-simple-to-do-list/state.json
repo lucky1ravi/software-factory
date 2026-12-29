@@ -229,20 +229,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
- "fresh_from": 0,
- "waiting": {
-  "kind": "answer",
-  "what": "product-analyst",
-  "since": "2026-12-29T15:00:50+00:00",
-  "note": "1. We already have an app called \"Todo list\". Do you want a new app, or changes to that one? (suggested: A new app)\n   - Choose one: A new app | Changes to the existing \"Todo list\"\n2. Who will use it, and how many people? (suggested: Only me, 1 person)\n   - Choose one: Only me, 1 person | A few people, each with their own list | A few people sharing one list\n3. Where should your tasks be? On one device there is no sign-in, but clearing the browser's data or losing the device loses them. (suggested: Kept on one device, with no sign-in)\n   - Choose one: Kept on one device, with no sign-in | The same list on all my devices, with sign-in\n4. Which devices and browsers must it work on? (suggested: Current Chrome, Safari, Edge and Firefox, on phones and computers)\n   - Choose one: Current Chrome, Safari, Edge and Firefox, on phones and computers | Phones only | Computers only\n5. Must it work without internet? (suggested: Internet is needed to open it; once open, it works without)\n   - Choose one: Internet is needed to open it; once open, it works without | It must also open without internet | Internet may always be needed\n6. How many people use it at the same time at the busiest moment, and when is that? (suggested: 1 person, at any time of day)\n7. How many tasks could be in the list after two years, counting done ones you haven't deleted? (suggested: Up to 1,000 tasks, still 1 user)\n   - Choose one: Up to 100 tasks, still 1 user | Up to 1,000 tasks, still 1 user | Up to 10,000 tasks, still 1 user\n8. How fast must it be? (suggested: Opens within 2 seconds; adding, ticking or deleting shows within 1 second)\n9. How long may it be unavailable at a time? (suggested: Up to 1 day is acceptable)\n   - Choose one: Up to 1 hour is acceptable | Up to 1 day is acceptable | Several days are acceptable\n10. What will your tasks say about people? Anything sensitive, such as health or money? (suggested: Only the task text I type, with nothing sensitive expected)\n11. How long should a task be kept? (suggested: Until I delete it)\n12. In which country will you use it, and do any laws or work rules apply? Name the country if you pick none of the choices. (suggested: Private use, no special laws or work rules)\n   - Choose one: Private use, no special laws or work rules | Used for work, with rules that apply\n13. What should happen when you press delete? A deleted task can't be brought back. (suggested: It asks \"Delete this task?\" first)\n   - Choose one: It asks \"Delete this task?\" first | It is deleted at once\n14. What happens to a task you tick off? (suggested: It stays in its place, shown crossed out)\n   - Choose one: It stays in its place, shown crossed out | It moves to the bottom, shown crossed out | It is hidden in a separate \"Done\" view\n15. Can you untick a task that you ticked by mistake? (suggested: Yes)\n   - Choose one: Yes | No\n16. Must you be able to change the wording of a task after adding it? (suggested: No, I delete it and add it again)\n   - Choose one: No, I delete it and add it again | Yes, I can edit it\n17. In what order are tasks listed? (suggested: Newest at the top)\n   - Choose one: Newest at the top | Oldest at the top\n18. How long may a task be? Empty tasks are refused. (suggested: Up to 200 characters)\n   - Choose one: Up to 100 characters | Up to 200 characters | Up to 1,000 characters\n19. May two tasks have exactly the same words? (suggested: Yes, both are listed)\n   - Choose one: Yes, both are listed | No, the second is refused\n20. What should the screen say when there are no tasks? (suggested: \"No tasks yet\")\n21. If a change can't be saved, or saved tasks can't be read, what should happen? (suggested: A message says so, and nothing already saved is erased)\n22. If the list is open twice, such as in two browser tabs, should both stay in step? (suggested: Yes, within 2 seconds, and deleted tasks never come back)\n23. Do you want anything else in this first version? (suggested: Nothing else)\n   - Choose any: Nothing else | Due dates | Reminders | Several lists | A count of tasks left",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 2,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -314,6 +307,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "4b4c031a44fa162b",
+   "started_at": "2026-12-29T15:08:14+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -323,7 +337,9 @@
  "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [],
+ "learning": [
+  "L104"
+ ],
  "warned": [],
  "log": [
   {
@@ -335,6 +351,11 @@
    "at": "2026-12-29T15:00:50+00:00",
    "by": "control program",
    "what": "waits: answer product-analyst"
+  },
+  {
+   "at": "2026-12-29T15:08:14+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
