@@ -351,7 +351,7 @@
   }
  ],
  "position": 9,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -825,17 +825,37 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-29T05:58:05+00:00",
+   "usd": 1.0226592,
+   "turns": 38,
+   "session": "55cb45c2-af8d-4ca3-9230-ac43ccfd545a",
+   "outcome": "failed",
+   "problems": [
+    "REQ-10.a has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-10.b has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-10.c has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-11.a has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-11.b has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-12.a has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-12.b has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-13.a has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-13.b has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-13.c has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-9.a has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-9.b has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-9.c has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-9.d has no test. Add one, or a reason under \"Not tested\".",
+    "REQ-9.e has no test. Add one, or a reason under \"Not tested\".",
+    "Two files are called bench-tracker-notice.test.tsx. Rename the one in heldout/."
+   ],
    "notes": [],
    "left": [],
    "files": {},
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Write: /tmp/claude-1001/ref/backend/src/main/resources/db/migration/V7__app_call.sql",
+    "Write: /tmp/claude-1001/ref/backend/src/main/java/com/wissen/product/apps/AppsController.java"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -930,8 +950,32 @@
  "rounds": {
   "architect and security-reviewer": 1
  },
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "test-designer: req-#.a has no test. add one, or a reason under \"not tested\".": 1,
+  "test-designer: req-#.e has no test. add one, or a reason under \"not tested\".": 1,
+  "test-designer: req-#.c has no test. add one, or a reason under \"not tested\".": 1,
+  "test-designer: req-#.b has no test. add one, or a reason under \"not tested\".": 1,
+  "test-designer: two files are called bench-tracker-notice.test.tsx. rename the one in heldout/.": 1,
+  "test-designer: req-#.d has no test. add one, or a reason under \"not tested\".": 1
+ },
+ "to_fix": [
+  "REQ-10.a has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-10.b has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-10.c has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-11.a has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-11.b has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-12.a has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-12.b has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-13.a has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-13.b has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-13.c has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-9.a has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-9.b has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-9.c has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-9.d has no test. Add one, or a reason under \"Not tested\".",
+  "REQ-9.e has no test. Add one, or a reason under \"Not tested\".",
+  "Two files are called bench-tracker-notice.test.tsx. Rename the one in heldout/."
+ ],
  "open_points": [],
  "broke": [
   "L17",
