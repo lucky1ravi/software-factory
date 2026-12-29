@@ -383,13 +383,20 @@
   }
  ],
  "position": 11,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 19,
- "waiting": null,
+ "waiting": {
+  "kind": "decision",
+  "what": "builder",
+  "since": "2026-12-29T06:38:54+00:00",
+  "note": "Claude refused the login, so it may have expired. Run `claude setup-token` on your computer, and save the result in this repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN.",
+  "back_to": 11,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -983,12 +990,14 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-001",
-   "ended_at": null,
+   "ended_at": "2026-12-29T06:38:54+00:00",
    "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "turns": 1,
+   "session": "64d81b64-b702-4ff5-b936-3a19b575e5e7",
+   "outcome": "broken",
+   "problems": [
+    "Claude refused the login, so it may have expired. Run `claude setup-token` on your computer, and save the result in this repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -1151,6 +1160,11 @@
    "at": "2026-12-29T06:34:00+00:00",
    "by": "lucky1ravi",
    "what": "asked for another try"
+  },
+  {
+   "at": "2026-12-29T06:38:54+00:00",
+   "by": "control program",
+   "what": "waits: decision builder"
   }
  ],
  "pulls": {},
