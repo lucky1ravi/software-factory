@@ -231,7 +231,14 @@ def starter_update(options: argparse.Namespace) -> None:
     for name in done.left:
         log.info("Left as the app has it: %s", name)
     if not done.changed:
-        log.info("%s has every starter fix that could be added.", app.name)
+        if done.left:
+            log.warning(
+                "%s is not up to date: %d starter fixes can't be added by themselves.",
+                app.name,
+                len(done.left),
+            )
+        else:
+            log.info("%s has every starter fix.", app.name)
         return
     options.out.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "-C", str(options.copy), "add", "--all"], check=True)

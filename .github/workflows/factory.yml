@@ -335,4 +335,10 @@ jobs:
         env: { MINUTES: "${{ steps.save.outputs.sleep }}" }
       - name: Go on with the next step
         if: steps.save.outputs.more == 'true'
-        run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"
+        # GitHub now and then answers with a server error, and the run would stop.
+        run: |
+          for wait in 20 60 180 0; do
+            gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE" && exit 0
+            sleep "$wait"
+          done
+          exit 1

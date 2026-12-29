@@ -128,6 +128,38 @@ def test_the_apps_the_factory_made_name_their_starter() -> None:
     assert named["Bill Splitter"] == "page"
 
 
+def test_a_fix_that_was_left_out_is_offered_again(tmp_path: Path) -> None:
+    home, app_folder = tmp_path / "factory", tmp_path / "app"
+    kit = KITS["page"]
+    given = tmp_path / "given"
+    copy_kit(REPO / kit.folder, kit, "Trial App", given)
+    plain = replace(kit, named={}, short_named={})
+    copy_kit(REPO / kit.folder, plain, "x", home / kit.folder)
+    put(home / kit.folder, {"later.txt": "A fix.\n", "both.txt": "new\n"})
+    git(home, "init", "-q")
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "later")
+    subprocess.run(["cp", "-a", f"{given}/.", str(app_folder)], check=True)
+    git(app_folder, "init", "-q")
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", FIRST)
+    # The app has its own file of that name, so the starter's can't go in.
+    put(app_folder, {"both.txt": "the app's own\n"})
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+
+    first = update_app(home, app, app_folder)
+    assert first == Update(changed=("later.txt",), left=("both.txt",))
+
+    # Offered again the next time, and taken once the app no longer stands in the way.
+    assert update_app(home, app, app_folder) == Update(left=("both.txt",))
+    (app_folder / "both.txt").unlink()
+    put(home / kit.folder, {"both.txt": "newer\n"})
+    git(home, "commit", "-aqm", "newer")
+    assert update_app(home, app, app_folder) == Update(changed=("both.txt",))
+    assert (app_folder / "both.txt").read_text() == "newer\n"
+
+
 def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> None:
     before, now, app = (tmp_path / name for name in ("before", "now", "app"))
     java = "backend/src/main/java/com/wissen/product"

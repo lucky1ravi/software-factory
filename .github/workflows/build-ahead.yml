@@ -48,7 +48,13 @@ jobs:
       - run: scripts/records.sh keep "$RUN"
       - name: Go on with the run, if this build can't start and the run waits for it
         if: steps.plan.outputs.more == 'true'
-        run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"
+        # GitHub now and then answers with a server error, and the run would stop.
+        run: |
+          for wait in 20 60 180 0; do
+            gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE" && exit 0
+            sleep "$wait"
+          done
+          exit 1
       # If this can't read the repository, the next command says so to the person.
       - name: Get the app's code
         if: steps.plan.outputs.repo != ''
@@ -137,4 +143,10 @@ jobs:
       - run: scripts/records.sh keep "$RUN"
       - name: Go on with the run, if it waits for this task
         if: steps.save.outputs.more == 'true'
-        run: gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE"
+        # GitHub now and then answers with a server error, and the run would stop.
+        run: |
+          for wait in 20 60 180 0; do
+            gh workflow run factory.yml -f run="$RUN" -f issue="$ISSUE" && exit 0
+            sleep "$wait"
+          done
+          exit 1
