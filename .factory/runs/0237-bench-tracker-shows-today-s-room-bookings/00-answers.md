@@ -19,3 +19,12 @@
 
 Answer: 1: Bench Tracker's code has it: copy how it works there
 
+## 2026-12-29T04:54:59+00:00, lucky1ravi
+
+1. You settled that Room Booking copies how Bench Tracker's calls under /api/apps/ work. I got no code, and its description doesn't list these calls. How does a calling app send its key there? Both apps are built to this, so a wrong guess means changing both. If it's none of these, please paste the lines from the code that check the key. I suggest the first one because it's the usual form, not because I saw it. (suggested: In the header Authorization: Bearer <key>)
+   - Choose one: In the header Authorization: Bearer <key> | In a header X-Api-Key: <key> | The code has no such calls: use Authorization: Bearer <key>
+2. How many copies of Bench Tracker run in production? Its infra/README.md says 2, but sign-ins are kept in memory, so with 2 copies people would be signed out at random. The new page works either way. (suggested: One copy; correct the README and any setting that says 2)
+   - Choose one: One copy; correct the README and any setting that says 2 | Two copies; plan separate work to share sign-ins first
+
+Answer: 1: In the header Authorization: Bearer <key>. That is what Bench Tracker's code does. 2: Two copies are fine: the load balancer sends a browser back to the copy it signed in at (infra/README.md). Keep the settings and the README as they are.
+

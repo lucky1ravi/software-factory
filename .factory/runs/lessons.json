@@ -2672,6 +2672,33 @@
    "case": "lesson-tests/L99",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L100",
+   "agent": "architect",
+   "app": "Room Booking",
+   "kind": "avoid",
+   "text": "Asked: 1. You settled that Room Booking copies how Bench Tracker's calls under /api/apps/ work. I got no code, and its description doesn't list these calls. How does a calling app send its key there? Both apps are built to this, so a wrong guess means changing both. If it's none of these, please paste the lines from the code that check the key. I suggest the first one because it's the usual form, not because I saw it. (suggested: In the header Authorization: Bearer <key>) 2. How many copies of Bench Tr Answer: 1: In the header Authorization: Bearer <key>. That is what Bench Tracker's code does",
+   "said": "Asked: 1. You settled that Room Booking copies how Bench Tracker's calls under /api/apps/ work. I got no code, and its description doesn't list these calls. How does a calling app send its key there? Both apps are built to this, so a wrong guess means changing both. If it's none of these, please paste the lines from the code that check the key. I suggest the first one because it's the usual form, not because I saw it. (suggested: In the header Authorization: Bearer <key>) 2. How many copies of Bench Tr Answer: 1: In the header Authorization: Bearer <key>. That is what Bench Tracker's code does. 2: Two copies are fine: the load balancer sends a browser back to the copy it signed in at (infra/README.md). Keep the settings and the README as they are.",
+   "by": "lucky1ravi",
+   "at": "2026-12-29T04:54:59+00:00",
+   "run_id": "0237-bench-tracker-shows-today-s-room-bookings",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L100",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

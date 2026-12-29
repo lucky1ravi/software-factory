@@ -351,20 +351,13 @@
   }
  ],
  "position": 6,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 2,
- "waiting": {
-  "kind": "answer",
-  "what": "architect",
-  "since": "2026-12-29T04:49:19+00:00",
-  "note": "1. You settled that Room Booking copies how Bench Tracker's calls under /api/apps/ work. I got no code, and its description doesn't list these calls. How does a calling app send its key there? Both apps are built to this, so a wrong guess means changing both. If it's none of these, please paste the lines from the code that check the key. I suggest the first one because it's the usual form, not because I saw it. (suggested: In the header Authorization: Bearer <key>)\n   - Choose one: In the header Authorization: Bearer <key> | In a header X-Api-Key: <key> | The code has no such calls: use Authorization: Bearer <key>\n2. How many copies of Bench Tracker run in production? Its infra/README.md says 2, but sign-ins are kept in memory, so with 2 copies people would be signed out at random. The new page works either way. (suggested: One copy; correct the README and any setting that says 2)\n   - Choose one: One copy; correct the README and any setting that says 2 | Two copies; plan separate work to share sign-ins first",
-  "back_to": 6,
-  "reminded": []
- },
+ "fresh_from": 11,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -715,6 +708,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "architect",
+   "position": 6,
+   "token": "c4335829b8c49871",
+   "started_at": "2026-12-29T04:54:59+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [
@@ -760,24 +774,17 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1
- },
- "failures": {
-  "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1,
-  "prototype-builder: \"bench tracker: today's rooms\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1,
-  "prototype-builder: \"today's rooms: can't be loaded\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1,
-  "prototype-builder: \"today's rooms: no bookings\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1,
-  "prototype-builder: \"bench tracker: home\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1,
-  "prototype-builder: \"today's rooms: long values, two rooms named neem\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [
   "L17",
   "L89"
  ],
- "learning": [],
+ "learning": [
+  "L100"
+ ],
  "warned": [],
  "log": [
   {
@@ -809,6 +816,11 @@
    "at": "2026-12-29T04:49:19+00:00",
    "by": "control program",
    "what": "waits: answer architect"
+  },
+  {
+   "at": "2026-12-29T04:54:59+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
