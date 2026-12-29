@@ -86,6 +86,16 @@ class LessonBody(BaseModel):
     same_as: str = Field(default="", pattern=r"^(L[0-9]{1,6})?$")
 
 
+class OwnerBody(BaseModel):
+    owner: str = Field(default="", max_length=60)
+    team: str = Field(default="", max_length=60)
+
+
+class TeamBody(BaseModel):
+    members: list[str] = Field(default_factory=list, max_length=200)
+    remove: bool = False
+
+
 class SwitchBody(BaseModel):
     on: bool
 
@@ -278,8 +288,10 @@ def _reading(app: FastAPI, session: Session) -> None:
         down: bool = True,
         page: int = 0,
         size: int = 25,
+        whose: str = "",
     ) -> dict[str, Any]:
         return session.use(request).runs_page(
+            mine=whose == "mine",
             words=q,
             state=state,
             kind=kind,
@@ -289,6 +301,24 @@ def _reading(app: FastAPI, session: Session) -> None:
             page=page,
             size=size,
         )
+
+    @app.get("/api/ownership")
+    def ownership(request: Request) -> dict[str, Any]:
+        return session.use(request).ownership()
+
+    @app.post("/api/owners/{product}")
+    def set_owner(request: Request, product: str, body: OwnerBody) -> dict[str, bool]:
+        session.use(request).set_owner(product, body.owner, body.team)
+        return {"saved": True}
+
+    @app.post("/api/teams/{name}")
+    def set_team(request: Request, name: str, body: TeamBody) -> dict[str, bool]:
+        service = session.use(request)
+        if body.remove:
+            service.remove_team(name)
+        else:
+            service.set_team(name, body.members)
+        return {"saved": True}
 
     @app.get("/api/products")
     def products(request: Request) -> list[dict[str, Any]]:

@@ -22,7 +22,7 @@ from factory.state import Clock, utc_now
 from factory.uploads import BRANCH, Fetch, mark, pack
 from factory.web import connect
 from factory.web import modules as module_list
-from factory.web import releases, secrets_store, views
+from factory.web import owners, releases, secrets_store, views
 from factory.web.decide import (
     Decision,
     DecisionError,
@@ -144,9 +144,63 @@ class Service:
         runs = self.reader.snapshot().runs
         return [views.summary(run, factory) for run in runs]
 
-    def runs_page(self, **wanted: Any) -> dict[str, Any]:
+    def runs_page(self, mine: bool = False, **wanted: Any) -> dict[str, Any]:
         """One page of all runs, searched, filtered and sorted."""
+        if mine:
+            found = self._owners()
+            wanted["among"] = frozenset(found.of(self.remote.viewer()))
         return views.page_of_runs(self._summaries(), **wanted)
+
+    def _owners(self) -> owners.Owners:
+        sha = self.remote.tree(owners.OWNERS_BRANCH).get(owners.OWNERS_FILE)
+        if not sha:
+            return owners.Owners()
+        try:
+            return owners.read_owners(self.reader.blob(sha))
+        except owners.OwnersError as error:
+            raise Conflict(str(error)) from error
+
+    def ownership(self) -> dict[str, Any]:
+        """The teams, who looks after what, and which products are the viewer's."""
+        found = self._owners()
+        return {
+            "teams": [
+                {"name": name, "members": found.teams[name]}
+                for name in sorted(found.teams, key=str.casefold)
+            ],
+            "products": found.products,
+            "mine": found.of(self.remote.viewer()),
+            "editable": self.me().approver,
+            "public": not self.remote.private(),
+        }
+
+    def set_owner(self, product: str, owner: str, team: str) -> None:
+        self._save_owners(
+            lambda found: found.set_product(product, owner, team),
+            f"Who looks after {product}",
+        )
+
+    def set_team(self, name: str, members: list[str]) -> None:
+        self._save_owners(
+            lambda found: found.set_team(name, members), f"Team {name.strip()}"
+        )
+
+    def remove_team(self, name: str) -> None:
+        self._save_owners(lambda found: found.remove_team(name), f"No team {name}")
+
+    def _save_owners(
+        self, change: Callable[[owners.Owners], None], message: str
+    ) -> None:
+        if not self.me().approver:
+            raise DecisionError("Only an approver can change owners and teams.")
+        found = self._owners()
+        try:
+            change(found)
+        except owners.OwnersError as error:
+            raise DecisionError(str(error)) from error
+        self.remote.put_files(
+            owners.OWNERS_BRANCH, {owners.OWNERS_FILE: found.to_json()}, message
+        )
 
     def products(self) -> list[dict[str, Any]]:
         """One line for each app that has had a run."""

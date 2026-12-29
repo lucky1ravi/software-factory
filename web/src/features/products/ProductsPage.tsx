@@ -1,4 +1,4 @@
-import { useApps, useProducts, useTickets } from "../../api/queries";
+import { useApps, useOwnership, useProducts, useTickets } from "../../api/queries";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import DataTable, { type Column, type Filter } from "../../components/DataTable";
@@ -33,6 +33,8 @@ const COLUMNS: Column<ProductRow>[] = [
         0
       ),
   },
+  { key: "owner", title: "Owner", sort: (p) => p.owner, show: (p) => p.owner },
+  { key: "team", title: "Team", sort: (p) => p.team, show: (p) => p.team },
   { key: "open", title: "Under way", number: true, sort: (p) => p.open, show: (p) => p.open },
   { key: "finished", title: "Finished", number: true, sort: (p) => p.finished, show: (p) => p.finished },
   {
@@ -61,20 +63,33 @@ export default function ProductsPage() {
   const used = useProducts();
   const apps = useApps();
   const tickets = useTickets();
+  const owners = useOwnership();
   if (!used.data) return <Loading error={used.error} />;
-  const products = allProducts(used.data, tickets.data ?? [], apps.data ?? []);
+  const products = allProducts(used.data, tickets.data ?? [], apps.data ?? [], owners.data);
+  const whose: Filter<ProductRow> = {
+    key: "whose",
+    label: "Whose",
+    options: [{ value: "mine", label: "Mine" }],
+    match: (p) => p.mine,
+  };
+  const team: Filter<ProductRow> = {
+    key: "team",
+    label: "Team",
+    options: (owners.data?.teams ?? []).map((one) => ({ value: one.name, label: one.name })),
+    match: (p, value) => p.team === value,
+  };
   return (
     <>
       <Band title="Products" note="Open a product to see its history, its fixes and what it runs." />
       <Body>
-        {(apps.error || tickets.error) && <p role="status" className="text-warn">Some of this couldn't be read, so the list may be short of it.</p>}
+        {(apps.error || tickets.error || owners.error) && <p role="status" className="text-warn">Some of this couldn't be read, so the list may be short of it.</p>}
         <DataTable
           name="products"
           rows={products}
           columns={COLUMNS}
           id={(p) => p.name}
-          words={(p) => `${p.name} ${p.about}`}
-          filters={[SHOW]}
+          words={(p) => `${p.name} ${p.about} ${p.owner} ${p.team}`}
+          filters={[whose, team, SHOW]}
           start={{ key: "needs", down: true }}
           empty="No products yet."
         />

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 export type Route =
-  | { page: "today" | "products" | "requests" | "new" | "connect" | "lessons" | "money" | "report" | "alerts" | "factory" }
+  | { page: "today" | "products" | "requests" | "new" | "connect" | "lessons" | "money" | "report" | "alerts" | "factory" | "teams" }
   | { page: "product"; name: string; tab: ProductTab }
   | { page: "settings"; section: string | null }
   | { page: "run"; id: string; file: string | null };
@@ -9,7 +9,7 @@ export type Route =
 export const PRODUCT_TABS = ["overview", "development", "releases", "fixes"] as const;
 export type ProductTab = (typeof PRODUCT_TABS)[number];
 
-const PAGES = ["products", "requests", "new", "connect", "lessons", "money", "report", "alerts", "factory"] as const;
+const PAGES = ["products", "requests", "new", "connect", "lessons", "money", "report", "alerts", "factory", "teams"] as const;
 
 export function readRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);

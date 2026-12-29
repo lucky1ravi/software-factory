@@ -20,6 +20,7 @@ from factory.state import (
     utc_now,
 )
 from factory.web.connect import APPS_PATH
+from factory.web.owners import OWNERS_BRANCH, OWNERS_FILE, Owners
 from factory.web.reading import REQUEST_FILE, ROOT, Reader
 from factory.web.remote import AppRun, Comment, Issue
 from factory.web.service import FACTORY_LOGIN, Service, Settings
@@ -85,9 +86,8 @@ class FakeRemote:
         self, branch: str, files: Mapping[str, bytes], message: str, start: str = ""
     ) -> None:
         self.uploaded.append((branch, dict(files), message))
-        if start:
-            base = self.branches.get(branch) or self.branches.get(start, {})
-            self.branches[branch] = {**base, **files}
+        base = self.branches.get(branch) or self.branches.get(start, {})
+        self.branches[branch] = {**base, **files}
 
     def open_issue(self, title: str, body: str) -> int:
         number = max([i.number for i in self.found] + list(self.said) + [0]) + 1
@@ -136,6 +136,9 @@ def demo_service(known: Settings, clock: Clock = utc_now) -> Service:
     remote.branches["master"] = {APPS_PATH: listed.read_bytes()}
     _fill(remote, known)
     _released(remote, known, clock())
+    team = Owners({"Counter": [VIEWER]}, {})
+    team.set_product("smart-queue", VIEWER, "Counter")
+    remote.branches[OWNERS_BRANCH] = {OWNERS_FILE: team.to_json()}
     return Service(remote, Reader(remote, BRANCH), known, clock, fetch=None)
 
 

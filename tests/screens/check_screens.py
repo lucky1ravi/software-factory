@@ -33,6 +33,7 @@ SCREENS = (
     "products/Todo%20list/releases",
     "products/smart-queue/fixes",
     "requests",
+    "teams",
     "new",
     "connect",
     "lessons",

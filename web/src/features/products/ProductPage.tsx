@@ -13,6 +13,7 @@ import { allProducts } from "../today/products";
 import Releases from "../today/Releases";
 import StarterFixes from "../today/StarterFixes";
 import Development from "./Development";
+import OwnerCard from "./OwnerCard";
 import ReleaseList from "./ReleaseList";
 
 const TABS: Record<ProductTab, string> = { overview: "Overview", development: "Development", releases: "Releases", fixes: "Fixes" };
@@ -90,13 +91,16 @@ export default function ProductPage({ name, tab }: { name: string; tab: ProductT
                 </Card>
                 <Modules app={name} />
               </div>
-              <Card title="What it runs">
-                <Releases of={releases.data?.find((one) => one.name === name)} />
-                {releases.data && !releases.data.some((one) => one.name === name) && <p className="text-mute">The factory can't release this product yet.</p>}
-                {!releases.data && <p className="text-mute">{releases.error ? "Releases couldn't be read." : "Reading releases…"}</p>}
-                <p className="mt-2"><a href={productLink(name, "releases")} className="font-semibold underline underline-offset-4">All releases</a></p>
-                <div className="mt-3"><StarterFixes app={name} /></div>
-              </Card>
+              <div className="space-y-5">
+                <OwnerCard product={name} />
+                <Card title="What it runs">
+                  <Releases of={releases.data?.find((one) => one.name === name)} />
+                  {releases.data && !releases.data.some((one) => one.name === name) && <p className="text-mute">The factory can't release this product yet.</p>}
+                  {!releases.data && <p className="text-mute">{releases.error ? "Releases couldn't be read." : "Reading releases…"}</p>}
+                  <p className="mt-2"><a href={productLink(name, "releases")} className="font-semibold underline underline-offset-4">All releases</a></p>
+                  <div className="mt-3"><StarterFixes app={name} /></div>
+                </Card>
+              </div>
             </div>
           </>
         )}

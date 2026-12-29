@@ -34,4 +34,4 @@ providers.
   memory and lists the whole branch on each look. Tens of thousands of runs need an index.
 - **Which requests went into each release.** A product's Releases tab lists every release
   from its release runs on GitHub, but not the requests that each one carried.
-- **Teams and owners** of products, with a filter for "mine".
+- **More than one owner** for a product. It has one owner and one team.

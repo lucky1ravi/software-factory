@@ -319,6 +319,15 @@ export interface ReleaseHistory {
   rows: PastRelease[];
 }
 
+export interface Ownership {
+  teams: { name: string; members: string[] }[];
+  products: Record<string, { owner: string; team: string }>;
+  /** The products of the person who looks: their own, and their teams'. */
+  mine: string[];
+  editable: boolean;
+  public: boolean;
+}
+
 export interface Ticket {
   issue: number;
   title: string;
