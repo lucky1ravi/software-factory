@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
@@ -21,7 +21,9 @@ import PrototypeCard from "../features/run/PrototypeCard";
 import RunHeader from "../features/run/RunHeader";
 import ScreensCard, { newestScreens } from "../features/run/ScreensCard";
 import KnownMistakes from "../features/lessons/KnownMistakes";
+import BulkDecide from "../features/lessons/BulkDecide";
 import LessonCard from "../features/lessons/LessonCard";
+import { partsOf } from "../features/report/parts";
 import Estimate from "../features/request/Estimate";
 import NewRequestPage from "../features/request/NewRequestPage";
 import Modules, { NextModule, useNextModules } from "../features/today/Modules";
@@ -839,4 +841,28 @@ test("a table that the server pages asks for what is wanted and shows the total"
   await userEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByText("Run 1")).toBeInTheDocument();
   expect(asked.at(-1)).toMatchObject({ page: 1, size: 25 });
+});
+
+test("a report shows what needs somebody as separate points", () => {
+  const parts = partsOf(
+    "Agent 14 is done.\n\n### What needs somebody\n\n- **Waiting**, `0012-x`: Gate 1 has waited. Next: approve it.\n- **Cost**: Money runs low. Next: look.\n\nFiles: a.yaml\n\n### Other\n\nText",
+  );
+  expect(parts.points).toEqual([
+    { kind: "Waiting", run: "0012-x", what: "Gate 1 has waited.", next: "approve it." },
+    { kind: "Cost", run: "", what: "Money runs low.", next: "look." },
+  ]);
+  expect(parts.rest).toEqual([{ title: "Other", text: "Text" }]);
+  expect(parts.lead).toBe("Agent 14 is done.\n\nFiles: a.yaml");
+  expect(partsOf("### What needs somebody\n\nAll is well.").rest).toHaveLength(1);
+});
+
+test("several ticked lessons are approved one by one, after a yes", async () => {
+  const fetcher = answerWith(200, { sent: true });
+  const two = [lesson, { ...lesson, id: "L3" }];
+  show(<BulkDecide chosen={two} onSent={() => undefined} />);
+  await userEvent.click(screen.getByRole("button", { name: "Approve ticked" }));
+  expect(fetcher).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Yes" }));
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+  expect(fetcher.mock.calls.map((call) => call[0])).toEqual(["/api/lessons/L2", "/api/lessons/L3"]);
 });

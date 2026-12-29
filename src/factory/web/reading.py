@@ -189,6 +189,9 @@ class Reader:
             text = self.blob(files[REQUEST_FILE]).decode("utf-8", "replace")
             first = text.split("\n", 1)[0].lstrip("# ").strip()
             title = first or title
+        elif state.type == "audit":
+            # The factory's own look at all runs has no request to take a name from.
+            title = "Audit of all runs"
         self._runs[key] = Run(state, files, title)
         return self._runs[key]
 

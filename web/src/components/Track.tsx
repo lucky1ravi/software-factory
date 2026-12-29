@@ -19,12 +19,12 @@ const NAME = {
 export default function Track({ marks }: Props) {
   const phases = together(marks);
   return (
-    <ol className="flex gap-1.5 text-ink">
+    <ol className="flex flex-wrap gap-x-1.5 gap-y-1 text-ink">
       {phases.map((phase, index) => {
         const state = stateOf(phase);
         return (
-          // Each phase is at least as wide as its name, so that no name is cut off.
-          <li key={index} className="min-w-0 flex-auto" aria-label={`${phase.name}: ${WORD[state]}`}>
+          // Each phase is at least as wide as its name. Where they don't fit, they go to a second line.
+          <li key={index} className="flex-auto" aria-label={`${phase.name}: ${WORD[state]}`}>
             <span className="flex h-6 items-center gap-1">
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-rule">
                 <span
@@ -34,7 +34,7 @@ export default function Track({ marks }: Props) {
               </span>
               {phase.gate && <GateMark state={phase.gate.state} />}
             </span>
-            <span className={`block truncate text-sm leading-tight ${NAME[state]}`}>{phase.name}</span>
+            <span className={`block whitespace-nowrap text-sm leading-tight ${NAME[state]}`}>{phase.name}</span>
           </li>
         );
       })}

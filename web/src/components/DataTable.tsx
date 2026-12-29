@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 
 export interface Column<T> {
   key: string;
@@ -32,6 +32,10 @@ interface Props<T> {
   filters?: Filter<T>[];
   start: { key: string; down: boolean };
   empty: string;
+  /** What a row holds in full. It opens under the row. */
+  detail?: (row: T) => ReactNode;
+  /** Lets rows be ticked, to do one thing with several of them. */
+  select?: { can: (row: T) => boolean; label: (row: T) => string; bar: (chosen: T[], clear: () => void) => ReactNode };
 }
 
 export interface TableView {
@@ -56,7 +60,9 @@ function remembered(name: string, first: TableView): TableView {
 /** A list that stays usable with thousands of rows: searched, filtered, sorted and in pages. */
 const noSource = () => ({ data: undefined, error: null });
 
-export default function DataTable<T>({ name, rows = [], source, columns, id, words, filters = [], start, empty }: Props<T>) {
+export default function DataTable<T>({ name, rows = [], source, columns, id, words, filters = [], start, empty, detail, select }: Props<T>) {
+  const [open, setOpen] = useState("");
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [view, setView] = useState<TableView>(() =>
     remembered(name, { words: "", chosen: {}, key: start.key, down: start.down, page: 0, size: SIZES[0]! }),
   );
@@ -93,6 +99,17 @@ export default function DataTable<T>({ name, rows = [], source, columns, id, wor
   // The list may have become shorter than the page that was open.
   const page = source ? (server.data?.page ?? 0) : Math.min(view.page, pages - 1);
   const shown = source ? (server.data?.rows ?? []) : found.slice(page * view.size, (page + 1) * view.size);
+  // Only what is still in the list, and can still be ticked, counts as chosen.
+  const chosen = select ? found.filter((row) => ticked.has(id(row)) && select.can(row)) : [];
+  const tickable = select ? shown.filter(select.can) : [];
+  const allTicked = tickable.length > 0 && tickable.every((row) => ticked.has(id(row)));
+  const tick = (rows: T[], on: boolean) =>
+    setTicked((before) => {
+      const after = new Set(before);
+      for (const row of rows) after[on ? "add" : "delete"](id(row));
+      return after;
+    });
+  const span = columns.length + (select ? 1 : 0) + (detail ? 1 : 0);
   const step = "min-h-9 rounded-md border border-rule px-3 font-semibold disabled:opacity-40";
   return (
     <div className="overflow-hidden rounded-xl border border-rule bg-sheet">
@@ -117,10 +134,26 @@ export default function DataTable<T>({ name, rows = [], source, columns, id, wor
           </label>
         ))}
       </div>
-      <div className="overflow-x-auto">
+      {select && chosen.length > 0 && (
+        <div className="border-b border-rule bg-soft p-3">{select.bar(chosen, () => setTicked(new Set()))}</div>
+      )}
+      {/* relative: what is hidden for the eye must not widen the page. */}
+      <div className="relative overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-soft text-mute">
             <tr>
+              {select && (
+                <th scope="col" className="w-10 px-3 py-2">
+                  <input
+                    type="checkbox"
+                    aria-label="Tick all on this page"
+                    className="w-auto"
+                    checked={allTicked}
+                    disabled={tickable.length === 0}
+                    onChange={(e) => tick(tickable, e.target.checked)}
+                  />
+                </th>
+              )}
               {columns.map((column) => (
                 <th
                   key={column.key}
@@ -142,17 +175,50 @@ export default function DataTable<T>({ name, rows = [], source, columns, id, wor
                   )}
                 </th>
               ))}
+              {detail && <th scope="col" className="px-3 py-2"><span className="sr-only">Open</span></th>}
             </tr>
           </thead>
           <tbody>
             {shown.map((row) => (
-              <tr key={id(row)} className="border-t border-rule hover:bg-soft">
-                {columns.map((column) => (
-                  <td key={column.key} className={`px-3 py-2 align-top ${column.number ? "text-right whitespace-nowrap tabular-nums" : ""}`}>
-                    {column.show(row)}
-                  </td>
-                ))}
-              </tr>
+              <Fragment key={id(row)}>
+                <tr className="border-t border-rule hover:bg-soft">
+                  {select && (
+                    <td className="px-3 py-2 align-top">
+                      {select.can(row) && (
+                        <input
+                          type="checkbox"
+                          aria-label={select.label(row)}
+                          className="w-auto"
+                          checked={ticked.has(id(row))}
+                          onChange={(e) => tick([row], e.target.checked)}
+                        />
+                      )}
+                    </td>
+                  )}
+                  {columns.map((column) => (
+                    <td key={column.key} className={`px-3 py-2 align-top ${column.number ? "text-right whitespace-nowrap tabular-nums" : ""}`}>
+                      {column.show(row)}
+                    </td>
+                  ))}
+                  {detail && (
+                    <td className="px-3 py-2 text-right align-top">
+                      <button
+                        type="button"
+                        aria-expanded={open === id(row)}
+                        onClick={() => setOpen(open === id(row) ? "" : id(row))}
+                        className="font-semibold underline underline-offset-4"
+                      >
+                        {open === id(row) ? "Close" : "Open"}
+                      </button>
+                    </td>
+                  )}
+                </tr>
+                {detail && open === id(row) && (
+                  <tr>
+                    <td colSpan={span} className="bg-soft px-3 py-3">{detail(row)}</td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>
