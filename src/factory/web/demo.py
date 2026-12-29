@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import struct
+import zlib
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta
@@ -122,11 +124,11 @@ class FakeRemote:
         data = {"lessons": [asdict(lesson) for lesson in lessons]}
         self.files[ROOT + LESSONS_FILE] = json.dumps(data).encode()
 
-    def put(self, state: RunState, files: Mapping[str, str]) -> None:
+    def put(self, state: RunState, files: Mapping[str, str | bytes]) -> None:
         """Keep one run with its files."""
         folder = f"{ROOT}{state.run_id}/"
-        for name, text in files.items():
-            self.files[folder + name] = text.encode()
+        for name, data in files.items():
+            self.files[folder + name] = data.encode() if isinstance(data, str) else data
         self.files[folder + "state.json"] = json.dumps(state.to_json()).encode()
 
 
@@ -270,14 +272,9 @@ TASK_TITLES = (
 )
 
 
-def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -> None:
-    """Task 1 is merged, and the Builder writes task 2."""
-    state.position = next(
-        i
-        for i, step in enumerate(state.route)
-        if step.name == "builder" and step.task == "T-002"
-    )
-    state.attempts = [
+def _passed(state: RunState, ago: Callable[[float], str]) -> list[Attempt]:
+    """A finished try of every agent before the step that the run has reached."""
+    return [
         Attempt(
             agent=step.name,
             position=position,
@@ -293,6 +290,18 @@ def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) 
         for position, step in enumerate(state.route[: state.position])
         if step.kind == "agent"
     ]
+
+
+def _place(state: RunState, name: str, task: str) -> int:
+    """Where this step of a task is on the route."""
+    steps = enumerate(state.route)
+    return next(i for i, step in steps if (step.name, step.task) == (name, task))
+
+
+def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -> None:
+    """Task 1 is merged, and the Builder writes task 2."""
+    state.position = _place(state, "builder", "T-002")
+    state.attempts = _passed(state, ago)
     working = replace(state.attempts[-1], agent="builder", position=state.position)
     working.task, working.started_at = "T-002", ago(4)
     working.ended_at, working.outcome = None, None
@@ -311,6 +320,72 @@ def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) 
         },
     )
     remote.busy.add(17)
+
+
+def _picture(width: int, height: int, *stripes: tuple[int, int, int]) -> bytes:
+    """A small picture with stripes, so that no file is needed for a made-up screen."""
+    high = height // len(stripes)
+    rows = b"".join((b"\0" + bytes(stripe) * width) * high for stripe in stripes)
+    size = struct.pack(">2I5B", width, high * len(stripes), 8, 2, 0, 0, 0)
+    parts = ((b"IHDR", size), (b"IDAT", zlib.compress(rows)), (b"IEND", b""))
+    return b"\x89PNG\r\n\x1a\n" + b"".join(
+        struct.pack(">I", len(data))
+        + kind
+        + data
+        + struct.pack(">I", zlib.crc32(kind + data))
+        for kind, data in parts
+    )
+
+
+def _merging(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -> None:
+    """Task 1 is merged, and task 2 waits for the same decision."""
+    state.position = _place(state, "gate-3", "T-002")
+    state.attempts = _passed(state, ago)
+    state.approvals = [
+        Approval(step.name, VIEWER, ago(90 - position), step.task, {})
+        for position, step in enumerate(state.route[: state.position])
+        if step.kind == "gate"
+    ]
+    built = {(one.agent, one.task): one for one in state.attempts}
+    built["architect", None].left = [
+        "A token that couldn't be printed isn't printed later. The printer was off."
+    ]
+    built["verifier", "T-001"].left = [
+        "T-001: On old printers the number is pale. People may not read it."
+    ]
+    built["builder", "T-002"].left = [
+        "T-002: A long name of a service runs over the edge of the paper. More than 24 "
+        "letters don't fit."
+    ]
+    built["verifier", "T-002"].left = [
+        "T-002: No test used a real printer. Print one token before you release."
+    ]
+    dark, light, white = (15, 118, 110), (238, 244, 243), (255, 255, 255)
+    fresh: dict[str, str | bytes] = {
+        "09-test-results.md": "# Test results\n\n58 of 58 tests passed.\n",
+        "10-verification.yaml": "verdict: pass\n",
+        **{
+            f"screens/{name}{size}.png": _picture(width, 800, dark, light, white, light)
+            for name in ("", "print-a-token-", "settings-")
+            for size, width in (("desktop", 1280), ("phone", 390))
+        },
+    }
+    fresh = {f"tasks/T-002/{name}": data for name, data in fresh.items()}
+    built["builder", "T-002"].files = {name: "1" for name in fresh}
+    pulls = "https://github.com/example/smart-queue/pull"
+    state.pulls = {"T-001": f"{pulls}/41", "T-002": f"{pulls}/42"}
+    state.app_tests = dict.fromkeys(state.pulls.values(), "passed")
+    state.status, state.waiting = "waiting", Waiting("gate", "gate-3", ago(50))
+    remote.put(
+        state,
+        {
+            REQUEST_FILE: "# Print the token on paper\n\nSome people have no phone.\n",
+            "01-intake.yaml": "type: change\nsize: M\napp: smart-queue\n",
+            "08-tasks.yaml": "tasks:\n  - id: T-001\n    title: Print one token\n"
+            "  - id: T-002\n    title: Choose the printer\n",
+            **fresh,
+        },
+    )
 
 
 def _fill(remote: FakeRemote, known: Settings) -> None:
@@ -536,6 +611,7 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
     )
 
     _building(remote, run(17, "Home loan calculator", "change", 95, 7), ago)
+    _merging(remote, run(19, "Print the token on paper", "change", 95, 2), ago)
 
     remote.lessons(
         [

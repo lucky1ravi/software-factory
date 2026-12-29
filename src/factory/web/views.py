@@ -88,6 +88,7 @@ TITLES = {
     "09-sbom": "Package list",
     "10-verification": "Independent check",
     "11-release-plan": "Release plan",
+    "11-change": "Code change for the release",
     "12-change": "The whole change",
     "15-product-plan": "Product plan",
     "15-modules": "Modules",
@@ -235,6 +236,10 @@ class Detail:
     # The same, sorted for a person who has to decide at a gate.
     review: reviewing.Review
     pulls: Mapping[str, str]
+    # The one of them that this decision is about, or nothing.
+    pull: str
+    # The folder of the app in hand, for a run that changes several.
+    part: str
     # How the app's own tests on GitHub ended, for the change that waits for you.
     app_tests: Mapping[str, str] | None
     minutes_used: float
@@ -408,8 +413,12 @@ def detail(
         notes=tuple(n for n in noted.others if n not in state.open_points),
         open_points=tuple(state.open_points),
         left_over=tuple(state.left_over),
-        review=reviewing.build(state.notes, state.open_points, state.left_over),
+        review=reviewing.build(
+            state.notes, state.open_points, state.left_over, state.seen_faults
+        ),
         pulls=state.pulls,
+        pull=state.pulls.get(state.change, "") if state.route else "",
+        part=state.part,
         app_tests=app_tests_of(state),
         minutes_used=round(state.seconds_worked / 60, 1),
         minutes_limit=state.limit_hours * 60,

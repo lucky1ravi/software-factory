@@ -58,7 +58,7 @@ export default function RunPage({ id, file }: Props) {
             </div>
           )}
           {summary.needs_you && progress}
-          <ScreensCard id={id} documents={detail.documents} seen={detail.seen} />
+          <ScreensCard id={id} documents={detail.documents} part={detail.part} seen={detail.seen} />
           <PrototypeCard id={id} documents={detail.documents} seen={detail.seen} />
           <Documents id={id} documents={detail.documents} file={file} seen={detail.seen} />
         </div>

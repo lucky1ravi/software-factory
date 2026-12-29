@@ -160,6 +160,8 @@ export interface Target {
   target: string;
   measured: string;
   assumed: boolean;
+  /** What the agents assumed here, if the target doesn't say it already. */
+  note: string;
 }
 
 /** A small rule that an agent filled in. `text` is the whole of it. */
@@ -186,6 +188,8 @@ export interface Fault {
   open: boolean;
   /** The screen of the prototype that shows it, or empty if it isn't about one. */
   screen: string;
+  /** Nobody had seen it when a gate was approved the last time. */
+  new: boolean;
 }
 
 /** What to look at before a gate, sorted by how much it needs a person. */
@@ -215,6 +219,10 @@ export interface Detail {
   open_points: string[];
   left_over: string[];
   pulls: Record<string, string>;
+  /** The one of them that this decision is about, or empty. */
+  pull: string;
+  /** The folder of the app in hand, for a run that changes several. */
+  part: string;
   app_tests: { result: string; text: string } | null;
   minutes_used: number;
   minutes_limit: number;

@@ -8,7 +8,7 @@ const LINK = "font-semibold underline underline-offset-4";
 
 /** What a gate asks of a person, in short, with the way to the review. */
 export default function ReviewStart({ id, detail }: { id: string; detail: Detail }) {
-  const { review, seen } = detail;
+  const { review, summary } = detail;
   const { decisions } = review;
   const steps = stepsOf(review);
   const link = (part: string, at = 0) => reviewLink(id, steps.findIndex((step) => step.part === part && step.at === at));
@@ -38,7 +38,7 @@ export default function ReviewStart({ id, detail }: { id: string; detail: Detail
         </p>
       )}
       <a href={reviewLink(id)} className={`${BUTTON} ${LOOKS.main}`}>
-        {isStarted(id, seen) ? "Go on with the review" : "Start the review"}
+        {isStarted(id, summary.since ?? "") ? "Go on with the review" : "Start the review"}
       </a>
     </div>
   );

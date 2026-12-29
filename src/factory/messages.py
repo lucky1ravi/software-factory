@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -117,7 +117,7 @@ class Messages:
                 if state.change in state.pulls:
                     text += f"\n\n{self.pull(state)}"
                 if state.left_over:
-                    text += f"\n\n{self.left(state.left_over)}"
+                    text += f"\n\n{self.left(state.left_over, state.seen_faults)}"
                 if len(state.apps) > 1:
                     number = int(state.run_id.split("-")[0])
                     text += (
@@ -229,7 +229,7 @@ class Messages:
         if state.open_points:
             parts.append(f"Still open:\n{bullets(state.open_points)}")
         if state.left_over:
-            parts.append(self.left(state.left_over))
+            parts.append(self.left(state.left_over, state.seen_faults))
         if notes := self.notes(state.notes):
             parts.append(notes)
         parts.append(self.used(state))
@@ -371,9 +371,21 @@ class Messages:
             )
         return "\n\n".join(parts)
 
-    def left(self, left: Sequence[str]) -> str:
-        """Faults that stay in the app, and things that nobody checked."""
-        return f"Known faults and gaps that are still there:\n{bullets(left)}"
+    def left(self, left: Sequence[str], seen: Container[str] = ()) -> str:
+        """Faults that stay in the app, and things that nobody checked.
+
+        What a person knew at the last approval is folded away.
+        """
+        new = [one for one in left if one not in seen]
+        before = [one for one in left if one in seen]
+        title = "Known faults and gaps that are still there"
+        parts = [f"{title}:\n{bullets(new)}"] if new else []
+        if before:
+            parts.append(
+                f"<details><summary><b>{title}, from before the last approval:</b> "
+                f"{len(before)}</summary>\n\n{bullets(before)}\n\n</details>"
+            )
+        return "\n\n".join(parts)
 
     def files(self, state: RunState, names: Iterable[str]) -> list[str]:
         """One line with links to these files, or nothing."""

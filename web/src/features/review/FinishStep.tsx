@@ -5,6 +5,7 @@ import Button, { BUTTON, LOOKS } from "../../components/Button";
 import Markdown from "../../components/Markdown";
 import Sure from "../../components/Sure";
 import { runLink } from "../../router";
+import AppTests from "../run/AppTests";
 import { LINK } from "./ChangeField";
 import { asText, changes, chosen, isDecided, many, message, whoCorrects, type Part, type Picked } from "./picked";
 import { copyText, saveText } from "./share";
@@ -53,15 +54,16 @@ interface Props {
 
 /** Everything that was chosen in one place, and what else can be done with it. */
 export default function FinishStep({ detail, picked, waits, onChange, onGo, onApproveAnyway, onAgain }: Props) {
-  const { review, actions, summary } = detail;
+  const { review, actions, summary, app_tests } = detail;
   const [said, setSaid] = useState("");
   const orders = changes(review, picked);
   const open = review.decisions.filter((_, at) => !isDecided(picked, at)).length;
   const text = asText(detail, picked);
   const canSendBack = Boolean(actions.approve) && orders.length > 0;
 
+  const does = detail.why?.choices.find((one) => one.name.startsWith("Approve"))?.does ?? "The work goes on.";
   let title = "Nothing to change. Ready to approve";
-  let then = "If you approve, the factory goes on to the next step.";
+  let then = `When you approve, ${does.charAt(0).toLowerCase()}${does.slice(1)}`;
   if (orders.length > 0) {
     title = `${many(orders.length, "thing")} to change, then it comes back to you`;
     then = "The agents make these changes, and you see this gate once more.";
@@ -87,6 +89,7 @@ export default function FinishStep({ detail, picked, waits, onChange, onGo, onAp
         <Title about={then}>{title}</Title>
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
           <div className="space-y-7">
+            {app_tests && <AppTests {...app_tests} />}
             <Chosen title="Your decisions" rows={decisions} />
             <Chosen title={decisions.length > 0 ? "Also to change" : "To change"} rows={rest} />
             <label className="block font-semibold">

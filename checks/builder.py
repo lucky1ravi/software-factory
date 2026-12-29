@@ -181,7 +181,8 @@ def _noticed(folder: Path) -> Iterator[str]:
     path = folder / LOG
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     seen = " ".join((part(text, "What I noticed") or "").split())
-    if seen and seen.strip(' ."').lower() not in ("nothing", "none"):
+    nothing = ("nothing", "none", "nothing else", "nothing more")
+    if seen and seen.strip(' ."').lower() not in nothing:
         if len(seen) > NOTICED_SHOWN:
             seen = seen[:NOTICED_SHOWN].rsplit(" ", 1)[0] + " …"
         yield f"The Builder noticed this and left it as it is: {seen}"

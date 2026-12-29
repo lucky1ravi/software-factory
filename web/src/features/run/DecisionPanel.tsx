@@ -4,6 +4,7 @@ import Button from "../../components/Button";
 import ErrorNote from "../../components/ErrorNote";
 import Markdown from "../../components/Markdown";
 import AnswerForm from "./AnswerForm";
+import AppTests from "./AppTests";
 import Changes from "./Changes";
 import GateForm from "./GateForm";
 import LeftOver from "./LeftOver";
@@ -18,14 +19,6 @@ interface Props {
   id: string;
   detail: Detail;
   busy: boolean;
-}
-
-/** What GitHub's tests of the app said. Bad news stands out. */
-function AppTests({ result, text }: { result: string; text: string }) {
-  if (result === "waiting" || result === "passed" || result === "none") {
-    return <p className="text-mute">{text}</p>;
-  }
-  return <p className="rounded-lg border-l-4 border-l-attn bg-soft px-3 py-2 font-semibold">{text}</p>;
 }
 
 /** One list of points under its own heading, or nothing. */

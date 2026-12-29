@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Container, Iterator, Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Any
 
 from factory.notes import sort_notes
@@ -33,9 +33,18 @@ _WHERE = re.compile(
     re.DOTALL,
 )
 _LESSONS = re.compile(r"\s*\((?:lessons? )?L\d+[^()]*\)")
+_TASK = re.compile(r"^T-\d+: ")
 _SENTENCE = re.compile(r"(?<=[.?!])\s+(?=[A-Z\"'(])")
-# Two reports of one fault share at least this part of the shorter one's words.
-SAME_FAULT = 0.7
+# Two reports of one fault share at least this part of the words that mean something.
+# In 718 pairs from the first 20 real runs, every pair above it was one fault.
+SAME_FAULT = 0.4
+# An assumption is shown beside its target if more than this part of it is new there.
+NEW_WORDS = 0.5
+SMALL_WORDS = re.compile(
+    r"(?:a|an|and|are|as|at|be|but|by|for|from|has|have|if|in|into|is|isn|it|its|no|not"
+    r"|of|on|only|or|so|still|than|that|the|their|them|then|there|this|to|was|when|which"
+    r"|who|will|with|you|your)"
+)
 
 
 @dataclass(frozen=True)
@@ -46,6 +55,8 @@ class Target:
     target: str
     measured: str
     assumed: bool
+    # What the agents assumed here, if the target doesn't say it already.
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -80,6 +91,8 @@ class Fault:
     open: bool
     # The screen of the prototype that shows it, or nothing if it isn't about one.
     screen: str
+    # Whether nobody had seen it when a gate was approved the last time.
+    new: bool = True
 
 
 @dataclass(frozen=True)
@@ -92,19 +105,37 @@ class Review:
     themes: tuple[Theme, ...]
 
 
-def build(notes: Sequence[str], opened: Sequence[str], left: Sequence[str]) -> Review:
-    """Sort the notes, the open points and the known faults of a run."""
+def build(
+    notes: Sequence[str],
+    opened: Sequence[str],
+    left: Sequence[str],
+    seen: Container[str] = (),
+) -> Review:
+    """Sort the notes, the open points and the known faults of a run.
+
+    `seen` holds the faults that a person knew when they approved the last gate.
+    """
     noted = sort_notes(notes)
-    targets = tuple(filter(None, map(_target, noted.targets)))
-    topics = {one.topic for one in targets}
+    targets = list(filter(None, map(_target, noted.targets)))
     # A target that nobody said is an assumption as well. It's shown once, as a target.
-    rules = [x for x in noted.assumptions if x.partition(":")[0] not in topics]
+    places = {one.topic: place for place, one in enumerate(targets) if one.assumed}
+    rules = []
+    for line in noted.assumptions:
+        topic, _, text = line.partition(":")
+        if topic in places:
+            place = places[topic]
+            targets[place] = _with_note(targets[place], text.strip())
+        else:
+            rules.append(line)
     unread = [x for x in noted.targets if _target(x) is None]
     others = [x for x in noted.others if x not in opened]
+    # A hidden test that runs again with a later task is a note too. Nobody has to act.
+    waits = [x for x in opened if x in noted.others]
+    asked = [x for x in opened if x not in waits]
     return Review(
         decisions=noted.decisions,
-        targets=targets,
-        faults=tuple(_faults(opened, left)),
+        targets=tuple(targets),
+        faults=tuple(_faults(asked, [*waits, *left], seen)),
         themes=tuple(_themes(rules, [*others, *unread], noted.themes)),
     )
 
@@ -116,6 +147,14 @@ def _target(line: str) -> Target | None:
     return Target(
         found["topic"], found["target"], found["measured"], bool(found["assumed"])
     )
+
+
+def _with_note(target: Target, assumed: str) -> Target:
+    """The target, with what the agents assumed if that says more."""
+    known = _words(f"{target.topic} {target.target} {target.measured}")
+    words = _words(assumed)
+    says_more = words and len(words - known) / len(words) > NEW_WORDS
+    return replace(target, note=_capital(assumed)) if says_more else target
 
 
 def _rule(line: str) -> Rule:
@@ -144,7 +183,9 @@ def _themes(
         yield Theme(title, "Filled in by the agents.", tuple(map(_rule, rest)))
 
 
-def _faults(opened: Sequence[str], left: Sequence[str]) -> Iterator[Fault]:
+def _faults(
+    opened: Sequence[str], left: Sequence[str], seen: Container[str]
+) -> Iterator[Fault]:
     """Every fault once, however many agents reported it."""
     groups: list[tuple[bool, list[str]]] = []
     for is_open, text in [*((True, x) for x in opened), *((False, x) for x in left)]:
@@ -154,11 +195,12 @@ def _faults(opened: Sequence[str], left: Sequence[str]) -> Iterator[Fault]:
         elif text not in same[1]:
             same[1].append(text)
     for is_open, texts in groups:
-        first = _LESSONS.sub("", _what(texts[0]))
+        first = _LESSONS.sub("", _what(texts[0])).replace("`", "")
         title, more = _first_sentence(first)
         found = _WHERE.match(texts[0])
         screen = (found and found["screens"] or "").partition(",")[0].strip()
-        yield Fault(tuple(texts), _capital(title), more, is_open, screen)
+        new = is_open or not any(text in seen for text in texts)
+        yield Fault(tuple(texts), _capital(title), more, is_open, screen, new)
 
 
 def _first_sentence(text: str) -> tuple[str, str]:
@@ -170,25 +212,44 @@ def _first_sentence(text: str) -> tuple[str, str]:
 
 
 def _capital(text: str) -> str:
-    return text[:1].upper() + text[1:]
+    """With a capital letter, unless it starts with the name of a file or a program."""
+    first = text.partition(" ")[0].rstrip(".,:;")
+    is_word = re.fullmatch(r"[a-z'’-]+", first) is not None
+    return text[:1].upper() + text[1:] if is_word else text
 
 
 def _what(text: str) -> str:
+    """What a report says, without the codes at its start."""
     found = _WHERE.match(text)
-    return found["what"] if found else text
+    return found["what"] if found else _TASK.sub("", text)
 
 
 def _same(one: str, two: str) -> bool:
-    """Whether two reports of the same requirements say nearly the same."""
-    ids = [set(re.findall(r"REQ-\d+", text)) for text in (one, two)]
-    if ids[0] != ids[1]:
-        return False
-    words = [
-        set(re.findall(r"[a-z0-9]+", _first_sentence(_what(text))[0].lower()))
-        for text in (one, two)
+    """Whether two reports say nearly the same, and not about different places."""
+    for ours, theirs in zip(_places(one), _places(two), strict=True):
+        if ours and theirs and ours != theirs:
+            return False
+    first, second = _what(one), _what(two)
+    pairs = [
+        (_words(_first_sentence(first)[0]), _words(_first_sentence(second)[0])),
+        (_words(first), _words(second)),
     ]
-    shorter = min(len(words[0]), len(words[1]))
-    return shorter > 0 and len(words[0] & words[1]) >= SAME_FAULT * shorter
+    return any(a and b and len(a & b) / len(a | b) >= SAME_FAULT for a, b in pairs)
+
+
+def _places(text: str) -> tuple[set[str], set[str]]:
+    """The requirements and the screens that a report starts with."""
+    found = _WHERE.match(text)
+    if found is None:
+        return set(), set()
+    screens = (found["screens"] or "").split(",")
+    names = {screen.strip() for screen in screens} - {""}
+    return set(re.findall(r"REQ-\d+", found["where"])), names
+
+
+def _words(text: str) -> set[str]:
+    """The words that mean something."""
+    return set(re.findall(r"[a-z0-9]+", SMALL_WORDS.sub(" ", text.lower())))
 
 
 def open_point(issue: Mapping[str, str]) -> str:

@@ -891,7 +891,7 @@ class Service:
         start = datetime.fromisoformat(since)
         viewer = self.remote.viewer()
         for comment in self.remote.comments(run.issue or 0):
-            same = comment.by == viewer and comment.body.strip() == line
+            same = comment.by == viewer and _order(comment.body) == _order(line)
             if same and datetime.fromisoformat(comment.at) >= start:
                 raise Conflict("You've sent this already. The factory is on it.")
 
@@ -906,6 +906,12 @@ class Service:
     def _is_current(snapshot: Snapshot, run: Run) -> bool:
         newest = next((r for r in snapshot.runs if r.issue == run.issue), run)
         return newest.state.run_id == run.state.run_id
+
+
+def _order(line: str) -> str:
+    """What a command does. An approval may also hold what was chosen in a review."""
+    words = line.split()
+    return " ".join(words[:2] if words[:1] == ["/approve"] else [line.strip()])
 
 
 ServiceMaker = Callable[[str], Service]

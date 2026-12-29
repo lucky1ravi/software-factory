@@ -16,31 +16,31 @@ const GROUPS = [
   { title: "You said these", assumed: false },
 ];
 
-/** What the product has to reach. A number that a decision settles leads there. */
+/** What the product has to reach. A number that a decision is about leads there too. */
 export default function NumbersStep({ review, picked, onChange, onGo }: Props) {
   // A topic can have two targets, such as staff and visitors, so the place counts.
   const all = review.targets.map((target, at) => ({ ...target, at }));
-  const card = ({ topic, target, measured, at }: (typeof all)[number]) => {
+  const card = ({ topic, target, measured, note, at }: (typeof all)[number]) => {
     const decision = review.decisions.findIndex((point) => point.about.includes(topic));
     const value = picked.numbers[at];
     return (
       <li key={at} className={`rounded-xl border-2 p-4 ${value === undefined ? "border-rule bg-sheet" : "border-primary bg-chosen"}`}>
         <h3 className="text-base text-mute">{topic}</h3>
         <p className="my-1 text-xl leading-snug font-semibold">{target}</p>
+        {note && <p className="mb-1">{note}</p>}
         <p className="mb-2 text-sm text-mute">Checked by: {measured}</p>
-        {decision >= 0 ? (
-          <button type="button" onClick={() => onGo(decision)} className={LINK}>
+        {decision >= 0 && (
+          <button type="button" onClick={() => onGo(decision)} className={`mb-1 block ${LINK}`}>
             {chosen(review, picked, decision)
               ? `You decided: ${chosen(review, picked, decision)}`
               : `See decision ${decision + 1}: ${review.decisions[decision]!.title}`}
           </button>
-        ) : (
-          <ChangeField
-            about={`${topic}, ${target}`}
-            value={value}
-            onChange={(next) => onChange({ numbers: put(picked.numbers, String(at), next) })}
-          />
         )}
+        <ChangeField
+          about={`${topic}, ${target}`}
+          value={value}
+          onChange={(next) => onChange({ numbers: put(picked.numbers, String(at), next) })}
+        />
       </li>
     );
   };

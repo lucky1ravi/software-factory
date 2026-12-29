@@ -41,7 +41,7 @@ const SOON = "The factory picks it up in about a minute.";
 /** The review itself: where you are, one thing to look at, and the way on. */
 export default function Steps({ id, detail, busy, step, onSent }: Props) {
   const { review, summary, seen, actions } = detail;
-  const { picked, change, again } = usePicked(id, seen, review);
+  const { picked, change, again } = usePicked(id, summary.since ?? "", review);
   const decide = useDecide(id);
   const main = useRef<HTMLDivElement>(null);
   const steps = stepsOf(review);

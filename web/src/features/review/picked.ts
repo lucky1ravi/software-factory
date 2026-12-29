@@ -51,6 +51,12 @@ export function stepsOf(review: Review): Step[] {
 
 export const many = (count: number, one: string, more = `${one}s`) => `${count} ${count === 1 ? one : more}`;
 
+/** How many faults are new since the last approval, and how many a person knew then. */
+export function faultsOf(review: Review): { fresh: number; before: number } {
+  const fresh = review.faults.filter((fault) => fault.new).length;
+  return { fresh, before: review.faults.length - fresh };
+}
+
 /** How many points nobody decided, and how many small rules the agents filled in. */
 export function rulesOf(review: Review): { points: number; rules: number } {
   const count = (undecided: boolean) =>
@@ -61,9 +67,11 @@ export function rulesOf(review: Review): { points: number; rules: number } {
 /** What there is to look through besides the decisions. */
 export function others(review: Review): { part: Part; words: string }[] {
   const { points, rules } = rulesOf(review);
+  const { fresh, before } = faultsOf(review);
+  const faults = fresh === 0 ? `${many(before, "known fault")} from before` : many(fresh, before > 0 ? "new fault" : "known fault");
   const all: [Part, number, string][] = [
     ["Numbers", review.targets.length, many(review.targets.length, "number")],
-    ["Faults", review.faults.length, many(review.faults.length, "known fault")],
+    ["Faults", review.faults.length, faults],
     ["Details", points, many(points, "point to check", "points to check")],
     ["Details", rules, many(rules, "small rule")],
   ];
@@ -106,7 +114,8 @@ export function changes(review: Review, picked: Picked): Change[] {
     return { part: "Numbers", title: topic, words: `${value} (now: ${target})`, order: value && `${topic}: ${value} (it was: ${quiet(target)})` };
   });
   const faults = review.faults.map((fault, at): Change => {
-    const order = picked.faults[at] ? `Put this right. ${quiet(fault.texts[0]!)}` : "";
+    // Each report may say something that the others don't.
+    const order = picked.faults[at] ? `Put this right. ${fault.texts.map(quiet).join(" Also reported as: ")}` : "";
     return { part: "Faults", title: "Fault to put right", words: fault.title, order };
   });
   const rules = review.themes.flatMap((theme) => theme.rules).map(({ title, text }): Change => {
@@ -160,15 +169,21 @@ export function whoCorrects({ review, actions }: Detail, picked: Picked): string
 export function asText({ review, summary }: Detail, picked: Picked): string {
   const list = (title: string, lines: string[]) => (lines.length > 0 ? `## ${title}\n\n${lines.join("\n")}\n` : "");
   const decisions = review.decisions.map((point, at) => `${point.title} ${chosen(review, picked, at) || `Not decided. Now: ${point.now}`}`);
-  const numbers = review.targets.map((one) => `${one.topic}: ${one.target}${one.assumed ? " (nobody said this)" : ""}`);
-  const faults = review.faults.map((fault, at) => `${picked.faults[at] ? "To put right" : "Stays for now"}: ${fault.title} ${fault.more}`.trim());
+  const numbers = review.targets.map((one) =>
+    [`${one.topic}: ${one.target}`, one.assumed && "(nobody said this)", one.note].filter(Boolean).join(" "),
+  );
+  const faults = (fresh: boolean) =>
+    review.faults.flatMap((fault, at) =>
+      fault.new === fresh ? [`${picked.faults[at] ? "To put right" : "Stays for now"}: ${fault.title} ${fault.more}`.trim()] : [],
+    );
   return [
     `# Review: ${summary.title}\n`,
     `Request ${summary.issue ?? summary.id}, ${new Date().toLocaleString()}\n`,
     list("Decisions", listed(decisions)),
     list("To change", numbered(changes(review, picked).map((one) => one.order))),
     list("Numbers", listed(numbers)),
-    list("Known faults", listed(faults)),
+    list("Known faults", listed(faults(true))),
+    list("Known faults from before the last approval", listed(faults(false))),
     ...review.themes.map((theme) => list(theme.title, listed(theme.rules.map((rule) => rule.text)))),
   ].filter(Boolean).join("\n");
 }

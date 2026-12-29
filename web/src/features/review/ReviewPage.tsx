@@ -47,23 +47,31 @@ interface Props {
 export default function ReviewPage({ id, step }: Props) {
   const run = useRun(id);
   const detail = run.data?.detail;
-  const [sent, setSent] = useState<Sent | null>(null);
+  const since = detail?.summary.since ?? "";
+  const waits = detail?.summary.waiting === "gate";
+  const [sent, setSent] = useState<(Sent & { since: string }) | null>(null);
   // Sent a moment ago from another page, and the factory hasn't picked it up yet.
   const before = useSent(id, detail?.seen ?? "").some((command) => command === "approve" || command === "send-back");
   const name = detail ? `Review: ${detail.summary.title}` : "Review";
   useEffect(() => {
     document.title = `${name} - Software factory`;
   }, [name]);
-  if (sent || before) {
+  // Until the gate waits again with new work. A page that stays open shows it then.
+  if ((sent && !(waits && since !== sent.since)) || before) {
     return <Only id={id} done title={sent?.title ?? "Your decision is sent"} about={sent?.about ?? "The factory picks it up in about a minute."} />;
   }
   if (!run.data || !detail) {
     if (!run.error) return <Loading error={null} />;
     return <Only id={id} title="This review can't be shown"><ErrorNote error={run.error} /></Only>;
   }
-  if (detail.summary.waiting !== "gate" || !run.data.current) {
+  if (!waits || !run.data.current) {
     return <Only id={id} title="Nothing to review now" about="This request doesn't wait at a gate." />;
   }
-  // What was chosen counts only for what was seen, so a run that moved on starts again.
-  return <Steps key={detail.seen} id={id} detail={detail} busy={run.data.busy} step={step} onSent={setSent} />;
+  const onSent = (said: Sent) => {
+    setSent({ ...said, since });
+    // When the gate comes back, its review begins at the first step.
+    window.location.replace(reviewLink(id));
+  };
+  // News about the tests changes nothing about the choices. Only new work starts them again.
+  return <Steps key={since} id={id} detail={detail} busy={run.data.busy} step={step} onSent={onSent} />;
 }

@@ -1,4 +1,5 @@
 import type { Detail } from "../../api/types";
+import AppTests from "../run/AppTests";
 import Changes from "../run/Changes";
 import { isPrototype, newPrototype } from "../run/prototype";
 import PrototypeLinks from "../run/PrototypeLinks";
@@ -17,9 +18,10 @@ function ahead({ review }: Detail): string {
 
 /** First see what it is about, then judge it. */
 export default function LookStep({ id, detail }: { id: string; detail: Detail }) {
-  const { documents, seen, pulls, app_tests } = detail;
+  const { documents, seen, pull, part, app_tests } = detail;
   const page = newPrototype(documents);
   const fresh = documents.filter((doc) => doc.new && !isPrototype(doc));
+  const toRead = <Changes id={id} seen={seen} documents={fresh} />;
   return (
     <>
       <Title about={ahead(detail)}>{page ? "First, try it" : "First, see what it is about"}</Title>
@@ -33,19 +35,30 @@ export default function LookStep({ id, detail }: { id: string; detail: Detail })
             <PrototypeLinks id={id} name={page.name} seen={seen} />
           </div>
         )}
-        {Object.entries(pulls).map(([name, url]) => (
-          <p key={name}>
-            <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
-              Pull request for {name}<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </p>
-        ))}
-        {app_tests && <p>{app_tests.text}</p>}
-        <ScreensCard id={id} documents={documents} seen={seen} />
-        {fresh.length > 0 && (
-          <details open={!page} className="rounded-xl border border-rule bg-sheet p-4">
+        {/* Without a prototype, the documents are what there is to look at. */}
+        {!page && fresh.length > 0 && (
+          <section aria-labelledby="to-read" className="space-y-3 rounded-xl border border-rule bg-sheet p-4 sm:p-5">
+            <h2 id="to-read">Documents</h2>
+            {toRead}
+          </section>
+        )}
+        {(pull || app_tests) && (
+          <div className="space-y-1">
+            {pull && (
+              <p>
+                <a href={pull} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
+                  The change on GitHub <span aria-hidden="true">↗</span><span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </p>
+            )}
+            {app_tests && <AppTests {...app_tests} />}
+          </div>
+        )}
+        <ScreensCard id={id} documents={documents} part={part} seen={seen} />
+        {page && fresh.length > 0 && (
+          <details className="rounded-xl border border-rule bg-sheet p-4">
             <summary><h2 className="inline text-base">Documents, if you want to read more</h2></summary>
-            <div className="mt-3 space-y-3"><Changes id={id} seen={seen} documents={fresh} /></div>
+            <div className="mt-3 space-y-3">{toRead}</div>
           </details>
         )}
       </div>

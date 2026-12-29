@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { Detail, Review } from "../api/types";
@@ -25,12 +25,12 @@ const REVIEW: Review = {
     },
   ],
   targets: [
-    { topic: "Users", target: "100 people", measured: "100 accounts", assumed: false },
-    { topic: "Speed", target: "2 seconds", measured: "timed", assumed: true },
+    { topic: "Users", target: "100 people", measured: "100 accounts", assumed: false, note: "" },
+    { topic: "Speed", target: "2 seconds", measured: "timed", assumed: true, note: "Nobody is in a hurry." },
   ],
   faults: [
-    { texts: ["REQ-1; list: It is cut off.\nAsk me@example.org."], title: "It is cut off.", more: "Ask me@example.org.", open: true, screen: "list" },
-    { texts: ["REQ-2: No limit.", "REQ-2: no limits"], title: "No limit.", more: "", open: false, screen: "" },
+    { texts: ["REQ-1; list: It is cut off.\nAsk me@example.org."], title: "It is cut off.", more: "Ask me@example.org.", open: true, screen: "list", new: true },
+    { texts: ["REQ-2: No limit.", "REQ-2: no limits"], title: "No limit.", more: "", open: false, screen: "", new: true },
   ],
   themes: [
     { title: "Signing in", about: "Passwords.", undecided: false, rules: [{ text: "REQ-3, Sign in: 8 characters", title: "Sign in", parts: ["8 characters"] }] },
@@ -38,15 +38,18 @@ const REVIEW: Review = {
 };
 
 const DETAIL = {
-  summary: { id: "0012-x", issue: 12, title: "To-do list", status: "waiting", waiting: "gate" },
+  summary: { id: "0012-x", issue: 12, title: "To-do list", status: "waiting", waiting: "gate", since: "2026-12-29T10:00:00+00:00" },
   steps: [{ kind: "gate", label: "Scope and prototype", number: 1, state: "waiting" }],
   documents: [{ name: "prototype/index.html", title: "Prototype", group: "Prototype", new: true }],
   actions: {
     approve: "gate-1", send_back: "gate-1",
     send_back_to: [{ agent: "product-analyst", label: "Agent 2" }, { agent: "prototype-builder", label: "Agent 4" }],
   },
-  pulls: {}, app_tests: null, seen: "abc", review: REVIEW,
+  pulls: {}, pull: "", part: "", app_tests: null, seen: "abc", review: REVIEW,
 } as unknown as Detail;
+
+/** The same gate, once the agents have worked on it again. */
+const AGAIN: Detail = { ...DETAIL, seen: "ghi", summary: { ...DETAIL.summary, since: "2026-12-29T12:00:00+00:00" } };
 
 /** What else there is to do, once this review is over. */
 const HOME = {
@@ -64,8 +67,9 @@ function Here() {
 
 function open(detail: Detail = DETAIL) {
   window.location.hash = reviewLink("0012-x");
+  let served = detail;
   const fetcher = vi.fn(async (path: string, _init?: RequestInit) =>
-    new Response(JSON.stringify(path === "/api/home" ? HOME : { detail, messages: [], busy: false, current: true })),
+    new Response(JSON.stringify(path === "/api/home" ? HOME : { detail: served, messages: [], busy: false, current: true })),
   );
   vi.stubGlobal("fetch", fetcher);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -74,7 +78,12 @@ function open(detail: Detail = DETAIL) {
     const call = fetcher.mock.calls.find(([, init]) => init?.method === "POST");
     return call && JSON.parse(String(call[1]?.body));
   };
-  return { ...shown, sent };
+  /** Something happens to the run, and the open page hears of it. */
+  const moveOn = async (next: Detail) => {
+    served = next;
+    await act(() => client.invalidateQueries());
+  };
+  return { ...shown, sent, moveOn };
 }
 
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
@@ -110,9 +119,10 @@ test("one thing at a time, from the prototype to work that is sent back", async 
   await heading("How long may it be down?");
   await press("Decide later");
   await heading("Are these numbers right?");
-  // What a decision settles isn't asked a second time.
+  // What a person decided about it stands there, and the number itself can still be wrong.
   expect(screen.getByRole("button", { name: "You decided: Only people I add" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Change: Users/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Change: Users, 100 people" })).toBeInTheDocument();
+  expect(screen.getByText("Nobody is in a hurry.")).toBeInTheDocument();
   await press("Change: Speed, 2 seconds");
   await userEvent.type(screen.getByLabelText(/What it should be instead/), "1 second");
   await press("Next");
@@ -123,7 +133,7 @@ test("one thing at a time, from the prototype to work that is sent back", async 
   await press("Next");
   await heading("1 small rule, already filled in");
   await userEvent.click(screen.getByText("Signing in"));
-  await press("Change: Sign in");
+  await press("Change: Sign in, 8 characters");
   await userEvent.type(screen.getByLabelText(/What it should be instead/), "12 characters");
   await press("See the result");
   await heading("1 decision is still open");
@@ -150,7 +160,7 @@ test("one thing at a time, from the prototype to work that is sent back", async 
   expect(localStorage.getItem("review:0012-x")).toBeNull();
 });
 
-test("choices stay when the page is closed, and go when the run moves on", async () => {
+test("choices stay when the page is closed, and go when there is new work", async () => {
   const first = open();
   await press("Start");
   await userEvent.click(await screen.findByRole("radio", { name: /^Anyone/ }));
@@ -158,10 +168,81 @@ test("choices stay when the page is closed, and go when the run moves on", async
   const second = open();
   await heading("Who can join?");
   expect(screen.getByRole("radio", { name: /^Anyone/ })).toBeChecked();
-  second.unmount();
-  open({ ...DETAIL, seen: "def" });
+  // The app's tests end, for example. The work that the person looks at is the same.
+  await second.moveOn({ ...DETAIL, seen: "def" });
+  expect(screen.getByRole("radio", { name: /^Anyone/ })).toBeChecked();
+  await second.moveOn(AGAIN);
   await heading("First, try it");
   expect(screen.getByText("0 of 2 decisions made")).toBeInTheDocument();
+});
+
+test("a page that stays open shows the gate again once the changes are made", async () => {
+  const { moveOn } = open();
+  await goTo("Finish");
+  await press("Send back with 1 change");
+  await heading("Sent back with 1 change");
+  await moveOn({ ...DETAIL, seen: "def", summary: { ...DETAIL.summary, waiting: null, since: null } });
+  await heading("Sent back with 1 change");
+  await moveOn(AGAIN);
+  await heading("First, try it");
+});
+
+test("what was known at the last approval is folded away, and is not ticked with the rest", async () => {
+  const known = { ...REVIEW.faults[1]!, texts: ["T-001: An old one."], title: "An old one.", new: false };
+  const { sent } = open({ ...DETAIL, review: { ...REVIEW, decisions: [], faults: [known, ...REVIEW.faults] } });
+  expect(await screen.findByText(/look through 2 numbers, 2 new faults and 1 small rule/)).toBeInTheDocument();
+  await goTo("Faults");
+  await heading("2 new faults. Which should be put right?");
+  expect(screen.getByText("1 fault from before").closest("details")).not.toHaveAttribute("open");
+  await press("Tick all");
+  await goTo("Finish");
+  await press("Send back with 2 changes");
+  await heading("Sent back with 2 changes");
+  // Both reports go along, because each may say something that the other doesn't.
+  expect(sent().text).toContain("2. Put this right. REQ-2: No limit. Also reported as: REQ-2: no limits");
+  expect(sent().text).not.toContain("An old one.");
+});
+
+test("without anything new, the known faults are one closed line", async () => {
+  const faults = REVIEW.faults.map((fault) => ({ ...fault, open: false, new: false }));
+  open({ ...DETAIL, review: { ...REVIEW, decisions: [], faults } });
+  expect(await screen.findByText(/2 known faults from before/)).toBeInTheDocument();
+  await goTo("Faults");
+  await heading("No new faults");
+  expect(screen.queryByRole("button", { name: "Tick all" })).toBeNull();
+});
+
+test("many small rules are closed by requirement, and can be searched", async () => {
+  const rules = Array.from({ length: 14 }, (_, at) => {
+    const part = at === 5 ? "The password has 8 characters" : `Point ${at}`;
+    return { text: `REQ-${at}, Page ${Math.floor(at / 2)}: ${part}`, title: `Page ${Math.floor(at / 2)}`, parts: [part] };
+  });
+  open({ ...DETAIL, review: { ...REVIEW, themes: [{ title: "Small rules", about: "", undecided: false, rules }] } });
+  await goTo("Details");
+  await heading("14 small rules, already filled in");
+  // Two rules of one requirement stand under its name.
+  expect(screen.getByText("Page 2").closest("details")).toHaveTextContent("Point 4");
+  expect(screen.getByText("Page 2").closest("details")).not.toHaveAttribute("open");
+  await userEvent.type(screen.getByRole("searchbox", { name: "Find a rule" }), "PASSWORD");
+  expect(screen.getByText('1 rule with "PASSWORD"')).toBeInTheDocument();
+  expect(screen.getByText("The password has 8 characters")).toBeInTheDocument();
+  expect(screen.getByText("Small rules").closest("details")).toHaveAttribute("open");
+  expect(screen.queryByText("Point 4")).toBeNull();
+});
+
+test("a gate without a prototype starts with its documents and the change it is about", async () => {
+  const plan = { name: "11-release-plan.md", title: "Release plan", group: "Release", new: true, since: "new" as const };
+  const text = "GitHub's own tests on this change failed.";
+  open({
+    ...DETAIL, documents: [plan], app_tests: { result: "failed", text },
+    pulls: { "T-001": "https://github.com/x/pull/1", "T-002": "https://github.com/x/pull/2" }, pull: "https://github.com/x/pull/2",
+  });
+  await heading("First, see what it is about");
+  expect(screen.getByRole("link", { name: "Release plan" })).toHaveAttribute("href", "#/run/0012-x/file/11-release-plan.md");
+  expect(screen.getAllByRole("link", { name: /on GitHub|Pull request/ }).map((one) => one.getAttribute("href"))).toEqual(["https://github.com/x/pull/2"]);
+  // Bad news is there again where a person decides.
+  await goTo("Finish");
+  expect(screen.getByText(text)).toBeInTheDocument();
 });
 
 test("somebody can say it in their own words, and type at once", async () => {
@@ -204,7 +285,8 @@ test("a field that opens and closes doesn't lose the keyboard", async () => {
 });
 
 test("without a change it can be approved, and the choices go into the record", async () => {
-  const { sent } = open({ ...DETAIL, review: { ...REVIEW, faults: [] } });
+  const why = { happened: "", choices: [{ name: "Approve gate 1", does: "You agree on what will be built." }], routine: true };
+  const { sent } = open({ ...DETAIL, why, review: { ...REVIEW, faults: [] } });
   await press("Start");
   await heading("Who can join?");
   await userEvent.keyboard("1{Enter}");
@@ -212,6 +294,7 @@ test("without a change it can be approved, and the choices go into the record", 
   await userEvent.keyboard("1");
   await goTo("Finish");
   await heading("Nothing to change. Ready to approve");
+  expect(screen.getByText("When you approve, you agree on what will be built.")).toBeInTheDocument();
   await press("Approve gate 1");
   await heading("Your approval is sent");
   expect(sent()).toMatchObject({ command: "approve", gate: "gate-1", text: "decided: Who can join? Anyone; How long may it be down? A day is fine" });
@@ -284,7 +367,7 @@ test("a wish without any choice goes as it was typed", () => {
 test("the text to keep has everything, also what was not touched", () => {
   const text = asText(DETAIL, start(REVIEW));
   const all = [
-    "Who can join? Not decided. Now: Anyone can join.", "Users: 100 people", "Speed: 2 seconds (nobody said this)",
+    "Who can join? Not decided. Now: Anyone can join.", "Users: 100 people", "Speed: 2 seconds (nobody said this) Nobody is in a hurry.",
     "To put right: It is cut off.", "Stays for now: No limit.", "## Signing in", "REQ-3, Sign in: 8 characters",
   ];
   for (const line of all) expect(text).toContain(line);

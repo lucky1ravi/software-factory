@@ -246,6 +246,17 @@ class RunState:
         }
         return list(dict.fromkeys(one for left in latest.values() for one in left))
 
+    @property
+    def seen_faults(self) -> set[str]:
+        """Faults that were in at the last approval, so a person knows them already."""
+        since = self.approvals[-1].at if self.approvals else ""
+        return {
+            one
+            for attempt in self.attempts
+            if attempt.outcome == "passed" and attempt.started_at < since
+            for one in attempt.left
+        }
+
     def tries_here(self, outcome: Outcome) -> list[Attempt]:
         """Tries at this step with this outcome, since a person last stepped in."""
         return [

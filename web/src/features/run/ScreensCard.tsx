@@ -1,9 +1,13 @@
+import { useState } from "react";
+
 import { useRunFile } from "../../api/queries";
 import type { RunDocument } from "../../api/types";
 
 interface Props {
   id: string;
   documents: RunDocument[];
+  /** The folder of the app in hand. Empty for a run with one app. */
+  part: string;
   seen: string;
 }
 
@@ -22,9 +26,9 @@ function byScreen(pictures: RunDocument[]): [string, RunDocument[]][] {
 
 const heading = (name: string) => (name ? name.charAt(0).toUpperCase() + name.slice(1).replaceAll("-", " ") : "First page");
 
-/** The newest pictures of the built screens: those of the last task that has any. */
-export function newestScreens(documents: RunDocument[]): RunDocument[] {
-  const pictures = documents.filter((doc) => PICTURE.test(doc.name));
+/** The newest pictures of this app's built screens: those of the last task that has any. */
+export function newestScreens(documents: RunDocument[], part = ""): RunDocument[] {
+  const pictures = documents.filter((doc) => PICTURE.test(doc.name) && doc.name.startsWith(part && `${part}/`));
   const place = (name: string) => name.replace(PICTURE, "");
   const places = pictures.map((doc) => place(doc.name));
   places.sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
@@ -49,11 +53,13 @@ function Picture({ id, picture, screen, seen }: { id: string; picture: RunDocume
   );
 }
 
-/** What was built, as a person would see it, before they approve it. */
-export default function ScreensCard({ id, documents, seen }: Props) {
-  const screens = byScreen(newestScreens(documents));
+/** What was built, as a person would see it, before they approve it. One screen at a time. */
+export default function ScreensCard({ id, documents, part, seen }: Props) {
+  const [chosen, setChosen] = useState("");
+  const screens = byScreen(newestScreens(documents, part));
   if (!screens.length) return null;
   const more = screens.some(([name]) => name);
+  const [open, pictures] = screens.find(([name]) => name === chosen) ?? screens[0]!;
   return (
     <section aria-labelledby="screens" className="rounded-xl border border-rule bg-sheet p-4 sm:p-5 print:hidden">
       <h2 id="screens">How it looks now</h2>
@@ -62,16 +68,26 @@ export default function ScreensCard({ id, documents, seen }: Props) {
           ? "Pictures of the built app. Any records in them are made up."
           : "Pictures of the built app, taken without its server. Lists may look empty."}
       </p>
-      {screens.map(([name, pictures]) => (
-        <div key={name} className="mt-3">
-          {more && <h3 className="mb-1">{heading(name)}</h3>}
-          <div className="flex flex-wrap items-start gap-4">
-            {pictures.map((picture) => (
-              <Picture key={picture.name} id={id} picture={picture} screen={heading(name)} seen={seen} />
-            ))}
-          </div>
+      {screens.length > 1 && (
+        <div role="group" aria-label="Which screen" className="mt-3 flex flex-wrap gap-2">
+          {screens.map(([name]) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={name === open}
+              onClick={() => setChosen(name)}
+              className="min-h-9 rounded-full border border-rule px-3 font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground"
+            >
+              {heading(name)}
+            </button>
+          ))}
         </div>
-      ))}
+      )}
+      <div className="mt-3 flex flex-wrap items-start gap-4">
+        {pictures.map((picture) => (
+          <Picture key={picture.name} id={id} picture={picture} screen={heading(open)} seen={seen} />
+        ))}
+      </div>
     </section>
   );
 }

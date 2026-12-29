@@ -173,13 +173,18 @@ def test_a_fault_it_lets_pass_stays_on_the_list_to_the_end(bench: Bench) -> None
     state = bench.go()
     assert state.step.name == "gate-3"
     assert state.left_over == [fault]
+    assert state.seen_faults == set()
     assert fault in bench.engine.messages.now(state)
     # An approval clears the notes, but not this.
     bench.approve("gate-3")
     state = bench.go()
     assert state.step.name == "gate-4"
     assert state.left_over == [fault]
-    assert fault in bench.engine.messages.now(state)
+    # Whoever approved the last gate knows it already, so it is folded away.
+    assert state.seen_faults == {fault}
+    text = bench.engine.messages.now(state)
+    assert "from before the last approval:</b> 1</summary>" in text
+    assert fault in text
     bench.approve("gate-4")
     state = bench.go()
     assert state.status == "done"

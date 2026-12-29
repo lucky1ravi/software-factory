@@ -41,6 +41,7 @@ HOST = "127.0.0.1:8765"
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 SCOPE = "0012-let-customers-move-their-token-to-later"
 TODO = "0018-a-to-do-list-for-the-team"
+PAPER = "0019-print-the-token-on-paper"
 ASK = "0014-send-a-reminder-before-an-appointment"
 FIX = "0015-wrong-waiting-time-after-a-break"
 STOPPED = "0011-rating-stars-on-the-board"
@@ -79,8 +80,9 @@ def post(client: TestClient, path: str, body: dict[str, Any]) -> Any:
 
 def test_home_shows_first_what_waits_for_a_person(client: TestClient) -> None:
     home = client.get("/api/home").json()
-    assert [r["id"] for r in home["runs"][:3]] == [ASK, TODO, SCOPE]
-    assert [r["id"] for r in home["runs"] if r["needs_you"]] == [ASK, TODO, SCOPE]
+    waits = [ASK, TODO, SCOPE, PAPER]
+    assert [r["id"] for r in home["runs"][:4]] == waits
+    assert [r["id"] for r in home["runs"] if r["needs_you"]] == waits
     assert [s["issue"] for s in home["starting"]] == [16]
     assert home["busy"] == [15, 17]
     assert home["me"]["login"] == VIEWER and home["me"]["approver"]
@@ -113,7 +115,7 @@ def test_each_product_is_summed_up(client: TestClient) -> None:
     (product,) = client.get("/api/products").json()
     every = client.get("/api/runs?size=100").json()["rows"]
     assert product["name"] == "smart-queue"
-    assert product["needsYou"] == 2 and product["next"]["id"] in (ASK, SCOPE)
+    assert product["needsYou"] == 3 and product["next"]["id"] == PAPER
     assert product["spentUsd"] == pytest.approx(
         sum(r["spent_usd"] for r in every if r["app"] == "smart-queue"), abs=0.01
     )
@@ -206,6 +208,23 @@ def test_approve_is_sent_once(service: Service, remote: FakeRemote) -> None:
     with pytest.raises(Conflict, match="already"):
         service.decide(SCOPE, decision, mark)
     assert sent(remote, 12) == ["/approve gate-1"]
+
+
+def test_a_gate_approved_in_the_review_is_not_approved_again(
+    service: Service, remote: FakeRemote
+) -> None:
+    mark = seen(service, SCOPE)
+    service.decide(SCOPE, Decision("approve", "decided: x", gate="gate-1"), mark)
+    with pytest.raises(Conflict, match="already"):
+        service.decide(SCOPE, Decision("approve", gate="gate-1"), mark)
+    assert sent(remote, 12) == ["/approve gate-1 decided: x"]
+
+
+def test_a_later_gate_shows_what_is_new_there(service: Service) -> None:
+    detail = service.run(PAPER)["detail"]
+    # A person approved with the first two, in the design and in task 1.
+    assert [one.new for one in detail.review.faults] == [False, False, True, True]
+    assert detail.pull.endswith("/pull/42") and len(detail.pulls) == 2
 
 
 def test_a_decision_on_an_old_picture_is_refused(

@@ -83,9 +83,81 @@ def test_a_fault_that_two_agents_report_is_shown_once_with_both_texts() -> None:
     assert phone.title.startswith("The limit of 5 codes")
 
 
-def test_faults_of_other_requirements_stay_apart() -> None:
-    other = PHONE.replace("REQ-23", "REQ-24")
-    assert len(review.build([], [], [PHONE, other]).faults) == 2
+@pytest.mark.parametrize(
+    ("one", "two"),
+    [
+        (PHONE, PHONE.replace("REQ-23", "REQ-24")),
+        # The same words about two screens are two faults.
+        (
+            "REQ-1; signup: The button is too small.",
+            "REQ-1; list: The button is too small.",
+        ),
+        (
+            "REQ-1; signup: The button is hidden.",
+            "REQ-1; signup: The button is too small on a phone.",
+        ),
+        # An empty remark must not hide a real one, as it did in a real run.
+        (
+            "T-001: The Builder noticed this and left it as it is: Nothing else.",
+            "T-002: The Builder noticed this and left it as it is: `client()`, which "
+            "the page doesn't use, sends a key to any address, also unencrypted.",
+        ),
+    ],
+)
+def test_different_faults_stay_apart(one: str, two: str) -> None:
+    assert len(review.build([], [], [one, two]).faults) == 2
+
+
+def test_what_a_person_knew_at_the_last_approval_is_not_new() -> None:
+    repeated = "T-002: " + PHONE.partition(": ")[2]
+    found = review.build([], [OFFLINE], [PHONE, "It is slow."], {PHONE, OFFLINE}).faults
+    # The reviewer asks for it now, so it counts as new although it was known.
+    assert [(one.title[:9], one.new) for one in found] == [
+        ('It says "', True),
+        ("The limit", False),
+        ("It is slo", True),
+    ]
+    # Another agent says the same again.
+    (one,) = review.build([], [], [PHONE, repeated], {PHONE}).faults
+    assert not one.new and one.texts == (PHONE, repeated)
+
+
+def test_a_hidden_test_that_runs_again_later_needs_nobody() -> None:
+    moved = "A hidden test for REQ-3.a still fails. It runs again with task T-002."
+    found = review.build([moved], [moved, OFFLINE], [])
+    assert [(one.title[:13], one.open) for one in found.faults] == [
+        ('It says "Remo', True),
+        ("A hidden test", False),
+    ]
+    assert found.themes == ()
+
+
+def test_an_assumption_stays_with_its_target_or_among_the_rules() -> None:
+    notes = [
+        "Target: Users: 100 people (measured: x)",
+        "Target: Speed: 2 seconds (measured: timed) Assumed: nobody said this.",
+        "Target: Downtime: 1 day (measured: x) Assumed: nobody said this.",
+        "Assumption: Users: everybody has a smartphone.",
+        "Assumption: Speed: within 2 seconds.",
+        "Assumption: Downtime: nobody works with it at night.",
+    ]
+    found = review.build(notes, [], [])
+    # It says more than the target, or it is about a target that a person gave.
+    assert [one.note for one in found.targets] == [
+        "",
+        "",
+        "Nobody works with it at night.",
+    ]
+    (rest,) = found.themes
+    assert [rule.text for rule in rest.rules] == ["Users: everybody has a smartphone."]
+
+
+def test_a_title_is_for_a_person() -> None:
+    key = "T-001: `infra/keys.tf` still has the old key. Change it."
+    (one,) = review.build([], [], [key]).faults
+    # The name of a file stays as it is. The agents still get their own words.
+    assert one.title == "infra/keys.tf still has the old key."
+    assert one.texts == (key,)
 
 
 def test_an_open_point_starts_with_its_plain_sentence() -> None:

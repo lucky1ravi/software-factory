@@ -23,14 +23,19 @@ function prefill({ left, title, app }: Props) {
   }
 }
 
+/** More than these are folded away. */
+const FEW = 5;
+
 /** Faults that stay in the app, and things that nobody checked. */
 export default function LeftOver(props: Props) {
   return (
     <div>
-      <h3>Known faults and gaps that are still there</h3>
-      <ul className="list-disc pl-5">
-        {props.left.map((one) => <li key={one}>{one}</li>)}
-      </ul>
+      <details open={props.left.length <= FEW}>
+        <summary><h3 className="inline">Known faults and gaps that are still there</h3> <span className="text-mute">{props.left.length}</span></summary>
+        <ul className="mt-1 list-disc pl-5">
+          {props.left.map((one) => <li key={one}>{one}</li>)}
+        </ul>
+      </details>
       {props.finished && (
         <a href="#/new" onClick={() => prefill(props)} className="font-semibold underline underline-offset-4">
           Start a request to fix these

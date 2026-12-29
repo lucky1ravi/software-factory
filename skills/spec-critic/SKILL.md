@@ -114,7 +114,7 @@ For each point:
 - `title`: the question in a few words, such as "Who can join?"
 - `now`: what they get if they change nothing. It must be exactly what `02-prd.md` says.
 - `why`: why it deserves their attention, in one to three sentences. If they said something about it, say so. Don't guess at prices or at what a law says: write that it costs more, or that a lawyer should confirm it.
-- `choices`: 2 to 4. The first keeps everything as it is, and its `change` is empty. The others are real alternatives, not variations. `choice` names it, `means` says in a few words what comes with it, and `change` is the order to the Product Analyst, complete enough to act on without your question.
+- `choices`: 2 to 4. The first keeps everything as it is, and its `change` is empty. The others are real alternatives, not variations. `choice` names it, `means` says in a few words what comes with it, and `change` is the order to the Product Analyst, complete enough to act on without your question. The person sees only `choice` and `means`, so `change` asks for nothing that these two don't say. If a shorter message also loses the sender's name, `means` says so.
 - `about`: the requirements, the topics under "Targets" or the headings in `02-prd.md` that it concerns.
 - `screen`: only when you review a prototype, and only if one screen shows the point: its id from `pages.json`.
 

@@ -61,7 +61,7 @@ const DETAIL: Detail = {
     answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
   },
   review: { decisions: [], targets: [], faults: [], themes: [] },
-  question: "", questions: [], targets: [], assumptions: [], notes: [], open_points: [], left_over: [], pulls: {}, app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
+  question: "", questions: [], targets: [], assumptions: [], notes: [], open_points: [], left_over: [], pulls: {}, pull: "", part: "", app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
   agents: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }], feedback: true,
 };
@@ -365,7 +365,7 @@ test("at a gate, the buttons are at the top, with the review and the changes und
   const detail: Detail = {
     ...DETAIL,
     open_points: ["Who may see it?"],
-    review: { ...DETAIL.review, faults: [{ texts: ["Who may see it?"], title: "Who may see it?", more: "", open: true, screen: "" }] },
+    review: { ...DETAIL.review, faults: [{ texts: ["Who may see it?"], title: "Who may see it?", more: "", open: true, screen: "", new: true }] },
     documents: [
       { ...doc, name: "02-prd.md", since: "changed" },
       { ...doc, name: "02-brief.md", title: "Brief", since: "same" },
@@ -387,7 +387,7 @@ test("a gate shows what needs judgement and how much else there is, and no long 
   const choices = [{ choice: "Anyone", means: "", change: "" }, { choice: "My team", means: "", change: "Only my team." }];
   const review = {
     decisions: [{ title: "Who can join?", now: "Anyone.", why: "You said 12.", choices, about: ["Users"] }],
-    targets: [{ topic: "Users", target: "12 people", measured: "12 accounts", assumed: false }],
+    targets: [{ topic: "Users", target: "12 people", measured: "12 accounts", assumed: false, note: "" }],
     faults: [],
     themes: [{ title: "Tasks", about: "The list.", undecided: false, rules: [{ text: assumptions[0]!, title: "Add a task", parts: ["The newest task comes first"] }] }],
   };
@@ -690,13 +690,28 @@ test("a long question shows only the question itself in bold", () => {
   expect(screen.getByText(`2. ${asked}`).className).toContain("font-semibold");
 });
 
-test("the pictures of every screen are grouped, the first page first", () => {
+test("the pictures show one screen at a time, the first page first", async () => {
   const picture = (name: string) => ({ name, title: name, group: "How it looks", new: true, since: "" as const });
   const all = ["screens/team-phone.png", "screens/phone.png", "screens/team-desktop.png", "screens/desktop.png"].map(picture);
   expect(newestScreens(all)).toHaveLength(4);
-  show(<ScreensCard id="0001-x" documents={all} seen="1" />);
-  const headings = screen.getAllByRole("heading", { level: 3 }).map((one) => one.textContent);
-  expect(headings).toEqual(["First page", "Team"]);
+  show(<ScreensCard id="0001-x" documents={all} part="" seen="1" />);
+  expect(screen.getAllByRole("button").map((one) => one.textContent)).toEqual(["First page", "Team"]);
+  expect(screen.getAllByRole("region", { name: /^First page, on a/ })).toHaveLength(2);
+  await userEvent.click(screen.getByRole("button", { name: "Team" }));
+  expect(screen.getAllByRole("region", { name: /^Team, on a/ })).toHaveLength(2);
+  expect(screen.queryByRole("region", { name: /^First page/ })).toBeNull();
+});
+
+test("with two apps, the pictures are those of the app in hand", () => {
+  const picture = (name: string) => ({ name, title: name, group: "How it looks", new: true, since: "" as const });
+  const all = ["bench-tracker", "room-booking"].map((app) => picture(`apps/${app}/tasks/T-002/screens/desktop.png`));
+  expect(newestScreens(all, "apps/bench-tracker")).toEqual([all[0]]);
+});
+
+test("a finished run with many known faults folds them away", () => {
+  const left = Array.from({ length: 6 }, (_, at) => `Fault ${at}`);
+  const { container } = show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, summary: { ...DETAIL.summary, status: "done", waiting: null }, actions: { ...DETAIL.actions, approve: null }, left_over: left }} busy={false} />);
+  expect(container.querySelector("details:not([open]) > summary")).toHaveTextContent("Known faults and gaps that are still there 6");
 });
 
 test("each app says what runs where", () => {
