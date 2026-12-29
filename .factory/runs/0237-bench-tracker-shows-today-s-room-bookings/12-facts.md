@@ -6,8 +6,8 @@ A program collected them. They are complete.
 
 | What | Planned at most | Really |
 | --- | --- | --- |
-| Money | US$40.00 | US$21.05 |
-| Working time of the agents | 360 minutes | 311 minutes |
+| Money | US$40.00 | US$21.30 |
+| Working time of the agents | 360 minutes | 314 minutes |
 | From the request until now | no limit | 0.4 days |
 
 ## Agents
@@ -25,7 +25,7 @@ A program collected them. They are complete.
 | 9 Builder | 7 | 0 | US$2.87 | 75 |
 | 10 Verifier | 10 | 0 | US$5.16 | 35 |
 | 11 Release Engineer | 5 | 0 | US$1.87 | 13 |
-| 12 Handover & Learning | 2 | 1 | US$1.47 | 7 |
+| 12 Handover & Learning | 3 | 2 | US$1.72 | 10 |
 
 ## What came back, and why
 
@@ -44,6 +44,7 @@ Tod". "Today's rooms: no bookings"
 - test-designer: vitest unhandled errors: Uncaught Exception: window is not defined gives different results on the same code. Find out what it depends on.
 - task-planner: frontend/src/acceptance/app.tsx belongs to no task. frontend/src/acceptance/bench.tsx belongs to no task. frontend/src/acceptance/launch.ts belongs to no task. frontend/src/acceptance/users.tsx belongs to no task.
 - handover-learning: 12-code-map.md has 14382 characters. Keep it under 12000: every later run reads it.
+- handover-learning: 12-lessons.md says US$20.27, but 12-facts.md doesn't.
 - Rounds between release-engineer and verifier: 1
 - Rounds between builder and verifier T-001: 1
 
