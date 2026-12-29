@@ -383,7 +383,7 @@
   }
  ],
  "position": 23,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1513,6 +1513,27 @@
    "problems": [
     "vitest unhandled errors: Uncaught Exception: window is not defined gives different results on the same code. Find out what it depends on."
    ],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "test-designer",
+   "position": 23,
+   "token": "1670bc82c0bfef58",
+   "started_at": "2026-12-29T09:43:28+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "left": [],
    "files": {},
