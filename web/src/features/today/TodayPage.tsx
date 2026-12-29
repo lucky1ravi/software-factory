@@ -93,8 +93,7 @@ export default function TodayPage() {
                   <li key={run.id} className="border-t border-rule py-2 first:border-t-0">
                     <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a>
                     <span className="block text-sm text-mute">
-                      {run.app}
-                      {run.finished_at ? `, ${when(run.finished_at)}` : ""}, {usd(run.spent_usd)}
+                      {[run.app, run.finished_at && when(run.finished_at), usd(run.spent_usd)].filter(Boolean).join(", ")}
                     </span>
                   </li>
                 ))}
