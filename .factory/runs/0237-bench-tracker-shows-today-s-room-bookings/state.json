@@ -382,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 12,
- "status": "working",
+ "position": 13,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -1049,15 +1049,24 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T07:14:11+00:00",
+   "usd": 0.4568483000000001,
+   "turns": 42,
+   "session": "68549180-d159-467c-bb0f-3d4f24bde980",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-8.b yourself: At 360 px wide, sign in as someone with 3 bookings to come, open a Book dialog and check that 'Your name and title also show in Bench Tracker.' is fully readable without sideways scroll."
+   ],
+   "left": [
+    "T-001: Calls are not recorded until T-002 is merged. A real key set in a deployed Room Booking before then would give out names and titles with no record (kept under before_release).",
+    "T-001: The infra/ steps under before_release are for the release and are not part of this change: the key's secret, keeping the Authorization header out of logs, and turning request sampling off. Without the secret, a deployed app refuses every call from Bench Tracker.",
+    "T-001: The approved prototype shows the new Book dialog line as a highlighted notice (blue bar, tinted background). The app shows it as small grey text under the hours hint, so people may overlook it.",
+    "T-001: app/.env.example still needs the APPS_BENCHTRACKER_KEY= line (kept under before_release). Someone setting up a local run from it would not learn of the key, and Bench Tracker's calls would get 401."
+   ],
+   "files": {
+    "apps/room-booking/tasks/T-001/10-verification.yaml": "13862e08ee7862ae3be3e16af96e957b4cecc41dda6fe3d778922193106d78a3"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

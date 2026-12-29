@@ -1,0 +1,95 @@
+summary: 'I checked T-001 against the request, the contract and the whole change:
+  the separate key-only filter chain, the list query, the five-field answer, the line
+  in the Book dialog, the new tests and the browser walk. I found nothing that does
+  the wrong thing or differs from what was asked; the scan''s minor CSRF finding is
+  on the chain that takes no cookies or sessions. A person still has to check that
+  the new line is readable at 360 px.'
+verdict: pass
+checks:
+- check: REQ-1.a
+  holds: 'yes'
+  proof: test
+  where: 'AppCallAccessTest: req_1_a_the_contracts_example_call_gets_the_contracts_example_answer'
+  words: ''
+- check: REQ-1.b
+  holds: 'yes'
+  proof: test
+  where: 'AppCallAccessTest: req_1_b_a_signed_in_browser_without_a_key_gets_401'
+  words: ''
+- check: REQ-1.c
+  holds: 'yes'
+  proof: test
+  where: 'AppCallAccessTest: req_1_c_the_key_cannot_book_or_cancel'
+  words: ''
+- check: REQ-2.a
+  holds: 'yes'
+  proof: test
+  where: 'TodaysListTest: req_2_a_earliest_first_then_by_room_name_ended_ones_too'
+  words: ''
+- check: REQ-2.b
+  holds: 'yes'
+  proof: test
+  where: 'TodaysListTest: req_2_b_no_cancelled_yesterdays_or_tomorrows_bookings'
+  words: ''
+- check: REQ-2.c
+  holds: 'yes'
+  proof: test
+  where: 'TodaysListTest: req_2_c_a_removed_rooms_ended_booking_stays_and_the_one_to_come_goes'
+  words: ''
+- check: REQ-2.d
+  holds: 'yes'
+  proof: test
+  where: 'TodaysListTest: req_2_d_just_after_midnight_in_india_it_is_the_new_day'
+  words: ''
+- check: REQ-2.e
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/apps/TodaysBookingsController.java
+  words: ORDER BY b.starts_at, lower(r.name), b.id
+- check: REQ-3.a
+  holds: 'yes'
+  proof: test
+  where: 'FiveFactsTest: req_3_a_the_entry_gives_room_start_end_title_and_bookers_name'
+  words: ''
+- check: REQ-3.b
+  holds: 'yes'
+  proof: test
+  where: 'FiveFactsTest: req_3_b_no_email_password_role_lock_or_id_anywhere'
+  words: ''
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'KeyChangedTest: req_4_a_the_key_that_is_set_gets_the_list_and_the_old_one_is_refused'
+  words: ''
+- check: REQ-4.b
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/apps/AppKey.java
+  words: private static final Pattern USABLE = Pattern.compile("[!-~]{32,}");
+- check: REQ-8.a
+  holds: 'yes'
+  proof: test
+  where: 'bench-tracker-notice.test.tsx: where a booker''s name shows > [REQ-8.a]
+    staff are told in the Book dialog that name and title show in Bench Tracker'
+  words: ''
+- check: REQ-8.b
+  holds: a person must look
+  proof: none
+  where: frontend/src/features/rooms/BookingDialog.tsx
+  words: At 360 px wide, sign in as someone with 3 bookings to come, open a Book dialog
+    and check that 'Your name and title also show in Bench Tracker.' is fully readable
+    without sideways scroll.
+issues: []
+noticed:
+- Calls are not recorded until T-002 is merged. A real key set in a deployed Room
+  Booking before then would give out names and titles with no record (kept under before_release).
+- 'The infra/ steps under before_release are for the release and are not part of this
+  change: the key''s secret, keeping the Authorization header out of logs, and turning
+  request sampling off. Without the secret, a deployed app refuses every call from
+  Bench Tracker.'
+- The approved prototype shows the new Book dialog line as a highlighted notice (blue
+  bar, tinted background). The app shows it as small grey text under the hours hint,
+  so people may overlook it.
+- app/.env.example still needs the APPS_BENCHTRACKER_KEY= line (kept under before_release).
+  Someone setting up a local run from it would not learn of the key, and Bench Tracker's
+  calls would get 401.
