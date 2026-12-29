@@ -1,0 +1,256 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import type { Detail, Review } from "../api/types";
+import { asText, changes, message, OWN, record, start, stepsOf, whoCorrects } from "../features/review/picked";
+import ReviewPage from "../features/review/ReviewPage";
+import { readRoute, reviewLink, useRoute } from "../router";
+
+const REVIEW: Review = {
+  decisions: [
+    {
+      title: "Who can join?", now: "Anyone can join.", why: "You said 100 people.", about: ["Users"], screen: "signup",
+      choices: [
+        { choice: "Anyone", means: "As it is now", change: "" },
+        { choice: "Only people I add", means: "", change: "Only added people can join." },
+      ],
+    },
+    {
+      title: "How long may it be down?", now: "One day.", why: "No reminders go out.", about: ["Downtime"],
+      choices: [
+        { choice: "A day is fine", means: "", change: "" },
+        { choice: "4 hours", means: "", change: "At most 4 hours." },
+      ],
+    },
+  ],
+  targets: [
+    { topic: "Users", target: "100 people", measured: "100 accounts", assumed: false },
+    { topic: "Speed", target: "2 seconds", measured: "timed", assumed: true },
+  ],
+  faults: [
+    { texts: ["REQ-1; list: It is cut off.\nAsk me@example.org."], title: "It is cut off.", more: "Ask me@example.org.", open: true, screens: true },
+    { texts: ["REQ-2: No limit.", "REQ-2: no limits"], title: "No limit.", more: "", open: false, screens: false },
+  ],
+  themes: [
+    { title: "Signing in", about: "Passwords.", undecided: false, rules: [{ text: "REQ-3, Sign in: 8 characters", title: "Sign in", parts: ["8 characters"] }] },
+  ],
+};
+
+const DETAIL = {
+  summary: { id: "0012-x", issue: 12, title: "To-do list", status: "waiting", waiting: "gate" },
+  steps: [{ kind: "gate", label: "Scope and prototype", number: 1, state: "waiting" }],
+  documents: [{ name: "prototype/index.html", title: "Prototype", group: "Prototype", new: true }],
+  actions: {
+    approve: "gate-1", send_back: "gate-1",
+    send_back_to: [{ agent: "product-analyst", label: "Agent 2" }, { agent: "prototype-builder", label: "Agent 4" }],
+  },
+  pulls: {}, app_tests: null, seen: "abc", review: REVIEW,
+} as unknown as Detail;
+
+function Here() {
+  const route = useRoute();
+  return route.page === "review" ? <ReviewPage key={route.id} id={route.id} step={route.step} /> : <p>Another page</p>;
+}
+
+function open(detail: Detail = DETAIL) {
+  window.location.hash = reviewLink("0012-x");
+  const fetcher = vi.fn(async (_path: string, _init?: RequestInit) =>
+    new Response(JSON.stringify({ detail, messages: [], busy: false, current: true })),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const shown = render(<QueryClientProvider client={client}><Here /></QueryClientProvider>);
+  const sent = () => {
+    const call = fetcher.mock.calls.find(([, init]) => init?.method === "POST");
+    return call && JSON.parse(String(call[1]?.body));
+  };
+  return { ...shown, sent };
+}
+
+const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
+const press = async (name: string | RegExp) => userEvent.click(await screen.findByRole("button", { name }));
+/** The parts of the review stand at the top. Each can be opened at any time. */
+const goTo = async (part: string) => userEvent.click(await screen.findByRole("link", { name: part }));
+
+beforeEach(() => localStorage.clear());
+afterEach(() => vi.unstubAllGlobals());
+
+test("every step of a review has an address of its own", () => {
+  expect(readRoute(reviewLink("0012-x"))).toEqual({ page: "review", id: "0012-x", step: null });
+  expect(readRoute(reviewLink("0012-x", 3))).toEqual({ page: "review", id: "0012-x", step: 3 });
+  expect(readRoute("#/run/0012-x/review/nonsense")).toEqual({ page: "review", id: "0012-x", step: null });
+});
+
+test("only the parts that a gate has are steps", () => {
+  expect(stepsOf(REVIEW).map((step) => step.part)).toEqual(["Look", "Decide", "Decide", "Numbers", "Faults", "Details", "Finish"]);
+  expect(stepsOf({ decisions: [], targets: [], faults: [], themes: [] }).map((step) => step.part)).toEqual(["Look", "Finish"]);
+});
+
+test("one thing at a time, from the prototype to work that is sent back", async () => {
+  const { sent } = open();
+  await heading("First, try it");
+  expect(screen.queryByText("Who can join?")).toBeNull();
+  await press("Start");
+  expect(await heading("Who can join?")).toHaveFocus();
+  expect(screen.getByTitle(/The prototype/)).toHaveAttribute("src", expect.stringMatching(/#signup$/));
+  // A number chooses, and Enter goes on.
+  await userEvent.keyboard("2");
+  expect(screen.getByRole("radio", { name: /Only people I add/ })).toBeChecked();
+  await userEvent.keyboard("{Enter}");
+  await heading("How long may it be down?");
+  await press("Decide later");
+  await heading("Are these numbers right?");
+  // What a decision settles isn't asked a second time.
+  expect(screen.getByRole("button", { name: "You decided: Only people I add" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Change: Users/ })).toBeNull();
+  await press("Change: Speed, 2 seconds");
+  await userEvent.type(screen.getByLabelText(/What it should be instead/), "1 second");
+  await press("Next");
+  await heading("2 known faults. Which should go?");
+  expect(screen.getByRole("checkbox", { name: "It is cut off." })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "No limit." })).not.toBeChecked();
+  await press("Next");
+  await heading("1 small rule, already filled in");
+  await userEvent.click(screen.getByText("Signing in"));
+  await press("Change: Sign in");
+  await userEvent.type(screen.getByLabelText(/What it should be instead/), "12 characters");
+  await press("See the result");
+  await heading("1 decision is still open");
+  await press("Send back with 4 changes");
+  await heading("Sent back with 4 changes");
+  expect(sent()).toMatchObject({ command: "send-back", gate: "gate-1", agent: "product-analyst", seen: "abc" });
+  expect(sent().text.split("\n")).toEqual([
+    "Please change these points. Everything else stays as it is.",
+    "1. Who can join? Only added people can join.",
+    "2. Speed: 1 second (it was: 2 seconds)",
+    "3. Put this right. REQ-1; list: It is cut off. Ask me@​example.org.",
+    "4. 12 characters (it was: REQ-3, Sign in: 8 characters)",
+    "",
+    "This is decided, so don't bring it up again:",
+    "- Who can join? Only people I add",
+  ]);
+  expect(localStorage.getItem("review:0012-x")).toBeNull();
+});
+
+test("choices stay when the page is closed, and go when the run moves on", async () => {
+  const first = open();
+  await press("Start");
+  await userEvent.click(await screen.findByRole("radio", { name: /^Anyone/ }));
+  first.unmount();
+  const second = open();
+  await heading("Who can join?");
+  expect(screen.getByRole("radio", { name: /^Anyone/ })).toBeChecked();
+  second.unmount();
+  open({ ...DETAIL, seen: "def" });
+  await heading("First, try it");
+  expect(screen.getByText("0 of 2 decisions made")).toBeInTheDocument();
+});
+
+test("somebody can say it in their own words, and type at once", async () => {
+  open();
+  await press("Start");
+  await userEvent.click(await screen.findByText("Something else"));
+  expect(screen.getByRole("radio", { name: /Something else/ })).toBeChecked();
+  expect(screen.getByLabelText("What should it be?")).toHaveFocus();
+  // A digit in a text is a digit, and not a choice.
+  await userEvent.keyboard("Only 2 teams");
+  expect(screen.getByLabelText("What should it be?")).toHaveValue("Only 2 teams");
+  expect(screen.getByText("1 of 2 decisions made")).toBeInTheDocument();
+});
+
+test("a field that opens and closes doesn't lose the keyboard", async () => {
+  open();
+  await goTo("Numbers");
+  await press("Change: Speed, 2 seconds");
+  expect(screen.getByLabelText(/What it should be instead/)).toHaveFocus();
+  await press("Keep as it was: Speed, 2 seconds");
+  expect(screen.getByRole("button", { name: "Change: Speed, 2 seconds" })).toHaveFocus();
+});
+
+test("without a change it can be approved, and the choices go into the record", async () => {
+  const { sent } = open({ ...DETAIL, review: { ...REVIEW, faults: [] } });
+  await press("Start");
+  await heading("Who can join?");
+  await userEvent.keyboard("1{Enter}");
+  await heading("How long may it be down?");
+  await userEvent.keyboard("1");
+  await goTo("Finish");
+  await heading("Nothing to change. Ready to approve");
+  await press("Approve gate 1");
+  await heading("Your approval is sent");
+  expect(sent()).toMatchObject({ command: "approve", gate: "gate-1", text: "decided: Who can join? Anyone; How long may it be down? A day is fine" });
+});
+
+test("approving without the changes asks first", async () => {
+  const { sent } = open();
+  await goTo("Finish");
+  await press("Approve without the changes");
+  expect(sent()).toBeUndefined();
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("Then nobody makes the 1 change");
+  await userEvent.click(within(alert).getByRole("button", { name: "Yes, approve it as it is" }));
+  await waitFor(() => expect(sent()).toMatchObject({ command: "approve", gate: "gate-1", text: "" }));
+});
+
+test("a refusal by the server is shown where the button is, and nothing is lost", async () => {
+  open();
+  await goTo("Finish");
+  await screen.findByRole("button", { name: "Send back with 1 change" });
+  vi.stubGlobal("fetch", vi.fn(async (_path: string, init?: RequestInit) =>
+    init?.method === "POST"
+      ? new Response(JSON.stringify({ error: "The run has moved on." }), { status: 409 })
+      : new Response(JSON.stringify({ detail: DETAIL, messages: [], busy: false, current: true })),
+  ));
+  await press("Send back with 1 change");
+  expect(within(screen.getByRole("contentinfo")).getByRole("alert")).toHaveTextContent("The run has moved on.");
+  expect(localStorage.getItem("review:0012-x")).not.toBeNull();
+});
+
+test("someone who can't decide can still copy the review", async () => {
+  const user = userEvent.setup();
+  open({ ...DETAIL, actions: { ...DETAIL.actions, approve: null } });
+  await user.click(await screen.findByRole("link", { name: "Finish" }));
+  await heading("Your review");
+  expect(screen.getByText(/You can't decide at this gate/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Send back|Approve/ })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Copy" }));
+  expect(await screen.findByText("Copied.")).toBeInTheDocument();
+  expect(await navigator.clipboard.readText()).toContain("# Review: To-do list");
+});
+
+test("a run that waits at no gate has nothing to review", async () => {
+  open({ ...DETAIL, summary: { ...DETAIL.summary, waiting: "answer" } });
+  await heading("Nothing to review now");
+});
+
+test("faults of the screens alone go to the prototype's builder", () => {
+  const picked = start(REVIEW);
+  expect(whoCorrects(DETAIL, picked)).toBe("prototype-builder");
+  expect(whoCorrects(DETAIL, { ...picked, more: "And a logo" })).toBe("product-analyst");
+  expect(whoCorrects(DETAIL, { ...picked, faults: { 0: true, 1: true } })).toBe("product-analyst");
+  expect(whoCorrects(DETAIL, { ...picked, agent: "product-analyst" })).toBe("product-analyst");
+});
+
+test("own words count once they are written, and an agent's text notifies nobody", () => {
+  const picked = { ...start(REVIEW), decided: { 0: OWN } };
+  expect(changes(REVIEW, picked)).toEqual(["Put this right. REQ-1; list: It is cut off. Ask me@​example.org."]);
+  expect(record(REVIEW, picked)).toBe("");
+  const written = { ...picked, own: { 0: "Only my team" } };
+  expect(changes(REVIEW, written)[0]).toBe("Who can join? Only my team");
+  expect(message(REVIEW, written)).toContain("- Who can join? Only my team");
+});
+
+test("a wish without any choice goes as it was typed", () => {
+  const picked = { ...start(REVIEW), faults: {}, more: "Add a logo." };
+  expect(message(REVIEW, picked)).toBe("Add a logo.");
+});
+
+test("the text to keep has everything, also what was not touched", () => {
+  const text = asText(DETAIL, start(REVIEW));
+  const all = [
+    "Who can join? Not decided. Now: Anyone can join.", "Users: 100 people", "Speed: 2 seconds (nobody said this)",
+    "To put right: It is cut off.", "Stays for now: No limit.", "## Signing in", "REQ-3, Sign in: 8 characters",
+  ];
+  for (const line of all) expect(text).toContain(line);
+});

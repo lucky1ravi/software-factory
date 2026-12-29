@@ -19,7 +19,8 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (!this.state.failed) return this.props.children;
     return (
       <p role="alert" className="p-6">
-        This screen broke. <a href="#/" onClick={() => window.location.reload()} className="underline">Load it again</a>
+        This screen broke. <a href="#/" onClick={() => window.location.reload()} className="underline">Load it again</a>.
+        After an update, close the factory app first and start it again.
       </p>
     );
   }

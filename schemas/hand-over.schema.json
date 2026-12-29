@@ -20,7 +20,11 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["where", "what"],
-        "properties": { "where": { "type": "string" }, "what": { "type": "string" } }
+        "properties": {
+          "where": { "type": "string" },
+          "title": { "type": "string", "maxLength": 140, "description": "The fault in one plain sentence, for a person who doesn't know our codes." },
+          "what": { "type": "string" }
+        }
       }
     },
     "questions": {
@@ -34,6 +38,52 @@
           "suggested": { "type": "string", "description": "Your answer to it. With `choices`, one of them word for word; reasons belong in `question`." },
           "choices": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 120 }, "description": "Short answers to pick from, your suggestion among them. Leave out where only their own words will do." },
           "many": { "type": "boolean" }
+        }
+      }
+    },
+    "decide": {
+      "type": "array",
+      "description": "Only if your instructions ask for it: the few points that need a person's judgement at the gate.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "now", "why", "choices", "about"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "now": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "why": { "type": "string", "minLength": 1, "maxLength": 400 },
+          "choices": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["choice", "means", "change"],
+              "properties": {
+                "choice": { "type": "string", "minLength": 1, "maxLength": 80 },
+                "means": { "type": "string", "maxLength": 160 },
+                "change": { "type": "string", "maxLength": 500 }
+              }
+            }
+          },
+          "about": { "type": "array", "minItems": 1, "items": { "type": "string", "maxLength": 80 } },
+          "screen": { "type": "string", "maxLength": 80 }
+        }
+      }
+    },
+    "themes": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "Only if your instructions ask for it: which requirements belong together.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "about", "requirements"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "about": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "requirements": { "type": "array", "minItems": 1, "items": { "type": "string", "maxLength": 12 } }
         }
       }
     }

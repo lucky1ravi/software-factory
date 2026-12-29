@@ -1,0 +1,159 @@
+import type { Detail, Review } from "../../api/types";
+
+/** Writes their own wish instead of one of the choices. */
+export const OWN = -1;
+
+/** How a list of choices starts. The factory knows it by this, in `review.py`. */
+const CHOICES = "Please change these points.";
+
+/** What a person chose so far. Everything they didn't touch stays as it is. */
+export interface Picked {
+  step: number;
+  /** The place of the choice for each decision, or OWN. */
+  decided: Record<number, number>;
+  own: Record<number, string>;
+  /** Another value for a number, by its place. An empty text changes nothing yet. */
+  numbers: Record<string, string>;
+  /** Which faults to put right. */
+  faults: Record<number, boolean>;
+  /** What should be different about a small rule, by its text. */
+  rules: Record<string, string>;
+  more: string;
+  /** Who makes the changes. Empty means the usual one. */
+  agent: string;
+}
+
+export function start(review: Review): Picked {
+  const faults = Object.fromEntries(review.faults.map((fault, at) => [at, fault.open]));
+  return { step: 0, decided: {}, own: {}, numbers: {}, faults, rules: {}, more: "", agent: "" };
+}
+
+export type Part = "Look" | "Decide" | "Numbers" | "Faults" | "Details" | "Finish";
+
+export interface Step {
+  part: Part;
+  /** Which decision, for the steps that have one. */
+  at: number;
+}
+
+/** One thing at a time, and only the parts that this gate has. */
+export function stepsOf(review: Review): Step[] {
+  const one = (part: Part, there: boolean): Step[] => (there ? [{ part, at: 0 }] : []);
+  return [
+    { part: "Look", at: 0 },
+    ...review.decisions.map((_, at): Step => ({ part: "Decide", at })),
+    ...one("Numbers", review.targets.length > 0),
+    ...one("Faults", review.faults.length > 0),
+    ...one("Details", review.themes.length > 0),
+    { part: "Finish", at: 0 },
+  ];
+}
+
+export const many = (count: number, one: string, more = `${one}s`) => `${count} ${count === 1 ? one : more}`;
+
+/** How many points nobody decided, and how many small rules the agents filled in. */
+export function rulesOf(review: Review): { points: number; rules: number } {
+  const count = (undecided: boolean) =>
+    review.themes.filter((theme) => theme.undecided === undecided).reduce((sum, theme) => sum + theme.rules.length, 0);
+  return { points: count(true), rules: count(false) };
+}
+
+/** What there is to look through besides the decisions. */
+export function others(review: Review): { part: Part; words: string }[] {
+  const { points, rules } = rulesOf(review);
+  const all: [Part, number, string][] = [
+    ["Numbers", review.targets.length, many(review.targets.length, "number")],
+    ["Faults", review.faults.length, many(review.faults.length, "known fault")],
+    ["Details", points, many(points, "point to check", "points to check")],
+    ["Details", rules, many(rules, "small rule")],
+  ];
+  return all.filter(([, count]) => count > 0).map(([part, , words]) => ({ part, words }));
+}
+
+export const isDecided = (picked: Picked, at: number) =>
+  picked.decided[at] !== undefined && (picked.decided[at] !== OWN || Boolean(picked.own[at]?.trim()));
+
+/** In a few words, what a person chose for one decision. */
+export function chosen(review: Review, picked: Picked, at: number): string {
+  if (!isDecided(picked, at)) return "";
+  const pick = picked.decided[at]!;
+  return pick === OWN ? picked.own[at]!.trim() : (review.decisions[at]!.choices[pick]?.choice ?? "");
+}
+
+/** An agent's text on one line. It must not notify anyone, so @ stops being a mention. */
+const quiet = (text: string) => text.replace(/\s+/g, " ").trim().replaceAll("@", "@​");
+
+/** Everything that has to be different, each as an order that an agent can act on. */
+export function changes(review: Review, picked: Picked): string[] {
+  const decisions = review.decisions.map((point, at) => {
+    const pick = picked.decided[at];
+    if (pick === undefined) return "";
+    const order = pick === OWN ? (picked.own[at] ?? "").trim() : quiet(point.choices[pick]?.change ?? "");
+    return order && `${quiet(point.title)} ${order}`;
+  });
+  const numbers = review.targets.map(({ topic, target }, at) => {
+    const value = picked.numbers[at]?.trim();
+    return value ? `${topic}: ${value} (it was: ${quiet(target)})` : "";
+  });
+  const faults = review.faults.map((fault, at) => (picked.faults[at] ? `Put this right. ${quiet(fault.texts[0]!)}` : ""));
+  const rules = review.themes.flatMap((theme) => theme.rules).map(({ text }) => {
+    const wish = picked.rules[text]?.trim();
+    return wish ? `${wish} (it was: ${quiet(text)})` : "";
+  });
+  return [...decisions, ...numbers, ...faults, ...rules, picked.more.trim()].filter(Boolean);
+}
+
+/** The decisions that a person made, so that nobody asks about them again. */
+function settled(review: Review, picked: Picked): string[] {
+  return review.decisions.flatMap((point, at) => {
+    const choice = chosen(review, picked, at);
+    return choice ? [`${quiet(point.title)} ${quiet(choice)}`] : [];
+  });
+}
+
+const numbered = (lines: string[]) => lines.map((line, at) => `${at + 1}. ${line}`);
+const listed = (lines: string[]) => lines.map((line) => `- ${line}`);
+
+/** What goes to the agents. */
+export function message(review: Review, picked: Picked): string {
+  const orders = changes(review, picked);
+  const done = settled(review, picked);
+  // Only their own words, as if they had typed them at the gate.
+  if (orders.length === 1 && picked.more.trim() && done.length === 0) return picked.more.trim();
+  const parts = [`${CHOICES} Everything else stays as it is.\n${numbered(orders).join("\n")}`];
+  if (done.length > 0) parts.push(`This is decided, so don't bring it up again:\n${listed(done).join("\n")}`);
+  return parts.join("\n\n");
+}
+
+/** What goes into the run's record with an approval. */
+export function record(review: Review, picked: Picked): string {
+  const done = settled(review, picked);
+  return done.length > 0 ? `decided: ${done.join("; ")}` : "";
+}
+
+/** Faults that are only on the prototype's screens go to its builder. The rest goes the usual way. */
+export function whoCorrects({ review, actions }: Detail, picked: Picked): string {
+  const who = actions.send_back_to;
+  if (who.some((one) => one.agent === picked.agent)) return picked.agent;
+  const ticked = review.faults.filter((_, at) => picked.faults[at]);
+  const nothingElse = ticked.length > 0 && ticked.length === changes(review, picked).length;
+  const builder = who.find((one) => one.agent === "prototype-builder");
+  return (nothingElse && ticked.every((fault) => fault.screens) && builder ? builder : who[0])?.agent ?? "";
+}
+
+/** The whole review as a text to keep, or to give to somebody. */
+export function asText({ review, summary }: Detail, picked: Picked): string {
+  const list = (title: string, lines: string[]) => (lines.length > 0 ? `## ${title}\n\n${lines.join("\n")}\n` : "");
+  const decisions = review.decisions.map((point, at) => `${point.title} ${chosen(review, picked, at) || `Not decided. Now: ${point.now}`}`);
+  const numbers = review.targets.map((one) => `${one.topic}: ${one.target}${one.assumed ? " (nobody said this)" : ""}`);
+  const faults = review.faults.map((fault, at) => `${picked.faults[at] ? "To put right" : "Stays for now"}: ${fault.title} ${fault.more}`.trim());
+  return [
+    `# Review: ${summary.title}\n`,
+    `Request ${summary.issue ?? summary.id}, ${new Date().toLocaleString()}\n`,
+    list("Decisions", listed(decisions)),
+    list("To change", numbered(changes(review, picked))),
+    list("Numbers", listed(numbers)),
+    list("Known faults", listed(faults)),
+    ...review.themes.map((theme) => list(theme.title, listed(theme.rules.map((rule) => rule.text)))),
+  ].filter(Boolean).join("\n");
+}

@@ -22,6 +22,7 @@ from factory.lessons import INTAKE, Kind, Lesson, LessonBook
 from factory.messages import Messages, quiet
 from factory.pending import Pending
 from factory.records import Records, StopOrder
+from factory.review import is_choices
 from factory.routes import conditions, for_form
 from factory.state import Approval, RunState, WaitKind
 
@@ -30,6 +31,8 @@ APPROVER, BACKUP = "approver", "backup"
 
 # A job on GitHub lasts six hours at most. The five-hour limit always fits.
 LONGEST_SLEEP = 8 * 24 * 60
+# What a person chose at a gate is one line in the log.
+LONGEST_NOTE = 2000
 
 
 @dataclass(frozen=True)
@@ -54,7 +57,7 @@ class People:
         self.messages = messages
         self.lessons = LessonBook(records.root)
 
-    def approve(self, run_id: str, gate: str, by: str) -> str:
+    def approve(self, run_id: str, gate: str, by: str, decided: str = "") -> str:
         """Approve the gate that the run waits at."""
         state = self._for_gate(run_id, by, gate, f"approve {gate}")
         if state.client_work and gate in MERGE_GATES and _same(by, state.started_by):
@@ -69,6 +72,9 @@ class People:
         if not pull and self._has_change(state, gate):
             raise NotAllowedError(self.messages.no_pull(state))
         approval = Approval(gate, by, self.flow.now(), state.step.task, state.versions)
+        if decided:
+            # Who chose what, for anyone who asks later.
+            self.flow.log(state, by, f"at {gate}, {_one_line(decided)}")
         if self._needs_two(state, gate):
             first = self._first_of_two(state, approval)
             if first is None:
@@ -211,12 +217,14 @@ class People:
         if back is None:
             raise NotAllowedError(f"{agent} hasn't worked on this run.")
         self._advise(state, by, agent, advice, gate)
-        noted = self._learn(state, by, agent, advice)
+        # What somebody chose in a review is a decision about this app. Nothing in it
+        # is a mistake that an agent could learn from.
+        noted = "" if is_choices(advice) else self._learn(state, by, agent, advice)
         self.flow.log(state, by, f"sent {gate} back to {agent}")
         state.open_points = []
         self.flow.go_to(state, back, self.records.folder(run_id))
         said = f"Sent back to {self.messages.agent(agent)}."
-        return self._saved(state, f"{said} {noted}")
+        return self._saved(state, f"{said} {noted}".strip())
 
     def change(self, run_id: str, by: str, text: str) -> str:
         """The person wants something else now: go back to the requirements.
@@ -808,6 +816,10 @@ def _same(one: str, other: str) -> bool:
 
 def _only(people: Sequence[str], what: str) -> str:
     return f"Only {', '.join(people)} can {what}. This was ignored and logged."
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())[:LONGEST_NOTE]
 
 
 def _drop_unmerged(folder: Path) -> None:

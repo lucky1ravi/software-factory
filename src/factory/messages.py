@@ -225,11 +225,13 @@ class Messages:
         if state.change in state.pulls:
             parts.append(self.pull(state))
         if state.notes:
-            parts.append(self.notes(state.notes))
+            parts += self.decisions(state.notes)
         if state.open_points:
             parts.append(f"Still open:\n{bullets(state.open_points)}")
         if state.left_over:
             parts.append(self.left(state.left_over))
+        if notes := self.notes(state.notes):
+            parts.append(notes)
         parts.append(self.used(state))
         parts.append(
             f"Reply `/approve {name}`, or `/send-back {name}` and what to change."
@@ -319,15 +321,55 @@ class Messages:
         """The targets, and what an agent chose because nobody had decided it."""
         found = sort_notes(notes)
         groups = {
-            "**Targets**, and how each is measured": found.targets,
-            "**Assumptions.** Nobody said these, so please check them": (
-                found.assumptions
-            ),
             "Nobody decided these points yet, so please check them": found.others,
+            "**Targets**, and how each is measured": found.targets,
         }
-        return "\n\n".join(
-            f"{title}:\n{bullets(lines)}" for title, lines in groups.items() if lines
-        )
+        parts = [f"{title}:\n{bullets(x)}" for title, x in groups.items() if x]
+        if found.assumptions:
+            # A long list of small rules is there for who wants it, and in nobody's way.
+            parts.append(
+                "<details><summary><b>Assumptions.</b> Nobody said these: "
+                f"{len(found.assumptions)} small rules that the agents filled in"
+                f"</summary>\n\n{bullets(found.assumptions)}\n\n</details>"
+            )
+        return "\n\n".join(parts)
+
+    def decisions(self, notes: Sequence[str]) -> list[str]:
+        """The few points that need a person, each with what else they can choose."""
+        parts = []
+        for number, one in enumerate(sort_notes(notes).decisions, 1):
+            choices = [
+                f"{x['choice']} ({x['means']})" if x["means"] else x["choice"]
+                for x in one["choices"]
+            ]
+            parts.append(
+                f"{number}. **{quiet(one['title'])}** Now: {quiet(one['now'])} "
+                f"{quiet(one['why'])}\n"
+                + "\n".join(f"   - {quiet(choice)}" for choice in choices)
+            )
+        if not parts:
+            return []
+        return [
+            "**Your judgement is needed here.** The first choice is how it is now:",
+            "\n".join(parts),
+        ]
+
+    def noted(self, notes: Sequence[str]) -> str:
+        """What one step found, in short. The gate shows all of it."""
+        found = sort_notes(notes)
+        counts = {
+            "decision": len(found.decisions),
+            "target": len(found.targets),
+            "assumption": len(found.assumptions),
+        }
+        said = [f"{n} {name}{'s' * (n > 1)}" for name, n in counts.items() if n]
+        parts = [f"For you to check at the gate: {', '.join(said)}."] if said else []
+        if found.others:
+            parts.append(
+                "Nobody decided these points yet, so please check them:\n"
+                f"{bullets(found.others)}"
+            )
+        return "\n\n".join(parts)
 
     def left(self, left: Sequence[str]) -> str:
         """Faults that stay in the app, and things that nobody checked."""

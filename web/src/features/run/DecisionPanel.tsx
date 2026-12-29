@@ -1,4 +1,4 @@
-import { useDecide } from "../../api/queries";
+import { useDecide, useSent } from "../../api/queries";
 import type { Decision, Detail } from "../../api/types";
 import Button from "../../components/Button";
 import ErrorNote from "../../components/ErrorNote";
@@ -10,6 +10,7 @@ import LeftOver from "./LeftOver";
 import MoreActions from "./MoreActions";
 import CreateAppForm from "./CreateAppForm";
 import ResumeForm from "./ResumeForm";
+import ReviewStart from "./ReviewStart";
 import TextForm from "./TextForm";
 import WhyWaiting from "./WhyWaiting";
 
@@ -56,12 +57,15 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
   const oneByOne = actions.answer && detail.questions.length > 0;
   // Once an answer or a gate decision is sent, it can't be sent twice: the questions and the
   // gate's buttons go away, until the run has something new for you.
-  const sentNow = decide.isSuccess && decide.variables.seen === seen ? decide.variables.command : "";
-  const answered = sentNow === "answer";
-  const decided = sentNow === "approve" || sentNow === "send-back";
+  const sentNow = useSent(id, seen);
+  const answered = sentNow.includes("answer");
+  const decided = sentNow.includes("approve") || sentNow.includes("send-back");
   // A check speaks to the agent. The person reads the plain words, and can open the rest.
   const exact = Boolean(detail.why) && summary.waiting === "decision";
-  const nothingToSay = detail.targets.length === 0 && detail.assumptions.length === 0 && detail.notes.length === 0 && detail.open_points.length === 0 && detail.left_over.length === 0;
+  const lists = [detail.review.decisions, detail.targets, detail.assumptions, detail.notes, detail.open_points, detail.left_over];
+  const nothingToSay = lists.every((list) => list.length === 0);
+  // At a gate all of it is looked at in the review, one thing at a time.
+  const inReview = summary.waiting === "gate" && !nothingToSay;
   if (finished && !question && nothingToSay) return null;
   const heading = finished ? "Worth knowing" : summary.needs_you ? "Your turn" : "Where it stands";
   const points = (
@@ -77,7 +81,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
     <>
       {busy && <p role="status">The factory is working on this run now.</p>}
       {/* Only until the run moves on: the next decision has not been sent. */}
-      {decide.isSuccess && decide.variables.seen === seen && (
+      {sentNow.length > 0 && (
         <p role="status" className="font-semibold">Sent. The factory picks it up in about a minute.</p>
       )}
       <ErrorNote error={decide.error} />
@@ -105,10 +109,12 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="decision">{atYourGate && atGate ? `Gate ${atGate.number}: ${atGate.label}` : heading}</h2>
-            {atYourGate && !decided && <p className="text-mute">Your decision is needed. Check what is below, then approve or send back.</p>}
+            {atYourGate && !decided && (
+              <p className="text-mute">Your decision is needed. {inReview ? "The review shows you one thing at a time." : "Check what is below, then approve or send back."}</p>
+            )}
           </div>
           {gate && atYourGate && !decided && (
-            <GateForm key={seen} gate={gate} choices={actions.send_back_to} disabled={waits} onSend={send} />
+            <GateForm key={seen} gate={gate} choices={actions.send_back_to} disabled={waits} quiet={inReview} onSend={send} />
           )}
         </div>
         {sent}
@@ -122,7 +128,7 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
         {actions.resume && !actions.create_app && (
           <ResumeForm needsApp={actions.needs_app_name} disabled={waits} onSend={(text) => send({ command: "resume", text })} />
         )}
-        {points}
+        {inReview ? !decided && <ReviewStart id={id} detail={detail} /> : points}
         {atYourGate && nothingToSay && (
           <p>The agents reported no open points and no risks.</p>
         )}

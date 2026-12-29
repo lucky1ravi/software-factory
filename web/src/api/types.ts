@@ -145,7 +145,59 @@ export interface Why {
   routine: boolean;
 }
 
+/** A point that needs a person's judgement. The first choice keeps it as it is. */
+export interface DecisionPoint {
+  title: string;
+  now: string;
+  why: string;
+  choices: { choice: string; means: string; change: string }[];
+  about: string[];
+  screen?: string;
+}
+
+export interface Target {
+  topic: string;
+  target: string;
+  measured: string;
+  assumed: boolean;
+}
+
+/** A small rule that an agent filled in. `text` is the whole of it. */
+export interface Rule {
+  text: string;
+  title: string;
+  parts: string[];
+}
+
+export interface Theme {
+  title: string;
+  about: string;
+  rules: Rule[];
+  /** Points that nobody decided, and not small rules. */
+  undecided: boolean;
+}
+
+/** Something that is wrong and still in, with every report of it. */
+export interface Fault {
+  texts: string[];
+  title: string;
+  more: string;
+  /** The reviewer asked for it to be put right. */
+  open: boolean;
+  /** Only about screens of the prototype. */
+  screens: boolean;
+}
+
+/** What to look at before a gate, sorted by how much it needs a person. */
+export interface Review {
+  decisions: DecisionPoint[];
+  targets: Target[];
+  faults: Fault[];
+  themes: Theme[];
+}
+
 export interface Detail {
+  review: Review;
   why?: Why | null;
   /** The app that the request form asked for, while there is none yet. */
   new_app?: { name: string; kind: string; private?: boolean } | null;

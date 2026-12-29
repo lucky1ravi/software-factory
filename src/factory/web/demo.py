@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta
 
 from factory.lessons import LESSONS_FILE, Lesson
+from factory.review import as_notes
 from factory.routes import RouteStep
 from factory.state import (
     Approval,
@@ -202,7 +203,60 @@ _ASSUMPTIONS = (
     "Assumption: Speed: a page opens within 2 seconds. You accepted the suggestion.",
     "Assumption: Downtime: at most 4 hours in a month. You accepted the suggestion.",
     "Assumption: REQ-1, Add a task: the newest task comes first",
+    "Assumption: REQ-2, Sign in: a password has at least 8 characters; after 5 wrong "
+    "tries the person waits 15 minutes",
+    "Assumption: The app is in English.",
 )
+_DECIDE = [
+    {
+        "title": "Who can join?",
+        "now": "Anyone who opens the app can create an account.",
+        "why": "You said 12 people of one team, but nothing stops anyone else.",
+        "choices": [
+            {"choice": "Anyone can join", "means": "As it is now", "change": ""},
+            {
+                "choice": "Only people I add",
+                "means": "You enter their email address first",
+                "change": "Only people whose email address the owner added can create "
+                "an account.",
+            },
+            {
+                "choice": "Everyone at our company",
+                "means": "By the ending of their email address",
+                "change": "Only people with an email address of our company can create "
+                "an account.",
+            },
+        ],
+        "about": ["Users"],
+        "screen": "list",
+    },
+    {
+        "title": "How long may it be down?",
+        "now": "At most 4 hours in a month.",
+        "why": "Nobody sees their tasks while it is down. Nobody asked you about it.",
+        "choices": [
+            {"choice": "4 hours a month", "means": "As it is now", "change": ""},
+            {
+                "choice": "1 hour a month",
+                "means": "Costs more to run",
+                "change": "The app may be down for at most 1 hour in a month.",
+            },
+        ],
+        "about": ["Downtime"],
+    },
+]
+_THEMES = [
+    {
+        "title": "Tasks",
+        "about": "The order of the list.",
+        "requirements": ["REQ-1"],
+    },
+    {
+        "title": "Signing in",
+        "about": "Passwords and wrong tries.",
+        "requirements": ["REQ-2"],
+    },
+]
 
 # A big change in the middle of its building.
 TASK_TITLES = (
@@ -354,6 +408,12 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
         tried("prototype-builder", 3, 35, 1.08, ("prototype/index.html",)),
     ]
     fresh.attempts[1].notes = [*_TARGETS, *_ASSUMPTIONS]
+    fresh.attempts[2].notes = [*as_notes({"decide": _DECIDE, "themes": _THEMES})]
+    fresh.attempts[3].left = ["A long task sits close to the line below it."]
+    fresh.open_points = [
+        "REQ-1; list: The page promises something that isn't true yet. Without "
+        "internet it says that a task was saved. Say that it is saved later."
+    ]
     fresh.position = next(
         i for i, step in enumerate(fresh.route) if step.name == "gate-1"
     )

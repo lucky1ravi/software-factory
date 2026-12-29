@@ -46,7 +46,7 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
     first, _, rest = command.rest.partition(" ")
     match command.name:
         case "approve":
-            return people.approve(run_id, _gate(first), by)
+            return people.approve(run_id, _gate(first), by, rest)
         case "send-back":
             return people.send_back(run_id, _gate(first), by, rest)
         case "change":

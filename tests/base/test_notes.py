@@ -11,8 +11,9 @@ from factory.web.reading import Run
 
 
 def test_a_note_of_an_older_run_stays_a_note() -> None:
-    found = sort_notes(["REQ-1: an old rule", "Target: Speed: 2 s", "Assumption: x"])
-    assert found.others == ("REQ-1: an old rule",)
+    old = ("REQ-1: an old rule", "Decision: use one database")
+    found = sort_notes([*old, "Target: Speed: 2 s", "Assumption: x"])
+    assert found.others == old and found.decisions == ()
     assert (found.targets, found.assumptions) == (("Speed: 2 s",), ("x",))
 
 
@@ -31,6 +32,6 @@ def test_the_first_gate_shows_every_target_and_assumption(bench: Bench) -> None:
     assert len(detail.targets) == len(rows) == 9
     assert detail.assumptions == ("REQ-1, Do what was asked: the newest comes first",)
     message = Messages(factory, workflow).now(state)
-    assert "**Targets**" in message and "**Assumptions.**" in message
+    assert "**Targets**" in message and "<b>Assumptions.</b>" in message
     for line in (*detail.targets, *detail.assumptions):
         assert line in message

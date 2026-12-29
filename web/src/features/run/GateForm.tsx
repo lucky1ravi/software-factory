@@ -7,10 +7,12 @@ interface Props {
   gate: string;
   choices: Actions["send_back_to"];
   disabled: boolean;
+  /** There is a review to go through first, so approving isn't the main thing to do. */
+  quiet: boolean;
   onSend: (decision: Omit<Decision, "seen">) => void;
 }
 
-export default function GateForm({ gate, choices, disabled, onSend }: Props) {
+export default function GateForm({ gate, choices, disabled, quiet, onSend }: Props) {
   const [back, setBack] = useState(false);
   const [text, setText] = useState("");
   const [agent, setAgent] = useState(choices[0]?.agent ?? "");
@@ -18,7 +20,7 @@ export default function GateForm({ gate, choices, disabled, onSend }: Props) {
   if (!back) {
     return (
       <div className="flex flex-wrap gap-3">
-        <Button disabled={disabled} onClick={() => onSend({ command: "approve", gate })}>
+        <Button look={quiet ? "plain" : "main"} disabled={disabled} onClick={() => onSend({ command: "approve", gate })}>
           Approve gate {number}
         </Button>
         <Button look="plain" disabled={disabled} onClick={() => setBack(true)}>Send back</Button>

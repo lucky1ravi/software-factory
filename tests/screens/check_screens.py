@@ -44,6 +44,8 @@ SCREENS = (
     "settings",
 )
 SIZES = (("desktop", 1280, "light"), ("phone", 390, "light"), ("dark", 1280, "dark"))
+# As many as the longest made-up review has. A higher number opens its last step.
+REVIEW_STEPS = 7
 FIND = """axe.run().then(r => r.violations.map(
     v => `${v.id}: ${v.help} (${v.nodes[0].target.join(' ')})`))"""
 
@@ -67,10 +69,15 @@ def start() -> subprocess.Popen[bytes]:
 
 
 def runs() -> list[str]:
-    """The addresses of the made-up runs."""
+    """The addresses of the made-up runs, and of each step of their reviews."""
     with urllib.request.urlopen(f"{BASE}/api/home", timeout=10) as answer:
         home = json.load(answer)
-    return [f"run/{run['id']}" for run in home["runs"]]
+    found = []
+    for run in home["runs"]:
+        found.append(f"run/{run['id']}")
+        if run["waiting"] == "gate":
+            found += [f"run/{run['id']}/review/{n}" for n in range(REVIEW_STEPS)]
+    return found
 
 
 def faults(page: Any, screen: str, errors: list[str]) -> list[str]:
@@ -82,6 +89,8 @@ def faults(page: Any, screen: str, errors: list[str]) -> list[str]:
     wider = page.evaluate("document.documentElement.scrollWidth - innerWidth")
     if wider > 0:
         found.append(f"the page is {wider} pixels too wide")
+    # What is folded away is looked at as well.
+    page.evaluate("document.querySelectorAll('details').forEach(x => x.open = true)")
     page.add_script_tag(content=AXE.read_text(encoding="utf-8"))
     return found + page.evaluate(FIND) + errors
 

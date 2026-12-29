@@ -60,6 +60,7 @@ const DETAIL: Detail = {
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
     answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
   },
+  review: { decisions: [], targets: [], faults: [], themes: [] },
   question: "", questions: [], targets: [], assumptions: [], notes: [], open_points: [], left_over: [], pulls: {}, app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
   agents: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }], feedback: true,
@@ -359,13 +360,12 @@ test("the estimate says plainly when there is too little history", async () => {
   expect(screen.getByText(/Usually US\$4.00 \(US\$2.00 to US\$9.00\), 10 minutes of agent work, and 3 days/)).toBeInTheDocument();
 });
 
-test("at a gate, the buttons are at the top, with risks and changes under them", () => {
+test("at a gate, the buttons are at the top, with the review and the changes under them", () => {
   const doc = { title: "Requirements", group: "Scope", new: true };
   const detail: Detail = {
     ...DETAIL,
-    steps: DETAIL.steps,
     open_points: ["Who may see it?"],
-    notes: ["Two people could book the same place."],
+    review: { ...DETAIL.review, faults: [{ texts: ["Who may see it?"], title: "Who may see it?", more: "", open: true, screens: false }] },
     documents: [
       { ...doc, name: "02-prd.md", since: "changed" },
       { ...doc, name: "02-brief.md", title: "Brief", since: "same" },
@@ -375,20 +375,38 @@ test("at a gate, the buttons are at the top, with risks and changes under them",
   expect(screen.getByRole("heading", { name: "Changed since the last decision" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Not changed, and not approved yet" })).toBeInTheDocument();
   const text = container.textContent ?? "";
-  const order = ["Approve gate 1", "Who may see it?", "Two people could", "Changed since"];
+  const order = ["Approve gate 1", "1 known fault", "Start the review", "Changed since"];
   const places = order.map((words) => text.indexOf(words));
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(places[0]).toBeGreaterThanOrEqual(0);
 });
 
-test("the first gate shows every target and every assumption", () => {
-  const targets = ["Users: 12 people (measured: 12 accounts)", "Speed: a page opens within 2 seconds (measured: timed on a phone)"];
-  const assumptions = ["Speed: a page opens within 2 seconds.", "REQ-1, Add a task: the newest task comes first"];
-  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, targets, assumptions }} busy={false} />);
-  expect(screen.getByRole("heading", { name: "Targets" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Assumptions" })).toBeInTheDocument();
-  for (const line of [...targets, ...assumptions]) expect(screen.getByText(line)).toBeInTheDocument();
-  expect(screen.queryByText("The agents reported no open points and no risks.")).not.toBeInTheDocument();
+test("a gate shows what needs judgement and how much else there is, and no long lists", () => {
+  const targets = ["Users: 12 people (measured: 12 accounts)"];
+  const assumptions = ["REQ-1, Add a task: the newest task comes first"];
+  const choices = [{ choice: "Anyone", means: "", change: "" }, { choice: "My team", means: "", change: "Only my team." }];
+  const review = {
+    decisions: [{ title: "Who can join?", now: "Anyone.", why: "You said 12.", choices, about: ["Users"] }],
+    targets: [{ topic: "Users", target: "12 people", measured: "12 accounts", assumed: false }],
+    faults: [],
+    themes: [{ title: "Tasks", about: "The list.", undecided: false, rules: [{ text: assumptions[0]!, title: "Add a task", parts: ["The newest task comes first"] }] }],
+  };
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, targets, assumptions, review }} busy={false} />);
+  expect(screen.getByRole("heading", { name: "1 decision needs your judgement" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Who can join?" })).toHaveAttribute("href", "#/run/0012-x/review/1");
+  expect(screen.getByRole("link", { name: "1 number" })).toHaveAttribute("href", "#/run/0012-x/review/2");
+  expect(screen.getByRole("link", { name: "1 small rule" })).toHaveAttribute("href", "#/run/0012-x/review/3");
+  expect(screen.getByRole("link", { name: "Start the review" })).toHaveAttribute("href", "#/run/0012-x/review");
+  for (const line of [...targets, ...assumptions]) expect(screen.queryByText(line)).toBeNull();
+});
+
+test("a long list that the factory folded in its message is folded here too", () => {
+  const text = "Before\n\n<details><summary><b>Assumptions.</b> 2 small rules</summary>\n\n- one\n- two\n\n</details>\n\nAfter";
+  const { container } = show(<Markdown text={text} />);
+  expect(container.querySelector("details:not([open]) > summary")).toHaveTextContent("Assumptions. 2 small rules");
+  expect(container.querySelectorAll("details li")).toHaveLength(2);
+  expect(container.textContent).not.toMatch(/<|>/);
+  expect(screen.getByText("After")).toBeInTheDocument();
 });
 
 test("a finished run keeps what was left, and starts a request for it", async () => {

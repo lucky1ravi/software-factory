@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { get, post } from "./client";
 import type {
@@ -137,12 +137,22 @@ export const useTickets = () =>
   useQuery({ queryKey: ["tickets"], queryFn: () => get<Ticket[]>("/api/tickets") });
 
 /** A change on the server, after which everything on screen is read again. */
-export function useSend<TInput, TResult = unknown>(send: (input: TInput) => Promise<TResult>) {
+export function useSend<TInput, TResult = unknown>(send: (input: TInput) => Promise<TResult>, name?: string[]) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: send, onSettled: () => client.invalidateQueries() });
+  return useMutation({ mutationKey: name, mutationFn: send, onSettled: () => client.invalidateQueries() });
 }
 
 export const useDecide = (id: string) =>
-  useSend((decision: Decision) =>
-    post(`/api/runs/${encodeURIComponent(id)}/decision`, decision),
+  useSend(
+    (decision: Decision) => post(`/api/runs/${encodeURIComponent(id)}/decision`, decision),
+    ["decide", id],
   );
+
+/** What was sent about this run since it last moved on, from whichever page. */
+export const useSent = (id: string, seen: string) =>
+  useMutationState({
+    filters: { mutationKey: ["decide", id], status: "success" },
+    select: (one) => one.state.variables as Decision,
+  })
+    .filter((one) => one.seen === seen)
+    .map((one) => one.command);

@@ -16,6 +16,7 @@
   --ok: light-dark(#0a6b49, #67d6a8);
   --warn: light-dark(#8f4500, #ffbd80);
   --warnsoft: light-dark(#ffe8d0, #4a3216);
+  --chosen: light-dark(#e9eefc, #1b2a52);
 }
 
 @theme inline {
@@ -32,11 +33,14 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-warnsoft: var(--warnsoft);
+  --color-chosen: var(--chosen);
   --font-sans: "Barlow", system-ui, sans-serif;
   --font-head: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
 }
 
 @layer base {
+  /* What gets the focus never hides under the bar at the bottom of a review. */
+  html { scroll-padding-bottom: 5rem; }
   body {
     /* File paths are long words. They break instead of widening a phone's screen. */
     overflow-wrap: break-word;
@@ -85,6 +89,10 @@
   .log-body .prose h1, .log-body .prose h2, .log-body .prose h3 { font-size: 1rem; margin-top: 0.75rem; }
   .prose blockquote { border-left: 4px solid var(--rule); padding-left: 0.9rem; color: var(--mute); }
 }
+
+/* The next thing to look at comes in softly. */
+.step-in { animation: step-in 0.2s ease-out; }
+@keyframes step-in { from { opacity: 0; transform: translateY(6px); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

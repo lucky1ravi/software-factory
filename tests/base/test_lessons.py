@@ -19,6 +19,7 @@ from factory.lessons import (
     doubts,
     for_agent,
 )
+from factory.review import CHOICES
 
 NOW = "2026-12-23T10:00:00+00:00"
 
@@ -166,6 +167,22 @@ def test_a_correction_becomes_a_lesson_that_the_next_run_reads(bench: Bench) -> 
     assert f"{told} holds lessons and known mistakes" in seen["prompt"]
     folder = bench.records.folder("0002-next")
     assert better in (folder / told).read_text(encoding="utf-8")
+
+
+def test_choices_from_a_review_are_no_lesson(bench: Bench) -> None:
+    """They say how this app should be, and not what an agent did wrong."""
+    written = Path(__file__).parents[2] / "web/src/features/review/picked.ts"
+    assert f'"{CHOICES}"' in written.read_text(encoding="utf-8")
+    bench.play({})
+    bench.start()
+    bench.go()
+    choices = f"{CHOICES} Everything else stays as it is.\n1. Who can join? My team."
+    said = command(bench, f"/send-back gate-1 product-analyst: {choices}")
+    assert said.startswith("Sent back to agent 2") and "lesson" not in said
+    assert bench.people.lessons.all() == []
+    bench.go()
+    comment = bench.records.folder(RUN) / "comments/gate-1-1.md"
+    assert choices in comment.read_text(encoding="utf-8")
 
 
 def test_an_answer_becomes_a_lesson_about_the_named_questions(bench: Bench) -> None:

@@ -190,6 +190,15 @@ def test_a_finished_run_offers_nothing(service: Service) -> None:
     assert actions.approve is None and not actions.stop and not actions.limit
 
 
+def test_what_was_decided_goes_along_with_an_approval(
+    service: Service, remote: FakeRemote
+) -> None:
+    text = "Who can join?\nAnyone."
+    seen = service.run(SCOPE)["detail"].seen
+    service.decide(SCOPE, Decision("approve", text, gate="gate-1"), seen)
+    assert sent(remote, 12) == ["/approve gate-1 Who can join? Anyone."]
+
+
 def test_approve_is_sent_once(service: Service, remote: FakeRemote) -> None:
     decision = Decision("approve", gate="gate-1")
     mark = seen(service, SCOPE)

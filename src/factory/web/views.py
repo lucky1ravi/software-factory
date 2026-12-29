@@ -13,6 +13,7 @@ from typing import Any
 import yaml
 
 from factory import asking
+from factory import review as reviewing
 from factory.asking import Asked
 from factory.config import Factory, Workflow
 from factory.creating import Wanted
@@ -231,6 +232,8 @@ class Detail:
     open_points: tuple[str, ...]
     # Faults that stay in the app and things that nobody checked, to the run's end.
     left_over: tuple[str, ...]
+    # The same, sorted for a person who has to decide at a gate.
+    review: reviewing.Review
     pulls: Mapping[str, str]
     # How the app's own tests on GitHub ended, for the change that waits for you.
     app_tests: Mapping[str, str] | None
@@ -405,6 +408,7 @@ def detail(
         notes=tuple(n for n in noted.others if n not in state.open_points),
         open_points=tuple(state.open_points),
         left_over=tuple(state.left_over),
+        review=reviewing.build(state.notes, state.open_points, state.left_over),
         pulls=state.pulls,
         app_tests=app_tests_of(state),
         minutes_used=round(state.seconds_worked / 60, 1),

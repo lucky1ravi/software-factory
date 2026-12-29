@@ -11,6 +11,7 @@ import ProductPage from "./features/products/ProductPage";
 import ProductsPage from "./features/products/ProductsPage";
 import NewRequestPage from "./features/request/NewRequestPage";
 import RequestsPage from "./features/requests/RequestsPage";
+import ReviewPage from "./features/review/ReviewPage";
 import TeamsPage from "./features/teams/TeamsPage";
 import RunPage from "./features/run/RunPage";
 import SettingsPage from "./features/settings/SettingsPage";
@@ -22,6 +23,8 @@ function page(route: Route) {
   switch (route.page) {
     case "run":
       return <RunPage key={route.id} id={route.id} file={route.file} />;
+    case "review":
+      return <ReviewPage key={route.id} id={route.id} step={route.step} />;
     case "products":
       return <ProductsPage />;
     case "product":
@@ -57,6 +60,8 @@ export default function App() {
   if (setup.error) return <ErrorNote error={setup.error} />;
   if (!setup.data) return null;
   if (!setup.data.ready) return <SignInPage problem={setup.data.problem} web={setup.data.web} />;
+  // A review gets the whole window, so that nothing leads away from it.
+  if (route.page === "review") return <main>{page(route)}</main>;
   return (
     <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] print:block">
       <Nav current={route.page} web={setup.data.web} />

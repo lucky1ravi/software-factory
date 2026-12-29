@@ -730,6 +730,8 @@ def main() -> int:
     answer = move.get("answer", answer | move.get("note", {}))
     if agent == "product-analyst" and move.get("writes", True):
         analyze(answer.get("questions", []), move.get("suggested", ""))
+    if agent == "spec-critic" and answer["status"] == "done":
+        answer.setdefault("decide", [])
     if agent == "spec-critic" and move.get("writes", True):
         criticize(answer.get("issues", []), option("-p"))
     if agent == "security-reviewer" and move.get("writes", True):
