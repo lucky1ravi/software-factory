@@ -28,6 +28,7 @@ import Estimate from "../features/request/Estimate";
 import NewRequestPage from "../features/request/NewRequestPage";
 import Modules, { NextModule, useNextModules } from "../features/today/Modules";
 import SettingsPage from "../features/settings/SettingsPage";
+import { toCsv } from "../components/csv";
 import DataTable, { type TableView } from "../components/DataTable";
 import { allProducts } from "../features/today/products";
 import Releases from "../features/today/Releases";
@@ -865,4 +866,14 @@ test("several ticked lessons are approved one by one, after a yes", async () => 
   await userEvent.click(screen.getByRole("button", { name: "Yes" }));
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
   expect(fetcher.mock.calls.map((call) => call[0])).toEqual(["/api/lessons/L2", "/api/lessons/L3"]);
+});
+
+test("a file of a list can't run a formula, and keeps commas and quotes", () => {
+  expect(toCsv(["Name", "Used"], [['=HYPERLINK("x")', -2], ["a, b", 3]])).toBe(
+    'Name,Used\r\n"\'=HYPERLINK(""x"")",-2\r\n"a, b",3\r\n',
+  );
+});
+
+test("a time in a file of a list is one a spreadsheet reads", () => {
+  expect(toCsv(["Sent"], [["2026-05-04T10:30:00+00:00"]])).toMatch(/^Sent\r\n2026-05-0\d \d\d:\d\d\r\n$/);
 });

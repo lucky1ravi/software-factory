@@ -289,9 +289,11 @@ def _reading(app: FastAPI, session: Session) -> None:
         page: int = 0,
         size: int = 25,
         whose: str = "",
+        every: bool = False,
     ) -> dict[str, Any]:
         return session.use(request).runs_page(
             mine=whose == "mine",
+            every=every,
             words=q,
             state=state,
             kind=kind,

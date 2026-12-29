@@ -121,7 +121,7 @@ export default function ProductPage({ name, tab }: { name: string; tab: ProductT
             <h2>Fixes asked for</h2>
             <DataTable
               name={`fixes:${name}`}
-              source={fixPages}
+              {...fixPages}
               columns={RUN_COLUMNS.filter((column) => column.key !== "app" && column.key !== "kind")}
               id={(run) => run.id}
               words={() => ""}

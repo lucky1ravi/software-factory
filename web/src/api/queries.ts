@@ -41,14 +41,20 @@ export interface RunsWanted {
   down?: boolean;
   page?: number;
   size?: number;
+  /** Every row that matches, and not one page. */
+  every?: boolean;
+}
+
+export function runsUrl(wanted: RunsWanted): string {
+  const asked = Object.entries(wanted).filter(([, value]) => value !== undefined && value !== "");
+  return `/api/runs?${new URLSearchParams(asked.map(([key, value]) => [key, String(value)])).toString()}`;
 }
 
 export const useRuns = (wanted: RunsWanted) => {
-  const asked = Object.entries(wanted).filter(([, value]) => value !== undefined && value !== "");
-  const query = new URLSearchParams(asked.map(([key, value]) => [key, String(value)])).toString();
+  const url = runsUrl(wanted);
   return useQuery({
-    queryKey: ["runs", query],
-    queryFn: () => get<RunsPage>(`/api/runs?${query}`),
+    queryKey: ["runs", url],
+    queryFn: () => get<RunsPage>(url),
     refetchInterval: 15_000,
     // The last page stays in sight while the next one is read.
     placeholderData: keepPreviousData,

@@ -1,5 +1,6 @@
-import { useRuns, type RunsWanted } from "../../api/queries";
-import type { Summary } from "../../api/types";
+import { get } from "../../api/client";
+import { runsUrl, useRuns, type RunsWanted } from "../../api/queries";
+import type { RunsPage, Summary } from "../../api/types";
 import type { Column, Filter, TableView } from "../../components/DataTable";
 import { usd, when } from "../../format";
 import { runLink } from "../../router";
@@ -71,15 +72,19 @@ export const KIND_FILTER: Filter<Summary> = {
 
 /** A table of runs that the server searches, sorts and pages. `only` always holds. */
 export function useRunPages(only: RunsWanted = {}) {
-  return function useSource(view: TableView) {
-    return useRuns({
-      q: view.words.trim(),
-      ...view.chosen,
-      sort: view.key,
-      down: view.down,
-      page: view.page,
-      size: view.size,
-      ...only,
-    });
+  const wanted = (view: TableView): RunsWanted => ({
+    q: view.words.trim(),
+    ...view.chosen,
+    sort: view.key,
+    down: view.down,
+    page: view.page,
+    size: view.size,
+    ...only,
+  });
+  return {
+    source: function useSource(view: TableView) {
+      return useRuns(wanted(view));
+    },
+    all: async (view: TableView) => (await get<RunsPage>(runsUrl({ ...wanted(view), every: true }))).rows,
   };
 }
