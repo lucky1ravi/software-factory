@@ -350,8 +350,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -494,15 +494,19 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T03:27:11+00:00",
+   "usd": 0.19655050000000002,
+   "turns": 11,
+   "session": "690c7ea3-a743-4064-91cd-e5959c322ff5",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "[Bench Tracker] By its code map, the text under \"You can't open this page\" mentions only the admin's pages. A Member who opens \"Today's rooms\" would see that text, although recruiters and delivery managers may open the page too."
+   ],
+   "files": {
+    "03-spec-review.md": "25c17bc58dd26e3f0fef921db602128b88ce23865b2b34c76123023534bb4692"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -510,13 +514,21 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {
   "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-6, REQ-1: [Room Booking] Every call with a wrong or no key adds a record kept for a year, and no limit is required, so strangers can fill the database that bookings need (L17). Cap unknown-caller entries on a \"Suggested\" line, always recording Bench Tracker's calls, and add a check.",
+  "REQ-2, REQ-3, REQ-9: [Both apps] Bookers with the same name, or a removed room and a new one with its name, look alike, so the list can seem to show a double booking (L89). Say so on a \"Suggested\" line and add a check with overlapping bookings of a removed and a new \"Neem\"."
+ ],
  "open_points": [],
- "broke": [],
+ "broke": [
+  "L17",
+  "L89"
+ ],
  "learning": [],
  "warned": [],
  "log": [
