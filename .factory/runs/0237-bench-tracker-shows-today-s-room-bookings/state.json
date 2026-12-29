@@ -350,8 +350,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -562,15 +562,19 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T03:30:42+00:00",
+   "usd": 0.1632554,
+   "turns": 12,
+   "session": "0a35a6c8-a034-4380-b35a-abb911598a4b",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "Bench Tracker: the text under \"You can't open this page\" mentions only the admin's pages. A Member who opens \"Today's rooms\" (REQ-10.b) would see it, although that page is not only for admins."
+   ],
+   "files": {
+    "03-spec-review.md": "0ee1117409b62075f5e82f6e8dc98f17a5699b739668be831a404eeb035c3ad1"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
