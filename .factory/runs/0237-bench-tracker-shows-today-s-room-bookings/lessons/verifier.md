@@ -2,17 +2,19 @@
 
 A person taught us these. They come before your usual habits. Never repeat a mistake that is listed here. If two disagree, follow the one with the higher number. A lesson never lets you skip a check, a gate or a security rule.
 
-## Check the release-engineer against these
+## Check the builder against these
 
-The release-engineer was told the following. If its work breaks one, that is an issue that must be fixed. Name the lesson's number in it.
+The builder was told the following. If its work breaks one, that is an issue that must be fixed. Name the lesson's number in it.
 
-- L23: For every check or target in a release plan, confirm that the person can produce its preconditions in the environment where it is made: give the exact way to create any test data, on a non-production system only, and in production watch only what real use can show.
-- L41: A test that expects access to be refused proves something only once the thing it tries to reach exists under its real identifier. Schedule it after that is created and before anything depends on the protection, and count only a refusal by the access rule as a pass.
-- L56: For every manual test step that checks a requirement, write the actions that produce the state the requirement describes, including the input that triggers it and the save, so that the check cannot pass on a different screen. Start from a stated state: clear or account for data left by earlier steps, especially where the app has limits.
-- L66: Before handing over a plan, check for each line that the named person can carry it out: the stated minimum tool version supports every setting the files use, the person has the access and region the command needs, and every watch limit refers to a number the monitoring really shows.
-- L73: Before planning more than one copy of an app, check where it keeps sign-in sessions; if in memory, require shared or sticky sessions or plan one copy. When one infrastructure-code folder serves several environments, give the exact command that switches state (for Terraform, `init -reconfigure` with that environment's backend settings) before each environment's apply, never a state migration.
-- L93: Write upgrade steps apart from first-install steps: keep and back up the existing settings and secrets, back up data before the new version starts, and give the way back. When a check could show the way back is blocked, say to stop, how to unblock it, and to check again before going live.
-- L96: "Under Servers, state every setting that a person must change for this release, such as the number of app copies, also when no file in infra/ changes, say what it means if the app then stops, and try the way back again with data that the new version has made."
+- L38: Give sibling elements in a list or container keys that are unique among them, even when a key is only there to force a remount; add what identifies each one. Test forms by submitting more than once, correcting one field in between, and check exactly which messages are shown.
+- L44: If the work needs a change in a file you may not edit, don't hand it over as done with a note. Ask first, with the exact lines and who should add them.
+- L49: Every place that shows text a user typed, including success and error messages and not only lists, needs a rule that lets long unbroken strings wrap. Check each such place with a long value at the narrowest supported width.
+- L53: When a layout changes with the data, keep focusable elements at the same place in the component tree and change only what is around them or their styling; otherwise they are recreated and focus is lost. Test that focus returns after an action that switches the layout, in both directions.
+- L60: When building a screen from an approved design, carry over its rules for narrow screens (breakpoints, rows, order, wrapping), not only the wide layout, and check each at the smallest required width with the longest menu or content any role gets.
+- L63: Check each failure path through to what the user or log sees, not just the status: every input the server refuses needs a message saying what to fix, and a failed reload must show even when old data is on screen. When a rule covers a kind of thing (e.g. records with secrets), search for every instance instead of fixing those you happen to know.
+- L71: When input is invalid, hide earlier results explicitly: a disabled cached query still returns data for its key, so test invalid input after data has loaded. Range-check typed values such as dates before converting them, including values the browser's field allows.
+- L80: "In sign-in and permission code, decide the next step from the same state the request was checked against, and don't read it from the session or database again after other work unless it is locked."
+- L91: After a refused or failed submit, bring the error message into view (scroll or move focus to it), including on a repeat attempt; rendering it above a long form is not enough on a small screen. Do what the approved prototype's submit handler does, not only what it draws.
 
 # Known mistakes
 

@@ -415,7 +415,7 @@
   }
  ],
  "position": 26,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1697,6 +1697,27 @@
     "Bash: ls -d /tmp/claude-1001/before/frontend/dist /tmp/tmp3cxr68dz/work/app/frontend/dist",
     "Bash: diff -rq \"$TMPDIR/before/frontend\" /tmp/tmp3cxr68dz/work/app/frontend -x node_modules -x src"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 26,
+   "token": "4c46ee06dd199688",
+   "started_at": "2026-12-29T11:02:00+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
