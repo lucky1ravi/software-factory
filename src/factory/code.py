@@ -92,6 +92,9 @@ class CodeOrder:
     merged_set_up: bool = False
     # The agent can do its work without the code, if it can't be read.
     optional: bool = False
+    # For a change to several apps: each app's folder, repository and branch. The
+    # agent then finds each one in its own folder of app/, and changes none.
+    apps: tuple[tuple[str, str, str], ...] = ()
 
     @staticmethod
     def from_json(data: Mapping[str, Any]) -> CodeOrder:
@@ -101,7 +104,8 @@ class CodeOrder:
         lists = {name: tuple(data.get(name, ())) for name in names}
         scan = data.get("scan")
         checks = ScanSettings.from_json(scan) if scan else None
-        return CodeOrder(**{**data, **lists, "scan": checks})
+        apps = tuple((a[0], a[1], a[2]) for a in data.get("apps", ()))
+        return CodeOrder(**{**data, **lists, "scan": checks, "apps": apps})
 
 
 @dataclass(frozen=True)

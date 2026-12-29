@@ -265,9 +265,15 @@ class Engine:
         self._put_the_project_first(state, app)
         spec = self.factory.agents[state.step.name]
         with_code = uses_code(spec, state.step)
+        together: tuple[App, ...] = ()
         if with_code and spec.code and spec.code.optional:
-            # One app's code would mislead about a run that changes several.
-            with_code = bool(app and app.code and app.repo) and not state.apps
+            with_code = bool(app and app.code and app.repo)
+            if state.apps:
+                # All of them or none: one app's code would mislead about the others.
+                known = {a.name: a for a in self.apps}
+                found = [known.get(name) for name in state.apps]
+                together = tuple(a for a in found if a and a.code and a.repo)
+                with_code = len(together) == len(state.apps)
         if with_code and (app is None or app.code is None):
             self.flow.wait(state, "code", spec.name, back_to=state.position)
             self.records.save(state)
@@ -290,6 +296,15 @@ class Engine:
             self.records.save(state)
             return Planned(None, self.messages.now(state))
         code = self._code_order(spec, app) if with_code and app else None
+        if code and together:
+            code = replace(
+                code,
+                apps=tuple(
+                    (several.link_name(a.name), a.repo or "", a.code.branch)
+                    for a in together
+                    if a.code
+                ),
+            )
         folder, token = self._prepare(state, spec, allowed, code, out)
         if early and early.outcome == "passed":
             self._take_ahead(state, early, folder)
@@ -1472,6 +1487,12 @@ def _prompt(
 def _about_code(code: CodeOrder) -> list[str]:
     """What an agent has to know about the app's code, from the app's settings."""
     may = ", ".join(code.may_change)
+    if code.apps:
+        folders = ", ".join(f"app/{folder}/" for folder, _, _ in code.apps)
+        return [
+            f"The apps' code is in these folders, one for each: {folders}, if it could "
+            "be read. Don't change it."
+        ]
     lines = [
         "The app's code is in the folder app/"
         + (", if it could be read. " if code.optional else ". ")

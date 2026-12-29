@@ -68,6 +68,10 @@ def lay_out(folder: StepFolder, code: Path) -> None:
     """
     with tempfile.TemporaryDirectory() as place:
         order = folder.order().code
+        if order and order.apps:
+            # Several apps are read before any of them is changed.
+            pack(code, folder.archive)
+            return
         # Then the code is packed as it is merged, and the changes go on after set-up.
         later = order is not None and order.merged_set_up
         target = Path(place) / APP if later else code

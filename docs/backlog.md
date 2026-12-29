@@ -188,8 +188,8 @@ Found while building them:
 
 ## Found by the two-app trial of 29 December, not fixed
 
-- A change to several apps gives the designing agents no code. The Architect then asks what
-  the code answers, and raises faults that the app already handles. Give it each app's code.
+- A change to several apps now gives the Architect each app's code. Not tried with a real
+  request yet.
 - A new notice in a dialog was built plainer than in the approved screens, and no check
   noticed.
 - Room Booking was marked as having every starter fix although the calls between apps had been
