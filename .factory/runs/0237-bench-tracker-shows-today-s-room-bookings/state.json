@@ -382,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 16,
- "status": "working",
+ "position": 17,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -1149,15 +1149,21 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T07:40:58+00:00",
+   "usd": 0.3568221,
+   "turns": 31,
+   "session": "82733d64-e87f-4d67-ac14-73462016eacb",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "T-002: Release step still open: `infra/` doesn't create or pass APPS_BENCHTRACKER_KEY (secrets.tf, app.tf, release-role.tf). On AWS, Room Booking would have no key and Bench Tracker's page would say \"Today's bookings can't be loaded\".",
+    "T-002: Release step still open: `infra/firewall.tf` still has `sampled_requests_enabled = true` in all three places, so once a real key is set, the AWS console's sampled requests could show the Authorization header with the key.",
+    "T-002: Release step still open: `.env.example` has no `APPS_BENCHTRACKER_KEY=` line, so someone setting up a local run isn't told how to set the key, and every call is refused."
+   ],
+   "files": {
+    "apps/room-booking/tasks/T-002/10-verification.yaml": "05eb0a67fafa26c7e8fa610c94900f03b534c6614a3adfe97ffcf0bc573222ab"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
