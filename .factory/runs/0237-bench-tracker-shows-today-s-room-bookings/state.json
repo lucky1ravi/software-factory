@@ -382,14 +382,21 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 21,
- "status": "working",
+ "position": 22,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 30,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-29T08:40:57+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1434,15 +1441,23 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T08:40:57+00:00",
+   "usd": 0.6865806,
+   "turns": 40,
+   "session": "b7c237f4-932d-4175-8056-2a0a820b499f",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "The release plan says its `infra/` changes are done (key secret, firewall sampling off, duplicate `stickiness` block removed), but the copy of `app/` I read has none of them: `secrets.tf` has no key, `firewall.tf` still samples and `web.tf` has both blocks. Check they are on `main` before releasing.",
+    "`infra/README.md` will be out of date once those changes are in (the key is set by a person, sample requests off). I could not edit it; the handover lists this."
+   ],
+   "files": {
+    "apps/room-booking/12-code-map.md": "d01be0f96ad655a00047c266fa7cac0d8b671f5cd12c7a0124580cd98ef1a176",
+    "apps/room-booking/12-handover.md": "3a7cbe3633f25f09938186aae853d265d4039b0d0638c5d64bb8b8166deeb3aa",
+    "apps/room-booking/12-lessons.md": "d004b189a048b0117fd92e5417ff0a20feffa0e4baa782da725f899df26f722b",
+    "apps/room-booking/12-change.patch": "eaf911bf1ffeb4fb208e51b44fab5bcbccb0f2cc6fa1a37cee82d32b1378d627"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1838,19 +1853,32 @@
    "at": "2026-12-29T08:17:23+00:00",
    "by": "lucky1ravi",
    "what": "asked for another try"
+  },
+  {
+   "at": "2026-12-29T08:40:57+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
+  },
+  {
+   "at": "2026-12-29T08:41:01+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/room-booking/pull/27"
   }
  ],
  "pulls": {
   "room-booking-T-001": "https://github.com/lucky1ravi/room-booking/pull/25",
-  "room-booking-T-002": "https://github.com/lucky1ravi/room-booking/pull/26"
+  "room-booking-T-002": "https://github.com/lucky1ravi/room-booking/pull/26",
+  "room-booking-gate-4": "https://github.com/lucky1ravi/room-booking/pull/27"
  },
  "tested": {
   "https://github.com/lucky1ravi/room-booking/pull/25": "f48ef9cd79f46b377d5dc6133595b8857b8c0d9a",
-  "https://github.com/lucky1ravi/room-booking/pull/26": "815811feaee50b83f84d22dc7706920cb609ff72"
+  "https://github.com/lucky1ravi/room-booking/pull/26": "815811feaee50b83f84d22dc7706920cb609ff72",
+  "https://github.com/lucky1ravi/room-booking/pull/27": "766bb8c2cfa74c9a7e88cdd90775a701f6598acc"
  },
  "app_tests": {
   "https://github.com/lucky1ravi/room-booking/pull/25": "passed",
-  "https://github.com/lucky1ravi/room-booking/pull/26": "passed"
+  "https://github.com/lucky1ravi/room-booking/pull/26": "passed",
+  "https://github.com/lucky1ravi/room-booking/pull/27": "waiting"
  },
  "to_merge": null,
  "apps": [
