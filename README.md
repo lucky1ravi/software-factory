@@ -77,7 +77,7 @@ A new product begins as a copy of a safe, empty start. There are four:
 
 **From the app.** On **New request**, choose "A new app: create it for me", pick the kind and give it a name. When you approve the design, the factory makes a repository, puts the start in it, adds the app to `.factory/` and goes on. If you didn't say at the start, the run waits when code is needed, and its screen has **Create the app**. On the issue, the same is `/new-app page Loan Calculator`, `/new-app web Hiring Tracker`, `/new-app android Field Notes` or `/new-app any Night Loader`. Only approvers can.
 
-The new repository is **public** unless you choose **Private** on the form, or write `private` first (`/new-app private web Hiring Tracker`). GitHub runs a public repository's checks free of charge; anyone on the internet can read its code and documents. A run marked as client work always gets a private one.
+Every new app's repository is **public**: GitHub runs its checks free of charge, so they never stop over billing. Anyone on the internet can read its code and documents, so keep anything confidential out of it. The one exception is a run marked as client work, which always gets a private repository; its checks use your account's paid minutes.
 
 For this, `APPS_TOKEN` needs more than it did: see [running.md](docs/running.md). Without that, the factory says which one repository to make and give it.
 

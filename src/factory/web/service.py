@@ -343,7 +343,6 @@ class Service:
         plan_first: bool = False,
         new_app: tuple[str, str] | None = None,
         apps: Sequence[str] = (),
-        new_app_private: bool = False,
     ) -> int:
         """Open a new request, in the same shape as GitHub's form."""
         title, want = title.strip(), want.strip()
@@ -353,7 +352,7 @@ class Service:
             app = self._several(apps)
         if app and app not in {a["name"] for a in self.apps()}:
             raise DecisionError("The settings don't know that app.")
-        wanted = self._wanted(app, new_app, new_app_private)
+        wanted = self._wanted(app, new_app)
         answers = {
             "What do you want?": want,
             "Which app is it about?": app,
@@ -367,7 +366,6 @@ class Service:
             body += (
                 f"\n\n### {creating.NAME_QUESTION}\n\n{wanted.name}"
                 f"\n\n### {creating.KIND_QUESTION}\n\n{creating.KINDS[wanted.kind]}"
-                f"\n\n### {creating.VISIBILITY_QUESTION}\n\n{wanted.visibility}"
             )
         if apps:
             body += f"\n\n### {several.QUESTION}\n\n{', '.join(apps)}"
@@ -393,13 +391,13 @@ class Service:
         return names[0]
 
     def _wanted(
-        self, app: str, new_app: tuple[str, str] | None, private: bool
+        self, app: str, new_app: tuple[str, str] | None
     ) -> creating.Wanted | None:
         """The new app that the form asks for: its kind and its name."""
         if app or new_app is None:
             return None
         try:
-            wanted = creating.wanted(*new_app, private)
+            wanted = creating.wanted(*new_app)
         except NotAllowedError as error:
             raise DecisionError(str(error)) from error
         taken = {slug_of(a["name"]) for a in self.apps()}

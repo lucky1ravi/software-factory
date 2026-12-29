@@ -19,7 +19,7 @@ HELP = (
     "`/change what you want different now`, "
     "`/answer your answer`, `/again your advice`, `/stop`, `/stop all`, "
     "`/resume`, `/resume all`, `/new-app page Loan Calculator` "
-    "(or `web`, `android` or `any`; `/new-app private page ...` for a private one), "
+    "(or `web`, `android` or `any`), "
     "`/limit 60`, "
     "`/good builder: what you liked`, "
     "`/wrong builder: what was wrong`, `/lesson approve L1`, "

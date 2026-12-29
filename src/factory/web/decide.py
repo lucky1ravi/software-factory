@@ -81,8 +81,7 @@ def command_line(decision: Decision) -> str:
                 app = creating.typed(text)
             except NotAllowedError as error:
                 raise DecisionError(str(error)) from error
-            private = "private " if app.private else ""
-            line = f"/new-app {private}{app.kind} {app.name}"
+            line = f"/new-app {app.kind} {app.name}"
         case "limit":
             if not re.fullmatch(r"\d{1,5}(\.\d{1,2})?", text):
                 raise DecisionError("Give the new limit as a number of US dollars.")

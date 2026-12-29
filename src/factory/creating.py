@@ -26,6 +26,11 @@ KIND_QUESTION = "New app kind"
 VISIBILITY_QUESTION = "New app visibility"
 PRIVATE, PUBLIC = "private", "public"
 LONGEST_ABOUT = 150
+# GitHub runs a public repository's checks free, so they never stop over billing.
+ALWAYS_PUBLIC = (
+    "Every new app is public: anyone can read its code. Leave out `private`, and "
+    "keep anything confidential out of it."
+)
 RULE = "A name has 3 to 40 letters, numbers, spaces or hyphens."
 
 
@@ -35,34 +40,30 @@ class Wanted:
 
     name: str
     kind: str
-    # Public unless a person says otherwise: GitHub then runs its checks free.
-    private: bool = False
-
-    @property
-    def visibility(self) -> str:
-        return PRIVATE if self.private else PUBLIC
 
 
-def wanted(kind: str, name: str, private: bool = False) -> Wanted:
+def wanted(kind: str, name: str) -> Wanted:
     """Check what a person wrote."""
     name = " ".join(name.split())
     if kind not in KINDS:
         raise NotAllowedError(f"Which kind of app? Write {', '.join(KINDS)}.")
     if not NAME.fullmatch(name):
         raise NotAllowedError(RULE)
-    return Wanted(name, kind, private)
+    return Wanted(name, kind)
 
 
 def typed(words: str) -> Wanted:
     """What follows `/new-app`, such as `page Loan Calculator`.
 
-    `private` or `public` may come first.
+    `public` may come first. `private` is refused rather than ignored, so that
+    nobody's work is shown to everyone against what they wrote.
     """
     first, _, rest = words.strip().partition(" ")
-    private = first.lower() == PRIVATE
-    if private or first.lower() == PUBLIC:
+    if first.lower() == PRIVATE:
+        raise NotAllowedError(ALWAYS_PUBLIC)
+    if first.lower() == PUBLIC:
         first, _, rest = rest.strip().partition(" ")
-    return wanted(first, rest, private)
+    return wanted(first, rest)
 
 
 def in_request(request: str) -> Wanted | None:
@@ -71,9 +72,11 @@ def in_request(request: str) -> Wanted | None:
     if not name or not kind:
         return None
     label = {words: key for key, words in KINDS.items()}
-    private = _answer(request, VISIBILITY_QUESTION).lower() == PRIVATE
+    # An older request that asked for a private app is left for a person to decide.
+    if _answer(request, VISIBILITY_QUESTION).lower() == PRIVATE:
+        return None
     try:
-        return wanted(label.get(kind, kind), name, private)
+        return wanted(label.get(kind, kind), name)
     except NotAllowedError:
         return None
 

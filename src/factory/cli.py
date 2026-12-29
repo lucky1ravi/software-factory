@@ -437,8 +437,8 @@ def order_app(
             return {}
         app = asked
     repo = creating.prepare(options.home, app, options.owner, request, options.new_app)
-    # A client's work is never put where anyone can read it, whatever was chosen.
-    visibility = creating.PRIVATE if state.client_work else app.visibility
+    # A client's work is never put where anyone can read it.
+    visibility = creating.PRIVATE if state.client_work else creating.PUBLIC
     return {"create": repo, "create_name": app.name, "create_visibility": visibility}
 
 
