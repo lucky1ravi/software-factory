@@ -9,6 +9,10 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - The privacy contact: "Make it configurable in the app".
 - Reminders: "Notifications, email, SMS, WhatsApp".
 - "In any country. The DPDP law should be followed" (India's data protection law).
+- What a person can do with a shared task "depends on the mode in which it is shared, like edit, update, view only".
+
+## What conflicts
+- It was accepted that a task's wording can't be changed ("No, I delete it and add it again"). The later "edit" sharing mode may mean that it can. Question 3 settles this.
 
 ## Decisions
 - New app or the existing one: a new app (suggestion counts).
@@ -23,7 +27,7 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - Law: "In any country. The DPDP law should be followed".
 - Delete asks "Delete this task?" first (suggestion counts).
 - A ticked task stays in place, crossed out, and can be unticked (suggestion counts).
-- A task's wording can't be edited (suggestion counts).
+- A task's wording can't be edited (suggestion counts; see Question 3).
 - Newest task at the top (suggestion counts).
 - A task has up to 200 characters; empty ones are refused; duplicates are allowed (suggestion counts).
 - With no tasks: "No tasks yet" (suggestion counts).
@@ -52,23 +56,24 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - Nothing else in this first version (suggestion counts).
 - Busiest moment: all 100, in the morning (suggestion counts).
 - In two years: up to 200 people with 1,000 tasks each (suggestion counts).
+- Sharing modes: "like edit, update, view only".
+- A shared task's reminder goes to "Everyone with whom it is shared".
+- When the owner deletes a shared task or their account: "Everyone gets a notification".
+- When one person ticks a shared task, it is done for everyone (suggestion counts).
+- People to share with are chosen by typing their account's email; an email with no account is refused with a message (suggestion counts).
+- A shared task appears at once, showing who shared it, with a notification and an email (suggestion counts).
+- The owner can remove a person, and a person can remove themselves; only the owner shares; up to 20 people per task (suggestion counts).
+- Only your one owner account sets the privacy contact; nobody else can sign up until it is filled in (suggestion counts).
+- You open and pay for the SMS and WhatsApp sending services before launch (suggestion counts).
+- Each person switches each reminder way on or off (suggestion counts).
+- Phone number: optional, confirmed with a code; Indian numbers only (suggestion counts).
+- Daily SMS and WhatsApp limit: "configurable by each logged-in user".
 
 ## Questions
-1. What can someone do with a task you share with them? (suggested: See it, and tick or untick it)
-2. Who gets the reminder for a shared task? (suggested: Everyone on the task, at the one time its owner sets)
-3. When one person ticks a shared task, is it done for everyone? (suggested: Yes, for everyone)
-4. How do you choose whom to share with? (suggested: Type the email of their account)
-5. What if that email has no account? (suggested: The app says so, and nothing is sent)
-6. Must the other person accept a shared task before it appears? (suggested: No, it appears at once, showing who shared it)
-7. How is a person told that a task was shared with them? (suggested: A notification and an email)
-8. Who can end the sharing of a task? (suggested: The owner can remove a person, and a person can remove themselves)
-9. May someone you shared with share it further? (suggested: No, only the owner shares)
-10. With how many people can one task be shared? (suggested: Up to 20)
-11. What happens to a shared task when its owner deletes it, or deletes their account? (suggested: It is removed for everyone)
-12. You want the privacy contact set in the app, but there is no managing screen yet. Who may change it? (suggested: Only one owner account, yours, which still sees no one else's tasks)
-13. What happens while no privacy contact has been filled in? (suggested: Nobody else can sign up until it is filled in)
-14. SMS and WhatsApp cost money for each message and need accounts with a sending service. Will you open and pay for them? (suggested: Yes, I will open and pay for them before launch)
-15. Who decides which ways a reminder reaches a person? (suggested: Each person switches each way on or off for themselves)
-16. SMS and WhatsApp need a phone number. How is it collected? (suggested: Optional, added by the person and confirmed with a code)
-17. Which phone numbers can get SMS and WhatsApp? Cost and registration differ by country. (suggested: Indian numbers only)
-18. How many SMS and WhatsApp reminders may one person get in a day? This limits your bill. (suggested: Up to 10 of each)
+1. What can someone on "Update" do with a shared task? "View only" would only see it. (suggested: Tick or untick it)
+2. What can someone on "Edit" do besides what "Update" allows? (suggested: Change its wording; Change its due date and reminder time)
+3. If "Edit" includes changing the wording, can owners also change the wording of their own tasks? (suggested: Yes, owners can too)
+4. Is the mode chosen for each person, or one for everyone on the task? (suggested: For each person, and the owner can change it later)
+5. When the owner deletes a shared task or their account, is the task also removed from the others' lists after they are notified? (suggested: Yes, it is removed for everyone)
+6. Each person sets their own daily SMS and WhatsApp limit. What is the highest they may choose? You pay for these messages. (suggested: 10 of each a day)
+7. What is a person's daily limit before they change it? (suggested: 5 of each)
