@@ -82,7 +82,7 @@ A person who forgot their password gets a reset link by email, valid for 30 minu
 
 ### REQ-5: Own list of tasks
 A signed-in person sees their own tasks and those shared with them, newest at the top. Nobody sees a task that isn't theirs or shared with them.
-- Source: 00-answers.md, "Each has their own private list"
+- Source: 00-answers.md, "A person can share items with other persons"
 - Source: 00-answers.md, "Newest at the top"
 - Source: 00-answers.md, "No tasks yet"
 - Source: 00-answers.md, "No admin screen, and nobody sees another person's tasks in the app"
@@ -363,3 +363,6 @@ If a change can't be saved or saved tasks can't be read, a message says so, and 
 
 ## Later
 - A highest daily message number set by you, if the bill grows.
+
+## Changes
+- REQ-5: removed the source line "Each has their own private list", which was my suggestion and not your words. It now quotes your reply about sharing. No "Suggested" line was needed, because the requirement and its other source already say who sees which tasks.

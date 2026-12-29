@@ -11,9 +11,6 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - "In any country. The DPDP law should be followed" (India's data protection law).
 - What a person can do with a shared task "depends on the mode in which it is shared, like edit, update, view only".
 
-## What conflicts
-- It was accepted that a task's wording can't be changed ("No, I delete it and add it again"). The later "edit" sharing mode may mean that it can. Question 3 settles this.
-
 ## Decisions
 - New app or the existing one: a new app (suggestion counts).
 - Number of users: "100 people".
@@ -27,7 +24,6 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - Law: "In any country. The DPDP law should be followed".
 - Delete asks "Delete this task?" first (suggestion counts).
 - A ticked task stays in place, crossed out, and can be unticked (suggestion counts).
-- A task's wording can't be edited (suggestion counts; see Question 3).
 - Newest task at the top (suggestion counts).
 - A task has up to 200 characters; empty ones are refused; duplicates are allowed (suggestion counts).
 - With no tasks: "No tasks yet" (suggestion counts).
@@ -43,7 +39,7 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - No screen for managing users; nobody sees another person's tasks unless shared (suggestion counts, with the sharing answer).
 - Privacy contact: "Make it configurable in the app".
 - Only people who confirm they are 18 or older can sign up (suggestion counts).
-- People delete their own account, erasing all their data at once; unused accounts are kept (suggestion counts).
+- People delete their own account, erasing all their data at once; unused accounts are kept (suggestion counts). Shared tasks: see the archived answer below.
 - An account page shows a person's data and lets them change their email; other requests go to the privacy contact (suggestion counts).
 - Privacy notice in English and Hindi (suggestion counts).
 - DPDP only, not GDPR (suggestion counts).
@@ -68,12 +64,10 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - Each person switches each reminder way on or off (suggestion counts).
 - Phone number: optional, confirmed with a code; Indian numbers only (suggestion counts).
 - Daily SMS and WhatsApp limit: "configurable by each logged-in user".
-
-## Questions
-1. What can someone on "Update" do with a shared task? "View only" would only see it. (suggested: Tick or untick it)
-2. What can someone on "Edit" do besides what "Update" allows? (suggested: Change its wording; Change its due date and reminder time)
-3. If "Edit" includes changing the wording, can owners also change the wording of their own tasks? (suggested: Yes, owners can too)
-4. Is the mode chosen for each person, or one for everyone on the task? (suggested: For each person, and the owner can change it later)
-5. When the owner deletes a shared task or their account, is the task also removed from the others' lists after they are notified? (suggested: Yes, it is removed for everyone)
-6. Each person sets their own daily SMS and WhatsApp limit. What is the highest they may choose? You pay for these messages. (suggested: 10 of each a day)
-7. What is a person's daily limit before they change it? (suggested: 5 of each)
+- "Update": tick or untick the task (suggestion counts).
+- "Edit": also change its wording, due date and reminder time (suggestion counts).
+- Owners can change the wording of their own tasks (suggestion counts). This replaces the earlier "no editing".
+- The mode is chosen for each person, and the owner can change it later (suggestion counts).
+- After the owner deletes a shared task or account: "The others can still see the task, but in an archived state. They can't change anything".
+- Highest daily SMS and WhatsApp number: "There is no limit".
+- Daily number before a person changes it: 5 of each (suggestion counts).
