@@ -24,7 +24,12 @@ jobs:
       - run: npm test
         working-directory: web
       - run: npm run build
+        if: always()
         working-directory: web
+      # Temporary: the built screens, so that they can be committed.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: static, path: src/factory/web/static }
       # The built screens are kept in the repository, so they must match their source.
       - run: test -z "$(git status --porcelain -- src/factory/web/static)" || (git status --short && exit 1)
       # Every screen in a real browser: accessibility, errors and phone width.
