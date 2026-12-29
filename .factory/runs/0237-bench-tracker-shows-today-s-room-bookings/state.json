@@ -382,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -1318,15 +1318,24 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T08:19:13+00:00",
+   "usd": 0.1640923,
+   "turns": 15,
+   "session": "4c67c16f-d060-432f-bda6-33791104a64e",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "These files change servers: infra/app.tf, infra/firewall.tf, infra/release-role.tf, infra/secrets.tf, infra/web.tf. No program could look at what happens there, because this app has no command for that yet."
+   ],
+   "left": [
+    "`APPS_BENCHTRACKER_KEY=` is still missing from `.env.example`, which I may not change. The plan lists it as not done.",
+    "Traffic between CloudFront and the load balancer is plain HTTP, so Bench Tracker's key and bookers' names cross that part unencrypted. The plan puts this to the approver.",
+    "If an environment does not exist yet, the plan points to `infra/README.md`, whose `terraform init` lacks `-reconfigure`. Setting up production in the folder used for staging could then offer to migrate the state: don't accept that."
+   ],
+   "files": {
+    "apps/room-booking/11-release-plan.md": "55e30fe5c68ec6b78bdebcb3df45daf2a6a8dc635da3888dc2b973d66eded98d",
+    "apps/room-booking/11-change.patch": "6b497acfc29c08eb5adc20c51a78e436a16e09413300b4929cefdbb74bcaaac3"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1579,9 +1588,7 @@
  "first_approvals": [],
  "rounds": {},
  "failures": {},
- "to_fix": [
-  "Follow the comment in comments/again-1.md."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [
   "L17",
@@ -1591,9 +1598,7 @@
   "L56",
   "L41"
  ],
- "learning": [
-  "L102"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

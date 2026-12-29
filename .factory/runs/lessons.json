@@ -2732,7 +2732,7 @@
    "agent": "release-engineer",
    "app": "Room Booking",
    "kind": "avoid",
-   "text": "Add the two refusal checks for production too, before the real key is set: the release login is refused the secret, and a run from another branch is refused. Also remove the throwaway key from .env after the local test.",
+   "text": "In a release plan, make every access-refusal check in each environment, production included, before that environment's real secret is set, and follow any test that puts a temporary secret into a settings file with the step that removes it.",
    "said": "Add the two refusal checks for production too, before the real key is set: the release login is refused the secret, and a run from another branch is refused. Also remove the throwaway key from .env after the local test.",
    "by": "lucky1ravi",
    "at": "2026-12-29T08:17:23+00:00",
