@@ -1,0 +1,281 @@
+{
+ "screens": [
+  {
+   "name": "list",
+   "title": "My tasks",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-14",
+    "REQ-17",
+    "REQ-21",
+    "REQ-30",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "list-empty",
+   "title": "My tasks: nothing yet",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-21",
+    "REQ-30",
+    "REQ-5",
+    "REQ-6"
+   ]
+  },
+  {
+   "name": "list-offline",
+   "title": "My tasks: no internet",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-14",
+    "REQ-17",
+    "REQ-21",
+    "REQ-29",
+    "REQ-30",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "list-fail",
+   "title": "My tasks: saving fails",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-11",
+    "REQ-12",
+    "REQ-14",
+    "REQ-17",
+    "REQ-21",
+    "REQ-30",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "list-error",
+   "title": "My tasks: can't be read",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-31"
+   ]
+  },
+  {
+   "name": "signin",
+   "title": "Sign in",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "signin-wait",
+   "title": "Sign in: wait after 5 wrong passwords",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "signup",
+   "title": "Create an account",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-1",
+    "REQ-26"
+   ]
+  },
+  {
+   "name": "signup-closed",
+   "title": "Create an account: not open yet",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-1",
+    "REQ-25"
+   ]
+  },
+  {
+   "name": "reset",
+   "title": "Forgot password",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-4"
+   ]
+  },
+  {
+   "name": "settings",
+   "title": "Reminder settings",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-21",
+    "REQ-22",
+    "REQ-23",
+    "REQ-24"
+   ]
+  },
+  {
+   "name": "account",
+   "title": "My account",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-27",
+    "REQ-28"
+   ]
+  },
+  {
+   "name": "privacy",
+   "title": "Privacy notice",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-26"
+   ]
+  },
+  {
+   "name": "task",
+   "title": "A task: change, share, delete",
+   "role": "Task owner",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-18",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "task-full",
+   "title": "A task: shared with 20 people",
+   "role": "Task owner",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-18",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ]
+  },
+  {
+   "name": "shared-list",
+   "title": "Tasks shared with me",
+   "role": "Person a task is shared with",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-14",
+    "REQ-17",
+    "REQ-21",
+    "REQ-30",
+    "REQ-5",
+    "REQ-6",
+    "REQ-7"
+   ]
+  },
+  {
+   "name": "shared-view",
+   "title": "Shared task: View only or Update",
+   "role": "Person a task is shared with",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-13",
+    "REQ-16",
+    "REQ-18"
+   ]
+  },
+  {
+   "name": "shared-edit",
+   "title": "Shared task: Edit",
+   "role": "Person a task is shared with",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-18",
+    "REQ-7",
+    "REQ-8"
+   ]
+  },
+  {
+   "name": "shared-notices",
+   "title": "Notifications and emails I get",
+   "role": "Person a task is shared with",
+   "tags": [
+    "REQ-15",
+    "REQ-17"
+   ]
+  },
+  {
+   "name": "contact",
+   "title": "Privacy contact",
+   "role": "App owner (you)",
+   "tags": [
+    "REQ-25"
+   ]
+  }
+ ],
+ "tags": [
+  "REQ-1",
+  "REQ-10",
+  "REQ-11",
+  "REQ-12",
+  "REQ-13",
+  "REQ-14",
+  "REQ-15",
+  "REQ-16",
+  "REQ-17",
+  "REQ-18",
+  "REQ-2",
+  "REQ-21",
+  "REQ-22",
+  "REQ-23",
+  "REQ-24",
+  "REQ-25",
+  "REQ-26",
+  "REQ-27",
+  "REQ-28",
+  "REQ-29",
+  "REQ-3",
+  "REQ-30",
+  "REQ-31",
+  "REQ-4",
+  "REQ-5",
+  "REQ-6",
+  "REQ-7",
+  "REQ-8",
+  "REQ-9"
+ ],
+ "paths": [
+  "Add a task and tick it off: type: New task = Water the plants; click: Add task; click: Tick Water the plants; see: Ticked.",
+  "Share a task: type: Email of the person = neha.kapoor@example.com; choose: Access = Update; click: Share; see: Shared with neha.kapoor@example.com",
+  "Tick a task someone shared: click: Tick Book train tickets to Pune; see: Ticked for everyone.",
+  "Set the privacy contact: type: Contact name = Meera Iyer; type: Contact email = privacy@example.com; click: Save contact; see: Contact saved.",
+  "Sign in: type: Email = asha.verma@example.com; type: Password = Monsoon-42; click: Sign in; see: Book train tickets to Pune"
+ ],
+ "problems": []
+}
