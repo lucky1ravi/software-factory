@@ -122,7 +122,7 @@ test("one thing at a time, from the prototype to work that is sent back", async 
   // What a person decided about it stands there, and the number itself can still be wrong.
   expect(screen.getByRole("button", { name: "You decided: Only people I add" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Change: Users, 100 people" })).toBeInTheDocument();
-  expect(screen.getByText("Nobody is in a hurry.")).toBeInTheDocument();
+  expect(screen.getByText("Assumed: Nobody is in a hurry.")).toBeInTheDocument();
   await press("Change: Speed, 2 seconds");
   await userEvent.type(screen.getByLabelText(/What it should be instead/), "1 second");
   await press("Next");

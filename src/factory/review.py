@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from typing import Any
 
-from factory.notes import TASK, WHERE, sort_notes, without_codes
+from factory.notes import Report, read_report, sort_notes
 
 MOST_DECISIONS = 8
 # How a list of choices from the review starts. The screen writes it, in `picked.ts`.
@@ -34,8 +34,6 @@ _SENTENCE = re.compile(r"(?<=[.?!])\s+(?=[A-Z\"'(])")
 # it, and every report that was joined to another told of the same fault.
 SAME_WORDS = 6
 SAME_FAULT = 0.4
-# An assumption is shown beside its target if more than this part of it is new there.
-NEW_WORDS = 0.5
 # Without it, "is shown" and "isn't shown" would be the same.
 NOT = re.compile(r"\b(?:[a-z]+n['’]t|cannot|never|no|nobody|not|nothing|without)\b")
 SMALL_WORDS = re.compile(
@@ -54,7 +52,7 @@ class Target:
     target: str
     measured: str
     assumed: bool
-    # What the agents assumed here, if the target doesn't say it already.
+    # What the agents assumed here, unless the target says the same word for word.
     note: str = ""
 
 
@@ -121,14 +119,14 @@ def build(
     targets = list(filter(None, map(_target, noted.targets)))
     # A target that nobody said is an assumption as well. It's shown once, as a target.
     rules = []
-    more: dict[int, list[str]] = {}
+    more: dict[int, dict[str, None]] = {}
     for line in dict.fromkeys(noted.assumptions):
         topic, _, text = line.partition(":")
         place = _nearest(targets, topic, text)
         if place is None:
             rules.append(line)
-        elif _says_more(targets[place], text):
-            more.setdefault(place, []).append(_ended(_capital(text.strip())))
+        elif _bare(text) != _bare(targets[place].target):
+            more.setdefault(place, {})[_ended(_capital(text.strip()))] = None
     for place, sentences in more.items():
         targets[place] = replace(targets[place], note=" ".join(sentences))
     unread = [x for x in noted.targets if _target(x) is None]
@@ -162,15 +160,6 @@ def _nearest(targets: Sequence[Target], topic: str, text: str) -> int | None:
         if one.assumed and one.topic == topic
     }
     return max(alike, key=lambda place: alike[place], default=None)
-
-
-def _says_more(target: Target, assumed: str) -> bool:
-    """Whether an assumption says something that its target doesn't say."""
-    words = _words(assumed)
-    new = words - _words(f"{target.topic} {target.target} {target.measured}")
-    # Another number is never the same in other words, and neither is the opposite.
-    differs = _numbers(new) or _opposite(words, _words(target.target))
-    return bool(differs) or len(new) > NEW_WORDS * len(words)
 
 
 def _rule(line: str) -> Rule:
@@ -221,15 +210,13 @@ def _faults(
             new = [x for x in (head, *_sentences(rest)) if x not in shown]
             shown.update(new)
             also.append(" ".join(new))
-        found = WHERE.match(texts[0])
-        screen = (found and found["screens"] or "").partition(",")[0].strip()
         yield Fault(
             texts=tuple(texts),
             title=title,
             more=more,
             also=tuple(filter(None, also)),
             open=is_open,
-            screen=screen,
+            screen=next(iter(read_report(texts[0]).screens), ""),
             new=is_open or texts[0] not in seen,
         )
 
@@ -237,7 +224,7 @@ def _faults(
 def _told(text: str) -> tuple[str, str]:
     """A report for a person: what is wrong, and the rest of it."""
     title, more = _first_sentence(
-        _LESSONS.sub("", without_codes(text)).replace("`", "")
+        _LESSONS.sub("", read_report(text).says).replace("`", "")
     )
     return _capital(title), more
 
@@ -254,6 +241,10 @@ def _sentences(text: str) -> Iterator[str]:
     while text:
         sentence, text = _first_sentence(text)
         yield sentence
+
+
+def _bare(text: str) -> str:
+    return text.strip(" .").lower()
 
 
 def _ended(text: str) -> str:
@@ -273,14 +264,15 @@ def _same(one: str, two: str) -> bool:
 
     In doubt they are two: then a person reads one fault twice, and misses none.
     """
-    places = _places(one), _places(two)
-    if any(a and b and a != b for a, b in zip(*places, strict=True)):
-        return False
-    first, second = without_codes(one), without_codes(two)
-    if first == second and places[0] == places[1] and _task(one) == _task(two):
+    first, second = read_report(one), read_report(two)
+    # The same words about the same place, however few they are.
+    if first == second:
         return True
-    heads = _listed(_first_sentence(first)[0]), _listed(_first_sentence(second)[0])
-    pairs = heads, (_listed(first), _listed(second))
+    places = zip(_places(first), _places(second), strict=True)
+    if any(ours and theirs and ours != theirs for ours, theirs in places):
+        return False
+    heads = _head(first), _head(second)
+    pairs = heads, (_listed(first.says), _listed(second.says))
     if any(_other_numbers(*pair) for pair in pairs) or _opposite(*heads):
         return False
     # A short first sentence, such as "A test is missing.", says too little.
@@ -289,6 +281,10 @@ def _same(one: str, two: str) -> bool:
     if any(_one_spot(*pair) for pair in pairs):
         return False
     return any(_alike(set(a), set(b)) for a, b in pairs)
+
+
+def _head(report: Report) -> list[str]:
+    return _listed(_first_sentence(report.says)[0])
 
 
 def _alike(one: set[str], two: set[str]) -> bool:
@@ -321,25 +317,17 @@ def _numbers(words: Iterable[str]) -> set[str]:
     return {word for word in words if any(map(str.isdigit, word))}
 
 
-def _task(text: str) -> str:
-    found = TASK.match(text)
-    return found[0] if found else ""
-
-
-def _places(text: str) -> tuple[set[str], set[str]]:
-    """The requirements and the screens that a report starts with."""
-    found = WHERE.match(text)
-    if found is None:
-        return set(), set()
-    screens = (found["screens"] or "").split(",")
-    names = {screen.strip() for screen in screens} - {""}
-    return set(re.findall(r"REQ-\d+", found["where"])), names
+def _places(report: Report) -> tuple[set[str], set[str]]:
+    """The requirements, without the letter of a single check, and the screens."""
+    numbers = {one.partition(".")[0] for one in report.requirements}
+    return numbers, set(report.screens)
 
 
 def _listed(text: str) -> list[str]:
     """The words that mean something, in their order. Every "not" is one of them."""
     plain = SMALL_WORDS.sub(" ", NOT.sub(" not ", text.lower()))
-    return re.findall(r"[a-z0-9]+", plain)
+    # "0.5" and "1,000" are one number each.
+    return re.findall(r"[a-z0-9]+(?:[.,]\d+[a-z]*)*", plain)
 
 
 def _words(text: str) -> set[str]:

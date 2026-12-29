@@ -267,7 +267,8 @@ Checked:
   another number. 117 of them stayed apart. For the other 38, the changed sentence stands under
   the first report, without opening anything.
 - That nothing gets lost: the 20 real requests as they were after each of 579 tries. Every report
-  and every note has a place in the review, or repeats a target that is there.
+  and every note has a place in the review. Only an assumption that says word for word what its
+  target says is not shown twice.
 - A merge that GitHub refuses, with made-up data: the gate waits again and says why, and it can be
   approved again. Before, the app refused the second approval.
 

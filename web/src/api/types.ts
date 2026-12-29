@@ -160,7 +160,7 @@ export interface Target {
   target: string;
   measured: string;
   assumed: boolean;
-  /** What the agents assumed here, if the target doesn't say it already. */
+  /** What the agents assumed here, unless the target says the same word for word. */
   note: string;
 }
 

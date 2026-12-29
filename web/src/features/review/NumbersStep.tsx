@@ -27,7 +27,7 @@ export default function NumbersStep({ review, picked, onChange, onGo }: Props) {
       <li key={at} className={`rounded-xl border-2 p-4 ${value === undefined ? "border-rule bg-sheet" : "border-primary bg-chosen"}`}>
         <h3 className="text-base text-mute">{topic}</h3>
         <p className="my-1 text-xl leading-snug font-semibold">{target}</p>
-        {note && <p className="mb-1">{note}</p>}
+        {note && <p className="mb-1 text-sm">Assumed: {note}</p>}
         <p className="mb-2 text-sm text-mute">Checked by: {measured}</p>
         {decision >= 0 && (
           <button type="button" onClick={() => onGo(decision)} className={`mb-1 block ${LINK}`}>

@@ -16,16 +16,15 @@ from typing import Any
 TARGET, ASSUMPTION = "Target: ", "Assumption: "
 # Only with its fields after it. An agent may start a sentence with this word too.
 DECISION, THEME = 'Decision: {"', 'Theme: {"'
-# How a report of a fault can start: "T-001: REQ-12, REQ-27; task, account: "
-WHERE = re.compile(
-    r"^(?P<where>(?:T-\d+: )?REQ-\d+(?:\.[a-z])?(?:, REQ-\d+(?:\.[a-z])?)*"
-    r"(?:; (?P<screens>[\w ,-]+))?): (?P<what>.+)$",
-    re.DOTALL,
-)
-TASK = re.compile(r"^T-\d+: ")
 # What a program writes before a fault that the Builder saw and left alone.
 LEFT_ALONE = "The Builder noticed this and left it as it is: "
-_REMARK = re.compile(rf"^{LEFT_ALONE}(?:- )?")
+# A report of a fault, such as "T-001: REQ-12.a, REQ-27; task, account: It is slow."
+_REPORT = re.compile(
+    rf"(?P<task>T-\d+: )?(?:{LEFT_ALONE}(?:- )?)?"
+    r"(?:(?P<requirements>REQ-\d+(?:\.[a-z])?(?:, REQ-\d+(?:\.[a-z])?)*)"
+    r"(?:; (?P<screens>[\w ,-]+))?: )?(?P<says>.*)",
+    re.DOTALL,
+)
 _NOTHING = re.compile(r"\W*(?:nothing|none)(?: else| more)?\W*", re.IGNORECASE)
 
 
@@ -57,15 +56,37 @@ def sort_notes(notes: Iterable[str]) -> Notes:
     )
 
 
-def without_codes(report: str) -> str:
-    """What a report says, without the codes and the fixed words at its start."""
-    found = WHERE.match(report)
-    return _REMARK.sub("", found["what"] if found else TASK.sub("", report))
+@dataclass(frozen=True)
+class Report:
+    """A report of a fault, taken apart: what it is about, and what it says."""
+
+    task: str
+    # With the letter of a single check, as in "REQ-12.a".
+    requirements: tuple[str, ...]
+    # The screens of the prototype that show it.
+    screens: tuple[str, ...]
+    says: str
+
+
+def read_report(text: str) -> Report:
+    """A report without codes is only words."""
+    found = _REPORT.fullmatch(text)
+    assert found, "Every part of the pattern may be missing."
+    return Report(
+        task=found["task"] or "",
+        requirements=_names(found["requirements"]),
+        screens=_names(found["screens"]),
+        says=found["says"],
+    )
 
 
 def says_nothing(report: str) -> bool:
     """Whether an agent only reports that there is nothing to report."""
-    return _NOTHING.fullmatch(without_codes(report)) is not None
+    return _NOTHING.fullmatch(read_report(report).says) is not None
+
+
+def _names(listed: str | None) -> tuple[str, ...]:
+    return tuple(name.strip() for name in (listed or "").split(",") if name.strip())
 
 
 def _of_kind(kind: str, lines: tuple[str, ...]) -> tuple[str, ...]:
