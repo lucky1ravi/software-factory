@@ -179,13 +179,13 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
   );
 }
 
-/** The modules of each product that was planned first, and which one can be started. */
-export default function Modules() {
+/** The modules of a product that was planned first, and which one can be started. */
+export default function Modules({ app }: { app?: string }) {
   const products = useModules();
   if (products.error) return <p role="status" className="text-warn">The modules couldn't be read: {products.error.message}</p>;
   return (
     <>
-      {products.data?.map((product) => (
+      {products.data?.filter((product) => !app || product.app === app).map((product) => (
         <Card key={product.app} title={`${product.app}: modules`}>
           <p className="mb-2 text-sm text-mute">
             {product.modules.filter((module) => module.state === "done").length} of {product.modules.length} done.{" "}

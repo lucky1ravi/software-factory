@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react";
+
 import { useRunFile } from "../../api/queries";
 import type { RunDocument, RunFile } from "../../api/types";
 import ErrorNote from "../../components/ErrorNote";
@@ -32,6 +34,13 @@ function content(id: string, file: RunFile, seen: string) {
 
 export default function DocumentView({ id, name, documents, seen }: Props) {
   const file = useRunFile(id, name, seen);
+  const text = useRef<HTMLDivElement>(null);
+  const [headings, setHeadings] = useState<{ words: string; deep: boolean }[]>([]);
+  const found = () => [...(text.current?.querySelectorAll(".prose h1, .prose h2, .prose h3") ?? [])];
+  // The contents of a long document are its headings, as they stand on the page.
+  useEffect(() => {
+    setHeadings(found().map((one) => ({ words: one.textContent ?? "", deep: one.tagName === "H3" })));
+  }, [name, file.data]);
   const title = documents.find((doc) => doc.name === name)?.title ?? name;
   // The browser offers the page's title as the name of the PDF.
   const print = () => {
@@ -56,7 +65,8 @@ export default function DocumentView({ id, name, documents, seen }: Props) {
         )}
       </header>
       {/* A long document scrolls here, so that the page stays short. */}
-      <div tabIndex={0} role="region" aria-label={`Text of ${title}`} className="max-h-[80vh] overflow-auto px-4 py-4 sm:px-5 print:max-h-none print:overflow-visible print:p-0">
+      <div className="flex min-w-0 items-start">
+      <div ref={text} tabIndex={0} role="region" aria-label={`Text of ${title}`} className="max-h-[80vh] min-w-0 flex-1 overflow-auto px-4 py-4 sm:px-5 print:max-h-none print:overflow-visible print:p-0">
         <ErrorNote error={file.error} />
         {file.data?.control && (
           <table className="mb-4 hidden text-sm print:table">
@@ -71,6 +81,25 @@ export default function DocumentView({ id, name, documents, seen }: Props) {
           </table>
         )}
         {file.data ? content(id, file.data, seen) : !file.error && <p role="status" className="text-mute">Opening…</p>}
+      </div>
+      {headings.length > 2 && (
+        <nav aria-label="Contents" className="hidden max-h-[80vh] w-60 shrink-0 overflow-y-auto border-l border-rule py-3 2xl:block print:hidden">
+          <p className="px-3 text-sm font-semibold text-mute">Contents</p>
+          <ul>
+            {headings.map((heading, index) => (
+              <li key={index}>
+                <button
+                  type="button"
+                  onClick={() => found()[index]?.scrollIntoView?.({ block: "nearest", behavior: "smooth" })}
+                  className={`w-full py-1 pr-3 text-left text-sm hover:bg-soft ${heading.deep ? "pl-6 text-mute" : "pl-3"}`}
+                >
+                  {heading.words}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       </div>
     </article>
   );

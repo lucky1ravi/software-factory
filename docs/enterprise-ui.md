@@ -1,0 +1,36 @@
+# The app for many products
+
+The app was built for a handful of apps and requests, all on one page. These rules hold for
+hundreds of products and thousands of requests.
+
+## Rules
+
+- **No page grows without end.** Every list that can grow is searched, sorted and shown in
+  pages of 25, 50 or 100.
+- **One place for one thing.** A product has its own page. Its requests, fixes, faults,
+  modules and releases are there, not spread over the app.
+- **Development reads in order.** A product's requests are numbered from its first one, so
+  the history can be read as it happened.
+- **The first screen is about now**: figures, what needs you, and what is under way.
+- **The way back keeps your place**: search, filter, sort and page are remembered.
+
+## Screens
+
+| Screen | Holds |
+| --- | --- |
+| Today | Figures, what needs you, what is under way, what finished last |
+| Products | Every product, one row each |
+| A product | Overview, Development, Fixes |
+| Requests | Every request, filtered by state, kind and product |
+| A run | As before, with a contents list beside a long document |
+
+The side menu holds these, then Lessons, Money, Daily report, Alerts, Agents and AI
+providers.
+
+## Next, not built
+
+- **Paging on the server.** The browser pages what it is given, but the server still reads
+  every run from GitHub for each look. At a few hundred runs this gets slow, and needs an
+  index of runs that the server can search.
+- **A history of releases** for each product. Only what runs now is known.
+- **Teams and owners** of products, with a filter for "mine".

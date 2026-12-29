@@ -26,7 +26,8 @@ import Estimate from "../features/request/Estimate";
 import NewRequestPage from "../features/request/NewRequestPage";
 import Modules, { NextModule, useNextModules } from "../features/today/Modules";
 import SettingsPage from "../features/settings/SettingsPage";
-import PastRuns from "../features/today/PastRuns";
+import DataTable from "../components/DataTable";
+import { allProducts } from "../features/today/products";
 import { byProduct } from "../features/today/products";
 import Releases from "../features/today/Releases";
 import StarterFixes from "../features/today/StarterFixes";
@@ -324,17 +325,6 @@ test("a request being written is still there after a look elsewhere", async () =
   show(<NewRequestPage />);
   expect(screen.getByLabelText("Short title")).toHaveValue("Reminders");
   expect(document.title).toBe("New request - Software factory");
-});
-
-test("a long list of finished runs is cut short and can be searched", async () => {
-  const runs = Array.from({ length: 14 }, (_, n) => ({ ...DETAIL.summary, id: `${n}-x`, issue: n, title: `Run ${n}.` }));
-  show(<PastRuns title="Finished" runs={runs} />);
-  expect(screen.getAllByRole("link")).toHaveLength(10);
-  await userEvent.type(screen.getByLabelText("Find in finished"), "run 13.");
-  expect(screen.getAllByRole("link")).toHaveLength(1);
-  await userEvent.clear(screen.getByLabelText("Find in finished"));
-  await userEvent.click(screen.getByRole("button", { name: "Show all 14" }));
-  expect(screen.getAllByRole("link")).toHaveLength(14);
 });
 
 test("a refusal isn't asked again, a network fault once", () => {
@@ -814,4 +804,36 @@ test("each provider has its own page with its settings, test and guide", async (
   expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Setup guide" }));
   expect(screen.getByText("Ask for access to Claude")).toBeInTheDocument();
+});
+
+test("a list of a thousand is shown in pages, and can be searched and sorted", async () => {
+  const rows = Array.from({ length: 1200 }, (_, index) => ({ name: `Product ${String(index + 1).padStart(4, "0")}`, spent: index }));
+  show(
+    <DataTable
+      name="test"
+      rows={rows}
+      columns={[
+        { key: "name", title: "Product", sort: (row) => row.name, show: (row) => row.name },
+        { key: "spent", title: "Used", number: true, sort: (row) => row.spent, show: (row) => row.spent },
+      ]}
+      id={(row) => row.name}
+      words={(row) => row.name}
+      start={{ key: "name", down: false }}
+      empty="None."
+    />,
+  );
+  expect(screen.getByText("1 to 25 of 1200")).toBeInTheDocument();
+  expect(screen.getAllByRole("row")).toHaveLength(26);
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("26 to 50 of 1200")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /^Used/ }));
+  expect(screen.getByText("Product 1200")).toBeInTheDocument();
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "0007");
+  expect(screen.getByText("1 to 1 of 1")).toBeInTheDocument();
+});
+
+test("a product's page has its own address, and a connected app without work is a product", () => {
+  expect(readRoute("#/products/Room%20Booking/fixes")).toEqual({ page: "product", name: "Room Booking", tab: "fixes" });
+  expect(readRoute("#/products/Shop")).toEqual({ page: "product", name: "Shop", tab: "overview" });
+  expect(allProducts([], [], [{ name: "Shop", about: "Sells", has_code: true }])).toMatchObject([{ name: "Shop", about: "Sells", needsYou: 0 }]);
 });

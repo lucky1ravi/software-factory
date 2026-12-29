@@ -7,7 +7,10 @@ import FactoryPage from "./features/factory/FactoryPage";
 import LessonsPage from "./features/lessons/LessonsPage";
 import MoneyPage from "./features/money/MoneyPage";
 import ReportPage from "./features/report/ReportPage";
+import ProductPage from "./features/products/ProductPage";
+import ProductsPage from "./features/products/ProductsPage";
 import NewRequestPage from "./features/request/NewRequestPage";
+import RequestsPage from "./features/requests/RequestsPage";
 import RunPage from "./features/run/RunPage";
 import SettingsPage from "./features/settings/SettingsPage";
 import SignInPage from "./features/signin/SignInPage";
@@ -18,6 +21,12 @@ function page(route: Route) {
   switch (route.page) {
     case "run":
       return <RunPage key={route.id} id={route.id} file={route.file} />;
+    case "products":
+      return <ProductsPage />;
+    case "product":
+      return <ProductPage key={route.name} name={route.name} tab={route.tab} />;
+    case "requests":
+      return <RequestsPage />;
     case "new":
       return <NewRequestPage />;
     case "connect":
@@ -46,9 +55,9 @@ export default function App() {
   if (!setup.data) return null;
   if (!setup.data.ready) return <SignInPage problem={setup.data.problem} web={setup.data.web} />;
   return (
-    <>
+    <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] print:block">
       <Nav current={route.page} web={setup.data.web} />
-      <main>{page(route)}</main>
-    </>
+      <main className="min-w-0">{page(route)}</main>
+    </div>
   );
 }
