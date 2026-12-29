@@ -1,0 +1,1281 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsLinked.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsLinked.java
+new file mode 100644
+index 0000000..5071081
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsLinked.java
+@@ -0,0 +1,13 @@
++package com.wissen.product.acceptance;
++
++import org.springframework.test.context.DynamicPropertyRegistry;
++import org.springframework.test.context.DynamicPropertySource;
++
++/** The app set up to call the made-up Room Booking with the key of the agreement. */
++public abstract class RoomsLinked extends RoomsStandIn {
++
++    @DynamicPropertySource
++    static void roomBookingIsSet(DynamicPropertyRegistry settings) {
++        link(settings, "localhost", KEY);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq04NewKeyTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq04NewKeyTest.java
+new file mode 100644
+index 0000000..0977979
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq04NewKeyTest.java
+@@ -0,0 +1,31 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++import org.springframework.test.context.DynamicPropertyRegistry;
++import org.springframework.test.context.DynamicPropertySource;
++
++/** A new key of exactly 32 characters, at 127.0.0.1. */
++class RoomsReq04NewKeyTest extends RoomsStandIn {
++
++    private static final String NEW_KEY = "new-made-up-key-0123456789-abcde";
++
++    @DynamicPropertySource
++    static void newKey(DynamicPropertyRegistry settings) {
++        link(settings, "127.0.0.1", NEW_KEY);
++    }
++
++    @Test
++    void req_4_a_the_key_that_is_set_is_the_one_sent() throws Exception {
++        assertThat(NEW_KEY).hasSize(32);
++
++        Answer answer = today(signedIn(Role.RECRUITER));
++
++        assertThat(answer.status()).as(answer.body()).isEqualTo(200);
++        assertThat(RECEIVED).hasSize(1);
++        assertThat(RECEIVED.getFirst().authorization()).isEqualTo(List.of("Bearer " + NEW_KEY));
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq09ListTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq09ListTest.java
+new file mode 100644
+index 0000000..26f5595
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq09ListTest.java
+@@ -0,0 +1,34 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++
++class RoomsReq09ListTest extends RoomsLinked {
++
++    @Test
++    void req_9_a_the_list_of_room_booking_comes_through_in_its_order_with_five_fields()
++            throws Exception {
++        Answer answer = today(signedIn(Role.RECRUITER));
++
++        assertThat(answer.status()).as(answer.body()).isEqualTo(200);
++        assertThat(bookings(answer.body())).containsExactlyElementsOf(bookings(EXAMPLE));
++    }
++
++    @Test
++    void req_9_a_room_booking_is_asked_as_the_agreement_says() throws Exception {
++        Answer answer = today(signedIn(Role.RECRUITER));
++        assertThat(answer.status()).as(answer.body()).isEqualTo(200);
++
++        assertThat(RECEIVED).hasSize(1);
++        Received call = RECEIVED.getFirst();
++        assertThat(call.method()).isEqualTo("GET");
++        assertThat(call.path()).isEqualTo("/api/apps/bookings/today");
++        assertThat(call.query()).isNull();
++        assertThat(call.body()).isEmpty();
++        assertThat(call.authorization()).isEqualTo(List.of("Bearer " + KEY));
++        assertThat(call.cookie()).as("the person's session stays here").isNull();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq10WhoTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq10WhoTest.java
+new file mode 100644
+index 0000000..6718e70
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq10WhoTest.java
+@@ -0,0 +1,63 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++
++class RoomsReq10WhoTest extends RoomsLinked {
++
++    @Test
++    void req_10_a_a_delivery_manager_gets_the_bookings() throws Exception {
++        Answer answer = today(signedIn(Role.DELIVERY_MANAGER));
++
++        assertThat(answer.status()).as(answer.body()).isEqualTo(200);
++        assertThat(bookings(answer.body())).hasSize(3);
++    }
++
++    @Test
++    void req_10_a_an_admin_gets_the_bookings() throws Exception {
++        Answer answer = today(signedIn(Role.ADMIN));
++
++        assertThat(answer.status()).as(answer.body()).isEqualTo(200);
++        assertThat(bookings(answer.body())).hasSize(3);
++    }
++
++    @Test
++    void req_10_b_a_member_is_refused_and_room_booking_is_not_asked() throws Exception {
++        Answer answer = today(signedIn(Role.MEMBER));
++
++        assertThat(answer.status()).as(answer.body()).isEqualTo(403);
++        assertThat(answer.body()).doesNotContain("bookedBy", "Standup");
++        assertThat(RECEIVED).isEmpty();
++    }
++
++    @Test
++    void req_10_c_a_deactivated_person_gets_nothing_from_the_next_call_on() throws Exception {
++        SignedInUser admin = company("Rooms");
++        Member recruiter = member(admin, "RECRUITER");
++        assertThat(today(recruiter.session()).status()).isEqualTo(200);
++        assertThat(action(admin, recruiter.id(), "deactivate").ok()).isTrue();
++        RECEIVED.clear();
++
++        Answer answer = today(recruiter.session());
++
++        assertThat(answer.status()).isEqualTo(401);
++        assertThat(answer.body()).doesNotContain("bookedBy", "Standup");
++        assertThat(RECEIVED).isEmpty();
++    }
++
++    /** Signed out, then no right, then the call to Room Booking: each is met in this order. */
++    @Test
++    void req_10_c_who_asks_is_checked_before_room_booking_is_asked() throws Exception {
++        roomBooking(answering(401, ""));
++
++        assertThat(send(get(CALL)).status()).as("signed out").isEqualTo(401);
++        assertThat(today(signedIn(Role.MEMBER)).status()).as("a member").isEqualTo(403);
++        assertThat(RECEIVED).isEmpty();
++        assertThat(today(signedIn(Role.RECRUITER)).status()).as("a recruiter").isNotIn(401, 403);
++        assertThat(RECEIVED).hasSize(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq11FreshTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq11FreshTest.java
+new file mode 100644
+index 0000000..c4d54e5
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq11FreshTest.java
+@@ -0,0 +1,28 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++class RoomsReq11FreshTest extends RoomsLinked {
++
++    @Test
++    void req_11_a_every_call_asks_room_booking_again() throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        Answer first = today(session);
++        assertThat(first.status()).as(first.body()).isEqualTo(200);
++        assertThat(bookings(first.body())).hasSize(3);
++
++        roomBooking(answering(200, """
++                {"bookings":[{"room":"Neem","start":"15:00","end":"16:00","title":"Made later","bookedBy":"Asha"}]}
++                """));
++        Answer again = today(session);
++
++        assertThat(again.status()).isEqualTo(200);
++        assertThat(bookings(again.body())).extracting(one -> one.get("title"))
++                .containsExactly("Made later");
++        assertThat(RECEIVED).hasSize(2);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq12EmptyTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq12EmptyTest.java
+new file mode 100644
+index 0000000..966752b
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq12EmptyTest.java
+@@ -0,0 +1,19 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import org.junit.jupiter.api.Test;
++
++class RoomsReq12EmptyTest extends RoomsLinked {
++
++    @Test
++    void req_12_a_an_empty_list_is_an_answer_and_no_failure() throws Exception {
++        roomBooking(answering(200, "{\"bookings\":[]}"));
++
++        Answer answer = today(signedIn(Role.RECRUITER));
++
++        assertThat(answer.status()).as(answer.body()).isEqualTo(200);
++        assertThat(bookings(answer.body())).isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsStandIn.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsStandIn.java
+new file mode 100644
+index 0000000..6429f3a
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsStandIn.java
+@@ -0,0 +1,147 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.jayway.jsonpath.JsonPath;
++import com.sun.net.httpserver.HttpExchange;
++import com.sun.net.httpserver.HttpServer;
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import java.io.IOException;
++import java.io.OutputStream;
++import java.io.UncheckedIOException;
++import java.net.InetSocketAddress;
++import java.nio.charset.StandardCharsets;
++import java.util.List;
++import java.util.Map;
++import java.util.concurrent.CopyOnWriteArrayList;
++import java.util.concurrent.Executors;
++import org.junit.jupiter.api.BeforeEach;
++import org.springframework.mock.web.MockHttpSession;
++import org.springframework.test.context.DynamicPropertyRegistry;
++
++/**
++ * A made-up Room Booking that listens on this computer, and what the tests of
++ * "Today's rooms" share. The key and the example are those of the agreement.
++ */
++public abstract class RoomsStandIn extends Acceptance {
++
++    protected static final String CALL = "/api/room-bookings/today";
++    protected static final String KEY = "made-up-key-for-tests-only-000001";
++
++    /** The example answer of the agreement. */
++    protected static final String EXAMPLE = """
++            {
++              "bookings": [
++                { "room": "Neem", "start": "09:00", "end": "09:30", "title": "Standup", "bookedBy": "Asha" },
++                { "room": "Banyan", "start": "10:00", "end": "11:00", "title": "Review", "bookedBy": "Ravi" },
++                { "room": "Tulsi", "start": "10:00", "end": "10:30", "title": "Interview panel", "bookedBy": "Farah Sheikh" }
++              ]
++            }
++            """;
++
++    /** What reached the stand-in. */
++    protected record Received(String method, String path, String query, List<String> authorization,
++            String cookie, String body, Map<String, List<String>> headers) {
++    }
++
++    protected interface Reply {
++        void to(HttpExchange exchange) throws IOException;
++    }
++
++    protected static final List<Received> RECEIVED = new CopyOnWriteArrayList<>();
++    private static volatile Reply reply = answering(200, EXAMPLE);
++    private static final HttpServer SERVER = listen();
++
++    @BeforeEach
++    void freshStandIn() {
++        RECEIVED.clear();
++        reply = answering(200, EXAMPLE);
++    }
++
++    protected static void roomBooking(Reply next) {
++        reply = next;
++    }
++
++    protected static int port() {
++        return SERVER.getAddress().getPort();
++    }
++
++    protected static Reply answering(int status, String body) {
++        return exchange -> {
++            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
++            exchange.getResponseHeaders().add("Content-Type", "application/json");
++            exchange.getResponseHeaders().add("Cache-Control", "no-store");
++            exchange.sendResponseHeaders(status, bytes.length == 0 ? -1 : bytes.length);
++            try (OutputStream out = exchange.getResponseBody()) {
++                out.write(bytes);
++            }
++        };
++    }
++
++    /** Settings by the pattern that the app's code has for an app that it calls. */
++    protected static void link(DynamicPropertyRegistry settings, String host, String key) {
++        settings.add("product.apps.partners.roombooking.url",
++                () -> "http://" + host + ":" + port());
++        settings.add("product.apps.partners.roombooking.key", () -> key);
++        fewConnections(settings);
++    }
++
++    /** Several set-ups of the app share one test database. */
++    protected static void fewConnections(DynamicPropertyRegistry settings) {
++        settings.add("spring.datasource.hikari.maximum-pool-size", () -> "3");
++        settings.add("spring.datasource.hikari.minimum-idle", () -> "0");
++    }
++
++    private static HttpServer listen() {
++        try {
++            HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
++            server.createContext("/", exchange -> {
++                List<String> authorization = exchange.getRequestHeaders().get("Authorization");
++                RECEIVED.add(new Received(exchange.getRequestMethod(),
++                        exchange.getRequestURI().getPath(), exchange.getRequestURI().getRawQuery(),
++                        authorization == null ? List.of() : List.copyOf(authorization),
++                        exchange.getRequestHeaders().getFirst("Cookie"),
++                        new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8),
++                        Map.copyOf(exchange.getRequestHeaders())));
++                try {
++                    reply.to(exchange);
++                } finally {
++                    exchange.close();
++                }
++            });
++            server.setExecutor(Executors.newCachedThreadPool(task -> {
++                Thread thread = new Thread(task, "made-up-room-booking");
++                thread.setDaemon(true);
++                return thread;
++            }));
++            server.start();
++            return server;
++        } catch (IOException problem) {
++            throw new UncheckedIOException(problem);
++        }
++    }
++
++    /** A new person of a new company, signed in the real way. */
++    protected MockHttpSession signedIn(Role role) throws Exception {
++        SignedInUser admin = company("Rooms");
++        SignedInUser person = role == Role.ADMIN ? admin : user(admin.companyId(), role);
++        return signUp(person).session();
++    }
++
++    protected Answer today(MockHttpSession session) throws Exception {
++        return send(get(CALL).session(session));
++    }
++
++    protected static List<Map<String, Object>> bookings(String body) {
++        return JsonPath.read(body, "$.bookings");
++    }
++
++    protected static void assertCannotBeLoaded(Answer answer) {
++        assertThat(answer.status()).as("the answer: " + answer.body()).isEqualTo(502);
++        assertThat(JsonPath.<String>read(answer.body(), "$.code"))
++                .isEqualTo("ROOM_BOOKINGS_UNAVAILABLE");
++        assertThat(answer.body()).doesNotContain("bookedBy", "Standup", "Asha", "Banyan");
++    }
++}
+diff --git a/frontend/src/acceptance/app.tsx b/frontend/src/acceptance/app.tsx
+index c703b9b..aca9c5f 100644
+--- a/frontend/src/acceptance/app.tsx
++++ b/frontend/src/acceptance/app.tsx
+@@ -1,5 +1,6 @@
+ import { screen } from "@testing-library/react";
+ import { vi } from "vitest";
++import { launch } from "./launch";
+ 
+ export const WAIT = { timeout: 15000 };
+ 
+@@ -42,8 +43,7 @@ export function server(me: Person) {
+ export async function start() {
+   window.location.hash = "";
+   document.body.innerHTML = '<div id="root"></div>';
+-  vi.resetModules();
+-  await import("../main");
++  await launch();
+ }
+ 
+ export const page = () => document.body.textContent ?? "";
+diff --git a/frontend/src/acceptance/bench.tsx b/frontend/src/acceptance/bench.tsx
+index 9bd5b51..b1cff07 100644
+--- a/frontend/src/acceptance/bench.tsx
++++ b/frontend/src/acceptance/bench.tsx
+@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+ import { expect, vi } from "vitest";
+ import { WAIT } from "./app";
++import { launch } from "./launch";
+ 
+ /*
+  * What the tests of positions and skills share: a pretend server that answers as the
+@@ -207,8 +208,7 @@ export const changes = (server: Server, method: string, path: RegExp) =>
+ export async function start(address: string) {
+   window.location.hash = address;
+   document.body.innerHTML = '<div id="root"></div>';
+-  vi.resetModules();
+-  await import("../main");
++  await launch();
+ }
+ 
+ export const text = () => document.body.textContent ?? "";
+diff --git a/frontend/src/acceptance/launch.ts b/frontend/src/acceptance/launch.ts
+new file mode 100644
+index 0000000..182216b
+--- /dev/null
++++ b/frontend/src/acceptance/launch.ts
+@@ -0,0 +1,31 @@
++import type { Root } from "react-dom/client";
++import { afterEach, vi } from "vitest";
++
++/*
++ * Starts the app and takes it down again after each test. The app draws itself outside the
++ * testing library, so the usual clean-up leaves it running. A timer of it that fires after
++ * the test file's browser is gone ends the run with "window is not defined".
++ */
++
++const started: Root[] = [];
++
++afterEach(async () => {
++  started.splice(0).forEach((root) => root.unmount());
++  // What the app had queued already runs now, while there is still a window.
++  await new Promise((done) => setTimeout(done, 20));
++});
++
++/** Runs main.tsx afresh and remembers what it draws. */
++export async function launch() {
++  vi.resetModules();
++  vi.doMock("react-dom/client", async (original) => {
++    const real = await original<typeof import("react-dom/client")>();
++    const createRoot: typeof real.createRoot = (container, options) => {
++      const root = real.createRoot(container, options);
++      started.push(root);
++      return root;
++    };
++    return { ...real, createRoot };
++  });
++  await import("../main");
++}
+diff --git a/frontend/src/acceptance/rooms-req10-who.test.tsx b/frontend/src/acceptance/rooms-req10-who.test.tsx
+new file mode 100644
+index 0000000..b20e755
+--- /dev/null
++++ b/frontend/src/acceptance/rooms-req10-who.test.tsx
+@@ -0,0 +1,27 @@
++import { screen } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT, ways } from "./app";
++import { sees, start, text } from "./bench";
++import { LINK, listed, PAGE, roomsServer } from "./rooms";
++
++it("[REQ-10.a] a delivery manager sees today's bookings", async () => {
++  roomsServer({ role: "DELIVERY_MANAGER" });
++  await start(PAGE);
++  await listed("Interview panel");
++}, 60000);
++
++it("[REQ-10.b] a member who opens the address is told so, and nothing is asked", async () => {
++  const rooms = roomsServer({ role: "MEMBER" });
++  await start(PAGE);
++  await sees(/you can.t open this page/i);
++  expect(ways(LINK)).toHaveLength(0);
++  expect(rooms.asked()).toBe(0);
++  expect(text()).not.toContain("Standup");
++}, 60000);
++
++it("[REQ-10.b] a member has no link to the page on Home", async () => {
++  roomsServer({ role: "MEMBER" });
++  await start("");
++  await screen.findByRole("button", { name: /sign out/i }, WAIT);
++  expect(ways(LINK)).toHaveLength(0);
++}, 60000);
+diff --git a/frontend/src/acceptance/rooms-req11-fresh.test.tsx b/frontend/src/acceptance/rooms-req11-fresh.test.tsx
+new file mode 100644
+index 0000000..c8d4c1e
+--- /dev/null
++++ b/frontend/src/acceptance/rooms-req11-fresh.test.tsx
+@@ -0,0 +1,42 @@
++import userEvent from "@testing-library/user-event";
++import { expect, it } from "vitest";
++import { ways } from "./app";
++import { sees, start, text } from "./bench";
++import { EXAMPLE, LINK, listed, PAGE, roomsServer } from "./rooms";
++
++const LATER = { room: "Neem", start: "15:00", end: "16:00", title: "Made later", bookedBy: "Asha" };
++
++async function leaveAndComeBack() {
++  await userEvent.click(ways(/^home$/i)[0]!);
++  await sees(/welcome/i);
++  await userEvent.click(ways(LINK)[0]!);
++}
++
++it("[REQ-11.a] leaving the page and opening it again shows a booking made since", async () => {
++  const rooms = roomsServer();
++  await start(PAGE);
++  await listed("Interview panel");
++  rooms.bookings = [...EXAMPLE, LATER];
++  await leaveAndComeBack();
++  await listed("Made later");
++}, 60000);
++
++it("[REQ-11.b] a page left open keeps its list until it is opened again", async () => {
++  const rooms = roomsServer();
++  await start(PAGE);
++  await listed("Interview panel");
++  rooms.bookings = EXAMPLE.slice(0, 2);
++  const before = rooms.asked();
++  // Coming back to the window, and a connection that returns.
++  window.dispatchEvent(new Event("visibilitychange"));
++  window.dispatchEvent(new Event("focus"));
++  window.dispatchEvent(new Event("offline"));
++  window.dispatchEvent(new Event("online"));
++  await new Promise((done) => setTimeout(done, 200));
++  expect(text()).toContain("Interview panel");
++  expect(rooms.asked()).toBe(before);
++  await leaveAndComeBack();
++  await listed("Review");
++  await new Promise((done) => setTimeout(done, 200));
++  expect(text()).not.toContain("Interview panel");
++}, 60000);
+diff --git a/frontend/src/acceptance/rooms-req12-empty.test.tsx b/frontend/src/acceptance/rooms-req12-empty.test.tsx
+new file mode 100644
+index 0000000..920aa1d
+--- /dev/null
++++ b/frontend/src/acceptance/rooms-req12-empty.test.tsx
+@@ -0,0 +1,20 @@
++import { waitFor } from "@testing-library/react";
++import { expect, it } from "vitest";
++import { WAIT } from "./app";
++import { sees, start, text } from "./bench";
++import { EMPTY, PAGE, roomsServer } from "./rooms";
++
++it("[REQ-12.a] with an empty list the page says that there are no bookings", async () => {
++  roomsServer({ bookings: [] });
++  await start(PAGE);
++  await sees(EMPTY);
++}, 60000);
++
++it("[REQ-12.b] when Room Booking gives no answer the page does not say there are none", async () => {
++  const rooms = roomsServer();
++  rooms.server.lost = (call) => call.path === "/api/room-bookings/today";
++  await start(PAGE);
++  await waitFor(() => expect(rooms.asked()).toBeGreaterThan(0), WAIT);
++  await new Promise((done) => setTimeout(done, 500));
++  expect(text()).not.toMatch(EMPTY);
++}, 60000);
+diff --git a/frontend/src/acceptance/rooms-req9-list.test.tsx b/frontend/src/acceptance/rooms-req9-list.test.tsx
+new file mode 100644
+index 0000000..28a6679
+--- /dev/null
++++ b/frontend/src/acceptance/rooms-req9-list.test.tsx
+@@ -0,0 +1,65 @@
++import { screen } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { afterEach, expect, it } from "vitest";
++import { WAIT, ways } from "./app";
++import { start, text } from "./bench";
++import { entry, EXAMPLE, LINK, listed, PAGE, places, roomsServer } from "./rooms";
++
++const zone = process.env.TZ;
++afterEach(() => {
++  process.env.TZ = zone;
++});
++
++it("[REQ-9.a] a recruiter sees the bookings in order, each with its five values", async () => {
++  roomsServer();
++  await start(PAGE);
++  await listed("Interview panel");
++  const second = entry(EXAMPLE[1]!);
++  expect(second).not.toMatch(/Neem|Tulsi/);
++  const found = places(["Standup", "Review", "Interview panel"]);
++  expect(found).toEqual([...found].sort((a, b) => a - b));
++}, 60000);
++
++it("[REQ-9.a] the link Today's rooms on the screen leads to the list", async () => {
++  roomsServer();
++  await start("");
++  await screen.findByRole("button", { name: /sign out/i }, WAIT);
++  expect(ways(LINK).length).toBeGreaterThan(0);
++  await userEvent.click(ways(LINK)[0]!);
++  await listed("Interview panel");
++}, 60000);
++
++it("[REQ-9.b] on a device set to London time a booking at 10:00 still reads 10:00", async () => {
++  process.env.TZ = "Europe/London";
++  const booking = { room: "Neem", start: "10:00", end: "11:00", title: "Review", bookedBy: "Ravi" };
++  roomsServer({ bookings: [booking] });
++  await start(PAGE);
++  await listed("Review");
++  expect(entry(booking)).toContain("10:00");
++  expect(text()).not.toMatch(/04:30|05:30|15:30|16:30/);
++}, 60000);
++
++it("[REQ-9.c] a title and a name of 100 characters are shown in full", async () => {
++  const title = "Planning ".repeat(11) + "x";
++  const bookedBy = "N".repeat(100);
++  roomsServer({ bookings: [{ room: "Neem", start: "09:00", end: "09:30", title, bookedBy }] });
++  await start(PAGE);
++  await listed(title);
++  expect(text()).toContain(bookedBy);
++}, 60000);
++
++it("[REQ-9.d] a title with HTML in it appears as plain text", async () => {
++  const title = '<img src="x" onerror="window.ran = 1"><b>Demo day</b>';
++  roomsServer({ bookings: [{ room: "Neem", start: "09:00", end: "09:30", title, bookedBy: "Asha" }] });
++  await start(PAGE);
++  await listed(title);
++  expect(document.querySelector("main img, main b")).toBeNull();
++}, 60000);
++
++it("[REQ-9.a] an admin finds the link and the list", async () => {
++  roomsServer({ role: "ADMIN" });
++  await start("");
++  await screen.findByRole("button", { name: /sign out/i }, WAIT);
++  await userEvent.click(ways(LINK)[0]!);
++  await listed("Interview panel");
++}, 60000);
+diff --git a/frontend/src/acceptance/rooms.tsx b/frontend/src/acceptance/rooms.tsx
+new file mode 100644
+index 0000000..aac9cf0
+--- /dev/null
++++ b/frontend/src/acceptance/rooms.tsx
+@@ -0,0 +1,78 @@
++import { expect } from "vitest";
++import { benchServer, sees, type Role } from "./bench";
++
++/* What the tests of "Today's rooms" share. The pretend server is the one of bench.tsx. */
++
++export interface Booking {
++  room: string;
++  start: string;
++  end: string;
++  title: string;
++  bookedBy: string;
++}
++
++/** The example of the agreement. */
++export const EXAMPLE: Booking[] = [
++  { room: "Neem", start: "09:00", end: "09:30", title: "Standup", bookedBy: "Asha" },
++  { room: "Banyan", start: "10:00", end: "11:00", title: "Review", bookedBy: "Ravi" },
++  { room: "Tulsi", start: "10:00", end: "10:30", title: "Interview panel", bookedBy: "Farah Sheikh" },
++];
++
++export const PAGE = "#/todays-rooms";
++export const CALL = "/api/room-bookings/today";
++export const LINK = /today.s rooms/i;
++export const FAILED = /today.s bookings can.t be loaded/i;
++export const EMPTY = /no bookings today/i;
++
++export const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
++
++export const unavailable = () =>
++  json(502, {
++    status: 502,
++    code: "ROOM_BOOKINGS_UNAVAILABLE",
++    detail: "Room Booking gave no list.",
++  });
++
++/** A server with one signed-in person. Change `bookings`, or `reply`, to change what comes. */
++export function roomsServer(setup: { role?: Role; bookings?: Booking[] } = {}) {
++  const server = benchServer({ role: setup.role });
++  const rooms = {
++    server,
++    bookings: setup.bookings ?? EXAMPLE,
++    reply: undefined as undefined | (() => Response | Promise<Response>),
++    asked: () => server.calls.filter((call) => call.path === CALL).length,
++  };
++  server.instead = (call) => {
++    if (call.path !== CALL) return undefined;
++    return Promise.resolve(rooms.reply ? rooms.reply() : json(200, { bookings: rooms.bookings }));
++  };
++  return rooms;
++}
++
++const main = () => document.querySelector("main") ?? document.body;
++
++/** The smallest parts of the page that hold these words. */
++const holding = (words: string) =>
++  [...main().querySelectorAll("*")].filter(
++    (element) =>
++      element.textContent?.includes(words) &&
++      ![...element.children].some((child) => child.textContent?.includes(words)),
++  );
++
++/** The row or card of one booking: the smallest part that holds all of its values. */
++export function entry(booking: Booking): string {
++  let part: Element | null | undefined = holding(booking.title)[0];
++  const all = [booking.room, booking.start, booking.end, booking.title, booking.bookedBy];
++  while (part && !all.every((value) => part!.textContent?.includes(value))) {
++    part = part.parentElement;
++  }
++  expect(part, `an entry for ${booking.title}`).toBeTruthy();
++  return part!.textContent!;
++}
++
++/** Waits until this title is on the page. */
++export const listed = (title: string) => sees(title);
++
++/** Where each title stands on the page, to see their order. */
++export const places = (titles: string[]) =>
++  titles.map((title) => (main().textContent ?? "").indexOf(title));
+diff --git a/frontend/src/acceptance/users.tsx b/frontend/src/acceptance/users.tsx
+index 8ef6c51..41c34a5 100644
+--- a/frontend/src/acceptance/users.tsx
++++ b/frontend/src/acceptance/users.tsx
+@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+ import { expect, vi } from "vitest";
+ import { WAIT } from "./app";
++import { launch } from "./launch";
+ 
+ /*
+  * What the tests of User management share. The pretend server answers GET /api/team with
+@@ -99,8 +100,7 @@ export function teamServer(people: User[] = EVERYONE, role: User["role"] = "ADMI
+ export async function start(address: string) {
+   window.location.hash = address;
+   document.body.innerHTML = '<div id="root"></div>';
+-  vi.resetModules();
+-  await import("../main");
++  await launch();
+ }
+ 
+ export const text = () => document.body.textContent ?? "";
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq09MoreTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq09MoreTest.java
+new file mode 100644
+index 0000000..73b15aa
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq09MoreTest.java
+@@ -0,0 +1,33 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.acceptance.RoomsLinked;
++import org.junit.jupiter.api.Test;
++
++class RoomsReq09MoreTest extends RoomsLinked {
++
++    private static String one(String room, String start, String title, String bookedBy) {
++        return "{\"room\":\"" + room + "\",\"start\":\"" + start + "\",\"end\":\"23:00\",\"title\":\""
++                + title + "\",\"bookedBy\":\"" + bookedBy + "\"}";
++    }
++
++    @Test
++    void req_9_e_the_order_is_kept_as_given_and_unknown_fields_are_left_out() throws Exception {
++        String long100 = "t".repeat(100);
++        roomBooking(answering(200, "{\"date\":\"x\",\"bookings\":["
++                + one("zebra", "10:00", "<b onclick=x()>Demo</b>", "Ravi") + ","
++                + one("Neem", "10:00", long100, "Asha").replace("}", ",\"email\":\"a@example.com\"}")
++                + "," + one("Neem", "09:00", "Earlier", "Asha") + "]}"));
++
++        Answer answer = today(signedIn(Role.RECRUITER));
++
++        assertThat(answer.status()).as(answer.body()).isEqualTo(200);
++        assertThat(bookings(answer.body())).extracting(b -> b.get("title"))
++                .containsExactly("<b onclick=x()>Demo</b>", long100, "Earlier");
++        assertThat(bookings(answer.body())).allSatisfy(b -> assertThat(b)
++                .containsOnlyKeys("room", "start", "end", "title", "bookedBy"));
++        assertThat(answer.body()).doesNotContain("a@example.com");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq10MoreTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq10MoreTest.java
+new file mode 100644
+index 0000000..328b3b1
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq10MoreTest.java
+@@ -0,0 +1,30 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.acceptance.RoomsLinked;
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++
++class RoomsReq10MoreTest extends RoomsLinked {
++
++    @Test
++    void req_10_c_a_role_taken_away_in_the_database_stops_the_next_call() throws Exception {
++        SignedInUser admin = company("Rooms");
++        Member manager = member(admin, "DELIVERY_MANAGER");
++        assertThat(today(manager.session()).status()).isEqualTo(200);
++        // As on the other copy: the change never reaches this session.
++        scope.run(admin.companyId(), () -> database
++                .sql("UPDATE users SET role = 'MEMBER' WHERE id = :id")
++                .param("id", manager.id())
++                .update());
++        RECEIVED.clear();
++
++        Answer answer = today(manager.session());
++
++        assertThat(answer.status()).isIn(401, 403);
++        assertThat(answer.body()).doesNotContain("bookedBy", "Standup");
++        assertThat(RECEIVED).isEmpty();
++    }
++}
+diff --git a/frontend/src/acceptance/heldout/rooms-req9-more.test.tsx b/frontend/src/acceptance/heldout/rooms-req9-more.test.tsx
+new file mode 100644
+index 0000000..8c18d23
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/rooms-req9-more.test.tsx
+@@ -0,0 +1,15 @@
++import { expect, it } from "vitest";
++import { start } from "../bench";
++import { entry, listed, PAGE, places, roomsServer } from "../rooms";
++
++it("[REQ-9.e] two bookings of rooms named Neem both show, in order, each with its own values", async () => {
++  const first = { room: "Neem", start: "10:00", end: "11:00", title: "Hiring sync", bookedBy: "Ravi" };
++  const second = { room: "Neem", start: "10:30", end: "11:30", title: "Demo day", bookedBy: "Asha" };
++  roomsServer({ bookings: [first, second] });
++  await start(PAGE);
++  await listed("Demo day");
++  expect(entry(first)).not.toContain("Demo day");
++  expect(entry(second)).not.toContain("Hiring sync");
++  const found = places(["Hiring sync", "Demo day"]);
++  expect(found[0]).toBeLessThan(found[1]!);
++}, 60000);
+diff --git a/backend/src/main/java/com/wissen/product/apps/PartnerGet.java b/backend/src/main/java/com/wissen/product/apps/PartnerGet.java
+new file mode 100644
+index 0000000..e6f0eca
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/apps/PartnerGet.java
+@@ -0,0 +1,107 @@
++package com.wissen.product.apps;
++
++import java.net.URI;
++import java.net.http.HttpClient;
++import java.net.http.HttpRequest;
++import java.net.http.HttpResponse;
++import java.time.Duration;
++import java.util.Locale;
++import java.util.Set;
++import java.util.concurrent.CompletableFuture;
++import java.util.concurrent.ExecutionException;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.TimeoutException;
++import java.util.regex.Pattern;
++import org.springframework.http.HttpHeaders;
++import org.springframework.stereotype.Component;
++
++/**
++ * One GET to a partner app, with a limit on the whole answer. It follows no redirect,
++ * keeps no cookie and doesn't try again.
++ */
++@Component
++public class PartnerGet {
++
++    /** Why there is no answer. The words are fixed: nothing of the call may reach a log. */
++    public static class Failed extends Exception {
++
++        Failed(String reason) {
++            super(reason);
++        }
++
++        /** For a 200 answer whose body the caller can't use. */
++        public static Failed unreadable() {
++            return new Failed("unreadable");
++        }
++    }
++
++    /** Unencrypted calls stay on this computer. */
++    private static final Set<String> OWN_COMPUTER = Set.of("localhost", "127.0.0.1", "host.docker.internal");
++
++    private static final Pattern USABLE_KEY = Pattern.compile("[\\x21-\\x7e]{" + AppLinks.SHORTEST_KEY + ",}");
++
++    private final AppLinks links;
++    private final HttpClient http = HttpClient.newBuilder()
++            .followRedirects(HttpClient.Redirect.NEVER)
++            .build();
++
++    PartnerGet(AppLinks links) {
++        this.links = links;
++    }
++
++    /** The body of a 200 answer, and nothing else counts as an answer. */
++    public byte[] body(String name, String path, Duration wait) throws Failed {
++        AppLinks.Partner partner = links.partners().get(name);
++        if (partner == null) {
++            throw new Failed("not set up");
++        }
++        HttpRequest request = HttpRequest.newBuilder(address(partner.url(), path))
++                .header(HttpHeaders.AUTHORIZATION, "Bearer " + usable(partner.key()))
++                .GET()
++                .build();
++        CompletableFuture<HttpResponse<byte[]>> sent = http.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
++        HttpResponse<byte[]> answer;
++        try {
++            // The client's own timeout ends at the first byte. This one covers the whole answer.
++            answer = sent.get(wait.toMillis(), TimeUnit.MILLISECONDS);
++        } catch (TimeoutException slow) {
++            sent.cancel(true);
++            throw new Failed("too slow");
++        } catch (ExecutionException broken) {
++            // Without the cause: its text may quote what was sent or received.
++            throw new Failed("no connection");
++        } catch (InterruptedException stopping) {
++            sent.cancel(true);
++            Thread.currentThread().interrupt();
++            throw new Failed("interrupted");
++        }
++        if (answer.statusCode() != 200) {
++            throw new Failed("refused");
++        }
++        return answer.body();
++    }
++
++    static URI address(String base, String path) throws Failed {
++        URI address;
++        try {
++            address = URI.create(base.replaceAll("/+$", "") + path);
++        } catch (IllegalArgumentException unreadable) {
++            throw new Failed("unusable address");
++        }
++        String host = address.getHost();
++        boolean encrypted = "https".equalsIgnoreCase(address.getScheme());
++        boolean own = "http".equalsIgnoreCase(address.getScheme()) && host != null
++                && OWN_COMPUTER.contains(host.toLowerCase(Locale.ROOT));
++        if (host == null || !(encrypted || own)) {
++            throw new Failed("unusable address");
++        }
++        return address;
++    }
++
++    static String usable(String key) throws Failed {
++        if (!USABLE_KEY.matcher(key).matches()) {
++            throw new Failed("unusable key");
++        }
++        return key;
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 6bf68a5..b2ee7b1 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -57,8 +57,10 @@ public class SecurityConfig {
+                                 .hasAnyRole("ADMIN", "RECRUITER")
+                         .requestMatchers(HttpMethod.PUT, "/api/positions/{id}")
+                                 .hasAnyRole("ADMIN", "RECRUITER")
+-                        // Each call of positions and skills is named above, with its roles.
+-                        .requestMatchers("/api/positions/**", "/api/skills/**").denyAll()
++                        .requestMatchers(HttpMethod.GET, "/api/room-bookings/today")
++                                .hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER")
++                        // Each call of positions, skills and room bookings is named above, with its roles.
++                        .requestMatchers("/api/positions/**", "/api/skills/**", "/api/room-bookings/**").denyAll()
+                         // Only this product's own sign-in gives these roles.
+                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "RECRUITER", "DELIVERY_MANAGER", "MEMBER")
+                         .requestMatchers("/actuator/health/**").permitAll()
+diff --git a/backend/src/main/java/com/wissen/product/rooms/RoomBookingsController.java b/backend/src/main/java/com/wissen/product/rooms/RoomBookingsController.java
+new file mode 100644
+index 0000000..6a9be76
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/rooms/RoomBookingsController.java
+@@ -0,0 +1,75 @@
++package com.wissen.product.rooms;
++
++import com.wissen.product.apps.PartnerGet;
++import com.wissen.product.web.AppException;
++import java.time.Duration;
++import java.util.List;
++import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.http.HttpStatus;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RestController;
++import tools.jackson.core.JacksonException;
++import tools.jackson.databind.DeserializationFeature;
++import tools.jackson.databind.JsonNode;
++import tools.jackson.databind.json.JsonMapper;
++
++/** Today's bookings, asked from Room Booking at every call. Nothing of them is kept. */
++@Slf4j
++@RestController
++@RequiredArgsConstructor
++public class RoomBookingsController {
++
++    private static final Duration WAIT = Duration.ofSeconds(5);
++
++    private static final JsonMapper JSON = JsonMapper.builder()
++            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
++            .build();
++
++    record Booking(String room, String start, String end, String title, String bookedBy) {
++    }
++
++    record Bookings(List<Booking> bookings) {
++    }
++
++    private final PartnerGet partners;
++
++    @GetMapping("/api/room-bookings/today")
++    Bookings today() {
++        try {
++            return read(partners.body("roombooking", "/api/apps/bookings/today", WAIT));
++        } catch (PartnerGet.Failed failure) {
++            // A fixed reason only, so no key, name or title gets into the log.
++            log.warn("Today's room bookings can't be loaded: {}", failure.getMessage());
++            throw new AppException(HttpStatus.BAD_GATEWAY, "ROOM_BOOKINGS_UNAVAILABLE",
++                    "Today's bookings can't be loaded.");
++        }
++    }
++
++    /** All of the answer or none of it: one wrong entry makes the whole list unreadable. */
++    private static Bookings read(byte[] body) throws PartnerGet.Failed {
++        JsonNode list;
++        try {
++            list = JSON.readTree(body).path("bookings");
++        } catch (JacksonException problem) {
++            // Without its message and cause: they quote names and titles.
++            throw PartnerGet.Failed.unreadable();
++        }
++        if (!list.isArray() || !list.values().stream().allMatch(RoomBookingsController::complete)) {
++            throw PartnerGet.Failed.unreadable();
++        }
++        return new Bookings(list.values().stream()
++                .map(one -> new Booking(text(one, "room"), text(one, "start"), text(one, "end"),
++                        text(one, "title"), text(one, "bookedBy")))
++                .toList());
++    }
++
++    private static boolean complete(JsonNode booking) {
++        return List.of("room", "start", "end", "title", "bookedBy").stream()
++                .allMatch(field -> booking.path(field).isString());
++    }
++
++    private static String text(JsonNode booking, String field) {
++        return booking.path(field).stringValue();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/apps/PartnerGetTest.java b/backend/src/test/java/com/wissen/product/apps/PartnerGetTest.java
+new file mode 100644
+index 0000000..cbf3ef0
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/apps/PartnerGetTest.java
+@@ -0,0 +1,37 @@
++package com.wissen.product.apps;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.ValueSource;
++
++class PartnerGetTest {
++
++    @ParameterizedTest
++    @ValueSource(strings = {"https://rooms.example.com", "https://rooms.example.com/",
++            "http://localhost:8081", "http://127.0.0.1:8081", "http://host.docker.internal:8081"})
++    void a_key_may_go_to_an_encrypted_address_or_to_this_computer(String base) throws Exception {
++        assertThat(PartnerGet.address(base, "/api/apps/x").getPath()).isEqualTo("/api/apps/x");
++    }
++
++    @ParameterizedTest
++    @ValueSource(strings = {"http://rooms.example.com", "http://localhost.example.com",
++            "http://localhost@rooms.example.com", "ftp://localhost", "rooms.example.com", "not an address"})
++    void a_key_goes_nowhere_else(String base) {
++        assertThatThrownBy(() -> PartnerGet.address(base, "/api/apps/x"))
++                .isInstanceOf(PartnerGet.Failed.class)
++                .hasMessage("unusable address");
++    }
++
++    @Test
++    void a_key_with_a_space_a_line_break_or_too_few_characters_is_not_used() {
++        for (String key : new String[] {"a".repeat(31), "a".repeat(31) + " b", "a".repeat(32) + "\n",
++                "é".repeat(32)}) {
++            assertThatThrownBy(() -> PartnerGet.usable(key))
++                    .isInstanceOf(PartnerGet.Failed.class)
++                    .hasMessage("unusable key");
++        }
++    }
++}
+diff --git a/e2e/walks.mjs b/e2e/walks.mjs
+index a77a7bd..84fb95b 100644
+--- a/e2e/walks.mjs
++++ b/e2e/walks.mjs
+@@ -10,12 +10,28 @@ export const walks = [
+   {
+     name: "Add a person",
+     async run(page) {
+-      await page.getByRole("link", { name: "Team" }).click();
++      await page.getByRole("link", { name: "User management" }).first().click();
++      await page.getByRole("link", { name: "Add user" }).click();
+       await page.getByLabel("Name", { exact: true }).fill("Walked In");
+-      await page.getByLabel("Email", { exact: true }).fill("walked.in@example.com");
++      await page.getByLabel("Work email").fill("walked.in@example.com");
++      await page.getByLabel("Role").selectOption({ label: "Recruiter" });
+       await page.getByLabel("Temporary password").first().fill("temporary words 3");
+-      await page.getByRole("button", { name: "Add person" }).click();
+-      await page.getByText("walked.in@example.com").waitFor();
++      await page.getByRole("button", { name: "Save user" }).click();
++      await page.getByText("walked.in@example.com").first().waitFor();
++    },
++  },
++  {
++    name: "Look at today's rooms",
++    async run(page) {
++      await page.getByRole("link", { name: "Today's rooms" }).first().click();
++      await page.getByRole("heading", { name: "Today's rooms" }).waitFor();
++      // Whether Room Booking runs beside the walk or not, the page must end in one of these.
++      await page
++        .getByRole("table")
++        .or(page.getByText("No bookings today"))
++        .or(page.getByText("Today's bookings can't be loaded"))
++        .first()
++        .waitFor();
+     },
+   },
+ ];
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index c6ad337..419e96d 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -14,6 +14,7 @@ import { PositionForm } from "./features/positions/PositionForm";
+ import { PositionPage } from "./features/positions/PositionPage";
+ import { PositionsArea } from "./features/positions/PositionsArea";
+ import { PositionsPage } from "./features/positions/PositionsPage";
++import { TodaysRoomsPage } from "./features/rooms/TodaysRoomsPage";
+ import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
+ import { SignInPage } from "./features/signin/SignInPage";
+ import { SkillsPage } from "./features/skills/SkillsPage";
+@@ -114,6 +115,10 @@ export function App() {
+               )
+             }
+           />
++          <Route
++            path="todays-rooms"
++            element={me.data.role === "MEMBER" ? <NotAllowed /> : <TodaysRoomsPage />}
++          />
+           <Route path="positions" element={<PositionsArea />}>
+             <Route
+               index
+diff --git a/frontend/src/api/types.ts b/frontend/src/api/types.ts
+index 8dedfb0..ab42521 100644
+--- a/frontend/src/api/types.ts
++++ b/frontend/src/api/types.ts
+@@ -53,6 +53,15 @@ export interface LogPage {
+   pages: number;
+ }
+ 
++/** A booking of Room Booking. The times are India time, written as 09:00. */
++export interface RoomBooking {
++  room: string;
++  start: string;
++  end: string;
++  title: string;
++  bookedBy: string;
++}
++
+ export interface Skill {
+   id: string;
+   name: string;
+diff --git a/frontend/src/components/Layout.tsx b/frontend/src/components/Layout.tsx
+index 6ddfdce..b18a7e0 100644
+--- a/frontend/src/components/Layout.tsx
++++ b/frontend/src/components/Layout.tsx
+@@ -35,6 +35,9 @@ export function Layout({ me, onSignOut }: Props) {
+               <NavLink to="/skills" className={link}>
+                 Skills
+               </NavLink>
++              <NavLink to="/todays-rooms" className={link}>
++                Today&apos;s rooms
++              </NavLink>
+             </>
+           )}
+           {me.role === "ADMIN" && (
+diff --git a/frontend/src/features/home/HomePage.tsx b/frontend/src/features/home/HomePage.tsx
+index 71ec080..bd69a13 100644
+--- a/frontend/src/features/home/HomePage.tsx
++++ b/frontend/src/features/home/HomePage.tsx
+@@ -18,6 +18,9 @@ export function HomePage({ me }: { me: Me }) {
+           <Link to="/skills" className={tile}>
+             Skills
+           </Link>
++          <Link to="/todays-rooms" className={tile}>
++            Today&apos;s rooms
++          </Link>
+           {me.role === "ADMIN" && (
+             <>
+               <Link to="/team" className={tile}>
+diff --git a/frontend/src/features/rooms/TodaysRoomsPage.tsx b/frontend/src/features/rooms/TodaysRoomsPage.tsx
+new file mode 100644
+index 0000000..00e77f5
+--- /dev/null
++++ b/frontend/src/features/rooms/TodaysRoomsPage.tsx
+@@ -0,0 +1,76 @@
++import { useQuery } from "@tanstack/react-query";
++import { get } from "../../api/client";
++import type { RoomBooking } from "../../api/types";
++
++// Up to 700 px wide, as the approved design has it, each row is a card and each cell says what it is.
++const CELL =
++  "p-3 align-top [overflow-wrap:anywhere] [@media(max-width:700px)]:flex [@media(max-width:700px)]:gap-3 [@media(max-width:700px)]:py-1 [@media(max-width:700px)]:before:w-24 [@media(max-width:700px)]:before:shrink-0 [@media(max-width:700px)]:before:text-soft [@media(max-width:700px)]:before:content-[attr(data-label)]";
++
++export function TodaysRoomsPage() {
++  // Asked each time the page is opened, never in between, and nothing is kept after leaving.
++  const today = useQuery({
++    queryKey: ["room-bookings", "today"],
++    queryFn: () => get<{ bookings: RoomBooking[] }>("/api/room-bookings/today"),
++    gcTime: 0,
++    retry: false,
++    refetchOnWindowFocus: false,
++    refetchOnReconnect: false,
++  });
++  return (
++    <div className="space-y-4">
++      <h1 className="text-2xl font-semibold">Today&apos;s rooms</h1>
++      {today.isPending ? (
++        <p>Loading…</p>
++      ) : today.isError ? (
++        <p role="alert" className="rounded border border-line bg-white p-4 font-semibold text-danger">
++          Today&apos;s bookings can&apos;t be loaded
++        </p>
++      ) : today.data.bookings.length === 0 ? (
++        <p className="rounded border border-line bg-white p-4">No bookings today</p>
++      ) : (
++        <BookingList bookings={today.data.bookings} />
++      )}
++    </div>
++  );
++}
++
++function BookingList({ bookings }: { bookings: RoomBooking[] }) {
++  return (
++    <table className="w-full table-fixed border border-line bg-white text-left [@media(max-width:700px)]:block [@media(max-width:700px)]:border-0 [@media(max-width:700px)]:bg-transparent">
++      <thead className="text-sm text-soft [@media(max-width:700px)]:hidden">
++        <tr className="border-b border-line">
++          <th className="w-[17%] p-3">Room</th>
++          <th className="w-[11%] p-3">Start</th>
++          <th className="w-[11%] p-3">End</th>
++          <th className="w-[34%] p-3">Title</th>
++          <th className="w-[27%] p-3">Booked by</th>
++        </tr>
++      </thead>
++      <tbody className="[@media(max-width:700px)]:block">
++        {bookings.map((booking, place) => (
++          // Two rooms may share a name, and a booking has no id. The list never reorders.
++          <tr
++            key={`${place} ${booking.room} ${booking.start}`}
++            className="border-b border-line [@media(max-width:700px)]:mb-3 [@media(max-width:700px)]:block [@media(max-width:700px)]:rounded [@media(max-width:700px)]:border [@media(max-width:700px)]:bg-white [@media(max-width:700px)]:py-2"
++          >
++            <td data-label="Room" className={CELL}>
++              {booking.room}
++            </td>
++            <td data-label="Start" className={`${CELL} tabular-nums`}>
++              {booking.start}
++            </td>
++            <td data-label="End" className={`${CELL} tabular-nums`}>
++              {booking.end}
++            </td>
++            <td data-label="Title" className={CELL}>
++              <span className="min-w-0">{booking.title}</span>
++            </td>
++            <td data-label="Booked by" className={CELL}>
++              <span className="min-w-0">{booking.bookedBy}</span>
++            </td>
++          </tr>
++        ))}
++      </tbody>
++    </table>
++  );
++}

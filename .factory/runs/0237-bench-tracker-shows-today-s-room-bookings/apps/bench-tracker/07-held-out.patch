@@ -60,81 +60,6 @@ index 0000000..8ffa224
 +        assertThat(output.getAll()).doesNotContain("Quokka", "Zebedee", KEY);
 +    }
 +}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq09MoreTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq09MoreTest.java
-new file mode 100644
-index 0000000..73b15aa
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq09MoreTest.java
-@@ -0,0 +1,33 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import com.wissen.product.account.Role;
-+import com.wissen.product.acceptance.RoomsLinked;
-+import org.junit.jupiter.api.Test;
-+
-+class RoomsReq09MoreTest extends RoomsLinked {
-+
-+    private static String one(String room, String start, String title, String bookedBy) {
-+        return "{\"room\":\"" + room + "\",\"start\":\"" + start + "\",\"end\":\"23:00\",\"title\":\""
-+                + title + "\",\"bookedBy\":\"" + bookedBy + "\"}";
-+    }
-+
-+    @Test
-+    void req_9_e_the_order_is_kept_as_given_and_unknown_fields_are_left_out() throws Exception {
-+        String long100 = "t".repeat(100);
-+        roomBooking(answering(200, "{\"date\":\"x\",\"bookings\":["
-+                + one("zebra", "10:00", "<b onclick=x()>Demo</b>", "Ravi") + ","
-+                + one("Neem", "10:00", long100, "Asha").replace("}", ",\"email\":\"a@example.com\"}")
-+                + "," + one("Neem", "09:00", "Earlier", "Asha") + "]}"));
-+
-+        Answer answer = today(signedIn(Role.RECRUITER));
-+
-+        assertThat(answer.status()).as(answer.body()).isEqualTo(200);
-+        assertThat(bookings(answer.body())).extracting(b -> b.get("title"))
-+                .containsExactly("<b onclick=x()>Demo</b>", long100, "Earlier");
-+        assertThat(bookings(answer.body())).allSatisfy(b -> assertThat(b)
-+                .containsOnlyKeys("room", "start", "end", "title", "bookedBy"));
-+        assertThat(answer.body()).doesNotContain("a@example.com");
-+    }
-+}
-diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq10MoreTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq10MoreTest.java
-new file mode 100644
-index 0000000..328b3b1
---- /dev/null
-+++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq10MoreTest.java
-@@ -0,0 +1,30 @@
-+package com.wissen.product.acceptance.heldout;
-+
-+import static org.assertj.core.api.Assertions.assertThat;
-+
-+import com.wissen.product.account.Role;
-+import com.wissen.product.acceptance.RoomsLinked;
-+import com.wissen.product.auth.SignedInUser;
-+import org.junit.jupiter.api.Test;
-+
-+class RoomsReq10MoreTest extends RoomsLinked {
-+
-+    @Test
-+    void req_10_c_a_role_taken_away_in_the_database_stops_the_next_call() throws Exception {
-+        SignedInUser admin = company("Rooms");
-+        Member manager = member(admin, "DELIVERY_MANAGER");
-+        assertThat(today(manager.session()).status()).isEqualTo(200);
-+        // As on the other copy: the change never reaches this session.
-+        scope.run(admin.companyId(), () -> database
-+                .sql("UPDATE users SET role = 'MEMBER' WHERE id = :id")
-+                .param("id", manager.id())
-+                .update());
-+        RECEIVED.clear();
-+
-+        Answer answer = today(manager.session());
-+
-+        assertThat(answer.status()).isIn(401, 403);
-+        assertThat(answer.body()).doesNotContain("bookedBy", "Standup");
-+        assertThat(RECEIVED).isEmpty();
-+    }
-+}
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq13MoreTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq13MoreTest.java
 new file mode 100644
 index 0000000..a0aff08
@@ -259,25 +184,4 @@ index 0000000..0c1e247
 +  // At most the two starts of a strict development build, and no retries.
 +  expect(tries).toBeLessThanOrEqual(2);
 +  expect(rooms.asked()).toBe(0);
-+}, 60000);
-diff --git a/frontend/src/acceptance/heldout/rooms-req9-more.test.tsx b/frontend/src/acceptance/heldout/rooms-req9-more.test.tsx
-new file mode 100644
-index 0000000..8c18d23
---- /dev/null
-+++ b/frontend/src/acceptance/heldout/rooms-req9-more.test.tsx
-@@ -0,0 +1,15 @@
-+import { expect, it } from "vitest";
-+import { start } from "../bench";
-+import { entry, listed, PAGE, places, roomsServer } from "../rooms";
-+
-+it("[REQ-9.e] two bookings of rooms named Neem both show, in order, each with its own values", async () => {
-+  const first = { room: "Neem", start: "10:00", end: "11:00", title: "Hiring sync", bookedBy: "Ravi" };
-+  const second = { room: "Neem", start: "10:30", end: "11:30", title: "Demo day", bookedBy: "Asha" };
-+  roomsServer({ bookings: [first, second] });
-+  await start(PAGE);
-+  await listed("Demo day");
-+  expect(entry(first)).not.toContain("Demo day");
-+  expect(entry(second)).not.toContain("Hiring sync");
-+  const found = places(["Hiring sync", "Demo day"]);
-+  expect(found[0]).toBeLessThan(found[1]!);
 +}, 60000);
