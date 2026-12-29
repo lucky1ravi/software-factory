@@ -414,8 +414,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 30,
- "status": "working",
+ "position": 31,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1889,15 +1889,20 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T11:46:53+00:00",
+   "usd": 0.4364597,
+   "turns": 39,
+   "session": "069e045f-10f8-4ed2-9ccb-f636903c5676",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "T-002: If a usable Room Booking key is set but PRODUCT_APPS_PARTNERS_ROOMBOOKING_URL is missing, Bench Tracker doesn't start at all, so nobody can sign in. The task list asks for this, but whoever releases must set the address before putting in the real key.",
+    "T-002: The release steps under before_release in 08-tasks.yaml are still to be done: infra/ has no Room Booking secret or address yet. Until then 'Today's rooms' on AWS only shows \"Today's bookings can't be loaded\"."
+   ],
+   "files": {
+    "apps/bench-tracker/tasks/T-002/10-verification.yaml": "90cdde7ee6305f91fce914a1ded3947eafebbae3bdbcdc82b808327ec21badbc"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

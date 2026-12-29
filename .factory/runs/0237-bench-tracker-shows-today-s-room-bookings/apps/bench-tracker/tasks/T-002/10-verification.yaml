@@ -1,0 +1,62 @@
+summary: I checked T-002's nine checks against the change, the server call path, the
+  page, the tests and the prototype, and found that all hold with no issue to fail
+  it for. The before_release steps (the infra/ secret, address setting and Terraform
+  changes, the real key, release order and HTTPS check) are not in the app's files
+  and remain for whoever releases.
+verdict: pass
+checks:
+- check: REQ-4.b
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq04KeyTest: req_4_b_with_no_usable_key_the_app_starts_people_sign_in_and_no_call_is_made'
+  words: ''
+- check: REQ-4.c
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq04OtherKeyTest: req_4_c_when_room_booking_has_another_key_the_list_cannot_be_loaded'
+  words: ''
+- check: REQ-5.a
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq05SecretTest: req_5_a_nothing_sent_to_the_browser_holds_the_key'
+  words: ''
+- check: REQ-5.b
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq05SecretTest: req_5_b_no_log_holds_the_key_after_an_accepted_a_refused_and_a_failed_call(CapturedOutput)'
+  words: ''
+- check: REQ-5.c
+  holds: 'yes'
+  proof: code
+  where: backend/src/main/java/com/wissen/product/apps/PartnerGet.java
+  words: if (host == null || !(encrypted || own)) {
+- check: REQ-5.d
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq05PlainAddressTest: req_5_d_no_key_is_sent_to_an_unencrypted_address'
+  words: ''
+- check: REQ-13.a
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq13UnavailableTest: req_13_a_no_answer_within_5_seconds_is_given_up'
+  words: ''
+- check: REQ-13.b
+  holds: 'yes'
+  proof: test
+  where: 'rooms-req13-failed.test.tsx: [REQ-13.b] a refused list shows only the message,
+    with no earlier booking'
+  words: ''
+- check: REQ-13.c
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq13UnavailableTest: req_13_c_an_unreadable_answer_gives_no_partial_list'
+  words: ''
+issues: []
+noticed:
+- If a usable Room Booking key is set but PRODUCT_APPS_PARTNERS_ROOMBOOKING_URL is
+  missing, Bench Tracker doesn't start at all, so nobody can sign in. The task list
+  asks for this, but whoever releases must set the address before putting in the real
+  key.
+- 'The release steps under before_release in 08-tasks.yaml are still to be done: infra/
+  has no Room Booking secret or address yet. Until then ''Today''s rooms'' on AWS
+  only shows "Today''s bookings can''t be loaded".'
