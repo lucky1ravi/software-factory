@@ -415,7 +415,7 @@
   }
  ],
  "position": 35,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -2021,12 +2021,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-29T12:25:19+00:00",
+   "usd": 0.2540954,
+   "turns": 10,
+   "session": "649636be-4dc4-4ec5-8ed2-583e2ee96c09",
+   "outcome": "failed",
+   "problems": [
+    "12-lessons.md says US$20.27, but 12-facts.md doesn't."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -2675,10 +2677,11 @@
   "task-planner: frontend/src/acceptance/launch.ts belongs to no task.": 1,
   "task-planner: frontend/src/acceptance/app.tsx belongs to no task.": 1,
   "verifier: frontend/src/features/rooms/todaysroomspage.tsx: lesson l#: the approved prototype's breakpoint isn't carried over. it switches to cards at `@media (max-width: #px)`, but the page uses `max-md:`, whic": 1,
-  "handover-learning: #-code-map.md has # characters. keep it under #: every later run reads it.": 1
+  "handover-learning: #-code-map.md has # characters. keep it under #: every later run reads it.": 1,
+  "handover-learning: #-lessons.md says us$#.#, but #-facts.md doesn't.": 1
  },
  "to_fix": [
-  "12-code-map.md has 14382 characters. Keep it under 12000: every later run reads it."
+  "12-lessons.md says US$20.27, but 12-facts.md doesn't."
  ],
  "open_points": [],
  "broke": [
