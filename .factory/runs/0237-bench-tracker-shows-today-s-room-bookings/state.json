@@ -415,7 +415,7 @@
   }
  ],
  "position": 35,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1998,12 +1998,14 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-29T12:22:04+00:00",
+   "usd": 0.7808567,
+   "turns": 39,
+   "session": "50a4975f-e8c3-4dd2-aa00-2e1d869aad7e",
+   "outcome": "failed",
+   "problems": [
+    "12-code-map.md has 14382 characters. Keep it under 12000: every later run reads it."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -2651,9 +2653,12 @@
   "task-planner: frontend/src/acceptance/users.tsx belongs to no task.": 1,
   "task-planner: frontend/src/acceptance/launch.ts belongs to no task.": 1,
   "task-planner: frontend/src/acceptance/app.tsx belongs to no task.": 1,
-  "verifier: frontend/src/features/rooms/todaysroomspage.tsx: lesson l#: the approved prototype's breakpoint isn't carried over. it switches to cards at `@media (max-width: #px)`, but the page uses `max-md:`, whic": 1
+  "verifier: frontend/src/features/rooms/todaysroomspage.tsx: lesson l#: the approved prototype's breakpoint isn't carried over. it switches to cards at `@media (max-width: #px)`, but the page uses `max-md:`, whic": 1,
+  "handover-learning: #-code-map.md has # characters. keep it under #: every later run reads it.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "12-code-map.md has 14382 characters. Keep it under 12000: every later run reads it."
+ ],
  "open_points": [],
  "broke": [
   "L17",
