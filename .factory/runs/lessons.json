@@ -2861,6 +2861,33 @@
    "case": "lesson-tests/L106",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L107",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "Asked: 5. When the owner deletes a shared task or their account, is the task also removed from the others' lists after they are notified? (suggested: Yes, it is removed for everyone) 6. Each person sets their own daily SMS and WhatsApp limit. What is the highest they may choose? You pay for these messages. (suggested: 10 of each a day) Answer: 5: The others can still see the task, but in an archived state. They can't change anything 6: There is no limit",
+   "said": "Asked: 5. When the owner deletes a shared task or their account, is the task also removed from the others' lists after they are notified? (suggested: Yes, it is removed for everyone) 6. Each person sets their own daily SMS and WhatsApp limit. What is the highest they may choose? You pay for these messages. (suggested: 10 of each a day) Answer: 5: The others can still see the task, but in an archived state. They can't change anything\n6: There is no limit",
+   "by": "lucky1ravi",
+   "at": "2026-12-29T15:24:49+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L107",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

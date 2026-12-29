@@ -142,3 +142,23 @@ Answer: 1: It depends on the mode in which it is shared, like edit, update, view
 11: Everyone gets a notification
 18: This should be configurable by each logged-in user
 
+## 2026-12-29T15:24:49+00:00, lucky1ravi
+
+1. What can someone on "Update" do with a shared task? "View only" would only see it. (suggested: Tick or untick it)
+   - Choose one: Tick or untick it | Tick or untick it, and change its due date and reminder time
+2. What can someone on "Edit" do besides what "Update" allows? (suggested: Change its wording; Change its due date and reminder time)
+   - Choose any: Change its wording | Change its due date and reminder time | Delete it for everyone
+3. You accepted earlier that a task's wording can't be changed. If "Edit" includes changing the wording, can owners also change the wording of their own tasks? (suggested: Yes, owners can too)
+   - Choose one: Yes, owners can too | No, only people on Edit can | Nobody can change the wording
+4. Is the mode chosen for each person, or one for everyone on the task? (suggested: For each person, and the owner can change it later)
+   - Choose one: For each person, and the owner can change it later | One for everyone on the task, and the owner can change it later
+5. When the owner deletes a shared task or their account, is the task also removed from the others' lists after they are notified? (suggested: Yes, it is removed for everyone)
+   - Choose one: Yes, it is removed for everyone | No, the others keep a copy
+6. Each person sets their own daily SMS and WhatsApp limit. What is the highest they may choose? You pay for these messages. (suggested: 10 of each a day)
+   - Choose one: 5 of each a day | 10 of each a day | No highest number
+7. What is a person's daily SMS and WhatsApp limit before they change it? (suggested: 5 of each)
+   - Choose one: 0 of each, so they switch it on themselves | 5 of each | 10 of each
+
+Answer: 5: The others can still see the task, but in an archived state. They can't change anything
+6: There is no limit
+

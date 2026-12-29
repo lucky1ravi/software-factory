@@ -229,20 +229,13 @@
   }
  ],
  "position": 1,
- "status": "waiting",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
- "fresh_from": 4,
- "waiting": {
-  "kind": "answer",
-  "what": "product-analyst",
-  "since": "2026-12-29T15:22:14+00:00",
-  "note": "1. What can someone on \"Update\" do with a shared task? \"View only\" would only see it. (suggested: Tick or untick it)\n   - Choose one: Tick or untick it | Tick or untick it, and change its due date and reminder time\n2. What can someone on \"Edit\" do besides what \"Update\" allows? (suggested: Change its wording; Change its due date and reminder time)\n   - Choose any: Change its wording | Change its due date and reminder time | Delete it for everyone\n3. You accepted earlier that a task's wording can't be changed. If \"Edit\" includes changing the wording, can owners also change the wording of their own tasks? (suggested: Yes, owners can too)\n   - Choose one: Yes, owners can too | No, only people on Edit can | Nobody can change the wording\n4. Is the mode chosen for each person, or one for everyone on the task? (suggested: For each person, and the owner can change it later)\n   - Choose one: For each person, and the owner can change it later | One for everyone on the task, and the owner can change it later\n5. When the owner deletes a shared task or their account, is the task also removed from the others' lists after they are notified? (suggested: Yes, it is removed for everyone)\n   - Choose one: Yes, it is removed for everyone | No, the others keep a copy\n6. Each person sets their own daily SMS and WhatsApp limit. What is the highest they may choose? You pay for these messages. (suggested: 10 of each a day)\n   - Choose one: 5 of each a day | 10 of each a day | No highest number\n7. What is a person's daily SMS and WhatsApp limit before they change it? (suggested: 5 of each)\n   - Choose one: 0 of each, so they switch it on themselves | 5 of each | 10 of each",
-  "back_to": 1,
-  "reminded": []
- },
+ "fresh_from": 5,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -435,6 +428,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "6800d5a6d64d0118",
+   "started_at": "2026-12-29T15:24:49+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
@@ -445,7 +459,7 @@
  "open_points": [],
  "broke": [],
  "learning": [
-  "L106"
+  "L107"
  ],
  "warned": [],
  "log": [
@@ -488,6 +502,11 @@
    "at": "2026-12-29T15:22:14+00:00",
    "by": "control program",
    "what": "waits: answer product-analyst"
+  },
+  {
+   "at": "2026-12-29T15:24:49+00:00",
+   "by": "lucky1ravi",
+   "what": "answered"
   }
  ],
  "pulls": {},
