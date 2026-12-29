@@ -383,7 +383,7 @@
   }
  ],
  "position": 21,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -1422,6 +1422,27 @@
    "files": {
     "apps/room-booking/10-verification.yaml": "8379a3c6e73962409861e8041296e433586789f6efd6f40e32f18fb66a2aeb1c"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "handover-learning",
+   "position": 21,
+   "token": "a8efad66fa2f6626",
+   "started_at": "2026-12-29T08:37:39+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
