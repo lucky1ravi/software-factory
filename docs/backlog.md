@@ -286,3 +286,9 @@ Most useful first.
     Still to do from it, by you: make a token for each app (the factory takes them by
     itself), run the new attack tests, and turn on two-person approval once two people may
     approve.
+
+## Pending app work (added 29 December)
+
+- A request index on the server. The server holds every run in memory and lists the whole
+  records branch on each look, which tens of thousands of runs would outgrow.
+- One search across everything. Each list has its own search only.
