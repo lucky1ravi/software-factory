@@ -415,7 +415,7 @@
   }
  ],
  "position": 34,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1959,6 +1959,27 @@
     "apps/bench-tracker/11-release-plan.md": "89d21dc76e8771603e1f873e37a2d620a9e91ce2c8fecdd8713c0a53ec34d04b",
     "apps/bench-tracker/11-change.patch": "3c55c5a62f3826f228b1a4190dad1d0ced6def5b1258bea3c4b832d503b5c3de"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "verifier",
+   "position": 34,
+   "token": "37b08131b8a6d6a9",
+   "started_at": "2026-12-29T12:15:17+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
