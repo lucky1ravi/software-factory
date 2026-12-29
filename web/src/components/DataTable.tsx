@@ -77,7 +77,8 @@ export default function DataTable<T>({ name, rows, columns, id, words, filters =
     found.sort((a, b) => {
       const [x, y] = [by(a), by(b)];
       const order = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
-      return order * way;
+      // Rows that are equal keep a steady order, by their names.
+      return order * way || id(a).localeCompare(id(b));
     });
   }
   const pages = Math.max(1, Math.ceil(found.length / view.size));

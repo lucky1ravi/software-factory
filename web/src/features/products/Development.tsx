@@ -27,8 +27,8 @@ export default function Development({ runs }: { runs: Summary[] }) {
         {list.slice(at * PAGE, (at + 1) * PAGE).map(({ run, step }) => {
           const state = stateOfRun(run);
           return (
-            <li key={run.id} className="relative flex gap-4 pb-5 last:pb-0">
-              <span aria-hidden="true" className="absolute top-8 bottom-0 left-[15px] w-0.5 bg-rule" />
+            <li key={run.id} className="group relative flex gap-4 pb-5 last:pb-0">
+              <span aria-hidden="true" className="absolute top-8 bottom-0 left-[15px] w-0.5 bg-rule group-last:hidden" />
               <span className={`z-10 grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${state === "needs_you" ? "bg-attn text-attnink" : state === "done" ? "bg-primary text-primaryink" : "bg-soft"}`}>
                 {step}
               </span>
