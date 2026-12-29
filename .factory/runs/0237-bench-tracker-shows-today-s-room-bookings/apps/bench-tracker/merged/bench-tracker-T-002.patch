@@ -1,0 +1,793 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq04KeyTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq04KeyTest.java
+new file mode 100644
+index 0000000..2e764bb
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq04KeyTest.java
+@@ -0,0 +1,30 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++import org.springframework.test.context.DynamicPropertyRegistry;
++import org.springframework.test.context.DynamicPropertySource;
++
++/** The key before it is set: in production the secret then holds "not-set". */
++class RoomsReq04KeyTest extends RoomsStandIn {
++
++    @DynamicPropertySource
++    static void keyNotSetYet(DynamicPropertyRegistry settings) {
++        link(settings, "localhost", "not-set");
++    }
++
++    @Test
++    void req_4_b_with_no_usable_key_the_app_starts_people_sign_in_and_no_call_is_made()
++            throws Exception {
++        SignedInUser admin = company("No key yet");
++        MockHttpSession recruiter = signUp(user(admin.companyId(), Role.RECRUITER)).session();
++        assertThat(me(recruiter)).isEqualTo(200);
++
++        assertCannotBeLoaded(today(recruiter));
++        assertThat(RECEIVED).as("calls to Room Booking").isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq04OtherKeyTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq04OtherKeyTest.java
+new file mode 100644
+index 0000000..750db60
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq04OtherKeyTest.java
+@@ -0,0 +1,23 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++
++/** The key was changed in Room Booking only. */
++class RoomsReq04OtherKeyTest extends RoomsLinked {
++
++    @Test
++    void req_4_c_when_room_booking_has_another_key_the_list_cannot_be_loaded() throws Exception {
++        roomBooking(exchange -> {
++            boolean known = List.of("Bearer another-made-up-key-for-tests-000002")
++                    .equals(exchange.getRequestHeaders().get("Authorization"));
++            answering(known ? 200 : 401, known ? EXAMPLE : "").to(exchange);
++        });
++
++        assertCannotBeLoaded(today(signedIn(Role.RECRUITER)));
++        assertThat(RECEIVED).as("one try, no retry").hasSize(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq05PlainAddressTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq05PlainAddressTest.java
+new file mode 100644
+index 0000000..7be527f
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq05PlainAddressTest.java
+@@ -0,0 +1,26 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import org.junit.jupiter.api.Test;
++import org.springframework.test.context.DynamicPropertyRegistry;
++import org.springframework.test.context.DynamicPropertySource;
++
++/**
++ * An unencrypted address that is none of localhost, 127.0.0.1 and host.docker.internal.
++ * It still leads to the stand-in, so a key that was sent would be seen.
++ */
++class RoomsReq05PlainAddressTest extends RoomsStandIn {
++
++    @DynamicPropertySource
++    static void unencryptedAddress(DynamicPropertyRegistry settings) {
++        link(settings, "127.0.0.2", KEY);
++    }
++
++    @Test
++    void req_5_d_no_key_is_sent_to_an_unencrypted_address() throws Exception {
++        assertCannotBeLoaded(today(signedIn(Role.RECRUITER)));
++        assertThat(RECEIVED).as("calls that reached the address").isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq05SecretTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq05SecretTest.java
+new file mode 100644
+index 0000000..e4b2578
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq05SecretTest.java
+@@ -0,0 +1,49 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.wissen.product.account.Role;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.springframework.boot.test.system.CapturedOutput;
++import org.springframework.boot.test.system.OutputCaptureExtension;
++import org.springframework.mock.web.MockHttpServletResponse;
++import org.springframework.mock.web.MockHttpSession;
++
++@ExtendWith(OutputCaptureExtension.class)
++class RoomsReq05SecretTest extends RoomsLinked {
++
++    private String everythingSentToTheBrowser(MockHttpSession session) throws Exception {
++        MockHttpServletResponse response = api.perform(get(CALL).session(session)).andReturn()
++                .getResponse();
++        StringBuilder all = new StringBuilder(response.getContentAsString());
++        for (String name : response.getHeaderNames()) {
++            all.append('\n').append(name).append(": ").append(response.getHeaders(name));
++        }
++        return response.getStatus() + "\n" + all;
++    }
++
++    @Test
++    void req_5_a_nothing_sent_to_the_browser_holds_the_key() throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        assertThat(everythingSentToTheBrowser(session)).startsWith("200").doesNotContain(KEY);
++
++        // Room Booking's own error text repeats the key: it must not travel on.
++        roomBooking(answering(500, "{\"detail\":\"Bearer " + KEY + "\"}"));
++        assertThat(everythingSentToTheBrowser(session)).doesNotContain(KEY);
++    }
++
++    @Test
++    void req_5_b_no_log_holds_the_key_after_an_accepted_a_refused_and_a_failed_call(
++            CapturedOutput output) throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        assertThat(today(session).status()).isEqualTo(200);
++        roomBooking(answering(401, "Bearer " + KEY));
++        today(session);
++        roomBooking(answering(500, "Bearer " + KEY));
++        today(session);
++
++        assertThat(output.getAll()).doesNotContain(KEY);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq13NotSetUpTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq13NotSetUpTest.java
+new file mode 100644
+index 0000000..461489b
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq13NotSetUpTest.java
+@@ -0,0 +1,23 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import org.junit.jupiter.api.Test;
++import org.springframework.test.context.DynamicPropertyRegistry;
++import org.springframework.test.context.DynamicPropertySource;
++
++/** Neither an address nor a key is set, as on a computer that never heard of Room Booking. */
++class RoomsReq13NotSetUpTest extends RoomsStandIn {
++
++    @DynamicPropertySource
++    static void nothingSet(DynamicPropertyRegistry settings) {
++        fewConnections(settings);
++    }
++
++    @Test
++    void req_13_c_with_no_address_and_key_the_list_cannot_be_loaded() throws Exception {
++        assertCannotBeLoaded(today(signedIn(Role.ADMIN)));
++        assertThat(RECEIVED).isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/RoomsReq13UnavailableTest.java b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq13UnavailableTest.java
+new file mode 100644
+index 0000000..505861e
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/RoomsReq13UnavailableTest.java
+@@ -0,0 +1,84 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++
++import com.wissen.product.account.Role;
++import java.time.Duration;
++import java.util.concurrent.CountDownLatch;
++import java.util.concurrent.TimeUnit;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++class RoomsReq13UnavailableTest extends RoomsLinked {
++
++    @Test
++    void req_13_a_no_answer_within_5_seconds_is_given_up() throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        CountDownLatch done = new CountDownLatch(1);
++        roomBooking(exchange -> {
++            try {
++                done.await(20, TimeUnit.SECONDS);
++            } catch (InterruptedException stopped) {
++                Thread.currentThread().interrupt();
++            }
++            answering(200, EXAMPLE).to(exchange);
++        });
++        try {
++            long start = System.nanoTime();
++            Answer answer = today(session);
++            Duration took = Duration.ofNanos(System.nanoTime() - start);
++
++            assertCannotBeLoaded(answer);
++            // Five seconds, and room for a slow test machine. Ten is too long.
++            assertThat(took).isLessThan(Duration.ofSeconds(9));
++        } finally {
++            done.countDown();
++        }
++    }
++
++    @Test
++    void req_13_a_positions_still_answer_while_room_booking_refuses() throws Exception {
++        roomBooking(answering(401, ""));
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        today(session);
++
++        assertThat(send(get("/api/positions").session(session)).status()).isEqualTo(200);
++    }
++
++    @Test
++    void req_13_b_a_refused_call_gives_no_earlier_list() throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        assertThat(today(session).status()).isEqualTo(200);
++
++        roomBooking(answering(401, ""));
++
++        assertCannotBeLoaded(today(session));
++    }
++
++    @Test
++    void req_13_c_an_error_of_room_booking_gives_the_one_failure() throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        for (int status : new int[] {404, 500, 503}) {
++            roomBooking(answering(status, "{\"detail\":\"no\"}"));
++            assertCannotBeLoaded(today(session));
++        }
++    }
++
++    @Test
++    void req_13_c_an_unreadable_answer_gives_no_partial_list() throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        String[] unreadable = {
++            "<html>Sign in</html>",
++            EXAMPLE.substring(0, EXAMPLE.length() / 2),
++            "{}",
++            "{\"bookings\":null}",
++            // The second entry has no booker.
++            EXAMPLE.replace(", \"bookedBy\": \"Ravi\"", ""),
++        };
++        for (String body : unreadable) {
++            roomBooking(answering(200, body));
++            assertCannotBeLoaded(today(session));
++        }
++    }
++}
+diff --git a/frontend/src/acceptance/rooms-req13-failed.test.tsx b/frontend/src/acceptance/rooms-req13-failed.test.tsx
+new file mode 100644
+index 0000000..717d9d9
+--- /dev/null
++++ b/frontend/src/acceptance/rooms-req13-failed.test.tsx
+@@ -0,0 +1,50 @@
++import userEvent from "@testing-library/user-event";
++import { expect, it } from "vitest";
++import { ways } from "./app";
++import { sees, start, text } from "./bench";
++import { CALL, FAILED, json, LINK, listed, PAGE, roomsServer, unavailable } from "./rooms";
++
++it("[REQ-13.a] after the server gave up waiting the message shows, and Positions opens", async () => {
++  const rooms = roomsServer();
++  rooms.reply = unavailable;
++  await start(PAGE);
++  await sees(FAILED);
++  await userEvent.click(ways(/^positions$/i)[0]!);
++  await sees(/there are no positions yet/i);
++}, 60000);
++
++it("[REQ-13.b] a refused list shows only the message, with no earlier booking", async () => {
++  const rooms = roomsServer();
++  await start(PAGE);
++  await listed("Interview panel");
++  rooms.reply = unavailable;
++  await userEvent.click(ways(/^home$/i)[0]!);
++  await sees(/welcome/i);
++  await userEvent.click(ways(LINK)[0]!);
++  await sees(FAILED);
++  expect(text()).not.toMatch(/Standup|Review|Interview panel/);
++}, 60000);
++
++it("[REQ-13.c] without a connection the same message shows", async () => {
++  const rooms = roomsServer();
++  rooms.server.lost = (call) => call.path === CALL;
++  await start(PAGE);
++  await sees(FAILED);
++  expect(text()).not.toContain("Standup");
++}, 60000);
++
++it("[REQ-13.c] an answer of the server that can't be read gives the same message", async () => {
++  const rooms = roomsServer();
++  rooms.reply = () => new Response("<html>Bad gateway</html>", { status: 502 });
++  await start(PAGE);
++  await sees(FAILED);
++}, 60000);
++
++it("[REQ-13.c] a failed answer is not tried again by itself", async () => {
++  const rooms = roomsServer();
++  rooms.reply = () => json(500, { detail: "That didn't work." });
++  await start(PAGE);
++  await sees(FAILED);
++  // At most the two starts of a strict development build, and no retries.
++  expect(rooms.asked()).toBeLessThanOrEqual(2);
++}, 60000);
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq04KeyFormTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq04KeyFormTest.java
+new file mode 100644
+index 0000000..47c1f4d
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq04KeyFormTest.java
+@@ -0,0 +1,24 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.acceptance.RoomsStandIn;
++import org.junit.jupiter.api.Test;
++import org.springframework.test.context.DynamicPropertyRegistry;
++import org.springframework.test.context.DynamicPropertySource;
++
++/** Long enough, but with a space in it: that counts as no key. */
++class RoomsReq04KeyFormTest extends RoomsStandIn {
++
++    @DynamicPropertySource
++    static void keyWithASpace(DynamicPropertyRegistry settings) {
++        link(settings, "localhost", "made-up key-for-tests-only-000001");
++    }
++
++    @Test
++    void req_4_b_a_key_with_a_space_is_not_sent() throws Exception {
++        assertCannotBeLoaded(today(signedIn(Role.RECRUITER)));
++        assertThat(RECEIVED).isEmpty();
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq05MoreTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq05MoreTest.java
+new file mode 100644
+index 0000000..8ffa224
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq05MoreTest.java
+@@ -0,0 +1,26 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.acceptance.RoomsLinked;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.springframework.boot.test.system.CapturedOutput;
++import org.springframework.boot.test.system.OutputCaptureExtension;
++import org.springframework.mock.web.MockHttpSession;
++
++@ExtendWith(OutputCaptureExtension.class)
++class RoomsReq05MoreTest extends RoomsLinked {
++
++    @Test
++    void req_5_b_no_log_holds_names_or_titles_of_an_unreadable_answer(CapturedOutput output)
++            throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        roomBooking(answering(200, "{\"bookings\":[{\"room\":\"Neem\",\"title\":Quokka-plan,"
++                + "\"bookedBy\":\"Zebedee\"}]}"));
++        assertCannotBeLoaded(today(session));
++
++        assertThat(output.getAll()).doesNotContain("Quokka", "Zebedee", KEY);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq13MoreTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq13MoreTest.java
+new file mode 100644
+index 0000000..a0aff08
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/RoomsReq13MoreTest.java
+@@ -0,0 +1,73 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import com.wissen.product.account.Role;
++import com.wissen.product.acceptance.RoomsLinked;
++import java.io.IOException;
++import java.io.OutputStream;
++import java.time.Duration;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockHttpSession;
++
++class RoomsReq13MoreTest extends RoomsLinked {
++
++    @Test
++    void req_13_c_a_redirect_is_not_followed() throws Exception {
++        roomBooking(exchange -> {
++            if (exchange.getRequestURI().getPath().equals("/elsewhere")) {
++                answering(200, EXAMPLE).to(exchange);
++            } else {
++                exchange.getResponseHeaders().add("Location", "/elsewhere");
++                exchange.sendResponseHeaders(302, -1);
++            }
++        });
++
++        assertCannotBeLoaded(today(signedIn(Role.RECRUITER)));
++        assertThat(RECEIVED).hasSize(1);
++    }
++
++    @Test
++    void req_13_a_an_answer_that_trickles_past_5_seconds_is_given_up() throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        roomBooking(exchange -> {
++            exchange.getResponseHeaders().add("Content-Type", "application/json");
++            exchange.sendResponseHeaders(200, 0);
++            try (OutputStream out = exchange.getResponseBody()) {
++                // Each piece arrives soon after the last; all of it takes 14 seconds.
++                for (int i = 0; i < 14; i++) {
++                    out.write(' ');
++                    out.flush();
++                    Thread.sleep(1000);
++                }
++                out.write(EXAMPLE.getBytes(java.nio.charset.StandardCharsets.UTF_8));
++            } catch (InterruptedException | IOException gone) {
++                // The caller hung up, as it should.
++            }
++        });
++
++        long start = System.nanoTime();
++        Answer answer = today(session);
++
++        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(9));
++        assertCannotBeLoaded(answer);
++    }
++
++    @Test
++    void req_13_c_values_that_break_the_agreement_give_no_list() throws Exception {
++        MockHttpSession session = signedIn(Role.RECRUITER);
++        List<String> wrong = List.of(
++                EXAMPLE.replace("\"Review\"", "null"),
++                EXAMPLE.replace("\"Review\"", "7"),
++                EXAMPLE.replace("\"10:00\", \"end\": \"11:00\"", "\"10 am\", \"end\": \"11:00\""));
++        for (String body : wrong) {
++            roomBooking(answering(200, body));
++            assertCannotBeLoaded(today(session));
++        }
++        roomBooking(answering(201, EXAMPLE));
++        assertCannotBeLoaded(today(session));
++        roomBooking(exchange -> exchange.close());
++        assertCannotBeLoaded(today(session));
++    }
++}
+diff --git a/frontend/src/acceptance/heldout/rooms-req13-more.test.tsx b/frontend/src/acceptance/heldout/rooms-req13-more.test.tsx
+new file mode 100644
+index 0000000..0c1e247
+--- /dev/null
++++ b/frontend/src/acceptance/heldout/rooms-req13-more.test.tsx
+@@ -0,0 +1,40 @@
++import { screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { expect, it } from "vitest";
++import { WAIT, ways } from "../app";
++import { sees, start, text } from "../bench";
++import { CALL, EMPTY, FAILED, LINK, listed, PAGE, roomsServer } from "../rooms";
++
++it("[REQ-13.b] while the list is opened again nothing of the old one shows", async () => {
++  const rooms = roomsServer();
++  await start(PAGE);
++  await listed("Interview panel");
++  await userEvent.click(ways(/^home$/i)[0]!);
++  await sees(/welcome/i);
++  rooms.reply = () => new Promise<Response>(() => {});
++  const before = rooms.asked();
++  await userEvent.click(ways(LINK)[0]!);
++  await waitFor(() => expect(rooms.asked()).toBeGreaterThan(before), WAIT);
++  expect(text()).not.toMatch(/Standup|Interview panel/);
++  expect(text()).not.toMatch(EMPTY);
++}, 60000);
++
++it("[REQ-13.a] a browser whose own call hangs shows the message too, after one try", async () => {
++  const rooms = roomsServer();
++  await start("");
++  await screen.findByRole("button", { name: /sign out/i }, WAIT);
++  const usual = globalThis.fetch;
++  let tries = 0;
++  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
++    if (String(input) !== CALL) return usual(input, init);
++    tries += 1;
++    return new Promise<Response>((_, fail) => {
++      init?.signal?.addEventListener("abort", () => fail(new DOMException("gave up", "AbortError")));
++    });
++  }) as typeof fetch;
++  await userEvent.click(ways(LINK)[0]!);
++  await sees(FAILED);
++  // At most the two starts of a strict development build, and no retries.
++  expect(tries).toBeLessThanOrEqual(2);
++  expect(rooms.asked()).toBe(0);
++}, 60000);
+diff --git a/backend/src/main/java/com/wissen/product/apps/AppLinks.java b/backend/src/main/java/com/wissen/product/apps/AppLinks.java
+index 1524331..7984842 100644
+--- a/backend/src/main/java/com/wissen/product/apps/AppLinks.java
++++ b/backend/src/main/java/com/wissen/product/apps/AppLinks.java
+@@ -1,6 +1,8 @@
+ package com.wissen.product.apps;
+ 
++import java.util.HashMap;
+ import java.util.Map;
++import lombok.extern.slf4j.Slf4j;
+ import org.springframework.boot.context.properties.ConfigurationProperties;
+ 
+ /**
+@@ -9,7 +11,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
+  *
+  * <p>A caller named "orders" is set by PRODUCT_APPS_CALLERS_ORDERS_KEY, and a partner
+  * that this app calls by PRODUCT_APPS_PARTNERS_ORDERS_URL and ..._KEY.
++ *
++ * <p>A partner whose key is missing or unusable, as before the key is set, is left out: the
++ * app starts, and nothing is sent to that partner.
+  */
++@Slf4j
+ @ConfigurationProperties("product.apps")
+ public record AppLinks(Map<String, Caller> callers, Map<String, Partner> partners) {
+ 
+@@ -28,16 +34,28 @@ public record AppLinks(Map<String, Caller> callers, Map<String, Partner> partner
+ 
+     public AppLinks {
+         callers = callers == null ? Map.of() : Map.copyOf(callers);
+-        partners = partners == null ? Map.of() : Map.copyOf(partners);
++        partners = partners == null ? Map.of() : withUsableKey(partners);
+         callers.forEach((name, caller) -> longEnough("callers", name, caller.key()));
+         partners.forEach((name, partner) -> {
+-            longEnough("partners", name, partner.key());
+             if (partner.url() == null || partner.url().isBlank()) {
+                 throw new IllegalStateException("The partner app " + name + " has no address.");
+             }
+         });
+     }
+ 
++    private static Map<String, Partner> withUsableKey(Map<String, Partner> partners) {
++        Map<String, Partner> usable = new HashMap<>();
++        partners.forEach((name, partner) -> {
++            if (partner.key() != null && PartnerGet.USABLE_KEY.matcher(partner.key()).matches()) {
++                usable.put(name, partner);
++            } else {
++                // The key itself never goes into a message.
++                log.warn("The partner app {} isn't called: it has no usable key", name);
++            }
++        });
++        return Map.copyOf(usable);
++    }
++
+     private static void longEnough(String group, String name, String key) {
+         if (key == null || key.length() < SHORTEST_KEY) {
+             // The key itself never goes into a message.
+diff --git a/backend/src/main/java/com/wissen/product/apps/PartnerGet.java b/backend/src/main/java/com/wissen/product/apps/PartnerGet.java
+index e6f0eca..1b106e2 100644
+--- a/backend/src/main/java/com/wissen/product/apps/PartnerGet.java
++++ b/backend/src/main/java/com/wissen/product/apps/PartnerGet.java
+@@ -38,7 +38,7 @@ public class PartnerGet {
+     /** Unencrypted calls stay on this computer. */
+     private static final Set<String> OWN_COMPUTER = Set.of("localhost", "127.0.0.1", "host.docker.internal");
+ 
+-    private static final Pattern USABLE_KEY = Pattern.compile("[\\x21-\\x7e]{" + AppLinks.SHORTEST_KEY + ",}");
++    static final Pattern USABLE_KEY = Pattern.compile("[\\x21-\\x7e]{" + AppLinks.SHORTEST_KEY + ",}");
+ 
+     private final AppLinks links;
+     private final HttpClient http = HttpClient.newBuilder()
+diff --git a/backend/src/main/java/com/wissen/product/rooms/RoomBookingsController.java b/backend/src/main/java/com/wissen/product/rooms/RoomBookingsController.java
+index 6a9be76..873741d 100644
+--- a/backend/src/main/java/com/wissen/product/rooms/RoomBookingsController.java
++++ b/backend/src/main/java/com/wissen/product/rooms/RoomBookingsController.java
+@@ -4,6 +4,7 @@ import com.wissen.product.apps.PartnerGet;
+ import com.wissen.product.web.AppException;
+ import java.time.Duration;
+ import java.util.List;
++import java.util.regex.Pattern;
+ import lombok.RequiredArgsConstructor;
+ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.http.HttpStatus;
+@@ -26,6 +27,8 @@ public class RoomBookingsController {
+             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+             .build();
+ 
++    private static final Pattern TIME = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
++
+     record Booking(String room, String start, String end, String title, String bookedBy) {
+     }
+ 
+@@ -65,8 +68,20 @@ public class RoomBookingsController {
+     }
+ 
+     private static boolean complete(JsonNode booking) {
+-        return List.of("room", "start", "end", "title", "bookedBy").stream()
+-                .allMatch(field -> booking.path(field).isString());
++        return isText(booking, "room", 50) && isTime(booking, "start") && isTime(booking, "end")
++                && isText(booking, "title", 100) && isText(booking, "bookedBy", 100);
++    }
++
++    private static boolean isText(JsonNode booking, String field, int longest) {
++        if (!booking.path(field).isString()) {
++            return false;
++        }
++        String value = text(booking, field);
++        return !value.isEmpty() && value.codePointCount(0, value.length()) <= longest;
++    }
++
++    private static boolean isTime(JsonNode booking, String field) {
++        return booking.path(field).isString() && TIME.matcher(text(booking, field)).matches();
+     }
+ 
+     private static String text(JsonNode booking, String field) {
+diff --git a/backend/src/test/java/com/wissen/product/apps/AppLinksTest.java b/backend/src/test/java/com/wissen/product/apps/AppLinksTest.java
+new file mode 100644
+index 0000000..e2b820d
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/apps/AppLinksTest.java
+@@ -0,0 +1,24 @@
++package com.wissen.product.apps;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.Map;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.NullSource;
++import org.junit.jupiter.params.provider.ValueSource;
++
++class AppLinksTest {
++
++    @ParameterizedTest
++    @NullSource
++    @ValueSource(strings = {"", "not-set", "made-up key with spaces and enough length",
++            "made-up-key-with-a-line-break-000001\n"})
++    void a_partner_without_a_usable_key_is_left_out_also_when_it_has_no_address(String key) {
++        for (String address : new String[] {"https://rooms.example.com", null}) {
++            AppLinks links = new AppLinks(null,
++                    Map.of("roombooking", new AppLinks.Partner(address, key)));
++
++            assertThat(links.partners()).isEmpty();
++        }
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/rooms/RoomBookingsControllerTest.java b/backend/src/test/java/com/wissen/product/rooms/RoomBookingsControllerTest.java
+new file mode 100644
+index 0000000..1a81ae0
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/rooms/RoomBookingsControllerTest.java
+@@ -0,0 +1,52 @@
++package com.wissen.product.rooms;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.when;
++
++import com.wissen.product.apps.PartnerGet;
++import com.wissen.product.web.AppException;
++import java.nio.charset.StandardCharsets;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.CsvSource;
++
++class RoomBookingsControllerTest {
++
++    private static RoomBookingsController answering(String field, String value) throws Exception {
++        String body = """
++                {"bookings": [{"room": "Neem", "start": "09:00", "end": "09:30",
++                  "title": "Standup", "bookedBy": "Asha"}]}
++                """.replaceFirst("(\"" + field + "\": )\"[^\"]*\"", "$1\"" + value + "\"");
++        PartnerGet partners = mock(PartnerGet.class);
++        when(partners.body(any(), any(), any())).thenReturn(body.getBytes(StandardCharsets.UTF_8));
++        return new RoomBookingsController(partners);
++    }
++
++    @ParameterizedTest
++    @CsvSource({"room,51", "title,101", "bookedBy,101", "room,0", "title,0", "bookedBy,0"})
++    void a_text_outside_the_agreed_length_makes_the_answer_unreadable(String field, int length)
++            throws Exception {
++        RoomBookingsController rooms = answering(field, "a".repeat(length));
++
++        assertThatThrownBy(rooms::today).isInstanceOf(AppException.class);
++    }
++
++    @ParameterizedTest
++    @CsvSource({"start,9:00", "start,24:00", "end,09:60", "end,2026-12-29T09:30"})
++    void a_time_in_another_form_makes_the_answer_unreadable(String field, String time)
++            throws Exception {
++        RoomBookingsController rooms = answering(field, time);
++
++        assertThatThrownBy(rooms::today).isInstanceOf(AppException.class);
++    }
++
++    @Test
++    void the_longest_agreed_texts_are_taken() throws Exception {
++        // A character outside the basic plane counts as one.
++        assertThat(answering("title", "😀".repeat(100)).today().bookings()).hasSize(1);
++        assertThat(answering("room", "a".repeat(50)).today().bookings()).hasSize(1);
++    }
++}
+diff --git a/frontend/src/api/client.ts b/frontend/src/api/client.ts
+index bd2bdda..3883501 100644
+--- a/frontend/src/api/client.ts
++++ b/frontend/src/api/client.ts
+@@ -80,8 +80,8 @@ export async function download(path: string, filename: string): Promise<void> {
+   URL.revokeObjectURL(link.href);
+ }
+ 
+-export async function get<T>(path: string): Promise<T> {
+-  return (await call(path, {})) as T;
++export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
++  return (await call(path, { signal })) as T;
+ }
+ 
+ export async function post<T>(path: string, data?: unknown): Promise<T> {
+diff --git a/frontend/src/features/rooms/TodaysRoomsPage.test.tsx b/frontend/src/features/rooms/TodaysRoomsPage.test.tsx
+new file mode 100644
+index 0000000..fa0278b
+--- /dev/null
++++ b/frontend/src/features/rooms/TodaysRoomsPage.test.tsx
+@@ -0,0 +1,40 @@
++import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { render, screen } from "@testing-library/react";
++import { afterEach, expect, it, vi } from "vitest";
++import { TodaysRoomsPage } from "./TodaysRoomsPage";
++
++afterEach(() => {
++  onlineManager.setOnline(true);
++  vi.restoreAllMocks();
++  vi.unstubAllGlobals();
++});
++
++const open = () =>
++  render(
++    <QueryClientProvider client={new QueryClient()}>
++      <TodaysRoomsPage />
++    </QueryClientProvider>,
++  );
++
++it("says so when the browser is offline, and does not stay loading", async () => {
++  vi.stubGlobal("fetch", () => Promise.reject(new TypeError("offline")));
++  onlineManager.setOnline(false);
++  open();
++  expect((await screen.findByRole("alert")).textContent).toMatch(/can.t be loaded/);
++});
++
++it("gives up after 7 seconds when the server stays silent", async () => {
++  const limit = new AbortController();
++  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
++  vi.stubGlobal(
++    "fetch",
++    (_path: string, init: RequestInit) =>
++      new Promise((_answer, fail) => {
++        init.signal!.addEventListener("abort", () => fail(new DOMException("", "TimeoutError")));
++      }),
++  );
++  open();
++  await vi.waitFor(() => expect(timeout).toHaveBeenCalledWith(7000));
++  limit.abort();
++  expect((await screen.findByRole("alert")).textContent).toMatch(/can.t be loaded/);
++});
+diff --git a/frontend/src/features/rooms/TodaysRoomsPage.tsx b/frontend/src/features/rooms/TodaysRoomsPage.tsx
+index 00e77f5..98488c1 100644
+--- a/frontend/src/features/rooms/TodaysRoomsPage.tsx
++++ b/frontend/src/features/rooms/TodaysRoomsPage.tsx
+@@ -10,7 +10,11 @@ export function TodaysRoomsPage() {
+   // Asked each time the page is opened, never in between, and nothing is kept after leaving.
+   const today = useQuery({
+     queryKey: ["room-bookings", "today"],
+-    queryFn: () => get<{ bookings: RoomBooking[] }>("/api/room-bookings/today"),
++    // The server gives Room Booking 5 seconds. This ends the wait if the server itself is silent.
++    queryFn: () =>
++      get<{ bookings: RoomBooking[] }>("/api/room-bookings/today", AbortSignal.timeout(7000)),
++    // Ask even when the browser says it is offline, so that the page shows the failure.
++    networkMode: "always",
+     gcTime: 0,
+     retry: false,
+     refetchOnWindowFocus: false,
