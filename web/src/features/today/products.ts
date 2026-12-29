@@ -1,4 +1,4 @@
-import type { Summary, Ticket } from "../../api/types";
+import type { AppInfo, Summary, Ticket } from "../../api/types";
 
 export interface Product {
   name: string;
@@ -38,4 +38,42 @@ export function byProduct(runs: Summary[], tickets: Ticket[]): Product[] {
   // Those that need something come first.
   const needs = (product: Product) => (product.next ? 0 : product.faults ? 1 : 2);
   return products.sort((a, b) => needs(a) - needs(b) || a.name.localeCompare(b.name));
+}
+
+export interface ProductRow extends Product {
+  about: string;
+  needsYou: number;
+  /** The newest thing that happened: a request sent or finished. */
+  lastActivity: string;
+}
+
+/** The apps that a run is about. A change to several apps counts for each. */
+export function appsOf(run: Summary): string[] {
+  return run.app?.split(" + ") ?? [];
+}
+
+/** Every product: those with runs, and the connected apps that have none yet. */
+export function allProducts(runs: Summary[], tickets: Ticket[], apps: AppInfo[]): ProductRow[] {
+  const used = byProduct(runs, tickets);
+  const quiet = apps
+    .filter((app) => !used.some((product) => product.name === app.name))
+    .map((app) => ({
+      name: app.name,
+      open: 0,
+      finished: 0,
+      lastFinished: null,
+      spentUsd: 0,
+      next: null,
+      faults: tickets.filter((ticket) => ticket.title.startsWith(`${app.name}, `)).length,
+    }));
+  return [...used, ...quiet].map((product) => {
+    const own = runs.filter((run) => appsOf(run).includes(product.name));
+    const times = own.flatMap((run) => (run.finished_at ? [run.started_at, run.finished_at] : [run.started_at]));
+    return {
+      ...product,
+      about: apps.find((app) => app.name === product.name)?.about ?? "",
+      needsYou: own.filter((run) => run.needs_you).length,
+      lastActivity: times.sort().at(-1) ?? "",
+    };
+  });
 }

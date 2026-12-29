@@ -27,6 +27,11 @@ PORT = 8799
 BASE = f"http://127.0.0.1:{PORT}"
 SCREENS = (
     "",
+    "products",
+    "products/smart-queue",
+    "products/smart-queue/development",
+    "products/smart-queue/fixes",
+    "requests",
     "new",
     "connect",
     "lessons",
