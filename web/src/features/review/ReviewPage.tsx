@@ -4,7 +4,7 @@ import { useHome, useRun, useSent } from "../../api/queries";
 import { BUTTON, LOOKS } from "../../components/Button";
 import ErrorNote from "../../components/ErrorNote";
 import Loading from "../../components/Loading";
-import { reviewLink, runLink } from "../../router";
+import { nextLink, reviewLink, runLink } from "../../router";
 import Steps, { type Sent } from "./Steps";
 import Title from "./Title";
 
@@ -27,7 +27,7 @@ function Only({ id, title, about, done = false, children }: OnlyProps) {
       {children}
       <p className="flex flex-wrap gap-3">
         {next && (
-          <a href={next.waiting === "gate" ? reviewLink(next.id) : runLink(next.id)} className={`${BUTTON} ${LOOKS.main}`}>
+          <a href={nextLink(next)} className={`${BUTTON} ${LOOKS.main}`}>
             Next for you: {next.title}
           </a>
         )}

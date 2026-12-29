@@ -35,6 +35,9 @@ export function runLink(id: string, file?: string): string {
 /** Everything to look at before a gate. Without a step, it goes on where the person stopped. */
 export const reviewLink = (id: string, step?: number) => `${runLink(id)}/review${step === undefined ? "" : `/${step}`}`;
 
+/** Where a person does what a run waits for. */
+export const nextLink = (run: { id: string; waiting: string | null }) => (run.waiting === "gate" ? reviewLink(run.id) : runLink(run.id));
+
 export function productLink(name: string, tab: ProductTab = "overview"): string {
   const base = `#/products/${encodeURIComponent(name)}`;
   return tab === "overview" ? base : `${base}/${tab}`;

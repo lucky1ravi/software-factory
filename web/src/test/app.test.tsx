@@ -32,6 +32,7 @@ import { toCsv } from "../components/csv";
 import DataTable, { type TableView } from "../components/DataTable";
 import { allProducts } from "../features/today/products";
 import Releases from "../features/today/Releases";
+import RunRow from "../features/today/RunRow";
 import StarterFixes from "../features/today/StarterFixes";
 import { inApp } from "../features/run/inApp";
 import { startFile } from "../features/run/startFile";
@@ -709,6 +710,20 @@ test("the pictures start with the screen that the request names", () => {
   expect(screen.getByRole("button", { name: "Today's rooms" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("region", { name: "Today's rooms, on a computer" })).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: /^Add position/ })).toBeNull();
+});
+
+test("on Today, the button of a gate leads straight to its review", () => {
+  const { summary } = DETAIL;
+  show(
+    <ul>
+      <RunRow run={summary} action="Review" />
+      <RunRow run={{ ...summary, id: "0014-y", title: "Remind them", waiting: "answer" }} action="Answer" />
+      <RunRow run={{ ...summary, id: "0015-z", title: "For somebody else", needs_you: false }} action="Open" />
+    </ul>,
+  );
+  expect(screen.getAllByRole("link").map((one) => one.getAttribute("href"))).toEqual([
+    "#/run/0012-x/review", "#/run/0014-y", "#/run/0015-z",
+  ]);
 });
 
 test("pictures are looked at together, and not listed among the documents", () => {

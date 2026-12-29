@@ -2,7 +2,7 @@ import type { Summary } from "../../api/types";
 import { BUTTON, LOOKS } from "../../components/Button";
 import Track from "../../components/Track";
 import { usd, when } from "../../format";
-import { runLink } from "../../router";
+import { nextLink, runLink } from "../../router";
 
 interface Props {
   run: Summary;
@@ -28,7 +28,7 @@ export default function RunRow({ run, action }: Props) {
         <Track marks={run.track} />
       </div>
       <a
-        href={runLink(run.id)}
+        href={run.needs_you ? nextLink(run) : runLink(run.id)}
         aria-label={`${action}: ${run.title}`}
         className={`${BUTTON} ${run.needs_you ? LOOKS.main : LOOKS.plain}`}
       >
