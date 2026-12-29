@@ -292,3 +292,4 @@ Most useful first.
 - A request index on the server. The server holds every run in memory and lists the whole
   records branch on each look, which tens of thousands of runs would outgrow.
 - One search across everything. Each list has its own search only.
+- Enterprise delivery, five steps: `enterprise-delivery-plan.md`. Written, not built.
