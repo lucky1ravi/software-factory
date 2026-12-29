@@ -415,7 +415,7 @@
   }
  ],
  "position": 35,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1986,6 +1986,27 @@
    "files": {
     "apps/bench-tracker/10-verification.yaml": "b044e039b2cc79e5bc6ec417eb9fe0050c564a01bdda2659c8916dd4ca78affd"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "handover-learning",
+   "position": 35,
+   "token": "1be462c225b5b3ad",
+   "started_at": "2026-12-29T12:18:40+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

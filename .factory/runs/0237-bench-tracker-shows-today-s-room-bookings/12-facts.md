@@ -6,9 +6,9 @@ A program collected them. They are complete.
 
 | What | Planned at most | Really |
 | --- | --- | --- |
-| Money | US$40.00 | US$12.04 |
-| Working time of the agents | 360 minutes | 146 minutes |
-| From the request until now | no limit | 0.2 days |
+| Money | US$40.00 | US$20.27 |
+| Working time of the agents | 360 minutes | 307 minutes |
+| From the request until now | no limit | 0.4 days |
 
 ## Agents
 
@@ -19,12 +19,13 @@ A program collected them. They are complete.
 | 3 Spec Critic & Scope Guard | 3 | 0 | US$0.70 | 5 |
 | 4 Prototype Builder | 2 | 1 | US$0.50 | 6 |
 | 5 Architect | 3 | 0 | US$1.91 | 10 |
-| 6 Security Reviewer | 4 | 0 | US$1.18 | 8 |
-| 7 Test Designer | 2 | 1 | US$1.14 | 36 |
-| 8 Task Planner | 1 | 0 | US$0.40 | 3 |
-| 9 Builder | 4 | 0 | US$1.19 | 35 |
-| 10 Verifier | 6 | 0 | US$3.16 | 25 |
-| 11 Release Engineer | 4 | 0 | US$1.12 | 9 |
+| 6 Security Reviewer | 6 | 0 | US$1.83 | 13 |
+| 7 Test Designer | 5 | 3 | US$2.99 | 130 |
+| 8 Task Planner | 3 | 1 | US$1.00 | 8 |
+| 9 Builder | 7 | 0 | US$2.87 | 75 |
+| 10 Verifier | 10 | 0 | US$5.16 | 35 |
+| 11 Release Engineer | 5 | 0 | US$1.87 | 13 |
+| 12 Handover & Learning | 1 | 0 | US$0.69 | 3 |
 
 ## What came back, and why
 
@@ -39,7 +40,11 @@ Tod". "Today's rooms: no bookings"
 - test-designer: REQ-10.a has no test. Add one, or a reason under "Not tested". REQ-10.b has no test. Add one, or a reason under "Not tested". REQ-10.c has no test. Add one, or a reason under "Not tested". REQ-11.a has no test. Add one, or a reason under "Not tested". REQ-11.b has no test. Add one, or a reason under
 - builder, T-001: You've hit your 5-hour limit · resets 7am (UTC)
 - builder, T-001: Claude refused the login, so it may have expired. Run `claude setup-token` on your computer, and save the result in this repository's Actions secrets as CLAUDE_CODE_OAUTH_TOKEN.
+- test-designer: REQ-1.a has no test. Add one, or a reason under "Not tested". REQ-1.b has no test. Add one, or a reason under "Not tested". REQ-1.c has no test. Add one, or a reason under "Not tested". REQ-2.a has no test. Add one, or a reason under "Not tested". REQ-2.b has no test. Add one, or a reason under "Not
+- test-designer: vitest unhandled errors: Uncaught Exception: window is not defined gives different results on the same code. Find out what it depends on.
+- task-planner: frontend/src/acceptance/app.tsx belongs to no task. frontend/src/acceptance/bench.tsx belongs to no task. frontend/src/acceptance/launch.ts belongs to no task. frontend/src/acceptance/users.tsx belongs to no task.
 - Rounds between release-engineer and verifier: 1
+- Rounds between builder and verifier T-001: 1
 
 ## Known faults and gaps that are still there
 
@@ -65,6 +70,22 @@ Tod". "Today's rooms: no bookings"
 - Step 8, 'no sample requests in the WAF console': the firewall is CloudFront-wide (Global, us-east-1), while the plan sets ap-south-1. Someone looking in Mumbai sees nothing and could tick this wrongly. With web_firewall = false there is no firewall to look at.
 - The upgrade steps back up the database, but not the Terraform state or the .tfvars files (lesson L93). The state relies on the bucket versioning that infra/README.md asks for; check it is on and keep a copy of the .tfvars before step 3.
 - Under Before, a missing staging or uat mark on the running commit says 'stop and get it' without saying how (release that commit to staging, then UAT sign-off). Step 5 says 'stop' if Terraform would overwrite the key, but not what to do next.
+- The release plan says its `infra/` changes are done (key secret, firewall sampling off, duplicate `stickiness` block removed), but the copy of `app/` I read has none of them: `secrets.tf` has no key, `firewall.tf` still samples and `web.tf` has both blocks. Check they are on `main` before releasing.
+- `infra/README.md` will be out of date once those changes are in (the key is set by a person, sample requests off). I could not edit it; the handover lists this.
+- T-001: The Builder noticed this and left it as it is: Nothing else.
+- T-002: PartnerApps.client(), which the rooms page doesn't use, sends a partner's key to whatever address is set, also an unencrypted one.
+- T-002: No test clicked through the changed screens in a real browser. Try them yourself before you release.
+- T-002: The Builder noticed this and left it as it is: - `PartnerApps.client()`, which the rooms page doesn't use, sends a key to any address, also unencrypted.
+- T-002: If a usable Room Booking key is set but PRODUCT_APPS_PARTNERS_ROOMBOOKING_URL is missing, Bench Tracker doesn't start at all, so nobody can sign in. The task list asks for this, but whoever releases must set the address before putting in the real key.
+- T-002: The release steps under before_release in 08-tasks.yaml are still to be done: infra/ has no Room Booking secret or address yet. Until then 'Today's rooms' on AWS only shows "Today's bookings can't be loaded".
+- T-002: If a usable Room Booking key is set but no address, Bench Tracker does not start (AppLinks.java). The task asks for this, but REQ-13's suggested line says a missing address shows "Today's bookings can't be loaded". Set the address before the real key.
+- infra/release-role.tf: the release role can register a task definition and pass the start-up role, so a release run could start a container that receives the key. The explicit deny stops only a direct read.
+- AWS trusts the GitHub environment, not the branch (release-role.tf). Only a branch rule set by hand in GitHub keeps other branches out; infra/README.md doesn't ask for one.
+- A failed Room Booking call answers 502, which counts toward the server-errors alarm (over 10 in 5 minutes), so a Room Booking outage can mail an alarm about Bench Tracker.
+- PartnerApps.client(), not used by the new page, sends a partner key to any address, also unencrypted (from the T-002 build log).
+- Step 3: if the setup-passwords secret was deleted after first setup, as infra/README.md says, the Terraform plan will probably also add it again, change a third IAM policy (read-setup-passwords) and replace the setup task definition. The plan's expected list names only two policy changes, so the person may hesitate. Nothing existing is destroyed.
+- Step 8: NEW is released again while the secret still holds the throwaway key. The log line that step 4 expects ('isn't called: it has no usable key') won't be written this time, and the running copies keep the throwaway key until the restart in step 10.
+- Watch, log line: the reason 'unusable address' (an address that isn't https://) is not listed, so a person who sees it has only the log's own words to go on.
 
 ## What people decided
 
@@ -78,3 +99,6 @@ Tod". "Today's rooms: no bookings"
 - 2026-12-29 07:24 lucky1ravi: approved gate-3
 - 2026-12-29 07:51 lucky1ravi: approved gate-3
 - 2026-12-29 08:17 lucky1ravi: asked for another try
+- 2026-12-29 08:53 lucky1ravi: approved gate-4
+- 2026-12-29 11:31 lucky1ravi: approved gate-3
+- 2026-12-29 12:10 lucky1ravi: approved gate-3
