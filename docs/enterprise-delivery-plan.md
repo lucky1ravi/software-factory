@@ -1,6 +1,9 @@
 # Plan: every app delivered at enterprise level
 
-Written on 29 December 2026. **Nothing here is approved or built yet.**
+Written on 29 December 2026. **Nothing here is built yet.**
+
+The aim is the best factory we can make. Cost is not weighed for now: it is optimised later,
+when the factory is mature.
 
 ## What you asked for
 
@@ -61,9 +64,9 @@ Each step can be approved by itself. They are in the order to build them.
 - A one-page app has no server, so it is timed on a slowed-down phone: opening, and each
   action with the largest amount of data.
 - A report says what was measured against each target.
-- Limit: the test runs on GitHub's machines. It finds slow code, but it does not prove how a
-  live setup on AWS behaves at full size. That needs a test environment that costs money, and
-  is your decision for each product.
+- A product with a test environment on AWS is also load tested there, at the full size from
+  the answers. The test on GitHub's machines finds slow code, but only this shows how the live
+  setup behaves. It needs the AWS account to be set up.
 - Done when: an app that misses a target can't pass.
 
 ### 4. A sign-off report
@@ -76,20 +79,29 @@ Each step can be approved by itself. They are in the order to build them.
 
 ### 5. The four documents in Word
 
-- Built from what the agents already write, so the facts are written once: solution design,
-  architecture, database design, data protection and security.
-- Each has document control (version, status, who approved), scope, targets, risks and
-  decisions. Journeys and architecture have pictures.
+- Built from what the agents already write, so the facts are written once. Each has document
+  control (version, revision history, status, who prepared, reviewed and approved) and names
+  the related documents.
+
+| Document | What it holds |
+| --- | --- |
+| Solution design | Scope and what is left out, how each milestone is accepted, what is needed from whom and by when, the main questions answered in brief, apps and who uses them, integrations and what happens when one is down, scale, how the product is built and run, risks and decisions |
+| Architecture | What drives the design, measurable targets and how each is measured, principles, the parts and how they talk, each service, main flows step by step, identity, security, deployment, resilience and recovery, monitoring, decisions and risks |
+| Database design | Principles, every store and table with its columns, keys, indexes and personal data, the layout options compared, size and load, retention and erasure, backup and recovery, data risks |
+| Data protection and security | What is at stake, who is responsible for which data, attackers and misuse cases, how data is kept apart, encryption and keys, who can see what, the laws that apply, what happens after a breach, what risk remains |
+
+- Journeys, architecture and data relations are drawn as pictures.
 - The architect and security reviewer get the headings they don't cover today.
 - You download them from the product's page. Gate 2 shows them.
 - Needs: a new package to write Word files, which you approve, as with any package.
 - Done when: the to-do app has the four files and you say they are good enough.
 
-## What it costs
+## Limits on a run
 
-More questions, tests and writing mean more agent time on every request. A medium run is
-capped at US$40 and 6 hours today. The real extra is not known. It is measured by running the
-to-do app again after steps 1 to 3, and the caps are changed only if you agree.
+A run stops today when it reaches US$40 and 6 hours (a medium one). Detailed work would hit
+that and stop half way, so step 1 raises the money and time limits of a run and of a day high
+enough not to get in the way. The guards against an agent going round in circles stay: 3 tries,
+and the same failure twice stops the run.
 
 ## Proof that it worked
 
@@ -98,6 +110,5 @@ its sign-off report next to a design set you consider good. You decide what is s
 
 ## Not in this plan
 
-- A penetration test by people (`penetration-test.md`): it costs money.
-- A load test on a live cloud setup, unless you ask for it for a product.
+- A penetration test by people (`penetration-test.md`): someone has to be booked for it.
 - Changes to apps already built. They get the new checks with their next change.
