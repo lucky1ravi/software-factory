@@ -14,13 +14,17 @@ export interface Filter<T> {
   key: string;
   label: string;
   options: { value: string; label: string }[];
-  match: (row: T, value: string) => boolean;
+  /** Not needed where the server does the filtering. */
+  match?: (row: T, value: string) => boolean;
 }
 
 interface Props<T> {
   /** Names the table, and where its search and page are remembered. */
   name: string;
-  rows: T[];
+  /** All the rows. Not given where the server pages them. */
+  rows?: T[];
+  /** Asks the server for one page. Whether a table has it never changes. */
+  source?: (view: TableView) => { data?: { rows: T[]; total: number; page: number }; error: Error | null };
   columns: Column<T>[];
   id: (row: T) => string;
   /** The words that the search box looks through. */
@@ -30,7 +34,7 @@ interface Props<T> {
   empty: string;
 }
 
-interface View {
+export interface TableView {
   words: string;
   chosen: Record<string, string>;
   key: string;
@@ -41,17 +45,19 @@ interface View {
 
 const SIZES = [25, 50, 100];
 
-function remembered(name: string, first: View): View {
+function remembered(name: string, first: TableView): TableView {
   try {
-    return { ...first, ...(JSON.parse(sessionStorage.getItem(`table:${name}`) ?? "{}") as Partial<View>) };
+    return { ...first, ...(JSON.parse(sessionStorage.getItem(`table:${name}`) ?? "{}") as Partial<TableView>) };
   } catch {
     return first;
   }
 }
 
 /** A list that stays usable with thousands of rows: searched, filtered, sorted and in pages. */
-export default function DataTable<T>({ name, rows, columns, id, words, filters = [], start, empty }: Props<T>) {
-  const [view, setView] = useState<View>(() =>
+const noSource = () => ({ data: undefined, error: null });
+
+export default function DataTable<T>({ name, rows = [], source, columns, id, words, filters = [], start, empty }: Props<T>) {
+  const [view, setView] = useState<TableView>(() =>
     remembered(name, { words: "", chosen: {}, key: start.key, down: start.down, page: 0, size: SIZES[0]! }),
   );
   useEffect(() => {
@@ -62,17 +68,18 @@ export default function DataTable<T>({ name, rows, columns, id, words, filters =
     }
   }, [name, view]);
   // Looking for something else starts at the first page.
-  const change = (part: Partial<View>) => setView((before) => ({ ...before, page: 0, ...part }));
+  const change = (part: Partial<TableView>) => setView((before) => ({ ...before, page: 0, ...part }));
   const wanted = view.words.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const found = rows.filter((row) => {
+  const server = (source ?? noSource)(view) as ReturnType<NonNullable<Props<T>["source"]>>;
+  const found = source ? [] : rows.filter((row) => {
     const text = words(row).toLowerCase();
     return (
       wanted.every((word) => text.includes(word)) &&
-      filters.every((filter) => !view.chosen[filter.key] || filter.match(row, view.chosen[filter.key]!))
+      filters.every((filter) => !view.chosen[filter.key] || filter.match?.(row, view.chosen[filter.key]!) !== false)
     );
   });
   const by = columns.find((column) => column.key === view.key)?.sort;
-  if (by) {
+  if (by && !source) {
     const way = view.down ? -1 : 1;
     found.sort((a, b) => {
       const [x, y] = [by(a), by(b)];
@@ -81,10 +88,11 @@ export default function DataTable<T>({ name, rows, columns, id, words, filters =
       return order * way || id(a).localeCompare(id(b));
     });
   }
-  const pages = Math.max(1, Math.ceil(found.length / view.size));
+  const total = source ? (server.data?.total ?? 0) : found.length;
+  const pages = Math.max(1, Math.ceil(total / view.size));
   // The list may have become shorter than the page that was open.
-  const page = Math.min(view.page, pages - 1);
-  const shown = found.slice(page * view.size, (page + 1) * view.size);
+  const page = source ? (server.data?.page ?? 0) : Math.min(view.page, pages - 1);
+  const shown = source ? (server.data?.rows ?? []) : found.slice(page * view.size, (page + 1) * view.size);
   const step = "min-h-9 rounded-md border border-rule px-3 font-semibold disabled:opacity-40";
   return (
     <div className="overflow-hidden rounded-xl border border-rule bg-sheet">
@@ -149,10 +157,14 @@ export default function DataTable<T>({ name, rows, columns, id, words, filters =
           </tbody>
         </table>
       </div>
-      {found.length === 0 && <p className="p-4 text-mute">{rows.length ? "Nothing matches." : empty}</p>}
+      {server.error && <p role="alert" className="p-4 text-warn">{server.error.message}</p>}
+      {source && !server.data && !server.error && <p role="status" className="p-4 text-mute">Reading…</p>}
+      {total === 0 && (!source || server.data) && (
+        <p className="p-4 text-mute">{view.words || Object.values(view.chosen).some(Boolean) || rows.length ? "Nothing matches." : empty}</p>
+      )}
       <div className="flex flex-wrap items-center gap-3 border-t border-rule p-3 text-sm">
         <p role="status" className="text-mute">
-          {found.length ? `${page * view.size + 1} to ${page * view.size + shown.length} of ${found.length}` : "0 rows"}
+          {total ? `${page * view.size + 1} to ${page * view.size + shown.length} of ${total}` : "0 rows"}
         </p>
         <label className="ml-auto flex items-center gap-2">
           Rows

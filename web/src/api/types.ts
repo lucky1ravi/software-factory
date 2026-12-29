@@ -60,9 +60,30 @@ export interface Summary {
   finished_at?: string | null;
 }
 
+export interface RunsPage {
+  rows: Summary[];
+  total: number;
+  page: number;
+}
+
+export interface ProductSummary {
+  name: string;
+  open: number;
+  finished: number;
+  needsYou: number;
+  fixes: number;
+  /** The run that has waited longest for a person. */
+  next: { id: string; title: string } | null;
+  lastActivity: string;
+  spentUsd: number;
+}
+
 export interface Home {
   me: Me;
+  /** What is not over, and what finished last. The rest is read a page at a time. */
   runs: Summary[];
+  counts: { needs_you: number; under_way: number; done: number; stopped: number };
+  spent_usd: number;
   starting: { issue: number; title: string; since: string }[];
   busy: number[];
   stopped_by: string | null;

@@ -1,11 +1,13 @@
-import { useFactorySettings, useHome } from "../../api/queries";
+import { useFactorySettings, useHome, useProducts } from "../../api/queries";
+import type { Summary } from "../../api/types";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import Card from "../../components/Card";
+import DataTable, { type Column } from "../../components/DataTable";
 import Loading from "../../components/Loading";
 import { usd } from "../../format";
 import { runLink } from "../../router";
-import { byProduct } from "../today/products";
+import { useRunPages } from "../requests/runs";
 
 /** "2026-12" as "December 2026". */
 function monthName(month: string): string {
@@ -13,19 +15,33 @@ function monthName(month: string): string {
   return new Date(year, number - 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
 
+const COLUMNS: Column<Summary>[] = [
+  {
+    key: "title",
+    title: "Run",
+    sort: (run) => run.title,
+    show: (run) => <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a>,
+  },
+  { key: "state", title: "State", sort: (run) => run.headline, show: (run) => run.headline },
+  { key: "spent", title: "Used", number: true, sort: (run) => run.spent_usd, show: (run) => usd(run.spent_usd) },
+  { key: "limit", title: "Limit", number: true, show: (run) => usd(run.limit_usd) },
+];
+
 export default function MoneyPage() {
   const home = useHome();
   const settings = useFactorySettings();
+  const used = useProducts();
+  const source = useRunPages();
   if (!home.data) return <Loading error={home.error} />;
   const { today_usd, day_usd, runs } = home.data;
-  const total = runs.reduce((sum, run) => sum + run.spent_usd, 0);
+  const total = home.data.spent_usd;
   const { warn_at, months } = home.data;
   const nearDay = today_usd >= warn_at * day_usd;
   const nearOwn = runs.filter(
     (run) => run.status !== "done" && run.status !== "stopped" && run.spent_usd >= warn_at * run.limit_usd,
   );
-  const products = byProduct(runs, []).sort((a, b) => b.spentUsd - a.spentUsd);
-  const unnamed = total - products.reduce((sum, product) => sum + product.spentUsd, 0);
+  const products = [...(used.data ?? [])].sort((a, b) => b.spentUsd - a.spentUsd);
+  const unnamed = used.data ? total - products.reduce((sum, product) => sum + product.spentUsd, 0) : 0;
   return (
     <>
       <Band title={`${usd(today_usd)} used today`} note={`The limit is ${usd(day_usd)} a day. All runs together: ${usd(total)}.`}>
@@ -88,32 +104,16 @@ export default function MoneyPage() {
         )}
         </div>
         <div className="min-w-0 xl:order-1">
-        <Card title="Each run">
-          {runs.length === 0 && <p className="text-mute">No runs yet. <a href="#/new" className="underline underline-offset-4">Start a request</a>.</p>}
-          <div className="overflow-x-auto" hidden={runs.length === 0}>
-            <table className="w-full text-left">
-              <thead className="text-mute">
-                <tr><th className="py-2 pr-4">Run</th><th className="pr-4 max-sm:hidden">State</th><th className="text-right sm:pr-4">Used</th><th className="text-right max-sm:hidden">Limit</th></tr>
-              </thead>
-              <tbody>
-                {runs.map((run) => (
-                  <tr key={run.id} className="border-t border-rule">
-                    <td className="py-2 pr-4">
-                      <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a>
-                      <span className="block text-mute sm:hidden">{run.headline}</span>
-                    </td>
-                    <td className="pr-4 max-sm:hidden">{run.headline}</td>
-                    <td className="whitespace-nowrap text-right tabular-nums sm:pr-4">
-                      {usd(run.spent_usd)}
-                      <span className="block text-mute sm:hidden">of {usd(run.limit_usd)}</span>
-                    </td>
-                    <td className="text-right tabular-nums max-sm:hidden">{usd(run.limit_usd)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <h2>Each run</h2>
+        <DataTable
+          name="money"
+          source={source}
+          columns={COLUMNS}
+          id={(run) => run.id}
+          words={() => ""}
+          start={{ key: "started", down: true }}
+          empty="No runs yet."
+        />
         </div>
         </div>
       </Body>

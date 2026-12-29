@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from statistics import median
@@ -790,6 +790,112 @@ def _label(factory: Factory, step: RouteStep) -> str:
 def _agent(factory: Factory, name: str) -> str:
     spec = factory.agents[name]
     return f"Agent {spec.number}, {spec.title}"
+
+
+# The states that a list of runs can be filtered by.
+STATES = ("needs_you", "under_way", "done", "stopped")
+PAGE_MOST = 100
+SORTS: dict[str, Callable[[Summary], Any]] = {
+    "issue": lambda run: run.issue or 0,
+    "title": lambda run: run.title.casefold(),
+    "app": lambda run: (run.app or "").casefold(),
+    "kind": lambda run: run.type or "",
+    "state": lambda run: STATES.index(state_of(run)),
+    "started": lambda run: run.started_at,
+    "finished": lambda run: run.finished_at or "",
+    "spent": lambda run: run.spent_usd,
+}
+
+
+def state_of(run: Summary) -> str:
+    if run.needs_you:
+        return "needs_you"
+    return run.status if run.status in ("done", "stopped") else "under_way"
+
+
+def apps_of(run: Summary) -> list[str]:
+    """The apps that a run is about. A change to several apps counts for each."""
+    return run.app.split(" + ") if run.app else []
+
+
+def page_of_runs(
+    runs: Sequence[Summary],
+    words: str = "",
+    state: str = "",
+    kind: str = "",
+    product: str = "",
+    sort: str = "started",
+    down: bool = True,
+    page: int = 0,
+    size: int = 25,
+) -> dict[str, Any]:
+    """The runs that match, sorted, one page of them."""
+    wanted = words.casefold().split()
+    found = []
+    for run in runs:
+        text = " ".join(
+            str(part or "")
+            for part in (run.issue, run.title, run.app, run.headline, run.started_by)
+        ).casefold()
+        if (
+            all(word in text for word in wanted)
+            and (not state or state_of(run) == state)
+            and (not kind or run.type == kind)
+            and (not product or product in apps_of(run))
+        ):
+            found.append(run)
+    # Runs that are equal keep a steady order.
+    found.sort(key=lambda run: run.id)
+    found.sort(key=SORTS.get(sort, SORTS["started"]), reverse=down)
+    size = max(1, min(size, PAGE_MOST))
+    page = max(0, min(page, (len(found) - 1) // size if found else 0))
+    rows = found[page * size : (page + 1) * size]
+    return {"rows": rows, "total": len(found), "page": page}
+
+
+def products(runs: Sequence[Summary]) -> list[dict[str, Any]]:
+    """What each app has had, has now, and needs, without its runs."""
+    own: dict[str, list[Summary]] = {}
+    for run in runs:
+        for name in apps_of(run):
+            own.setdefault(name, []).append(run)
+    found = []
+    for name, mine in own.items():
+        waiting = sorted((r for r in mine if r.needs_you), key=lambda r: r.since or "")
+        ended = [r.finished_at for r in mine if r.finished_at]
+        times = [r.started_at for r in mine] + ended
+        found.append(
+            {
+                "name": name,
+                "open": sum(r.status not in ("done", "stopped") for r in mine),
+                "finished": sum(r.status == "done" for r in mine),
+                "needsYou": len(waiting),
+                "fixes": sum(r.type == "small_fix" for r in mine),
+                "next": (
+                    {"id": waiting[0].id, "title": waiting[0].title}
+                    if waiting
+                    else None
+                ),
+                "lastActivity": max(times),
+                # A change to several apps has its money shared out.
+                "spentUsd": round(sum(r.spent_usd / len(apps_of(r)) for r in mine), 2),
+            }
+        )
+    return found
+
+
+# How many ended runs the first screen is given. The rest is asked for by page.
+RECENT = 20
+
+
+def current(runs: Sequence[Summary]) -> list[Summary]:
+    """What is not over, and what finished last."""
+    done = sorted(
+        (r for r in runs if state_of(r) == "done"),
+        key=lambda r: r.finished_at or "",
+        reverse=True,
+    )[:RECENT]
+    return [r for r in runs if state_of(r) in ("needs_you", "under_way")] + done
 
 
 def latest_first(runs: Sequence[Summary]) -> list[Summary]:

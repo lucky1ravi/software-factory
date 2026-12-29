@@ -267,6 +267,33 @@ def _reading(app: FastAPI, session: Session) -> None:
     def home(request: Request) -> dict[str, Any]:
         return session.use(request).home()
 
+    @app.get("/api/runs")
+    def runs(
+        request: Request,
+        q: str = "",
+        state: str = "",
+        kind: str = "",
+        product: str = "",
+        sort: str = "started",
+        down: bool = True,
+        page: int = 0,
+        size: int = 25,
+    ) -> dict[str, Any]:
+        return session.use(request).runs_page(
+            words=q,
+            state=state,
+            kind=kind,
+            product=product,
+            sort=sort,
+            down=down,
+            page=page,
+            size=size,
+        )
+
+    @app.get("/api/products")
+    def products(request: Request) -> list[dict[str, Any]]:
+        return session.use(request).products()
+
     @app.get("/api/modules")
     def modules(request: Request) -> list[dict[str, Any]]:
         return session.use(request).modules()

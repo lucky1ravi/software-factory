@@ -130,6 +130,8 @@ class GitHub:
         self._default_branch: str | None = None
         # Unchanged answers don't count against GitHub's hourly limit.
         self._seen: dict[str, tuple[str, Any]] = {}
+        # The files of a folder, by its checksum. Only used for a very large branch.
+        self._folders: dict[str, dict[str, str]] = {}
 
     def viewer(self) -> str:
         if self._viewer is None:
@@ -150,7 +152,29 @@ class GitHub:
                 raise
             self.default_branch()
             return {}
+        if found.get("truncated"):
+            # GitHub cuts a long answer short, which would hide runs without a word.
+            return self._walk(str(found["sha"]))
         return {e["path"]: e["sha"] for e in found["tree"] if e["type"] == "blob"}
+
+    def _walk(self, sha: str, depth: int = 0) -> dict[str, str]:
+        """Every file under a folder, asked folder by folder."""
+        if sha in self._folders:
+            return self._folders[sha]
+        # The runs' own folders are three down. Each of those is asked in one go.
+        whole = "?recursive=1" if depth >= 3 else ""
+        found = self._get(f"/git/trees/{quote(sha, safe='')}{whole}")
+        if found.get("truncated"):
+            raise RemoteError(502, "A folder of the records is too large to read.")
+        files: dict[str, str] = {}
+        for entry in found["tree"]:
+            if entry["type"] == "blob":
+                files[entry["path"]] = entry["sha"]
+            elif entry["type"] == "tree" and not whole:
+                inside = self._walk(entry["sha"], depth + 1)
+                files.update({f"{entry['path']}/{n}": s for n, s in inside.items()})
+        self._folders[sha] = files
+        return files
 
     def blob(self, sha: str) -> bytes:
         raw = self._call(

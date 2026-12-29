@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { get, post } from "./client";
 import type {
@@ -10,6 +10,8 @@ import type {
   KnownMistake,
   Lesson,
   PlannedProduct,
+  ProductSummary,
+  RunsPage,
   Report,
   RunFile,
   RunView,
@@ -25,6 +27,33 @@ export const useSetup = () =>
 
 export const useHome = () =>
   useQuery({ queryKey: ["home"], queryFn: () => get<Home>("/api/home"), refetchInterval: 15_000 });
+
+/** Which runs are wanted: searched, filtered, sorted and one page of them. */
+export interface RunsWanted {
+  q?: string;
+  state?: string;
+  kind?: string;
+  product?: string;
+  sort?: string;
+  down?: boolean;
+  page?: number;
+  size?: number;
+}
+
+export const useRuns = (wanted: RunsWanted) => {
+  const asked = Object.entries(wanted).filter(([, value]) => value !== undefined && value !== "");
+  const query = new URLSearchParams(asked.map(([key, value]) => [key, String(value)])).toString();
+  return useQuery({
+    queryKey: ["runs", query],
+    queryFn: () => get<RunsPage>(`/api/runs?${query}`),
+    refetchInterval: 15_000,
+    // The last page stays in sight while the next one is read.
+    placeholderData: keepPreviousData,
+  });
+};
+
+export const useProducts = () =>
+  useQuery({ queryKey: ["products"], queryFn: () => get<ProductSummary[]>("/api/products"), refetchInterval: 30_000 });
 
 export const useRun = (id: string) =>
   useQuery({

@@ -29,8 +29,8 @@ providers.
 
 ## Next, not built
 
-- **Paging on the server.** The browser pages what it is given, but the server still reads
-  every run from GitHub for each look. At a few hundred runs this gets slow, and needs an
-  index of runs that the server can search.
+- **An index of runs.** The server searches, sorts and pages all runs, and keeps what it
+  has read from GitHub, also between starts on your computer. It still holds every run in
+  memory and lists the whole branch on each look. Tens of thousands of runs need an index.
 - **A history of releases** for each product. Only what runs now is known.
 - **Teams and owners** of products, with a filter for "mine".
