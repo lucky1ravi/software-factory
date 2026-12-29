@@ -382,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 15,
- "status": "working",
+ "position": 16,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -1104,17 +1104,41 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T07:38:30+00:00",
+   "usd": 0.6497573,
+   "turns": 44,
+   "session": "4ee0325d-2aeb-4186-83f4-3042bf3106f2",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "A browser went through these on the started app, with walks that the Builder wrote itself: Book a room and be told where the name shows.",
+    "backend/src/main/java/com/wissen/product/config/SecurityConfig.java has changed, but it isn't in the plan for this task."
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "apps/room-booking/tasks/T-002/09-build-log.md": "3c9c5d4bcf98997475bcdec76c46fa29878d7fef1fe545685bc376ae1aa97d4f",
+    "apps/room-booking/tasks/T-002/screens/manage-rooms-desktop.png": "0bffb0aae5927d16f4ee8de23e3df55ecead14957218f682474ad778a2658521",
+    "apps/room-booking/tasks/T-002/screens/manage-rooms-phone.png": "127427859bb6a8e9cc2d4b5054a56c99e5c51e0c4e4817cedbf442bb3d1d1ec5",
+    "apps/room-booking/tasks/T-002/screens/my-bookings-desktop.png": "f06d0d1dc1e25d82b41d5e7ccd6a8dc86765a36d538ce78a77c0dbc4162db916",
+    "apps/room-booking/tasks/T-002/screens/my-bookings-phone.png": "f8ef27f638aaec98a24c9e12201889dc9f89dced60567074c63ab80a44390a1e",
+    "apps/room-booking/tasks/T-002/screens/people-desktop.png": "dcfaf35ecb0881f927b990a5ae58e9a8d78b4551a971012e0f336172e391ac20",
+    "apps/room-booking/tasks/T-002/screens/people-phone.png": "bb0cccdc8d8c2be7ed0f611a37993ca9a4a027fe3f34fc768f291cc2d8af616d",
+    "apps/room-booking/tasks/T-002/screens/rooms-desktop.png": "4bab417691ddae33835460cc42035a0d9c94e35d4d3d2a9d5849be8f520efb05",
+    "apps/room-booking/tasks/T-002/screens/rooms-phone.png": "f3664a947a5e0bf588928d5547cee8b510854b9b9ac94618a1fd6b095772193a",
+    "apps/room-booking/tasks/T-002/screens/rooms-with-bookings-desktop.png": "bcb6b0fe192d536c7a6de8885cfe04a2e672d55840683a25346680c91b8cab5c",
+    "apps/room-booking/tasks/T-002/screens/rooms-with-bookings-phone.png": "16b2e7172b8c95c0ab8d319ccaa404b7bbf5050e0f82e40ec9784922b6984b48",
+    "apps/room-booking/tasks/T-002/screens/sign-in-desktop.png": "cb35045df44ec8b72f99b81dbffbb73821d7b4e7fb444f528db1e569a773324b",
+    "apps/room-booking/tasks/T-002/screens/sign-in-phone.png": "c795e32639481ddb3fde79460c401a7a22ef7912b973dbb89a738ea5d54b524b",
+    "apps/room-booking/tasks/T-002/09-change.patch": "b48e2b05e3d7c0cb65dfc3a292fe3b189503982b7820de058f663f0e734499cd",
+    "apps/room-booking/tasks/T-002/09-test-results.md": "2a37a0a53164ac63e29f7059cdb114f2ab9577d05e43e8139d7ad227d89b3647",
+    "apps/room-booking/tasks/T-002/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "apps/room-booking/tasks/T-002/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmpz7581vds/work/app; cat backend/src/test/java/com/wissen/product/apps/*.java; grep -rn \"DEFAULT PRIVILEGES\\|GRANT\" backend/src/main/resources/db/migration/V[1-3]*; grep -rn \"Transaction\" backend/src/main/java | head; grep -rn \"otherApps\\|AppKeyFilter\" backend/src",
+    "Bash: mkdir -p /tmp/claude && cd /tmp/claude && true"
+   ],
    "spare_seconds": 2700
   }
  ],
