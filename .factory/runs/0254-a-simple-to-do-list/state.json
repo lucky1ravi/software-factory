@@ -229,13 +229,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
  "fresh_from": 2,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-29T15:10:11+00:00",
+  "note": "1. Does each person have their own private list? (suggested: Each has their own private list)\n   - Choose one: Each has their own private list | Everyone shares one list | Own lists, and tasks can be shared with others\n2. Who can create an account? (suggested: Anyone who opens the app)\n   - Choose one: Anyone who opens the app | Only people whose email you have added\n3. How do people sign in? (suggested: Email and password, with the email confirmed by a link)\n   - Choose one: Email and password, with the email confirmed by a link | Google account | Phone number and a code\n4. What if someone forgets their password? (suggested: A reset link by email, valid for 30 minutes)\n   - Choose one: A reset link by email, valid for 30 minutes | You reset it for them\n5. How long does a device stay signed in? (suggested: 30 days, or until they sign out)\n   - Choose one: 30 days, or until they sign out | Until they sign out | Until the browser is closed\n6. What happens after repeated wrong passwords? (suggested: After 5 wrong tries, wait 15 minutes)\n   - Choose one: After 5 wrong tries, wait 15 minutes | After 5 wrong tries, reset by email\n7. Does anyone manage the users inside the app? (suggested: No admin screen, and nobody sees another person's tasks in the app)\n   - Choose one: No admin screen, and nobody sees another person's tasks in the app | An admin can see and remove accounts, but not tasks | An admin can see accounts and tasks\n8. The DPDP law needs a contact for privacy questions and complaints. What name and email should the app show? (suggested: Your name and email, which you give before launch)\n9. The DPDP law needs a parent's verified consent for anyone under 18. May under-18s use the app? (suggested: No, sign-up asks people to confirm they are 18 or older)\n   - Choose one: No, sign-up asks people to confirm they are 18 or older | Yes, with a parent's verified consent\n10. How can a person remove their account, and how long is an unused one kept? (suggested: They delete it themselves, erasing all their data at once; unused accounts are kept)\n   - Choose one: They delete it themselves, erasing all their data at once; unused accounts are kept | They delete it themselves; accounts unused for 1 year are also erased, after an email warning\n11. How does a person see and correct the data held about them, as the DPDP law requires? (suggested: An account page shows it and lets them change their email; other requests go to the contact email)\n   - Choose one: An account page shows it and lets them change their email; other requests go to the contact email | All such requests go to the contact email\n12. The DPDP law lets people read the privacy notice in English or a listed Indian language. Which languages do you want? A lawyer should confirm how many you must offer. (suggested: English and Hindi)\n13. You said any country. Must laws besides DPDP be followed, such as Europe's GDPR? (suggested: DPDP only)\n   - Choose one: DPDP only | DPDP and GDPR\n14. Does a due date have a time? (suggested: A date, with a time if they want one; both optional)\n   - Choose one: A date, with a time if they want one; both optional | A date only, optional | A date and time, optional\n15. Can a due date be changed or removed later? (suggested: Yes)\n   - Choose one: Yes | No, delete the task and add it again\n16. What should happen when a task passes its due date without being ticked? (suggested: It is marked \"Overdue\")\n   - Choose one: It is marked \"Overdue\" | Nothing changes\n17. An app opened in a browser can't promise a ringing alarm when it is closed or the phone is silent. What do you need for \"alarms\"? (suggested: A notification with the device's usual sound is enough)\n   - Choose one: A notification with the device's usual sound is enough | Also a ringing sound while the app is open | A true alarm even when closed, which needs an installed phone app\n18. How should a reminder reach a person? (suggested: Notification on their devices; Email)\n   - Choose any: Notification on their devices | Email | SMS (costs money for each message)\n19. When is a reminder sent? (suggested: At one date and time the person picks for that task)\n   - Choose one: At one date and time the person picks for that task | Automatically at the due time | Several reminders that the person picks for each task\n20. If nobody reacts to a reminder, what then? (suggested: It is sent once only)\n   - Choose one: It is sent once only | It repeats every 10 minutes, up to 3 times | The person can snooze it\n21. What happens to the reminder when its task is ticked or deleted before then? (suggested: It is not sent)\n   - Choose one: It is not sent | It is still sent for a ticked task\n22. You wrote \"etc\". Is anything else needed in this first version? (suggested: Nothing else)\n   - Choose any: Nothing else | Repeating tasks | Priority levels | Several lists | Editing a task's wording\n23. Of the 100 people, how many may use it at the same moment? (suggested: All 100, in the morning)\n   - Choose one: Up to 20, in the morning | Up to 50, in the morning | All 100, in the morning\n24. How big could it be in two years? (suggested: Up to 200 people with 1,000 tasks each)\n   - Choose one: Still 100 people with 1,000 tasks each | Up to 200 people with 1,000 tasks each | Up to 1,000 people with 1,000 tasks each",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -316,15 +323,42 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-29T15:10:11+00:00",
+   "usd": 0.1344426,
+   "turns": 8,
+   "session": "87c548ca-d3a5-42f3-bc1c-b7568735e223",
+   "outcome": "asked",
+   "problems": [
+    "Does each person have their own private list? (suggested: Each has their own private list)\n   - Choose one: Each has their own private list | Everyone shares one list | Own lists, and tasks can be shared with others",
+    "Who can create an account? (suggested: Anyone who opens the app)\n   - Choose one: Anyone who opens the app | Only people whose email you have added",
+    "How do people sign in? (suggested: Email and password, with the email confirmed by a link)\n   - Choose one: Email and password, with the email confirmed by a link | Google account | Phone number and a code",
+    "What if someone forgets their password? (suggested: A reset link by email, valid for 30 minutes)\n   - Choose one: A reset link by email, valid for 30 minutes | You reset it for them",
+    "How long does a device stay signed in? (suggested: 30 days, or until they sign out)\n   - Choose one: 30 days, or until they sign out | Until they sign out | Until the browser is closed",
+    "What happens after repeated wrong passwords? (suggested: After 5 wrong tries, wait 15 minutes)\n   - Choose one: After 5 wrong tries, wait 15 minutes | After 5 wrong tries, reset by email",
+    "Does anyone manage the users inside the app? (suggested: No admin screen, and nobody sees another person's tasks in the app)\n   - Choose one: No admin screen, and nobody sees another person's tasks in the app | An admin can see and remove accounts, but not tasks | An admin can see accounts and tasks",
+    "The DPDP law needs a contact for privacy questions and complaints. What name and email should the app show? (suggested: Your name and email, which you give before launch)",
+    "The DPDP law needs a parent's verified consent for anyone under 18. May under-18s use the app? (suggested: No, sign-up asks people to confirm they are 18 or older)\n   - Choose one: No, sign-up asks people to confirm they are 18 or older | Yes, with a parent's verified consent",
+    "How can a person remove their account, and how long is an unused one kept? (suggested: They delete it themselves, erasing all their data at once; unused accounts are kept)\n   - Choose one: They delete it themselves, erasing all their data at once; unused accounts are kept | They delete it themselves; accounts unused for 1 year are also erased, after an email warning",
+    "How does a person see and correct the data held about them, as the DPDP law requires? (suggested: An account page shows it and lets them change their email; other requests go to the contact email)\n   - Choose one: An account page shows it and lets them change their email; other requests go to the contact email | All such requests go to the contact email",
+    "The DPDP law lets people read the privacy notice in English or a listed Indian language. Which languages do you want? A lawyer should confirm how many you must offer. (suggested: English and Hindi)",
+    "You said any country. Must laws besides DPDP be followed, such as Europe's GDPR? (suggested: DPDP only)\n   - Choose one: DPDP only | DPDP and GDPR",
+    "Does a due date have a time? (suggested: A date, with a time if they want one; both optional)\n   - Choose one: A date, with a time if they want one; both optional | A date only, optional | A date and time, optional",
+    "Can a due date be changed or removed later? (suggested: Yes)\n   - Choose one: Yes | No, delete the task and add it again",
+    "What should happen when a task passes its due date without being ticked? (suggested: It is marked \"Overdue\")\n   - Choose one: It is marked \"Overdue\" | Nothing changes",
+    "An app opened in a browser can't promise a ringing alarm when it is closed or the phone is silent. What do you need for \"alarms\"? (suggested: A notification with the device's usual sound is enough)\n   - Choose one: A notification with the device's usual sound is enough | Also a ringing sound while the app is open | A true alarm even when closed, which needs an installed phone app",
+    "How should a reminder reach a person? (suggested: Notification on their devices; Email)\n   - Choose any: Notification on their devices | Email | SMS (costs money for each message)",
+    "When is a reminder sent? (suggested: At one date and time the person picks for that task)\n   - Choose one: At one date and time the person picks for that task | Automatically at the due time | Several reminders that the person picks for each task",
+    "If nobody reacts to a reminder, what then? (suggested: It is sent once only)\n   - Choose one: It is sent once only | It repeats every 10 minutes, up to 3 times | The person can snooze it",
+    "What happens to the reminder when its task is ticked or deleted before then? (suggested: It is not sent)\n   - Choose one: It is not sent | It is still sent for a ticked task",
+    "You wrote \"etc\". Is anything else needed in this first version? (suggested: Nothing else)\n   - Choose any: Nothing else | Repeating tasks | Priority levels | Several lists | Editing a task's wording",
+    "Of the 100 people, how many may use it at the same moment? (suggested: All 100, in the morning)\n   - Choose one: Up to 20, in the morning | Up to 50, in the morning | All 100, in the morning",
+    "How big could it be in two years? (suggested: Up to 200 people with 1,000 tasks each)\n   - Choose one: Still 100 people with 1,000 tasks each | Up to 200 people with 1,000 tasks each | Up to 1,000 people with 1,000 tasks each"
+   ],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "e560645e674951071f6e71011425f1381d31b4dcd4d18d8ff69aab4b58641140"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -356,6 +390,11 @@
    "at": "2026-12-29T15:08:14+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-29T15:10:11+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},
