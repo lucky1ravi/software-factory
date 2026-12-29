@@ -383,13 +383,20 @@
   }
  ],
  "position": 20,
- "status": "working",
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 20,
- "waiting": null,
+ "waiting": {
+  "kind": "decision",
+  "what": "release-engineer",
+  "since": "2026-12-29T08:03:28+00:00",
+  "note": "All rounds are used:\n- Steps: Step 10 runs only steps 2, 3 and 4 for production, so step 6 (release role refused the key; a run from another branch refused) is never done there. 08-tasks.yaml asks this for each release login, and L41 wants the refusal proven before anything depends on it. A missing production branch limit or Deny would go unnoticed when step 10 sets the real key. Add step 6 for room-booking-production, with the production role and secret, after step 4 and before the key is set.",
+  "back_to": 19,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1291,15 +1298,21 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T08:03:28+00:00",
+   "usd": 0.5223845,
+   "turns": 32,
+   "session": "ff883765-7096-4312-8a66-4b39465c7cf1",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "APPS_BENCHTRACKER_KEY= is still not in app/.env.example, so someone setting up a local run won't see that the setting exists. The plan lists this as not done.",
+    "Between CloudFront and the load balancer the traffic is plain HTTP, so Bench Tracker's key and the bookers' names cross that part unencrypted. The plan puts this to the approver.",
+    "Step 1 has the person put a throwaway key into their own .env and never says to remove it, so later local runs keep accepting that key."
+   ],
+   "files": {
+    "apps/room-booking/10-verification.yaml": "229f0f419bc548690026905579127b83d446d84823d07419ae6f0170cfc93030"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1551,20 +1564,24 @@
  ],
  "first_approvals": [],
  "rounds": {
-  "release-engineer and verifier": 1
+  "release-engineer and verifier": 2
  },
  "failures": {
   "verifier: steps: step # says to put the new production key 'into both apps' production secrets' (l#). room booking is released first, and bench tracker's secret for this key only comes with its own later change": 1,
-  "verifier: steps: step #, cap of #: 'restart the app, send the # again: still #' does not say to wait for /actuator/health again. `docker compose restart app` returns before spring is listening, so the # curls c": 1
+  "verifier: steps: step #, cap of #: 'restart the app, send the # again: still #' does not say to wait for /actuator/health again. `docker compose restart app` returns before spring is listening, so the # curls c": 1,
+  "verifier: steps: step # runs only steps #, # and # for production, so step # (release role refused the key; a run from another branch refused) is never done there. #-tasks.yaml asks this for each release login,": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "Steps: Step 10 runs only steps 2, 3 and 4 for production, so step 6 (release role refused the key; a run from another branch refused) is never done there. 08-tasks.yaml asks this for each release login, and L41 wants the refusal proven before anything depends on it. A missing production branch limit or Deny would go unnoticed when step 10 sets the real key. Add step 6 for room-booking-production, with the production role and secret, after step 4 and before the key is set."
+ ],
  "open_points": [],
  "broke": [
   "L17",
   "L89",
   "L33",
   "L66",
-  "L56"
+  "L56",
+  "L41"
  ],
  "learning": [],
  "warned": [],
@@ -1683,6 +1700,11 @@
    "at": "2026-12-29T07:51:11+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/room-booking/pull/26"
+  },
+  {
+   "at": "2026-12-29T08:03:28+00:00",
+   "by": "control program",
+   "what": "waits: decision release-engineer"
   }
  ],
  "pulls": {

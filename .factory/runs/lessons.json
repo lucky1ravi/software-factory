@@ -1095,7 +1095,7 @@
    "decided_at": "2026-12-28T07:48:09+00:00",
    "everywhere": true,
    "client": false,
-   "repeats": 0,
+   "repeats": 1,
    "key": "steps: expected: before go-live, a branch and a pull request run try to get the existing production role and are refused (design, target 'who can change production'). step # does this before step # cr",
    "never": "",
    "always": "",

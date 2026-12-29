@@ -1,35 +1,22 @@
-summary: I compared the release plan with both merged patches, the infra files, the
-  release and sign-off workflows, the compose setup and the migrations; nothing was
-  run. The resource names, the Terraform order and the way back fit the files, but
-  the production key step needs a Bench Tracker secret that this order of release
-  has not yet created, and the restart check of the 100-entry cap can pass without
-  testing anything.
+summary: I checked the plan against both patches and against the app's infra files,
+  release workflow, compose file and migrations; nothing was run. The names and options
+  I compared fit, but production never gets the two access-refusal checks that staging
+  gets.
 verdict: fix
 checks: []
 issues:
 - where: Steps
-  what: 'Step 10 says to put the new production key ''into both apps'' production
-    secrets'' (L66). Room Booking is released first, and Bench Tracker''s secret for
-    this key only comes with its own later change and Terraform run, so the person
-    can''t do this and gets no secret name or command. Step 7''s ''until it is also
-    in Bench Tracker''s staging secret'' has the same gap. Expected: set only Room
-    Booking''s secret now, and have Bench Tracker''s release read that value and copy
-    it once its secret exists (or leave the key unset until then).'
-- where: Steps
-  what: 'Step 1, cap of 100: ''Restart the app, send the 150 again: still 100'' does
-    not say to wait for /actuator/health again. `docker compose restart app` returns
-    before Spring is listening, so the 150 curls can all print 000. The count then
-    stays 100 even if the cap did not hold across a restart, and the check passes
-    falsely (L56). Expected: wait for health after the restart, require 150 times
-    401 again, then count.'
+  what: Step 10 runs only steps 2, 3 and 4 for production, so step 6 (release role
+    refused the key; a run from another branch refused) is never done there. 08-tasks.yaml
+    asks this for each release login, and L41 wants the refusal proven before anything
+    depends on it. A missing production branch limit or Deny would go unnoticed when
+    step 10 sets the real key. Add step 6 for room-booking-production, with the production
+    role and secret, after step 4 and before the key is set.
 noticed:
-- On AWS, whoever runs the apps has no way to read the call record, because the database
-  is reachable only by the app. If they need to see who called (T-002's goal, duty
-  P6), they can't. The plan says this under Database.
-- 'Production''s protections are not tried: step 6 runs the explicit-Deny simulation
-  and the other-branch refusal only for staging, and step 10 skips both. A missing
-  branch limit on `production` would go unseen.'
-- '`.env.example` still has no `APPS_BENCHTRACKER_KEY=` line. Someone setting up a
-  local run won''t learn that the setting exists. The plan lists it as not done.'
-- Between CloudFront and the load balancer, the key, names and titles travel as plain
-  HTTP. The plan discloses this under Before and leaves it to the approver.
+- APPS_BENCHTRACKER_KEY= is still not in app/.env.example, so someone setting up a
+  local run won't see that the setting exists. The plan lists this as not done.
+- Between CloudFront and the load balancer the traffic is plain HTTP, so Bench Tracker's
+  key and the bookers' names cross that part unencrypted. The plan puts this to the
+  approver.
+- Step 1 has the person put a throwaway key into their own .env and never says to
+  remove it, so later local runs keep accepting that key.
