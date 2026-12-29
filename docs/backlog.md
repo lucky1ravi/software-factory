@@ -190,8 +190,9 @@ Found while building them:
 
 - A change to several apps now gives the Architect each app's code. Not tried with a real
   request yet.
-- A new notice in a dialog was built plainer than in the approved screens, and no check
-  noticed.
+- A new notice in a dialog was built plainer than in the approved screens. The Builder and
+  the Verifier are now told to match how much a notice stands out. Not tried with a real
+  build, and the Verifier reads the code only, not a picture.
 - Room Booking was marked as having every starter fix although the calls between apps had been
   left out. From now on left-out files stay on offer. For apps updated before, that record is
   lost.

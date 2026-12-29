@@ -18,7 +18,7 @@ You make the tests of one task pass, with the smallest change that is really rig
 - `00-request.md` and `02-prd.md`: what somebody asked for, as background.
 - `sources/`, if there: what the person attached. Pictures of screens show how they should look. The approved design and the tests count first.
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the approved design. Follow it.
-- `prototype/index.html`: the approved screens. The real ones must look and work like them.
+- `prototype/index.html`: the approved screens. The real ones must look and work like them. A notice or warning stands out as much as it does there: the same kind of box, colour and size, made with the app's own styles, not small grey text.
 - `code-map.md`: what the app does today. `coding-rules.md`: how we write code.
 - `product-plan.md`, if there: the approved plan of the whole product. Use its words, data, roles and decisions, so that this part fits the others. Build only what this request asks for.
 - `earlier-work.md`, if there: what finished work on this app required and decided, and which faults are still open. Keep to it and build on it. If your request goes against it, say so.
