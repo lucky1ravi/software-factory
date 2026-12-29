@@ -351,7 +351,7 @@
   }
  ],
  "position": 3,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -587,12 +587,18 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-29T03:34:35+00:00",
+   "usd": 0.4116351,
+   "turns": 13,
+   "session": "60a7d6c5-2c03-4ae7-9b5a-6786b5a38f52",
+   "outcome": "failed",
+   "problems": [
+    "\"Bench Tracker: Home\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
+    "\"Bench Tracker: Today's rooms\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
+    "\"Today's rooms: no bookings\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
+    "\"Today's rooms: can't be loaded\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
+    "\"Today's rooms: long values, two rooms named Neem\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\"."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -607,9 +613,20 @@
   "product-analyst and spec-critic": 1
  },
  "failures": {
-  "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
+  "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1,
+  "prototype-builder: \"bench tracker: today's rooms\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1,
+  "prototype-builder: \"today's rooms: can't be loaded\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1,
+  "prototype-builder: \"today's rooms: no bookings\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1,
+  "prototype-builder: \"bench tracker: home\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1,
+  "prototype-builder: \"today's rooms: long values, two rooms named neem\" on a phone: it is too wide. this sticks out: \"screen bench tracker: home bench tracker: today's rooms tod\".": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "\"Bench Tracker: Home\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
+  "\"Bench Tracker: Today's rooms\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
+  "\"Today's rooms: no bookings\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
+  "\"Today's rooms: can't be loaded\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
+  "\"Today's rooms: long values, two rooms named Neem\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\"."
+ ],
  "open_points": [],
  "broke": [
   "L17",

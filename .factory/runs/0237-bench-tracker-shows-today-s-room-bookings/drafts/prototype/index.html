@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: today's room bookings in Bench Tracker</title>
+<script type="application/json" id="screens">
+{
+  "screens": [
+    { "id": "home", "title": "Bench Tracker: Home", "role": "Recruiter" },
+    { "id": "today", "title": "Bench Tracker: Today's rooms", "role": "Recruiter" },
+    { "id": "today-empty", "title": "Today's rooms: no bookings", "role": "Recruiter" },
+    { "id": "today-failed", "title": "Today's rooms: can't be loaded", "role": "Recruiter" },
+    { "id": "today-long", "title": "Today's rooms: long values, two rooms named Neem", "role": "Recruiter" },
+    { "id": "home-dm", "title": "Bench Tracker: Home", "role": "Delivery manager" },
+    { "id": "today-dm", "title": "Bench Tracker: Today's rooms", "role": "Delivery manager" },
+    { "id": "home-admin", "title": "Bench Tracker: Home", "role": "Admin" },
+    { "id": "today-admin", "title": "Bench Tracker: Today's rooms", "role": "Admin" },
+    { "id": "home-member", "title": "Bench Tracker: Home without the link", "role": "Member" },
+    { "id": "today-member", "title": "Today's rooms: not allowed", "role": "Member" },
+    { "id": "rooms", "title": "Room Booking: Rooms", "role": "Staff member" },
+    { "id": "book", "title": "Room Booking: Book dialog", "role": "Staff member" },
+    { "id": "book-limit", "title": "Book dialog: already 3 bookings to come", "role": "Staff member" },
+    { "id": "rooms-manager", "title": "Room Booking: Rooms", "role": "Office manager" },
+    { "id": "book-manager", "title": "Room Booking: Book dialog", "role": "Office manager" }
+  ],
+  "paths": [
+    { "title": "Recruiter looks at today's rooms", "start": "home",
+      "steps": ["click: Today's rooms", "see: Review"] },
+    { "title": "Delivery manager looks at today's rooms", "start": "home-dm",
+      "steps": ["click: Today's rooms", "see: Quarterly planning"] },
+    { "title": "Admin looks at today's rooms", "start": "home-admin",
+      "steps": ["click: Today's rooms", "see: Vendor call"] },
+    { "title": "Staff member books a room and is told where the name shows", "start": "rooms",
+      "steps": ["click: Book Neem", "see: Your name and title also show in Bench Tracker.", "type: Title = Design chat", "click: Book room", "see: Booked Neem, 12:30 to 13:00"] },
+    { "title": "Office manager books a room", "start": "rooms-manager",
+      "steps": ["click: Book Banyan", "see: Your name and title also show in Bench Tracker.", "type: Title = All hands", "click: Book room", "see: Booked Banyan, 12:30 to 13:00"] }
+  ]
+}
+</script>
+<style>
+  :root { --main: #1d4f91; --hover: #163c6e; --line: #d5d9e2; --text: #17202e; --quiet: #586174; --page: #f6f7f9; --bad: #a32020; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--page); }
+  .bar { position: relative; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 16px;
+         background: #121817; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
+  .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
+                font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+
+  header { background: #fff; border-bottom: 1px solid var(--line); }
+  .top { max-width: 932px; margin: 0 auto; padding: 8px 16px; }
+  .who { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; align-items: center; min-height: 40px; }
+  .who strong { font-size: 17px; }
+  .who span { color: var(--quiet); font-size: 14px; }
+  nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  nav > * { display: inline-flex; align-items: center; min-height: 40px; }
+  nav span { color: var(--quiet); }
+  a { color: var(--main); }
+  a:hover { color: var(--hover); }
+  nav a[aria-current] { color: var(--text); font-weight: 600; box-shadow: inset 0 -3px var(--main); text-decoration: none; }
+  main { max-width: 932px; margin: 0 auto; padding: 16px 16px 48px; }
+  h1 { font-size: 24px; line-height: 1.3; margin: 8px 0 16px; }
+  h2 { font-size: 18px; margin: 0; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 16px; margin-bottom: 16px; }
+  .quiet { color: var(--quiet); }
+  .homelinks { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; }
+  .homelinks > * { display: inline-flex; min-height: 40px; align-items: center; }
+  .bad { color: var(--bad); font-weight: 600; }
+
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; background: #fff; border: 1px solid var(--line); }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); overflow-wrap: break-word; }
+  th { font-size: 14px; color: var(--quiet); font-weight: 600; }
+  td.time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  button { font: inherit; min-height: 40px; padding: 6px 16px; border-radius: 4px; border: 1px solid var(--main); background: var(--main); color: #fff; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  button.second { background: #fff; color: var(--main); }
+  button.second:hover { background: var(--page); }
+  button:disabled { background: #9aa3b2; border-color: #9aa3b2; cursor: default; }
+  :focus-visible { outline: 3px solid #e8a100; outline-offset: 2px; }
+  input, select { font: inherit; width: 100%; min-height: 40px; padding: 6px 8px; border: 1px solid #8a93a6; border-radius: 4px; background: #fff; color: var(--text); }
+  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .check { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; font-weight: 400; font-size: 16px; }
+  .check input { width: 20px; height: 20px; min-height: 0; margin: 0; }
+
+  .roomhead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
+  .track { position: relative; height: 18px; border: 1px solid var(--line); border-radius: 4px; background: #fff; overflow: hidden; }
+  .track i { position: absolute; top: 0; bottom: 0; background: var(--main); border-right: 2px solid #fff; }
+  .track i.past { left: 0; background: repeating-linear-gradient(45deg, #e3e6ec 0 5px, #f3f4f7 5px 10px); border: 0; }
+  .scale { display: flex; justify-content: space-between; font-size: 14px; color: var(--quiet); margin-bottom: 8px; }
+  ul.books { list-style: none; margin: 0 0 8px; padding: 0; }
+  ul.books li { padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: break-word; }
+  .free { font-size: 14px; color: var(--quiet); margin: 0 0 12px; }
+  .act { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+
+  .shade { position: fixed; inset: 0; z-index: 2; background: rgba(23, 32, 46, .5); overflow-y: auto; padding: 84px 12px 24px; }
+  .dialog { max-width: 440px; margin: 0 auto; background: #fff; border-radius: 4px; border: 1px solid var(--line); padding: 16px; }
+  .dialog h2 { margin-bottom: 8px; }
+  .dialog p { margin: 8px 0; }
+  .field { margin-bottom: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .notice { border-left: 4px solid var(--main); background: #eef3fa; padding: 8px 12px; }
+
+  @media (max-width: 700px) {
+    table, tbody, tr, td { display: block; width: 100%; }
+    table { border: 0; background: none; }
+    thead { display: none; }
+    tr { background: #fff; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 12px; padding: 8px 0; }
+    td { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; border: 0; padding: 2px 12px; }
+    td::before { content: attr(data-label); color: var(--quiet); font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Sample data</strong>
+  <label>Viewing as <select id="role"></select></label>
+  <label>Screen <select id="screen"></select></label>
+</div>
+<div id="app"></div>
+<script>
+  const { screens } = JSON.parse(document.getElementById('screens').textContent);
+
+  // Sample data. The time in the prototype is Tue 29 Dec 2026, 12:00 India time.
+  const NOW = '12:00';
+  const rooms = [
+    { name: 'Banyan', size: 20, screen: true },
+    { name: 'Neem', size: 4, screen: false },
+    { name: 'Tulsi', size: 8, screen: true },
+  ];
+  const booking = (room, start, end, title, who, day = 0) => ({ room, start, end, title, who, day });
+  const data = {
+    bookings: [
+      booking('Neem', '09:00', '09:30', 'Standup', 'Asha'),
+      booking('Banyan', '10:00', '11:00', 'Review', 'Ravi'),
+      booking('Tulsi', '10:00', '10:30', 'Interview panel', 'Farah Sheikh'),
+      booking('Banyan', '14:00', '15:30', 'Quarterly planning', 'Meera Iyer'),
+      booking('Neem', '15:00', '16:00', 'Client call preparation', 'Asha'),
+      booking('Tulsi', '16:30', '17:00', 'Vendor call', 'Office manager'),
+    ],
+    later: 0,        // Asha's bookings on later days
+    onlyScreen: false,
+    form: null,      // the open Book dialog
+    error: '',
+    said: null,
+  };
+  // Longest values, an HTML-like title, and a removed "Neem" next to a new "Neem".
+  const longList = [
+    booking('Neem', '10:00', '11:00', 'Hiring sync', 'Ravi'),
+    booking('Neem', '10:30', '11:30', '<b onclick=x()>Demo day</b>', 'Asha'),
+    booking('Conference room on the second floor near lift', '13:00', '15:00',
+      'Quarterly planning for the delivery teams, with hiring needs, open positions and next steps for all.',
+      'Venkatanarasimha Subrahmanya Lakshminarayanan Raghunathan Iyengar of the Delivery Operations Team A'),
+  ];
+
+  const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const clock = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const ordered = (list) => [...list].sort((a, b) => mins(a.start) - mins(b.start) || a.room.toLowerCase().localeCompare(b.room.toLowerCase()));
+  const todays = () => ordered(data.bookings.filter((b) => b.day === 0));
+  const days = Array.from({ length: 15 }, (_, n) => {
+    const d = new Date(Date.UTC(2026, 11, 29 + n));
+    const text = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
+    return n === 0 ? 'Today, ' + text : text;
+  });
+
+  const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+
+  // ---------- Bench Tracker ----------
+  const people = {
+    'Recruiter': { name: 'Priya Nair', email: 'priya.nair@example.com', home: 'home', today: 'today' },
+    'Delivery manager': { name: 'Sanjay Kulkarni', email: 'sanjay.kulkarni@example.com', home: 'home-dm', today: 'today-dm' },
+    'Admin': { name: 'Neha Bose', email: 'neha.bose@example.com', home: 'home-admin', today: 'today-admin' },
+    'Member': { name: 'Imran Ali', email: 'imran.ali@example.com', home: 'home-member', today: 'today-member' },
+  };
+  function bench(page, body) {
+    const role = here().role, me = people[role];
+    const link = (id, text, current) => `<a href="#${id}"${current ? ' aria-current="page"' : ''}>${text}</a>`;
+    const items = [link(me.home, 'Home', page === 'home')];
+    if (role !== 'Member') items.push('<span>Positions</span>', '<span>Skills</span>', link(me.today, "Today's rooms", page === 'today'));
+    if (role === 'Admin') items.push('<span>User management</span>', '<span>Change log</span>');
+    return `<header><div class="top">
+      <div class="who"><strong>Bench Tracker</strong><span>${me.email} · Sign out</span></div>
+      <nav aria-label="Sections">${items.join('')}</nav>
+    </div></header><main data-screen="${here().id}">${body}</main>`;
+  }
+  function home() {
+    const role = here().role, me = people[role];
+    return bench('home', `<h1>Home</h1>
+      <div class="box" data-req="${role === 'Member' ? 'REQ-10' : 'REQ-9 REQ-10'}">
+        <p>${me.name}<br><span class="quiet">${role}</span></p>
+        ${role === 'Member' ? '' : `<div class="homelinks"><span class="quiet">Positions</span><span class="quiet">Skills</span><a href="#${me.today}">Today's rooms</a>
+        ${role === 'Admin' ? '<span class="quiet">User management</span><span class="quiet">Change log</span>' : ''}</div>`}
+      </div>`);
+  }
+  function today(list, failed) {
+    let body;
+    if (failed) body = `<div class="box" role="alert" data-req="REQ-13"><span class="bad">Today's bookings can't be loaded</span></div>`;
+    else if (!list.length) body = `<div class="box" data-req="REQ-12">No bookings today</div>`;
+    else body = `<table data-req="REQ-9 REQ-11">
+      <colgroup><col style="width:17%"><col style="width:11%"><col style="width:11%"><col style="width:34%"><col style="width:27%"></colgroup>
+      <thead><tr><th>Room</th><th>Start</th><th>End</th><th>Title</th><th>Booked by</th></tr></thead>
+      <tbody>${list.map((b) => `<tr>
+        <td data-label="Room"><span>${esc(b.room)}</span></td>
+        <td class="time" data-label="Start"><span>${b.start}</span></td>
+        <td class="time" data-label="End"><span>${b.end}</span></td>
+        <td data-label="Title"><span>${esc(b.title)}</span></td>
+        <td data-label="Booked by"><span>${esc(b.who)}</span></td></tr>`).join('')}</tbody></table>`;
+    return bench('today', `<h1 data-req="REQ-10 REQ-11">Today's rooms</h1>${body}`);
+  }
+
+  // ---------- Room Booking ----------
+  const isManager = () => here().role === 'Office manager';
+  const me = () => (isManager() ? 'Office manager' : 'Asha');
+  const maxHours = () => (isManager() ? 3 : 2);
+  const toCome = () => data.bookings.filter((b) => b.who === me() && (b.day > 0 || mins(b.end) > mins(NOW))).length + (isManager() ? 0 : data.later);
+  function freeTimes(list) {
+    const gaps = [];
+    let from = mins('12:30');
+    for (const b of list) {
+      if (mins(b.start) > from) gaps.push([from, mins(b.start)]);
+      from = Math.max(from, mins(b.end));
+    }
+    if (from < mins('20:00')) gaps.push([from, mins('20:00')]);
+    return gaps;
+  }
+  const pct = (m) => ((m - 480) / 720) * 100;
+  function roomCard(room) {
+    const list = todays().filter((b) => b.room === room.name);
+    const gaps = freeTimes(list);
+    return `<section class="box">
+      <div class="roomhead"><h2>${room.name}</h2><span class="quiet">${room.size} people${room.screen ? ' · Video screen' : ''}</span></div>
+      <div class="track" role="img" aria-label="Bookings of ${room.name} from 08:00 to 20:00">
+        <i class="past" style="width:${pct(mins(NOW))}%"></i>
+        ${list.map((b) => `<i style="left:${pct(mins(b.start))}%;width:${pct(mins(b.end)) - pct(mins(b.start))}%"></i>`).join('')}
+      </div>
+      <div class="scale"><span>08:00</span><span>14:00</span><span>20:00</span></div>
+      <ul class="books">${list.map((b) => `<li>${b.start}–${b.end} · ${esc(b.title)} · ${esc(b.who)}${b.who === me() ? ' (you)' : ''}</li>`).join('')}</ul>
+      <p class="free">Already started, can't be booked: 08:00–12:00<br>Free: ${gaps.map(([a, b]) => clock(a) + '–' + clock(b)).join(', ') || 'none'}</p>
+      <div class="act">${gaps.length ? `<button data-do="open" data-n="${room.name}" data-req="REQ-8">Book ${room.name}</button>` : ''}
+        ${data.said && data.said.room === room.name ? `<span role="status">${data.said.text}</span>` : ''}</div>
+    </section>`;
+  }
+  const options = (list, chosen) => list.map((v) => `<option${v === chosen ? ' selected' : ''}>${v}</option>`).join('');
+  function dialog() {
+    const f = data.form;
+    if (!f) return '';
+    const full = toCome() >= 3;
+    const times = (from, to) => Array.from({ length: (to - from) / 30 + 1 }, (_, n) => clock(from + n * 30));
+    const first = f.day === days[0] ? mins('12:30') : mins('08:00');
+    return `<div class="shade"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dh">
+      <h2 id="dh">Book a room</h2>
+      <p class="quiet">At most ${maxHours()} hours<br>You have ${toCome()} of 3 bookings to come</p>
+      <div class="field"><label for="f-room">Room</label><select id="f-room">${options(rooms.map((r) => r.name), f.room)}</select></div>
+      <div class="field"><label for="f-day">Day</label><select id="f-day">${options(days, f.day)}</select></div>
+      <div class="two">
+        <div class="field"><label for="f-start">Start</label><select id="f-start">${options(times(first, mins('19:30')), f.start)}</select></div>
+        <div class="field"><label for="f-end">End</label><select id="f-end">${options(times(first + 30, mins('20:00')), f.end)}</select></div>
+      </div>
+      <div class="field"><label for="f-title">Title</label><input id="f-title" maxlength="100" autocomplete="off" value="${esc(f.title)}"></div>
+      <p class="notice" data-req="REQ-8">Your name and title also show in Bench Tracker.</p>
+      ${full ? '<p class="bad" role="alert">You already have 3 bookings to come. Cancel one in My bookings to book another.</p>' : ''}
+      ${data.error ? `<p class="bad" role="alert">${data.error}</p>` : ''}
+      <div class="act"><button data-do="book"${full ? ' disabled' : ''}>Book room</button><button class="second" data-do="close">Close</button></div>
+    </div></div>`;
+  }
+  function roomsPage() {
+    const manager = isManager();
+    const shown = rooms.filter((r) => !data.onlyScreen || r.screen);
+    return `<header><div class="top">
+      <div class="who"><strong>Room Booking</strong><span>${manager ? 'manager' : 'asha'}@example.com · Sign out</span></div>
+      <nav aria-label="Sections"><a href="#${manager ? 'rooms-manager' : 'rooms'}" aria-current="page">Rooms</a><span>My bookings</span>${manager ? '<span>Manage rooms</span><span>People</span>' : ''}</nav>
+    </div></header>
+    <main data-screen="${here().id}">
+      <h1>Rooms</h1>
+      <p><strong>${days[0]}</strong><br><span class="quiet">Up to ${maxHours()} hours, at most 3 bookings to come.</span></p>
+      <p><label class="check"><input type="checkbox" id="only"${data.onlyScreen ? ' checked' : ''}> Only rooms with a screen</label></p>
+      ${shown.map(roomCard).join('')}
+    </main>${dialog()}`;
+  }
+
+  const views = {
+    'home': home, 'home-dm': home, 'home-admin': home, 'home-member': home,
+    'today': () => today(todays()),
+    'today-dm': () => today(todays()),
+    'today-admin': () => today(todays()),
+    'today-empty': () => today([]),
+    'today-failed': () => today([], true),
+    'today-long': () => today(ordered(longList)),
+    'today-member': () => bench('', `<h1 data-req="REQ-10">You can't open this page</h1>`),
+    'rooms': roomsPage, 'book': roomsPage, 'book-limit': roomsPage, 'rooms-manager': roomsPage, 'book-manager': roomsPage,
+  };
+
+  function openForm(name) {
+    const list = todays().filter((b) => b.room === name);
+    const gap = freeTimes(list)[0] || [mins('12:30'), mins('13:00')];
+    data.form = { room: name, day: days[0], start: clock(gap[0]), end: clock(gap[0] + 30), title: '' };
+    data.error = '';
+    data.said = null;
+  }
+  // What a screen needs when it is opened.
+  function enter(id) {
+    data.form = null; data.error = ''; data.said = null; data.later = 0;
+    if (id === 'book' || id === 'book-manager') openForm('Neem');
+    if (id === 'book-limit') {
+      data.later = Math.max(0, 3 - data.bookings.filter((b) => b.who === 'Asha' && (b.day > 0 || mins(b.end) > mins(NOW))).length);
+      openForm('Neem');
+    }
+  }
+  function readForm() {
+    const value = (id) => document.getElementById(id).value;
+    data.form = { room: value('f-room'), day: value('f-day'), start: value('f-start'), end: value('f-end'), title: value('f-title') };
+  }
+  const actions = {
+    open: (name) => openForm(name),
+    close: () => { data.form = null; data.error = ''; },
+    book: () => {
+      readForm();
+      const f = data.form, day = days.indexOf(f.day), title = f.title.trim();
+      const length = mins(f.end) - mins(f.start);
+      if (!title) data.error = 'Enter a title of 1 to 100 characters.';
+      else if (length <= 0) data.error = 'The end must be after the start.';
+      else if (length > maxHours() * 60) data.error = `Book at most ${maxHours()} hours.`;
+      else if (data.bookings.some((b) => b.room === f.room && b.day === day && mins(f.start) < mins(b.end) && mins(b.start) < mins(f.end))) data.error = 'That time is already booked.';
+      else {
+        data.bookings.push(booking(f.room, f.start, f.end, title, me(), day));
+        data.said = { room: f.room, text: `Booked ${f.room}, ${f.start} to ${f.end}${day ? ', ' + f.day : ''}` };
+        if (!rooms.find((r) => r.name === f.room).screen) data.onlyScreen = false;
+        data.form = null;
+        data.error = '';
+      }
+    },
+  };
+
+  const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
+  function draw() {
+    const now = here();
+    document.getElementById('app').innerHTML = views[now.id]();
+    document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
+      .map((role) => option(role, role, role === now.role)).join('');
+    document.getElementById('screen').innerHTML = screens.filter((item) => item.role === now.role)
+      .map((item) => option(item.id, item.title, item === now)).join('');
+  }
+  const go = (id) => { location.hash = id; };
+  document.getElementById('role').onchange = (event) => go(screens.find((item) => item.role === event.target.value).id);
+  document.getElementById('screen').onchange = (event) => go(event.target.value);
+  document.addEventListener('change', (event) => {
+    if (event.target.id === 'only') { data.onlyScreen = event.target.checked; draw(); }
+    if (event.target.id === 'f-day') { readForm(); data.error = ''; draw(); }
+  });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-do]');
+    if (!button) return;
+    actions[button.dataset.do](button.dataset.n);
+    draw();
+    document.querySelector('.dialog [role="alert"], [role="status"]')?.scrollIntoView({ block: 'nearest' });
+  });
+  addEventListener('hashchange', () => { enter(here().id); draw(); scrollTo(0, 0); });
+  enter(here().id);
+  draw();
+</script>
+</body>
+</html>
