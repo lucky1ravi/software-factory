@@ -17,3 +17,11 @@
 
 ## Changes
 - First version.
+- On the list, the owner's email has its own full-width line.
+- Without internet, ticks, saves and deletes say that others get them when the connection returns.
+- The sign-out warning shows on every signed-in screen, and the offline sample buttons stay on the list.
+- Sign-in follows a new password, a new account, a changed email and a deleted account.
+- "Removed" and reconnect messages stay in view. Conflicts have their own sample button.
+- Added a task deleted by an owner who keeps the account, with its notice.
+- The page of notices is marked "Sample only" as a whole, and has no app menu.
+- The sample password stands only in "Sample only" boxes.

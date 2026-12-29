@@ -25,7 +25,7 @@
     { "id": "shared-list", "title": "Tasks shared with me", "role": "Person a task is shared with" },
     { "id": "shared-view", "title": "Shared task: View only or Update", "role": "Person a task is shared with" },
     { "id": "shared-edit", "title": "Shared task: Edit", "role": "Person a task is shared with" },
-    { "id": "shared-notices", "title": "Notifications and emails I get", "role": "Person a task is shared with" },
+    { "id": "shared-notices", "title": "Sample: what arrives by phone and email", "role": "Person a task is shared with" },
     { "id": "contact", "title": "Privacy contact", "role": "App owner (you)" }
   ],
   "paths": [
@@ -93,6 +93,11 @@
   .done .name { text-decoration: line-through; color: var(--quiet); }
   .meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 14px; color: var(--quiet); }
   .email { display: block; overflow-wrap: anywhere; min-width: 0; font-size: 14px; }
+  /* On the list the owner's email takes the whole row, so the longest sample address stays on one line at 375 px. */
+  .from { color: var(--quiet); }
+  .from .email { letter-spacing: -.1px; }
+  .shade { align-content: safe center; gap: 10px; }
+  .shade .sample { width: 100%; max-width: 420px; margin: 0; }
   h1.done { text-decoration: line-through; color: var(--quiet); }
   .msg { overflow-wrap: break-word; }
   .tag { display: inline-block; font-size: 14px; font-weight: 600; border-radius: 6px; padding: 0 8px; background: var(--soft); color: var(--main); white-space: nowrap; }
@@ -100,7 +105,7 @@
   .tag.grey { background: #e9ecf0; color: #404a56; }
   .sample { border: 2px dashed #b88a1e; background: #fffaf0; border-radius: 8px; padding: 10px 12px; margin: 16px 0; font-size: 14px; }
   .sample button { min-height: 40px; margin: 4px 6px 0 0; padding: 6px 12px; font: inherit; border: 1px solid #8a6514; border-radius: 8px; background: #fff; color: #5c430c; cursor: pointer; }
-  .shade { position: fixed; inset: 0; background: #0007; display: grid; place-items: center; padding: 16px; z-index: 5; overflow: auto; }
+  .shade { position: fixed; inset: 0; background: #0007; display: grid; justify-items: center; padding: 16px; z-index: 5; overflow: auto; }
   .dialog { background: #fff; border-radius: 8px; padding: 18px; width: 100%; max-width: 420px; }
   .way { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 8px 0; }
   .people { list-style: none; padding: 0; margin: 0; }
@@ -130,7 +135,10 @@ const person = (who, mode) => ({ who, mode });
 function fresh() {
   return {
     me: 'asha', open: 1, msg: {}, f: {}, toast: null, dialog: '', offline: false, pending: 0, signedOut: false, readFail: false,
-    emails: { asha: 'asha.verma@example.com', rahul: 'rahul.nair@example.com', priya: 'priya.sharma@example.com', venkat: LONG, meera: 'meera.iyer@example.com', gone: '' },
+    emails: { asha: 'asha.verma@example.com', rahul: 'rahul.nair@example.com', priya: 'priya.sharma@example.com', venkat: LONG, meera: 'meera.iyer@example.com', neha: 'neha.kapoor@example.com', newuser: 'new.user@example.com', gone: '' },
+    // Who can sign in. Sign-up, reset and account deletion change this list.
+    users: ['asha', 'rahul', 'priya', 'venkat', 'meera', 'neha', 'newuser'].map((who) => ({ who, pass: PASS, confirmed: who !== 'newuser' })),
+    pendingUp: '', resetFor: '', server: null, held: null,
     contact: { name: 'Meera Iyer', email: 'privacy@example.com' },
     tries: 0, wait: false, unconfirmed: false, signup: '', reset: '', lang: 'en',
     perm: '', asking: false,
@@ -145,7 +153,8 @@ function fresh() {
       task(5, 'priya', 'Buy milk', { people: [person('rahul', 'View only'), person('asha', 'Update')] }),
       task(6, 'venkat', 'Collect the school leaving certificate from the office near the old bus stand before it closes for the year-end holidays', { due: '2026-12-29', time: '17:00', people: [person('asha', 'View only'), person('rahul', 'View only')] }),
       task(7, 'asha', 'Call the plumber', { due: '2026-12-27', done: true }),
-      task(8, 'gone', 'Collect money for the society Diwali party', { due: '2026-11-02', done: true, archived: true, people: [person('asha', 'Edit'), person('rahul', 'Update')] }),
+      task(10, 'priya', 'Order the cake for Grandma\'s birthday', { due: '2026-12-20', archived: true, people: [person('rahul', 'Edit')] }),
+      task(8, 'gone','Collect money for the society Diwali party', { due: '2026-11-02', done: true, archived: true, people: [person('asha', 'Edit'), person('rahul', 'Update')] }),
     ],
   };
 }
@@ -153,7 +162,7 @@ let data = fresh();
 
 const prepare = {
   'list-empty': () => { data.tasks = []; },
-  'list-offline': () => { data.offline = true; },
+  'list-offline': () => { data.offline = true; data.server = JSON.parse(JSON.stringify(data.tasks)); },
   'list-error': () => { data.readFail = true; },
   'signin-wait': () => { data.wait = true; data.tries = 5; data.signedOut = true; },
   'signin': () => { data.signedOut = true; },
@@ -190,6 +199,15 @@ const sample = (html) => `<div class="sample"><strong>Sample only, not part of t
 const sbtn = (text, act, n = '') => `<button type="button" data-do="${act}" data-n="${n}">${text}</button>`;
 const home = () => data.me === 'rahul' ? 'shared-list' : 'list';
 const here = () => screens.find((item) => '#' + item.id === location.hash) || screens[0];
+const user = (who) => data.users.find((u) => u.who === who);
+const userByEmail = (mail) => data.users.find((u) => data.emails[u.who] === mail);
+const samplePass = (who) => user(who)?.pass === PASS ? PASS : 'the new one you set';
+const offlineControls = () => {
+  if (!data.offline) return '';
+  const listed = visible().some((t) => t.id === 2 || t.id === 4);
+  return `<div data-req="REQ-30">${sample(`${sbtn('Sample: connection returns', 'online')}${listed ? sbtn('Sample: connection returns after changes to the same tasks elsewhere', 'conflict') : ''}${sbtn('Sample: the 30 days pass first', 'expired')}`)}</div>`;
+};
+const signoutDialog = () => data.dialog !== 'signout' ? '' : `<div class="shade"><div class="dialog" role="dialog" aria-label="Sign out and lose changes?" data-req="REQ-2 REQ-29"><h2>Sign out and lose changes?</h2><p>${data.pending} change(s) are still waiting to be saved. If you sign out now, they will be lost.</p><div class="row">${btn('Sign out anyway', 'signoutNow', '', 'danger')}${btn('Stay signed in', 'close')}</div></div></div>`;
 
 /* ---------- the task list ---------- */
 function row(t) {
@@ -210,8 +228,9 @@ function row(t) {
       ${mode === 'Owner' && t.people.length ? `<span>Shared with ${t.people.length}</span>` : ''}
       ${t.waiting ? '<span class="tag grey">Waiting to be saved</span>' : ''}
     </div>
-    ${from ? `<div class="meta" data-req="REQ-12"><span class="email">${esc(from)}</span></div>` : ''}
-    </div></div>${msg('row' + t.id)}</li>`;
+    </div></div>
+    ${from ? `<div class="from" data-req="REQ-12"><span class="email">${esc(from)}</span></div>` : ''}
+    ${msg('row' + t.id)}</li>`;
 }
 function notifyBox() {
   if (!data.ways.Notification || data.perm) return '';
@@ -219,14 +238,14 @@ function notifyBox() {
     ${data.asking ? sample(`Here the browser asks for permission.<br>${sbtn('Sample: choose Allow', 'perm', 'allowed')}${sbtn('Sample: choose Block', 'perm', 'blocked')}`) : ''}</section>`;
 }
 function listView(title) {
-  if (data.readFail) return `<h1>${title}</h1><div class="msg bad" role="alert" data-req="REQ-31">Your tasks couldn't be read. Nothing that was saved has been erased.</div>${btn('Try again', 'retry', '', 'primary')}`;
+  if (data.readFail) return `<h1>${title}</h1><div class="msg bad" role="alert" data-req="REQ-31">Your tasks couldn't be read. Nothing that was saved has been erased.</div>${btn('Try again', 'retry', '', 'primary')}${offlineControls()}`;
   const list = visible();
   return `<h1 data-req="REQ-5">${title}</h1>
     ${data.offline ? '<div class="msg info" data-req="REQ-29 REQ-30"><strong>No internet.</strong> You can keep working with your tasks. Changes are saved when the connection returns. Sharing and account settings need internet.</div>' : ''}
     <div data-req="REQ-30">${msg('top')}</div>
     ${notifyBox()}${msg('perm')}
     <form data-req="REQ-6"><div class="row">${field('New task', 'new', '', 'text', 'autocomplete="off"')}<button class="b primary" data-do="add">Add task</button></div>${msg('add')}</form>
-    ${list.length ? `<ul class="tasks" data-req="REQ-7 REQ-14">${list.map(row).join('')}</ul>` : '<p data-req="REQ-5" style="margin-top:24px;text-align:center">No tasks yet</p>'}`;
+    ${list.length ? `<ul class="tasks" data-req="REQ-7 REQ-14">${list.map(row).join('')}</ul>` : '<p data-req="REQ-5" style="margin-top:24px;text-align:center">No tasks yet</p>'}${offlineControls()}`;
 }
 
 /* ---------- one task ---------- */
@@ -241,7 +260,7 @@ function taskView() {
   <h1 class="${t.done ? 'done' : ''}">${esc(t.text)}</h1>
   <p>${t.done ? '<span class="tag grey">Ticked</span>' : '<span class="tag grey">Not ticked</span>'} ${t.archived ? '<span class="tag grey">Archived</span>' : ''} ${owner ? '' : `<span class="tag">${t.archived ? 'You can\'t change it' : mode}</span>`}</p>
   ${owner ? '' : `<p class="quiet">Shared by</p><p class="email" data-req="REQ-12">${esc(email(t.owner))}</p>`}
-  ${tickable ? `<div data-req="REQ-7 REQ-14">${btn(t.done ? 'Untick task' : 'Tick task', 'tick', t.id)} ${t.people.length ? '<span class="quiet">Counts for everyone on the task.</span>' : ''}</div>` : ''}
+  ${tickable ? `<div data-req="REQ-7 REQ-14">${btn(t.done ? 'Untick task' : 'Tick task', 'tick', t.id)} ${t.people.length ? `<span class="quiet">${data.offline ? 'The others get your tick when the connection returns.' : 'Counts for everyone on the task.'}</span>` : ''}</div>` : ''}
   ${msg('row' + t.id)}
   ${!owner && !t.archived ? `<p data-req="REQ-13">${mode === 'View only' ? 'You can see this task. Only the owner or a person on “Edit” can change it.' : mode === 'Update' ? 'You can tick and untick this task. You can\'t change its wording or dates.' : 'You can tick it and change its wording, due date and reminder time. Only the owner can delete or share it.'}</p>` : ''}
   ${edit ? `<form><section data-req="REQ-8 REQ-10 REQ-18 REQ-13">
@@ -254,7 +273,7 @@ function taskView() {
   ${owner ? shareSection(t) : ''}
   ${owner ? `<div data-req="REQ-9">${btn('Delete task', 'askDelete', '', 'danger')}</div>` : `<div data-req="REQ-16 ${t.archived ? 'REQ-17' : ''}">${btn('Remove from my list', 'leave', t.id, 'danger')}</div>`}
   ${data.me === 'rahul' && mode === 'Edit' && !t.archived ? sample(`What if the owner lowers your access while this page is open?<br>${sbtn('Sample: owner changes you to View only', 'demote')}`) : ''}
-  ${data.dialog === 'delete' ? `<div class="shade"><div class="dialog" role="dialog" aria-label="Delete this task?" data-req="REQ-9"><h2>Delete this task?</h2><p>It can't be brought back.${t.people.length ? ' The people you shared it with will be told, and keep it as “Archived”.' : ''}</p><div class="row">${btn('Yes, delete it', 'delete', t.id, 'danger')}${btn('Cancel', 'close')}</div></div></div>` : ''}`;
+  ${data.dialog === 'delete' ? `<div class="shade"><div class="dialog" role="dialog" aria-label="Delete this task?" data-req="REQ-9"><h2>Delete this task?</h2><p>It can't be brought back.${t.people.length ? ` The people you shared it with will be told${data.offline ? ' when the connection returns' : ''}, and keep it as “Archived”.` : ''}</p><div class="row">${btn('Yes, delete it', 'delete', t.id, 'danger')}${btn('Cancel', 'close')}</div></div></div>` : ''}`;
 }
 function shareSection(t) {
   const modes = (chosen) => ['View only', 'Update', 'Edit'].map((m) => `<option${m === chosen ? ' selected' : ''}>${m}</option>`).join('');
@@ -262,7 +281,7 @@ function shareSection(t) {
   <form>${field('Email of the person', 'shareTo', '', 'email', 'autocomplete="off"')}
   <div class="row"><div class="grow"><label for="shareMode">Access</label><select id="shareMode">${modes(data.f.shareMode || 'View only')}</select></div><button class="b primary" data-do="share">Share</button></div>
   <p class="quiet">View only: sees it. Update: can also tick it. Edit: can also change wording, due date and reminder.</p>${msg('share')}</form>
-  <ul class="people">${t.people.map((p) => `<li><span class="email">${esc(email(p.who))}</span><div class="row"><div class="grow"><select aria-label="Access for ${esc(email(p.who))}" data-mode="${p.who}">${modes(p.mode)}</select></div>${btn('Remove', 'remove', p.who).replace('<button', `<button aria-label="Remove ${esc(email(p.who))}"`)}</div>${msg('p' + p.who)}</li>`).join('')}</ul>${msg('people')}</section>`;
+  <ul class="people">${t.people.map((p) => `<li><span class="email">${esc(email(p.who))}</span><div class="row"><div class="grow"><select aria-label="Access for ${esc(email(p.who))}" data-mode="${p.who}">${modes(p.mode)}</select></div>${btn('Remove', 'remove', p.who).replace('<button', `<button aria-label="Remove ${esc(email(p.who))}"`)}</div>${msg('p' + p.who)}</li>`).join('')}</ul></section>`;
 }
 
 /* ---------- signed out ---------- */
@@ -277,13 +296,13 @@ function signinView() {
   <p data-req="REQ-1"><a href="#signup">Create an account</a></p>
   <p><a href="#privacy">Privacy notice</a></p>
   <p class="quiet">This device stays signed in for 30 days, or until you sign out.</p>
-  ${sample(`Email <span class="email">${esc(data.emails.asha)}</span> Password: ${PASS}. For an unconfirmed account use new.user@example.com with the same password.${data.wait ? '<br>' + sbtn('Sample: 15 minutes pass', 'waitOver') : ''}`)}`;
+  ${sample(`${user('asha') ? `Email <span class="email">${esc(data.emails.asha)}</span> Password: ${samplePass('asha')}.` : `The first sample account was deleted. Another one: <span class="email">${esc(data.emails.rahul || '')}</span>`} For an unconfirmed account use new.user@example.com with the password ${PASS}.${data.wait ? '<br>' + sbtn('Sample: 15 minutes pass', 'waitOver') : ''}`)}`;
 }
 function signupView() {
   const links = `<p><a href="#signin">Back to sign in</a></p>`;
   if (!data.contact.name) return `<h1 data-req="REQ-1">Create an account</h1><div class="msg info" data-req="REQ-25">Sign-up isn't open yet. Please come back later.</div>${links}`;
   if (data.signup === 'sent') return `<h1 data-req="REQ-1">Check your email</h1><p>We sent a message to the address you gave. Open the link in it to confirm your email. The link works once, for 24 hours.</p>${msg('link')}${links}
-    ${sample(`${sbtn('Sample: open the link', 'confirm')}${sbtn('Sample: open it after 24 hours', 'oldLink')}`)}`;
+    ${sample(data.pendingUp ? `${sbtn('Sample: open the link', 'confirm')}${sbtn('Sample: open it after 24 hours', 'oldLink')}` : 'This email already has an account, so it was told that by email and there is no link to open.')}`;
   if (data.signup === 'done') return `<h1 data-req="REQ-1">Email confirmed</h1><p>You can sign in now.</p><p><a class="b" href="#signin">Sign in</a></p>`;
   if (data.signup === 'old') return `<h1 data-req="REQ-1">This link no longer works</h1><p>It is older than 24 hours or was already used. Nothing was confirmed.</p>${btn('Send a new link', 'newLinkUp', '', 'primary')}${links}`;
   const box = (id, text) => `<label class="check"><input type="checkbox" id="${id}"${data.f[id] ? ' checked' : ''}> <span>${text}</span></label>`;
@@ -299,7 +318,7 @@ function resetView() {
   if (data.reset === 'done') return `<h1 data-req="REQ-4">Password changed</h1><p>All your devices are signed out. We confirmed the change by email.</p><p><a class="b" href="#signin">Sign in</a></p>`;
   if (data.reset === 'old') return `<h1 data-req="REQ-4">This link no longer works</h1><p>It is older than 30 minutes or was already used. Your password has not changed.</p>${btn('Get a new link', 'resetAgain', '', 'primary')}${links}`;
   return `<h1 data-req="REQ-4">Forgot password</h1><form>${field('Email', 'rEmail', '', 'email')}<div class="row"><button class="b primary" data-do="sendReset">Send reset link</button></div>${msg('reset')}</form>${links}
-  ${data.reset === 'sent' ? sample(`${sbtn('Sample: open the reset link', 'openReset')}${sbtn('Sample: open it after 31 minutes', 'oldReset')}`) : ''}`;
+  ${data.reset === 'sent' ? sample(userByEmail(data.resetFor) ? `${sbtn('Sample: open the reset link', 'openReset')}${sbtn('Sample: open it after 31 minutes', 'oldReset')}` : 'This email has no account, so no link was sent.') : ''}`;
 }
 
 /* ---------- settings, account, privacy, contact ---------- */
@@ -330,10 +349,10 @@ function accountView() {
     <p class="quiet">For any other request about your data, write to:</p>${contactLine()}</section>
   <section data-req="REQ-27"><h2>Change email</h2><form>${field('New email', 'mail', '', 'email', 'autocomplete="off"')}${field('Current password', 'mailPass', '', 'password', 'autocomplete="off"')}
     <div class="row"><button class="b primary" data-do="mail">Send link to new email</button></div>${msg('mail')}</form>
-    ${data.newEmail ? sample(sbtn('Sample: open the link', 'mailDone')) : ''}
-    <p class="quiet">Sample password: ${PASS}</p></section>
+    </section>
+  ${sample(`Sample password: ${samplePass(data.me)}${data.newEmail ? '<br>' + sbtn('Sample: open the link', 'mailDone') : ''}`)}
   <section data-req="REQ-28"><h2>Delete account</h2>${data.me === 'meera' ? '<p>This is the owner account. It can\'t be deleted in the app.</p>' : `<p>This erases all your data at once. Tasks you shared stay visible to the others as “Archived”.</p>${btn('Delete my account', 'askAccount', '', 'danger')}`}</section>
-  ${data.dialog === 'account' ? `<div class="shade"><div class="dialog" role="dialog" aria-label="Delete your account?" data-req="REQ-28"><h2>Delete your account?</h2><p>It can't be undone. Shared tasks stay visible to others as “Archived”. We will email you that the account is gone.</p><form>${field('Your password', 'delPass', '', 'password', 'autocomplete="off"')}<div class="row"><button class="b danger" data-do="delAccount">Delete everything</button><button class="b" type="button" data-do="close">Cancel</button></div>${msg('del')}</form><p class="quiet">Sample password: ${PASS}</p></div></div>` : ''}`;
+  ${data.dialog === 'account' ? `<div class="shade"><div class="dialog" role="dialog" aria-label="Delete your account?" data-req="REQ-28"><h2>Delete your account?</h2><p>It can't be undone. Shared tasks stay visible to others as “Archived”. We will email you that the account is gone.</p><form>${field('Your password', 'delPass', '', 'password', 'autocomplete="off"')}<div class="row"><button class="b danger" data-do="delAccount">Delete everything</button><button class="b" type="button" data-do="close">Cancel</button></div>${msg('del')}</form></div>${sample(`Sample password: ${samplePass(data.me)}`)}</div>` : ''}`;
 }
 function privacyView() {
   const en = [['What we keep', 'Your email, password (never in a readable form), mobile number if you add one, task text, dates and who you share with.'], ['Why', 'To show your tasks on your devices, share them and send your reminders.'], ['Who receives it', 'People you share a task with, and the services that send our email, SMS and WhatsApp messages.'], ['Shared tasks', 'If you delete a shared task or your account, the others still see the task as “Archived”.'], ['Your rights', 'You can see, correct and erase your data, withdraw consent and complain. Use the My account page or write to the contact below. You can also complain to the Data Protection Board of India.']];
@@ -352,21 +371,25 @@ function contactView() {
   <p class="quiet">Only this owner account can change the contact. It sees no one else's tasks, and it can't be deleted in the app.</p>`;
 }
 function noticesView() {
-  return `<h1 data-req="REQ-15">Notifications and emails I get</h1><p class="quiet">What arrives on your phone and in your inbox.</p>
+  return `<div class="sample"><strong>Sample only, not part of the app.</strong> The app has no such page. These pictures show what arrives on Rahul's phone and in his email.
+  <h1 data-req="REQ-15">Messages sent to Rahul</h1>
   <section data-req="REQ-15"><h2>A task was shared with you</h2>
     <div class="note"><strong>Notification · To-do list</strong><p>Shared with you: Book train tickets to Pune</p><p>Due 5 Jan 2027, 09:00</p><p class="email">${esc(data.emails.asha)}</p></div>
     <div class="note"><strong>Email · A task was shared with you</strong><p>Book train tickets to Pune</p><p>Due 5 Jan 2027, 09:00</p><p>Shared by</p><p class="email">${esc(data.emails.asha)}</p></div>
-    <p class="quiet">Without permission for notifications, you still get the email.</p>${btn('Open this task', 'open', 1)}</section>
+    <p class="quiet">Without permission for notifications, he still gets the email.</p>${sbtn('Open this task', 'open', 1)}</section>
   <section data-req="REQ-17"><h2>The owner deleted a shared task</h2>
+    <div class="note"><strong>Notification and email</strong><p>Deleted by its owner: Order the cake for Grandma's birthday</p><p>Due 20 Dec 2026</p><p class="email">${esc(data.emails.priya)}</p></div>
+    ${sbtn('Open the archived cake task', 'open', 10)}</section>
+  <section data-req="REQ-17"><h2>The owner deleted their account</h2>
     <div class="note"><strong>Notification and email</strong><p>Deleted by its owner: Collect money for the society Diwali party</p><p>Due 2 Nov 2026</p><p>Deleted account</p></div>
-    ${btn('Open the archived task', 'open', 8)}</section>`;
+    ${sbtn('Open the archived task', 'open', 8)}</section>
+  <p><a href="#shared-list">‹ Back to the app</a></p></div>`;
 }
 
 const views = {
-  list: () => listView('My tasks') + sample(`${sbtn('Sample: Rahul ticks a shared task on his phone', 'remoteTick')}`),
+  list: () => listView('My tasks') + (data.offline ? '' : sample(`${sbtn('Sample: Rahul ticks a shared task on his phone', 'remoteTick')}`)),
   'list-empty': () => listView('My tasks'),
-  'list-offline': () => listView('My tasks') + (data.offline ? sample(`${sbtn('Sample: connection returns', 'online')}${sbtn('Sample: the 30 days pass first', 'expired')}`) : '')
-    + (data.dialog === 'signout' ? `<div class="shade"><div class="dialog" role="dialog" aria-label="Sign out and lose changes?" data-req="REQ-2 REQ-29"><h2>Sign out and lose changes?</h2><p>${data.pending} change(s) are still waiting to be saved. If you sign out now, they will be lost.</p><div class="row">${btn('Sign out anyway', 'signoutNow', '', 'danger')}${btn('Stay signed in', 'close')}</div></div></div>` : ''),
+  'list-offline': () => listView('My tasks'),
   'list-fail': () => `<div class="sample"><strong>Sample only:</strong> in this state the server refuses every save.</div>` + listView('My tasks'),
   'list-error': () => listView('My tasks'),
   signin: signinView, 'signin-wait': signinView, signup: signupView, 'signup-closed': signupView, reset: resetView,
@@ -395,7 +418,8 @@ const actions = {
     const t = byId(n);
     if (failing()) return say('row' + n, 'Not saved. The task is as it was.', 'bad');
     t.done = !t.done; changed(t);
-    say('row' + n, (t.done ? 'Ticked' : 'Unticked') + (t.people.length ? ' for everyone.' : '.'));
+    const done = t.done ? 'Ticked' : 'Unticked';
+    say('row' + n, !t.people.length ? `${done}.` : data.offline ? `${done} on this device. The others get it when the connection returns.` : `${done} for everyone.`);
   },
   remoteTick: () => {
     const t = data.tasks.find((x) => x.id === 1);
@@ -417,7 +441,7 @@ const actions = {
     if (Boolean(rd) !== Boolean(rt)) return say('save', 'Not saved. A reminder needs both a date and a time.', 'bad');
     if (rd && (rd !== t.rd || rt !== t.rt) && `${rd}T${rt}` <= NOW) return say('save', 'Not saved. The reminder time is in the past.', 'bad');
     Object.assign(t, { text, due, time, rd, rt }); changed(t); data.f = {};
-    say('save', t.people.length ? 'Saved. Everyone on the task sees the change.' : 'Saved.');
+    say('save', data.offline ? `Saved on this device.${t.people.length ? ' The others get the change when the connection returns.' : ' It will be sent when the connection returns.'}` : t.people.length ? 'Saved. Everyone on the task sees the change.' : 'Saved.');
   },
   noDue: () => { const t = byId(data.open); t.due = t.time = ''; delete data.f.due; delete data.f.time; changed(t); say('save', 'Due date removed.'); },
   noRem: () => { const t = byId(data.open); t.rd = t.rt = ''; delete data.f.rd; delete data.f.rt; changed(t); say('save', 'Reminder removed. Nothing will be sent.'); },
@@ -428,16 +452,14 @@ const actions = {
     if (to === data.emails[data.me]) return say('share', 'That is your own email. Nothing was added.', 'bad');
     if (t.people.some((p) => email(p.who) === to)) return say('share', 'This person is already on the task. Nothing was added.', 'bad');
     if (t.people.length >= 20) return say('share', 'A task can be shared with up to 20 people. Remove someone first.', 'bad');
-    const known = [...Object.values(data.emails), 'neha.kapoor@example.com'];
-    if (!emailOk(to) || !known.includes(to)) return say('share', 'No account with a confirmed email matches. Nothing was sent.', 'bad');
-    let who = Object.keys(data.emails).find((k) => data.emails[k] === to);
-    if (!who) { who = 'neha'; data.emails.neha = to; }
+    const who = Object.keys(data.emails).find((k) => data.emails[k] === to);
+    if (!emailOk(to) || !who || user(who)?.confirmed === false) return say('share', 'No account with a confirmed email matches. Nothing was sent.', 'bad');
     t.people.unshift(person(who, mode)); delete data.f.shareTo; delete data.f.shareMode;
     say('share', `Shared with ${to} (${mode}). They get a notification and an email.`);
   },
   remove: (who) => {
     if (data.offline) return say('p' + who, 'Internet is needed to change sharing.', 'bad');
-    const t = byId(data.open); say('people', `${email(who)} was removed. The task left their list.`);
+    const t = byId(data.open); toast(`${email(who)} was removed. The task left their list.`);
     t.people = t.people.filter((p) => p.who !== who);
   },
   leave: (n) => { const t = byId(n); t.people = t.people.filter((p) => p.who !== data.me); toast(`“${t.text}” was removed from your list.`); go(home()); },
@@ -445,39 +467,56 @@ const actions = {
   delete: (n) => {
     const t = byId(n); data.dialog = '';
     if (t.people.length) t.archived = true; else data.tasks = data.tasks.filter((x) => x !== t);
-    toast(t.people.length ? 'Deleted. The others were told and see it as “Archived”.' : 'Deleted.'); go(home());
+    changed(t);
+    toast(data.offline ? `Deleted on this device.${t.people.length ? ' The others are told when the connection returns.' : ' It will be sent when the connection returns.'}` : t.people.length ? 'Deleted. The others were told and see it as “Archived”.' : 'Deleted.'); go(home());
   },
   close: () => { data.dialog = ''; },
   askPerm: () => { data.asking = true; },
   perm: (v) => { data.perm = v; data.asking = false; say('perm', v === 'allowed' ? 'Notifications are allowed on this device.' : 'Notifications are blocked on this device. To allow them, change this site\'s notification setting in your browser.', v === 'allowed' ? '' : 'bad'); },
   retry: () => { data.readFail = false; say('top', 'Your tasks are back. Nothing was lost.'); },
   online: () => {
-    data.offline = false; data.pending = 0; data.tasks.forEach((t) => { t.waiting = false; });
-    data.msg.top = null; delete data.msg.top;
-    say('top', 'Connection is back and your changes were sent. Two older changes were not saved: “Return library books” was deleted elsewhere, so it stays deleted; and the wording of “Book train tickets to Pune” was changed elsewhere, so that wording stays.', 'info');
-    data.after = true;
+    const n = data.pending;
+    data.offline = false; data.pending = 0; data.server = null; data.tasks.forEach((t) => { t.waiting = false; });
+    toast(n ? 'Connection is back and your changes were sent.' : 'Connection is back. There were no changes to send.', 'info');
   },
-  expired: () => { const n = data.pending; data.signedOut = true; data.offline = false; say('top', `Your sign-in has ended. ${n ? `${n} unsent change(s) are kept on this device and sent only after you sign in again.` : 'Sign in again.'}`, 'info'); data.kept = n; go('signin'); },
+  conflict: () => {
+    const gone = visible().find((t) => t.id === 4), reworded = visible().find((t) => t.id === 2), said = [];
+    actions.online();
+    if (gone) { data.tasks = data.tasks.filter((t) => t !== gone); said.push(`“${gone.text}” was deleted on another device, so it stays deleted. Any change you made to it here was not saved.`); }
+    if (reworded) { reworded.text = 'Plan the family lunch for New Year\'s Day'; said.push(`The wording of the family lunch task was changed elsewhere, so “${reworded.text}” stays. Any wording you typed here was not saved.`); }
+    toast(`Connection is back. ${said.join(' ')}`, 'info');
+  },
+  expired: () => {
+    const n = data.pending;
+    // Unsent changes are held back for their owner; anyone else sees what was saved before.
+    if (n) { data.held = { who: data.me, n, tasks: data.tasks }; data.tasks = data.server; }
+    data.signedOut = true; data.offline = false; data.pending = 0; data.server = null;
+    say('top', `Your sign-in has ended. ${n ? `${n} unsent change(s) are kept on this device and sent only after you sign in again.` : 'Sign in again.'}`, 'info'); go('signin');
+  },
 
   signin: () => {
     const e = f('inEmail').toLowerCase(), p = f('inPass');
     data.unconfirmed = false;
     if (data.wait) return say('signin', 'Refused. Wait 15 minutes, then try again.', 'bad');
     if (!e || !p) return say('signin', 'Type your email and password.', 'bad');
-    if (e === 'new.user@example.com' && p === PASS) { data.unconfirmed = true; return say('signin', 'Your email is not confirmed yet. Open the link we sent, or ask for a new one.', 'bad'); }
-    if (e !== data.emails.asha || p !== PASS) {
+    const u = userByEmail(e);
+    if (u && u.pass === p && !u.confirmed) { data.unconfirmed = true; return say('signin', 'Your email is not confirmed yet. Open the link we sent, or ask for a new one.', 'bad'); }
+    if (!u || u.pass !== p) {
       data.tries++;
       if (data.tries >= 5) { data.wait = true; return; }
       return say('signin', `Wrong email or password. ${5 - data.tries} tries left before a 15-minute wait.`, 'bad');
     }
-    data.tries = 0; data.signedOut = false; data.me = 'asha'; data.f = {}; data.pending = 0; data.tasks.forEach((t) => { t.waiting = false; });
-    if (data.kept) toast(`${data.kept} kept change(s) were sent.`);
-    data.kept = 0; go('list');
+    data.tries = 0; data.signedOut = false; data.me = u.who; data.f = {};
+    if (data.held?.who === u.who) {
+      data.tasks = data.held.tasks; data.tasks.forEach((t) => { t.waiting = false; });
+      toast(`${data.held.n} kept change(s) were sent.`); data.held = null;
+    }
+    go(home());
   },
   waitOver: () => { data.wait = false; data.tries = 0; say('signin', 'The wait is over. You can sign in.', 'info'); },
   newLink: () => say('link', 'A new link was sent. It works once, for 24 hours.'),
   signout: () => { if (data.offline && data.pending) data.dialog = 'signout'; else actions.signoutNow(); },
-  signoutNow: () => { data.signedOut = true; data.dialog = ''; data.f = {}; data.offline = false; data.pending = 0; say('top', 'You are signed out. Your tasks were removed from this device.', 'info'); go('signin'); },
+  signoutNow: () => { if (data.pending && data.server) data.tasks = data.server; data.server = null; data.signedOut = true;data.dialog = ''; data.f = {}; data.offline = false; data.pending = 0; say('top', 'You are signed out. Your tasks were removed from this device.', 'info'); go('signin'); },
 
   signup: () => {
     const e = f('upEmail'), p = data.f.upPass || '';
@@ -485,19 +524,25 @@ const actions = {
     if (p.length < 8) return say('signup', 'No account was made. The password needs at least 8 characters.', 'bad');
     if (!data.f.adult) return say('signup', 'No account was made. You must confirm that you are 18 or older.', 'bad');
     if (!data.f.agree) return say('signup', 'No account was made. You must agree to the privacy notice.', 'bad');
+    const mail = e.toLowerCase(), had = userByEmail(mail);
+    data.pendingUp = '';
+    if (!had) {
+      const who = 'u' + data.nextId++;
+      data.emails[who] = mail; data.users.push({ who, pass: p, confirmed: false }); data.pendingUp = who;
+    } else if (!had.confirmed) { had.pass = p; data.pendingUp = had.who; }
     data.signup = 'sent'; data.f = {};
   },
-  confirm: () => { data.signup = 'done'; },
+  confirm: () => { user(data.pendingUp).confirmed = true; data.pendingUp = ''; data.signup = 'done'; },
   oldLink: () => { data.signup = 'old'; },
   newLinkUp: () => { data.signup = 'sent'; say('link', 'A new link was sent.'); },
   sendReset: () => {
     if (!emailOk(f('rEmail'))) return say('reset', 'Type a valid email.', 'bad');
-    data.reset = 'sent'; say('reset', 'If this email has an account, we sent it a link. The link works once, for 30 minutes.');
+    data.resetFor = f('rEmail').toLowerCase(); data.reset = 'sent'; say('reset', 'If this email has an account, we sent it a link. The link works once, for 30 minutes.');
   },
   openReset: () => { data.reset = 'new'; },
   oldReset: () => { data.reset = 'old'; },
   resetAgain: () => { data.reset = ''; },
-  setPass: () => { if ((data.f.newPass || '').length < 8) return say('reset', 'The password needs at least 8 characters.', 'bad'); data.reset = 'done'; data.wait = false; data.tries = 0; data.f = {}; },
+  setPass: () => { if ((data.f.newPass || '').length < 8) return say('reset', 'The password needs at least 8 characters.', 'bad'); const u = userByEmail(data.resetFor); if (u) u.pass = data.f.newPass; data.reset = 'done';data.wait = false; data.tries = 0; data.f = {}; },
 
   way: (w) => {
     if (!data.ways[w] && (w === 'SMS' || w === 'WhatsApp') && !data.phone) return say('w' + w, 'Add and confirm a mobile number first, in the box below.', 'bad');
@@ -525,15 +570,16 @@ const actions = {
   mail: () => {
     const e = f('mail').toLowerCase();
     if (!emailOk(e)) return say('mail', 'Type a valid email.', 'bad');
-    if (data.f.mailPass !== PASS) { data.tries++; return say('mail', 'Wrong password. Your email stays and no link was sent. This counts toward the 5 wrong tries.', 'bad'); }
+    if (data.f.mailPass !== user(data.me).pass) { data.tries++; return say('mail', 'Wrong password. Your email stays and no link was sent. This counts toward the 5 wrong tries.', 'bad'); }
     if (Object.values(data.emails).includes(e)) return say('mail', 'This email can\'t be used. Your email stays.', 'bad');
     data.newEmail = e; data.f = {}; say('mail', `Link sent to ${e}. Your email changes when you open it, within 24 hours.`);
   },
   mailDone: () => { data.emails[data.me] = data.newEmail; data.newEmail = ''; say('mail', 'Email changed. Sign in with the new one. The old email was told.'); },
   askAccount: () => { data.dialog = 'account'; delete data.f.delPass; },
   delAccount: () => {
-    if (data.f.delPass !== PASS) return say('del', 'Wrong password. Nothing was erased.', 'bad');
+    if (data.f.delPass !== user(data.me).pass) return say('del', 'Wrong password. Nothing was erased.', 'bad');
     const me = data.me;
+    data.users = data.users.filter((u) => u.who !== me); delete data.emails[me];
     data.tasks = data.tasks.filter((t) => t.owner !== me || t.people.length);
     data.tasks.forEach((t) => { t.people = t.people.filter((p) => p.who !== me); if (t.owner === me) { t.owner = 'gone'; t.archived = true; } });
     data.dialog = ''; data.signedOut = true; data.f = {}; data.phone = '';
@@ -550,6 +596,7 @@ const actions = {
 
 const option = (value, text, chosen) => `<option value="${value}"${chosen ? ' selected' : ''}>${text}</option>`;
 function header(id) {
+  if (id === 'shared-notices' && !data.signedOut) return '';
   if (data.signedOut) return '<header><div class="wrap"><div class="brand" style="padding-bottom:10px">✓ To-do list</div></div></header>';
   const at = ['list', 'list-empty', 'list-offline', 'list-fail', 'list-error', 'shared-list'].includes(id) ? home() : id;
   const link = (to, text) => `<a href="#${to}"${at === to ? ' aria-current="page"' : ''}>${text}</a>`;
@@ -564,7 +611,7 @@ function draw() {
   if (!data.signedOut && signedOutScreens.includes(now.id)) data.signedOut = true;
   const narrow = blocked || signedOutScreens.includes(now.id);
   document.getElementById('app').innerHTML = header(now.id)
-    + `<main data-screen="${now.id}" class="${narrow ? 'narrow' : ''}">${blocked ? signinView() : views[now.id]()}</main>`
+    + `<main data-screen="${now.id}" class="${narrow ? 'narrow' : ''}">${blocked ? signinView() : views[now.id]() + signoutDialog()}</main>`
     + (data.toast ? `<div class="msg ${data.toast[1]} toast" role="status">${esc(data.toast[0])}</div>` : '');
   document.getElementById('role').innerHTML = [...new Set(screens.map((item) => item.role))]
     .map((role) => option(role, role, role === now.role)).join('');
@@ -582,7 +629,7 @@ document.addEventListener('change', (event) => {
   keep(event.target);
   const who = event.target.dataset.mode;
   if (who) {
-    data.msg = {};
+    data.msg = {}; data.toast = null;
     if (data.offline) say('p' + who, 'Internet is needed to change sharing.', 'bad');
     else { byId(data.open).people.find((p) => p.who === who).mode = event.target.value; say('p' + who, `Access is now “${event.target.value}”.`); }
     draw();

@@ -223,7 +223,7 @@
   },
   {
    "name": "shared-notices",
-   "title": "Notifications and emails I get",
+   "title": "Sample: what arrives by phone and email",
    "role": "Person a task is shared with",
    "tags": [
     "REQ-15",

@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -754,15 +754,42 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T15:51:08+00:00",
+   "usd": 0.5300684999999999,
+   "turns": 50,
+   "session": "6f4d66bf-dd3b-410b-80f1-f77c35540c77",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "In the sharing list and on the account page, a very long email address can still break mid-word on a phone, for example if you share a task with the longest sample address.",
+    "On the task lists, a task name that wraps onto two or more lines sits tight against the date line below it."
+   ],
+   "files": {
+    "04-prototype-notes.md": "9b571257f7379d16a24f7bb6d3e0b77eaf32450ee043d37d478fb5f94579149c",
+    "prototype/index.html": "6d46e0d9265b7534846a4c70badaf068ff7e91f9398f8f6b6e5c3a3b3a6df83c",
+    "prototype/pages.json": "08b9e08cbeb014c2fe1d486eb69795b58f20bdb9442fe6b63dc775a99b4f9e64",
+    "prototype/pictures/laptop-account.png": "596c7ba69aa286c60210c5ff25a81f598f01900fb753fef5e024e3f0b1bc3357",
+    "prototype/pictures/laptop-list-fail.png": "338bb274e527aa82f6b9b7c8680fed1b54afc7a7c2cab4f441eebfe4ac9f9fcb",
+    "prototype/pictures/laptop-list-offline.png": "abfd96e68704d88ba7842c565f5a3fe63230e380d9499a5f81cd56715c12d422",
+    "prototype/pictures/laptop-list.png": "5333183bd335e5548a901cef77bfb22fbf4dfbd97dfc19d76b68e4531e24b840",
+    "prototype/pictures/laptop-shared-edit.png": "b5126bd6b81c847d6df2707c3ef2a637ed3253a45bdc60b091b1866cb9b114dc",
+    "prototype/pictures/laptop-shared-list.png": "ec4b8448387d8370616ca7989facef7df0ca79c23c09d8e43985a3bdd353e3b0",
+    "prototype/pictures/laptop-shared-notices.png": "80963e398cd3fdbb8a7c146a1c64ccdba818bffad365ebf0d8562704562d4ddf",
+    "prototype/pictures/laptop-shared-view.png": "c94ea1d5faa874b8fe684d87fd586fe43137aa803a0f7124a70b25e601c52582",
+    "prototype/pictures/laptop-signin-wait.png": "f8e2244bdffd25fae60d6c6490828114c2815399c4029d784868393c1500b0a8",
+    "prototype/pictures/laptop-signin.png": "2c59f603ed46f493f8fb8fc8954492e52367410ebdc34a57da3d1a81c9158b3b",
+    "prototype/pictures/overview-1.png": "71938206fe1484e9d2d029437d32aed6495b305c31960f3e52b2a2806a3275dc",
+    "prototype/pictures/overview-2.png": "a5b1c5b79a3532c5373718ac99539f73261245f4409cb5d1414731b304141c4d",
+    "prototype/pictures/overview-3.png": "1bc44cadc110b2469f76f27d8e2d0d456dcdc96a778d010cb4cb6594c3057e92",
+    "prototype/pictures/overview-4.png": "b8d74efa531643443e7f7b838f9654828c1bc0687bc92c9e82cde7c83103c01e",
+    "prototype/pictures/overview-5.png": "81a7325e8570a5845e9cd921084240c2aeb66e7c7165dfc7815fbbd455be6f85",
+    "prototype/pictures/phone-1.png": "1231b8659ac7137741d934be7e6464376d473aa62f4c025e7f3b565755cf83ef",
+    "prototype/pictures/phone-2.png": "168cc6d7d3b61ed117ac0127ecb405e2d635302e65cae33c2dc90aa7006d5aaf",
+    "prototype/pictures/phone-3.png": "78991bd85b87ba0332df4c4ca08a2ba42b249bfec74851eb394de5b15be8b78d",
+    "prototype/pictures/phone-4.png": "f35759eb98836acb2d26621667d111efc9cf1c3328a9cfdb462b6416f18e2367",
+    "prototype/pictures/phone-5.png": "a2a146cd7616504e10fff7118faef647c4efb625da92f83c94548a147b19e7a0"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -777,17 +804,7 @@
  "failures": {
   "product-analyst: req-#: \"each has their own private list\" is from your own suggestion, but the person answered that question in their own words. take it out. only if the team can't build without this rule, write it as": 1
  },
- "to_fix": [
-  "REQ-6, REQ-12; list, list-offline, list-fail, shared-list: On a phone the long owner email breaks mid-word (\"...@examp\" / \"le.org\"), against lessons L55 and L90. Give it the full row width and a size at which the longest address fits on one line.",
-  "REQ-29, REQ-14, REQ-9; list-offline, task, shared-edit: Offline, the app says \"Ticked for everyone\", \"Everyone on the task sees the change\" and \"The others were told\", which is not yet true (L32). Say instead that the others get the change when the connection returns.",
-  "REQ-2, REQ-29; list-offline, list, task, settings, account: With unsent changes, \"Sign out\" does nothing on any screen but list-offline, including after going back to My tasks (REQ-2.d). Draw the warning on every signed-in screen and keep the offline controls on the list.",
-  "REQ-4, REQ-28, REQ-1; reset, signup, account, signin: Sign-in refuses the new password and the newly confirmed account, and still accepts a deleted account. Keep these changes in the sample data and check sign-in against them.",
-  "REQ-16, REQ-12; task-full, task: The \"was removed\" message sits after the whole list of people, so with 20 people on a phone it is out of view (L18, L37, L55). Show it where it stays in view.",
-  "REQ-17, REQ-6; shared-notices, shared-list: Only the \"Deleted account\" case is shown, never a task deleted by an owner who keeps the account, with the owner's email (REQ-17.a). Add a sample notice and archived task for that case.",
-  "REQ-15, REQ-17; shared-notices: \"Notifications and emails I get\" has the app menu and no sample mark, so it looks like an in-app inbox nobody asked for. Mark the whole page as sample only.",
-  "REQ-30, REQ-29; list-offline: Reconnecting always reports two lost changes, one for a task that was never listed, and the message appears out of view of the button. Report only that changes were sent, show conflicts through a separate sample button with a listed task, and keep the message in view.",
-  "REQ-27, REQ-28; account: \"Sample password: Monsoon-42\" is printed inside the app's own section and delete dialog. Move it into the dashed \"Sample only\" box."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [
   "L17",
@@ -800,9 +817,7 @@
   "L18",
   "L37"
  ],
- "learning": [
-  "L109"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
