@@ -687,14 +687,8 @@ class Service:
 
     def releases(self) -> list[dict[str, Any]]:
         """What each app runs where. An app with no release workflow is left out."""
-        repos = {
-            a.name: a.repo for a in self.settings.apps if a.code is not None and a.repo
-        }
-        for entry in self._listed_apps():
-            if "code" in entry and entry.get("repo"):
-                repos.setdefault(str(entry["name"]), str(entry["repo"]))
         found: list[dict[str, Any]] = []
-        for name, repo in repos.items():
+        for name, repo in self._app_repos().items():
             try:
                 runs = self.remote.app_runs(repo, releases.RELEASE_WORKFLOW)
                 if runs is None:
@@ -707,6 +701,47 @@ class Service:
                 {"name": name, "readable": True, **releases.released(runs, signed)}
             )
         return found
+
+    def _app_repos(self) -> dict[str, str]:
+        """The repository of each app that has code, by the app's name."""
+        repos = {
+            a.name: a.repo for a in self.settings.apps if a.code is not None and a.repo
+        }
+        for entry in self._listed_apps():
+            if "code" in entry and entry.get("repo"):
+                repos.setdefault(str(entry["name"]), str(entry["repo"]))
+        return repos
+
+    def release_history(self, name: str) -> dict[str, Any]:
+        """Every release of one app that GitHub still has a record of."""
+        found: dict[str, Any] = {
+            "readable": True,
+            "releasable": False,
+            "unknown": False,
+            "more": False,
+            "repo": "",
+            "rows": [],
+        }
+        repo = self._app_repos().get(name)
+        if not repo:
+            return found
+        most = releases.HISTORY_MOST
+        try:
+            runs = self.remote.app_runs(repo, releases.RELEASE_WORKFLOW, most)
+            if runs is None:
+                return found
+            signed = self.remote.app_runs(repo, releases.UAT_WORKFLOW, most) or []
+        except RemoteError:
+            return {**found, "readable": False}
+        rows = releases.history(runs, signed)
+        return {
+            **found,
+            "releasable": True,
+            "unknown": bool(runs) and not rows,
+            "more": len(runs) >= most,
+            "repo": repo,
+            "rows": rows,
+        }
 
     def factory_settings(self) -> dict[str, Any]:
         """The agents, gates and limits, to read. Changing them is a code change."""

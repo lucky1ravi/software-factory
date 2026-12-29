@@ -11,6 +11,7 @@ import type {
   Lesson,
   PlannedProduct,
   ProductSummary,
+  ReleaseHistory,
   RunsPage,
   Report,
   RunFile,
@@ -113,6 +114,13 @@ export const useReports = () =>
 /** Asked of GitHub for each app, so less often than the runs. */
 export const useReleases = () =>
   useQuery({ queryKey: ["releases"], queryFn: () => get<AppReleases[]>("/api/releases"), staleTime: 300_000 });
+
+export const useReleaseHistory = (name: string) =>
+  useQuery({
+    queryKey: ["releases", name],
+    queryFn: () => get<ReleaseHistory>(`/api/releases/${encodeURIComponent(name)}`),
+    staleTime: 60_000,
+  });
 
 export const useTickets = () =>
   useQuery({ queryKey: ["tickets"], queryFn: () => get<Ticket[]>("/api/tickets") });

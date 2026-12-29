@@ -18,6 +18,8 @@ UAT_WORKFLOW = "uat.yml"
 RELEASE = re.compile(r"Release ([0-9a-f]{40}) to (staging|production)")
 UAT = re.compile(r"UAT (passed|failed) ([0-9a-f]{40})")
 SHORT = 7
+# The most runs that the history reads, so that one page never asks without end.
+HISTORY_MOST = 500
 
 
 def released(releases: Sequence[AppRun], sign_offs: Sequence[AppRun]) -> dict[str, Any]:
@@ -40,6 +42,43 @@ def released(releases: Sequence[AppRun], sign_offs: Sequence[AppRun]) -> dict[st
             "newer": _newer(newest),
         }
     return {"where": where, "unknown": bool(releases) and not named}
+
+
+def history(
+    releases: Sequence[AppRun], sign_offs: Sequence[AppRun]
+) -> list[dict[str, Any]]:
+    """Every release that is named, newest first."""
+    rows = []
+    for run in releases:
+        found = RELEASE.fullmatch(run.title)
+        if not found:
+            continue
+        version, environment = found[1], found[2]
+        rows.append(
+            {
+                "version": version[:SHORT],
+                "sha": version,
+                "environment": environment,
+                "at": run.at,
+                "result": _result(run.conclusion),
+                # UAT signs off a version on staging, and only once it runs there.
+                "uat": (
+                    _sign_off(sign_offs, version)
+                    if environment == "staging" and run.conclusion == "success"
+                    else ""
+                ),
+                "url": run.url,
+            }
+        )
+    return rows
+
+
+def _result(conclusion: str) -> str:
+    if not conclusion:
+        return "under way"
+    if conclusion == "success":
+        return "released"
+    return "not released" if conclusion in ("cancelled", "skipped") else "failed"
 
 
 def _newer(run: AppRun) -> str:

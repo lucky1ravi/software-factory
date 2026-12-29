@@ -348,6 +348,10 @@ def _reading(app: FastAPI, session: Session) -> None:
     def releases(request: Request) -> list[dict[str, Any]]:
         return session.use(request).releases()
 
+    @app.get("/api/releases/{name}")
+    def release_history(request: Request, name: str) -> dict[str, Any]:
+        return session.use(request).release_history(name)
+
     @app.get("/api/estimate")
     def estimate(request: Request) -> list[dict[str, Any]]:
         return session.use(request).estimate()

@@ -30,6 +30,7 @@ SCREENS = (
     "products",
     "products/smart-queue",
     "products/smart-queue/development",
+    "products/Todo%20list/releases",
     "products/smart-queue/fixes",
     "requests",
     "new",

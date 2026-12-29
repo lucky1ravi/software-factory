@@ -847,6 +847,33 @@ def test_releases_are_read_from_each_app_that_can_release(
     assert found[0]["where"]["staging"]["version"] == "a" * 7
 
 
+def test_an_app_shows_every_release_it_has_had(
+    service: Service, remote: FakeRemote, client: TestClient
+) -> None:
+    repo = next(a.repo for a in service.settings.apps if a.name == "Todo list") or ""
+    old, new = "a" * 40, "b" * 40
+    remote.released[repo, "release.yml"] = [
+        AppRun(f"Release {new} to production", "", "2026-12-26", "https://x/3"),
+        AppRun(f"Release {new} to staging", "failure", "2026-12-25"),
+        AppRun("Release", "success", "2026-12-24"),
+        AppRun(f"Release {old} to staging", "success", "2026-12-23"),
+        AppRun(f"Release {old} to staging", "failure", "2026-12-22"),
+    ]
+    remote.released[repo, "uat.yml"] = [AppRun(f"UAT passed {old}", "success", "")]
+
+    found = client.get("/api/releases/Todo%20list").json()
+
+    assert found["releasable"] and not found["more"]
+    assert [(r["environment"], r["result"], r["uat"]) for r in found["rows"]] == [
+        ("production", "under way", ""),
+        ("staging", "failed", ""),
+        ("staging", "released", "passed"),
+        # A release that failed was never signed off, whatever a later one of it was.
+        ("staging", "failed", ""),
+    ]
+    assert client.get("/api/releases/smart-queue").json()["releasable"] is False
+
+
 def test_releases_the_key_may_not_read_say_so(
     service: Service, remote: FakeRemote, monkeypatch: pytest.MonkeyPatch
 ) -> None:
