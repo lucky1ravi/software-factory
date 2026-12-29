@@ -13,6 +13,7 @@ const LINKS = [
   { page: "today", href: "#/", label: "Today" },
   { page: "products", href: "#/products", label: "Products" },
   { page: "requests", href: "#/requests", label: "Requests" },
+  { page: "teams", href: "#/teams", label: "Teams" },
   { page: "lessons", href: "#/lessons", label: "Lessons" },
   { page: "money", href: "#/money", label: "Money" },
   { page: "report", href: "#/report", label: "Daily report" },

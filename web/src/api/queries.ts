@@ -10,6 +10,7 @@ import type {
   KnownMistake,
   Lesson,
   PlannedProduct,
+  Ownership,
   ProductSummary,
   ReleaseHistory,
   RunsPage,
@@ -35,6 +36,7 @@ export interface RunsWanted {
   state?: string;
   kind?: string;
   product?: string;
+  whose?: string;
   sort?: string;
   down?: boolean;
   page?: number;
@@ -121,6 +123,9 @@ export const useReleaseHistory = (name: string) =>
     queryFn: () => get<ReleaseHistory>(`/api/releases/${encodeURIComponent(name)}`),
     staleTime: 60_000,
   });
+
+export const useOwnership = () =>
+  useQuery({ queryKey: ["ownership"], queryFn: () => get<Ownership>("/api/ownership"), staleTime: 30_000 });
 
 export const useTickets = () =>
   useQuery({ queryKey: ["tickets"], queryFn: () => get<Ticket[]>("/api/tickets") });

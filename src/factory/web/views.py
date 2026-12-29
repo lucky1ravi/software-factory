@@ -828,6 +828,7 @@ def page_of_runs(
     down: bool = True,
     page: int = 0,
     size: int = 25,
+    among: frozenset[str] | None = None,
 ) -> dict[str, Any]:
     """The runs that match, sorted, one page of them."""
     wanted = words.casefold().split()
@@ -842,6 +843,7 @@ def page_of_runs(
             and (not state or state_of(run) == state)
             and (not kind or run.type == kind)
             and (not product or product in apps_of(run))
+            and (among is None or not among.isdisjoint(apps_of(run)))
         ):
             found.append(run)
     # Runs that are equal keep a steady order.

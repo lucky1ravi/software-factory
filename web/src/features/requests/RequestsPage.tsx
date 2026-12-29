@@ -23,7 +23,7 @@ export default function RequestsPage() {
           columns={RUN_COLUMNS}
           id={(run) => run.id}
           words={() => ""}
-          filters={[STATE_FILTER, KIND_FILTER, products]}
+          filters={[{ key: "whose", label: "Whose", options: [{ value: "mine", label: "Mine" }] }, STATE_FILTER, KIND_FILTER, products]}
           start={{ key: "started", down: true }}
           empty="No requests yet."
         />

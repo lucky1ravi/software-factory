@@ -993,3 +993,51 @@ def test_a_branch_that_github_cuts_short_is_read_folder_by_folder() -> None:
 
     found = Cut("o/r", "t").tree("factory-runs")
     assert found == {".factory/runs/0001-a/state.json": "s"}
+
+
+def test_a_product_gets_an_owner_and_a_team_and_shows_as_mine(
+    client: TestClient, remote: FakeRemote
+) -> None:
+    remote.branches.pop("factory-owners")
+    empty = client.get("/api/ownership").json()
+    assert empty["teams"] == [] and empty["mine"] == [] and empty["editable"]
+
+    assert (
+        post(client, "/api/teams/Web", {"members": ["@sam", "Sam", VIEWER]}).status_code
+        == 200
+    )
+    assert post(client, "/api/owners/Todo%20list", {"team": "Web"}).status_code == 200
+    assert post(client, "/api/owners/smart-queue", {"owner": "sam"}).status_code == 200
+
+    found = client.get("/api/ownership").json()
+    assert found["teams"] == [{"name": "Web", "members": [VIEWER, "sam"]}]
+    assert found["mine"] == ["Todo list"]
+    assert client.get("/api/runs?whose=mine").json()["total"] == 0
+
+    assert post(client, "/api/owners/smart-queue", {"owner": VIEWER}).status_code == 200
+    assert client.get("/api/runs?whose=mine").json()["total"] > 0
+
+    # A team that goes leaves no product pointing at it.
+    assert post(client, "/api/teams/Web", {"remove": True}).status_code == 200
+    assert "Todo list" not in client.get("/api/ownership").json()["products"]
+
+
+@pytest.mark.parametrize(
+    "path,body",
+    [
+        ("/api/teams/Web", {"members": ["not a name"]}),
+        ("/api/teams/___", {"members": []}),
+        ("/api/owners/smart-queue", {"team": "Nobody"}),
+    ],
+)
+def test_an_owner_or_team_that_makes_no_sense_is_refused(
+    client: TestClient, path: str, body: dict[str, Any]
+) -> None:
+    assert post(client, path, body).status_code == 422
+
+
+def test_only_an_approver_changes_owners(service: Service, remote: FakeRemote) -> None:
+    remote.login = "someone-else"
+    with pytest.raises(DecisionError):
+        service.set_team("Web", [])
+    assert not remote.uploaded

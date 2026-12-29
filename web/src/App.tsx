@@ -11,6 +11,7 @@ import ProductPage from "./features/products/ProductPage";
 import ProductsPage from "./features/products/ProductsPage";
 import NewRequestPage from "./features/request/NewRequestPage";
 import RequestsPage from "./features/requests/RequestsPage";
+import TeamsPage from "./features/teams/TeamsPage";
 import RunPage from "./features/run/RunPage";
 import SettingsPage from "./features/settings/SettingsPage";
 import SignInPage from "./features/signin/SignInPage";
@@ -39,6 +40,8 @@ function page(route: Route) {
       return <ReportPage />;
     case "alerts":
       return <AlertsPage />;
+    case "teams":
+      return <TeamsPage />;
     case "factory":
       return <FactoryPage />;
     case "settings":
