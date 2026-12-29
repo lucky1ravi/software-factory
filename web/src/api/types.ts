@@ -184,7 +184,7 @@ export interface Fault {
   texts: string[];
   title: string;
   more: string;
-  /** What other reports of it say in other words. */
+  /** The sentences that only the other reports of it have. */
   also: string[];
   /** The reviewer asked for it to be put right. */
   open: boolean;

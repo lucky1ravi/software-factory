@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from typing import Any
 
-from factory.notes import LEFT_ALONE, sort_notes
+from factory.notes import TASK, WHERE, sort_notes, without_codes
 
 MOST_DECISIONS = 8
 # How a list of choices from the review starts. The screen writes it, in `picked.ts`.
@@ -27,18 +27,10 @@ _TARGET = re.compile(
     r"(?P<assumed> Assumed: nobody said this\.)?$",
     re.DOTALL,
 )
-# "T-001: REQ-12, REQ-27; task, account: What is wrong"
-_WHERE = re.compile(
-    r"^(?P<where>(?:T-\d+: )?REQ-\d+(?:\.[a-z])?(?:, REQ-\d+(?:\.[a-z])?)*"
-    r"(?:; (?P<screens>[\w ,-]+))?): (?P<what>.+)$",
-    re.DOTALL,
-)
 _LESSONS = re.compile(r"\s*\((?:lessons? )?L\d+[^()]*\)")
-_TASK = re.compile(r"^T-\d+: ")
-_REMARK = re.compile(rf"^{LEFT_ALONE}(?:- )?")
 _SENTENCE = re.compile(r"(?<=[.?!])\s+(?=[A-Z\"'(])")
 # Two reports of one fault share at least this many of the words that mean something,
-# and this part of them. 70 reports of the first 20 real runs became 48 faults with
+# and this part of them. 71 reports of the first 20 real runs became 50 faults with
 # it, and every report that was joined to another told of the same fault.
 SAME_WORDS = 6
 SAME_FAULT = 0.4
@@ -94,8 +86,8 @@ class Fault:
     texts: tuple[str, ...]
     title: str
     more: str
-    # What the other reports say in other words. A person sees it at once, so that two
-    # faults that look alike to a program don't hide each other.
+    # The sentences that only the other reports have. A person sees them at once, so
+    # two faults that look alike to a program don't hide each other.
     also: tuple[str, ...]
     # Whether the reviewer asked for it to be put right, so it's ticked at the start.
     open: bool
@@ -129,13 +121,16 @@ def build(
     targets = list(filter(None, map(_target, noted.targets)))
     # A target that nobody said is an assumption as well. It's shown once, as a target.
     rules = []
-    for line in noted.assumptions:
+    more: dict[int, list[str]] = {}
+    for line in dict.fromkeys(noted.assumptions):
         topic, _, text = line.partition(":")
         place = _nearest(targets, topic, text)
         if place is None:
             rules.append(line)
-        else:
-            targets[place] = _with_note(targets[place], text.strip())
+        elif _says_more(targets[place], text):
+            more.setdefault(place, []).append(_ended(_capital(text.strip())))
+    for place, sentences in more.items():
+        targets[place] = replace(targets[place], note=" ".join(sentences))
     unread = [x for x in noted.targets if _target(x) is None]
     others = [x for x in noted.others if x not in opened]
     # A hidden test that runs again with a later task is a note too. Nobody has to act.
@@ -169,15 +164,13 @@ def _nearest(targets: Sequence[Target], topic: str, text: str) -> int | None:
     return max(alike, key=lambda place: alike[place], default=None)
 
 
-def _with_note(target: Target, assumed: str) -> Target:
-    """The target, with what the agents assumed if that says more."""
-    words, note = _words(assumed), _capital(assumed)
+def _says_more(target: Target, assumed: str) -> bool:
+    """Whether an assumption says something that its target doesn't say."""
+    words = _words(assumed)
     new = words - _words(f"{target.topic} {target.target} {target.measured}")
-    # Another number or another "not" is never the same thing in other words.
-    says_more = len(new) > NEW_WORDS * len(words) or _numbers(new) or "not" in new
-    if not says_more or note in target.note:
-        return target
-    return replace(target, note=f"{_ended(target.note)} {note}".strip())
+    # Another number is never the same in other words, and neither is the opposite.
+    differs = _numbers(new) or _opposite(words, _words(target.target))
+    return bool(differs) or len(new) > NEW_WORDS * len(words)
 
 
 def _rule(line: str) -> Rule:
@@ -222,15 +215,19 @@ def _faults(
             # What nobody has seen yet comes first, because its words become the title.
             texts.sort(key=lambda text: text in seen)
         (title, more), *others = map(_told, texts)
-        # The first words that say something else than the title does.
-        also = dict.fromkeys(rest if head == title else head for head, rest in others)
-        found = _WHERE.match(texts[0])
+        # Only the sentences that aren't there yet, so a difference is easy to see.
+        shown, also = {title, *_sentences(more)}, []
+        for head, rest in others:
+            new = [x for x in (head, *_sentences(rest)) if x not in shown]
+            shown.update(new)
+            also.append(" ".join(new))
+        found = WHERE.match(texts[0])
         screen = (found and found["screens"] or "").partition(",")[0].strip()
         yield Fault(
             texts=tuple(texts),
             title=title,
             more=more,
-            also=tuple(words for words in also if words and words != more),
+            also=tuple(filter(None, also)),
             open=is_open,
             screen=screen,
             new=is_open or texts[0] not in seen,
@@ -239,7 +236,9 @@ def _faults(
 
 def _told(text: str) -> tuple[str, str]:
     """A report for a person: what is wrong, and the rest of it."""
-    title, more = _first_sentence(_LESSONS.sub("", _what(text)).replace("`", ""))
+    title, more = _first_sentence(
+        _LESSONS.sub("", without_codes(text)).replace("`", "")
+    )
     return _capital(title), more
 
 
@@ -249,6 +248,12 @@ def _first_sentence(text: str) -> tuple[str, str]:
         if text[: end.start()].count('"') % 2 == 0:
             return text[: end.start()], text[end.end() :]
     return text, ""
+
+
+def _sentences(text: str) -> Iterator[str]:
+    while text:
+        sentence, text = _first_sentence(text)
+        yield sentence
 
 
 def _ended(text: str) -> str:
@@ -263,24 +268,20 @@ def _capital(text: str) -> str:
     return text[:1].upper() + text[1:] if is_word else text
 
 
-def _what(text: str) -> str:
-    """What a report says, without the codes and the fixed words at its start."""
-    found = _WHERE.match(text)
-    return _REMARK.sub("", found["what"] if found else _TASK.sub("", text))
-
-
 def _same(one: str, two: str) -> bool:
     """Whether two reports surely tell of the same fault.
 
     In doubt they are two: then a person reads one fault twice, and misses none.
     """
-    for ours, theirs in zip(_places(one), _places(two), strict=True):
-        if ours and theirs and ours != theirs:
-            return False
-    first, second = _what(one), _what(two)
+    places = _places(one), _places(two)
+    if any(a and b and a != b for a, b in zip(*places, strict=True)):
+        return False
+    first, second = without_codes(one), without_codes(two)
+    if first == second and places[0] == places[1] and _task(one) == _task(two):
+        return True
     heads = _listed(_first_sentence(first)[0]), _listed(_first_sentence(second)[0])
     pairs = heads, (_listed(first), _listed(second))
-    if any(_other_numbers(*pair) for pair in pairs):
+    if any(_other_numbers(*pair) for pair in pairs) or _opposite(*heads):
         return False
     # A short first sentence, such as "A test is missing.", says too little.
     if heads[0] == heads[1] and len(heads[0]) >= SAME_WORDS:
@@ -310,14 +311,24 @@ def _other_numbers(one: Sequence[str], two: Sequence[str]) -> bool:
     return bool(ours - theirs and theirs - ours)
 
 
+def _opposite(one: Container[str], two: Container[str]) -> bool:
+    """Whether only one of them says "not"."""
+    return ("not" in one) != ("not" in two)
+
+
 def _numbers(words: Iterable[str]) -> set[str]:
     """The words with a digit, such as "8", "2s" and "24h"."""
     return {word for word in words if any(map(str.isdigit, word))}
 
 
+def _task(text: str) -> str:
+    found = TASK.match(text)
+    return found[0] if found else ""
+
+
 def _places(text: str) -> tuple[set[str], set[str]]:
     """The requirements and the screens that a report starts with."""
-    found = _WHERE.match(text)
+    found = WHERE.match(text)
     if found is None:
         return set(), set()
     screens = (found["screens"] or "").split(",")

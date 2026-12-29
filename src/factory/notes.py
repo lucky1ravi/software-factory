@@ -16,12 +16,17 @@ from typing import Any
 TARGET, ASSUMPTION = "Target: ", "Assumption: "
 # Only with its fields after it. An agent may start a sentence with this word too.
 DECISION, THEME = 'Decision: {"', 'Theme: {"'
-# How a fault starts that the Builder saw and left alone. A program writes these words.
-LEFT_ALONE = "The Builder noticed this and left it as it is: "
-_NOTHING = re.compile(
-    rf"(?:T-\d+: )?(?:{LEFT_ALONE})?\W*(?:nothing|none)(?: else| more)?\W*",
-    re.IGNORECASE,
+# How a report of a fault can start: "T-001: REQ-12, REQ-27; task, account: "
+WHERE = re.compile(
+    r"^(?P<where>(?:T-\d+: )?REQ-\d+(?:\.[a-z])?(?:, REQ-\d+(?:\.[a-z])?)*"
+    r"(?:; (?P<screens>[\w ,-]+))?): (?P<what>.+)$",
+    re.DOTALL,
 )
+TASK = re.compile(r"^T-\d+: ")
+# What a program writes before a fault that the Builder saw and left alone.
+LEFT_ALONE = "The Builder noticed this and left it as it is: "
+_REMARK = re.compile(rf"^{LEFT_ALONE}(?:- )?")
+_NOTHING = re.compile(r"\W*(?:nothing|none)(?: else| more)?\W*", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -52,9 +57,15 @@ def sort_notes(notes: Iterable[str]) -> Notes:
     )
 
 
+def without_codes(report: str) -> str:
+    """What a report says, without the codes and the fixed words at its start."""
+    found = WHERE.match(report)
+    return _REMARK.sub("", found["what"] if found else TASK.sub("", report))
+
+
 def says_nothing(report: str) -> bool:
     """Whether an agent only reports that there is nothing to report."""
-    return _NOTHING.fullmatch(report) is not None
+    return _NOTHING.fullmatch(without_codes(report)) is not None
 
 
 def _of_kind(kind: str, lines: tuple[str, ...]) -> tuple[str, ...]:

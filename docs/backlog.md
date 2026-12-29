@@ -261,8 +261,13 @@ Checked:
   lines, most of them to open, and there is a search.
 - Two made-up requests, at Gate 1 and at Gate 3, the whole way to sending back. Every screen on
   desktop, phone and in dark colours: no accessibility fault that a program can find.
-- Which reports are the same fault: 70 reports from 20 real requests become 48 faults. In each of
+- Which reports are the same fault: 71 reports from 20 real requests become 50 faults. In each of
   the 14 joined groups, all reports tell of one fault.
+- That no fault hides behind another: 155 times a real report got another meaning, with a "not" or
+  another number. 117 of them stayed apart. For the other 38, the changed sentence stands under
+  the first report, without opening anything.
+- That nothing gets lost: the 20 real requests as they were after each of 579 tries. Every report
+  and every note has a place in the review, or repeats a target that is there.
 - A merge that GitHub refuses, with made-up data: the gate waits again and says why, and it can be
   approved again. Before, the app refused the second approval.
 

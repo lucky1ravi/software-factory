@@ -441,7 +441,7 @@ test("the text to keep has everything, also what was not touched", () => {
   const text = asText(DETAIL, start(REVIEW));
   const all = [
     "Who can join? Not decided. Now: Anyone can join.", "Users: 100 people", "Speed: 2 seconds (nobody said this) Nobody is in a hurry.",
-    "To put right: It is cut off.", "Stays for now: No limit. Also reported as: No limits", "## Signing in", "REQ-3, Sign in: 8 characters",
+    "To put right: It is cut off.", "Stays for now: No limit. Also reported: No limits", "## Signing in", "REQ-3, Sign in: 8 characters",
   ];
   for (const line of all) expect(text).toContain(line);
 });

@@ -128,6 +128,10 @@ def test_a_fault_that_two_agents_report_is_shown_once_with_both_texts() -> None:
             "The phone number isn't shown to other tenants on the booking page.",
         ),
         (
+            "The phone number isn't shown to other tenants on the booking page.",
+            "On the booking page the phone number is shown to all other tenants.",
+        ),
+        (
             "The plan is unsafe. In step 8 two test bookings on staging stay.",
             "The plan is unsafe. In step 9 two test accounts on staging stay as well.",
         ),
@@ -148,6 +152,20 @@ def test_different_faults_stay_apart(one: str, two: str) -> None:
     assert len(review.build([], [], [one, two]).faults) == 2
 
 
+@pytest.mark.parametrize(
+    ("one", "two"),
+    [
+        ("REQ-1: It is slow.", "REQ-1: It is slow."),
+        (f"T-001: {LEFT_ALONE}- Nobody tried it.", "T-001: Nobody tried it."),
+    ],
+)
+def test_the_same_few_words_about_one_place_are_one_fault(one: str, two: str) -> None:
+    (found,) = review.build([], [one], [two]).faults
+    assert found.open and found.texts == tuple(dict.fromkeys((one, two)))
+    # Nothing is left to say about the other one.
+    assert found.also == ()
+
+
 def test_the_same_first_sentence_is_the_same_fault() -> None:
     said = "No test clicked through the changed screens in a real browser."
     both = [f"T-001: {said} Try them yourself.", f"T-001: {said} It took too long."]
@@ -159,6 +177,8 @@ def test_the_same_first_sentence_is_the_same_fault() -> None:
     ("report", "nothing"),
     [
         ("Nothing.", True),
+        ("REQ-1: None.", True),
+        ("T-001: REQ-1; list: Nothing else.", True),
         (f"T-001: {LEFT_ALONE}Nothing else.", True),
         (f"{LEFT_ALONE}- None", True),
         (f"T-001: {LEFT_ALONE}Nothing warns before a deletion.", False),
@@ -173,14 +193,16 @@ def test_what_other_reports_say_is_there_to_read() -> None:
     more = "Nobody can call them."
     remark = f"T-002: {LEFT_ALONE}- {said} {more}"
     other = (
-        "In the `export` of tenants, phone number and email address are missing (L7)."
+        "In the `export` of tenants, phone number and email address are missing (L7). "
+        "Nobody can call them. It prints the bank account."
     )
     (one,) = review.build([], [], [said, remark, other]).faults
     assert (one.title, one.more) == (said, "")
-    # The same first sentence says nothing more, so what follows it stands there.
+    # Only what isn't there yet, so a difference stands at the front.
     assert one.also == (
         more,
-        "In the export of tenants, phone number and email address are missing.",
+        "In the export of tenants, phone number and email address are missing. "
+        "It prints the bank account.",
     )
 
 
@@ -270,7 +292,11 @@ def test_every_assumption_about_a_topic_stays() -> None:
         # Nearly the same words, with another number.
         "Assumption: Users: 60 visitors a day.",
         f"Target: Speed: A page opens within 2s (measured: x) {assumed}",
-        "Assumption: Speed: a page opens within 5s.",
+        "Assumption: Speed: a page opens within 15s.",
+        "Assumption: Speed: within 5s.",
+        # The opposite, although every word is there.
+        f"Target: Privacy: Tenants don't see phone numbers (measured: x) {assumed}",
+        "Assumption: Privacy: tenants see phone numbers.",
         # Two that are alike, and a target that they don't repeat.
         f"Target: Price: 5 euros (measured: x) {assumed}",
         "Assumption: Price: visitors pay by card in the app.",
@@ -280,7 +306,8 @@ def test_every_assumption_about_a_topic_stays() -> None:
     assert [one.note for one in found.targets] == [
         "The staff share no account. The staff speak English.",
         "All visitors have a smartphone. 60 visitors a day.",
-        "A page opens within 5s.",
+        "A page opens within 15s. Within 5s.",
+        "Tenants see phone numbers.",
         "Visitors pay by card in the app. Visitors pay by card at the desk.",
     ]
     assert found.themes == ()

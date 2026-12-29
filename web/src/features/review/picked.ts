@@ -174,7 +174,7 @@ export function asText({ review, summary }: Detail, picked: Picked): string {
   );
   const faults = (fresh: boolean) =>
     review.faults.flatMap((fault, at) => {
-      const others = fault.also.map((words) => `Also reported as: ${words}`);
+      const others = fault.also.map((words) => `Also reported: ${words}`);
       const words = [picked.faults[at] ? "To put right:" : "Stays for now:", fault.title, fault.more, ...others];
       return fault.new === fresh ? [words.filter(Boolean).join(" ")] : [];
     });
