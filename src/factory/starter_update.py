@@ -22,8 +22,10 @@ from factory.new_app import KITS, copy_kit
 # The app's note of the factory's commit that its starter files were last taken from.
 # Under it, one line `left <commit> <file>` for each fix that could not be added, with
 # the commit that the app's copy of that file still comes from. `first` stands for the
-# app's own first commit.
+# app's own first commit. A note without the line `complete` was written before left-out
+# fixes were kept, so everything since the app was made is looked at again.
 TAKEN = ".starter"
+COMPLETE = "complete"
 # The first commit of an app that the factory made.
 FIRST = "Start from the factory's starter kit"
 # A merge of these line by line can give a file that no tool accepts.
@@ -63,7 +65,8 @@ def update_app(factory_home: Path, app: App, copy: Path) -> Update:
         head = _git(factory_home, "rev-parse", "HEAD").decode().strip()
         # A fix that was left out stays on offer: it is compared from where it was.
         waiting = [f"left {earlier.get(n, taken)} {n}" for n in done.left]
-        (copy / TAKEN).write_text("\n".join([head, *waiting]) + "\n", "utf-8")
+        note = "\n".join([head, COMPLETE, *waiting])
+        (copy / TAKEN).write_text(f"{note}\n", "utf-8")
     return done
 
 
@@ -75,13 +78,15 @@ def _note(copy: Path) -> tuple[str, dict[str, str]]:
     taken, *others = note.read_text(encoding="utf-8").splitlines() or [""]
     earlier = {}
     for line in others:
+        if line == COMPLETE:
+            continue
         word, commit, name = (line.split(" ", 2) + ["", ""])[:3]
         if word != "left" or not name or not (commit == "first" or _is_commit(commit)):
             raise ConfigError(f"The app's {TAKEN} file doesn't read as it should.")
         earlier[name] = commit
     if not _is_commit(taken.strip()):
         raise ConfigError(f"The app's {TAKEN} file doesn't name a commit.")
-    return taken.strip(), earlier
+    return (taken.strip() if COMPLETE in others else "first"), earlier
 
 
 def _is_commit(text: str) -> bool:

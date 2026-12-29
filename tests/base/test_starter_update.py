@@ -99,9 +99,8 @@ def test_an_app_takes_the_fixes_made_after_it_was_created(tmp_path: Path) -> Non
 
     assert done == Update(changed=("later.txt",))
     assert (app_folder / "later.txt").read_text() == "A fix.\n"
-    assert (app_folder / TAKEN).read_text().strip() == git(
-        home, "rev-parse", "HEAD"
-    ).strip()
+    head = git(home, "rev-parse", "HEAD").strip()
+    assert (app_folder / TAKEN).read_text().split() == [head, "complete"]
     assert "`later.txt`" in words(app, done)
     # The next time it compares with the commit it noted, so there is nothing to do.
     git(app_folder, "add", "-A")
@@ -158,6 +157,30 @@ def test_a_fix_that_was_left_out_is_offered_again(tmp_path: Path) -> None:
     git(home, "commit", "-aqm", "newer")
     assert update_app(home, app, app_folder) == Update(changed=("both.txt",))
     assert (app_folder / "both.txt").read_text() == "newer\n"
+
+
+def test_an_older_note_has_everything_looked_at_again(tmp_path: Path) -> None:
+    home, app_folder = tmp_path / "factory", tmp_path / "app"
+    kit = KITS["page"]
+    given = tmp_path / "given"
+    copy_kit(REPO / kit.folder, kit, "Trial App", given)
+    plain = replace(kit, named={}, short_named={})
+    copy_kit(REPO / kit.folder, plain, "x", home / kit.folder)
+    put(home / kit.folder, {"later.txt": "A fix.\n"})
+    git(home, "init", "-q")
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "later")
+    subprocess.run(["cp", "-a", f"{given}/.", str(app_folder)], check=True)
+    git(app_folder, "init", "-q")
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", FIRST)
+    # As written before: the commit only, although later.txt never reached the app.
+    put(app_folder, {TAKEN: git(home, "rev-parse", "HEAD")})
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+
+    assert update_app(home, app, app_folder) == Update(changed=("later.txt",))
+    assert update_app(home, app, app_folder) == Update()
 
 
 def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> None:

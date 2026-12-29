@@ -193,8 +193,8 @@ Found while building them:
 - A new notice in a dialog was built plainer than in the approved screens, and no check
   noticed.
 - Room Booking was marked as having every starter fix although the calls between apps had been
-  left out. From now on left-out files stay on offer. For apps updated before, that record is
-  lost.
+  left out. Left-out files now stay on offer, also for apps updated before: their next
+  update looks at everything since they were made. Not tried on a real app.
 - The two apps of the trial have not been run against each other yet (**Apps together**).
 
 ## Agent tests
