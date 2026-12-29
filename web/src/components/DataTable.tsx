@@ -1,11 +1,15 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 
+import { download, toCsv } from "./csv";
+
 export interface Column<T> {
   key: string;
   title: string;
   /** What the column sorts by. A column without it can't be sorted. */
   sort?: (row: T) => string | number;
   show: (row: T) => ReactNode;
+  /** What a file of the list holds for it, where that isn't what it sorts by. */
+  text?: (row: T) => string | number;
   /** Numbers line up on the right. */
   number?: boolean;
 }
@@ -25,6 +29,8 @@ interface Props<T> {
   rows?: T[];
   /** Asks the server for one page. Whether a table has it never changes. */
   source?: (view: TableView) => { data?: { rows: T[]; total: number; page: number }; error: Error | null };
+  /** For a table that the server pages: every row that matches, for a file of them. */
+  all?: (view: TableView) => Promise<T[]>;
   columns: Column<T>[];
   id: (row: T) => string;
   /** The words that the search box looks through. */
@@ -60,7 +66,7 @@ function remembered(name: string, first: TableView): TableView {
 /** A list that stays usable with thousands of rows: searched, filtered, sorted and in pages. */
 const noSource = () => ({ data: undefined, error: null });
 
-export default function DataTable<T>({ name, rows = [], source, columns, id, words, filters = [], start, empty, detail, select }: Props<T>) {
+export default function DataTable<T>({ name, rows = [], source, all, columns, id, words, filters = [], start, empty, detail, select }: Props<T>) {
   const [open, setOpen] = useState("");
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [view, setView] = useState<TableView>(() =>
@@ -110,6 +116,20 @@ export default function DataTable<T>({ name, rows = [], source, columns, id, wor
       return after;
     });
   const span = columns.length + (select ? 1 : 0) + (detail ? 1 : 0);
+  const [exporting, setExporting] = useState(false);
+  const [problem, setProblem] = useState("");
+  const exportAll = async () => {
+    setExporting(true);
+    setProblem("");
+    try {
+      const every = source ? await all!(view) : found;
+      const values = every.map((row) => columns.map((column) => (column.text ?? column.sort)?.(row) ?? ""));
+      download(name, toCsv(columns.map((column) => column.title), values));
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "The file couldn't be made.");
+    }
+    setExporting(false);
+  };
   const step = "min-h-9 rounded-md border border-rule px-3 font-semibold disabled:opacity-40";
   return (
     <div className="overflow-hidden rounded-xl border border-rule bg-sheet">
@@ -232,7 +252,13 @@ export default function DataTable<T>({ name, rows = [], source, columns, id, wor
         <p role="status" className="text-mute">
           {total ? `${page * view.size + 1} to ${page * view.size + shown.length} of ${total}` : "0 rows"}
         </p>
-        <label className="ml-auto flex items-center gap-2">
+        {(!source || all) && (
+          <button type="button" className={`${step} ml-auto`} disabled={exporting || total === 0} onClick={() => void exportAll()}>
+            {exporting ? "Exporting…" : `Export ${total ? total : ""} to a file`}
+          </button>
+        )}
+        {problem && <p role="alert" className="text-warn">{problem}</p>}
+        <label className={`flex items-center gap-2 ${!source || all ? "" : "ml-auto"}`}>
           Rows
           <select value={view.size} onChange={(e) => change({ size: Number(e.target.value) })} className="w-auto">
             {SIZES.map((size) => (

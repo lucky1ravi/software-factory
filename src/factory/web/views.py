@@ -829,6 +829,7 @@ def page_of_runs(
     page: int = 0,
     size: int = 25,
     among: frozenset[str] | None = None,
+    every: bool = False,
 ) -> dict[str, Any]:
     """The runs that match, sorted, one page of them."""
     wanted = words.casefold().split()
@@ -851,7 +852,8 @@ def page_of_runs(
     found.sort(key=SORTS.get(sort, SORTS["started"]), reverse=down)
     size = max(1, min(size, PAGE_MOST))
     page = max(0, min(page, (len(found) - 1) // size if found else 0))
-    rows = found[page * size : (page + 1) * size]
+    # For a file of the whole list, all that match are given.
+    rows = found if every else found[page * size : (page + 1) * size]
     return {"rows": rows, "total": len(found), "page": page}
 
 

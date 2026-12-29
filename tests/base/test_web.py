@@ -104,6 +104,8 @@ def test_runs_are_searched_sorted_and_given_in_pages(client: TestClient) -> None
     assert [r["id"] for r in found["rows"]] == [STOPPED]
     assert client.get("/api/runs?state=done").json()["rows"][0]["id"] == DONE
     assert client.get("/api/runs?product=nothing").json()["total"] == 0
+    whole = client.get("/api/runs?size=2&page=1&every=true").json()
+    assert len(whole["rows"]) == whole["total"] == every["total"]
 
 
 def test_each_product_is_summed_up(client: TestClient) -> None:

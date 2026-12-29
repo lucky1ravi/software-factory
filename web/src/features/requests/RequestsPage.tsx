@@ -6,7 +6,7 @@ import DataTable, { type Filter } from "../../components/DataTable";
 import { KIND_FILTER, RUN_COLUMNS, STATE_FILTER, useRunPages } from "./runs";
 
 export default function RequestsPage() {
-  const source = useRunPages();
+  const pages = useRunPages();
   const names = (useProducts().data ?? []).map((product) => product.name).sort();
   const products: Filter<Summary> = {
     key: "product",
@@ -19,7 +19,7 @@ export default function RequestsPage() {
       <Body>
         <DataTable
           name="requests"
-          source={source}
+          {...pages}
           columns={RUN_COLUMNS}
           id={(run) => run.id}
           words={() => ""}

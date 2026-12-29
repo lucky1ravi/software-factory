@@ -11,10 +11,11 @@ const link = "underline underline-offset-4";
 
 const columns = (repo: string): Column<PastRelease>[] => [
   { key: "at", title: "When", sort: (one) => one.at, show: (one) => when(one.at) },
-  { key: "environment", title: "Where", sort: (one) => one.environment, show: (one) => PLACES[one.environment] },
+  { key: "environment", title: "Where", sort: (one) => one.environment, text: (one) => PLACES[one.environment], show: (one) => PLACES[one.environment] },
   {
     key: "version",
     title: "Version",
+    text: (one) => one.sha,
     show: (one) => (
       <a href={`https://github.com/${repo}/commit/${one.sha}`} target="_blank" rel="noreferrer" className={link}>
         {one.version}
@@ -25,12 +26,14 @@ const columns = (repo: string): Column<PastRelease>[] => [
     key: "result",
     title: "Result",
     sort: (one) => one.result,
+    text: (one) => RESULTS[one.result],
     show: (one) => <span className={one.result === "failed" ? "font-semibold text-warn" : ""}>{RESULTS[one.result]}</span>,
   },
-  { key: "uat", title: "UAT", show: (one) => (one.uat ? one.uat : "") },
+  { key: "uat", title: "UAT", text: (one) => one.uat, show: (one) => (one.uat ? one.uat : "") },
   {
     key: "run",
     title: "Record",
+    text: (one) => one.url,
     show: (one) =>
       one.url ? (
         <a href={one.url} target="_blank" rel="noreferrer" className={link}>

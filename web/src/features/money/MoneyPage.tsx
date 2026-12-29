@@ -24,14 +24,14 @@ const COLUMNS: Column<Summary>[] = [
   },
   { key: "state", title: "State", sort: (run) => run.headline, show: (run) => run.headline },
   { key: "spent", title: "Used", number: true, sort: (run) => run.spent_usd, show: (run) => usd(run.spent_usd) },
-  { key: "limit", title: "Limit", number: true, show: (run) => usd(run.limit_usd) },
+  { key: "limit", title: "Limit", number: true, text: (run) => run.limit_usd, show: (run) => usd(run.limit_usd) },
 ];
 
 export default function MoneyPage() {
   const home = useHome();
   const settings = useFactorySettings();
   const used = useProducts();
-  const source = useRunPages();
+  const pages = useRunPages();
   if (!home.data) return <Loading error={home.error} />;
   const { today_usd, day_usd, runs } = home.data;
   const total = home.data.spent_usd;
@@ -107,7 +107,7 @@ export default function MoneyPage() {
         <h2>Each run</h2>
         <DataTable
           name="money"
-          source={source}
+          {...pages}
           columns={COLUMNS}
           id={(run) => run.id}
           words={() => ""}

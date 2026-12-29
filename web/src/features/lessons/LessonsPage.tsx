@@ -18,10 +18,11 @@ const number = (one: Lesson) => Number(one.id.replace(/\D/g, ""));
 const order = (one: Lesson) => (one.status === "waiting" ? 2 : one.status === "approved" ? 1 : 0) * 1e6 + number(one);
 
 const COLUMNS: Column<Lesson>[] = [
-  { key: "id", title: "No.", sort: number, show: (one) => <strong>{one.id}</strong> },
+  { key: "id", title: "No.", sort: number, text: (one) => one.id, show: (one) => <strong>{one.id}</strong> },
   {
     key: "text",
     title: "What the agent will read",
+    text: (one) => one.text,
     show: (one) => (
       <>
         <span className="block max-w-[100ch] min-w-56">{one.text}</span>
@@ -32,7 +33,7 @@ const COLUMNS: Column<Lesson>[] = [
   },
   { key: "agent", title: "Agent", sort: (one) => one.agent_title, show: (one) => one.agent_title },
   { key: "where", title: "For", sort: (one) => one.where, show: (one) => one.where },
-  { key: "status", title: "State", sort: order, show: (one) => STATUS[one.status] },
+  { key: "status", title: "State", sort: order, text: (one) => STATUS[one.status], show: (one) => STATUS[one.status] },
 ];
 
 export default function LessonsPage() {
