@@ -383,7 +383,7 @@
   }
  ],
  "position": 24,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1556,12 +1556,17 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-29T10:45:03+00:00",
+   "usd": 0.5283268999999999,
+   "turns": 50,
+   "session": "73badf1d-ad18-4dc1-8c9d-bc5d932217be",
+   "outcome": "failed",
+   "problems": [
+    "frontend/src/acceptance/app.tsx belongs to no task.",
+    "frontend/src/acceptance/bench.tsx belongs to no task.",
+    "frontend/src/acceptance/launch.ts belongs to no task.",
+    "frontend/src/acceptance/users.tsx belongs to no task."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -1922,9 +1927,18 @@
   "test-designer: req-#.f has no test. add one, or a reason under \"not tested\".": 1,
   "test-designer: req-#.e has no test. add one, or a reason under \"not tested\".": 1,
   "test-designer: req-#.d has no test. add one, or a reason under \"not tested\".": 1,
-  "test-designer: vitest unhandled errors: uncaught exception: window is not defined gives different results on the same code. find out what it depends on.": 1
+  "test-designer: vitest unhandled errors: uncaught exception: window is not defined gives different results on the same code. find out what it depends on.": 1,
+  "task-planner: frontend/src/acceptance/bench.tsx belongs to no task.": 1,
+  "task-planner: frontend/src/acceptance/users.tsx belongs to no task.": 1,
+  "task-planner: frontend/src/acceptance/launch.ts belongs to no task.": 1,
+  "task-planner: frontend/src/acceptance/app.tsx belongs to no task.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "frontend/src/acceptance/app.tsx belongs to no task.",
+  "frontend/src/acceptance/bench.tsx belongs to no task.",
+  "frontend/src/acceptance/launch.ts belongs to no task.",
+  "frontend/src/acceptance/users.tsx belongs to no task."
+ ],
  "open_points": [],
  "broke": [
   "L17",

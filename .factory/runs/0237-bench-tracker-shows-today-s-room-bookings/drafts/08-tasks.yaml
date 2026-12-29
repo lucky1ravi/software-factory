@@ -1,0 +1,80 @@
+first: []
+before_release:
+  - "Release Room Booking first, as 05-contract.md says, so that the call Bench Tracker needs is already there."
+  - 'In infra/versions.tf, set `required_version = ">= 1.11"` and run Terraform with 1.11 or newer.'
+  - 'Add to infra/secrets.tf `resource "aws_secretsmanager_secret" "roombooking_key" { name = "${local.name}-roombooking-key" }`, and never read its value in Terraform.'
+  - 'Add to infra/secrets.tf `resource "aws_secretsmanager_secret_version" "roombooking_key" { secret_id = aws_secretsmanager_secret.roombooking_key.id  secret_string_wo = "not-set"  secret_string_wo_version = 1 }`, each setting on its own line, and never raise the version.'
+  - 'In infra/app.tf, add `[aws_secretsmanager_secret.roombooking_key.arn],` inside the `concat(...)` of `read_secrets`, and `[{ name = "PRODUCT_APPS_PARTNERS_ROOMBOOKING_KEY", valueFrom = aws_secretsmanager_secret.roombooking_key.arn }],` inside the `secrets = concat(...)` of the app container.'
+  - 'In infra/release-role.tf, add to `data "aws_iam_policy_document" "release"`: `statement { effect = "Deny"  actions = ["secretsmanager:GetSecretValue"]  resources = [aws_secretsmanager_secret.roombooking_key.arn] }`, each setting on its own line.'
+  - 'In the variables of test and of production, add `PRODUCT_APPS_PARTNERS_ROOMBOOKING_URL = "https://<that environment''s Room Booking address>"` to `extra_environment`, keeping its other entries.'
+  - "In test and in production, before the real key is set, check that the release login is refused the secret's value and that a release run from another branch or a pull request is refused."
+  - "Put one random key of 32 or more visible characters without spaces (different for test and production) straight into both apps' Secrets Managers, then restart every copy of both apps, which signs their users out."
+  - "After the release, check that Bench Tracker's containers reach Room Booking over HTTPS and that 'Today's rooms' shows the list."
+tasks:
+  - id: T-001
+    title: See today's room bookings on the new page "Today's rooms"
+    goal: >-
+      An admin, recruiter or delivery manager opens "Today's rooms" from the top bar or
+      Home and sees Room Booking's bookings for today in its order, or "No bookings today".
+      The list is fetched again each time the page is opened.
+    checks: [REQ-4.a, REQ-9.a, REQ-9.b, REQ-9.c, REQ-9.d, REQ-9.e, REQ-10.a, REQ-10.b, REQ-10.c, REQ-11.a, REQ-11.b, REQ-12.a, REQ-12.b]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsStandIn.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsLinked.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq04NewKeyTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq09ListTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq10WhoTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq11FreshTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq12EmptyTest.java
+      - frontend/src/acceptance/rooms.tsx
+      - frontend/src/acceptance/rooms-req9-list.test.tsx
+      - frontend/src/acceptance/rooms-req10-who.test.tsx
+      - frontend/src/acceptance/rooms-req11-fresh.test.tsx
+      - frontend/src/acceptance/rooms-req12-empty.test.tsx
+    depends_on: []
+    files:
+      - backend/src/main/java/com/wissen/product/apps/PartnerApps.java
+      - backend/src/main/java/com/wissen/product/rooms/*
+      - backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+      - frontend/src/features/rooms/*
+      - frontend/src/App.tsx
+      - frontend/src/components/Layout.tsx
+      - frontend/src/features/home/HomePage.tsx
+      - frontend/src/api/types.ts
+    lines: 230
+    done_when:
+      - "The tests listed for this task pass. GET /api/room-bookings/today is named in SecurityConfig for ADMIN, RECRUITER and DELIVERY_MANAGER, before the general /api/** rule; anything else under /api/room-bookings/ is refused."
+      - "The existing ActiveAccountFilter is the check of the person's current state (it reads the database at every request, and email, role, password and reset changes all end sessions). No second check or session fingerprint is added."
+      - "The call follows 05-contract.md: a new method in the apps package on java.net.http.HttpClient, key only in one Authorization header, no redirect, no retry, no cookie, no database transaction held. PartnerApps.client() isn't used for it, as it waits 10 s."
+      - "The key is sent only to https://, or to http:// on localhost, 127.0.0.1 or host.docker.internal, and only if it is 32 or more visible ASCII characters without spaces. No setting turns this off. No log or error holds the key, names, titles or an exception's own text."
+      - "The page follows the prototype: table or cards, times shown unchanged, values as plain text that wraps at 360 px, a loading state first, nothing kept after leaving (gcTime 0), no refetch on focus or reconnect, and no rows keyed only by room name. A Member sees \"You can't open this page\" and the page asks nothing."
+      - "\"No bookings today\" shows only after a successful answer with an empty list."
+  - id: T-002
+    title: Say when today's bookings can't be loaded
+    goal: >-
+      When Room Booking is slow, down, refuses or answers nonsense, or no usable key or
+      address is set, the page says "Today's bookings can't be loaded" with no list, and the
+      rest of Bench Tracker keeps working. The app starts even while the key is "not-set".
+    checks: [REQ-4.b, REQ-4.c, REQ-5.a, REQ-5.b, REQ-5.c, REQ-5.d, REQ-13.a, REQ-13.b, REQ-13.c]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq04KeyTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq04OtherKeyTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq05SecretTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq05PlainAddressTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq13UnavailableTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/RoomsReq13NotSetUpTest.java
+      - frontend/src/acceptance/rooms-req13-failed.test.tsx
+    depends_on: [T-001]
+    files:
+      - backend/src/main/java/com/wissen/product/apps/AppLinks.java
+      - backend/src/main/java/com/wissen/product/apps/PartnerApps.java
+      - backend/src/main/java/com/wissen/product/rooms/*
+      - frontend/src/features/rooms/*
+      - frontend/src/api/client.ts
+    lines: 150
+    done_when:
+      - "The tests listed for this task and the existing AppCallsTest pass."
+      - "A partner with a missing, short or otherwise unusable key no longer stops the start; it counts as no key and nothing is sent, also through PartnerApps.client(). A short key of a caller and a partner with a key but no address still stop the start."
+      - "Every failure on the way (not set up, unsafe address, any status but 200, redirect, no whole answer within 5 s, unreadable body, or any entry lacking one of the five text fields) gives 502 with code ROOM_BOOKINGS_UNAVAILABLE. Unknown fields are ignored, and there is never a partial list."
+      - "Logs hold only a fixed reason such as \"refused\", \"too slow\" or \"unreadable\": never the exception, its cause, the answer body or the key. Room Booking's error text never reaches the browser."
+      - "The page shows only the message on any failure, also without a connection, with no earlier list and no automatic retry, and the browser gives up after 7 seconds."
