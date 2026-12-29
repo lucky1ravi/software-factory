@@ -44,11 +44,13 @@ Anyone who opens the app can create an account with an email and a password, and
 - Suggested: a password has at least 8 characters; the confirmation link works once, for 24 hours, and a new one can be requested
 - Suggested: sign-up shows the privacy notice and asks the person to agree to it
 - Suggested: signing up with an email that already has an account shows the same "Check your email" message, and that email is told an account exists
+- Suggested: passwords and confirmation links are never printed or logged, and passwords are never stored in a readable form
 - Screen: yes
 - REQ-1.a: Given a new email, when the person signs up with a password of 8 characters, confirms being 18 or older, agrees to the notice and opens the link, then they can sign in.
 - REQ-1.b: Given the age box or the agreement box is not ticked, when the person tries to sign up, then no account is made and the page says why.
 - REQ-1.c: Given an account whose email is not confirmed, when the person tries to sign in, then they are not let in and can ask for a new link.
 - REQ-1.d: Given a confirmation link older than 24 hours or already used, when it is opened, then it confirms nothing and offers a new link.
+- REQ-1.e: Given a sign-up and a confirmation have been done, when the logs and the stored data are looked at, then no password or confirmation link is printed or logged, and no password can be read.
 
 ### REQ-2: Sign in and sign out
 A person signs in with email and password on any of their devices. A device stays signed in for 30 days, or until they sign out.
@@ -56,11 +58,14 @@ A person signs in with email and password on any of their devices. A device stay
 - Source: 00-answers.md, "30 days, or until they sign out"
 - Suggested: the 30 days count from sign-in; signing out removes the tasks from that device, and only the sign-in page shows afterwards
 - Suggested: if changes are still waiting to be saved, sign-out first warns that they will be lost
+- Suggested: when a sign-in ends without sign-out (the 30 days pass or the password is reset), an open or offline device shows only the sign-in page at its next contact; its unsent changes are kept, and are sent only after the same person signs in again, never for another account and never shown to another person; if the account was deleted, they are erased
 - Screen: yes
 - REQ-2.a: Given a confirmed account, when the person signs in on a phone and on a computer, then both show the same tasks.
 - REQ-2.b: Given a signed-in person, when they sign out and press the browser's back button, then only the sign-in page shows.
 - REQ-2.c: Given a sign-in made 31 days ago, when the app is opened with internet, then it asks to sign in again.
 - REQ-2.d: Given a change made without internet, when the person presses sign out, then a warning appears, and cancelling it keeps them signed in with the change.
+- REQ-2.e: Given an offline device with an unsent change whose 30 days have passed, when the connection returns, then only the sign-in page shows and nothing is sent; after the same person signs in, the change is sent.
+- REQ-2.f: Given such a device, when another person signs in on it, then the unsent change is neither shown nor sent.
 
 ### REQ-3: Wait after wrong passwords
 After 5 wrong passwords, the person waits 15 minutes.
@@ -75,10 +80,13 @@ A person who forgot their password gets a reset link by email, valid for 30 minu
 - Source: 00-answers.md, "A reset link by email, valid for 30 minutes"
 - Suggested: the link works once; a reset signs out all devices, ends a wrong-password wait and is confirmed to the person by email
 - Suggested: the page shows the same message whether or not the email has an account
+- Suggested: reset links and new passwords are never printed or logged; a device signed out by a reset behaves as REQ-2 says for a sign-in that ended
 - Screen: yes
 - REQ-4.a: Given a link sent 10 minutes ago, when the person sets a new password of 8 or more characters, then the new one works, the old one doesn't, and an email confirms the change.
 - REQ-4.b: Given a link sent 31 minutes ago or already used, when it is opened, then the password stays and the page offers a new link.
 - REQ-4.c: Given an email with no account, when a reset is asked for, then the page shows the usual message and no link is sent.
+- REQ-4.d: Given a device that is open and signed in, when the password is reset elsewhere, then at its next contact it shows only the sign-in page.
+- REQ-4.e: Given a reset has been done, when the logs are looked at, then neither the reset link nor the new password is in them.
 
 ### REQ-5: Own list of tasks
 A signed-in person sees their own tasks and those shared with them, newest at the top. Nobody sees a task that isn't theirs or shared with them.
@@ -98,11 +106,13 @@ A person adds a task of up to 200 characters.
 - Source: 00-answers.md, "Up to 200 characters"
 - Source: 00-answers.md, "Yes, both are listed"
 - Suggested: spaces at the start and end are removed
+- Suggested: a task is told apart by its wording, its due date and time if it has them, and its owner's email; lists show the owner's email on tasks shared with you (your own show none), and messages about a task always show it; tasks that are equal in all of these look alike
 - Screen: yes
 - REQ-6.a: Given the list, when the person adds "Buy milk", then it appears at the top, not ticked.
 - REQ-6.b: Given an empty entry or only spaces, when the person adds it, then no task is made.
 - REQ-6.c: Given a text of 201 characters, when the person adds it, then it is refused with the limit shown and the text stays in the box; 200 characters are accepted.
-- REQ-6.d: Given a task "Buy milk", when the person adds "Buy milk" again, then both are listed.
+- REQ-6.d: Given a task "Buy milk", when the person adds "Buy milk" again, then both are listed, and with no due date on either they look alike.
+- REQ-6.e: Given two tasks "Buy milk" shared with a person by two different owners, when that person's list opens, then each shows its own owner's email.
 
 ### REQ-7: Tick and untick a task
 A ticked task stays in its place, crossed out, and can be unticked.
@@ -187,8 +197,9 @@ When one person ticks or unticks a shared task, it changes for everyone.
 ### REQ-15: Tell a person about a share
 A person gets a notification and an email when a task is shared with them.
 - Source: 00-answers.md, "A notification and an email"
+- Suggested: both show the task's wording, the owner's email and the due date if there is one (REQ-6)
 - Screen: yes
-- REQ-15.a: Given a person who allows notifications, when a task is shared with them, then they get one notification and one email naming the task and the owner.
+- REQ-15.a: Given a person who allows notifications, when a task "Buy milk" due 5 Jan 2027 is shared with them, then they get one notification and one email, each showing "Buy milk", that date and the owner's email.
 - REQ-15.b: Given a person who has not allowed notifications, when a task is shared with them, then they still get the email.
 
 ### REQ-16: End sharing
@@ -206,12 +217,13 @@ When the owner deletes a shared task or their account, everyone on it gets a not
 - Source: 00-answers.md, "The others can still see the task, but in an archived state. They can't change anything"
 - Source: 00-answers.md, "a person can remove themselves"
 - Suggested: the notice goes as a notification and an email
+- Suggested: the notice shows the task's wording, the due date if there is one, and the owner's email, or "Deleted account" when the account was deleted (REQ-6); two archived tasks equal in these look alike
 - Suggested: an archived task keeps its wording, tick and due date, gets no "Overdue" mark and no reminders; each person can remove it from their own list
 - Suggested: after an account is deleted, its archived tasks show "Deleted account" instead of the email; a task is erased once nobody has it in their list
 - Screen: yes
-- REQ-17.a: Given a task shared with two people, when the owner deletes it, then it leaves the owner's list, both get a notice, and both see it marked "Archived".
+- REQ-17.a: Given a task shared with two people, when the owner deletes it, then it leaves the owner's list, both get a notice showing its wording, due date if any and the owner's email, and both see it marked "Archived".
 - REQ-17.b: Given an archived task, when a person who had "Edit" tries to tick or change it, even by a direct request, then nothing changes.
-- REQ-17.c: Given an owner with a shared task, when they delete their account, then the others see it archived with "Deleted account" and not the owner's email.
+- REQ-17.c: Given an owner with a shared task, when they delete their account, then the others get a notice and see it archived, both showing its wording, due date if any and "Deleted account", not the owner's email.
 - REQ-17.d: Given a person offline with a change to a task the owner then deleted, when they reconnect, then the change is refused with a message and the task shows as archived.
 
 ### REQ-18: Set a reminder time
@@ -230,26 +242,34 @@ At the reminder time, the owner and everyone the task is shared with are reminde
 - Source: 00-answers.md, "Notifications, email, SMS, WhatsApp"
 - Source: 00-answers.md, "Everyone with whom it is shared"
 - Suggested: it is sent within 1 minute of the time; if one way fails, the others still go and the failed one is tried again for up to 1 hour, never delivered twice on purpose
+- Suggested: each reminder shows the task's wording, the owner's email and the due date if there is one (REQ-6)
+- Suggested: you supply the keys of the email, SMS and WhatsApp sending services at setup; they are never printed or logged, never put in the code and never sent to a browser
 - Screen: no
-- REQ-19.a: Given a task shared with two people, when the reminder time comes, then all three get it within 1 minute by their switched-on ways.
+- REQ-19.a: Given a task shared with two people, when the reminder time comes, then all three get it within 1 minute by their switched-on ways, each showing its wording, the owner's email and the due date if any.
 - REQ-19.b: Given a failing SMS service, when the time comes, then the other ways still arrive, and after the service returns within 1 hour the SMS arrives once.
+- REQ-19.c: Given the keys are set and messages have been sent or have failed, when the code, the logs and what the browser receives are looked at, then no key is in any of them.
 
 ### REQ-20: No reminder for a finished task
-No reminder is sent for a task ticked or deleted before the reminder time.
+No reminder is sent for a task whose tick or deletion was saved online before the reminder time.
 - Source: 00-answers.md, "It is not sent"
+- Suggested: a tick, untick or deletion made without internet counts from when it is saved online, so a reminder due before then follows what was last saved
 - Suggested: if it is unticked before the reminder time, the reminder is sent; unticking after that time sends nothing
 - Screen: no
-- REQ-20.a: Given a task ticked before its reminder time, when the time comes, then nobody gets anything.
-- REQ-20.b: Given a task deleted before its reminder time, when the time comes, then nobody gets anything, including people who see it as archived.
+- REQ-20.a: Given a task ticked online before its reminder time, when the time comes, then nobody gets anything.
+- REQ-20.b: Given a task deleted online before its reminder time, when the time comes, then nobody gets anything, including people who see it as archived.
+- REQ-20.c: Given a task ticked or deleted on an offline device before its reminder time, when the connection returns only after that time, then the reminder was sent at its time.
 
 ### REQ-21: Notifications as alarms
 The alarm is a notification with the device's usual sound.
 - Source: 00-answers.md, "A notification with the device's usual sound is enough"
 - Suggested: the app asks for permission when the person switches notifications on; they arrive on each signed-in device that allows them, also when the app is closed where the device supports it (on an iPhone the app may first need adding to the home screen)
+- Suggested: after sign-in, while the person has notifications on, each device with no permission choice yet shows an "Allow notifications" button, and pressing it asks for permission; the button stays until a choice is made
 - Screen: yes
 - REQ-21.a: Given a device that allows notifications, when a reminder is due, then a notification appears with the device's usual sound, subject to the device's own sound settings.
 - REQ-21.b: Given a device that refuses permission, when the person switches notifications on, then the page says they are blocked on this device and how to allow them.
 - REQ-21.c: Given a signed-out device, when a reminder is due, then it shows no notification.
+- REQ-21.d: Given a new account, when the person first signs in, then an "Allow notifications" button shows, and after they press it and allow, a due reminder appears on that device.
+- REQ-21.e: Given a person who allowed notifications on a phone, when they first sign in on a computer, then the computer shows the button too, and after they press it and allow, both devices get the next reminder.
 
 ### REQ-22: Choose reminder ways
 Each person switches each of the four ways on or off for themselves.
@@ -270,6 +290,7 @@ A person can add an Indian phone number and confirms it with a code.
 - REQ-23.b: Given a number starting +44, or with 9 digits, when it is entered, then it is refused with a message and no code is sent.
 - REQ-23.c: Given a wrong code 5 times or a code 11 minutes old, when it is entered, then the number stays unconfirmed and a new code is needed.
 - REQ-23.d: Given a removed number, when a reminder is due, then no SMS or WhatsApp is sent.
+- REQ-23.e: Given "+91 98765 43210" or "+919876543210", when the person enters it, then it is accepted, a code is sent, and it shows as "+91 98765 43210".
 
 ### REQ-24: Daily SMS and WhatsApp limit
 Each person sets how many SMS and how many WhatsApp reminders they may get in a day. There is no highest number. Before they change it, it is 5 of each.
@@ -289,11 +310,13 @@ Only the app owner's account sets the privacy contact's name and email in the ap
 - Source: 00-answers.md, "Only one owner account, yours, which still sees no one else's tasks"
 - Source: 00-answers.md, "Nobody else can sign up until it is filled in"
 - Suggested: the owner account is the one whose email you give before launch, made by the normal sign-up with your own password; it can't be deleted in the app, and the contact can be changed but not emptied
+- Suggested: your password for this account is typed only by you; it is never printed or logged, never stored in a readable form and never put in the code
 - Screen: yes
 - REQ-25.a: Given no contact yet, when someone other than the owner tries to sign up, then they can't, and the page says sign-up isn't open yet.
 - REQ-25.b: Given the owner saves a name and a valid email, when the privacy notice opens, then it shows them.
 - REQ-25.c: Given another account, when it tries to change the contact, even by a direct request, then nothing changes.
 - REQ-25.d: Given an empty name or a wrongly formed email, when the owner saves, then the old contact stays and the page says why.
+- REQ-25.e: Given the owner account has been made and used, when the code and the logs are looked at, then its password is in neither.
 
 ### REQ-26: Privacy notice
 The app shows a privacy notice, as the DPDP law requires, in English and Hindi, with the privacy contact.
@@ -308,10 +331,12 @@ The app shows a privacy notice, as the DPDP law requires, in English and Hindi, 
 A person sees the data held about them and can change their email. Other requests go to the privacy contact.
 - Source: 00-answers.md, "An account page shows it and lets them change their email; other requests go to the contact email"
 - Suggested: it shows email, phone number, reminder settings and whom they share tasks with; a new email takes effect after its link is opened (valid 24 hours), and the old email is told
+- Suggested: the current password is asked before an email change; a wrong one changes nothing and counts toward the 5 wrong tries of REQ-3
 - Screen: yes
 - REQ-27.a: Given a signed-in person, when they open the page, then it shows that data and the privacy contact, and nobody else's settings.
-- REQ-27.b: Given a new, unused email, when its link is opened, then they sign in with it, and the old email has been told.
-- REQ-27.c: Given an email another account uses, when it is entered, then the email stays and the person is told it can't be used.
+- REQ-27.b: Given a new, unused email entered with the right current password, when its link is opened, then they sign in with it, and the old email has been told.
+- REQ-27.c: Given an email another account uses, when it is entered with the right current password, then the email stays and the person is told it can't be used.
+- REQ-27.d: Given a signed-in device, when a new email is entered with a wrong current password, then the email stays, no link is sent and the page says why.
 
 ### REQ-28: Delete the account
 A person can delete their account, which erases all their data at once. Tasks they had shared stay visible to the others as archived (REQ-17). Unused accounts are kept.
@@ -326,10 +351,12 @@ A person can delete their account, which erases all their data at once. Tasks th
 ### REQ-29: Work without internet once open
 Internet is needed to open the app. Once open, a person can keep working with their tasks without it.
 - Source: 00-answers.md, "Internet is needed to open it; once open, it works without"
-- Suggested: without internet, a person can add, tick, edit, date and delete as their rights allow; sharing and account settings need internet; changes are saved when the connection returns, while the app is still open
+- Suggested: without internet, a person can add, tick, edit, date and delete as their rights allow; sharing and account settings need internet; changes are saved when the connection returns
+- Suggested: unsent changes are kept on the device, also when the app is closed, and are sent at the next open with internet for the same signed-in person; if their sign-in has ended, REQ-2 applies; a tick or deletion stops a reminder only once saved online (REQ-20)
 - Screen: yes
 - REQ-29.a: Given an open app with no internet, when a task is added and ticked, then it shows so, and reaches the other devices after the connection returns.
 - REQ-29.b: Given no internet, when the person tries to share a task, then the app says internet is needed and nothing changes.
+- REQ-29.c: Given a task added without internet, when the app is closed and later opened with internet by the same signed-in person, then the task is there and reaches their other devices.
 
 ### REQ-30: Copies stay in step
 Open copies of the list show each other's changes within 2 seconds while online, and deleted tasks never come back.
@@ -366,3 +393,11 @@ If a change can't be saved or saved tasks can't be read, a message says so, and 
 
 ## Changes
 - REQ-5: removed the source line "Each has their own private list", which was my suggestion and not your words. It now quotes your reply about sharing. No "Suggested" line was needed, because the requirement and its other source already say who sees which tasks.
+- REQ-21, REQ-22: each device with no permission choice now offers an "Allow notifications" button after sign-in (REQ-21, checks d and e). REQ-22's default stays.
+- REQ-29: unsent changes are now kept when the app closes and sent at the next open for the same person (check c).
+- REQ-2, REQ-4, REQ-29: added what a device does when its sign-in ends: only the sign-in page, and unsent changes wait for the same person (REQ-2.e, 2.f, 4.d).
+- REQ-20, REQ-29: the reminder rule now counts from when the change is saved online (REQ-20.c).
+- REQ-27: an email change now asks for the current password (check d).
+- REQ-6, REQ-15, REQ-17, REQ-19: named the fields that tell tasks apart, said when two look alike, and put them in the checks.
+- REQ-1, REQ-4, REQ-19, REQ-25: added how passwords, links and service keys are handled, and that you supply the keys.
+- REQ-23: added a check that enters the number as the app shows it (check e).

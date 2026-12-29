@@ -2894,7 +2894,7 @@
    "agent": "product-analyst",
    "app": null,
    "kind": "avoid",
-   "text": "REQ-21, REQ-22: Notifications are on by default, but permission is asked only when a person switches them on, so new people and second devices are never asked. Offer the permission on each device after sign-in, from a button, and check it.; REQ-29: Changes made without internet are lost without warning if the app closes before the connection returns. Keep them and send them at the next open for the same person, or at least show they are unsaved and warn before closing.; REQ-27: The email can be changed without the password, so anyone holding a signed-in device can take over the account. Ask fo",
+   "text": "Follow each default and each risky action through its whole path: a default-on feature that needs a device permission must offer it on every device; unsent work must survive closing the app, or be shown with a warning; and changing anything that controls account recovery must ask for the current password.",
    "said": "REQ-21, REQ-22: Notifications are on by default, but permission is asked only when a person switches them on, so new people and second devices are never asked. Offer the permission on each device after sign-in, from a button, and check it.; REQ-29: Changes made without internet are lost without warning if the app closes before the connection returns. Keep them and send them at the next open for the same person, or at least show they are unsaved and warn before closing.; REQ-27: The email can be changed without the password, so anyone holding a signed-in device can take over the account. Ask for the current password first and check a wrong one.",
    "by": "spec-critic",
    "at": "2026-12-29T15:32:02+00:00",
