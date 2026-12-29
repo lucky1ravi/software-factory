@@ -90,17 +90,25 @@ export default function NewRequestPage() {
             <span className="font-semibold">Anyone can read what you send.</span> This factory's repository is public on GitHub, so your words, files and links are too. Don't add client material or anything private.
           </p>
         )}
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
         <Card>
-          <form onSubmit={submit} className="max-w-2xl space-y-4">
+          <form onSubmit={submit} className="grid items-start gap-x-8 gap-y-4 lg:grid-cols-2">
+            {/* Two columns, so that a wide screen shows the whole form: what you want, then about it. */}
+            <div className="space-y-4">
             <label className="block font-semibold">
               Short title
               <input required maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} className="mt-1 font-normal" />
             </label>
             <label className="block font-semibold">
               What do you want?
-              <textarea required rows={8} value={form.want} onChange={(e) => set({ want: e.target.value })} placeholder="Who needs it, what should happen, and why" className="mt-1 font-normal" />
+              <textarea required rows={10} value={form.want} onChange={(e) => set({ want: e.target.value })} placeholder="Who needs it, what should happen, and why" className="mt-1 font-normal" />
             </label>
+            <label className="block font-semibold">
+              Links <span className="font-normal text-mute">Apps like the one you want, one on each line. The text of the first 5 pages is read for the agents. Pages behind a sign-in, and Figma, can't be read.</span>
+              <textarea rows={2} value={form.links} onChange={(e) => set({ links: e.target.value })} placeholder="https://" className="mt-1 font-normal" />
+            </label>
+            </div>
+            <div className="space-y-4">
             <label className="block font-semibold">
               Which app is it about?
               <select value={form.app} onChange={(e) => set({ app: e.target.value })} className="mt-1 font-normal">
@@ -169,10 +177,6 @@ export default function NewRequestPage() {
                 These files are over 4 MB together. Remove one, or make the pictures smaller.
               </p>
             )}
-            <label className="block font-semibold">
-              Links <span className="font-normal text-mute">Apps like the one you want, one on each line. The text of the first 5 pages is read for the agents. Pages behind a sign-in, and Figma, can't be read.</span>
-              <textarea rows={2} value={form.links} onChange={(e) => set({ links: e.target.value })} placeholder="https://" className="mt-1 font-normal" />
-            </label>
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={form.plan_first} onChange={(e) => set({ plan_first: e.target.checked })} className="mt-1 w-auto" />
               <span>
@@ -184,6 +188,8 @@ export default function NewRequestPage() {
               When do you need it? <span className="font-normal text-mute">You can leave this empty.</span>
               <input maxLength={200} value={form.when} onChange={(e) => set({ when: e.target.value })} className="mt-1 font-normal" />
             </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4 lg:col-span-2">
             <ErrorNote error={send.error} />
             <Button type="submit" disabled={send.isPending || tooLarge || (isSeveral && (chosen.length < 2 || chosen.length > 4))}>Send to the factory</Button>
             {/* Beside the button, where the person is looking: at the top of a long form it is out of sight. */}
@@ -192,6 +198,7 @@ export default function NewRequestPage() {
                 Sent. It shows on <a href="#/" className="underline">Today</a> in about a minute.
               </p>
             )}
+            </div>
           </form>
         </Card>
         <Estimate />
