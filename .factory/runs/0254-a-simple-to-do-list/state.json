@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -649,15 +649,19 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T15:36:31+00:00",
+   "usd": 0.16520890000000002,
+   "turns": 9,
+   "session": "b6507d25-4402-447b-8e0d-e6fc6390a3ef",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "REQ-23: the limit of 5 phone codes a day is not stated per phone number, so several accounts could send paid SMS codes to one stranger's number. Counting the 5 per number as well would close this."
+   ],
+   "files": {
+    "03-spec-review.md": "67e45f3c81c3f64c427f5b9a50a86603b493acfd421d619d08c27324ad358173"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
