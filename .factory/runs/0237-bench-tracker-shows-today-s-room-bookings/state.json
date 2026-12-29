@@ -414,14 +414,21 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 35,
- "status": "working",
+ "position": 36,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 30,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-4",
+  "since": "2026-12-29T12:27:26+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2044,15 +2051,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T12:27:26+00:00",
+   "usd": 0.0623946,
+   "turns": 7,
+   "session": "4317630c-a262-4b88-947f-f951425fad7b",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "apps/bench-tracker/12-code-map.md": "137b23d979ae7a84efd83a2376527454e047b168f9527c654c8c9ba6fdd649de",
+    "apps/bench-tracker/12-handover.md": "0a7c57067cc2a30f5bf6f97712c5c708f87c86789d1b1d86cd5f57ebdd0634b7",
+    "apps/bench-tracker/12-lessons.md": "2cae02acc87dc409b9e6c0d5fb485900d00be6edefe68eab666fff5484264457"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2701,9 +2712,7 @@
   "handover-learning: #-code-map.md has # characters. keep it under #: every later run reads it.": 1,
   "handover-learning: #-lessons.md says us$#.#, but #-facts.md doesn't.": 1
  },
- "to_fix": [
-  "12-lessons.md says US$20.27, but 12-facts.md doesn't."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [
   "L17",
@@ -2919,6 +2928,16 @@
    "at": "2026-12-29T12:10:57+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/bench-tracker/pull/31"
+  },
+  {
+   "at": "2026-12-29T12:27:26+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-4"
+  },
+  {
+   "at": "2026-12-29T12:27:31+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/bench-tracker/pull/32"
   }
  ],
  "pulls": {
@@ -2926,21 +2945,24 @@
   "room-booking-T-002": "https://github.com/lucky1ravi/room-booking/pull/26",
   "room-booking-gate-4": "https://github.com/lucky1ravi/room-booking/pull/27",
   "bench-tracker-T-001": "https://github.com/lucky1ravi/bench-tracker/pull/30",
-  "bench-tracker-T-002": "https://github.com/lucky1ravi/bench-tracker/pull/31"
+  "bench-tracker-T-002": "https://github.com/lucky1ravi/bench-tracker/pull/31",
+  "bench-tracker-gate-4": "https://github.com/lucky1ravi/bench-tracker/pull/32"
  },
  "tested": {
   "https://github.com/lucky1ravi/room-booking/pull/25": "f48ef9cd79f46b377d5dc6133595b8857b8c0d9a",
   "https://github.com/lucky1ravi/room-booking/pull/26": "815811feaee50b83f84d22dc7706920cb609ff72",
   "https://github.com/lucky1ravi/room-booking/pull/27": "766bb8c2cfa74c9a7e88cdd90775a701f6598acc",
   "https://github.com/lucky1ravi/bench-tracker/pull/30": "db880b0baf461225b5832aa5cfb3a697dd094525",
-  "https://github.com/lucky1ravi/bench-tracker/pull/31": "69ec841afacd8185845d0e926d5ed71e567b653f"
+  "https://github.com/lucky1ravi/bench-tracker/pull/31": "69ec841afacd8185845d0e926d5ed71e567b653f",
+  "https://github.com/lucky1ravi/bench-tracker/pull/32": "cd6ecb224bdaac95efa8d8f9b30817d00099c0e9"
  },
  "app_tests": {
   "https://github.com/lucky1ravi/room-booking/pull/25": "passed",
   "https://github.com/lucky1ravi/room-booking/pull/26": "passed",
   "https://github.com/lucky1ravi/room-booking/pull/27": "passed",
   "https://github.com/lucky1ravi/bench-tracker/pull/30": "passed",
-  "https://github.com/lucky1ravi/bench-tracker/pull/31": "passed"
+  "https://github.com/lucky1ravi/bench-tracker/pull/31": "passed",
+  "https://github.com/lucky1ravi/bench-tracker/pull/32": "waiting"
  },
  "to_merge": null,
  "apps": [

@@ -3,8 +3,8 @@
 ## Estimate against actual
 | What | Planned at most | Really | Why |
 | --- | --- | --- | --- |
-| Money | US$40.00 | US$20.27 | Well inside the limit |
-| Working time of the agents | 360 minutes | 307 minutes | Inside, but the Test Designer alone took 130 minutes and came back 3 times |
+| Money | US$40.00 | US$21.30 | Well inside the limit |
+| Working time of the agents | 360 minutes | 314 minutes | Inside, but the Test Designer alone took 130 minutes and came back 3 times |
 | From the request until now | no limit | 0.4 days | |
 
 ## What came back
