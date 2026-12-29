@@ -2,15 +2,19 @@
 
 A person taught us these. They come before your usual habits. Never repeat a mistake that is listed here. If two disagree, follow the one with the higher number. A lesson never lets you skip a check, a gate or a security rule.
 
-## Check the architect against these
+## Check the builder against these
 
-The architect was told the following. If its work breaks one, that is an issue that must be fixed. Name the lesson's number in it.
+The builder was told the following. If its work breaks one, that is an issue that must be fixed. Name the lesson's number in it.
 
-- L33: For every automated login that can change production, state in the design which pipeline runs may use it (only the protected release branch of that repository), that it is short-lived with no stored cloud keys, and which few resources it can reach. Add a test that a run from another branch or a pull request is refused.
-- L39: Give every call that works without signing in and does costly work, such as a password check, a limit per caller that is checked before that work, using a caller address that can't be faked. For every first password or key, write only where its random value is stored, never the value in steps, code or set-up files, and make replacing a first password the last go-live step.
-- L57: Never hold a database transaction, connection or row lock during slow work such as password hashing: do it before, recheck in a short transaction, and cap how much runs at once on calls open to strangers. When a secret is read or parsed, report a fixed error text only, never the parser's message or cause, because it can quote the secret.
-- L67: "Before you design, also for a new app, read app/ and list what it already does, and say for each feature whether it stays, changes or goes; if the request doesn't settle it, ask."
-- L76: "Compare the number of copies that the app's infrastructure files run in production with where the app keeps sessions and other state; if it cannot run that many, say so in the design and ask."
+- L38: Give sibling elements in a list or container keys that are unique among them, even when a key is only there to force a remount; add what identifies each one. Test forms by submitting more than once, correcting one field in between, and check exactly which messages are shown.
+- L44: If the work needs a change in a file you may not edit, don't hand it over as done with a note. Ask first, with the exact lines and who should add them.
+- L49: Every place that shows text a user typed, including success and error messages and not only lists, needs a rule that lets long unbroken strings wrap. Check each such place with a long value at the narrowest supported width.
+- L53: When a layout changes with the data, keep focusable elements at the same place in the component tree and change only what is around them or their styling; otherwise they are recreated and focus is lost. Test that focus returns after an action that switches the layout, in both directions.
+- L60: When building a screen from an approved design, carry over its rules for narrow screens (breakpoints, rows, order, wrapping), not only the wide layout, and check each at the smallest required width with the longest menu or content any role gets.
+- L63: Check each failure path through to what the user or log sees, not just the status: every input the server refuses needs a message saying what to fix, and a failed reload must show even when old data is on screen. When a rule covers a kind of thing (e.g. records with secrets), search for every instance instead of fixing those you happen to know.
+- L71: When input is invalid, hide earlier results explicitly: a disabled cached query still returns data for its key, so test invalid input after data has loaded. Range-check typed values such as dates before converting them, including values the browser's field allows.
+- L80: "In sign-in and permission code, decide the next step from the same state the request was checked against, and don't read it from the session or database again after other work unless it is locked."
+- L91: After a refused or failed submit, bring the error message into view (scroll or move focus to it), including on a repeat attempt; rendering it above a long form is not enough on a small screen. Do what the approved prototype's submit handler does, not only what it draws.
 
 # Known mistakes
 
