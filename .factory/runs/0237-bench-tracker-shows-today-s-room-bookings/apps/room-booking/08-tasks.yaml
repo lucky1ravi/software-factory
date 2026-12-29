@@ -1,0 +1,85 @@
+first: []
+before_release:
+  - >-
+    Do not set a real key in any deployed Room Booking before T-002 is merged and released, because until then calls are not recorded.
+  - >-
+    In app/infra/secrets.tf, create the key's secret apart from local.secrets and never read its value:
+    `resource "aws_secretsmanager_secret" "benchtracker_key" { name = "${local.name}/APPS_BENCHTRACKER_KEY"  recovery_window_in_days = var.environment == "production" ? 30 : 0 }` and
+    `resource "aws_secretsmanager_secret_version" "benchtracker_key" { secret_id = aws_secretsmanager_secret.benchtracker_key.id  secret_string_wo = "not-set"  secret_string_wo_version = 1 }` (never raise the version; each argument on its own line).
+  - >-
+    In app/infra/app.tf, add `[aws_secretsmanager_secret.benchtracker_key.arn],` inside the concat of `resources` in data "aws_iam_policy_document" "read_secrets", and add
+    `[{ name = "APPS_BENCHTRACKER_KEY", valueFrom = aws_secretsmanager_secret.benchtracker_key.arn }],` inside the concat of `secrets` in the container definition.
+  - >-
+    In app/infra/release-role.tf, let the release login create, describe and first fill this secret, and add an explicit Deny of `secretsmanager:GetSecretValue` on it; if Terraform then fails for lack of that right, use a newer AWS provider and never grant the right.
+  - >-
+    In app/infra/firewall.tf, set `sampled_requests_enabled = false` in all three places (both rule blocks and the web ACL's own visibility_config).
+  - >-
+    Leave the Authorization header out of every log in front of Room Booking that is switched on (firewall logging with `redacted_fields { single_header { name = "authorization" } }`, CloudFront real-time, load balancer and request logs), without switching on a new log.
+  - >-
+    On the deployed app, check that CloudFront passes the Authorization header on and does not cache /api/apps/*, that the firewall lets the call through, and that the call uses HTTPS.
+  - >-
+    Put the same new random key (32 or more visible ASCII characters, no spaces, never the test key; a different one for test and production) straight into both apps' Secrets Managers, then restart every copy of both apps.
+  - >-
+    With a made-up key in the secret, run Terraform again (also after replacing the key twice) and check that the state never holds it and the secret keeps its value, and that reading the value with the release login is refused.
+  - >-
+    Check that each release login is short-lived, has no stored cloud keys and works only from the protected release branch (a run from another branch or a pull request is refused).
+  - >-
+    For local runs with a key, add the line `APPS_BENCHTRACKER_KEY=` to app/.env.example (compose.yaml already passes .env to the app and needs no change).
+  - >-
+    On a running app, check that the Book dialog's new line is readable at 360 px, that the daily deletion runs by itself, that the cap of 100 unknown entries holds across a restart, and the design's speed targets.
+tasks:
+  - id: T-001
+    title: Give today's bookings to Bench Tracker and tell people who book
+    goal: >-
+      Bench Tracker's server, with its key, gets today's bookings from GET /api/apps/bookings/today.
+      Nobody else gets them, and the Book dialog says that name and title also show in Bench Tracker.
+    checks: [REQ-1.a, REQ-1.b, REQ-1.c, REQ-2.a, REQ-2.b, REQ-2.c, REQ-2.d, REQ-2.e, REQ-3.a, REQ-3.b, REQ-4.a, REQ-4.b, REQ-8.a, REQ-8.b]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/AppCallApi.java
+      - backend/src/test/java/com/wissen/product/acceptance/AppCallAccessTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/TodaysListTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/FiveFactsTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/KeyChangedTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/NoKeyTest.java
+      - frontend/src/acceptance/bench-tracker-notice.test.tsx
+    depends_on: []
+    files:
+      - backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+      - backend/src/main/java/com/wissen/product/apps/*
+      - backend/src/test/java/com/wissen/product/apps/*
+      - frontend/src/features/rooms/BookingDialog.tsx
+    lines: 180
+    done_when:
+      - The listed tests pass, and all older tests stay green.
+      - >-
+        /api/apps/** has its own filter chain ahead of the session one, with no session, cookie or CSRF use. The key counts only as one single `Authorization: Bearer` header, is compared in constant time against a hash, and opens nothing else. The key filter doesn't also run as a plain servlet filter for other paths.
+      - A set key that is shorter than 32 characters, has spaces or non-visible-ASCII characters, or is `not-set` counts as no key; the app still starts. No key or a wrong key gets 401, and a correct key on another path or method under /api/apps/ gets 404.
+      - The answer has exactly the five fields of 05-contract.md with Cache-Control no-store, takes "today" from the app's Clock in Asia/Kolkata, and sorts by start, room name ignoring capitals, then booking id. Logs never hold the key, names, titles or an error's own text.
+      - A new test under com/wissen/product/apps shows REQ-2.e (removed and new "Neem", overlapping, both listed, no mark), which has no acceptance test.
+      - The Book dialog always shows "Your name and title also show in Bench Tracker." and it wraps on a narrow screen. Calls aren't recorded yet; T-002 does that.
+  - id: T-002
+    title: Record each call from another app and delete entries after a year
+    goal: >-
+      Whoever runs the apps can read in the database when another app, or a stranger, called and what came of it,
+      without names, titles or keys. Entries older than one year disappear by themselves.
+    checks: [REQ-5.a, REQ-5.b, REQ-6.a, REQ-6.b, REQ-6.c, REQ-6.d, REQ-6.e, REQ-6.f, REQ-7.a, REQ-7.b]
+    tests:
+      - backend/src/test/java/com/wissen/product/acceptance/CallRecordTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/KeysStaySecretTest.java
+      - backend/src/test/java/com/wissen/product/acceptance/OldCallEntriesTest.java
+    depends_on: [T-001]
+    files:
+      - backend/src/main/resources/db/migration/V7__app_calls.sql
+      - backend/src/test/resources/db/sample/V7.sql
+      - backend/src/main/java/com/wissen/product/apps/*
+      - backend/src/main/java/com/wissen/product/Application.java
+    lines: 230
+    done_when:
+      - The listed tests pass, and UpgradeTest stays green with sample rows for app_call in V7.sql.
+      - >-
+        V7 adds app_call as in 05-data-model.md. The app's login may only read and add. delete_old_app_calls() takes no input, runs with owner rights and a fixed search path, deletes only entries older than one year, and only the app's login may run it (revoked from PUBLIC).
+      - The entry is committed before the list is sent. If it can't be written, the answer is 500 without bookings (a refused call stays refused). If the list can't be read, a "failed" entry is written and the answer is 500.
+      - >-
+        At most 100 unknown-caller entries per India day, counted and added in one transaction under a database lock. Only one such call at a time takes a connection, others wait at most 2 seconds, and a full day is remembered and refused without the database. Bench Tracker's calls are always recorded.
+      - A Spring timer runs the deletion one minute after start and then every 6 hours.
+      - Logs have fixed reasons only, never the key, names, titles or an error's own text or cause.

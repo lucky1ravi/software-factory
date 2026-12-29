@@ -128,59 +128,91 @@
    "app": "Room Booking"
   },
   {
-   "kind": "each_task",
-   "name": "each_task",
+   "kind": "agent",
+   "name": "builder",
    "reviews": null,
    "rounds": 0,
    "after_rounds": "ask",
    "when": null,
-   "task": null,
-   "steps": [
-    {
-     "kind": "agent",
-     "name": "builder",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": "Room Booking"
-    },
-    {
-     "kind": "agent",
-     "name": "verifier",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": "Room Booking"
-    },
-    {
-     "kind": "agent",
-     "name": "security-reviewer",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": "risk",
-     "task": null,
-     "steps": [],
-     "app": "Room Booking"
-    },
-    {
-     "kind": "gate",
-     "name": "gate-3",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": "Room Booking"
-    }
-   ],
+   "task": "T-001",
+   "steps": [],
+   "app": "Room Booking"
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": "Room Booking"
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-001",
+   "steps": [],
+   "app": "Room Booking"
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": "Room Booking"
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": "Room Booking"
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": "Room Booking"
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-002",
+   "steps": [],
+   "app": "Room Booking"
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
    "app": "Room Booking"
   },
   {
@@ -350,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 10,
- "status": "working",
+ "position": 11,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -892,15 +924,30 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T06:11:29+00:00",
+   "usd": 0.40332890000000005,
+   "turns": 37,
+   "session": "4e51708c-e086-4133-a6f3-e4967fea16ba",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "Before a release: Do not set a real key in any deployed Room Booking before T-002 is merged and released, because until then calls are not recorded.",
+    "Before a release: In app/infra/secrets.tf, create the key's secret apart from local.secrets and never read its value: `resource \"aws_secretsmanager_secret\" \"benchtracker_key\" { name = \"${local.name}/APPS_BENCHTRACKER_KEY\"  recovery_window_in_days = var.environment == \"production\" ? 30 : 0 }` and `resource \"aws_secretsmanager_secret_version\" \"benchtracker_key\" { secret_id = aws_secretsmanager_secret.benchtracker_key.id  secret_string_wo = \"not-set\"  secret_string_wo_version = 1 }` (never raise the version; each argument on its own line).",
+    "Before a release: In app/infra/app.tf, add `[aws_secretsmanager_secret.benchtracker_key.arn],` inside the concat of `resources` in data \"aws_iam_policy_document\" \"read_secrets\", and add `[{ name = \"APPS_BENCHTRACKER_KEY\", valueFrom = aws_secretsmanager_secret.benchtracker_key.arn }],` inside the concat of `secrets` in the container definition.",
+    "Before a release: In app/infra/release-role.tf, let the release login create, describe and first fill this secret, and add an explicit Deny of `secretsmanager:GetSecretValue` on it; if Terraform then fails for lack of that right, use a newer AWS provider and never grant the right.",
+    "Before a release: In app/infra/firewall.tf, set `sampled_requests_enabled = false` in all three places (both rule blocks and the web ACL's own visibility_config).",
+    "Before a release: Leave the Authorization header out of every log in front of Room Booking that is switched on (firewall logging with `redacted_fields { single_header { name = \"authorization\" } }`, CloudFront real-time, load balancer and request logs), without switching on a new log.",
+    "Before a release: On the deployed app, check that CloudFront passes the Authorization header on and does not cache /api/apps/*, that the firewall lets the call through, and that the call uses HTTPS.",
+    "Before a release: Put the same new random key (32 or more visible ASCII characters, no spaces, never the test key; a different one for test and production) straight into both apps' Secrets Managers, then restart every copy of both apps.",
+    "Before a release: With a made-up key in the secret, run Terraform again (also after replacing the key twice) and check that the state never holds it and the secret keeps its value, and that reading the value with the release login is refused.",
+    "Before a release: Check that each release login is short-lived, has no stored cloud keys and works only from the protected release branch (a run from another branch or a pull request is refused).",
+    "Before a release: For local runs with a key, add the line `APPS_BENCHTRACKER_KEY=` to app/.env.example (compose.yaml already passes .env to the app and needs no change).",
+    "Before a release: On a running app, check that the Book dialog's new line is readable at 360 px, that the daily deletion runs by itself, that the cap of 100 unknown entries holds across a restart, and the design's speed targets."
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "apps/room-booking/08-tasks.yaml": "fe2509101da933296518211bbcbbb63844a967458cc8e157fc479964438edd75"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
