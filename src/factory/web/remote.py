@@ -165,7 +165,7 @@ class GitHub:
         whole = "?recursive=1" if depth >= 3 else ""
         found = self._get(f"/git/trees/{quote(sha, safe='')}{whole}")
         if found.get("truncated"):
-            raise RemoteError("A folder of the records is too large to read.")
+            raise RemoteError(502, "A folder of the records is too large to read.")
         files: dict[str, str] = {}
         for entry in found["tree"]:
             if entry["type"] == "blob":
