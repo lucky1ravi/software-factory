@@ -382,14 +382,21 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 17,
- "status": "working",
+ "position": 18,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 20,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-29T07:43:18+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1176,15 +1183,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T07:43:18+00:00",
+   "usd": 0.3000804,
+   "turns": 28,
+   "session": "c93bc21a-cf6a-4384-a101-3567a7c32d50",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "T-002: app/infra/firewall.tf still has sampled_requests_enabled = true in all three places. Once a real key is set, people with AWS console access could read it in sampled requests. Turn sampling off before setting the key (before_release in 08-tasks.yaml)."
+   ],
+   "files": {
+    "apps/room-booking/tasks/T-002/06-security-review.md": "1cae51e66ceca0729582592d8d940a29a96abd3d03c62280f364d2c2527c4acb"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1448,16 +1459,29 @@
    "at": "2026-12-29T07:24:35+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/room-booking/pull/25"
+  },
+  {
+   "at": "2026-12-29T07:43:18+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-29T07:43:22+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/room-booking/pull/26"
   }
  ],
  "pulls": {
-  "room-booking-T-001": "https://github.com/lucky1ravi/room-booking/pull/25"
+  "room-booking-T-001": "https://github.com/lucky1ravi/room-booking/pull/25",
+  "room-booking-T-002": "https://github.com/lucky1ravi/room-booking/pull/26"
  },
  "tested": {
-  "https://github.com/lucky1ravi/room-booking/pull/25": "f48ef9cd79f46b377d5dc6133595b8857b8c0d9a"
+  "https://github.com/lucky1ravi/room-booking/pull/25": "f48ef9cd79f46b377d5dc6133595b8857b8c0d9a",
+  "https://github.com/lucky1ravi/room-booking/pull/26": "815811feaee50b83f84d22dc7706920cb609ff72"
  },
  "app_tests": {
-  "https://github.com/lucky1ravi/room-booking/pull/25": "passed"
+  "https://github.com/lucky1ravi/room-booking/pull/25": "passed",
+  "https://github.com/lucky1ravi/room-booking/pull/26": "waiting"
  },
  "to_merge": null,
  "apps": [
