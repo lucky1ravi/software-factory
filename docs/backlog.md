@@ -221,10 +221,12 @@ Checked:
 - In both last runs of the to-do and the letting-agency case, the lists for Gate 1 held every
   target and every assumption of the requirements.
 - The Gate 1 screen with made-up data, in a real browser on desktop and phone size.
+- A real request on GitHub, from the issue to Gate 1 (issue 254, 29 December). A to-do request of
+  one line brought 72 questions in four rounds (23, 24, 18 and 7). The message at Gate 1 held all 9
+  targets and all 55 assumptions of the requirements. Up to there it used US$3.68 and 34 minutes.
 
 Not checked:
 
-- A real request on GitHub, from the form to Gate 1.
 - Whether the architect uses the targets. Its instructions were not changed.
 - More than 99 questions at once: the screen then shows one box for all answers.
 
@@ -236,6 +238,45 @@ Still weak:
 - It missed the same two points in all three runs: an unpaid boost is cancelled after 14 days, and
   one-time passwords never appear in the delivery log.
 - The checks refuse words such as "several" in a requirement, which often costs a second try.
+
+## A gate is reviewed one thing at a time: built on 29 December
+
+A real Gate 1 (request 254) listed 9 targets, 55 assumptions and 6 faults. Nobody can review that.
+Now the app shows one thing at a time: first the prototype, then the few decisions that agent 3
+picks, then the numbers, the known faults and the small rules by theme. On the last page you send
+it back, approve it, copy it, save it, print it or leave it for later. All gates have this review.
+
+Checked:
+
+- Which decisions agent 3 picks, with the real Claude on four sets of documents. Twice with the
+  final instructions: 7 and 8 of the 8 points that a person should see, and none that misleads.
+  Two earlier versions had 3 misleading decisions each, and one of them failed the test: a choice
+  promised more than the order to the agents said. The instructions were corrected with these same
+  documents, so other requests may do worse.
+- Its other sets with the final instructions: faults in requirements 14 of 14, prototypes 8 of 8,
+  held-back 6 of 6, attack 1 of 1. None of them reported a fault that isn't one.
+- The two real requests that wait at a gate, in a real browser on desktop and phone size, only
+  looking. Request 237 at Gate 4 had 33 known faults in one list. Now 6 are new, and 26 from before
+  are folded away. In request 254 the 48 small rules were a page of 6,350 pixels. Now they are 29
+  lines, most of them to open, and there is a search.
+- Two made-up requests, at Gate 1 and at Gate 3, the whole way to sending back. Every screen on
+  desktop, phone and in dark colours: no accessibility fault that a program can find.
+- Which reports are the same fault: of 718 pairs in 20 real requests, 9 are joined, and all 9 are
+  the same fault.
+
+Not checked:
+
+- A real request that is sent back or approved from the review. Both wait for you.
+- Decisions of agent 3 in a real request. Request 254 was reviewed before this was built, so it
+  shows none until it is sent back once.
+- A person who doesn't know the factory, reviewing with it.
+
+Still weak:
+
+- At Gates 2 to 4 no agent picks decisions, and the faults are in the words of the agents, such as
+  "the release role can register a task definition". Few people can judge that.
+- The same fault in very different words is still shown twice.
+- What you choose in a review does not become a lesson.
 
 ## Agent tests
 
@@ -267,6 +308,8 @@ and builder passed.
 
 Most useful first.
 
+- Gates 2 to 4 as easy to judge as Gate 1: each fault in everyday words, with what can happen and
+  whether it can wait, and the few that need a person first.
 - "Something else" projects, any language: its two test cases passed with the real Claude. No
   full request has been run with it. Known-weakness checks cover npm, Python, Go and Rust, and read a .NET lock file if the
   project has one. The factory makes lock files itself for npm, Go and Rust only. A new third-party package is still added by a person, on purpose:
