@@ -192,6 +192,12 @@ Only when your instructions for this step name several apps: write `05-contract.
 
 Take the checks of the requirements one by one, such as REQ-1.a, and follow each through your design: which call comes in, what is saved in which transaction, and what the person sees. Do this most carefully for the checks about something that fails. Correct the design where a check wouldn't pass.
 
+Then three checks of the design against itself:
+
+- A status that never changes back is set only by a signal that is final, not by one that may only be a delay or an automatic answer.
+- Where a setting can be changed while work is waiting, say whether the old or the new value counts for what is already waiting.
+- Each thing the design does is allowed by its own data model: the part that does it may read and change those rows, and there is a column to find them by.
+
 ## Hand over
 
 - **Status:** `done`, or `needs_answer` with your questions.
