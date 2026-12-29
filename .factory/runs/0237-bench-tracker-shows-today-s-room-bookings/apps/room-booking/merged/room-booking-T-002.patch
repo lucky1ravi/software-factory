@@ -1,0 +1,782 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/CallRecordTest.java b/backend/src/test/java/com/wissen/product/acceptance/CallRecordTest.java
+new file mode 100644
+index 0000000..91664bc
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/CallRecordTest.java
+@@ -0,0 +1,138 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.concurrent.CountDownLatch;
++import java.util.concurrent.Executors;
++import java.util.concurrent.Future;
++import java.util.concurrent.TimeUnit;
++import org.junit.jupiter.api.Test;
++
++/** REQ-6: record each call from another app. */
++class CallRecordTest extends AppCallApi {
++
++    @Test
++    void req_6_a_an_answered_call_is_one_entry_with_time_app_and_result_only() throws Exception {
++        on(today, roomNamed("Neem"), booker("Quillon"), "09:00", "09:30", "Zebra");
++        at("10:15");
++
++        assertThat(callWith(KEY).status()).isEqualTo(200);
++
++        assertThat(entries()).containsExactly(
++                new Entry(moment(today, "10:15").toInstant(), "benchtracker", "answered"));
++        assertThat(database.sql("SELECT column_name FROM information_schema.columns "
++                + "WHERE table_name = 'app_call'").query(String.class).list())
++                .containsExactlyInAnyOrder("id", "called_at", "app", "result");
++        assertThat(wholeRecord()).doesNotContain("Quillon").doesNotContain("Zebra").doesNotContain(KEY);
++    }
++
++    @Test
++    void req_6_a_a_list_that_cannot_be_read_is_answered_500_and_recorded_as_failed() throws Exception {
++        at("10:15");
++        Answer answer;
++        breakList();
++        try {
++            answer = callWith(KEY);
++        } finally {
++            mendList();
++        }
++
++        assertThat(answer.status()).isEqualTo(500);
++        assertThat(entries()).containsExactly(
++                new Entry(moment(today, "10:15").toInstant(), "benchtracker", "failed"));
++    }
++
++    @Test
++    void req_6_b_a_wrong_key_is_recorded_as_unknown_and_refused() throws Exception {
++        at("10:15");
++
++        assertThat(callWith(WRONG_KEY).status()).isEqualTo(401);
++
++        assertThat(entries()).containsExactly(
++                new Entry(moment(today, "10:15").toInstant(), "unknown", "refused"));
++        assertThat(wholeRecord()).doesNotContain(WRONG_KEY);
++    }
++
++    @Test
++    void req_6_b_another_path_or_method_with_the_key_is_404_and_recorded_as_refused() throws Exception {
++        assertThat(call("GET", "/api/apps/bookings/tomorrow", "Bearer " + KEY).status()).isEqualTo(404);
++        assertThat(call("POST", PATH, "Bearer " + KEY).status()).isEqualTo(404);
++
++        assertThat(entries()).extracting(Entry::app, Entry::result).containsExactly(
++                org.assertj.core.groups.Tuple.tuple("benchtracker", "refused"),
++                org.assertj.core.groups.Tuple.tuple("benchtracker", "refused"));
++    }
++
++    @Test
++    void req_6_c_without_an_entry_there_are_no_bookings() throws Exception {
++        on(today, roomNamed("Neem"), booker("Quillon"), "09:00", "09:30", "Zebra");
++        assertThat(callWith(KEY).status()).isEqualTo(200);
++
++        Answer answer;
++        breakRecord();
++        try {
++            answer = callWith(KEY);
++        } finally {
++            mendRecord();
++        }
++
++        assertThat(answer.status()).isEqualTo(500);
++        assertThat(answer.body()).doesNotContain("Quillon").doesNotContain("Zebra");
++    }
++
++    @Test
++    void req_6_d_50_calls_at_once_after_99_entries_make_exactly_100() throws Exception {
++        addEntries(99, "unknown", "refused", moment(today, "09:00"));
++        CountDownLatch go = new CountDownLatch(1);
++        var pool = Executors.newFixedThreadPool(50);
++        List<Integer> statuses = new ArrayList<>();
++        try {
++            List<Future<Integer>> calls = new ArrayList<>();
++            for (int i = 0; i < 50; i++) {
++                boolean withKey = i % 2 == 0;
++                calls.add(pool.submit(() -> {
++                    go.await();
++                    return (withKey ? callWith(WRONG_KEY) : call("GET", PATH)).status();
++                }));
++            }
++            go.countDown();
++            for (Future<Integer> one : calls) {
++                statuses.add(one.get(60, TimeUnit.SECONDS));
++            }
++        } finally {
++            pool.shutdownNow();
++        }
++
++        assertThat(statuses).hasSize(50).containsOnly(401);
++        assertThat(unknownEntries()).isEqualTo(100);
++        for (int i = 0; i < 5; i++) {
++            assertThat(callWith(WRONG_KEY).status()).isEqualTo(401);
++        }
++        assertThat(unknownEntries()).isEqualTo(100);
++    }
++
++    @Test
++    void req_6_e_after_100_unknown_entries_bench_tracker_still_gets_the_list_and_an_entry() throws Exception {
++        addEntries(100, "unknown", "refused", moment(today, "09:00"));
++
++        assertThat(callWith(KEY).status()).isEqualTo(200);
++
++        assertThat(entries()).filteredOn(e -> e.app().equals("benchtracker")).extracting(Entry::result)
++                .containsExactly("answered");
++    }
++
++    @Test
++    void req_6_f_the_next_india_day_unknown_calls_are_recorded_again() throws Exception {
++        addEntries(100, "unknown", "refused", moment(today, "09:00"));
++        at("23:59");
++        assertThat(callWith(WRONG_KEY).status()).isEqualTo(401);
++        assertThat(unknownEntries()).as("the day is full").isEqualTo(100);
++
++        at(today.plusDays(1), "00:01");
++        assertThat(callWith(WRONG_KEY).status()).isEqualTo(401);
++
++        assertThat(unknownEntries()).isEqualTo(101);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/KeysStaySecretTest.java b/backend/src/test/java/com/wissen/product/acceptance/KeysStaySecretTest.java
+new file mode 100644
+index 0000000..986fdab
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/KeysStaySecretTest.java
+@@ -0,0 +1,50 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.springframework.boot.test.system.CapturedOutput;
++import org.springframework.boot.test.system.OutputCaptureExtension;
++
++/** REQ-5: keep the keys secret. */
++@ExtendWith(OutputCaptureExtension.class)
++class KeysStaySecretTest extends AppCallApi {
++
++    @Test
++    void req_5_a_no_answer_holds_the_key() throws Exception {
++        Answer accepted = callWith(KEY);
++        Answer refused = callWith(WRONG_KEY);
++        Answer elsewhere = call("GET", "/api/apps/other", "Bearer " + KEY);
++
++        assertThat(accepted.status()).isEqualTo(200);
++        assertThat(accepted.body() + accepted.headers() + elsewhere.body() + elsewhere.headers())
++                .doesNotContain(KEY);
++        assertThat(refused.body() + refused.headers()).doesNotContain(KEY).doesNotContain(WRONG_KEY);
++    }
++
++    @Test
++    void req_5_b_keys_names_and_titles_are_in_no_log_and_not_in_the_call_record(CapturedOutput output)
++            throws Exception {
++        on(today, roomNamed("Neem"), booker("Quillon Marlowe"), "09:00", "09:30", "Zebra budget talk");
++        assertThat(callWith(KEY).status()).as("accepted call").isEqualTo(200);
++        assertThat(callWith(WRONG_KEY).status()).as("refused call").isEqualTo(401);
++        breakList();
++        try {
++            assertThat(callWith(KEY).status()).as("failed call").isEqualTo(500);
++        } finally {
++            mendList();
++        }
++        breakRecord();
++        try {
++            assertThat(callWith(KEY).status()).as("call that can't be recorded").isEqualTo(500);
++        } finally {
++            mendRecord();
++        }
++
++        assertThat(output.getAll()).doesNotContain(KEY).doesNotContain(WRONG_KEY)
++                .doesNotContain("Quillon Marlowe").doesNotContain("Zebra budget talk");
++        assertThat(wholeRecord()).doesNotContain(KEY).doesNotContain(WRONG_KEY)
++                .doesNotContain("Quillon Marlowe").doesNotContain("Zebra budget talk");
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/OldCallEntriesTest.java b/backend/src/test/java/com/wissen/product/acceptance/OldCallEntriesTest.java
+new file mode 100644
+index 0000000..21c8a82
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/OldCallEntriesTest.java
+@@ -0,0 +1,65 @@
++package com.wissen.product.acceptance;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.time.Duration;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.scheduling.config.IntervalTask;
++import org.springframework.scheduling.config.ScheduledTaskHolder;
++import org.springframework.scheduling.config.Task;
++
++/**
++ * REQ-7: delete old call entries. "The daily deletion has run" means: what the app's own Spring
++ * timers run has run. The test runs it at once and doesn't wait for the timer.
++ */
++class OldCallEntriesTest extends AppCallApi {
++
++    @Autowired(required = false)
++    private List<ScheduledTaskHolder> timers = List.of();
++
++    private void runTheDailyDeletion() {
++        List<Task> tasks = timers.stream()
++                .flatMap(holder -> holder.getScheduledTasks().stream())
++                .map(scheduled -> scheduled.getTask())
++                .toList();
++        assertThat(tasks).as("a timer in the app that runs by itself").isNotEmpty();
++        tasks.stream()
++                .filter(task -> !(task instanceof IntervalTask timed)
++                        || timed.getIntervalDuration().compareTo(Duration.ofDays(1)) <= 0)
++                .forEach(task -> task.getRunnable().run());
++    }
++
++    private void entry(String age) {
++        database.sql("INSERT INTO app_call (called_at, app, result) "
++                + "VALUES (now() - interval '" + age + "', 'benchtracker', 'answered')").update();
++    }
++
++    private long count(String table) {
++        return database.sql("SELECT count(*) FROM " + table).query(Long.class).single();
++    }
++
++    @Test
++    void req_7_a_an_entry_of_1_year_and_1_day_is_deleted_and_nothing_else() throws Exception {
++        on(today.minusDays(800), roomNamed("Neem"), booker("Asha"), "09:00", "10:00", "Long ago");
++        entry("1 year 1 day");
++        long bookings = count("booking");
++        long accounts = count("app_user");
++
++        runTheDailyDeletion();
++
++        assertThat(count("app_call")).isZero();
++        assertThat(count("booking")).isEqualTo(bookings);
++        assertThat(count("app_user")).isEqualTo(accounts);
++    }
++
++    @Test
++    void req_7_b_an_entry_of_364_days_stays() {
++        entry("364 days");
++
++        runTheDailyDeletion();
++
++        assertThat(count("app_call")).isEqualTo(1);
++    }
++}
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/heldout/AppCallHeldOutTest.java b/backend/src/test/java/com/wissen/product/acceptance/heldout/AppCallHeldOutTest.java
+new file mode 100644
+index 0000000..69cc484
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/heldout/AppCallHeldOutTest.java
+@@ -0,0 +1,128 @@
++package com.wissen.product.acceptance.heldout;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.acceptance.AppCallApi;
++import java.sql.Connection;
++import java.sql.DriverManager;
++import java.sql.SQLException;
++import java.sql.Statement;
++import java.util.List;
++import java.util.Map;
++import org.junit.jupiter.api.Test;
++
++/** Other values and second ways for the calls from other apps. */
++class AppCallHeldOutTest extends AppCallApi {
++
++    @Test
++    void req_1_b_the_key_sent_twice_or_in_another_way_gets_401() throws Exception {
++        assertThat(callWith(KEY).status()).isEqualTo(200);
++
++        assertThat(call("GET", PATH, "Bearer " + KEY, "Bearer " + KEY).status()).isEqualTo(401);
++        assertThat(call("GET", PATH, KEY).status()).isEqualTo(401);
++        assertThat(call("GET", PATH + "?key=" + KEY).status()).isEqualTo(401);
++        assertThat(callWith(KEY + "x").status()).isEqualTo(401);
++        assertThat(callWith(KEY.substring(0, KEY.length() - 1)).status()).isEqualTo(401);
++    }
++
++    @Test
++    void req_2_e_two_rooms_of_one_name_and_a_switched_off_booker_show_without_a_mark() throws Exception {
++        Person first = booker("Asha");
++        Person second = booker("Ravi");
++        String name = unique("Neem");
++        Room old = roomNamed(name);
++        on(today, old, first, "10:00", "11:00", "Going on");
++        database.sql("UPDATE room SET removed_at = created_at WHERE id = :id").param("id", old.id()).update();
++        on(today, roomNamed(name), second, "10:30", "11:30", "New room");
++        database.sql("UPDATE app_user SET switched_off_at = created_at WHERE id = :id")
++                .param("id", first.id()).update();
++
++        assertThat(list()).containsExactly(
++                Map.of("room", name, "start", "10:00", "end", "11:00", "title", "Going on", "bookedBy", "Asha"),
++                Map.of("room", name, "start", "10:30", "end", "11:30", "title", "New room", "bookedBy", "Ravi"));
++    }
++
++    @Test
++    void req_2_a_room_names_are_ordered_ignoring_capitals() throws Exception {
++        Person person = booker("Asha");
++        String end = unique("x");
++        on(today, roomNamed("cedar" + end), person, "10:00", "11:00", "3");
++        on(today, roomNamed("Birch" + end), person, "10:00", "11:00", "2");
++        on(today, roomNamed("aspen" + end), person, "10:00", "11:00", "1");
++
++        assertThat(list()).extracting(entry -> entry.get("title")).containsExactly("1", "2", "3");
++    }
++
++    @Test
++    void req_3_a_no_bookings_is_an_empty_list_and_texts_are_given_as_typed() throws Exception {
++        Answer none = callWith(KEY);
++        assertThat(none.status()).isEqualTo(200);
++        assertThat((List<?>) JsonPath.read(none.body(), "$.bookings")).isEmpty();
++
++        String title = "<script>alert(\"x\")</script> & more";
++        String name = "N".repeat(100);
++        on(today, roomNamed("Tulsi"), booker(name), "19:30", "20:00", title);
++
++        assertThat(list()).containsExactly(
++                Map.of("room", "Tulsi", "start", "19:30", "end", "20:00", "title", title, "bookedBy", name));
++    }
++
++    /** Key first, then reading, then recording: each holds while the later steps would fail too. */
++    @Test
++    void req_6_c_key_list_and_record_all_failing_are_refused_in_that_order() throws Exception {
++        on(today, roomNamed("Neem"), booker("Quillon"), "09:00", "09:30", "Zebra");
++        assertThat(callWith(KEY).status()).isEqualTo(200);
++        try {
++            breakList();
++            breakRecord();
++            Answer noKey = callWith(WRONG_KEY);
++            Answer nothingWorks = callWith(KEY);
++            mendList();
++            Answer noRecord = callWith(KEY);
++            mendRecord();
++
++            assertThat(noKey.status()).isEqualTo(401);
++            assertThat(nothingWorks.status()).isEqualTo(500);
++            assertThat(noRecord.status()).isEqualTo(500);
++            assertThat(noKey.body() + nothingWorks.body() + noRecord.body())
++                    .doesNotContain("Quillon").doesNotContain("Zebra");
++            assertThat(callWith(KEY).status()).isEqualTo(200);
++        } finally {
++            mendList();
++            mendRecord();
++        }
++    }
++
++    @Test
++    void req_6_d_the_100_are_counted_by_the_india_day_and_only_for_unknown_callers() throws Exception {
++        // 00:05 in India is still the day before in UTC.
++        addEntries(99, "unknown", "refused", moment(today, "00:05"));
++        addEntries(100, "unknown", "refused", moment(today.minusDays(1), "23:55"));
++        addEntries(150, "benchtracker", "answered", moment(today, "08:00"));
++
++        assertThat(callWith(WRONG_KEY).status()).isEqualTo(401);
++        assertThat(unknownEntries()).as("the 100th of today").isEqualTo(200);
++        assertThat(callWith(WRONG_KEY).status()).isEqualTo(401);
++        assertThat(unknownEntries()).isEqualTo(200);
++    }
++
++    @Test
++    void req_7_a_the_apps_login_can_only_delete_old_entries_through_the_function() throws SQLException {
++        database.sql("INSERT INTO app_call (called_at, app, result) "
++                + "VALUES (now() - interval '2 years', 'unknown', 'refused'), "
++                + "(now() - interval '11 months', 'unknown', 'refused')").update();
++        String address = database.sql("SELECT 'jdbc:postgresql://localhost:' || inet_server_port() || '/postgres'")
++                .query(String.class).single();
++        try (Connection app = DriverManager.getConnection(address, "app", "only-for-tests");
++                Statement statement = app.createStatement()) {
++            assertThatThrownBy(() -> statement.execute("DELETE FROM app_call")).isInstanceOf(SQLException.class);
++            assertThatThrownBy(() -> statement.execute("UPDATE app_call SET app = 'x'"))
++                    .isInstanceOf(SQLException.class);
++            statement.execute("SELECT delete_old_app_calls()");
++        }
++
++        assertThat(entries()).hasSize(1);
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/Application.java b/backend/src/main/java/com/wissen/product/Application.java
+index a0e8f60..ee9ec5e 100644
+--- a/backend/src/main/java/com/wissen/product/Application.java
++++ b/backend/src/main/java/com/wissen/product/Application.java
+@@ -5,8 +5,10 @@ import java.util.TimeZone;
+ import org.springframework.boot.SpringApplication;
+ import org.springframework.boot.autoconfigure.SpringBootApplication;
+ import org.springframework.boot.context.properties.EnableConfigurationProperties;
++import org.springframework.scheduling.annotation.EnableScheduling;
+ 
+ @SpringBootApplication
++@EnableScheduling
+ @EnableConfigurationProperties(ProductProperties.class)
+ public class Application {
+ 
+diff --git a/backend/src/main/java/com/wissen/product/apps/AppKeyFilter.java b/backend/src/main/java/com/wissen/product/apps/AppKeyFilter.java
+index fd81eab..7a4ce01 100644
+--- a/backend/src/main/java/com/wissen/product/apps/AppKeyFilter.java
++++ b/backend/src/main/java/com/wissen/product/apps/AppKeyFilter.java
+@@ -18,6 +18,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
+ public class AppKeyFilter extends OncePerRequestFilter {
+ 
+     private final AppKey benchTracker;
++    private final CallRecord calls;
+ 
+     @Override
+     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+@@ -27,8 +28,10 @@ public class AppKeyFilter extends OncePerRequestFilter {
+         // The status is set, not sent as an error: an error page would go through the sign-in rules.
+         if (sent.size() != 1 || !benchTracker.opens(sent.getFirst())) {
+             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
++            calls.addRefusedUnknown();
+         } else if (!"GET".equals(request.getMethod()) || !TodaysBookingsController.PATH.equals(path)) {
+             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
++            calls.addRefused(CallRecord.BENCH_TRACKER);
+         } else {
+             chain.doFilter(request, response);
+         }
+diff --git a/backend/src/main/java/com/wissen/product/apps/CallRecord.java b/backend/src/main/java/com/wissen/product/apps/CallRecord.java
+new file mode 100644
+index 0000000..b109a15
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/apps/CallRecord.java
+@@ -0,0 +1,121 @@
++package com.wissen.product.apps;
++
++import static com.wissen.product.config.TimeConfig.OFFICE;
++
++import java.time.Clock;
++import java.time.Instant;
++import java.time.LocalDate;
++import java.time.ZoneOffset;
++import java.util.Locale;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.locks.ReentrantLock;
++import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.dao.DataAccessException;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.stereotype.Component;
++import org.springframework.transaction.TransactionException;
++import org.springframework.transaction.support.TransactionTemplate;
++
++/**
++ * The record of calls from other apps. It holds no names, titles or keys, and an error's own text
++ * is never logged, because it can quote what was sent or read.
++ */
++@Slf4j
++@Component
++@RequiredArgsConstructor
++public class CallRecord {
++
++    static final String BENCH_TRACKER = "benchtracker";
++    private static final String UNKNOWN = "unknown";
++    /** Strangers can't fill the database: at most this many entries for them on one India day. */
++    private static final int UNKNOWN_A_DAY = 100;
++    /** The number of the database lock under which those entries are counted and added. */
++    private static final long UNKNOWN_LOCK = 7_001;
++
++    enum Result { ANSWERED, REFUSED, FAILED }
++
++    private final JdbcClient database;
++    private final TransactionTemplate transaction;
++    private final Clock clock;
++
++    /** Only one call of an unknown caller at a time may hold a connection, so booking goes on. */
++    private final ReentrantLock unknownTurn = new ReentrantLock();
++    /** The India day that is known to be full, so that it costs the database nothing more. */
++    private volatile LocalDate fullDay;
++
++    /** Committed when this returns. Throws DataAccessException when it can't be written. */
++    void add(String app, Result result) {
++        add(app, result, clock.instant());
++    }
++
++    /** A call with the key that got nothing. It stays refused even when it can't be recorded. */
++    void addRefused(String app) {
++        try {
++            add(app, Result.REFUSED);
++        } catch (DataAccessException unwritable) {
++            log.error("A refused call from another app can't be recorded.");
++        }
++    }
++
++    /** A call without the key. It stays refused whether or not it gets an entry. */
++    void addRefusedUnknown() {
++        Instant now = clock.instant();
++        LocalDate day = LocalDate.ofInstant(now, OFFICE);
++        if (day.equals(fullDay) || !takeTurn()) {
++            return;
++        }
++        try {
++            if (!day.equals(fullDay) && transaction.execute(status -> addBelowCap(now, day))) {
++                fullDay = day;
++            }
++        } catch (DataAccessException | TransactionException unwritable) {
++            log.error("A refused call from an unknown caller can't be recorded.");
++        } finally {
++            unknownTurn.unlock();
++        }
++    }
++
++    private boolean takeTurn() {
++        try {
++            boolean taken = unknownTurn.tryLock(2, TimeUnit.SECONDS);
++            if (!taken) {
++                log.warn("A call from an unknown caller got no entry: too many at once.");
++            }
++            return taken;
++        } catch (InterruptedException stopping) {
++            Thread.currentThread().interrupt();
++            log.warn("A call from an unknown caller got no entry: the wait was interrupted.");
++            return false;
++        }
++    }
++
++    /**
++     * Runs in one transaction. The database lock also counts when an old and a new container
++     * overlap. Returns whether the day is now full.
++     */
++    private boolean addBelowCap(Instant now, LocalDate day) {
++        database.sql("SELECT pg_advisory_xact_lock(:lock)").param("lock", UNKNOWN_LOCK).query().singleRow();
++        long entries = database.sql("""
++                        SELECT count(*) FROM app_call
++                        WHERE app = :app AND called_at >= :from AND called_at < :to
++                        """)
++                .param("app", UNKNOWN)
++                .param("from", day.atStartOfDay(OFFICE).toOffsetDateTime())
++                .param("to", day.plusDays(1).atStartOfDay(OFFICE).toOffsetDateTime())
++                .query(Long.class).single();
++        if (entries >= UNKNOWN_A_DAY) {
++            return true;
++        }
++        add(UNKNOWN, Result.REFUSED, now);
++        return entries + 1 >= UNKNOWN_A_DAY;
++    }
++
++    private void add(String app, Result result, Instant at) {
++        database.sql("INSERT INTO app_call (called_at, app, result) VALUES (:at, :app, :result)")
++                .param("at", at.atOffset(ZoneOffset.UTC))
++                .param("app", app)
++                .param("result", result.name().toLowerCase(Locale.ROOT))
++                .update();
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/apps/OldCallDeletion.java b/backend/src/main/java/com/wissen/product/apps/OldCallDeletion.java
+new file mode 100644
+index 0000000..59bf707
+--- /dev/null
++++ b/backend/src/main/java/com/wissen/product/apps/OldCallDeletion.java
+@@ -0,0 +1,29 @@
++package com.wissen.product.apps;
++
++import java.util.concurrent.TimeUnit;
++import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.dao.DataAccessException;
++import org.springframework.jdbc.core.simple.JdbcClient;
++import org.springframework.scheduling.annotation.Scheduled;
++import org.springframework.stereotype.Component;
++
++/** Entries of the call record are kept for one year. */
++@Slf4j
++@Component
++@RequiredArgsConstructor
++class OldCallDeletion {
++
++    private final JdbcClient database;
++
++    /** One minute after the start, then every 6 hours. */
++    @Scheduled(initialDelay = 1, fixedDelay = 6 * 60, timeUnit = TimeUnit.MINUTES)
++    void run() {
++        try {
++            database.sql("SELECT delete_old_app_calls()").query().singleRow();
++        } catch (DataAccessException failed) {
++            // Left to itself, the timer would log the error's own text.
++            log.error("Old entries of the call record can't be deleted. The next run tries again.");
++        }
++    }
++}
+diff --git a/backend/src/main/java/com/wissen/product/apps/TodaysBookingsController.java b/backend/src/main/java/com/wissen/product/apps/TodaysBookingsController.java
+index fcbb68c..1c35263 100644
+--- a/backend/src/main/java/com/wissen/product/apps/TodaysBookingsController.java
++++ b/backend/src/main/java/com/wissen/product/apps/TodaysBookingsController.java
+@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.dao.DataAccessException;
+ import org.springframework.http.CacheControl;
+ import org.springframework.http.HttpStatus;
++import org.springframework.http.MediaType;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.jdbc.core.simple.JdbcClient;
+ import org.springframework.web.bind.annotation.GetMapping;
+@@ -36,17 +37,34 @@ class TodaysBookingsController {
+ 
+     private final JdbcClient database;
+     private final Clock clock;
++    private final CallRecord calls;
+ 
++    /** The list goes out only once its entry in the call record is committed. */
+     @GetMapping(PATH)
+     ResponseEntity<Today> today() {
+         LocalDate day = LocalDate.ofInstant(clock.instant(), OFFICE);
++        List<Booking> bookings;
+         try {
+-            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Today(bookingsOn(day)));
++            bookings = bookingsOn(day);
+         } catch (DataAccessException unreadable) {
+             // The error's own text can quote what was read, so it isn't logged.
+             log.error("Today's bookings for another app can't be read.");
++            record(CallRecord.Result.FAILED);
+             throw new AppException(HttpStatus.INTERNAL_SERVER_ERROR, "Today's bookings can't be read.");
+         }
++        record(CallRecord.Result.ANSWERED);
++        // The type is fixed, so that no Accept header can turn a recorded answer into a refusal.
++        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
++                .contentType(MediaType.APPLICATION_JSON).body(new Today(bookings));
++    }
++
++    private void record(CallRecord.Result result) {
++        try {
++            calls.add(CallRecord.BENCH_TRACKER, result);
++        } catch (DataAccessException unwritable) {
++            log.error("A call from another app can't be recorded.");
++            throw new AppException(HttpStatus.INTERNAL_SERVER_ERROR, "The call can't be recorded.");
++        }
+     }
+ 
+     /** Removed rooms and switched-off people stay: what wasn't cancelled is listed. */
+diff --git a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+index 07a5d79..332ccbf 100644
+--- a/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
++++ b/backend/src/main/java/com/wissen/product/config/SecurityConfig.java
+@@ -2,6 +2,7 @@ package com.wissen.product.config;
+ 
+ import com.wissen.product.apps.AppKey;
+ import com.wissen.product.apps.AppKeyFilter;
++import com.wissen.product.apps.CallRecord;
+ import com.wissen.product.auth.ActiveAccountFilter;
+ import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.context.annotation.Bean;
+@@ -36,14 +37,15 @@ public class SecurityConfig {
+      */
+     @Bean
+     @Order(1)
+-    SecurityFilterChain otherApps(HttpSecurity http, AppKey benchTracker) throws Exception {
++    SecurityFilterChain otherApps(HttpSecurity http, AppKey benchTracker, CallRecord calls)
++            throws Exception {
+         http
+                 .securityMatcher("/api/apps/**")
+                 .csrf(csrf -> csrf.disable())
+                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                 .requestCache(cache -> cache.disable())
+                 .logout(logout -> logout.disable())
+-                .addFilterBefore(new AppKeyFilter(benchTracker), AuthorizationFilter.class)
++                .addFilterBefore(new AppKeyFilter(benchTracker, calls), AuthorizationFilter.class)
+                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll());
+         return http.build();
+     }
+diff --git a/backend/src/main/resources/db/migration/V7__app_calls.sql b/backend/src/main/resources/db/migration/V7__app_calls.sql
+new file mode 100644
+index 0000000..dd93770
+--- /dev/null
++++ b/backend/src/main/resources/db/migration/V7__app_calls.sql
+@@ -0,0 +1,19 @@
++-- The record of calls from other apps: when, which app and what came of it. No names, titles or keys.
++CREATE TABLE app_call (
++  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  called_at timestamptz NOT NULL,
++  -- The calling app's name, or 'unknown'.
++  app text NOT NULL,
++  result text NOT NULL CHECK (result IN ('answered', 'refused', 'failed'))
++);
++CREATE INDEX app_call_called_at ON app_call (called_at);
++
++GRANT SELECT, INSERT ON app_call TO ${appUser};
++
++-- The app's login can't delete. This runs with the owner's rights and can only remove old entries.
++CREATE FUNCTION delete_old_app_calls() RETURNS void
++  LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
++  AS $$ DELETE FROM public.app_call WHERE called_at < now() - interval '1 year' $$;
++
++REVOKE ALL ON FUNCTION delete_old_app_calls() FROM PUBLIC;
++GRANT EXECUTE ON FUNCTION delete_old_app_calls() TO ${appUser};
+diff --git a/backend/src/test/java/com/wissen/product/apps/CallRecordingTest.java b/backend/src/test/java/com/wissen/product/apps/CallRecordingTest.java
+new file mode 100644
+index 0000000..4ad1a70
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/apps/CallRecordingTest.java
+@@ -0,0 +1,59 @@
++package com.wissen.product.apps;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++import com.wissen.product.acceptance.AppCallApi;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.http.MediaType;
++import org.springframework.jdbc.core.simple.JdbcClient;
++
++class CallRecordingTest extends AppCallApi {
++
++    @Test
++    void a_refused_call_stays_refused_when_it_cannot_be_recorded() throws Exception {
++        breakRecord();
++        try {
++            assertThat(callWith(WRONG_KEY).status()).isEqualTo(401);
++            assertThat(call("POST", PATH, "Bearer " + KEY).status()).isEqualTo(404);
++        } finally {
++            mendRecord();
++        }
++    }
++
++    @Test
++    void a_day_that_is_known_to_be_full_is_not_counted_again() throws Exception {
++        addEntries(99, "unknown", "refused", moment(today, "09:00"));
++        callWith(WRONG_KEY);
++        database.sql("DELETE FROM app_call").update();
++
++        assertThat(callWith(WRONG_KEY).status()).isEqualTo(401);
++
++        assertThat(entries()).isEmpty();
++    }
++
++    @Test
++    void a_call_that_asks_for_another_type_still_gets_the_list_that_is_recorded_as_answered() throws Exception {
++        api.perform(get(PATH).header("Authorization", "Bearer " + KEY).accept(MediaType.TEXT_XML))
++                .andExpect(status().isOk())
++                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
++
++        assertThat(entries()).extracting(Entry::result).containsExactly("answered");
++    }
++
++    /** Unlike {@code database}, this one signs in as the app does. */
++    @Autowired
++    private JdbcClient appLogin;
++
++    @Test
++    void the_apps_login_can_neither_change_nor_delete_an_entry() {
++        assertThatThrownBy(() -> appLogin.sql("UPDATE app_call SET result = 'answered'").update())
++                .hasStackTraceContaining("permission denied");
++        assertThatThrownBy(() -> appLogin.sql("DELETE FROM app_call").update())
++                .hasStackTraceContaining("permission denied");
++    }
++}
+diff --git a/backend/src/test/resources/db/sample/V7.sql b/backend/src/test/resources/db/sample/V7.sql
+new file mode 100644
+index 0000000..0d2df64
+--- /dev/null
++++ b/backend/src/test/resources/db/sample/V7.sql
+@@ -0,0 +1,3 @@
++-- Sample rows for UpgradeTest, as the database is after V7. Made-up values only.
++INSERT INTO app_call (called_at, app, result)
++VALUES ('2026-01-05 09:00+05:30', 'benchtracker', 'answered');
