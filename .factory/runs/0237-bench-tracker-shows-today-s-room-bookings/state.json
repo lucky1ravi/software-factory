@@ -350,8 +350,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -717,15 +717,23 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T04:59:16+00:00",
+   "usd": 0.5368502,
+   "turns": 28,
+   "session": "fa75d03b-8358-4e4f-826d-7ffacdef4a85",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.82 more a month, or between US$0.80 and US$1.52."
+   ],
+   "left": [
+    "Bench Tracker's description (code-map.md) is out of date: it lists no calls under /api/apps/ and says that only one copy of the app works. Your answers say otherwise.",
+    "Room Booking's .env.example and infra/README.md still describe features that it doesn't have, such as a 12-character password, mail and company sign-in. This is from code-map.md; I didn't see the files."
+   ],
+   "files": {
+    "05-architecture.md": "af24e9694689f62029a48102007cab7263152c3388e1f5692c133c148b46016f",
+    "05-contract.md": "9186c6e7a2d16a3be6faacf729fc06b6721b63e8436b4e0f96d16382adc2a31e"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -782,9 +790,7 @@
   "L17",
   "L89"
  ],
- "learning": [
-  "L100"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

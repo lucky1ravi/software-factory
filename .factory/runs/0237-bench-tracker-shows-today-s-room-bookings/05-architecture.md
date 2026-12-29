@@ -4,7 +4,8 @@
 Room Booking gets one new call that gives today's bookings to Bench Tracker, protected by a secret key, and a record of such calls.
 Bench Tracker gets the page "Today's rooms", and its server fetches the list each time the page is opened.
 Both changes run inside the two existing apps, for about US$0.82 a month together.
-The easiest thing to get wrong is the way the key is sent. **I had no code to read, so the form in this design is my assumption** and must match what Bench Tracker's code does today.
+The key goes in the header `Authorization: Bearer <key>`, as Bench Tracker's code does today.
+The easiest thing to get wrong is the way between the apps on AWS: if CloudFront drops that header, every call is refused, and I had no set-up files to check it in.
 
 ## Tools
 | For | Tool | Why |
@@ -54,10 +55,11 @@ sequenceDiagram
 | Bench Tracker: `GET /api/room-bookings/today` | Signed-in admin, recruiter, delivery manager | Asks Room Booking and gives `{"bookings": [...]}` with the same five fields | 401 signed out, 403 for a Member, 502 with code `ROOM_BOOKINGS_UNAVAILABLE` for every failure on the way to Room Booking | REQ-9 to REQ-13 |
 
 ## Easy to get wrong
-- **The form of the key.** This design assumes the header `Authorization: Bearer <key>`. Before building, Bench Tracker's builder compares it with the code behind `/api/apps/`. If it differs, or there is no such code, stop and say so: the agreement is corrected first, for both apps.
+- **On AWS, check the way between the apps.** Room Booking's CloudFront must pass the `Authorization` header on and never cache `/api/apps/*`; its firewall must let the call through; Bench Tracker's containers must reach the internet over HTTPS. I couldn't check these files.
+- **The form of the key is settled:** the header `Authorization: Bearer <key>`, exactly once. Room Booking accepts the key in no other header and not in the address.
 - **The key check stands alone.** The rules for `/api/apps/**` come first, make no session and ignore cookies. The key means nothing to any other call. Compare in constant time, against a hash of the set key.
 - **Unusable keys.** A key counts only with 32 or more visible ASCII characters and no spaces. Anything else counts as no key in both apps: Room Booking refuses, Bench Tracker sends nothing. Both still start. An empty key never matches.
-- **A secret without a value stops the start on AWS.** Terraform therefore creates each secret with the text `not-set`, which is too short to count, and never overwrites it later. Whoever runs the apps puts the random value straight into both Secrets Managers, never into code, Terraform or notes, then restarts both apps. To remove a key, put `not-set` back and restart.
+- **A secret without a value stops the start on AWS.** Terraform therefore creates each secret with the text `not-set`, which is too short to count, and never overwrites it later. Whoever runs the apps puts the random value straight into both Secrets Managers, never into code, Terraform or notes, then restarts every copy of both apps. A copy that wasn't restarted still has the old key. To remove a key, put `not-set` back and restart.
 - **No key in logs or errors.** Java's HTTP client can quote a bad header value in its error, and a JSON reader can quote names and titles. Log a fixed reason only ("refused", "too slow", "unreadable"), never the error's own text or cause.
 - **Where the key may go.** Only to an `https://` address, with the normal certificate check and without following redirects. `http://` works only for `localhost`, `127.0.0.1` and `host.docker.internal`, for a run on one's own computer. No setting turns this off.
 - **Record first, then answer.** Read the list, write the entry, commit, and only then send. If the entry fails, answer 500 without bookings. If reading fails, write a "failed" entry and answer 500.
@@ -65,7 +67,6 @@ sequenceDiagram
 - **The 5 seconds cover the whole answer,** not only its first byte. Bench Tracker holds no database connection or transaction meanwhile. The browser gives up after 7 seconds, in case its own connection hangs. There is no automatic retry.
 - **No old list.** The page keeps nothing after it is left, and shows a loading state first. It doesn't refetch when the window gets focus or the connection returns. A bad entry makes the whole answer unreadable; there is never a partial list.
 - **Today and its order.** Today runs from midnight to midnight in `Asia/Kolkata`, by the server's clock. Don't leave out removed rooms or switched-off people. Sort by start, then room name ignoring capitals, then booking id, so that the order never jumps.
-- **On AWS, check the way between the apps.** Room Booking's CloudFront must pass the `Authorization` header on and never cache `/api/apps/*`; its firewall must let the call through; Bench Tracker's container must reach the internet over HTTPS. I couldn't check these files.
 
 ## Targets
 | What | Target | How to test it |
@@ -76,11 +77,11 @@ sequenceDiagram
 | Strangers call without a key | All refused, 100 entries at most, booking still works | 50 calls at once, starting with 99 entries |
 
 ## What I assumed
-- **The form of the key:** `Authorization: Bearer <key>`. No file shows how Bench Tracker's code does it, and `code-map.md` lists no such calls. This is my first question in the hand-over.
+- **Where `code-map.md` is out of date:** it lists no calls under `/api/apps/` in Bench Tracker and says that only one copy of it works. `00-answers.md` settles both, and this design follows the answers.
 - No `app/` folder was there. Everything about today's apps comes from `code-map.md`. Builders trust the code where it differs.
 - Setting names: `APPS_BENCHTRACKER_KEY` in Room Booking; `ROOMBOOKING_ADDRESS` and `ROOMBOOKING_KEY` in Bench Tracker. If Bench Tracker's code has a pattern for them, follow it.
 - About 30 people open the page 100 times a day in all. The office has fewer than 20 rooms.
-- **Copies:** both apps keep sessions in memory, so each runs as one copy. Bench Tracker's `infra/README.md` still says 2 for production, which would sign people out at random. This is my second question. The new parts themselves work with any number.
+- **Copies:** Bench Tracker stays at two copies in production. Sessions are in memory, and the load balancer sends a browser back to the copy it signed in at (`infra/README.md`). Its settings and README stay as they are. Room Booking stays at one container, as today. The new parts keep nothing in memory that copies must share, so they work with any number.
 - **Releases:** each app's existing release login stays as it is, and only the new secret is added to what it can reach. It should be short-lived, without stored cloud keys, usable only from the protected release branch. Test in each app that a run from another branch or a pull request is refused. I couldn't check the workflows.
 - **Test and production** have different keys and addresses. No test uses a production key.
 - A call that was recorded as answered may still be lost on the way. The entry then stays "answered".

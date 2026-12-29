@@ -14,9 +14,8 @@ Gives all of today's bookings that aren't cancelled, ended ones too.
 
 **Who may call it**
 - Only the server of an app that has its own key in Room Booking. Today that is `benchtracker`. A browser never calls it.
-- The key goes in the header `Authorization: Bearer <key>`, exactly once. A session cookie doesn't count.
+- The key goes in the header `Authorization: Bearer <key>`, exactly once. This is the form that Bench Tracker's own calls under `/api/apps/` use today. A session cookie doesn't count, nor does a key sent in any other way.
 - The key is random, has 32 or more visible ASCII characters and no spaces. The same value is in the private settings of both apps. Each app reads it at its start. Any other value counts as no key: Room Booking refuses, and Bench Tracker doesn't call.
-- **To check before building:** this header is assumed, because the code wasn't there to read. It must be the form that Bench Tracker's own calls under `/api/apps/` use. If it isn't, or if there are no such calls, stop and have this agreement corrected first.
 
 **Request**
 - `GET`, no parameters and no body. Only over HTTPS; unencrypted only on one's own computer.
@@ -84,11 +83,11 @@ The key is made up for tests. Never set it in a deployed app.
 ## Old callers keep working
 - **New Room Booking, old Bench Tracker:** the call is new, so nobody uses it yet. No existing call of Room Booking changes.
 - **Old Room Booking, new Bench Tracker** (also after going back): the old version refuses the call or answers with something else. The page says "Today's bookings can't be loaded", and the rest of Bench Tracker works.
-- **No key yet, or different keys:** both apps start and work. The page shows the same message until both have the same key and were restarted.
+- **No key yet, or different keys:** both apps start and work. The page shows the same message until both have the same key and every copy was restarted.
 - Bench Tracker's own calls under `/api/apps/` and their keys don't change.
 
 ## Order of release
 1. **Room Booking.** It adds the call, the record and the line in the Book dialog. Without a key it refuses every call, so nothing is given out. People who book are told before their names show anywhere else.
 2. **Bench Tracker.** It adds the page. The call that it needs is already there.
 
-The key can be set in both apps before or after step 2. Setting it takes a restart of each app, which signs its users out. To go back, take Bench Tracker back first, then Room Booking; the other order is safe too, but the page then shows its message.
+The key can be set in both apps before or after step 2. Setting it takes a restart of every copy of each app, which signs its users out. To go back, take Bench Tracker back first, then Room Booking; the other order is safe too, but the page then shows its message.
