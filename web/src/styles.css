@@ -66,7 +66,8 @@
 
 @layer components {
   /* What the agents wrote. */
-  .prose { max-width: 78ch; overflow-wrap: anywhere; }
+  .prose { overflow-wrap: anywhere; }
+  .prose > :not(table, pre) { max-width: 90ch; }
   .prose > * + * { margin-top: 0.75rem; }
   .prose h1 { font-size: 1.4rem; }
   .prose h2 { font-size: 1.15rem; margin-top: 1.5rem; }
@@ -93,6 +94,6 @@
 @media print {
   :root { color-scheme: light; --ground: #ffffff; }
   body { min-height: 0; }
-  .prose { max-width: none; }
+  .prose > * { max-width: none; }
   .prose pre { white-space: pre-wrap; }
 }

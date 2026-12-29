@@ -37,6 +37,8 @@ export default function TodayPage() {
       <Body>
         {home.error && <p role="status" className="text-warn">Not fresh: {home.error.message}</p>}
         {me.approver && home.data.stopped_by && <StopAll stoppedBy={home.data.stopped_by} why={home.data.stopped_why} />}
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+        <div className="min-w-0 space-y-5">
         <section aria-labelledby="yours" className="space-y-3">
           <h2 id="yours">Waiting for you</h2>
           {yours.length === 0 && next.length === 0 && <p className="text-mute">Nothing. You can close the app.</p>}
@@ -63,9 +65,13 @@ export default function TodayPage() {
           </ul>
         </section>
         <Modules />
+        </div>
+        <div className="min-w-0 space-y-5">
         <Products runs={runs} />
         {stopped.length > 0 && <PastRuns title="Stopped" runs={stopped} />}
         {done.length > 0 && <PastRuns title="Finished" runs={done} />}
+        </div>
+        </div>
         {Object.entries(damaged).map(([id, reason]) => (
           <p key={id} role="alert" className="text-warn">The record of run {id} can't be read: {reason}</p>
         ))}

@@ -16,11 +16,13 @@ export default function ReportPage() {
       ) : (
         <Body>
           {reports.data.length === 0 && <Card><p className="text-mute">No report yet. It comes when there is something to say.</p></Card>}
-          {reports.data.map((report) => (
-            <Card key={report.id} title={when(report.at)}>
-              <Markdown text={report.body} />
-            </Card>
-          ))}
+          <div className="grid items-start gap-5 xl:grid-cols-2">
+            {reports.data.map((report) => (
+              <Card key={report.id} title={when(report.at)}>
+                <Markdown text={report.body} />
+              </Card>
+            ))}
+          </div>
         </Body>
       )}
     </>

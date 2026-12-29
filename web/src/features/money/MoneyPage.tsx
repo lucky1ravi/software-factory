@@ -45,6 +45,8 @@ export default function MoneyPage() {
           </div>
         )}
         <p className="text-mute">These are estimates of what the work would cost if paid per use. Work on your Claude plan counts against the plan's limits instead.</p>
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+        <div className="min-w-0 space-y-5 xl:order-2">
         {products.length > 0 && (
           <Card title="By product">
             <ul>
@@ -75,6 +77,17 @@ export default function MoneyPage() {
             </ul>
           </Card>
         )}
+        {settings.data && (
+          <Card title="Limit for one run">
+            <ul>
+              {Object.entries(settings.data.runs).map(([size, limit]) => (
+                <li key={size}>Size {size}: {usd(limit.usd)} and {limit.hours} {limit.hours === 1 ? "hour" : "hours"} of agent time</li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        </div>
+        <div className="min-w-0 xl:order-1">
         <Card title="Each run">
           {runs.length === 0 && <p className="text-mute">No runs yet. <a href="#/new" className="underline underline-offset-4">Start a request</a>.</p>}
           <div className="overflow-x-auto" hidden={runs.length === 0}>
@@ -101,15 +114,8 @@ export default function MoneyPage() {
             </table>
           </div>
         </Card>
-        {settings.data && (
-          <Card title="Limit for one run">
-            <ul>
-              {Object.entries(settings.data.runs).map(([size, limit]) => (
-                <li key={size}>Size {size}: {usd(limit.usd)} and {limit.hours} {limit.hours === 1 ? "hour" : "hours"} of agent time</li>
-              ))}
-            </ul>
-          </Card>
-        )}
+        </div>
+        </div>
       </Body>
     </>
   );

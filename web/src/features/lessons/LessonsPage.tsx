@@ -74,11 +74,11 @@ export default function LessonsPage() {
             <p>No lesson matches.</p>
           </Card>
         )}
-        {inUse.map(card)}
+        <div className="grid items-start gap-5 xl:grid-cols-2">{inUse.map(card)}</div>
         {rejected.length > 0 && (
           <details>
             <summary className="cursor-pointer py-2 font-semibold">Rejected lessons ({rejected.length})</summary>
-            <div className="mt-3 space-y-4">{rejected.map(card)}</div>
+            <div className="mt-3 grid items-start gap-4 xl:grid-cols-2">{rejected.map(card)}</div>
           </details>
         )}
         <KnownMistakes mistakes={shownKnown} />

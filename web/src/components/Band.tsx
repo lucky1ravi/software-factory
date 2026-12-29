@@ -16,7 +16,7 @@ export default function Band({ title, note, above, children }: Props) {
   }, [title]);
   return (
     <div className="border-b border-rule bg-sheet">
-      <div className="mx-auto max-w-7xl px-4 py-4">
+      <div className="px-4 sm:px-6 lg:px-8 py-4">
         {above}
         <h1 className="first-letter:uppercase">{title}</h1>
         {note && <p className="mt-1 max-w-[70ch] text-mute">{note}</p>}

@@ -46,7 +46,7 @@ export default function RunPage({ id, file }: Props) {
         <RunHeader detail={detail} />
       </div>
       {/* On paper there is only the open document. */}
-      <div className="mx-auto grid max-w-7xl items-start gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_21rem] print:block print:p-0">
+      <div className="grid items-start gap-4 px-4 sm:px-6 lg:px-8 py-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_34rem] print:block print:p-0">
         <div className="min-w-0 space-y-4">
           {run.error && <p role="status" className="text-warn print:hidden">Not fresh: {run.error.message}</p>}
           {!summary.needs_you && progress}
@@ -62,7 +62,7 @@ export default function RunPage({ id, file }: Props) {
           <PrototypeCard id={id} documents={detail.documents} seen={detail.seen} />
           <Documents id={id} documents={detail.documents} file={file} seen={detail.seen} />
         </div>
-        <aside className="min-w-0 space-y-4 print:hidden">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto print:hidden">
           {Object.keys(detail.pulls).length > 0 && (
             <Card title="Code changes">
               <ul className="space-y-1">

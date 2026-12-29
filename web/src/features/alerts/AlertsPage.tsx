@@ -16,7 +16,9 @@ export default function AlertsPage() {
       ) : (
         <Body>
           {tickets.data.length === 0 && <Card><p className="text-mute">No open tickets.</p></Card>}
-          {tickets.data.map((ticket) => <TicketCard key={ticket.issue} ticket={ticket} />)}
+          <div className="grid items-start gap-5 xl:grid-cols-2">
+            {tickets.data.map((ticket) => <TicketCard key={ticket.issue} ticket={ticket} />)}
+          </div>
           <SignalsForm />
         </Body>
       )}

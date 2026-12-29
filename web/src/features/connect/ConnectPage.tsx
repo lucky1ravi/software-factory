@@ -33,6 +33,7 @@ export default function ConnectPage() {
     <>
       <Band title="Connect an existing app" note="Tell the factory about an app you already have. You read the change and merge it on GitHub." />
       <Body>
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
         <Card>
           {!hidden && (
             <p className="mb-4 max-w-2xl rounded-lg bg-warnsoft px-4 py-3 font-medium text-warn">
@@ -112,6 +113,7 @@ export default function ConnectPage() {
             the app's build and test commands in the list of apps (its <code>code</code> part). Somebody adds that by hand.
           </p>
         </Card>
+        </div>
       </Body>
     </>
   );

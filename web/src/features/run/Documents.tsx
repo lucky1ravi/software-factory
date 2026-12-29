@@ -67,9 +67,9 @@ export default function Documents({ id, documents, file, seen }: Props) {
   return (
     <div
       ref={top}
-      className="grid overflow-hidden rounded-xl border border-rule bg-sheet md:grid-cols-[14rem_minmax(0,1fr)] print:block print:border-0"
+      className="grid overflow-hidden rounded-xl border border-rule bg-sheet md:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)] print:block print:border-0"
     >
-      <nav aria-label="Documents" className="max-h-64 overflow-y-auto border-b border-rule py-3 md:max-h-[80vh] md:border-r md:border-b-0 print:hidden">
+      <nav aria-label="Documents" className="max-h-64 overflow-y-auto border-b border-rule py-3 md:max-h-[85vh] md:border-r md:border-b-0 print:hidden">
         <h2 className="mb-1 px-3">Documents</h2>
         {grouped.map((section) =>
           fold(
