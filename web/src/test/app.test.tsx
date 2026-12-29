@@ -873,3 +873,7 @@ test("a file of a list can't run a formula, and keeps commas and quotes", () => 
     'Name,Used\r\n"\'=HYPERLINK(""x"")",-2\r\n"a, b",3\r\n',
   );
 });
+
+test("a time in a file of a list is one a spreadsheet reads", () => {
+  expect(toCsv(["Sent"], [["2026-05-04T10:30:00+00:00"]])).toMatch(/^Sent\r\n2026-05-0\d \d\d:\d\d\r\n$/);
+});

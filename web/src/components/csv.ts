@@ -2,8 +2,18 @@
 
 type Cell = string | number;
 
+const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d/;
+
+/** A time as a spreadsheet reads it, on this computer's clock. */
+function local(value: string): string {
+  const at = new Date(value);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} ${two(at.getHours())}:${two(at.getMinutes())}`;
+}
+
 function cell(value: Cell): string {
   if (typeof value === "number") return String(value);
+  if (TIME.test(value) && !Number.isNaN(Date.parse(value))) return local(value);
   // A spreadsheet would run a cell that starts like this as a formula.
   const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
