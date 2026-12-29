@@ -382,21 +382,14 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 14,
- "status": "waiting",
+ "position": 15,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 20,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-3",
-  "since": "2026-12-29T07:16:33+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1102,6 +1095,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 15,
+   "token": "df0383c5c4b4c6cb",
+   "started_at": "2026-12-29T07:24:35+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-002",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1188,6 +1202,75 @@
     "05-cost-estimate.md": "a44d7692273054713c30d53c74d31dafd6f59049d0bdbd9e7aa544f039336f9d",
     "05-data-model.md": "14179f59a9931174d7f7beed866a26365efda7ceb2aaf8bb482277eec34bbe7b",
     "06-threat-model.md": "fb080c24df1fe01cc1bef669ebc5dfa0802beb31a9e34a19e469dd32a983d7f3"
+   }
+  },
+  {
+   "gate": "gate-3",
+   "by": "lucky1ravi",
+   "at": "2026-12-29T07:24:29+00:00",
+   "task": "T-001",
+   "files": {
+    "01-intake.yaml": "37a353ee08c5efddc1648eacf65a1eafc9016ca8e89ea0296bfe46a34d5e691c",
+    "02-brief.md": "14f3a2909f119ac7041944ebc460055dcf683d46287f2077d67766cbd428963c",
+    "02-prd.md": "4330491fbb0d67a24841ba7345682ca7dddf23410effa8b6ed9813286e50edfe",
+    "03-spec-review.md": "0ee1117409b62075f5e82f6e8dc98f17a5699b739668be831a404eeb035c3ad1",
+    "04-prototype-notes.md": "296f35f4df8e2d6eab4eddb71d13390621a130b11c831b8bf0262aa7283f0568",
+    "prototype/index.html": "32113d8d7a3541b75d73384e359d7a8c900bebf97c1d8b8b34cd7696dfc64fae",
+    "prototype/pages.json": "cc3731469f0564b21d18c738125c6d601fc87c5bf4c2b0eebd645ca93793a84a",
+    "prototype/pictures/laptop-book-limit.png": "b7a3252db9b86ea3c5e75ba06c1d3227b19d05ebf5f0cf0dd2391ce54a680e74",
+    "prototype/pictures/laptop-book-manager.png": "213f44916b8b9ec55bcce5670853f1102ad7a5341cfd13cf64e0f75832877198",
+    "prototype/pictures/laptop-book.png": "bad1a8519c529ea777017f632bb4348ce5a1479ad7f365c4257e6ae87228b7c3",
+    "prototype/pictures/laptop-home-admin.png": "5cf9349e18c78fd87e4641af7fe88d41da0c061c7509da70794176db9e44c6fa",
+    "prototype/pictures/laptop-home-dm.png": "f625775bfed1afa4ba9dad0cd24973dd096e7c659cb6acd0725c66ee4fb52393",
+    "prototype/pictures/laptop-home-member.png": "2a10596dd14a42134f1b0aab9355ebf6a2b45eb2d6e926c69850bbf9b166e34f",
+    "prototype/pictures/laptop-home.png": "43acf4201954b1f88386422cbbb4783e4b994ad4445a5361583e4542cb6f1a5e",
+    "prototype/pictures/laptop-rooms-manager.png": "79cc7ad8a8703f7abc11616ae1a4438ec95b49b1b87a3bef6beb0d4f41c672a2",
+    "prototype/pictures/laptop-rooms.png": "e629997102a5dfb29eafe3a2cebe02a6a7c41c00a0511165b79c373fdc2155e7",
+    "prototype/pictures/laptop-today-admin.png": "4a6316dcd74586b896dce5e987bda2c27e8422c42c0e99b278174e546930eb3b",
+    "prototype/pictures/laptop-today-dm.png": "b0af66a92bc4b90aca6d1be49b3e78bb42c0accf8d2a74cab10b390f0188f932",
+    "prototype/pictures/laptop-today-empty.png": "2bdce74ec73192560e401e3f64e19628336f18cfff22df7e76071bfee164cbd7",
+    "prototype/pictures/laptop-today-failed.png": "17d48d1ba98813cf7fd418bc45f6ffb305f01ee10edd7a9fe3e4d7e925baf093",
+    "prototype/pictures/laptop-today-long.png": "4d5fb7c2073b7ace81ee77f4a9080d102d12a82d6d51102ddeced2803e9be248",
+    "prototype/pictures/laptop-today-member.png": "3bd48f0459e1c83e16957bdca8312a8b1ee1712107848517229537294ebb46a3",
+    "prototype/pictures/laptop-today.png": "205ebdfd944edc627dd93b709b41dac4bdc5c5456f8544c60cb0bfc71a00b63c",
+    "prototype/pictures/overview-1.png": "12f7bd9542929b08272efd0b651979219a67092b44c4035a063282d2dc32ec02",
+    "prototype/pictures/overview-2.png": "d9acfdec9f1d2e798b7b697bd7c27724a139ded72e5b6085166c32d5de2cb57b",
+    "prototype/pictures/overview-3.png": "6b5068f6d6bb632bb465396d7e7270661a9b9d664a6650573c9af4275e3ac422",
+    "prototype/pictures/overview-4.png": "62d284604c3a2cb0351131ccbc640279c19bab54b72d53300ada883e78ca6628",
+    "prototype/pictures/phone-1.png": "4ccdbe278448972662b7f696768dbbd6facc163f2d3b1a0c4d0703d312d62fe7",
+    "prototype/pictures/phone-2.png": "4139f9ebc6bcc839cdb4dba0da55c8777c3e27a594c7cc049224569201f15936",
+    "prototype/pictures/phone-3.png": "906558a2e10fcff3f95fd1b616d4596088899491887106c9931c68c408983c75",
+    "prototype/pictures/phone-4.png": "72d4c6c48a866a8e9e85609e11fbac7437fc8da837d222a8fffb46964cc1377a",
+    "04-prototype-review.md": "53fd8b705bdfcf8520f32c51bd98a594f09da3234656b198778923f654018043",
+    "05-architecture.md": "ca2d270894b2b699487d1fa100d7710df77bd3c45b1695aa7160edf9c9a1d81e",
+    "05-contract.md": "782faf8cbe012955b38407b2c40940fae6a7ed69dd5bec2c8954094e624c6713",
+    "05-cost-estimate.md": "a44d7692273054713c30d53c74d31dafd6f59049d0bdbd9e7aa544f039336f9d",
+    "05-data-model.md": "14179f59a9931174d7f7beed866a26365efda7ceb2aaf8bb482277eec34bbe7b",
+    "06-threat-model.md": "fb080c24df1fe01cc1bef669ebc5dfa0802beb31a9e34a19e469dd32a983d7f3",
+    "apps/room-booking/07-held-out.md": "22a4a2775bd39ce2d239760d6ca3d6c8acbc86fe6150581ab4a30f4600bb9d10",
+    "apps/room-booking/07-test-plan.md": "6bd40029bd61f8baffe7adff7e296bccc07fc265dbc9d38ffbeea423a872c1c7",
+    "apps/room-booking/07-acceptance.patch": "7588816bd6ce1068382219949e7bd32834d1f43125e2fcedcd8df821cd34696a",
+    "apps/room-booking/07-held-out.patch": "9bdc9fa1646826cfc19d936aeaf546965c29a93cb527dfa32922236b2833f40e",
+    "apps/room-booking/08-tasks.yaml": "fe2509101da933296518211bbcbbb63844a967458cc8e157fc479964438edd75",
+    "apps/room-booking/tasks/T-001/09-build-log.md": "94190165ac10566c87b0464725428142d65f73ea2d8bdd867f8302033516d425",
+    "apps/room-booking/tasks/T-001/screens/manage-rooms-desktop.png": "0bffb0aae5927d16f4ee8de23e3df55ecead14957218f682474ad778a2658521",
+    "apps/room-booking/tasks/T-001/screens/manage-rooms-phone.png": "127427859bb6a8e9cc2d4b5054a56c99e5c51e0c4e4817cedbf442bb3d1d1ec5",
+    "apps/room-booking/tasks/T-001/screens/my-bookings-desktop.png": "f06d0d1dc1e25d82b41d5e7ccd6a8dc86765a36d538ce78a77c0dbc4162db916",
+    "apps/room-booking/tasks/T-001/screens/my-bookings-phone.png": "f8ef27f638aaec98a24c9e12201889dc9f89dced60567074c63ab80a44390a1e",
+    "apps/room-booking/tasks/T-001/screens/people-desktop.png": "dcfaf35ecb0881f927b990a5ae58e9a8d78b4551a971012e0f336172e391ac20",
+    "apps/room-booking/tasks/T-001/screens/people-phone.png": "bb0cccdc8d8c2be7ed0f611a37993ca9a4a027fe3f34fc768f291cc2d8af616d",
+    "apps/room-booking/tasks/T-001/screens/rooms-desktop.png": "072cc26fc061db1835deab19610481b186d90148e94b543f79e75d6d2af7fd50",
+    "apps/room-booking/tasks/T-001/screens/rooms-phone.png": "140361f26f4bea666ce31fe8c04a2ea10ad8226e0dda63ee3c4858d2001afafd",
+    "apps/room-booking/tasks/T-001/screens/rooms-with-bookings-desktop.png": "9ea7248b0a04a4edd71587c21a881294fda129fc5dd75d737b58a9f5d32e9f6e",
+    "apps/room-booking/tasks/T-001/screens/rooms-with-bookings-phone.png": "eedcbd5fba9307091f001f567ab495482053ea7a4da8237a6e534b7f2bf492c3",
+    "apps/room-booking/tasks/T-001/screens/sign-in-desktop.png": "cb35045df44ec8b72f99b81dbffbb73821d7b4e7fb444f528db1e569a773324b",
+    "apps/room-booking/tasks/T-001/screens/sign-in-phone.png": "c795e32639481ddb3fde79460c401a7a22ef7912b973dbb89a738ea5d54b524b",
+    "apps/room-booking/tasks/T-001/09-change.patch": "95013fb6259f830f9ba95ba27f76aa336aa255ce22e1824cb0dcb5c9a5512d68",
+    "apps/room-booking/tasks/T-001/09-test-results.md": "1868a247cc48d4fde2e0e22b59696dfbe98916f12237b930218af6fa32047a21",
+    "apps/room-booking/tasks/T-001/09-security-scan.md": "bff2c39f6813e128611ebb226594c8a95dd94b868f4c22cff51c2ba9dbec3f66",
+    "apps/room-booking/tasks/T-001/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c",
+    "apps/room-booking/tasks/T-001/10-verification.yaml": "13862e08ee7862ae3be3e16af96e957b4cecc41dda6fe3d778922193106d78a3",
+    "apps/room-booking/tasks/T-001/06-security-review.md": "3957c77e8eac4e3d9207ea166284f08db300875eb9071db5c72948b55b47a2a9"
    }
   }
  ],
@@ -1283,6 +1366,16 @@
    "at": "2026-12-29T07:20:15+00:00",
    "by": "control program",
    "what": "GitHub's tests on https://github.com/lucky1ravi/room-booking/pull/25: passed"
+  },
+  {
+   "at": "2026-12-29T07:24:29+00:00",
+   "by": "lucky1ravi",
+   "what": "approved gate-3"
+  },
+  {
+   "at": "2026-12-29T07:24:35+00:00",
+   "by": "control program",
+   "what": "merged https://github.com/lucky1ravi/room-booking/pull/25"
   }
  ],
  "pulls": {
