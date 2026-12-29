@@ -26,6 +26,10 @@ tasks:
       - backend/src/test/java/com/wissen/product/acceptance/RoomsReq10WhoTest.java
       - backend/src/test/java/com/wissen/product/acceptance/RoomsReq11FreshTest.java
       - backend/src/test/java/com/wissen/product/acceptance/RoomsReq12EmptyTest.java
+      - frontend/src/acceptance/app.tsx
+      - frontend/src/acceptance/bench.tsx
+      - frontend/src/acceptance/launch.ts
+      - frontend/src/acceptance/users.tsx
       - frontend/src/acceptance/rooms.tsx
       - frontend/src/acceptance/rooms-req9-list.test.tsx
       - frontend/src/acceptance/rooms-req10-who.test.tsx

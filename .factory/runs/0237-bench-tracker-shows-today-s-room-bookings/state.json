@@ -282,59 +282,91 @@
    "app": "Bench Tracker"
   },
   {
-   "kind": "each_task",
-   "name": "each_task",
+   "kind": "agent",
+   "name": "builder",
    "reviews": null,
    "rounds": 0,
    "after_rounds": "ask",
    "when": null,
-   "task": null,
-   "steps": [
-    {
-     "kind": "agent",
-     "name": "builder",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": "Bench Tracker"
-    },
-    {
-     "kind": "agent",
-     "name": "verifier",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": "Bench Tracker"
-    },
-    {
-     "kind": "agent",
-     "name": "security-reviewer",
-     "reviews": "builder",
-     "rounds": 3,
-     "after_rounds": "ask",
-     "when": "risk",
-     "task": null,
-     "steps": [],
-     "app": "Bench Tracker"
-    },
-    {
-     "kind": "gate",
-     "name": "gate-3",
-     "reviews": null,
-     "rounds": 0,
-     "after_rounds": "ask",
-     "when": null,
-     "task": null,
-     "steps": [],
-     "app": "Bench Tracker"
-    }
-   ],
+   "task": "T-001",
+   "steps": [],
+   "app": "Bench Tracker"
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": "Bench Tracker"
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-001",
+   "steps": [],
+   "app": "Bench Tracker"
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-001",
+   "steps": [],
+   "app": "Bench Tracker"
+  },
+  {
+   "kind": "agent",
+   "name": "builder",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": "Bench Tracker"
+  },
+  {
+   "kind": "agent",
+   "name": "verifier",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
+   "app": "Bench Tracker"
+  },
+  {
+   "kind": "agent",
+   "name": "security-reviewer",
+   "reviews": "builder",
+   "rounds": 3,
+   "after_rounds": "ask",
+   "when": "risk",
+   "task": "T-002",
+   "steps": [],
+   "app": "Bench Tracker"
+  },
+  {
+   "kind": "gate",
+   "name": "gate-3",
+   "reviews": null,
+   "rounds": 0,
+   "after_rounds": "ask",
+   "when": null,
+   "task": "T-002",
+   "steps": [],
    "app": "Bench Tracker"
   },
   {
@@ -382,8 +414,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 24,
- "status": "working",
+ "position": 25,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1582,15 +1614,28 @@
    "limit_usd": 1,
    "limit_seconds": 900,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T10:47:08+00:00",
+   "usd": 0.0697999,
+   "turns": 7,
+   "session": "0bfbed40-f035-4fbc-baaf-11c4aaf20ec1",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "Before a release: Release Room Booking first, as 05-contract.md says, so that the call Bench Tracker needs is already there.",
+    "Before a release: In infra/versions.tf, set `required_version = \">= 1.11\"` and run Terraform with 1.11 or newer.",
+    "Before a release: Add to infra/secrets.tf `resource \"aws_secretsmanager_secret\" \"roombooking_key\" { name = \"${local.name}-roombooking-key\" }`, and never read its value in Terraform.",
+    "Before a release: Add to infra/secrets.tf `resource \"aws_secretsmanager_secret_version\" \"roombooking_key\" { secret_id = aws_secretsmanager_secret.roombooking_key.id  secret_string_wo = \"not-set\"  secret_string_wo_version = 1 }`, each setting on its own line, and never raise the version.",
+    "Before a release: In infra/app.tf, add `[aws_secretsmanager_secret.roombooking_key.arn],` inside the `concat(...)` of `read_secrets`, and `[{ name = \"PRODUCT_APPS_PARTNERS_ROOMBOOKING_KEY\", valueFrom = aws_secretsmanager_secret.roombooking_key.arn }],` inside the `secrets = concat(...)` of the app container.",
+    "Before a release: In infra/release-role.tf, add to `data \"aws_iam_policy_document\" \"release\"`: `statement { effect = \"Deny\"  actions = [\"secretsmanager:GetSecretValue\"]  resources = [aws_secretsmanager_secret.roombooking_key.arn] }`, each setting on its own line.",
+    "Before a release: In the variables of test and of production, add `PRODUCT_APPS_PARTNERS_ROOMBOOKING_URL = \"https://<that environment's Room Booking address>\"` to `extra_environment`, keeping its other entries.",
+    "Before a release: In test and in production, before the real key is set, check that the release login is refused the secret's value and that a release run from another branch or a pull request is refused.",
+    "Before a release: Put one random key of 32 or more visible characters without spaces (different for test and production) straight into both apps' Secrets Managers, then restart every copy of both apps, which signs their users out.",
+    "Before a release: After the release, check that Bench Tracker's containers reach Room Booking over HTTPS and that 'Today's rooms' shows the list."
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "apps/bench-tracker/08-tasks.yaml": "d2f20a9ce73aa27a90d9176a7db16afd39bba052cc6cf2b55cd18b41b8e93850"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1954,12 +1999,7 @@
   "task-planner: frontend/src/acceptance/launch.ts belongs to no task.": 1,
   "task-planner: frontend/src/acceptance/app.tsx belongs to no task.": 1
  },
- "to_fix": [
-  "frontend/src/acceptance/app.tsx belongs to no task.",
-  "frontend/src/acceptance/bench.tsx belongs to no task.",
-  "frontend/src/acceptance/launch.ts belongs to no task.",
-  "frontend/src/acceptance/users.tsx belongs to no task."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [
   "L17",
