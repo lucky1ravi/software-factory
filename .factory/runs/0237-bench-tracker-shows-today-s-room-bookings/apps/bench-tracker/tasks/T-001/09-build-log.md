@@ -24,6 +24,7 @@ The person's current state is checked by the existing `ActiveAccountFilter`; no 
 ## How it was tested
 - Before the change, the Rooms tests failed because the call and page didn't exist.
 - All tests: 265 backend (with `PartnerGetTest`) and 142 screen tests pass. The type check and build pass.
+- After review: the page now switches to cards at the prototype's 700 px (it was 768 px). The built CSS says `width<=700px`. All 265 backend and 142 screen tests and the build pass. In this box the screen tests ran from a copy, because an empty `package.json` above `app/` makes the run in place exit with an error.
 - Not checked: the walks (they run after hand-over), the look in a real browser and at 360 px, and a call to the real Room Booking.
 
 ## Risk
