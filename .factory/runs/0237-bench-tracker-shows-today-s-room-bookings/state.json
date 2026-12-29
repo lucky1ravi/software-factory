@@ -414,8 +414,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 29,
- "status": "working",
+ "position": 30,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1835,15 +1835,48 @@
    "limit_usd": 3,
    "limit_seconds": 3600,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T11:43:53+00:00",
+   "usd": 0.46155949999999996,
+   "turns": 24,
+   "session": "513db442-8dec-4f69-9017-0c11fa85900f",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "A browser went through these on the started app, with walks that the Builder wrote itself: Add a person, Look at today's rooms.",
+    "backend/src/main/java/com/wissen/product/apps/PartnerGet.java has changed, but it isn't in the plan for this task."
+   ],
+   "left": [
+    "T-002: PartnerApps.client(), which the rooms page doesn't use, sends a partner's key to whatever address is set, also an unencrypted one.",
+    "T-002: No test clicked through the changed screens in a real browser. Try them yourself before you release.",
+    "T-002: The Builder noticed this and left it as it is: - `PartnerApps.client()`, which the rooms page doesn't use, sends a key to any address, also unencrypted."
+   ],
+   "files": {
+    "apps/bench-tracker/tasks/T-002/09-build-log.md": "fcec85a139ca7cd4c8aa764274070a808558fa5e17dcaf8e087acd476649720d",
+    "apps/bench-tracker/tasks/T-002/screens/add-position-desktop.png": "af908c73b1f5d156961b73e36f138228d394a64e9973cdab453f57ae2809793a",
+    "apps/bench-tracker/tasks/T-002/screens/add-position-phone.png": "4a4c0a73a4c30cf434874386707672689b8d4dcf1be29f5b29066eefdf69990e",
+    "apps/bench-tracker/tasks/T-002/screens/add-user-desktop.png": "652e2988ce5a30a0f82daeca5353cce90aba6f7b6ff47f1891218d3b873b87e4",
+    "apps/bench-tracker/tasks/T-002/screens/add-user-phone.png": "811fb329322acb0a07eb60b0a18865468f1351f82ffb553b44d2f208c1e1644d",
+    "apps/bench-tracker/tasks/T-002/screens/change-log-desktop.png": "8bfb744717bff2be89ab2e984e414d12844587c98b03d106865d84a820e13392",
+    "apps/bench-tracker/tasks/T-002/screens/change-log-phone.png": "5aea0deb747bb2d92cbab1ac06d04125301f1318c2289049edb5a1faface2b6f",
+    "apps/bench-tracker/tasks/T-002/screens/home-desktop.png": "2360dd5e0c6e5b763166da242743b38d83bf32a289b22b3347055e3bd93114ed",
+    "apps/bench-tracker/tasks/T-002/screens/home-phone.png": "654b869823166939f056e853b050aebab9b530a183c1126d5e1d5346f466199c",
+    "apps/bench-tracker/tasks/T-002/screens/one-position-desktop.png": "1773d424ab681ecde2b2e5ffb4ee4e9032723c2f2814472c07d2b77fb96f3aab",
+    "apps/bench-tracker/tasks/T-002/screens/one-position-phone.png": "d1f9d0f043a68f24f8530282b2fbfe24fa7f97377c89cacedbfaefaaac59e12b",
+    "apps/bench-tracker/tasks/T-002/screens/positions-desktop.png": "c3e0dd4a512bab053bff7cebd07b619b5d17d910669d7307c6bb4ca61b2b7d4d",
+    "apps/bench-tracker/tasks/T-002/screens/positions-phone.png": "80b6a7349165881b96e49e0a8034d8ba5f849aea481dcdfac792342d2887eb6d",
+    "apps/bench-tracker/tasks/T-002/screens/sign-in-desktop.png": "37996f0f82b5b827bab24f918b10e9d75bbe74900e69c70c0c8110443051bcf3",
+    "apps/bench-tracker/tasks/T-002/screens/sign-in-phone.png": "580955fb451fbf668bcf0864418f784d0f2d6c3c8d3b193b0b4fb8359a2ee10c",
+    "apps/bench-tracker/tasks/T-002/screens/skills-desktop.png": "3c7f345b4faae6dfbb3a9fa6089ef328b3c8c6dafcad9600dc5e7c65fd8d4575",
+    "apps/bench-tracker/tasks/T-002/screens/skills-phone.png": "1326e472325aeea7bdf775c158b953ed3944321ecb84020060c443f18ed80256",
+    "apps/bench-tracker/tasks/T-002/screens/today-s-rooms-desktop.png": "34c1571822f293a511c67f7551c21163c422fed15af6eef3fd67763cc0eeb448",
+    "apps/bench-tracker/tasks/T-002/screens/today-s-rooms-phone.png": "429fdb089620bef09243ee14d61298b4d9a9b64bb8cb10092f4ed59fb71e617a",
+    "apps/bench-tracker/tasks/T-002/screens/user-management-desktop.png": "596a712a95daf85aab558453fd583e2624e9feb9ad67d99e392e25ae80b45a20",
+    "apps/bench-tracker/tasks/T-002/screens/user-management-phone.png": "a3eb422f441e978cad66c0030c013dc772f4116d6a7b5fa928e2a5b0e1d2a2ed",
+    "apps/bench-tracker/tasks/T-002/09-change.patch": "d60adcdcec45c2a476d5b9cd4318336cba1275481e750288040836b0f88357a2",
+    "apps/bench-tracker/tasks/T-002/09-test-results.md": "dc2140453e3b1db3399ccc3336a6c6be75a3185693d60e354c780429432099ab",
+    "apps/bench-tracker/tasks/T-002/09-security-scan.md": "8c1ffa16f97d1cc32c0b10dda2a44ae7bf4d7f67df4886f7991909d1abde06df",
+    "apps/bench-tracker/tasks/T-002/09-sbom.json": "a8918002c1c02c6fc82fb5571a5eab0900171457344ebd3f09c26d6c265c1e8c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2349,7 +2382,9 @@
   "L60"
  ],
  "learning": [],
- "warned": [],
+ "warned": [
+  "run hours"
+ ],
  "log": [
   {
    "at": "2026-12-29T02:54:57+00:00",
