@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -729,15 +729,19 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T15:46:07+00:00",
+   "usd": 0.5023375000000001,
+   "turns": 24,
+   "session": "fdbcad68-74d4-487d-850c-c31a61a3c3c6",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "The Hindi text shows as empty boxes in the screenshots. The page's code holds real Hindi, so this is probably a missing font on the screenshot machine; check it on a real phone."
+   ],
+   "files": {
+    "04-prototype-review.md": "773fe55c7d67f055b71ba1a8b197e8ccbd1a98509ba1d331f5a2901e12f9bf02"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -746,20 +750,38 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 1
+  "product-analyst and spec-critic": 1,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {
   "product-analyst: req-#: \"each has their own private list\" is from your own suggestion, but the person answered that question in their own words. take it out. only if the team can't build without this rule, write it as": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-6, REQ-12; list, list-offline, list-fail, shared-list: On a phone the long owner email breaks mid-word (\"...@examp\" / \"le.org\"), against lessons L55 and L90. Give it the full row width and a size at which the longest address fits on one line.",
+  "REQ-29, REQ-14, REQ-9; list-offline, task, shared-edit: Offline, the app says \"Ticked for everyone\", \"Everyone on the task sees the change\" and \"The others were told\", which is not yet true (L32). Say instead that the others get the change when the connection returns.",
+  "REQ-2, REQ-29; list-offline, list, task, settings, account: With unsent changes, \"Sign out\" does nothing on any screen but list-offline, including after going back to My tasks (REQ-2.d). Draw the warning on every signed-in screen and keep the offline controls on the list.",
+  "REQ-4, REQ-28, REQ-1; reset, signup, account, signin: Sign-in refuses the new password and the newly confirmed account, and still accepts a deleted account. Keep these changes in the sample data and check sign-in against them.",
+  "REQ-16, REQ-12; task-full, task: The \"was removed\" message sits after the whole list of people, so with 20 people on a phone it is out of view (L18, L37, L55). Show it where it stays in view.",
+  "REQ-17, REQ-6; shared-notices, shared-list: Only the \"Deleted account\" case is shown, never a task deleted by an owner who keeps the account, with the owner's email (REQ-17.a). Add a sample notice and archived task for that case.",
+  "REQ-15, REQ-17; shared-notices: \"Notifications and emails I get\" has the app menu and no sample mark, so it looks like an in-app inbox nobody asked for. Mark the whole page as sample only.",
+  "REQ-30, REQ-29; list-offline: Reconnecting always reports two lost changes, one for a task that was never listed, and the message appears out of view of the button. Report only that changes were sent, show conflicts through a separate sample button with a listed task, and keep the message in view.",
+  "REQ-27, REQ-28; account: \"Sample password: Monsoon-42\" is printed inside the app's own section and delete dialog. Move it into the dashed \"Sample only\" box."
+ ],
  "open_points": [],
  "broke": [
   "L17",
   "L89",
   "L54",
-  "L3"
+  "L3",
+  "L55",
+  "L90",
+  "L32",
+  "L18",
+  "L37"
  ],
- "learning": [],
+ "learning": [
+  "L109"
+ ],
  "warned": [],
  "log": [
   {
