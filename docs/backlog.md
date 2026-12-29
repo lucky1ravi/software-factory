@@ -186,6 +186,17 @@ Found while building them:
   three sets of tests on every change.
 - Browser walks written by the Builder were never written by the real Claude.
 
+## Found by the two-app trial of 29 December, not fixed
+
+- A change to several apps gives the designing agents no code. The Architect then asks what
+  the code answers, and raises faults that the app already handles. Give it each app's code.
+- A new notice in a dialog was built plainer than in the approved screens, and no check
+  noticed.
+- Room Booking was marked as having every starter fix although the calls between apps had been
+  left out. From now on left-out files stay on offer. For apps updated before, that record is
+  lost.
+- The two apps of the trial have not been run against each other yet (**Apps together**).
+
 ## Agent tests
 
 Agent tests use Claude, so they run when a set of changes is finished, not after each change.

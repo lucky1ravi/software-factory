@@ -20,6 +20,9 @@ from factory.errors import ConfigError
 from factory.new_app import KITS, copy_kit
 
 # The app's note of the factory's commit that its starter files were last taken from.
+# Under it, one line `left <commit> <file>` for each fix that could not be added, with
+# the commit that the app's copy of that file still comes from. `first` stands for the
+# app's own first commit.
 TAKEN = ".starter"
 # The first commit of an app that the factory made.
 FIRST = "Start from the factory's starter kit"
@@ -53,12 +56,36 @@ def update_app(factory_home: Path, app: App, copy: Path) -> Update:
     with tempfile.TemporaryDirectory() as made:
         before, now = Path(made, "before"), Path(made, "now")
         copy_kit(factory_home / kit.folder, kit, app.name, now)
-        _as_given(factory_home, kit.folder, app, copy, before)
+        taken, earlier = _note(copy)
+        _as_given(factory_home, kit.folder, app, copy, before, taken, earlier)
         done = merge(before, now, copy)
     if done.changed:
-        taken = _git(factory_home, "rev-parse", "HEAD").decode().strip()
-        (copy / TAKEN).write_text(f"{taken}\n", encoding="utf-8")
+        head = _git(factory_home, "rev-parse", "HEAD").decode().strip()
+        # A fix that was left out stays on offer: it is compared from where it was.
+        waiting = [f"left {earlier.get(n, taken)} {n}" for n in done.left]
+        (copy / TAKEN).write_text("\n".join([head, *waiting]) + "\n", "utf-8")
     return done
+
+
+def _note(copy: Path) -> tuple[str, dict[str, str]]:
+    """The commit the app's files come from, and the older one of each file left out."""
+    note = copy / TAKEN
+    if not note.is_file():
+        return "first", {}
+    taken, *others = note.read_text(encoding="utf-8").splitlines() or [""]
+    earlier = {}
+    for line in others:
+        word, commit, name = (line.split(" ", 2) + ["", ""])[:3]
+        if word != "left" or not name or not (commit == "first" or _is_commit(commit)):
+            raise ConfigError(f"The app's {TAKEN} file doesn't read as it should.")
+        earlier[name] = commit
+    if not _is_commit(taken.strip()):
+        raise ConfigError(f"The app's {TAKEN} file doesn't name a commit.")
+    return taken.strip(), earlier
+
+
+def _is_commit(text: str) -> bool:
+    return len(text) == 40 and all(c in "0123456789abcdef" for c in text)
 
 
 def merge(before: Path, now: Path, app: Path) -> Update:
@@ -225,23 +252,44 @@ def _folder_of(starter: str) -> str:
 
 
 def _as_given(
-    factory_home: Path, folder: str, app: App, copy: Path, target: Path
+    factory_home: Path,
+    folder: str,
+    app: App,
+    copy: Path,
+    target: Path,
+    taken: str,
+    earlier: dict[str, str],
 ) -> None:
     """The starter's files as the app last took them."""
-    note = copy / TAKEN
-    if note.is_file():
-        taken = note.read_text(encoding="utf-8").strip()
-        if not all(c in "0123456789abcdef" for c in taken) or len(taken) != 40:
-            raise ConfigError(f"The app's {TAKEN} file doesn't name a commit.")
-        then = target.parent / "then"
-        _unpack(factory_home, taken, then, folder)
+
+    def write(commit: str, into: Path) -> None:
+        if commit == "first":
+            first = _git(copy, "rev-list", "--max-parents=0", "HEAD").decode()
+            start = first.split()[0]
+            if _git(copy, "log", "-1", "--format=%s", start).decode().strip() != FIRST:
+                raise ConfigError(f"{app.name} didn't start as a copy of a starter.")
+            _unpack(copy, start, into)
+            return
+        then = into.parent / f"then-{commit}"
+        _unpack(factory_home, commit, then, folder)
         kit = next(k for k in KITS.values() if k.folder == folder)
-        copy_kit(then / folder, kit, app.name, target)
-        return
-    first = _git(copy, "rev-list", "--max-parents=0", "HEAD").decode().split()[0]
-    if _git(copy, "log", "-1", "--format=%s", first).decode().strip() != FIRST:
-        raise ConfigError(f"{app.name} didn't start as a copy of a starter.")
-    _unpack(copy, first, target)
+        copy_kit(then / folder, kit, app.name, into)
+
+    write(taken, target)
+    others: dict[str, Path] = {}
+    for name, commit in earlier.items():
+        if commit not in others:
+            others[commit] = target.parent / f"as-{commit}"
+            write(commit, others[commit])
+        old = others[commit] / name
+        path = target / name
+        if not path.resolve().is_relative_to(target.resolve()):
+            raise ConfigError(f"A file's name leads outside the app: {name!r}")
+        if old.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(old.read_bytes())
+        else:
+            path.unlink(missing_ok=True)
 
 
 def _unpack(repo: Path, commit: str, target: Path, *paths: str) -> None:

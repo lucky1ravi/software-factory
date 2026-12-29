@@ -12,7 +12,7 @@ The work is done and released. You make sure that people can use it, run it and 
 
 ## What you get
 
-- `app/`: the app's code with all changes merged, and its own documents.
+- `app/`: the app's code with all changes merged, and its own documents. One thing may not be there yet: what the release plan itself changes in the app, such as in `infra/`, is merged when the release is approved, after your step. Don't report it as missing: say that it comes with that approval.
 - `merged/`: these changes, one patch for each. They show what is really different now.
 - `12-facts.md`: numbers and dates of this run, collected by a program. Take every number about cost and time from here.
 - `00-request.md`, `00-answers.md` and `02-prd.md`: what somebody asked for, and what was agreed.
