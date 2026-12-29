@@ -53,8 +53,12 @@ export default function FaultsStep({ review, picked, prototype, onChange, onShow
           </>
         )}
         {saysMore(fault) && (
-          <details className="mt-1 text-sm text-mute">
-            <summary>{fault.texts.length > 1 ? `Reported ${fault.texts.length} times, in the agents' words` : "In the agent's words"}</summary>
+          <details className="group mt-1 max-w-[90ch] text-sm text-mute">
+            <summary>
+              {fault.texts.length > 1 ? `Reported ${fault.texts.length} times, in the agents' words` : "In the agent's words"}
+              {/* Two faults can look like one to a program, so a person sees this without opening it. */}
+              {fault.also.map((words) => <span key={words} className="line-clamp-2 group-open:hidden">Also: {words}</span>)}
+            </summary>
             {fault.texts.map((text) => <p key={text} className="mt-1">{text}</p>)}
           </details>
         )}

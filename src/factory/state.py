@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from factory.errors import RecordError
+from factory.notes import says_nothing
 from factory.routes import RouteStep, folder_of
 
 Status = Literal["ready", "working", "waiting", "stopped", "done"]
@@ -289,7 +290,8 @@ def _left_in(attempts: Iterable[Attempt]) -> list[str]:
         for one in attempts
         if one.outcome == "passed"
     }
-    return list(dict.fromkeys(text for left in latest.values() for text in left))
+    reports = dict.fromkeys(text for left in latest.values() for text in left)
+    return [text for text in reports if not says_nothing(text)]
 
 
 def _step(data: Mapping[str, Any]) -> RouteStep:

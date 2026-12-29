@@ -10,7 +10,7 @@ from conftest import RAVI, Bench
 from factory import review
 from factory.config import form_problems, load_factory
 from factory.messages import Messages
-from factory.notes import sort_notes
+from factory.notes import LEFT_ALONE, says_nothing, sort_notes
 from factory.state import Approval, Attempt
 from factory.web import views
 from factory.web.reading import Run
@@ -118,6 +118,22 @@ def test_a_fault_that_two_agents_report_is_shown_once_with_both_texts() -> None:
             "Release plan, step 9: the two test accounts on staging are never closed.",
         ),
         (
+            "The export leaves out the phone number and the email address of tenants.",
+            "The export for owners leaves out the phone number and the email address "
+            "of tenants.",
+        ),
+        # A "not" makes it the opposite, in every form.
+        (
+            "The phone number is shown to other tenants on the booking page.",
+            "The phone number isn't shown to other tenants on the booking page.",
+        ),
+        (
+            "The plan is unsafe. In step 8 two test bookings on staging stay.",
+            "The plan is unsafe. In step 9 two test accounts on staging stay as well.",
+        ),
+        # Too short to say that it is the same.
+        ("T-001: A test is missing.", "T-002: A test is missing."),
+        (
             "A test is missing. Nobody tries the password reset with two leases.",
             "A test is missing. Nobody tries the password change with two leases.",
         ),
@@ -139,13 +155,33 @@ def test_the_same_first_sentence_is_the_same_fault() -> None:
     assert one.texts == tuple(both)
 
 
-@pytest.mark.parametrize("empty", ["Nothing else.", "None", "- nothing"])
-def test_a_report_of_nothing_is_no_fault(empty: str) -> None:
-    # A run that waits since before the check in `checks/builder.py` still has one.
-    remark = f"T-001: The Builder noticed this and left it as it is: {empty}"
-    real = "T-002: The Builder noticed this and left it as it is: - `it()` is slow."
-    (one,) = review.build([], [], [remark, real]).faults
-    assert (one.title, one.texts) == ("it() is slow.", (real,))
+@pytest.mark.parametrize(
+    ("report", "nothing"),
+    [
+        ("Nothing.", True),
+        (f"T-001: {LEFT_ALONE}Nothing else.", True),
+        (f"{LEFT_ALONE}- None", True),
+        (f"T-001: {LEFT_ALONE}Nothing warns before a deletion.", False),
+    ],
+)
+def test_a_report_of_nothing_is_no_fault(report: str, nothing: bool) -> None:
+    assert says_nothing(report) == nothing
+
+
+def test_what_other_reports_say_is_there_to_read() -> None:
+    said = "The export leaves out the phone number and the email address of tenants."
+    more = "Nobody can call them."
+    remark = f"T-002: {LEFT_ALONE}- {said} {more}"
+    other = (
+        "In the `export` of tenants, phone number and email address are missing (L7)."
+    )
+    (one,) = review.build([], [], [said, remark, other]).faults
+    assert (one.title, one.more) == (said, "")
+    # The same first sentence says nothing more, so what follows it stands there.
+    assert one.also == (
+        more,
+        "In the export of tenants, phone number and email address are missing.",
+    )
 
 
 def test_what_a_person_knew_at_the_last_approval_is_not_new() -> None:
@@ -165,6 +201,11 @@ def test_a_new_report_is_never_hidden_behind_an_old_one() -> None:
     assert one.new and one.texts == (new, old)
     (one,) = review.build([], [], [old, new], {old, new}).faults
     assert not one.new
+    # The words and the screen of the reviewer stay, if the reviewer asks for it.
+    asked = f"REQ-1; list: {said}"
+    (one,) = review.build([], [asked], [new], {asked}).faults
+    assert one.open and one.new and one.screen == "list"
+    assert one.texts == (asked, new)
 
 
 def test_a_fault_that_comes_back_is_new_again(bench: Bench) -> None:
@@ -178,9 +219,10 @@ def test_a_fault_that_comes_back_is_new_again(bench: Bench) -> None:
             "verifier", 9, "", at, 1, 1, "T-001", at, outcome="passed", left=left
         )
 
-    state.attempts = [tried("2026-12-01", [fault]), tried("2026-12-02", [])]
+    empty = f"T-001: {LEFT_ALONE}Nothing else."
+    state.attempts = [tried("2026-12-01", [fault]), tried("2026-12-02", [empty])]
     state.approvals = [Approval("gate-3", RAVI, "2026-12-03", "T-001", {})]
-    assert state.seen_faults == set()
+    assert state.left_over == [] and state.seen_faults == set()
     state.attempts.append(tried("2026-12-04", [fault]))
     assert state.left_over == [fault] and state.seen_faults == set()
     state.approvals.append(Approval("gate-3", RAVI, "2026-12-05", "T-001", {}))
@@ -227,11 +269,19 @@ def test_every_assumption_about_a_topic_stays() -> None:
         "Assumption: Users: the staff speak English.",
         # Nearly the same words, with another number.
         "Assumption: Users: 60 visitors a day.",
+        f"Target: Speed: A page opens within 2s (measured: x) {assumed}",
+        "Assumption: Speed: a page opens within 5s.",
+        # Two that are alike, and a target that they don't repeat.
+        f"Target: Price: 5 euros (measured: x) {assumed}",
+        "Assumption: Price: visitors pay by card in the app.",
+        "Assumption: Price: visitors pay by card at the desk.",
     ]
     found = review.build(notes, [], [])
     assert [one.note for one in found.targets] == [
         "The staff share no account. The staff speak English.",
         "All visitors have a smartphone. 60 visitors a day.",
+        "A page opens within 5s.",
+        "Visitors pay by card in the app. Visitors pay by card at the desk.",
     ]
     assert found.themes == ()
 

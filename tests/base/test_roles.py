@@ -60,6 +60,33 @@ def test_a_sensitive_change_needs_two_different_people(bench: Bench) -> None:
     assert not state.first_approvals
 
 
+def test_a_failed_merge_takes_both_approvals_back(bench: Bench) -> None:
+    at_gate_1(
+        bench,
+        {
+            "gate_approvers": {"gate-1": [ASHA]},
+            "two_people": {"gates": ["gate-1"], "touches": ["login"]},
+        },
+        touches=["login"],
+    )
+    state = bench.state(RUN)
+    state.pulls[state.change] = "https://github.com/x/y/pull/1"
+    state.open_points = ["REQ-1: It is slow."]
+    bench.records.save(state)
+    before = state.notes
+    say(bench, "/approve gate-1", RAVI)
+    say(bench, "/approve gate-1", ASHA)
+    assert bench.state(RUN).to_merge
+    bench.clock.forward(minutes=1)
+    bench.people.merged(RUN, "GitHub refused it.")
+    # Whoever looks at the gate again sees all that was there before.
+    state = bench.state(RUN)
+    assert (state.approvals, state.first_approvals) == ([], [])
+    assert state.open_points == ["REQ-1: It is slow."] and state.notes == before
+    assert state.waiting and state.waiting.since == bench.clock().isoformat()
+    assert "GitHub refused it." in bench.engine.messages.now(state)
+
+
 def test_a_harmless_change_still_needs_one(bench: Bench) -> None:
     at_gate_1(
         bench,

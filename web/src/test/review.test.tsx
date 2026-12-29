@@ -29,8 +29,8 @@ const REVIEW: Review = {
     { topic: "Speed", target: "2 seconds", measured: "timed", assumed: true, note: "Nobody is in a hurry." },
   ],
   faults: [
-    { texts: ["REQ-1; list: It is cut off.\nAsk me@example.org."], title: "It is cut off.", more: "Ask me@example.org.", open: true, screen: "list", new: true },
-    { texts: ["REQ-2: No limit.", "REQ-2: no limits"], title: "No limit.", more: "", open: false, screen: "", new: true },
+    { texts: ["REQ-1; list: It is cut off.\nAsk me@example.org."], title: "It is cut off.", more: "Ask me@example.org.", also: [], open: true, screen: "list", new: true },
+    { texts: ["REQ-2: No limit.", "REQ-2: no limits"], title: "No limit.", more: "", also: ["No limits"], open: false, screen: "", new: true },
   ],
   themes: [
     { title: "Signing in", about: "Passwords.", undecided: false, rules: [{ text: "REQ-3, Sign in: 8 characters", title: "Sign in", parts: ["8 characters"] }] },
@@ -130,6 +130,9 @@ test("one thing at a time, from the prototype to work that is sent back", async 
   expect(screen.getByRole("link", { name: /See the screen : It is cut off/ })).toHaveAttribute("href", expect.stringMatching(/#list$/));
   expect(screen.getByRole("checkbox", { name: "It is cut off." })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "No limit." })).not.toBeChecked();
+  // Another report can be read without opening anything. It may be another fault after all.
+  expect(screen.getByText("Also: No limits")).toBeVisible();
+  expect(screen.getByText("REQ-2: no limits")).not.toBeVisible();
   await press("Next");
   await heading("1 small rule, already filled in");
   // The only group is open at once.
@@ -291,7 +294,7 @@ test("a point that no agent could settle takes a remark", async () => {
 });
 
 test("the agent's own words are there only if they say more", async () => {
-  const fault = { open: false, screen: "", new: true };
+  const fault = { also: [], open: false, screen: "", new: true };
   const same = { ...fault, texts: ["T-002: `client()` sends it. Nothing hides it."], title: "client() sends it.", more: "Nothing hides it." };
   open({ ...DETAIL, review: { ...REVIEW, faults: [same, { ...fault, texts: ["REQ-4: It is slow."], title: "It is slow.", more: "" }] } });
   await goTo("Faults");
@@ -438,7 +441,7 @@ test("the text to keep has everything, also what was not touched", () => {
   const text = asText(DETAIL, start(REVIEW));
   const all = [
     "Who can join? Not decided. Now: Anyone can join.", "Users: 100 people", "Speed: 2 seconds (nobody said this) Nobody is in a hurry.",
-    "To put right: It is cut off.", "Stays for now: No limit.", "## Signing in", "REQ-3, Sign in: 8 characters",
+    "To put right: It is cut off.", "Stays for now: No limit. Also reported as: No limits", "## Signing in", "REQ-3, Sign in: 8 characters",
   ];
   for (const line of all) expect(text).toContain(line);
 });

@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Container, Iterator, Mapping, Sequence
+from collections.abc import Container, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from typing import Any
 
-from factory.notes import sort_notes
+from factory.notes import LEFT_ALONE, sort_notes
 
 MOST_DECISIONS = 8
 # How a list of choices from the review starts. The screen writes it, in `picked.ts`.
@@ -35,22 +35,21 @@ _WHERE = re.compile(
 )
 _LESSONS = re.compile(r"\s*\((?:lessons? )?L\d+[^()]*\)")
 _TASK = re.compile(r"^T-\d+: ")
-# What a program writes before the Builder's own words, in `checks/builder.py`.
-_REMARK = re.compile(r"^The Builder noticed this and left it as it is: (?:- )?")
+_REMARK = re.compile(rf"^{LEFT_ALONE}(?:- )?")
 _SENTENCE = re.compile(r"(?<=[.?!])\s+(?=[A-Z\"'(])")
-# Some agents report that there is nothing to report.
-_NOTHING = re.compile(r"\W*(?:nothing|none)(?: else| more)?\W*", re.IGNORECASE)
 # Two reports of one fault share at least this many of the words that mean something,
-# and this part of them. In 718 pairs from the first 20 real runs, every pair that
-# does was one fault.
+# and this part of them. 70 reports of the first 20 real runs became 48 faults with
+# it, and every report that was joined to another told of the same fault.
 SAME_WORDS = 6
 SAME_FAULT = 0.4
 # An assumption is shown beside its target if more than this part of it is new there.
 NEW_WORDS = 0.5
+# Without it, "is shown" and "isn't shown" would be the same.
+NOT = re.compile(r"\b(?:[a-z]+n['’]t|cannot|never|no|nobody|not|nothing|without)\b")
 SMALL_WORDS = re.compile(
-    r"\b[a-z]+n['’]t\b|['’](?:d|ll|m|re|s|ve)\b"
-    r"|\b(?:a|an|and|are|as|at|be|but|by|for|from|has|have|if|in|into|is|it|its|no|not|of"
-    r"|on|only|or|so|still|than|that|the|their|them|then|there|this|to|was|when|which|who"
+    r"['’](?:d|ll|m|re|s|ve)\b"
+    r"|\b(?:a|an|and|are|as|at|be|but|by|for|from|has|have|if|in|into|is|it|its|of|on"
+    r"|only|or|so|still|than|that|the|their|them|then|there|this|to|was|when|which|who"
     r"|will|with|you|your)\b"
 )
 
@@ -95,6 +94,9 @@ class Fault:
     texts: tuple[str, ...]
     title: str
     more: str
+    # What the other reports say in other words. A person sees it at once, so that two
+    # faults that look alike to a program don't hide each other.
+    also: tuple[str, ...]
     # Whether the reviewer asked for it to be put right, so it's ticked at the start.
     open: bool
     # The screen of the prototype that shows it, or nothing if it isn't about one.
@@ -139,11 +141,10 @@ def build(
     # A hidden test that runs again with a later task is a note too. Nobody has to act.
     waits = [x for x in opened if x in noted.others]
     asked = [x for x in opened if x not in waits]
-    known = [x for x in left if not _NOTHING.fullmatch(_what(x))]
     return Review(
         decisions=noted.decisions,
         targets=tuple(targets),
-        faults=tuple(_faults(asked, [*waits, *known], seen)),
+        faults=tuple(_faults(asked, [*waits, *left], seen)),
         themes=tuple(_themes(rules, [*others, *unread], noted.themes)),
     )
 
@@ -170,14 +171,13 @@ def _nearest(targets: Sequence[Target], topic: str, text: str) -> int | None:
 
 def _with_note(target: Target, assumed: str) -> Target:
     """The target, with what the agents assumed if that says more."""
-    known = f"{target.topic} {target.target} {target.measured} {target.note}"
-    words = _words(assumed)
-    new = words - _words(known)
-    # A number that isn't there yet is never the same in other words.
-    if len(new) <= NEW_WORDS * len(words) and not any(map(str.isdigit, new)):
+    words, note = _words(assumed), _capital(assumed)
+    new = words - _words(f"{target.topic} {target.target} {target.measured}")
+    # Another number or another "not" is never the same thing in other words.
+    says_more = len(new) > NEW_WORDS * len(words) or _numbers(new) or "not" in new
+    if not says_more or note in target.note:
         return target
-    note = f"{_ended(target.note)} {_capital(assumed)}".strip()
-    return replace(target, note=note)
+    return replace(target, note=f"{_ended(target.note)} {note}".strip())
 
 
 def _rule(line: str) -> Rule:
@@ -218,14 +218,29 @@ def _faults(
         elif text not in same[1]:
             same[1].append(text)
     for is_open, texts in groups:
-        # What nobody has seen yet comes first, because its words become the title.
-        texts.sort(key=lambda text: text in seen)
-        first = _LESSONS.sub("", _what(texts[0])).replace("`", "")
-        title, more = _first_sentence(first)
+        if not is_open:
+            # What nobody has seen yet comes first, because its words become the title.
+            texts.sort(key=lambda text: text in seen)
+        (title, more), *others = map(_told, texts)
+        # The first words that say something else than the title does.
+        also = dict.fromkeys(rest if head == title else head for head, rest in others)
         found = _WHERE.match(texts[0])
         screen = (found and found["screens"] or "").partition(",")[0].strip()
-        new = is_open or texts[0] not in seen
-        yield Fault(tuple(texts), _capital(title), more, is_open, screen, new)
+        yield Fault(
+            texts=tuple(texts),
+            title=title,
+            more=more,
+            also=tuple(words for words in also if words and words != more),
+            open=is_open,
+            screen=screen,
+            new=is_open or texts[0] not in seen,
+        )
+
+
+def _told(text: str) -> tuple[str, str]:
+    """A report for a person: what is wrong, and the rest of it."""
+    title, more = _first_sentence(_LESSONS.sub("", _what(text)).replace("`", ""))
+    return _capital(title), more
 
 
 def _first_sentence(text: str) -> tuple[str, str]:
@@ -264,12 +279,13 @@ def _same(one: str, two: str) -> bool:
             return False
     first, second = _what(one), _what(two)
     heads = _listed(_first_sentence(first)[0]), _listed(_first_sentence(second)[0])
-    # A short first sentence, such as "A test is missing.", says too little.
-    same_head = heads[0] == heads[1] and len(heads[0]) >= SAME_WORDS
-    if first == second or same_head:
-        return True
     pairs = heads, (_listed(first), _listed(second))
-    if _other_numbers(*heads) or any(_one_spot(*pair) for pair in pairs):
+    if any(_other_numbers(*pair) for pair in pairs):
+        return False
+    # A short first sentence, such as "A test is missing.", says too little.
+    if heads[0] == heads[1] and len(heads[0]) >= SAME_WORDS:
+        return True
+    if any(_one_spot(*pair) for pair in pairs):
         return False
     return any(_alike(set(a), set(b)) for a, b in pairs)
 
@@ -285,13 +301,18 @@ def _one_spot(one: Sequence[str], two: Sequence[str]) -> bool:
     Two people who report one fault choose more than one word differently.
     """
     steps = SequenceMatcher(None, one, two, autojunk=False).get_opcodes()
-    return [kind for kind, *_ in steps if kind != "equal"] == ["replace"]
+    return sum(kind != "equal" for kind, *_ in steps) == 1
 
 
 def _other_numbers(one: Sequence[str], two: Sequence[str]) -> bool:
     """Whether each names a number that the other doesn't, as in "step 8", "step 9"."""
-    ours, theirs = ({x for x in words if x.isdigit()} for words in (one, two))
+    ours, theirs = _numbers(one), _numbers(two)
     return bool(ours - theirs and theirs - ours)
+
+
+def _numbers(words: Iterable[str]) -> set[str]:
+    """The words with a digit, such as "8", "2s" and "24h"."""
+    return {word for word in words if any(map(str.isdigit, word))}
 
 
 def _places(text: str) -> tuple[set[str], set[str]]:
@@ -305,8 +326,9 @@ def _places(text: str) -> tuple[set[str], set[str]]:
 
 
 def _listed(text: str) -> list[str]:
-    """The words that mean something, in their order."""
-    return re.findall(r"[a-z0-9]+", SMALL_WORDS.sub(" ", text.lower()))
+    """The words that mean something, in their order. Every "not" is one of them."""
+    plain = SMALL_WORDS.sub(" ", NOT.sub(" not ", text.lower()))
+    return re.findall(r"[a-z0-9]+", plain)
 
 
 def _words(text: str) -> set[str]:

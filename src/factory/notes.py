@@ -8,6 +8,7 @@ have several fields, so they follow that word as JSON.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -15,6 +16,12 @@ from typing import Any
 TARGET, ASSUMPTION = "Target: ", "Assumption: "
 # Only with its fields after it. An agent may start a sentence with this word too.
 DECISION, THEME = 'Decision: {"', 'Theme: {"'
+# How a fault starts that the Builder saw and left alone. A program writes these words.
+LEFT_ALONE = "The Builder noticed this and left it as it is: "
+_NOTHING = re.compile(
+    rf"(?:T-\d+: )?(?:{LEFT_ALONE})?\W*(?:nothing|none)(?: else| more)?\W*",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -43,6 +50,11 @@ def sort_notes(notes: Iterable[str]) -> Notes:
         decisions=_with_fields(DECISION, lines),
         themes=_with_fields(THEME, lines),
     )
+
+
+def says_nothing(report: str) -> bool:
+    """Whether an agent only reports that there is nothing to report."""
+    return _NOTHING.fullmatch(report) is not None
 
 
 def _of_kind(kind: str, lines: tuple[str, ...]) -> tuple[str, ...]:

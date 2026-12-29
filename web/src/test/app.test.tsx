@@ -367,7 +367,7 @@ test("at a gate, the buttons are at the top, with the review and the changes und
     ...DETAIL,
     question: "The merge didn't work: GitHub refused it.",
     open_points: ["Who may see it?"],
-    review: { ...DETAIL.review, faults: [{ texts: ["Who may see it?"], title: "Who may see it?", more: "", open: true, screen: "", new: true }] },
+    review: { ...DETAIL.review, faults: [{ texts: ["Who may see it?"], title: "Who may see it?", more: "", also: [], open: true, screen: "", new: true }] },
     documents: [
       { ...doc, name: "02-prd.md", since: "changed" },
       { ...doc, name: "02-brief.md", title: "Brief", since: "same" },

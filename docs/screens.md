@@ -15,8 +15,9 @@ How the factory app is put together, so that a change keeps to it. Approved on
   buttons, and the document opens under it.
 - **A gate is reviewed one thing at a time.** What needs a person's judgement comes first, then
   the numbers, the known faults and the small rules by theme. A person changes only what is
-  wrong. Nothing is left out: a point that fits nowhere still gets a place. What a person knew
-  at the last approval is folded away. The last page shows every choice, what stays as it is, and
+  wrong. Nothing is left out: a point that fits nowhere still gets a place. Two reports of one
+  fault are one entry, with the words of both. What a person knew at the last approval is folded
+  away. The last page shows every choice, what stays as it is, and
   what can be done with it.
 - **By product,** under the open runs, is the one other view: one line for each app with what
   needs you, its open faults, its finished changes and what it cost.

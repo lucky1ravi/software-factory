@@ -90,7 +90,6 @@ class People:
             state.approvals.append(first)
         state.first_approvals = []
         state.approvals.append(approval)
-        state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
         if state.type == "plan":
             self._remember_plan(state)
@@ -100,6 +99,7 @@ class People:
             state.to_merge = pull
             self.records.save(state)
             return said
+        state.open_points = []
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, said)
 
@@ -133,12 +133,7 @@ class People:
     def _first_of_two(state: RunState, second: Approval) -> Approval | None:
         """An earlier approval of exactly these files at this gate."""
         return next(
-            (
-                one
-                for one in state.first_approvals
-                if (one.gate, one.task, one.files)
-                == (second.gate, second.task, second.files)
-            ),
+            (one for one in state.first_approvals if _alike(one, second)),
             None,
         )
 
@@ -189,7 +184,10 @@ class People:
             raise NotAllowedError("Nothing waits for a merge.")
         if problem:
             self.flow.log(state, CONTROL, f"could not merge {pull}: {problem}")
-            state.approvals.pop()
+            # If two people had to approve it, both approved the same files.
+            last = state.approvals.pop()
+            while state.approvals and _alike(state.approvals[-1], last):
+                state.approvals.pop()
             gate = state.step.name
             why = (
                 f"The merge didn't work: {problem} You can merge {pull} yourself, and "
@@ -206,6 +204,7 @@ class People:
                 maker, state.change
             )
         self.flow.log(state, CONTROL, f"merged {pull}")
+        state.open_points = []
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, f"The change is in the app: {pull}")
 
@@ -823,6 +822,11 @@ def _only(people: Sequence[str], what: str) -> str:
 
 def _one_line(text: str) -> str:
     return " ".join(text.split())[:LONGEST_NOTE]
+
+
+def _alike(one: Approval, two: Approval) -> bool:
+    """Whether both approve exactly the same files at the same gate."""
+    return (one.gate, one.task, one.files) == (two.gate, two.task, two.files)
 
 
 def _drop_unmerged(folder: Path) -> None:

@@ -184,6 +184,8 @@ export interface Fault {
   texts: string[];
   title: string;
   more: string;
+  /** What other reports of it say in other words. */
+  also: string[];
   /** The reviewer asked for it to be put right. */
   open: boolean;
   /** The screen of the prototype that shows it, or empty if it isn't about one. */

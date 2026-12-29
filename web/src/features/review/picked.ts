@@ -173,9 +173,11 @@ export function asText({ review, summary }: Detail, picked: Picked): string {
     [`${one.topic}: ${one.target}`, one.assumed && "(nobody said this)", one.note].filter(Boolean).join(" "),
   );
   const faults = (fresh: boolean) =>
-    review.faults.flatMap((fault, at) =>
-      fault.new === fresh ? [`${picked.faults[at] ? "To put right" : "Stays for now"}: ${fault.title} ${fault.more}`.trim()] : [],
-    );
+    review.faults.flatMap((fault, at) => {
+      const others = fault.also.map((words) => `Also reported as: ${words}`);
+      const words = [picked.faults[at] ? "To put right:" : "Stays for now:", fault.title, fault.more, ...others];
+      return fault.new === fresh ? [words.filter(Boolean).join(" ")] : [];
+    });
   return [
     `# Review: ${summary.title}\n`,
     `Request ${summary.issue ?? summary.id}, ${new Date().toLocaleString()}\n`,

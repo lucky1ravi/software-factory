@@ -243,7 +243,11 @@ def test_a_gate_can_be_approved_again_after_its_merge_failed(
 def test_a_later_gate_shows_what_is_new_there(service: Service) -> None:
     detail = service.run(PAPER)["detail"]
     # A person approved with the first two, in the design and in task 1.
-    assert [one.new for one in detail.review.faults] == [False, False, True, True]
+    faults = detail.review.faults
+    assert [one.new for one in faults] == [False, False, True, True]
+    # Two agents reported the third one, and a person sees the words of both.
+    assert [len(one.texts) for one in faults] == [1, 1, 2, 1]
+    assert faults[2].also[0].startswith("If a service has a long name")
     assert detail.pull.endswith("/pull/42") and len(detail.pulls) == 2
 
 

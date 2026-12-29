@@ -358,7 +358,10 @@ def _merging(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -
         "letters don't fit."
     ]
     built["verifier", "T-002"].left = [
-        "T-002: No test used a real printer. Print one token before you release."
+        # The same fault as the Builder's, in other words.
+        "T-002: If a service has a long name, it runs over the edge of the paper on "
+        "the small printer.",
+        "T-002: No test used a real printer. Print one token before you release.",
     ]
     dark, light, white = (15, 118, 110), (238, 244, 243), (255, 255, 255)
     fresh: dict[str, str | bytes] = {

@@ -11,6 +11,7 @@ import yaml
 from factory.checks import CheckInput, CodeFacts, Finding
 from factory.documents import checks_named, part
 from factory.findings import HIDDEN_FAILS, security_notes, unsafe
+from factory.notes import LEFT_ALONE, says_nothing
 from factory.stepfolder import matches
 
 LOG, TASKS = "09-build-log.md", "08-tasks.yaml"
@@ -181,11 +182,10 @@ def _noticed(folder: Path) -> Iterator[str]:
     path = folder / LOG
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     seen = " ".join((part(text, "What I noticed") or "").split())
-    nothing = ("nothing", "none", "nothing else", "nothing more")
-    if seen and seen.strip(' ."').lower() not in nothing:
+    if seen and not says_nothing(seen):
         if len(seen) > NOTICED_SHOWN:
             seen = seen[:NOTICED_SHOWN].rsplit(" ", 1)[0] + " …"
-        yield f"The Builder noticed this and left it as it is: {seen}"
+        yield f"{LEFT_ALONE}{seen}"
 
 
 def _planned(folder: Path, task: str | None) -> list[str]:
