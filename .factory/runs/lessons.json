@@ -1608,7 +1608,7 @@
    "decided_at": "2026-12-28T07:45:44+00:00",
    "everywhere": true,
    "client": false,
-   "repeats": 0,
+   "repeats": 1,
    "key": "frontend/src/components/layout.tsx: expected, as in prototype/index.html at # px and below: the menu on its own full-width row, items side by side, also at # px. the nav is still `flex flex-# flex-wra",
    "never": "",
    "always": "",

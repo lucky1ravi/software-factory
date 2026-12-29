@@ -1,0 +1,96 @@
+summary: I checked task T-001 against its 13 checks, the contract, the prototype and
+  the lessons, reading the change and the tests behind each check. The server call,
+  the roles and the list behave as asked, but the table turns into cards at a different
+  width than the approved prototype, which lesson L60 makes a must-fix. The before_release
+  steps in infra/ are still open for the release, and the 360 px layout needs a person's
+  look.
+verdict: fix
+checks:
+- check: REQ-4.a
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq04NewKeyTest: req_4_a_the_key_that_is_set_is_the_one_sent'
+  words: ''
+- check: REQ-9.a
+  holds: 'yes'
+  proof: test
+  where: 'rooms-req9-list.test.tsx: [REQ-9.a] a recruiter sees the bookings in order,
+    each with its five values'
+  words: ''
+- check: REQ-9.b
+  holds: 'yes'
+  proof: test
+  where: 'rooms-req9-list.test.tsx: [REQ-9.b] on a device set to London time a booking
+    at 10:00 still reads 10:00'
+  words: ''
+- check: REQ-9.c
+  holds: a person must look
+  proof: none
+  where: frontend/src/features/rooms/TodaysRoomsPage.tsx
+  words: Open "Today's rooms" at 360 px with a 100-character title and name, also
+    without spaces, and a 50-character room name. Every value should wrap and there
+    should be no sideways scroll. The tests only show that the text is there.
+- check: REQ-9.d
+  holds: 'yes'
+  proof: test
+  where: 'rooms-req9-list.test.tsx: [REQ-9.d] a title with HTML in it appears as plain
+    text'
+  words: ''
+- check: REQ-9.e
+  holds: 'yes'
+  proof: code
+  where: frontend/src/features/rooms/TodaysRoomsPage.tsx
+  words: key={`${place} ${booking.room} ${booking.start}`}
+- check: REQ-10.a
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq10WhoTest: req_10_a_a_delivery_manager_gets_the_bookings'
+  words: ''
+- check: REQ-10.b
+  holds: 'yes'
+  proof: test
+  where: 'rooms-req10-who.test.tsx: [REQ-10.b] a member who opens the address is told
+    so, and nothing is asked'
+  words: ''
+- check: REQ-10.c
+  holds: 'yes'
+  proof: test
+  where: 'RoomsReq10WhoTest: req_10_c_a_deactivated_person_gets_nothing_from_the_next_call_on'
+  words: ''
+- check: REQ-11.a
+  holds: 'yes'
+  proof: test
+  where: 'rooms-req11-fresh.test.tsx: [REQ-11.a] leaving the page and opening it again
+    shows a booking made since'
+  words: ''
+- check: REQ-11.b
+  holds: 'yes'
+  proof: test
+  where: 'rooms-req11-fresh.test.tsx: [REQ-11.b] a page left open keeps its list until
+    it is opened again'
+  words: ''
+- check: REQ-12.a
+  holds: 'yes'
+  proof: test
+  where: 'rooms-req12-empty.test.tsx: [REQ-12.a] with an empty list the page says
+    that there are no bookings'
+  words: ''
+- check: REQ-12.b
+  holds: 'yes'
+  proof: test
+  where: 'rooms-req12-empty.test.tsx: [REQ-12.b] when Room Booking gives no answer
+    the page does not say there are none'
+  words: ''
+issues:
+- where: frontend/src/features/rooms/TodaysRoomsPage.tsx
+  what: 'Lesson L60: the approved prototype''s breakpoint isn''t carried over. It
+    switches to cards at `@media (max-width: 700px)`, but the page uses `max-md:`,
+    which applies below 768 px. To see it, open "Today''s rooms" in a window 720 to
+    767 px wide: the prototype shows the five-column table, the app shows stacked
+    cards. Use the prototype''s 700 px for every narrow-screen class in this file,
+    including those in CELL.'
+noticed:
+- The before_release steps in 08-tasks.yaml for infra/ (Terraform version, the new
+  secret, its read rights, the deny rule, Room Booking's address) are not part of
+  this change. Until they are done, the deployed page can only say "Today's bookings
+  can't be loaded".

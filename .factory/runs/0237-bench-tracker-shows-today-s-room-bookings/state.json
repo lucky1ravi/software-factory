@@ -414,8 +414,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 26,
- "status": "working",
+ "position": 25,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1707,15 +1707,21 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T11:04:42+00:00",
+   "usd": 0.49007690000000004,
+   "turns": 41,
+   "session": "4a01b1c5-f8d7-4e6d-93ab-79475faee609",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "Please look at REQ-9.c yourself: Open \"Today's rooms\" at 360 px with a 100-character title and name, also without spaces, and a 50-character room name. Every value should wrap and there should be no sideways scroll. The tests only show that the text is there."
+   ],
+   "left": [
+    "T-001: The before_release steps in 08-tasks.yaml for infra/ (Terraform version, the new secret, its read rights, the deny rule, Room Booking's address) are not part of this change. Until they are done, the deployed page can only say \"Today's bookings can't be loaded\"."
+   ],
+   "files": {
+    "apps/bench-tracker/tasks/T-001/10-verification.yaml": "b18b365862f792da738ea345bf6b479c86e81e61af8364fe5ec3a0ae13446a9a"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2062,7 +2068,8 @@
  ],
  "first_approvals": [],
  "rounds": {
-  "release-engineer and verifier": 1
+  "release-engineer and verifier": 1,
+  "builder and verifier T-001": 1
  },
  "failures": {
   "verifier: steps: step #, release role: \"the role's name in the first output must be the production one. any other result: stop.\" the command puts `$(terraform output -raw release_role)` straight into `--policy-": 1,
@@ -2077,9 +2084,12 @@
   "task-planner: frontend/src/acceptance/bench.tsx belongs to no task.": 1,
   "task-planner: frontend/src/acceptance/users.tsx belongs to no task.": 1,
   "task-planner: frontend/src/acceptance/launch.ts belongs to no task.": 1,
-  "task-planner: frontend/src/acceptance/app.tsx belongs to no task.": 1
+  "task-planner: frontend/src/acceptance/app.tsx belongs to no task.": 1,
+  "verifier: frontend/src/features/rooms/todaysroomspage.tsx: lesson l#: the approved prototype's breakpoint isn't carried over. it switches to cards at `@media (max-width: #px)`, but the page uses `max-md:`, whic": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "frontend/src/features/rooms/TodaysRoomsPage.tsx: Lesson L60: the approved prototype's breakpoint isn't carried over. It switches to cards at `@media (max-width: 700px)`, but the page uses `max-md:`, which applies below 768 px. To see it, open \"Today's rooms\" in a window 720 to 767 px wide: the prototype shows the five-column table, the app shows stacked cards. Use the prototype's 700 px for every narrow-screen class in this file, including those in CELL."
+ ],
  "open_points": [],
  "broke": [
   "L17",
@@ -2088,7 +2098,8 @@
   "L66",
   "L56",
   "L41",
-  "L73"
+  "L73",
+  "L60"
  ],
  "learning": [],
  "warned": [],
