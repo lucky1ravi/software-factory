@@ -351,7 +351,7 @@
   }
  ],
  "position": 6,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -759,6 +759,27 @@
    "files": {
     "06-threat-model.md": "f8002aaedb05c3cad7ea5e7fea128c3f45a255fea6a206c576f9572f6ba46dfe"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "architect",
+   "position": 6,
+   "token": "b417deff15cf5bca",
+   "started_at": "2026-12-29T05:02:26+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
