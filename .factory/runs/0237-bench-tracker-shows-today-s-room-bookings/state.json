@@ -351,7 +351,7 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -425,12 +425,15 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-29T03:22:58+00:00",
+   "usd": 0.2614972,
+   "turns": 12,
+   "session": "e8dc54a9-c3db-4309-854b-7f6391e8c30d",
+   "outcome": "failed",
+   "problems": [
+    "REQ-7: industry.md isn't a file that a requirement can come from.",
+    "REQ-14: industry.md isn't a file that a requirement can come from."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -442,8 +445,13 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
+ },
+ "to_fix": [
+  "REQ-7: industry.md isn't a file that a requirement can come from.",
+  "REQ-14: industry.md isn't a file that a requirement can come from."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [
