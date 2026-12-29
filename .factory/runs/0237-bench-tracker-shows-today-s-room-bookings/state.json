@@ -350,8 +350,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -449,15 +449,39 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T03:24:45+00:00",
+   "usd": 0.1425964,
+   "turns": 15,
+   "session": "5e13e6b1-a7ab-4b10-898d-d5f283f466f0",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "REQ-1, [Room Booking] Answer calls from other apps: where Bench Tracker's code differs from a rule in this document about refusing calls or protecting keys, the rule here holds; if the code turns out to have no such calls, the team says so before building them",
+    "REQ-1, [Room Booking] Answer calls from other apps: a signed-in Room Booking session without a key does not open these calls, and a key opens nothing outside /api/apps/",
+    "REQ-1, [Room Booking] Answer calls from other apps: there is no limit on the number of calls beyond what Bench Tracker's code has",
+    "REQ-2, [Room Booking] Choose and order today's bookings: room names are ordered ignoring capitals",
+    "REQ-2, [Room Booking] Choose and order today's bookings: the going-on and ended bookings of a room removed today, and of a switched-off account, stay on the list under the same room name and booker's name, without a mark",
+    "REQ-4, [Both apps] Set, change and remove the keys: a key shorter than 32 characters counts as no key; both apps still start and everything else works",
+    "REQ-5, [Both apps] Keep the keys secret: keys are also never written into the code or a database",
+    "REQ-5, [Both apps] Keep the keys secret: the key and the bookings travel between Bench Tracker and Room Booking only over HTTPS (P6); a run on one's own computer may use an unencrypted address",
+    "REQ-6, [Room Booking] Record each call from another app: a call whose key matches no app is recorded with the calling app as unknown, also when a stranger sends it",
+    "REQ-6, [Room Booking] Record each call from another app: if the entry can't be written, the call gets no bookings",
+    "REQ-6, [Room Booking] Record each call from another app: the record has no screen; whoever runs the apps can read it",
+    "REQ-7, [Room Booking] Delete old call entries: deletion runs by itself at least once a day, asks nobody, can't be undone and touches only the call record",
+    "REQ-9, [Bench Tracker] Show today's bookings on a new page: the link is in the top bar and on Home, like \"Positions\"",
+    "REQ-9, [Bench Tracker] Show today's bookings on a new page: start and end are shown in India time as 24-hour times, such as 09:00, whatever the viewer's time zone",
+    "REQ-9, [Bench Tracker] Show today's bookings on a new page: all bookings are on one page, without page numbers",
+    "REQ-10, [Bench Tracker] Limit who sees the bookings: every company stored in Bench Tracker would see the same list, as the product plan has one company",
+    "REQ-13, [Bench Tracker] Say when the list can't be loaded: the same message shows for an error, an answer that can't be read, a missing address or key, and a lost connection"
+   ],
+   "left": [
+    "[Room Booking] The list given to Bench Tracker records only the calling app, not which person looked, so the P6 record of who saw what is only partly met.",
+    "[Both apps] A fuller notice, consent records and requests to see, correct or erase data (P2 to P4) are not provided."
+   ],
+   "files": {
+    "02-brief.md": "14f3a2909f119ac7041944ebc460055dcf683d46287f2077d67766cbd428963c",
+    "02-prd.md": "b455e330f31e5b8fee395b70e4c446fa537514900c3af6b76a1ca46873be2b70"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -469,15 +493,10 @@
  "failures": {
   "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [
-  "REQ-7: industry.md isn't a file that a requirement can come from.",
-  "REQ-14: industry.md isn't a file that a requirement can come from."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
- "learning": [
-  "L99"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {

@@ -2651,7 +2651,7 @@
    "agent": "product-analyst",
    "app": "Room Booking",
    "kind": "avoid",
-   "text": "Asked: 1. [Both apps] You say Bench Tracker already has calls under /api/apps/ with a secret key for each calling app. Its description lists no such calls and says unnamed calls are refused. I haven't seen the code. What should we do? (suggested: Build it in Room Booking as the request describes it) Answer: 1: Bench Tracker's code has it: copy how it works there",
+   "text": "When a person says an existing app already does something that its description doesn't list, don't treat the description as complete or propose building it without that model: require that the team copy how the code does it, and have whoever can read the code confirm it.",
    "said": "Asked: 1. [Both apps] You say Bench Tracker already has calls under /api/apps/ with a secret key for each calling app. Its description lists no such calls and says unnamed calls are refused. I haven't seen the code. What should we do? (suggested: Build it in Room Booking as the request describes it) Answer: 1: Bench Tracker's code has it: copy how it works there",
    "by": "lucky1ravi",
    "at": "2026-12-29T03:20:28+00:00",

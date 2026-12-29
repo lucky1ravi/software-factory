@@ -55,9 +55,12 @@ Whoever runs the apps puts a random key of 32 or more characters in both apps' p
 Keys are never logged or sent to a browser.
 - Source: 00-answers.md, "Keys are never logged or sent to a browser."
 - Suggested: keys are also never written into the code or a database
+- Suggested: the key and the bookings travel between Bench Tracker and Room Booking only over HTTPS (P6); a run on one's own computer may use an unencrypted address
 - Screen: no
 - REQ-5.a: Given a working key, when a person opens "Today's rooms", then nothing that either app sends to the browser holds the key.
 - REQ-5.b: Given an accepted call, a refused call and a failed call, when the logs and the call record of both apps are searched for the keys sent and set, then none is found.
+- REQ-5.c: Given the deployed apps, when Bench Tracker asks for the list, then the call uses HTTPS.
+- REQ-5.d: Given a deployed Bench Tracker set to an unencrypted Room Booking address, when the page is opened, then no key is sent and the page says "Today's bookings can't be loaded".
 
 ### REQ-6: [Room Booking] Record each call from another app
 Room Booking records the time, calling app and result of each call, without names, titles or keys, and keeps it for one year. Which person opened the page is not recorded.
@@ -73,7 +76,6 @@ Room Booking records the time, calling app and result of each call, without name
 ### REQ-7: [Room Booking] Delete old call entries
 Entries of the call record are deleted after they have been kept for one year (P5).
 - Source: 00-answers.md, "kept for one year"
-- Source: industry.md, "Every kind of record has a time it is kept, and a job that deletes it"
 - Suggested: deletion runs by itself at least once a day, asks nobody, can't be undone and touches only the call record
 - Screen: no
 - REQ-7.a: Given an entry 1 year and 1 day old, when the daily deletion has run, then the entry is gone and all bookings and accounts are unchanged.
@@ -139,14 +141,6 @@ If there is no answer within 5 seconds, or the call is refused, the page says "T
 - REQ-13.b: Given a list was shown before and Room Booking now refuses the call, when the page is reopened, then only the message shows, with no earlier booking.
 - REQ-13.c: Given Room Booking returns an error or an unreadable answer, or the browser has no connection, when the page is opened, then it shows the same message and no partial list.
 
-### REQ-14: [Both apps] Encrypt the call between the apps
-The key and the bookings travel between Bench Tracker and Room Booking only over an encrypted connection (P6).
-- Source: industry.md, "encryption in transit and at rest"
-- Suggested: a run on one's own computer may use an unencrypted address
-- Screen: no
-- REQ-14.a: Given the deployed apps, when Bench Tracker asks for the list, then the call uses HTTPS.
-- REQ-14.b: Given a deployed Bench Tracker set to an unencrypted Room Booking address, when the page is opened, then no key is sent and the page says "Today's bookings can't be loaded".
-
 ## Must stay the same
 - [Room Booking] Sign-in, sessions, booking rules, cancelling, rooms, accounts and existing screens; signed out, the existing calls give no data.
 - [Room Booking] `/health` and `/actuator/health/**` stay open.
@@ -163,3 +157,7 @@ The key and the bookings travel between Bench Tracker and Room Booking only over
 
 ## Later
 - [Bench Tracker] Show on the page which date the list is for and when it was loaded.
+
+## Changes
+- REQ-7 [Room Booking]: removed the industry.md source line. The requirement rests on the accepted answer "kept for one year" and still names P5.
+- REQ-14 [Both apps]: removed, as its only source was industry.md; the number isn't used again. The HTTPS rule (P6) is now a suggested line in REQ-5, with checks REQ-5.c and REQ-5.d.
