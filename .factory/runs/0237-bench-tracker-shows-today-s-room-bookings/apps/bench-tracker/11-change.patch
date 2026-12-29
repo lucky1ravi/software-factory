@@ -1,0 +1,87 @@
+diff --git a/infra/README.md b/infra/README.md
+index 38da511..cc138c0 100644
+--- a/infra/README.md
++++ b/infra/README.md
+@@ -33,7 +33,7 @@ two added. `terraform destroy` stops the charges of a staging setup.
+ 
+ ## Set it up (once for each of staging and production)
+ 
+-You need Terraform 1.9 or newer and the AWS CLI, signed in to your AWS account.
++You need Terraform 1.11 or newer and the AWS CLI, signed in to your AWS account.
+ 
+ 1. Make an S3 bucket for Terraform's notes, with versioning on and no public access. The
+    notes hold passwords, so only the people who run Terraform may read the bucket.
+diff --git a/infra/app.tf b/infra/app.tf
+index c3d9939..7fa8e74 100644
+--- a/infra/app.tf
++++ b/infra/app.tf
+@@ -42,7 +42,11 @@ resource "aws_iam_role_policy_attachment" "execution" {
+ data "aws_iam_policy_document" "read_secrets" {
+   statement {
+     actions   = ["secretsmanager:GetSecretValue"]
+-    resources = concat([for secret in aws_secretsmanager_secret.app : secret.arn], values(var.extra_secrets))
++    resources = concat(
++      [for secret in aws_secretsmanager_secret.app : secret.arn],
++      [aws_secretsmanager_secret.roombooking_key.arn],
++      values(var.extra_secrets),
++    )
+   }
+ }
+ 
+@@ -81,6 +85,7 @@ resource "aws_ecs_task_definition" "app" {
+     ])
+     secrets = concat(
+       [for name, secret in aws_secretsmanager_secret.app : { name = name, valueFrom = secret.arn }],
++      [{ name = "PRODUCT_APPS_PARTNERS_ROOMBOOKING_KEY", valueFrom = aws_secretsmanager_secret.roombooking_key.arn }],
+       [for name, arn in var.extra_secrets : { name = name, valueFrom = arn }],
+     )
+     logConfiguration = {
+diff --git a/infra/release-role.tf b/infra/release-role.tf
+index a7826cf..bd21d41 100644
+--- a/infra/release-role.tf
++++ b/infra/release-role.tf
+@@ -69,6 +69,12 @@ data "aws_iam_policy_document" "release" {
+     actions   = ["iam:PassRole"]
+     resources = [aws_iam_role.execution.arn, aws_iam_role.app.arn]
+   }
++  # The release login never reads the key for Room Booking.
++  statement {
++    effect    = "Deny"
++    actions   = ["secretsmanager:GetSecretValue"]
++    resources = [aws_secretsmanager_secret.roombooking_key.arn]
++  }
+ }
+ 
+ resource "aws_iam_role_policy" "release" {
+diff --git a/infra/secrets.tf b/infra/secrets.tf
+index bdfe047..cef14c3 100644
+--- a/infra/secrets.tf
++++ b/infra/secrets.tf
+@@ -29,3 +29,16 @@ resource "aws_secretsmanager_secret_version" "app" {
+   secret_id     = aws_secretsmanager_secret.app[each.key].id
+   secret_string = each.value
+ }
++
++# The key that this app sends to Room Booking. Terraform only fills in "not-set", which
++# counts as no key; a person puts the real value in by hand. It is write-only, so it never
++# reaches Terraform's state. Never raise the version: that would overwrite the real key.
++resource "aws_secretsmanager_secret" "roombooking_key" {
++  name = "${local.name}-roombooking-key"
++}
++
++resource "aws_secretsmanager_secret_version" "roombooking_key" {
++  secret_id                = aws_secretsmanager_secret.roombooking_key.id
++  secret_string_wo         = "not-set"
++  secret_string_wo_version = 1
++}
+diff --git a/infra/versions.tf b/infra/versions.tf
+index e474583..856cac5 100644
+--- a/infra/versions.tf
++++ b/infra/versions.tf
+@@ -1,5 +1,5 @@
+ terraform {
+-  required_version = ">= 1.9"
++  required_version = ">= 1.11"
+   required_providers {
+     aws    = { source = "hashicorp/aws", version = "~> 6.0" }
+     random = { source = "hashicorp/random", version = "~> 3.7" }

@@ -414,8 +414,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 33,
- "status": "working",
+ "position": 34,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1940,15 +1940,25 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T12:14:55+00:00",
+   "usd": 0.7492436000000001,
+   "turns": 43,
+   "session": "5475cd76-6c94-4b97-ad2c-3db8398b5cb6",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "These files change servers: infra/README.md, infra/app.tf, infra/release-role.tf, infra/secrets.tf, infra/versions.tf. No program could look at what happens there, because this app has no command for that yet."
+   ],
+   "left": [
+    "infra/release-role.tf: the release role can register a task definition and pass the start-up role, so a release run could start a container that receives the key. The explicit deny stops only a direct read.",
+    "AWS trusts the GitHub environment, not the branch (release-role.tf). Only a branch rule set by hand in GitHub keeps other branches out; infra/README.md doesn't ask for one.",
+    "A failed Room Booking call answers 502, which counts toward the server-errors alarm (over 10 in 5 minutes), so a Room Booking outage can mail an alarm about Bench Tracker.",
+    "PartnerApps.client(), not used by the new page, sends a partner key to any address, also unencrypted (from the T-002 build log)."
+   ],
+   "files": {
+    "apps/bench-tracker/11-release-plan.md": "89d21dc76e8771603e1f873e37a2d620a9e91ce2c8fecdd8713c0a53ec34d04b",
+    "apps/bench-tracker/11-change.patch": "3c55c5a62f3826f228b1a4190dad1d0ced6def5b1258bea3c4b832d503b5c3de"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
