@@ -351,7 +351,7 @@
   }
  ],
  "position": 9,
- "status": "ready",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -856,6 +856,27 @@
     "Write: /tmp/claude-1001/ref/backend/src/main/resources/db/migration/V7__app_call.sql",
     "Write: /tmp/claude-1001/ref/backend/src/main/java/com/wissen/product/apps/AppsController.java"
    ],
+   "spare_seconds": 2700
+  },
+  {
+   "agent": "test-designer",
+   "position": 9,
+   "token": "8dba98aece2a9c9d",
+   "started_at": "2026-12-29T05:58:29+00:00",
+   "limit_usd": 4,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
    "spare_seconds": 2700
   }
  ],
