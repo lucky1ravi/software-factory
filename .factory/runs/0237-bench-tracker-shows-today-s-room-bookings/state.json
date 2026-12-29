@@ -350,14 +350,21 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 7,
- "status": "working",
+ "position": 8,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 11,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-2",
+  "since": "2026-12-29T05:14:43+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -800,15 +807,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T05:14:43+00:00",
+   "usd": 0.2662792,
+   "turns": 15,
+   "session": "a904de85-a755-4f42-8baa-029ada422e47",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "[Bench Tracker] Possible, not checked (no code here): with two copies and sessions in memory, someone deactivated or demoted on one copy may keep using user management, positions and CSV downloads on the other until 30 minutes unused, unless the app re-reads the user at each request. This design protects only the new call."
+   ],
+   "files": {
+    "06-threat-model.md": "fb080c24df1fe01cc1bef669ebc5dfa0802beb31a9e34a19e469dd32a983d7f3"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -905,6 +916,11 @@
    "at": "2026-12-29T04:54:59+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-29T05:14:43+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-2"
   }
  ],
  "pulls": {},
