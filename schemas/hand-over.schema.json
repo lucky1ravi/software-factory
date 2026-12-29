@@ -25,7 +25,6 @@
     },
     "questions": {
       "type": "array",
-      "maxItems": 10,
       "items": {
         "type": "object",
         "additionalProperties": false,

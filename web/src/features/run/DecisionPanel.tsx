@@ -27,6 +27,20 @@ function AppTests({ result, text }: { result: string; text: string }) {
   return <p className="rounded-lg border-l-4 border-l-attn bg-soft px-3 py-2 font-semibold">{text}</p>;
 }
 
+/** One list of points under its own heading, or nothing. */
+function Points({ title, about, points }: { title: string; about?: string; points: string[] }) {
+  if (points.length === 0) return null;
+  return (
+    <div>
+      <h3>{title}</h3>
+      {about && <p className="text-mute">{about}</p>}
+      <ul className="list-disc pl-5">
+        {points.map((point) => <li key={point}>{point}</li>)}
+      </ul>
+    </div>
+  );
+}
+
 /** What the run asks of you, with its buttons at the top. */
 export default function DecisionPanel({ id, detail, busy }: Props) {
   const decide = useDecide(id);
@@ -47,27 +61,15 @@ export default function DecisionPanel({ id, detail, busy }: Props) {
   const decided = sentNow === "approve" || sentNow === "send-back";
   // A check speaks to the agent. The person reads the plain words, and can open the rest.
   const exact = Boolean(detail.why) && summary.waiting === "decision";
-  const nothingToSay = detail.notes.length === 0 && detail.open_points.length === 0 && detail.left_over.length === 0;
+  const nothingToSay = detail.targets.length === 0 && detail.assumptions.length === 0 && detail.notes.length === 0 && detail.open_points.length === 0 && detail.left_over.length === 0;
   if (finished && !question && nothingToSay) return null;
   const heading = finished ? "Worth knowing" : summary.needs_you ? "Your turn" : "Where it stands";
   const points = (
     <>
-      {detail.open_points.length > 0 && (
-        <div>
-          <h3>Still open</h3>
-          <ul className="list-disc pl-5">
-            {detail.open_points.map((point) => <li key={point}>{point}</li>)}
-          </ul>
-        </div>
-      )}
-      {detail.notes.length > 0 && (
-        <div>
-          <h3>Risks and things to check</h3>
-          <ul className="list-disc pl-5">
-            {detail.notes.map((note) => <li key={note}>{note}</li>)}
-          </ul>
-        </div>
-      )}
+      <Points title="Still open" points={detail.open_points} />
+      <Points title="Targets" about="What the product has to reach, and how each is measured." points={detail.targets} />
+      <Points title="Assumptions" about="Nobody said these. Send the work back if one is wrong." points={detail.assumptions} />
+      <Points title="Risks and things to check" points={detail.notes} />
       {detail.left_over.length > 0 && <LeftOver left={detail.left_over} finished={finished} title={summary.title} app={summary.app} />}
     </>
   );

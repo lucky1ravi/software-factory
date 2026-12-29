@@ -10,6 +10,12 @@
 8. What happens to open requests when a flat is let, or when a visitor wants to cancel? (suggested: Nothing is sent automatically. Staff tell the people themselves and close the request. A visitor cancels by phone or email.)
 9. How long do you keep visitors' details, and who may see them? (suggested: Only logged-in staff see them. They are deleted automatically 6 months after the request.)
 10. Which languages and devices should it work in, and what is left out for now? (suggested: One language, English, on phones and computers. Left out: online applications, contracts, payments, tenant accounts and copying flats to other property websites.)
+11. How many visitors do you expect in a day, and how many at once in the busiest hour? (suggested: 200 visitors a day, and at most 20 at once.)
+12. How much may this grow in the next two years? (suggested: To 120 flats and 400 visitors a day.)
+13. How quickly must a page open? (suggested: Within 2 seconds on a phone with a 4G connection.)
+14. How long may the website be unavailable? (suggested: At most 4 hours in a month.)
+15. In which country are you and your visitors, for the privacy law that applies? (suggested: The United Kingdom, so UK GDPR.)
+16. Which browsers must work? (suggested: The latest 2 versions of Chrome, Safari, Edge and Firefox.)
 
 Answer: 1: Our three people in the office add and change the flats themselves, after signing in. A flat is on the website only while they have marked it as free.
 2: The page of a flat shows photos, rent, deposit, size, the date it's free, and our phone number and email address.
@@ -21,3 +27,9 @@ Answer: 1: Our three people in the office add and change the flats themselves, a
 8: Our three people in the office add and change the flats themselves, after signing in. A flat is on the website only while they have marked it as free.
 9: Visitors' names and contact details are deleted after 6 months.
 10: English only. No online applications and no payments for now. It must work well on a phone, because most people look on their phone.
+11: Take your suggestion.
+12: Take your suggestion.
+13: Take your suggestion.
+14: Take your suggestion.
+15: Take your suggestion.
+16: Take your suggestion.

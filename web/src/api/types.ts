@@ -156,6 +156,9 @@ export interface Detail {
   actions: Actions;
   question: string;
   questions: Question[];
+  /** What the product has to reach, and what nobody said. */
+  targets: string[];
+  assumptions: string[];
   notes: string[];
   open_points: string[];
   left_over: string[];

@@ -40,6 +40,7 @@ HOME = Path(__file__).resolve().parents[2]
 HOST = "127.0.0.1:8765"
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 SCOPE = "0012-let-customers-move-their-token-to-later"
+TODO = "0018-a-to-do-list-for-the-team"
 ASK = "0014-send-a-reminder-before-an-appointment"
 FIX = "0015-wrong-waiting-time-after-a-break"
 STOPPED = "0011-rating-stars-on-the-board"
@@ -78,13 +79,13 @@ def post(client: TestClient, path: str, body: dict[str, Any]) -> Any:
 
 def test_home_shows_first_what_waits_for_a_person(client: TestClient) -> None:
     home = client.get("/api/home").json()
-    assert [r["id"] for r in home["runs"][:2]] == [ASK, SCOPE]
-    assert [r["id"] for r in home["runs"] if r["needs_you"]] == [ASK, SCOPE]
+    assert [r["id"] for r in home["runs"][:3]] == [ASK, TODO, SCOPE]
+    assert [r["id"] for r in home["runs"] if r["needs_you"]] == [ASK, TODO, SCOPE]
     assert [s["issue"] for s in home["starting"]] == [16]
     assert home["busy"] == [15, 17]
     assert home["me"]["login"] == VIEWER and home["me"]["approver"]
     assert list(home["me"]["gates"]) == [f"gate-{n}" for n in range(5)]
-    assert home["today_usd"] > 0 and home["day_usd"] == 150
+    assert home["today_usd"] > 0 and home["day_usd"] == 5000
     assert home["warn_at"] == 0.8
     by_month = sum(month["usd"] for month in home["months"])
     assert by_month == pytest.approx(home["spent_usd"])
@@ -530,8 +531,8 @@ def test_the_estimate_shows_the_middle_and_the_range(
     assert rows["S"] == {
         "size": "S",
         "runs": 0,
-        "limit_usd": 5,
-        "limit_hours": 1,
+        "limit_usd": 50,
+        "limit_hours": 10,
         "past": None,
     }
 

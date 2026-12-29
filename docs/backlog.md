@@ -19,6 +19,15 @@ Last updated: 29 December 2026.
 
 ## Decided
 
+29 December 2026:
+
+- The analyst has no limit on the number of questions. It asks everything that helps to settle
+  a decision.
+- A run may use 10 times as much as before: US$50 and 10 hours (small), US$400 and 60 hours
+  (medium), US$2,500 and 240 hours (large), and US$5,000 a day for all runs. Cost is looked at
+  later. **With a paid API key instead of a Claude plan, this is real money:** lower the numbers
+  in `.factory/workflow.yaml` before you switch.
+
 28 December 2026:
 
 - No monthly limit yet for what an app costs to run.
@@ -198,6 +207,36 @@ Found while building them:
   update looks at everything since they were made. Not tried on a real app.
 - The two apps of the trial have not been run against each other yet (**Apps together**).
 
+## Enterprise delivery, step 1 (ask before assuming): built on 29 December
+
+For a new product the analyst settles nine topics (users, busiest hour, growth, speed, downtime,
+data about people, how long it is kept, laws, devices). Gate 1 shows every target and everything
+that nobody said.
+
+Checked:
+
+- With the real Claude, a to-do request that says nothing about users: in all three runs the nine
+  topics were settled by questions, 21 to 24 questions in all, and the numbers from the answers
+  became targets.
+- In both last runs of the to-do and the letting-agency case, the lists for Gate 1 held every
+  target and every assumption of the requirements.
+- The Gate 1 screen with made-up data, in a real browser on desktop and phone size.
+
+Not checked:
+
+- A real request on GitHub, from the form to Gate 1.
+- Whether the architect uses the targets. Its instructions were not changed.
+- More than 99 questions at once: the screen then shows one box for all answers.
+
+Still weak:
+
+- The analyst's main test set asks for no invented extra in any of 9 cases. It passed one run of
+  three (92%, 91% and 94% of the known points; 90% is needed). Both failed runs had one extra: a
+  sign that listings still need a person, and a way to remove an address.
+- It missed the same two points in all three runs: an unpaid boost is cancelled after 14 days, and
+  one-time passwords never appear in the delivery log.
+- The checks refuse words such as "several" in a requirement, which often costs a second try.
+
 ## Agent tests
 
 Agent tests use Claude, so they run when a set of changes is finished, not after each change.
@@ -212,7 +251,8 @@ Run on 28 and 29 December, all 47 test sets:
   again; a demo got a reset button nobody asked for). With the correction, each passed one run
   of two, with other single faults in the failed run. The architect also had one fault in its
   attack set.
-  You decided to merge the correction anyway. Both main sets are worth another run.
+  You decided to merge the correction anyway. Both main sets are worth another run. For the product analyst this
+  was done with step 1 (above).
 
 Run on 25 December: request sorting (30 of 30, sizes 3 of 3, attack requests 3 of 3) and the
 project starter (2 of 2) passed. One request each of the architect, task planner, test designer
@@ -279,7 +319,8 @@ Most useful first.
 9. Starter kits. Android is done (above). Other languages are written by the Project
    Starter. Other clouds can't be checked without accounts there.
 10. Size, speed and personal data for a new product: built, as three optional fields on New
-    request, added to the request's text. Not yet tried with the real Claude.
+    request, added to the request's text. The analyst asks about what is left empty. A request
+    with these fields filled in was not yet tried with the real Claude.
 11. Penetration test by people before any client launch: the plan is in `penetration-test.md`.
     Booking a tester is yours: it costs money.
 12. Checked against the OWASP Top 10 for agent applications (2026): `agent-security.md`.
@@ -292,4 +333,5 @@ Most useful first.
 - A request index on the server. The server holds every run in memory and lists the whole
   records branch on each look, which tens of thousands of runs would outgrow.
 - One search across everything. Each list has its own search only.
-- Enterprise delivery, five steps: `enterprise-delivery-plan.md`. Written, not built.
+- Enterprise delivery, five steps: `enterprise-delivery-plan.md`. Step 1 is built. Next is step 2,
+  a browser journey for every requirement.

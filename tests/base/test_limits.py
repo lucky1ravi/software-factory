@@ -6,15 +6,33 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from conftest import RAVI, RUN, Bench
+from conftest import RAVI, REPO, RUN, Bench
 
 from factory import limits
+from factory.config import load_factory, load_workflow
 
 
 def fix(what: str) -> dict[str, Any]:
     """A review that sends the work back."""
     issue = {"where": "REQ-1", "what": what}
     return {"note": {"verdict": "fix", "issues": [issue]}}
+
+
+def small_limits(bench: Bench) -> None:
+    """Limits that a test can reach."""
+    runs = {size: {"usd": 40, "hours": 6} for size in "SML"}
+    bench.settings({"limits": {"runs": runs}})
+
+
+def test_the_limits_are_out_of_the_way_but_the_guards_stay() -> None:
+    limits_now = load_workflow(
+        load_factory(REPO), REPO / ".factory" / "workflow.yaml"
+    ).limits
+    # The dearest and longest medium run so far took US$31 and 7 hours.
+    assert limits_now.runs["M"].usd >= 400
+    assert limits_now.runs["M"].hours >= 60
+    assert limits_now.day_usd > max(run.usd for run in limits_now.runs.values())
+    assert (limits_now.tries, limits_now.same_failure) == (3, 2)
 
 
 def to_the_builder(bench: Bench) -> None:
@@ -24,6 +42,7 @@ def to_the_builder(bench: Bench) -> None:
 
 
 def test_a_run_stops_when_its_money_is_used(bench: Bench) -> None:
+    small_limits(bench)
     bench.play({"product-analyst": [{"usd": 45}]})
     bench.start()
     state = bench.go()
@@ -32,6 +51,7 @@ def test_a_run_stops_when_its_money_is_used(bench: Bench) -> None:
 
 
 def test_a_higher_limit_lets_a_stopped_run_go_on(bench: Bench) -> None:
+    small_limits(bench)
     bench.play({"product-analyst": [{"usd": 45}]})
     bench.start()
     bench.go()
@@ -41,6 +61,7 @@ def test_a_higher_limit_lets_a_stopped_run_go_on(bench: Bench) -> None:
 
 
 def test_the_last_step_gets_only_the_money_that_is_left(bench: Bench) -> None:
+    small_limits(bench)
     bench.play({"product-analyst": [{"usd": 39}]})
     bench.start()
     bench.one_step()
@@ -74,6 +95,7 @@ def test_a_step_under_way_counts_at_its_limit(bench: Bench) -> None:
 
 
 def test_the_80_percent_warning_comes_once(bench: Bench) -> None:
+    small_limits(bench)
     bench.play({"product-analyst": [{"usd": 33}]})
     bench.start()
     bench.one_step()

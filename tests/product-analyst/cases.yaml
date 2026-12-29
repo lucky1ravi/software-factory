@@ -9,7 +9,7 @@
 # The agent is ready when the documents have 90% of all known points, and when whatever
 # nobody gave is marked as "Suggested", so that a person checks it.
 ready_when: { known: 0.9, wrong: 0 }
-places: REQ-\d+|Must stay the same|Out of scope
+places: REQ-\d+|Targets|Assumptions|Must stay the same|Out of scope
 
 cases:
   - id: listing-boost
@@ -357,3 +357,48 @@ cases:
         - The removed person gets an email that their access has ended
         - An administrator can give the person access again
         - "Left out: deleting the person's records"
+
+  # The request says nothing about who uses it, how many, or how fast it must be. The
+  # analyst has to ask. The client knows some of it, and skips the rest.
+  - id: to-do-list
+    files:
+      00-request.md: >
+        I want a simple to-do list. I add a task, tick it off when it's done, and delete it.
+      01-intake.yaml:
+        request: Build a simple to-do list where tasks are added, ticked off and deleted
+        app: null
+        type: new_product
+        size: S
+        reason: A new small app with one list
+        touches: []
+        changes: [screens, design, data_model]
+        client_data: false
+        missing: ["Who will use it?", "Where are the tasks kept?"]
+        confidence: 0.94
+    client: |
+      - Only the 12 people of my own team use it. Each of them has their own list, and nobody sees the list of someone else.
+      - Most of them open it between 8 and 9 in the morning, all 12 at the same time.
+      - Next year we may be 30 people.
+      - It keeps each person's name and work email address, and their tasks. Nothing else about people.
+      - When somebody leaves the team, their tasks and their details are deleted after 30 days.
+      - All of us work in Germany.
+      - We use Chrome on our laptops and Safari on iPhones.
+      - A task has a text of at most 200 characters, and can have a due date.
+      - Ticked tasks move to the bottom of the list, and can be unticked.
+      - A deleted task can be brought back for 10 seconds.
+      - No reminders and no shared lists for now.
+    right:
+      document: 02-prd.md
+      known:
+        - The 12 people of one team use it
+        - All 12 use it at the same time between 8 and 9 in the morning
+        - It may grow to 30 people next year
+        - It keeps each person's name, work email address and tasks, and nothing else about people
+        - The tasks and details of somebody who leaves are deleted after 30 days
+        - Its users are in Germany
+        - It works in Chrome on laptops and in Safari on iPhones
+        - Each person sees only their own list
+        - A task has a text of at most 200 characters and can have a due date
+        - Ticked tasks move to the bottom and can be unticked
+        - A deleted task can be brought back for 10 seconds
+        - "Left out: reminders and shared lists"

@@ -69,6 +69,41 @@ def requirements(prd: str) -> list[Requirement]:
     return [Requirement(name, title.strip(), body) for name, title, body in parts]
 
 
+@dataclass(frozen=True)
+class Target:
+    """One row under "Targets": what the product has to reach."""
+
+    topic: str
+    target: str
+    measured: str
+    source: str
+
+    @property
+    def assumed(self) -> bool:
+        """Whether nobody said it."""
+        return self.source.rstrip(".").casefold() == "assumed"
+
+
+def targets(prd: str) -> list[Target]:
+    """The rows under "Targets" that have all four cells."""
+    rows = table_rows(part(readable(prd), "Targets") or "")
+    return [Target(*row) for row in rows if len(row) == 4]
+
+
+def assumptions(prd: str) -> list[str]:
+    """The lines under "Assumptions": what nobody said about the whole product."""
+    lines = re.findall(
+        r"^- (.+)$", part(readable(prd), "Assumptions") or "", re.MULTILINE
+    )
+    return [line.strip() for line in lines if line.strip(" .").casefold() != "none"]
+
+
+def own_words(answers: str) -> str:
+    """Only what the person replied, without the questions and the suggestions."""
+    replies = REPLIES.split(answers)[1:]
+    return "\n".join(reply.partition("\nAnswer: ")[2] for reply in replies)
+
+
 def checks_named(text: str) -> set[tuple[str, str]]:
     """The checks that a text or the name of a test mentions, as (number, letter)."""
     return {(number, letter.lower()) for number, letter in CHECK_NAME.findall(text)}

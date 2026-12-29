@@ -74,7 +74,14 @@ def _one(state: RunState, folder: Path) -> str:
         lines += ["### Decisions", "\n".join(decisions)]
     if state.left_over:
         lines += ["### Still open", "\n".join(f"- {one}" for one in state.left_over)]
-    for name in ("Done when", "Requirements", "Out of scope", "Later"):
+    for name in (
+        "Done when",
+        "Targets",
+        "Assumptions",
+        "Requirements",
+        "Out of scope",
+        "Later",
+    ):
         if found := (part(prd, name) or "").strip():
             lines += [f"### {name}", found]
     text = "\n\n".join(lines)

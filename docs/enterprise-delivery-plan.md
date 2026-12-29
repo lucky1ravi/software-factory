@@ -1,6 +1,7 @@
 # Plan: every app delivered at enterprise level
 
-Written on 29 December 2026. **Nothing here is built yet.**
+Written on 29 December 2026. **Step 1 is built. Steps 2 to 5 are not.** What was checked, and
+what was not, is in `backlog.md`.
 
 The aim is the best factory we can make. Cost is not weighed for now: it is optimised later,
 when the factory is mature.
@@ -15,7 +16,7 @@ when the factory is mature.
 - The documents are Word files: solution design, architecture, database design, and data
   protection and security.
 
-## Where the factory is today
+## Where the factory was before step 1
 
 | | Today | Missing |
 | --- | --- | --- |
@@ -41,8 +42,10 @@ Each step can be approved by itself. They are in the order to build them.
 - The analyst must settle these for every new product: who uses it and how many, the busiest
   hour, growth, how fast, how much downtime is all right, what data about people, how long it
   is kept, which laws, which devices and browsers.
-- What the request already says is not asked again. These don't count against the 10
-  questions about behaviour.
+- What the request already says is not asked again.
+- There is no limit on the number of questions, as you decided on 29 December: the analyst
+  asks everything that helps to settle a decision. It may ask again when an answer opens a
+  new point.
 - The requirements get two new parts: **Targets** (a number and how it is measured) and
   **Assumptions** (everything nobody said). Gate 1 shows both.
 - Done when: a to-do request brings these questions, and every target and assumption is on the
@@ -98,10 +101,11 @@ Each step can be approved by itself. They are in the order to build them.
 
 ## Limits on a run
 
-A run stops today when it reaches US$40 and 6 hours (a medium one). Detailed work would hit
-that and stop half way, so step 1 raises the money and time limits of a run and of a day high
-enough not to get in the way. The guards against an agent going round in circles stay: 3 tries,
-and the same failure twice stops the run.
+A medium run used to stop at US$40 and 6 hours. Detailed work would hit that and stop half
+way, so step 1 raised the limits: US$50 and 10 hours for a small run, US$400 and 60 hours
+for a medium one, US$2,500 and 240 hours for a large one, and US$5,000 for all runs of a
+day. The guards against an agent going round in circles stay: 3 tries, and the same failure
+twice stops the run.
 
 ## Proof that it worked
 

@@ -179,6 +179,31 @@ def _route(known: Settings, name: str, tasks: int = 1) -> list[RouteStep]:
     return steps
 
 
+# What a new product has to reach, and what nobody said about it.
+_TARGETS = (
+    "Target: Users: 12 people of one team (measured: 12 accounts sign in)",
+    "Target: Busiest hour: all 12 at once between 8 and 9 (measured: load test with "
+    "12 people at once)",
+    "Target: Growth: 30 people in a year (measured: load test with 30 people at once)",
+    "Target: Speed: a page opens within 2 seconds (measured: timed on a phone with a "
+    "4G connection) Assumed: nobody said this.",
+    "Target: Downtime: at most 4 hours in a month (measured: a check every 5 "
+    "minutes) Assumed: nobody said this.",
+    "Target: Personal data: name, work email address and tasks (measured: the list "
+    "of stored fields is compared with this)",
+    "Target: Kept for: 30 days after somebody leaves (measured: a test account is "
+    "gone after 30 days)",
+    "Target: Laws: GDPR, because all users are in Germany (measured: the security "
+    "review goes through its duties)",
+    "Target: Devices and browsers: Chrome on laptops, Safari on iPhones (measured: "
+    "every screen is opened in both)",
+)
+_ASSUMPTIONS = (
+    "Assumption: Speed: a page opens within 2 seconds. You accepted the suggestion.",
+    "Assumption: Downtime: at most 4 hours in a month. You accepted the suggestion.",
+    "Assumption: REQ-1, Add a task: the newest task comes first",
+)
+
 # A big change in the middle of its building.
 TASK_TITLES = (
     "Set up the calculator page",
@@ -318,6 +343,35 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
         "Nobody decided these points yet, so please check them:\n"
         "- A token can move by at most 5 places.",
         ago(38),
+    )
+
+    fresh = run(18, "A to-do list for the team", "new_product", 70)
+    fresh.app, fresh.limit_usd, fresh.limit_hours = None, 400, 60
+    fresh.attempts = [
+        tried("intake-router", 0, 69, 0.02, ("01-intake.yaml",)),
+        tried("product-analyst", 1, 60, 0.94, ("02-brief.md", "02-prd.md")),
+        tried("spec-critic", 2, 45, 0.51, ("03-spec-review.md",)),
+        tried("prototype-builder", 3, 35, 1.08, ("prototype/index.html",)),
+    ]
+    fresh.attempts[1].notes = [*_TARGETS, *_ASSUMPTIONS]
+    fresh.position = next(
+        i for i, step in enumerate(fresh.route) if step.name == "gate-1"
+    )
+    fresh.status = "waiting"
+    fresh.waiting = Waiting("gate", "gate-1", ago(20))
+    remote.put(
+        fresh,
+        {
+            REQUEST_FILE: "# A to-do list for the team\n\nI add a task, tick it off "
+            "and delete it.\n",
+            "01-intake.yaml": "type: new_product\nsize: M\napp: null\n",
+            "02-brief.md": "# A to-do list\n\n## Goal\nEach person sees what is left "
+            "to do.\n",
+            "02-prd.md": "# A to-do list\n\n## Goal\nEach person sees what is left to "
+            "do.\n",
+            "03-spec-review.md": "# Review of the requirements\n\n## Issues\nNone\n",
+            "prototype/index.html": _SCREEN,
+        },
     )
 
     # A request with a question.

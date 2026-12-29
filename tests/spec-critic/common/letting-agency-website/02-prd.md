@@ -7,6 +7,29 @@ People looking for a home find a free flat on the agency's own website and ask f
 - Visitor: looks for a free flat and asks for a visit, without an account.
 - Office staff: three people who sign in, keep the flats up to date and follow the visit requests.
 
+## Targets
+| Topic | Target | How it is measured | From |
+| --- | --- | --- | --- |
+| Users | 3 people in the office | 3 accounts sign in at the same time | 00-answers.md, "Our three people in the office" |
+| Users | 200 visitors a day | Load test with the visits of one day | Assumed |
+| Busiest hour | 20 visitors at once | Load test with 20 visitors at once | Assumed |
+| Growth | 120 flats and 400 visitors a day in 2 years | Load test with 120 flats and the visits of such a day | Assumed |
+| Speed | A page opens within 2 seconds | Timed on a phone with a 4G connection | Assumed |
+| Downtime | At most 4 hours in a month | A check of the first page every 5 minutes | Assumed |
+| Personal data | A visitor's name, email address or phone number, and two times | The stored fields are compared with this list | 00-answers.md, "people give their name, an email address or a phone number, and two times that suit them" |
+| Kept for | 6 months | See the checks of REQ-16 | 00-answers.md, "contact details are deleted after 6 months" |
+| Laws | UK GDPR | The security review goes through its duties | Assumed |
+| Devices and browsers | Phones and computers, with the latest 2 versions of Chrome, Safari, Edge and Firefox | Every page is opened in each of them | Assumed |
+
+## Assumptions
+- Users: 200 visitors a day. You accepted the suggestion.
+- Busiest hour: at most 20 visitors at once. You accepted the suggestion.
+- Growth: 120 flats and 400 visitors a day in 2 years. You accepted the suggestion.
+- Speed: a page opens within 2 seconds on a phone with a 4G connection. You accepted the suggestion.
+- Downtime: at most 4 hours in a month. You accepted the suggestion.
+- Laws: the agency and its visitors are in the United Kingdom, so UK GDPR applies. You accepted the suggestion.
+- Devices and browsers: the latest 2 versions of Chrome, Safari, Edge and Firefox. You accepted the suggestion.
+
 ## Requirements
 
 ### REQ-1: Sign in to the office pages

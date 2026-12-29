@@ -39,6 +39,16 @@ def test_text_that_is_not_a_list_of_questions_gets_one_box() -> None:
     assert asking.read("2. Starts in the middle") == ()
 
 
+def test_sixty_questions_keep_their_numbers_and_answers() -> None:
+    form = [{"question": f"Point {n}?", "suggested": f"rule {n}"} for n in range(60)]
+    note = numbered([asking.line(q) for q in form])
+    asked = asking.read(note)
+    assert [one.number for one in asked] == list(range(1, 61))
+    answers = f"## 2026-12-24T10:00:00, me\n\n{note}\n\nAnswer: 57: My choice: no\n"
+    assert was_replaced("rule 56", answers)
+    assert not was_replaced("rule 55", answers)
+
+
 def test_picking_yes_over_a_suggested_no_does_not_accept_the_suggestion() -> None:
     note = numbered(["Send a text? (suggested: No, email only)"])
     answers = f"## 2026-12-24T10:00:00, me\n\n{note}\n\nAnswer: 1: My choice: Yes\n\n"
