@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -536,15 +536,17 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T15:32:02+00:00",
+   "usd": 0.23114500000000002,
+   "turns": 8,
+   "session": "bf13d262-bf23-4fab-bbf1-672fcb9dc2e1",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "60ec42c3e69923a4579e2ce9b408e2e5978e969402b150d7185cb1eed1a023f2"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -552,14 +554,32 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {
   "product-analyst: req-#: \"each has their own private list\" is from your own suggestion, but the person answered that question in their own words. take it out. only if the team can't build without this rule, write it as": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-21, REQ-22: Notifications are on by default, but permission is asked only when a person switches them on, so new people and second devices are never asked. Offer the permission on each device after sign-in, from a button, and check it.",
+  "REQ-29: Changes made without internet are lost without warning if the app closes before the connection returns. Keep them and send them at the next open for the same person, or at least show they are unsaved and warn before closing.",
+  "REQ-2, REQ-4, REQ-29: L17: nothing says what an open or offline device does when its sign-in expires or a password reset ends it. Show only the sign-in page at the next contact, and send unsent changes only after the same person signs in again.",
+  "REQ-20, REQ-29: L17: a tick or deletion made offline cannot stop a reminder, so the promise cannot be kept as written. Say the rule counts from when the change is saved online, and add that check.",
+  "REQ-27: The email can be changed without the password, so anyone holding a signed-in device can take over the account. Ask for the current password first and check a wrong one.",
+  "REQ-6, REQ-15, REQ-17, REQ-19: L89: tasks with the same words look alike in messages and lists. Name the fields that identify a task, say when two will still look alike, and use those fields in the checks.",
+  "REQ-1, REQ-4, REQ-19, REQ-25: L54: passwords, confirmation and reset links and sending-service keys have no handling rule, and nobody is named to supply the keys. Say you supply the keys and that none of these secrets is printed or logged, passwords are never stored readable, and keys never reach the code or browser.",
+  "REQ-23: L3: no check enters the phone number in the displayed form. Add a check that \"+91 98765 43210\" and \"+919876543210\" are accepted."
+ ],
  "open_points": [],
- "broke": [],
- "learning": [],
+ "broke": [
+  "L17",
+  "L89",
+  "L54",
+  "L3"
+ ],
+ "learning": [
+  "L108"
+ ],
  "warned": [],
  "log": [
   {
