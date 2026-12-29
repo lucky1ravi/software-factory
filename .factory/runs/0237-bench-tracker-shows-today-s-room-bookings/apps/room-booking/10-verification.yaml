@@ -1,22 +1,32 @@
-summary: I checked the plan against both patches and against the app's infra files,
-  release workflow, compose file and migrations; nothing was run. The names and options
-  I compared fit, but production never gets the two access-refusal checks that staging
-  gets.
+summary: I checked the release plan against the merged changes, the infra/ files,
+  the workflows and compose.yaml; the upgrade steps, the way back, the alarms and
+  log lines match what I read, and I ran nothing. The verdict is fix because the first-install
+  path leaves out how to switch Terraform state between staging and production (lesson
+  L73), and step 11 asks the person to check an output that its command never shows.
 verdict: fix
 checks: []
 issues:
+- where: Before
+  what: 'L73. A missing environment is sent to "Set it up" in infra/README.md instead
+    of steps 2 and 3. README step 4 is `terraform init` without `-reconfigure`, and
+    for production only says "its own state key". Set up staging, then production
+    in the same infra/ folder: Terraform stops on the changed backend and offers `-migrate-state`,
+    which would copy staging''s state to production. Expected: the plan gives the
+    exact `terraform init -reconfigure ...` for each first install and says never
+    to migrate. This is likely the real path, as the README says nothing was applied.'
 - where: Steps
-  what: Step 10 runs only steps 2, 3 and 4 for production, so step 6 (release role
-    refused the key; a run from another branch refused) is never done there. 08-tasks.yaml
-    asks this for each release login, and L41 wants the refusal proven before anything
-    depends on it. A missing production branch limit or Deny would go unnoticed when
-    step 10 sets the real key. Add step 6 for room-booking-production, with the production
-    role and secret, after step 4 and before the key is set.
+  what: 'Step 11, release role: "The role''s name in the first output must be the
+    production one. Any other result: stop." The command puts `$(terraform output
+    -raw release_role)` straight into `--policy-source-arn` and prints only EvalDecision,
+    so no output shows a role name. The person sees only `explicitDeny` and cannot
+    do the check they are told to stop on. Expected: first run `terraform output -raw
+    release_role` on its own and check that it ends in `room-booking-production-release`.'
 noticed:
-- APPS_BENCHTRACKER_KEY= is still not in app/.env.example, so someone setting up a
-  local run won't see that the setting exists. The plan lists this as not done.
-- Between CloudFront and the load balancer the traffic is plain HTTP, so Bench Tracker's
-  key and the bookers' names cross that part unencrypted. The plan puts this to the
-  approver.
-- Step 1 has the person put a throwaway key into their own .env and never says to
-  remove it, so later local runs keep accepting that key.
+- Step 8 books two rooms on staging ("Release check" and a second one) and never cancels
+  them. They stay on staging's list, and two of that account's 3 bookings to come
+  stay used up during UAT.
+- Step 12 says to check production with `curl` and the key, but `$URL` was defined
+  in step 4 from staging's `address` output. The plan should say to set it again from
+  production's, or the check goes to staging and gets 401.
+- '`.env.example` still lacks the `APPS_BENCHTRACKER_KEY=` line. The plan lists it
+  under Before and Afterwards as not done.'

@@ -382,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 19,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -1348,15 +1348,21 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T08:22:23+00:00",
+   "usd": 0.5801433,
+   "turns": 41,
+   "session": "d6bfa9c8-0048-499e-8917-5e2adb93b496",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "Step 8 books two rooms on staging (\"Release check\" and a second one) and never cancels them. They stay on staging's list, and two of that account's 3 bookings to come stay used up during UAT.",
+    "Step 12 says to check production with `curl` and the key, but `$URL` was defined in step 4 from staging's `address` output. The plan should say to set it again from production's, or the check goes to staging and gets 401.",
+    "`.env.example` still lacks the `APPS_BENCHTRACKER_KEY=` line. The plan lists it under Before and Afterwards as not done."
+   ],
+   "files": {
+    "apps/room-booking/10-verification.yaml": "869f823f4c8bace0c8a01b78455187f8d6910ede614369ed36f162783cd68a57"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1607,9 +1613,17 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "release-engineer and verifier": 1
+ },
+ "failures": {
+  "verifier: steps: step #, release role: \"the role's name in the first output must be the production one. any other result: stop.\" the command puts `$(terraform output -raw release_role)` straight into `--policy-": 1,
+  "verifier: before: l#. a missing environment is sent to \"set it up\" in infra/readme.md instead of steps # and #. readme step # is `terraform init` without `-reconfigure`, and for production only says \"its own st": 1
+ },
+ "to_fix": [
+  "Before: L73. A missing environment is sent to \"Set it up\" in infra/README.md instead of steps 2 and 3. README step 4 is `terraform init` without `-reconfigure`, and for production only says \"its own state key\". Set up staging, then production in the same infra/ folder: Terraform stops on the changed backend and offers `-migrate-state`, which would copy staging's state to production. Expected: the plan gives the exact `terraform init -reconfigure ...` for each first install and says never to migrate. This is likely the real path, as the README says nothing was applied.",
+  "Steps: Step 11, release role: \"The role's name in the first output must be the production one. Any other result: stop.\" The command puts `$(terraform output -raw release_role)` straight into `--policy-source-arn` and prints only EvalDecision, so no output shows a role name. The person sees only `explicitDeny` and cannot do the check they are told to stop on. Expected: first run `terraform output -raw release_role` on its own and check that it ends in `room-booking-production-release`."
+ ],
  "open_points": [],
  "broke": [
   "L17",
@@ -1617,9 +1631,12 @@
   "L33",
   "L66",
   "L56",
-  "L41"
+  "L41",
+  "L73"
  ],
- "learning": [],
+ "learning": [
+  "L103"
+ ],
  "warned": [],
  "log": [
   {
