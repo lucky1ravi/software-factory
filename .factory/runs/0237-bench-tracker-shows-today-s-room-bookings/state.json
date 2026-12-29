@@ -383,20 +383,13 @@
   }
  ],
  "position": 11,
- "status": "waiting",
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 11,
- "waiting": {
-  "kind": "plan",
-  "what": "builder",
-  "since": "2026-12-29T06:17:40+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 7am (UTC)",
-  "back_to": 11,
-  "reminded": []
- },
+ "fresh_from": 19,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -981,6 +974,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "builder",
+   "position": 11,
+   "token": "7fb28ee31440fb54",
+   "started_at": "2026-12-29T06:34:00+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 3600,
+   "task": "T-001",
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1071,17 +1085,8 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "architect and security-reviewer": 1
- },
- "failures": {
-  "test-designer: req-#.a has no test. add one, or a reason under \"not tested\".": 1,
-  "test-designer: req-#.e has no test. add one, or a reason under \"not tested\".": 1,
-  "test-designer: req-#.c has no test. add one, or a reason under \"not tested\".": 1,
-  "test-designer: req-#.b has no test. add one, or a reason under \"not tested\".": 1,
-  "test-designer: two files are called bench-tracker-notice.test.tsx. rename the one in heldout/.": 1,
-  "test-designer: req-#.d has no test. add one, or a reason under \"not tested\".": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [],
  "open_points": [],
  "broke": [
@@ -1141,6 +1146,11 @@
    "at": "2026-12-29T06:17:40+00:00",
    "by": "control program",
    "what": "waits: plan builder"
+  },
+  {
+   "at": "2026-12-29T06:34:00+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {},
