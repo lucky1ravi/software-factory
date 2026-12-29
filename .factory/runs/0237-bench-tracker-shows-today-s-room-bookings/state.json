@@ -382,14 +382,21 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 13,
- "status": "working",
+ "position": 14,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
  "fresh_from": 20,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-29T07:16:33+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1079,15 +1086,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-001",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T07:16:33+00:00",
+   "usd": 0.3109858,
+   "turns": 24,
+   "session": "5a23e57d-e1e3-4848-8d22-aa7f43b6e38b",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "T-001: `app/infra/firewall.tf` still has `sampled_requests_enabled = true` in all three places. Set it to false before a real key is set, or the firewall's request samples can show the key to our own team. It is already listed under `before_release`."
+   ],
+   "files": {
+    "apps/room-booking/tasks/T-001/06-security-review.md": "3957c77e8eac4e3d9207ea166284f08db300875eb9071db5c72948b55b47a2a9"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1257,11 +1268,27 @@
    "at": "2026-12-29T07:01:27+00:00",
    "by": "lucky1ravi",
    "what": "asked for another try"
+  },
+  {
+   "at": "2026-12-29T07:16:33+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-29T07:16:37+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/room-booking/pull/25"
   }
  ],
- "pulls": {},
- "tested": {},
- "app_tests": {},
+ "pulls": {
+  "room-booking-T-001": "https://github.com/lucky1ravi/room-booking/pull/25"
+ },
+ "tested": {
+  "https://github.com/lucky1ravi/room-booking/pull/25": "f48ef9cd79f46b377d5dc6133595b8857b8c0d9a"
+ },
+ "app_tests": {
+  "https://github.com/lucky1ravi/room-booking/pull/25": "waiting"
+ },
  "to_merge": null,
  "apps": [
   "Room Booking",
