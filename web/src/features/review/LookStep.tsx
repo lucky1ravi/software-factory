@@ -12,7 +12,7 @@ function ahead({ review }: Detail): string {
   const rest = others(review).map((one) => one.words).join(", ").replace(/, ([^,]*)$/, " and $1");
   if (count === 0) return rest && `Then look through ${rest}.`;
   const first = `Then ${many(count, "decision")} ${count === 1 ? "needs" : "need"} your judgement.`;
-  return rest ? `${first} The rest is ${rest}, which you can accept as they are.` : first;
+  return rest ? `${first} After that, look through ${rest}, and change only what is wrong.` : first;
 }
 
 /** First see what it is about, then judge it. */

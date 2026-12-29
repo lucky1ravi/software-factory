@@ -78,8 +78,8 @@ class Fault:
     more: str
     # Whether the reviewer asked for it to be put right, so it's ticked at the start.
     open: bool
-    # Whether it is only about screens of the prototype.
-    screens: bool
+    # The screen of the prototype that shows it, or nothing if it isn't about one.
+    screen: str
 
 
 @dataclass(frozen=True)
@@ -157,8 +157,8 @@ def _faults(opened: Sequence[str], left: Sequence[str]) -> Iterator[Fault]:
         first = _LESSONS.sub("", _what(texts[0]))
         title, more = _first_sentence(first)
         found = _WHERE.match(texts[0])
-        screens = is_open and bool(found and found["screens"])
-        yield Fault(tuple(texts), _capital(title), more, is_open, screens)
+        screen = (found and found["screens"] or "").partition(",")[0].strip()
+        yield Fault(tuple(texts), _capital(title), more, is_open, screen)
 
 
 def _first_sentence(text: str) -> tuple[str, str]:

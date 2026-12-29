@@ -20,6 +20,11 @@ export function openAddress(id: string, name: string, seen: string): string {
   return `/preview/${encodeURIComponent(id)}?name=${encodeURIComponent(name)}&v=${seen}`;
 }
 
+/** One screen of the prototype. Without a name, it opens the first one. */
+export function screenAddress(address: string, screen?: string): string {
+  return screen ? `${address}#${encodeURIComponent(screen)}` : address;
+}
+
 export function downloadAddress(id: string, name: string): string {
   return `/api/runs/${encodeURIComponent(id)}/prototype?name=${encodeURIComponent(name)}`;
 }

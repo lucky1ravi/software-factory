@@ -1,13 +1,43 @@
 import { useState } from "react";
 
 import type { Detail } from "../../api/types";
-import Button from "../../components/Button";
+import Button, { BUTTON, LOOKS } from "../../components/Button";
 import Markdown from "../../components/Markdown";
 import Sure from "../../components/Sure";
+import { runLink } from "../../router";
 import { LINK } from "./ChangeField";
-import { asText, changes, chosen, isDecided, many, whoCorrects, type Picked } from "./picked";
+import { asText, changes, chosen, isDecided, many, message, whoCorrects, type Part, type Picked } from "./picked";
 import { copyText, saveText } from "./share";
 import Title from "./Title";
+
+interface Row {
+  title: string;
+  words: string;
+  /** What the link to it says. */
+  link: string;
+  onOpen: () => void;
+}
+
+/** What a person chose, with the way back to each of it. */
+function Chosen({ title, rows }: { title: string; rows: Row[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <section>
+      <h2>{title}</h2>
+      <ul className="divide-y divide-rule border-b border-rule">
+        {rows.map((row, at) => (
+          <li key={at} className="flex items-baseline justify-between gap-4 py-2.5">
+            <span className="min-w-0">
+              <span className="block text-mute">{row.title}</span>
+              <b className="text-base font-semibold">{row.words}</b>
+            </span>
+            <button type="button" onClick={row.onOpen} aria-label={`${row.link}: ${row.title} ${row.words}`} className={LINK}>{row.link}</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 interface Props {
   detail: Detail;
@@ -15,7 +45,7 @@ interface Props {
   /** A decision is on its way, or an agent works on the run. */
   waits: boolean;
   onChange: (part: Partial<Picked>) => void;
-  onGo: (decision: number) => void;
+  onGo: (part: Part, at?: number) => void;
   /** Approve, although there are changes that nobody makes then. */
   onApproveAnyway: () => void;
   onAgain: () => void;
@@ -28,6 +58,7 @@ export default function FinishStep({ detail, picked, waits, onChange, onGo, onAp
   const orders = changes(review, picked);
   const open = review.decisions.filter((_, at) => !isDecided(picked, at)).length;
   const text = asText(detail, picked);
+  const canSendBack = Boolean(actions.approve) && orders.length > 0;
 
   let title = "Nothing to change. Ready to approve";
   let then = "If you approve, the factory goes on to the next step.";
@@ -43,69 +74,73 @@ export default function FinishStep({ detail, picked, waits, onChange, onGo, onAp
     title = "Your review";
     then = "You can't decide at this gate. Copy or save your review, and give it to someone who can.";
   }
+  const decisions = review.decisions.map((point, at): Row => {
+    const done = isDecided(picked, at);
+    return { title: point.title, words: done ? chosen(review, picked, at) : "Not decided yet", link: done ? "Edit" : "Decide", onOpen: () => onGo("Decide", at) };
+  });
+  const rest = orders
+    .filter((one) => one.part !== "Decide" && one.part !== "Finish")
+    .map((one): Row => ({ ...one, link: "Edit", onOpen: () => onGo(one.part) }));
   return (
     <>
       <div className="print:hidden">
         <Title about={then}>{title}</Title>
-        <div className="space-y-7">
-          {review.decisions.length > 0 && (
-            <section aria-labelledby="decided">
-              <h2 id="decided">Your decisions</h2>
-              <ul className="divide-y divide-rule border-b border-rule">
-                {review.decisions.map((point, at) => (
-                  <li key={point.title} className="flex items-baseline justify-between gap-4 py-2.5">
-                    <span className="min-w-0">
-                      <span className="block text-mute">{point.title}</span>
-                      <b className="text-base font-semibold">{chosen(review, picked, at) || "Not decided"}</b>
-                    </span>
-                    <button type="button" onClick={() => onGo(at)} aria-label={`Edit: ${point.title}`} className={LINK}>Edit</button>
-                  </li>
-                ))}
-              </ul>
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
+          <div className="space-y-7">
+            <Chosen title="Your decisions" rows={decisions} />
+            <Chosen title={decisions.length > 0 ? "Also to change" : "To change"} rows={rest} />
+            <label className="block font-semibold">
+              Anything else that should change?
+              <textarea rows={2} value={picked.more} onChange={(event) => onChange({ more: event.target.value })} className="mt-1 font-normal" />
+            </label>
+            {orders.length > 0 && (
+              <details>
+                <summary>The exact text for the agents</summary>
+                <p className="mt-2 rounded-xl bg-soft px-4 py-3 whitespace-pre-wrap">{message(review, picked)}</p>
+              </details>
+            )}
+          </div>
+          <aside aria-label="More you can do" className="space-y-6 rounded-xl border border-rule bg-sheet p-5">
+            {canSendBack && actions.send_back_to.length > 1 && (
+              <label className="block font-semibold">
+                Who makes the changes?
+                <select value={whoCorrects(detail, picked)} onChange={(event) => onChange({ agent: event.target.value })} className="mt-1 font-normal">
+                  {actions.send_back_to.map((one) => <option key={one.agent} value={one.agent}>{one.label}</option>)}
+                </select>
+              </label>
+            )}
+            <section>
+              <h2>Keep a copy</h2>
+              <p className="mb-2 text-mute">The whole review with your choices, for you or for a colleague.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button look="plain" onClick={async () => setSaid((await copyText(text)) ? "Copied." : "This browser doesn't allow it. Save the file instead.")}>Copy</Button>
+                <Button look="plain" onClick={() => saveText(`Review ${summary.title}`, text)}>Save as a file</Button>
+                <Button look="plain" onClick={() => window.print()}>Print or save as PDF</Button>
+              </div>
+              <p role="status" className="mt-1">{said}</p>
             </section>
-          )}
-          {orders.length > 0 && (
-            <section aria-labelledby="orders">
-              <h2 id="orders">What the agents get</h2>
-              <ol className="mt-2 list-decimal space-y-1.5 rounded-xl bg-soft py-3 pr-4 pl-9">
-                {orders.map((order) => <li key={order}>{order}</li>)}
-              </ol>
+            <section>
+              <h2>Not sure yet?</h2>
+              <p className="mb-2 text-mute">Your choices stay on this device until you decide. Go on whenever you like.</p>
+              <div className="space-y-2">
+                <a href={runLink(summary.id)} className={`${BUTTON} ${LOOKS.plain}`}>Leave it for now</a>
+                <Sure label="Start again" then="Then all your choices are gone." yes="Yes, start again" onYes={onAgain} />
+              </div>
             </section>
-          )}
-          <label className="block font-semibold">
-            Anything else that should change?
-            <textarea rows={2} value={picked.more} onChange={(event) => onChange({ more: event.target.value })} className="mt-1 font-normal" />
-          </label>
-          {actions.approve && orders.length > 0 && (
-            <div className="flex flex-wrap items-end gap-4">
-              {actions.send_back_to.length > 1 && (
-                <label className="block w-full max-w-md font-semibold">
-                  Who should change it?
-                  <select value={whoCorrects(detail, picked)} onChange={(event) => onChange({ agent: event.target.value })} className="mt-1 font-normal">
-                    {actions.send_back_to.map((one) => <option key={one.agent} value={one.agent}>{one.label}</option>)}
-                  </select>
-                </label>
-              )}
-              <Sure
-                label="Approve without the changes"
-                then={`Then nobody makes the ${many(orders.length, "change")}, and the work goes on as it is now.`}
-                yes="Yes, approve it as it is"
-                disabled={waits}
-                onYes={onApproveAnyway}
-              />
-            </div>
-          )}
-          <section aria-labelledby="keep">
-            <h2 id="keep">Keep it, or give it to a colleague</h2>
-            <p className="text-mute">Everything in this review, with your choices. They also stay on this device until you decide.</p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Button look="plain" onClick={async () => setSaid((await copyText(text)) ? "Copied." : "This browser doesn't allow it. Save the file instead.")}>Copy</Button>
-              <Button look="plain" onClick={() => saveText(`Review ${summary.title}`, text)}>Save as a file</Button>
-              <Button look="plain" onClick={() => window.print()}>Print or save as PDF</Button>
-              <span role="status">{said}</span>
-            </div>
-          </section>
-          <Sure label="Start again" then="Then all your choices are gone." yes="Yes, start again" onYes={onAgain} />
+            {canSendBack && (
+              <section>
+                <h2>Good enough as it is?</h2>
+                <p className="mb-2 text-mute">You can also go on without the {many(orders.length, "change")}.</p>
+                <Sure
+                  label="Approve without the changes"
+                  then={`Then nobody makes the ${many(orders.length, "change")}, and the work goes on as it is now.`}
+                  yes="Yes, approve it as it is"
+                  disabled={waits}
+                  onYes={onApproveAnyway}
+                />
+              </section>
+            )}
+          </aside>
         </div>
       </div>
       {/* On paper there is the text alone, with all of its lists. */}

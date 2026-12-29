@@ -74,12 +74,12 @@ def test_nothing_gets_lost_and_nothing_is_shown_twice() -> None:
 def test_a_fault_that_two_agents_report_is_shown_once_with_both_texts() -> None:
     found = review.build([], [OFFLINE], [PHONE, PHONE_TOO]).faults
     offline, phone = found
-    assert offline.open and offline.screens
+    assert offline.open and offline.screen == "task"
     # The dot inside the quote ends nothing, and the lesson's number says nothing.
     assert offline.title.endswith("which is not true yet.")
     assert offline.more == "Say that it may still be sent."
     assert phone.texts == (PHONE, PHONE_TOO)
-    assert not phone.open and not phone.screens
+    assert not phone.open and not phone.screen
     assert phone.title.startswith("The limit of 5 codes")
 
 

@@ -29,8 +29,8 @@ const REVIEW: Review = {
     { topic: "Speed", target: "2 seconds", measured: "timed", assumed: true },
   ],
   faults: [
-    { texts: ["REQ-1; list: It is cut off.\nAsk me@example.org."], title: "It is cut off.", more: "Ask me@example.org.", open: true, screens: true },
-    { texts: ["REQ-2: No limit.", "REQ-2: no limits"], title: "No limit.", more: "", open: false, screens: false },
+    { texts: ["REQ-1; list: It is cut off.\nAsk me@example.org."], title: "It is cut off.", more: "Ask me@example.org.", open: true, screen: "list" },
+    { texts: ["REQ-2: No limit.", "REQ-2: no limits"], title: "No limit.", more: "", open: false, screen: "" },
   ],
   themes: [
     { title: "Signing in", about: "Passwords.", undecided: false, rules: [{ text: "REQ-3, Sign in: 8 characters", title: "Sign in", parts: ["8 characters"] }] },
@@ -48,6 +48,15 @@ const DETAIL = {
   pulls: {}, app_tests: null, seen: "abc", review: REVIEW,
 } as unknown as Detail;
 
+/** What else there is to do, once this review is over. */
+const HOME = {
+  runs: [
+    { id: "0012-x", title: "To-do list", needs_you: true, waiting: "gate" },
+    { id: "0013-y", title: "Loan calculator", needs_you: false, waiting: null },
+    { id: "0014-z", title: "Room booking", needs_you: true, waiting: "gate" },
+  ],
+};
+
 function Here() {
   const route = useRoute();
   return route.page === "review" ? <ReviewPage key={route.id} id={route.id} step={route.step} /> : <p>Another page</p>;
@@ -55,8 +64,8 @@ function Here() {
 
 function open(detail: Detail = DETAIL) {
   window.location.hash = reviewLink("0012-x");
-  const fetcher = vi.fn(async (_path: string, _init?: RequestInit) =>
-    new Response(JSON.stringify({ detail, messages: [], busy: false, current: true })),
+  const fetcher = vi.fn(async (path: string, _init?: RequestInit) =>
+    new Response(JSON.stringify(path === "/api/home" ? HOME : { detail, messages: [], busy: false, current: true })),
   );
   vi.stubGlobal("fetch", fetcher);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -93,7 +102,7 @@ test("one thing at a time, from the prototype to work that is sent back", async 
   expect(screen.queryByText("Who can join?")).toBeNull();
   await press("Start");
   expect(await heading("Who can join?")).toHaveFocus();
-  expect(screen.getByTitle(/The prototype/)).toHaveAttribute("src", expect.stringMatching(/#signup$/));
+  expect(screen.getByRole("link", { name: /Open it large/ })).toHaveAttribute("href", expect.stringMatching(/#signup$/));
   // A number chooses, and Enter goes on.
   await userEvent.keyboard("2");
   expect(screen.getByRole("radio", { name: /Only people I add/ })).toBeChecked();
@@ -107,7 +116,8 @@ test("one thing at a time, from the prototype to work that is sent back", async 
   await press("Change: Speed, 2 seconds");
   await userEvent.type(screen.getByLabelText(/What it should be instead/), "1 second");
   await press("Next");
-  await heading("2 known faults. Which should go?");
+  await heading("2 known faults. Which should be put right?");
+  expect(screen.getByRole("link", { name: /See the screen : It is cut off/ })).toHaveAttribute("href", expect.stringMatching(/#list$/));
   expect(screen.getByRole("checkbox", { name: "It is cut off." })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "No limit." })).not.toBeChecked();
   await press("Next");
@@ -117,8 +127,15 @@ test("one thing at a time, from the prototype to work that is sent back", async 
   await userEvent.type(screen.getByLabelText(/What it should be instead/), "12 characters");
   await press("See the result");
   await heading("1 decision is still open");
+  // A person reads their own words here, and no codes.
+  const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
+  expect(rows).toEqual(expect.arrayContaining([
+    "Who can join?Only people I addEdit", "How long may it be down?Not decided yetDecide",
+    "Speed1 second (now: 2 seconds)Edit", "Fault to put rightIt is cut off.Edit", "Sign in12 charactersEdit",
+  ]));
   await press("Send back with 4 changes");
   await heading("Sent back with 4 changes");
+  expect(await screen.findByRole("link", { name: "Next for you: Room booking" })).toHaveAttribute("href", "#/run/0014-z/review");
   expect(sent()).toMatchObject({ command: "send-back", gate: "gate-1", agent: "product-analyst", seen: "abc" });
   expect(sent().text.split("\n")).toEqual([
     "Please change these points. Everything else stays as it is.",
@@ -157,6 +174,24 @@ test("somebody can say it in their own words, and type at once", async () => {
   await userEvent.keyboard("Only 2 teams");
   expect(screen.getByLabelText("What should it be?")).toHaveValue("Only 2 teams");
   expect(screen.getByText("1 of 2 decisions made")).toBeInTheDocument();
+});
+
+test("what nobody said comes first among the numbers", async () => {
+  open();
+  await goTo("Numbers");
+  await heading("Are these numbers right?");
+  const names = screen.getAllByRole("heading").map((one) => one.textContent);
+  expect(names).toEqual(["Are these numbers right?", "Nobody said these, so the agents chose", "Speed", "You said these", "Users"]);
+});
+
+test("the last page leads back to each choice", async () => {
+  open();
+  await goTo("Finish");
+  await press("Edit: Fault to put right It is cut off.");
+  await heading("2 known faults. Which should be put right?");
+  await goTo("Finish");
+  await press("Decide: How long may it be down? Not decided yet");
+  await heading("How long may it be down?");
 });
 
 test("a field that opens and closes doesn't lose the keyboard", async () => {
@@ -234,10 +269,10 @@ test("faults of the screens alone go to the prototype's builder", () => {
 
 test("own words count once they are written, and an agent's text notifies nobody", () => {
   const picked = { ...start(REVIEW), decided: { 0: OWN } };
-  expect(changes(REVIEW, picked)).toEqual(["Put this right. REQ-1; list: It is cut off. Ask me@​example.org."]);
+  expect(changes(REVIEW, picked).map((one) => one.order)).toEqual(["Put this right. REQ-1; list: It is cut off. Ask me@​example.org."]);
   expect(record(REVIEW, picked)).toBe("");
   const written = { ...picked, own: { 0: "Only my team" } };
-  expect(changes(REVIEW, written)[0]).toBe("Who can join? Only my team");
+  expect(changes(REVIEW, written)[0]?.order).toBe("Who can join? Only my team");
   expect(message(REVIEW, written)).toContain("- Who can join? Only my team");
 });
 

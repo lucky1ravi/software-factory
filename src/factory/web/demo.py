@@ -228,7 +228,7 @@ _DECIDE = [
             },
         ],
         "about": ["Users"],
-        "screen": "list",
+        "screen": "signup",
     },
     {
         "title": "How long may it be down?",
@@ -409,7 +409,9 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
     ]
     fresh.attempts[1].notes = [*_TARGETS, *_ASSUMPTIONS]
     fresh.attempts[2].notes = [*as_notes({"decide": _DECIDE, "themes": _THEMES})]
-    fresh.attempts[3].left = ["A long task sits close to the line below it."]
+    fresh.attempts[3].left = [
+        "REQ-2; signup: The field for the password shows what somebody types."
+    ]
     fresh.open_points = [
         "REQ-1; list: The page promises something that isn't true yet. Without "
         "internet it says that a task was saved. Say that it is saved later."
@@ -430,7 +432,7 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
             "02-prd.md": "# A to-do list\n\n## Goal\nEach person sees what is left to "
             "do.\n",
             "03-spec-review.md": "# Review of the requirements\n\n## Issues\nNone\n",
-            "prototype/index.html": _SCREEN,
+            "prototype/index.html": _TODO_SCREENS,
         },
     )
 
@@ -620,4 +622,51 @@ _SCREEN = """<!doctype html>
   <button onclick="document.getElementById('place').textContent=
     'Moved. 6 people are ahead of you.';this.disabled=true">Move me later</button>
 </div>
+"""
+
+# Like a real prototype, it opens each screen by its name after the #.
+_TODO_SCREENS = """<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>To-do list</title>
+<style>
+ body{font:18px/1.45 system-ui;margin:0;background:#f7f7fb;color:#1d2440}
+ header{background:#3b3f8f;color:#fff;padding:20px;font-size:22px;font-weight:600}
+ main{padding:20px}
+ ul{list-style:none;margin:20px 0;padding:0}
+ li{background:#fff;border-radius:10px;padding:14px;margin:0 0 10px}
+ label.field{display:block;margin-bottom:14px}
+ .field input{box-sizing:border-box;width:100%;font:inherit;padding:12px;
+              border:1px solid #747a9c;border-radius:8px}
+ button{font:inherit;padding:12px 18px;border:0;border-radius:8px;
+        background:#3b3f8f;color:#fff;cursor:pointer}
+</style>
+<body></body>
+<script>
+ const task = (name, done) => `<li><label><input type="checkbox" ${done || ''}>
+   <span>${name}</span></label></li>`;
+ const screens = {
+   list: `<header>My tasks</header><main>
+     <label class="field">New task <input></label>
+     <button onclick="add()">Add</button>
+     <ul>${task('Order the new chairs')}${task('Call the printer')}
+     ${task('Send the March report', 'checked')}</ul></main>`,
+   signup: `<header>Create your account</header><main>
+     <label class="field">Email address <input></label>
+     <label class="field">Password <input></label>
+     <button onclick="location.hash = 'list'">Create account</button></main>`,
+ };
+ const add = () => {
+   const field = document.querySelector('.field input');
+   const line = document.querySelector('li').cloneNode(true);
+   line.querySelector('span').textContent = field.value;
+   document.querySelector('ul').prepend(line);
+   field.value = '';
+ };
+ const draw = () => {
+   document.body.innerHTML = screens[location.hash.slice(1)] || screens.list;
+ };
+ addEventListener('hashchange', draw);
+ draw();
+</script>
 """

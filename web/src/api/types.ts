@@ -184,8 +184,8 @@ export interface Fault {
   more: string;
   /** The reviewer asked for it to be put right. */
   open: boolean;
-  /** Only about screens of the prototype. */
-  screens: boolean;
+  /** The screen of the prototype that shows it, or empty if it isn't about one. */
+  screen: string;
 }
 
 /** What to look at before a gate, sorted by how much it needs a person. */

@@ -29,7 +29,7 @@ export default function Parts({ id, steps, now }: Props) {
               <span aria-hidden="true" className="mb-1.5 block h-1.5 overflow-hidden rounded-full bg-rule">
                 <span className="block h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${share(part)}%` }} />
               </span>
-              <span className={part === here ? "" : "sr-only sm:not-sr-only"}>{part}</span>
+              <span className={part === here ? "whitespace-nowrap" : "sr-only sm:not-sr-only"}>{part}</span>
             </a>
           </li>
         ))}

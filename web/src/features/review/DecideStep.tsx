@@ -1,4 +1,5 @@
 import type { Review } from "../../api/types";
+import OpenIt from "./OpenIt";
 import { OWN, type Picked } from "./picked";
 import Title from "./Title";
 
@@ -6,6 +7,8 @@ interface Props {
   review: Review;
   at: number;
   picked: Picked;
+  /** Where the prototype is, or empty if there is none. */
+  prototype: string;
   onChange: (part: Partial<Picked>) => void;
   onChoose: (choice: number) => void;
   /** They want to say it in their own words, so they can type at once. */
@@ -18,7 +21,7 @@ const NUMBER =
   "grid size-7 shrink-0 place-items-center rounded-md border-2 border-rule text-sm font-semibold peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primaryink";
 
 /** One question: what happens now, why it matters, and what else is possible. */
-export default function DecideStep({ review, at, picked, onChange, onChoose, onWrite }: Props) {
+export default function DecideStep({ review, at, picked, prototype, onChange, onChoose, onWrite }: Props) {
   const point = review.decisions[at]!;
   const pick = picked.decided[at];
   const options = [
@@ -64,6 +67,10 @@ export default function DecideStep({ review, at, picked, onChange, onChoose, onW
             className="mt-1 font-normal"
           />
         </label>
+      )}
+      {/* On a wide screen the phone stands beside this. */}
+      {prototype && point.screen && (
+        <OpenIt prototype={prototype} screen={point.screen} className="mt-5 inline-block lg:hidden">See it in the prototype</OpenIt>
       )}
     </>
   );

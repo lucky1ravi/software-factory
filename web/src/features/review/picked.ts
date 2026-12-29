@@ -83,24 +83,39 @@ export function chosen(review: Review, picked: Picked, at: number): string {
 /** An agent's text on one line. It must not notify anyone, so @ stops being a mention. */
 const quiet = (text: string) => text.replace(/\s+/g, " ").trim().replaceAll("@", "@​");
 
-/** Everything that has to be different, each as an order that an agent can act on. */
-export function changes(review: Review, picked: Picked): string[] {
-  const decisions = review.decisions.map((point, at) => {
+/** One thing that has to be different. */
+export interface Change {
+  /** Where a person chose it. */
+  part: Part;
+  title: string;
+  /** In short, for a person. */
+  words: string;
+  /** What an agent can act on. */
+  order: string;
+}
+
+/** Everything that has to be different. */
+export function changes(review: Review, picked: Picked): Change[] {
+  const decisions = review.decisions.map((point, at): Change => {
     const pick = picked.decided[at];
-    if (pick === undefined) return "";
-    const order = pick === OWN ? (picked.own[at] ?? "").trim() : quiet(point.choices[pick]?.change ?? "");
-    return order && `${quiet(point.title)} ${order}`;
+    const order = pick === OWN ? (picked.own[at] ?? "").trim() : quiet(point.choices[pick ?? 0]?.change ?? "");
+    return { part: "Decide", title: point.title, words: chosen(review, picked, at), order: order && `${quiet(point.title)} ${order}` };
   });
-  const numbers = review.targets.map(({ topic, target }, at) => {
-    const value = picked.numbers[at]?.trim();
-    return value ? `${topic}: ${value} (it was: ${quiet(target)})` : "";
+  const numbers = review.targets.map(({ topic, target }, at): Change => {
+    const value = (picked.numbers[at] ?? "").trim();
+    return { part: "Numbers", title: topic, words: `${value} (now: ${target})`, order: value && `${topic}: ${value} (it was: ${quiet(target)})` };
   });
-  const faults = review.faults.map((fault, at) => (picked.faults[at] ? `Put this right. ${quiet(fault.texts[0]!)}` : ""));
-  const rules = review.themes.flatMap((theme) => theme.rules).map(({ text }) => {
-    const wish = picked.rules[text]?.trim();
-    return wish ? `${wish} (it was: ${quiet(text)})` : "";
+  const faults = review.faults.map((fault, at): Change => {
+    const order = picked.faults[at] ? `Put this right. ${quiet(fault.texts[0]!)}` : "";
+    return { part: "Faults", title: "Fault to put right", words: fault.title, order };
   });
-  return [...decisions, ...numbers, ...faults, ...rules, picked.more.trim()].filter(Boolean);
+  const rules = review.themes.flatMap((theme) => theme.rules).map(({ title, text }): Change => {
+    const wish = (picked.rules[text] ?? "").trim();
+    return { part: "Details", title: title || text, words: wish, order: wish && `${wish} (it was: ${quiet(text)})` };
+  });
+  const more = picked.more.trim();
+  const all = [...decisions, ...numbers, ...faults, ...rules, { part: "Finish" as const, title: "Also", words: more, order: more }];
+  return all.filter((one) => one.order);
 }
 
 /** The decisions that a person made, so that nobody asks about them again. */
@@ -120,7 +135,7 @@ export function message(review: Review, picked: Picked): string {
   const done = settled(review, picked);
   // Only their own words, as if they had typed them at the gate.
   if (orders.length === 1 && picked.more.trim() && done.length === 0) return picked.more.trim();
-  const parts = [`${CHOICES} Everything else stays as it is.\n${numbered(orders).join("\n")}`];
+  const parts = [`${CHOICES} Everything else stays as it is.\n${numbered(orders.map((one) => one.order)).join("\n")}`];
   if (done.length > 0) parts.push(`This is decided, so don't bring it up again:\n${listed(done).join("\n")}`);
   return parts.join("\n\n");
 }
@@ -138,7 +153,7 @@ export function whoCorrects({ review, actions }: Detail, picked: Picked): string
   const ticked = review.faults.filter((_, at) => picked.faults[at]);
   const nothingElse = ticked.length > 0 && ticked.length === changes(review, picked).length;
   const builder = who.find((one) => one.agent === "prototype-builder");
-  return (nothingElse && ticked.every((fault) => fault.screens) && builder ? builder : who[0])?.agent ?? "";
+  return (nothingElse && ticked.every((fault) => fault.screen) && builder ? builder : who[0])?.agent ?? "";
 }
 
 /** The whole review as a text to keep, or to give to somebody. */
@@ -151,7 +166,7 @@ export function asText({ review, summary }: Detail, picked: Picked): string {
     `# Review: ${summary.title}\n`,
     `Request ${summary.issue ?? summary.id}, ${new Date().toLocaleString()}\n`,
     list("Decisions", listed(decisions)),
-    list("To change", numbered(changes(review, picked))),
+    list("To change", numbered(changes(review, picked).map((one) => one.order))),
     list("Numbers", listed(numbers)),
     list("Known faults", listed(faults)),
     ...review.themes.map((theme) => list(theme.title, listed(theme.rules.map((rule) => rule.text)))),

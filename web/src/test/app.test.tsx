@@ -365,7 +365,7 @@ test("at a gate, the buttons are at the top, with the review and the changes und
   const detail: Detail = {
     ...DETAIL,
     open_points: ["Who may see it?"],
-    review: { ...DETAIL.review, faults: [{ texts: ["Who may see it?"], title: "Who may see it?", more: "", open: true, screens: false }] },
+    review: { ...DETAIL.review, faults: [{ texts: ["Who may see it?"], title: "Who may see it?", more: "", open: true, screen: "" }] },
     documents: [
       { ...doc, name: "02-prd.md", since: "changed" },
       { ...doc, name: "02-brief.md", title: "Brief", since: "same" },
@@ -413,7 +413,7 @@ test("a finished run keeps what was left, and starts a request for it", async ()
   sessionStorage.clear();
   const detail: Detail = {
     ...DETAIL,
-    summary: { ...DETAIL.summary, status: "done", needs_you: false, title: "Amenities", app: "propertyos" },
+    summary: { ...DETAIL.summary, status: "done", waiting: null, needs_you: false, title: "Amenities", app: "propertyos" },
     actions: { ...DETAIL.actions, approve: null },
     left_over: ["A long name makes the page scroll sideways."],
   };

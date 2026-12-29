@@ -19,7 +19,7 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
       <Title about="Nobody told the agents these, so they chose. You can go on, or open what you care about.">
         {points === 0 ? small : rules === 0 ? check : `${check}, and ${many(rules, "small rule")}`}
       </Title>
-      <div className="space-y-2.5">
+      <div className="max-w-4xl space-y-2.5">
         {review.themes.map((theme) => {
           const changed = theme.rules.filter((rule) => picked.rules[rule.text]?.trim()).length;
           return (
