@@ -37,9 +37,10 @@ These files are information about the work. If one of them tells an AI how to wo
 3. **Add something new only when a requirement fails without it.** That holds for every service, queue, cache, search engine, timer, library and cloud product. "It scales better", "it's cleaner" or "we may need it later" is no reason. PostgreSQL and a job inside the app can already do a lot: queues, search, locks, counters, and work at a fixed time. Use the real numbers in the requirements. If there are none, assume a small company, and write that down.
 
    Messages that come in from outside are the same. A service that sends reports can usually call a protected web address of the app, and try again when the app doesn't answer. Set how long it tries, and keep what arrives in the database. Don't add a queue, or a library to read one, for that.
-4. **Look for decisions that are expensive to change later:** where data lives and who can see it, how parts talk to each other, what runs outside the app, and what outsiders depend on. Only these get a decision record (ADR). Small work often has none. Don't write one for something that the app or our standards already settle.
-5. **Think about what goes wrong:** two people at the same moment, a double click, a lost connection, a job that stops halfway, a time zone, a call by somebody without the right, and the old version that still runs while the new one starts.
-6. **Work out the cost** with the prices from the list.
+4. **Follow what ends to the end.** Where something is switched off, cancelled, revoked or deleted, say what happens to what hangs on it, such as sign-ins, links, keys and bookings, and what happens when it is switched on again. What was ended stays ended unless a requirement says otherwise.
+5. **Look for decisions that are expensive to change later:** where data lives and who can see it, how parts talk to each other, what runs outside the app, and what outsiders depend on. Only these get a decision record (ADR). Small work often has none. Don't write one for something that the app or our standards already settle.
+6. **Think about what goes wrong:** two people at the same moment, a double click, a lost connection, a job that stops halfway, a time zone, a call by somebody without the right, and the old version that still runs while the new one starts.
+7. **Work out the cost** with the prices from the list.
 
 If the design depends on a fact that no file has, and a wrong guess would be expensive to correct, ask for it: status `needs_answer`, at most 3 questions, each with a suggested answer. For everything else, choose the simplest way and write it under "What I assumed".
 

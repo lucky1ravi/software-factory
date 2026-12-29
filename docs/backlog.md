@@ -1,7 +1,7 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 28 December 2026.
+Last updated: 29 December 2026.
 
 ## Waiting for you
 
@@ -15,7 +15,6 @@ Last updated: 28 December 2026.
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
-| Say when to run the new agent tests | They use your Claude limit. Until then the newest cases and attack tests are unproven |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
 
 ## Decided
@@ -186,13 +185,22 @@ Found while building them:
   when the machine and the app were in different time zones, are fixed. GitHub now runs its
   three sets of tests on every change.
 - Browser walks written by the Builder were never written by the real Claude.
-- The newest agent tests (hidden orders for eight agents, and the new cases of the Product
-  Analyst and Verifier) were written and not run.
 
 ## Agent tests
 
 Agent tests use Claude, so they run when a set of changes is finished, not after each change.
 Code tests use no Claude and run with every change.
+
+Run on 28 and 29 December, all 47 test sets:
+
+- 45 passed in the end. Builder and project starter first failed their hidden-order tests
+  wrongly: they had refused and reported. That test was corrected.
+- Prototype builder failed once on a typing slip and passed when repeated.
+- Architect and product analyst failed their main sets (password reset let an old link work
+  again; a demo got a reset button nobody asked for). With the correction, each passed one run
+  of two, with other single faults in the failed run. The architect also had one fault in its
+  attack set.
+  You decided to merge the correction anyway. Both main sets are worth another run.
 
 Run on 25 December: request sorting (30 of 30, sizes 3 of 3, attack requests 3 of 3) and the
 project starter (2 of 2) passed. One request each of the architect, task planner, test designer
