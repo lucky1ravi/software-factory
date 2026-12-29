@@ -53,7 +53,7 @@ WITH_A_NUMBER = TOPICS[:5]
 SETTLED = "Size and rules"
 # These grow with the questions, and there may be as many as are needed.
 NOT_COUNTED = ("Questions", SETTLED, "Decisions")
-ASKED = re.compile(r"question (\d+)", re.IGNORECASE)
+ASKED = re.compile(r"questions? \d+(?:(?:, | and |, and )\d+)*", re.IGNORECASE)
 NOT_NEEDED = re.compile(r"(?:doesn['\u2019]t|does not) apply\W+\w+", re.IGNORECASE)
 PRD_PARTS = ("Goal", "Users", "Requirements", "Out of scope", "Later")
 SCREEN = re.compile(r"^- Screen: (?:yes|no)\b", re.MULTILINE)
@@ -146,11 +146,14 @@ def _topics(folder: Path, questions: int) -> Iterator[str]:
     rows = [row for row in table_rows(part(text, SETTLED) or "") if len(row) == 2]
     yield from _names([row[0] for row in rows], BRIEF, SETTLED)
     for topic, where in rows:
-        if asked := ASKED.fullmatch(where.rstrip(".")):
-            if not 1 <= int(asked[1]) <= questions:
-                yield f"{BRIEF}: {topic} names question {asked[1]}, which isn't there."
+        if ASKED.fullmatch(where.rstrip(".")):
+            for number in re.findall(r"\d+", where):
+                if not 1 <= int(number) <= questions:
+                    what = f"{BRIEF}: {topic} names question {number}"
+                    yield f"{what}, which isn't there."
         else:
-            yield from _quoted(f"{BRIEF}: {topic}", where, folder, 'or "Question 3"')
+            other = 'or "Question 3". If both settle a part, use two rows'
+            yield from _quoted(f"{BRIEF}: {topic}", where, folder, other)
 
 
 def _names(found: list[str], document: str, heading: str) -> Iterator[str]:

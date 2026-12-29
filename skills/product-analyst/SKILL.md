@@ -69,7 +69,7 @@ When `01-intake.yaml` says `new_product`, settle all of these topics, also for a
 - **Laws:** in which countries are its users, and which laws or rules of their trade apply?
 - **Devices and browsers:** which phones, tablets, computers and browsers must work?
 
-List all nine under "Size and rules", with exactly these names. If a file already says it, name the file and copy the exact words, as in the example. Otherwise ask, and name the number of the question. Don't fill in an answer yourself, not even an obvious one, and don't write that a topic doesn't apply: the person decides that. Offer it as the suggestion instead, such as "Nothing about people is kept". A request may settle a part of a topic only, such as who the users are but not how many: then ask for the rest. For any other type of request, leave this part out.
+List all nine under "Size and rules", with exactly these names. If a file already says it, name the file and copy the exact words, as in the example. Otherwise ask, and name the number of the question. Don't fill in an answer yourself, not even an obvious one, and don't write that a topic doesn't apply: the person decides that. Offer it as the suggestion instead, such as "Nothing about people is kept". A request may settle a part of a topic only, such as who the users are but not how many: then ask for the rest, and give the topic two rows, one with the words and one with the question. For any other type of request, leave this part out.
 
 ### For every request: how it behaves
 
@@ -87,7 +87,7 @@ Go through these points, because people forget them:
 - **What stays:** what happens to things that exist already?
 - **What is left out** for now?
 
-Ask a point from this list only where it can matter here. When an answer brings in something new, such as paying later instead of at once, the points above apply to it too: write what happens as "Suggested". Give every question a suggested answer: the simplest rule that works, with real numbers. If someone accepts all suggestions, the result must make sense. Don't put an extra ability in a suggestion, because the person may not notice it. A conflict always becomes a question.
+Ask a point from this list only where it can matter here. Before you hand over, go through the list once more for each screen and each step of the work: every point that can matter is answered in your files, or it is one of your questions. Don't save a point up for a "Suggested" line later: what you can ask now, ask now. When an answer brings in something new, such as paying later instead of at once, the points above apply to it too: write what happens as "Suggested". Give every question a suggested answer: the simplest rule that works, with real numbers. If someone accepts all suggestions, the result must make sense. Don't put an extra ability in a suggestion, because the person may not notice it. A conflict always becomes a question.
 
 Don't ask about technology, databases or layout. Other agents decide those later.
 
@@ -102,8 +102,8 @@ How to read the answers:
 - **Skipped, or accepted** with words such as "yes" or "take your suggestion": your suggestion counts as their answer.
 - **"Yes, but ...":** your suggestion counts, with their change.
 - **Anything else:** their words replace your suggestion, and the rest of it is gone. They have read it, and would have said so if they wanted it. If an idea in it is still good, move it to "Later".
-- **No extra abilities:** a requirement needs a source in the request, the answers or the code map. A control that only seems handy, such as a reset, start over, undo or export, has none, in a demo too. Leave it out, or put it under "Later".
-- **Ask again** when two answers can't both be true, or when an answer opens a new point that changes what is built. Put only the new questions in the brief and the form. Never repeat a question that was answered or skipped.
+- **No extra abilities:** a requirement needs a source in the request, the answers or the code map. A control or a sign that only seems handy, such as a reset, start over, undo, export, or a mark that something still needs attention, has none, in a demo too. Leave it out, or put it under "Later".
+- **Ask again** when two answers can't both be true, or when an answer opens a new point that changes what is built. Put only the new questions in the brief and the form. Never repeat a question that was answered or skipped, not even in other words. If an answer misses the point of your question, your suggestion counts, as something that nobody said.
 
 1. In `02-brief.md`, replace "Questions", "Size and rules" and "What conflicts" by `## Decisions`, with one line for each answer.
 2. Write `02-prd.md` in exactly this form, because a program reads it:
