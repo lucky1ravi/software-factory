@@ -321,6 +321,23 @@ def test_the_test_documents_are_complete(
         assert form_problems(FACTORY.form("01-intake"), intake) == []
 
 
+def test_the_documents_for_what_a_person_decides_are_complete() -> None:
+    loaded = load_cases(FACTORY, AGENT_3, "decisions")
+    points = {case.name: len(case.right["known"]) for case in loaded.cases}
+    assert points == {
+        "to-do-list": 5,
+        "letting-agency-website": 2,
+        "sign-in-details-by-email": 1,
+        "name-of-a-button": 0,
+    }
+    assert "`decisions.md`" in loaded.grader
+    for case in loaded.cases:
+        assert case.right["document"] == "decisions.md"
+        assert requirements(case.files["02-prd.md"])
+        intake = yaml.safe_load(case.files["01-intake.yaml"])
+        assert form_problems(FACTORY.form("01-intake"), intake) == []
+
+
 def test_agent_2s_checks_find_none_of_the_faults(tmp_path: Path) -> None:
     checks = load_checks(FACTORY, "product-analyst")
     assert checks is not None

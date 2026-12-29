@@ -93,6 +93,35 @@ def test_a_review_is_graded_as_it_is(play: Play) -> None:
     assert [a["agent"] for a in played["one"]["attempts"]] == ["spec-critic"]
 
 
+@pytest.mark.parametrize("found", [True, False])
+def test_what_a_reviewer_leaves_to_a_person_is_graded(play: Play, found: bool) -> None:
+    keep = {"choice": "Anyone", "means": "As it is now", "change": ""}
+    other = {"choice": "Only staff", "means": "Safer", "change": "Only staff can join."}
+    decision = {
+        "title": "Who can join?",
+        "now": "Anyone can create an account.",
+        "why": "You spoke of 3 people.",
+        "choices": [keep, other],
+        "about": ["REQ-1"],
+    }
+    files = {**case("one").files, "02-prd.md": SHORT_PRD}
+    review = Case("one", files, {"document": "decisions.md", "known": ["Anyone"]})
+    point = {"number": 1, "found": True, "where": "1", "words": decision["now"]}
+    answer = {"verdict": "pass", "decide": [decision] if found else []}
+    report, played = play(
+        review,
+        agent="spec-critic",
+        places=r"\d+",
+        moves={"spec-critic": [{"note": answer}]},
+        grade={"points": [point]},
+    )
+    # The grader's words count only if the reviewer really put this to the person.
+    assert report.ready is found
+    text = played["one"]["files"]["decisions.md"]
+    assert ("What the analyst is then told: Only staff can join." in text) is found
+    assert text.endswith("None\n") is not found
+
+
 @pytest.mark.parametrize(
     ("verdict", "known", "ready", "usd"),
     # Nobody needs a grader to see that a good change was sent back.

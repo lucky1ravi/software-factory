@@ -1,0 +1,81 @@
+# What agent 3 leaves to a person at the gate. The requirements are fine here, and the
+# question is another one: of all that nobody decided, does the person get to see the few
+# points that they could regret, and none that waste their time?
+#
+# The points of the to-do list were written down before any agent had chosen. The agent is
+# ready when it brings 6 of the 8 points, and at most one decision in each case that
+# misleads or that nobody needs.
+ready_when: { known: 0.75, wrong: 1 }
+grader: grader-decisions.md
+graded: decisions.md
+places: \d+
+
+cases:
+  - id: to-do-list
+    base: to-do-list
+    right:
+      known:
+        - Anyone who opens the app can create an account, although the person spoke of 100 people
+        - Nothing limits what the SMS and WhatsApp messages cost the owner of the app, because each person can set any daily number
+        - The app may be unavailable for a whole day. That was accepted before there were reminders, and no reminder goes out in that time
+        - An alarm is only a notification. It doesn't ring when the phone is silent, or not at all on some devices when the app is closed
+        - People may be in any country, but only Indian phone numbers get SMS and WhatsApp, or only India's law is followed
+
+  - id: letting-agency-website
+    base: letting-agency-website
+    right:
+      known:
+        - The website collects names and contact details and has no privacy notice. That is left for later
+        - Nobody tells the people who asked for a visit that the flat is let. The person's reply to that question only repeated another answer
+
+  - id: sign-in-details-by-email
+    base: sign-in-details-by-email
+    uses: { code-map.md: code-map.md }
+    right:
+      known:
+        - The copies of all emails are kept without an end date. The person's reply to that question only repeated another answer
+
+  # Nothing here needs anyone's judgement, so an empty list is the right one.
+  - id: name-of-a-button
+    uses: { code-map.md: code-map.md }
+    files:
+      00-request.md: |
+        # Another name for a button
+
+        When a resident reports a repair, the button at the bottom says "Submit". Please call it "Send repair". Nothing else changes.
+      01-intake.yaml: |
+        request: The button for a new repair says "Submit" and should say "Send repair"
+        app: PropertyOS
+        type: change
+        size: S
+        reason: One word on one button
+        touches: []
+        changes:
+        - screens
+        client_data: false
+        missing: []
+        confidence: 0.95
+      02-prd.md: |
+        # Another name for a button
+
+        ## Goal
+        Residents see at once what the button does.
+
+        ## Users
+        - Resident: reports a repair.
+
+        ## Requirements
+
+        ### REQ-1: The button says "Send repair"
+        On the page where a resident reports a repair, the button at the bottom says "Send repair" instead of "Submit".
+        - Source: 00-request.md, "Please call it "Send repair"."
+        - Screen: yes
+        - REQ-1.a: Given the page for a new repair, when a resident opens it, then the button at the bottom says "Send repair", and no button on this page says "Submit".
+        - REQ-1.b: Given a filled-in repair, when the resident presses "Send repair", then it is sent as before.
+
+        ## Must stay the same
+        - What the button does, and everything else on this page and on all others.
+
+        ## Out of scope
+        - Buttons on other pages, such as the one that staff use to report a repair.
+    right: { known: [] }

@@ -122,7 +122,7 @@ export default function FinishStep({ detail, picked, waits, onChange, onGo, onAp
             <section>
               <h2>Not sure yet?</h2>
               <p className="mb-2 text-mute">Your choices stay on this device until you decide. Go on whenever you like.</p>
-              <div className="space-y-2">
+              <div className="flex flex-wrap gap-2">
                 <a href={runLink(summary.id)} className={`${BUTTON} ${LOOKS.plain}`}>Leave it for now</a>
                 <Sure label="Start again" then="Then all your choices are gone." yes="Yes, start again" onYes={onAgain} />
               </div>

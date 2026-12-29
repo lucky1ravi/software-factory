@@ -26,6 +26,7 @@ from factory.desk import Desk, connect
 from factory.documents import SUGGESTED, assumptions, said, targets, under
 from factory.errors import ConfigError
 from factory.known_apps import Workshop
+from factory.notes import sort_notes
 from factory.pages import PAGE, look_at, open_in_browser
 from factory.pending import MERGED
 from factory.providers import Runner
@@ -39,6 +40,8 @@ AT_ONCE = 3
 # Two sessions that run an app's tests keep a small machine busy.
 CODE_AT_ONCE = 2
 KEPT = ("*.md", "*.html", "*.patch", "10-*.yaml", "08-*.yaml")
+# No file of a run. It holds what a reviewer leaves to a person, for the grader.
+DECISIONS = "decisions.md"
 # An agent may ask again when answers conflict, but not for ever.
 MOST_REPLIES = 3
 CLIENT_MODEL, GRADER_MODEL = "claude-haiku-5-5", "claude-sonnet-5-6"
@@ -135,6 +138,8 @@ class Bench:
         run = _open(desk, cases, case)
         sessions = self._work(desk, run, case)
         state, files = records.load(run), _documents(records.folder(run))
+        if case.right["document"] == DECISIONS:
+            files[DECISIONS] = _decisions(state.notes)
         grade = proof = None
         verdict = _verdict(sessions)
         if state.status == "done" and _is_graded(cases, case):
@@ -282,6 +287,20 @@ def _documents(folder: Path) -> dict[str, str]:
         path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8")
         for path in sorted(paths)
     }
+
+
+def _decisions(notes: Sequence[str]) -> str:
+    """What a reviewer leaves to a person at the gate, as a document to grade."""
+    parts = []
+    for number, one in enumerate(sort_notes(notes).decisions, 1):
+        choices = [
+            f"  - {choice['choice']}: {choice['means']}\n"
+            f"    What the analyst is then told: {choice['change'] or 'nothing'}"
+            for choice in one["choices"]
+        ]
+        lines = [f"- Now: {one['now']}", f"- Why: {one['why']}", "- Choices:", *choices]
+        parts.append("\n".join([f"## {number}. {one['title']}", "", *lines]))
+    return "\n\n".join(["# Decisions", *(parts or ["None"])]) + "\n"
 
 
 def _verdict(sessions: Sequence[AgentResult]) -> str | None:
