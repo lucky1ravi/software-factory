@@ -2759,7 +2759,7 @@
    "agent": "release-engineer",
    "app": "Room Booking",
    "kind": "avoid",
-   "text": "Steps: Step 11, release role: \"The role's name in the first output must be the production one. Any other result: stop.\" The command puts `$(terraform output -raw release_role)` straight into `--policy-source-arn` and prints only EvalDecision, so no output shows a role name. The person sees only `explicitDeny` and cannot do the check they are told to stop on. Expected: first run `terraform output -raw release_role` on its own and check that it ends in `room-booking-production-release`.",
+   "text": "When a plan tells a person to check a value before going on, give a command that prints that value by itself and say what it must look like. A value that is only substituted into another command is never shown to them.",
    "said": "Steps: Step 11, release role: \"The role's name in the first output must be the production one. Any other result: stop.\" The command puts `$(terraform output -raw release_role)` straight into `--policy-source-arn` and prints only EvalDecision, so no output shows a role name. The person sees only `explicitDeny` and cannot do the check they are told to stop on. Expected: first run `terraform output -raw release_role` on its own and check that it ends in `room-booking-production-release`.",
    "by": "verifier",
    "at": "2026-12-29T08:22:23+00:00",
