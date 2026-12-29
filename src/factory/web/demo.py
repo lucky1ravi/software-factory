@@ -202,8 +202,8 @@ _TARGETS = (
     "every screen is opened in both)",
 )
 _ASSUMPTIONS = (
-    "Assumption: Speed: a page opens within 2 seconds. You accepted the suggestion.",
-    "Assumption: Downtime: at most 4 hours in a month. You accepted the suggestion.",
+    "Assumption: Speed: a page opens within 2 seconds, also on a phone on the way.",
+    "Assumption: Downtime: at most 4 hours in a month.",
     "Assumption: REQ-1, Add a task: the newest task comes first",
     "Assumption: REQ-2, Sign in: a password has at least 8 characters; after 5 wrong "
     "tries the person waits 15 minutes",

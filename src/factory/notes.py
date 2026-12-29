@@ -22,7 +22,7 @@ LEFT_ALONE = "The Builder noticed this and left it as it is: "
 _REPORT = re.compile(
     rf"(?P<task>T-\d+: )?(?:{LEFT_ALONE}(?:- )?)?"
     r"(?:(?P<requirements>REQ-\d+(?:\.[a-z])?(?:, REQ-\d+(?:\.[a-z])?)*)"
-    r"(?:; (?P<screens>[\w ,-]+))?: )?(?P<says>.*)",
+    r"(?:; (?P<screens>[\w ,-]+))?: (?=.))?(?P<says>.*)",
     re.DOTALL,
 )
 _NOTHING = re.compile(r"\W*(?:nothing|none)(?: else| more)?\W*", re.IGNORECASE)

@@ -120,12 +120,13 @@ def build(
     # A target that nobody said is an assumption as well. It's shown once, as a target.
     rules = []
     more: dict[int, dict[str, None]] = {}
+    there = {(one.topic, _bare(one.target)) for one in targets}
     for line in dict.fromkeys(noted.assumptions):
         topic, _, text = line.partition(":")
         place = _nearest(targets, topic, text)
         if place is None:
             rules.append(line)
-        elif _bare(text) != _bare(targets[place].target):
+        elif (topic, _bare(text)) not in there:
             more.setdefault(place, {})[_ended(_capital(text.strip()))] = None
     for place, sentences in more.items():
         targets[place] = replace(targets[place], note=" ".join(sentences))
@@ -244,7 +245,7 @@ def _sentences(text: str) -> Iterator[str]:
 
 
 def _bare(text: str) -> str:
-    return text.strip(" .").lower()
+    return text.strip().removesuffix(".").lower()
 
 
 def _ended(text: str) -> str:

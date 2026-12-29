@@ -170,7 +170,7 @@ export function asText({ review, summary }: Detail, picked: Picked): string {
   const list = (title: string, lines: string[]) => (lines.length > 0 ? `## ${title}\n\n${lines.join("\n")}\n` : "");
   const decisions = review.decisions.map((point, at) => `${point.title} ${chosen(review, picked, at) || `Not decided. Now: ${point.now}`}`);
   const numbers = review.targets.map((one) =>
-    [`${one.topic}: ${one.target}`, one.assumed && "(nobody said this)", one.note].filter(Boolean).join(" "),
+    [`${one.topic}: ${one.target}`, one.assumed && "(nobody said this)", one.note && `Assumed: ${one.note}`].filter(Boolean).join(" "),
   );
   const faults = (fresh: boolean) =>
     review.faults.flatMap((fault, at) => {

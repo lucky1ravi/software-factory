@@ -306,6 +306,11 @@ def test_every_assumption_about_a_topic_stays() -> None:
         f"Target: Speed: A page opens within 2s (measured: x) {assumed}",
         "Assumption: Speed: a page opens within 15s.",
         "Assumption: Speed: within 5s.",
+        # The second target says the same, so nobody has to read it again.
+        f"Target: Growth: 5 people more in a year (measured: x) {assumed}",
+        f"Target: Growth: 5 people more (measured: x) {assumed}",
+        "Assumption: Growth: 5 people more.",
+        "Assumption: Growth: .5 people more.",
         # One word more, and it is about the address of a person.
         f"Target: Personal data: Email and password (measured: address) {assumed}",
         "Assumption: Personal data: email, password and address.",
@@ -326,6 +331,8 @@ def test_every_assumption_about_a_topic_stays() -> None:
         "The staff share no account. The staff speak English.",
         "All visitors have a smartphone. 60 visitors a day.",
         "A page opens within 15s. Within 5s.",
+        ".5 people more.",
+        "",
         "Email, password and address.",
         "Tenants see phone numbers.",
         "Tenants see phone numbers, not names. "
@@ -333,6 +340,10 @@ def test_every_assumption_about_a_topic_stays() -> None:
         "Visitors pay by card in the app. Visitors pay by card at the desk.",
     ]
     assert found.themes == ()
+
+
+def test_a_report_without_words_still_has_a_title() -> None:
+    assert review.build([], ["REQ-1; list: "], []).faults[0].title == "REQ-1; list: "
 
 
 def test_a_title_is_for_a_person() -> None:
