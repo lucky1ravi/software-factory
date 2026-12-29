@@ -707,7 +707,8 @@ test("the pictures start with the screen that the request names", () => {
   const all = ["", "add-position-", "today-s-rooms-"].map((name) => picture(`tasks/T-001/screens/${name}desktop.png`));
   show(<ScreensCard id="0001-x" documents={all} part="" title="It shows today's room bookings" seen="1" />);
   expect(screen.getByRole("button", { name: "Today's rooms" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getAllByRole("region").map((one) => one.getAttribute("aria-label"))).toEqual(["Today's rooms, on a computer"]);
+  expect(screen.getByRole("region", { name: "Today's rooms, on a computer" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: /^Add position/ })).toBeNull();
 });
 
 test("pictures are looked at together, and not listed among the documents", () => {

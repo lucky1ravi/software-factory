@@ -132,7 +132,8 @@ test("one thing at a time, from the prototype to work that is sent back", async 
   expect(screen.getByRole("checkbox", { name: "No limit." })).not.toBeChecked();
   await press("Next");
   await heading("1 small rule, already filled in");
-  await userEvent.click(screen.getByText("Signing in"));
+  // The only group is open at once.
+  expect(screen.getByText("Signing in").closest("details")).toHaveAttribute("open");
   await press("Change: Sign in, 8 characters");
   await userEvent.type(screen.getByLabelText(/What it should be instead/), "12 characters");
   await press("See the result");
