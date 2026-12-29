@@ -1,0 +1,112 @@
+diff --git a/infra/app.tf b/infra/app.tf
+index 40c912d..11c3ef5 100644
+--- a/infra/app.tf
++++ b/infra/app.tf
+@@ -42,7 +42,11 @@ resource "aws_iam_role_policy_attachment" "execution" {
+ data "aws_iam_policy_document" "read_secrets" {
+   statement {
+     actions   = ["secretsmanager:GetSecretValue"]
+-    resources = concat([for secret in aws_secretsmanager_secret.app : secret.arn], values(var.extra_secrets))
++    resources = concat(
++      [for secret in aws_secretsmanager_secret.app : secret.arn],
++      [aws_secretsmanager_secret.benchtracker_key.arn],
++      values(var.extra_secrets),
++    )
+   }
+ }
+ 
+@@ -82,6 +86,7 @@ resource "aws_ecs_task_definition" "app" {
+     ])
+     secrets = concat(
+       [for name, secret in aws_secretsmanager_secret.app : { name = name, valueFrom = secret.arn }],
++      [{ name = "APPS_BENCHTRACKER_KEY", valueFrom = aws_secretsmanager_secret.benchtracker_key.arn }],
+       [for name, arn in var.extra_secrets : { name = name, valueFrom = arn }],
+     )
+     logConfiguration = {
+diff --git a/infra/firewall.tf b/infra/firewall.tf
+index 6077c91..48bf9b3 100644
+--- a/infra/firewall.tf
++++ b/infra/firewall.tf
+@@ -33,10 +33,11 @@ resource "aws_wafv2_web_acl" "app" {
+           vendor_name = "AWS"
+         }
+       }
++      # No samples: they would keep the Authorization header, which holds another app's key.
+       visibility_config {
+         cloudwatch_metrics_enabled = true
+         metric_name                = rule.value
+-        sampled_requests_enabled   = true
++        sampled_requests_enabled   = false
+       }
+     }
+   }
+@@ -56,13 +57,13 @@ resource "aws_wafv2_web_acl" "app" {
+     visibility_config {
+       cloudwatch_metrics_enabled = true
+       metric_name                = "too-many-from-one-address"
+-      sampled_requests_enabled   = true
++      sampled_requests_enabled   = false
+     }
+   }
+ 
+   visibility_config {
+     cloudwatch_metrics_enabled = true
+     metric_name                = local.name
+-    sampled_requests_enabled   = true
++    sampled_requests_enabled   = false
+   }
+ }
+diff --git a/infra/release-role.tf b/infra/release-role.tf
+index a7826cf..e1607fc 100644
+--- a/infra/release-role.tf
++++ b/infra/release-role.tf
+@@ -69,6 +69,12 @@ data "aws_iam_policy_document" "release" {
+     actions   = ["iam:PassRole"]
+     resources = [aws_iam_role.execution.arn, aws_iam_role.app.arn]
+   }
++  # Releasing never needs to read Bench Tracker's key.
++  statement {
++    effect    = "Deny"
++    actions   = ["secretsmanager:GetSecretValue"]
++    resources = [aws_secretsmanager_secret.benchtracker_key.arn]
++  }
+ }
+ 
+ resource "aws_iam_role_policy" "release" {
+diff --git a/infra/secrets.tf b/infra/secrets.tf
+index bdfe047..da63548 100644
+--- a/infra/secrets.tf
++++ b/infra/secrets.tf
+@@ -29,3 +29,17 @@ resource "aws_secretsmanager_secret_version" "app" {
+   secret_id     = aws_secretsmanager_secret.app[each.key].id
+   secret_string = each.value
+ }
++
++# Bench Tracker's key for /api/apps/. A person puts the real value in; Terraform writes
++# only "not-set" (too short to count as a key) and never reads it, so the state never
++# holds it. Never raise the version: that would overwrite the real key.
++resource "aws_secretsmanager_secret" "benchtracker_key" {
++  name                    = "${local.name}/APPS_BENCHTRACKER_KEY"
++  recovery_window_in_days = var.environment == "production" ? 30 : 0
++}
++
++resource "aws_secretsmanager_secret_version" "benchtracker_key" {
++  secret_id                = aws_secretsmanager_secret.benchtracker_key.id
++  secret_string_wo         = "not-set"
++  secret_string_wo_version = 1
++}
+diff --git a/infra/web.tf b/infra/web.tf
+index 139c6de..71b7110 100644
+--- a/infra/web.tf
++++ b/infra/web.tf
+@@ -23,10 +23,6 @@ resource "aws_lb_target_group" "app" {
+   target_type          = "ip"
+   vpc_id               = aws_vpc.main.id
+   deregistration_delay = 30
+-  # Sessions are in memory, so each person stays on one container.
+-  stickiness {
+-    type = "lb_cookie"
+-  }
+   health_check {
+     path    = "/actuator/health/readiness"
+     matcher = "200"

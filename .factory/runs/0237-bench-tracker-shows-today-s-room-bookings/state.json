@@ -382,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 19,
- "status": "working",
+ "position": 20,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -1201,15 +1201,25 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T07:55:09+00:00",
+   "usd": 0.7027028000000001,
+   "turns": 46,
+   "session": "c8317660-6c23-408d-b280-28d62022d5b1",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "These files change servers: infra/app.tf, infra/firewall.tf, infra/release-role.tf, infra/secrets.tf, infra/web.tf. No program could look at what happens there, because this app has no command for that yet."
+   ],
+   "left": [
+    "Traffic from CloudFront to the load balancer is plain HTTP (infra/web.tf), so Bench Tracker's key and the bookers' names are unencrypted on that leg. REQ-5 asks for HTTPS between the apps. Fixing it needs your own web address and certificates.",
+    "Nobody can read the call record on AWS: only the app reaches the database (infra/network.tf), and there is no screen. REQ-6 expects whoever runs the apps to be able to read it.",
+    ".env.example has no APPS_BENCHTRACKER_KEY= line for local runs; it is outside the files I may change.",
+    "infra/README.md gives production 2 copies, but Room Booking's sign-in limit and the design assume one. With 2, the limit of sign-in tries counts separately on each copy."
+   ],
+   "files": {
+    "apps/room-booking/11-release-plan.md": "a7730b5983d44cbf50fb98d04795005c32aab33001f1f12384578f52f70b074c",
+    "apps/room-booking/11-change.patch": "6b497acfc29c08eb5adc20c51a78e436a16e09413300b4929cefdbb74bcaaac3"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
