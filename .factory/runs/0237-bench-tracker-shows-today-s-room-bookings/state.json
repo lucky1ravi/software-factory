@@ -382,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 21,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -1405,15 +1405,23 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T08:37:21+00:00",
+   "usd": 0.7119976,
+   "turns": 48,
+   "session": "34e3c0d5-ebd4-4a17-9426-f23a4c8a47a6",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "On a first install the plan sets production to task_count = 2, as infra/README.md does, but 05-architecture.md says Room Booking stays at one container. With two copies, the sign-in limit of 30 tries a minute is counted in each copy separately, and it costs more. Decide before 'First install of production'.",
+    "On AWS, whoever runs the apps cannot read the call record: only the app reaches the database. The plan says so under Database, but REQ-6 and duty P6 expect the record to be readable when someone asks who called.",
+    "Step 8, 'no sample requests in the WAF console': the firewall is CloudFront-wide (Global, us-east-1), while the plan sets ap-south-1. Someone looking in Mumbai sees nothing and could tick this wrongly. With web_firewall = false there is no firewall to look at.",
+    "The upgrade steps back up the database, but not the Terraform state or the .tfvars files (lesson L93). The state relies on the bucket versioning that infra/README.md asks for; check it is on and keep a copy of the .tfvars before step 3.",
+    "Under Before, a missing staging or uat mark on the running commit says 'stop and get it' without saying how (release that commit to staging, then UAT sign-off). Step 5 says 'stop' if Terraform would overwrite the key, but not what to do next."
+   ],
+   "files": {
+    "apps/room-booking/10-verification.yaml": "8379a3c6e73962409861e8041296e433586789f6efd6f40e32f18fb66a2aeb1c"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
