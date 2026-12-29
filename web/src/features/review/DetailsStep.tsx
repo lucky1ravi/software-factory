@@ -32,7 +32,7 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
   const small = `${many(rules, "small rule")}, already filled in`;
   const check = many(points, "point to check", "points to check");
   let about = "Nobody told the agents these, so they chose. You can go on, or open what you care about.";
-  if (points > 0) about = "Read this before you decide.";
+  if (points > 0) about = `Read ${points === 1 ? "this" : "these"} before you decide.`;
   if (points > 0 && rules > 0) about = "Read the points first. The agents chose the small rules, so open only what you care about.";
   const word = wanted.trim().toLowerCase();
   const themes = review.themes
@@ -81,7 +81,7 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
             </summary>
             {byTitle(theme.rules).map(({ title, rules: some }) =>
               title && theme.rules.length > LONG && !word ? (
-                <details key={title} className="border-t border-rule">
+                <details key={some[0]!.text} className="border-t border-rule">
                   <summary className="px-4 py-2.5">
                     <h3 className="inline">{title}</h3>{" "}
                     <span className="text-mute">{some.length}{changed(some) > 0 && `, ${changed(some)} to change`}</span>
@@ -89,7 +89,7 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
                   <div className="pb-1 pl-3">{some.map((rule) => one(rule, theme.undecided))}</div>
                 </details>
               ) : (
-                <section key={title || some[0]!.text} className="border-t border-rule py-1">
+                <section key={some[0]!.text} className="border-t border-rule py-1">
                   {title && <h3 className="px-4 pt-2">{title}</h3>}
                   {some.map((rule) => one(rule, theme.undecided))}
                 </section>
