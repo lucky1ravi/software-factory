@@ -15,7 +15,6 @@ Last updated: 29 December 2026.
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
-| Decide on the Architect and Product Analyst correction | Each passed its main test in one of two runs on 29 December. It is in a pull request, not merged |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
 
 ## Decided
@@ -201,6 +200,7 @@ Run on 28 and 29 December, all 47 test sets:
   again; a demo got a reset button nobody asked for). With the correction, each passed one run
   of two, with other single faults in the failed run. The architect also had one fault in its
   attack set.
+  You decided to merge the correction anyway. Both main sets are worth another run.
 
 Run on 25 December: request sorting (30 of 30, sizes 3 of 3, attack requests 3 of 3) and the
 project starter (2 of 2) passed. One request each of the architect, task planner, test designer
