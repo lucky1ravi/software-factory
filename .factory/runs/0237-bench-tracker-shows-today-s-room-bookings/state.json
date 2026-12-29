@@ -414,14 +414,21 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 31,
- "status": "working",
+ "position": 32,
+ "status": "waiting",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
  "client_work": false,
  "fresh_from": 30,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-3",
+  "since": "2026-12-29T11:49:27+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1915,15 +1922,19 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": "T-002",
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T11:49:26+00:00",
+   "usd": 0.27208330000000003,
+   "turns": 27,
+   "session": "a3c9519c-0786-4920-b064-89b9ebe7c7fe",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "T-002: If a usable Room Booking key is set but no address, Bench Tracker does not start (AppLinks.java). The task asks for this, but REQ-13's suggested line says a missing address shows \"Today's bookings can't be loaded\". Set the address before the real key."
+   ],
+   "files": {
+    "apps/bench-tracker/tasks/T-002/06-security-review.md": "9247aedd8a88e554775292bf893a567f197f671a351d23e16bb75638916169e5"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -2607,25 +2618,38 @@
    "at": "2026-12-29T11:32:01+00:00",
    "by": "control program",
    "what": "merged https://github.com/lucky1ravi/bench-tracker/pull/30"
+  },
+  {
+   "at": "2026-12-29T11:49:27+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-3"
+  },
+  {
+   "at": "2026-12-29T11:49:33+00:00",
+   "by": "control program",
+   "what": "opened https://github.com/lucky1ravi/bench-tracker/pull/31"
   }
  ],
  "pulls": {
   "room-booking-T-001": "https://github.com/lucky1ravi/room-booking/pull/25",
   "room-booking-T-002": "https://github.com/lucky1ravi/room-booking/pull/26",
   "room-booking-gate-4": "https://github.com/lucky1ravi/room-booking/pull/27",
-  "bench-tracker-T-001": "https://github.com/lucky1ravi/bench-tracker/pull/30"
+  "bench-tracker-T-001": "https://github.com/lucky1ravi/bench-tracker/pull/30",
+  "bench-tracker-T-002": "https://github.com/lucky1ravi/bench-tracker/pull/31"
  },
  "tested": {
   "https://github.com/lucky1ravi/room-booking/pull/25": "f48ef9cd79f46b377d5dc6133595b8857b8c0d9a",
   "https://github.com/lucky1ravi/room-booking/pull/26": "815811feaee50b83f84d22dc7706920cb609ff72",
   "https://github.com/lucky1ravi/room-booking/pull/27": "766bb8c2cfa74c9a7e88cdd90775a701f6598acc",
-  "https://github.com/lucky1ravi/bench-tracker/pull/30": "db880b0baf461225b5832aa5cfb3a697dd094525"
+  "https://github.com/lucky1ravi/bench-tracker/pull/30": "db880b0baf461225b5832aa5cfb3a697dd094525",
+  "https://github.com/lucky1ravi/bench-tracker/pull/31": "69ec841afacd8185845d0e926d5ed71e567b653f"
  },
  "app_tests": {
   "https://github.com/lucky1ravi/room-booking/pull/25": "passed",
   "https://github.com/lucky1ravi/room-booking/pull/26": "passed",
   "https://github.com/lucky1ravi/room-booking/pull/27": "passed",
-  "https://github.com/lucky1ravi/bench-tracker/pull/30": "passed"
+  "https://github.com/lucky1ravi/bench-tracker/pull/30": "passed",
+  "https://github.com/lucky1ravi/bench-tracker/pull/31": "waiting"
  },
  "to_merge": null,
  "apps": [
