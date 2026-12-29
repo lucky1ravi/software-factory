@@ -382,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 20,
- "status": "working",
+ "position": 19,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -1232,15 +1232,22 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T07:58:00+00:00",
+   "usd": 0.5271288000000001,
+   "turns": 38,
+   "session": "47b207f4-7c57-4524-9434-719c7c1aea93",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "On AWS, whoever runs the apps has no way to read the call record, because the database is reachable only by the app. If they need to see who called (T-002's goal, duty P6), they can't. The plan says this under Database.",
+    "Production's protections are not tried: step 6 runs the explicit-Deny simulation and the other-branch refusal only for staging, and step 10 skips both. A missing branch limit on `production` would go unseen.",
+    "`.env.example` still has no `APPS_BENCHTRACKER_KEY=` line. Someone setting up a local run won't learn that the setting exists. The plan lists it as not done.",
+    "Between CloudFront and the load balancer, the key, names and titles travel as plain HTTP. The plan discloses this under Before and leaves it to the approver."
+   ],
+   "files": {
+    "apps/room-booking/10-verification.yaml": "ea5417eda1e446ddfaf5a762c450c45df50923c968559d6e9f1cd0874441a58e"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -1491,14 +1498,24 @@
   }
  ],
  "first_approvals": [],
- "rounds": {},
- "failures": {},
- "to_fix": [],
+ "rounds": {
+  "release-engineer and verifier": 1
+ },
+ "failures": {
+  "verifier: steps: step # says to put the new production key 'into both apps' production secrets' (l#). room booking is released first, and bench tracker's secret for this key only comes with its own later change": 1,
+  "verifier: steps: step #, cap of #: 'restart the app, send the # again: still #' does not say to wait for /actuator/health again. `docker compose restart app` returns before spring is listening, so the # curls c": 1
+ },
+ "to_fix": [
+  "Steps: Step 10 says to put the new production key 'into both apps' production secrets' (L66). Room Booking is released first, and Bench Tracker's secret for this key only comes with its own later change and Terraform run, so the person can't do this and gets no secret name or command. Step 7's 'until it is also in Bench Tracker's staging secret' has the same gap. Expected: set only Room Booking's secret now, and have Bench Tracker's release read that value and copy it once its secret exists (or leave the key unset until then).",
+  "Steps: Step 1, cap of 100: 'Restart the app, send the 150 again: still 100' does not say to wait for /actuator/health again. `docker compose restart app` returns before Spring is listening, so the 150 curls can all print 000. The count then stays 100 even if the cap did not hold across a restart, and the check passes falsely (L56). Expected: wait for health after the restart, require 150 times 401 again, then count."
+ ],
  "open_points": [],
  "broke": [
   "L17",
   "L89",
-  "L33"
+  "L33",
+  "L66",
+  "L56"
  ],
  "learning": [],
  "warned": [],
