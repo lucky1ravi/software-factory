@@ -414,8 +414,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 34,
- "status": "working",
+ "position": 35,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1971,15 +1971,21 @@
    "limit_usd": 2,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T12:18:15+00:00",
+   "usd": 0.5897014,
+   "turns": 35,
+   "session": "41950462-1941-40eb-bb87-26ba0fe16ec2",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "Step 3: if the setup-passwords secret was deleted after first setup, as infra/README.md says, the Terraform plan will probably also add it again, change a third IAM policy (read-setup-passwords) and replace the setup task definition. The plan's expected list names only two policy changes, so the person may hesitate. Nothing existing is destroyed.",
+    "Step 8: NEW is released again while the secret still holds the throwaway key. The log line that step 4 expects ('isn't called: it has no usable key') won't be written this time, and the running copies keep the throwaway key until the restart in step 10.",
+    "Watch, log line: the reason 'unusable address' (an address that isn't https://) is not listed, so a person who sees it has only the log's own words to go on."
+   ],
+   "files": {
+    "apps/bench-tracker/10-verification.yaml": "b044e039b2cc79e5bc6ec417eb9fe0050c564a01bdda2659c8916dd4ca78affd"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700

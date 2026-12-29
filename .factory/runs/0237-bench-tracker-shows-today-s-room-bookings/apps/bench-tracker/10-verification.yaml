@@ -1,0 +1,20 @@
+summary: I checked the release plan's commands, resource names, order, way back and
+  watch limits against the merged changes, `infra/`, the release and UAT workflows
+  and the app's startup rules. I found nothing that would break the release, lose
+  data or leave the person stuck. Nothing was run here (no AWS, GitHub or Terraform),
+  and the steps marked "Not done" still have to be done by people.
+verdict: pass
+checks: []
+issues: []
+noticed:
+- 'Step 3: if the setup-passwords secret was deleted after first setup, as infra/README.md
+  says, the Terraform plan will probably also add it again, change a third IAM policy
+  (read-setup-passwords) and replace the setup task definition. The plan''s expected
+  list names only two policy changes, so the person may hesitate. Nothing existing
+  is destroyed.'
+- 'Step 8: NEW is released again while the secret still holds the throwaway key. The
+  log line that step 4 expects (''isn''t called: it has no usable key'') won''t be
+  written this time, and the running copies keep the throwaway key until the restart
+  in step 10.'
+- 'Watch, log line: the reason ''unusable address'' (an address that isn''t https://)
+  is not listed, so a person who sees it has only the log''s own words to go on.'
