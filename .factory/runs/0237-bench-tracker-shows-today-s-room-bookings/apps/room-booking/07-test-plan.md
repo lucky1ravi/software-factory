@@ -49,5 +49,19 @@ See 02-prd.md.
 - REQ-6.d, a real restart: the test starts with the day's entries already saved, which shows that the count is read from the database. A person can check the restart itself.
 - REQ-7, that the timer fires by itself at its time: the test runs the app's Spring timers at once. A person checks the running app.
 - REQ-8.b, that the line is readable at 360 px without sideways scroll: the screen tests have no layout. A person checks it.
-- REQ-9, REQ-10, REQ-11, REQ-12, REQ-13: Bench Tracker meets them (Bench Tracker's step).
+- REQ-9.a: Bench Tracker meets it (Bench Tracker's step).
+- REQ-9.b: Bench Tracker meets it (Bench Tracker's step).
+- REQ-9.c: Bench Tracker meets it (Bench Tracker's step).
+- REQ-9.d: Bench Tracker meets it (Bench Tracker's step).
+- REQ-9.e: Bench Tracker meets it (Bench Tracker's step).
+- REQ-10.a: Bench Tracker meets it (Bench Tracker's step).
+- REQ-10.b: Bench Tracker meets it (Bench Tracker's step).
+- REQ-10.c: Bench Tracker meets it (Bench Tracker's step).
+- REQ-11.a: Bench Tracker meets it (Bench Tracker's step).
+- REQ-11.b: Bench Tracker meets it (Bench Tracker's step).
+- REQ-12.a: Bench Tracker meets it (Bench Tracker's step).
+- REQ-12.b: Bench Tracker meets it (Bench Tracker's step).
+- REQ-13.a: Bench Tracker meets it (Bench Tracker's step).
+- REQ-13.b: Bench Tracker meets it (Bench Tracker's step).
+- REQ-13.c: Bench Tracker meets it (Bench Tracker's step).
 - The design's speed targets: a person checks them on a running app.

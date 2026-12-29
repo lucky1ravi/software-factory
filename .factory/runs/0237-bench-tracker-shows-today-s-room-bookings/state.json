@@ -350,8 +350,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 9,
- "status": "working",
+ "position": 10,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -866,15 +866,20 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T06:08:03+00:00",
+   "usd": 0.117645,
+   "turns": 6,
+   "session": "41b5a133-e562-4950-b73f-9335a2f28e13",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "apps/room-booking/07-held-out.md": "22a4a2775bd39ce2d239760d6ca3d6c8acbc86fe6150581ab4a30f4600bb9d10",
+    "apps/room-booking/07-test-plan.md": "6bd40029bd61f8baffe7adff7e296bccc07fc265dbc9d38ffbeea423a872c1c7",
+    "apps/room-booking/07-acceptance.patch": "7588816bd6ce1068382219949e7bd32834d1f43125e2fcedcd8df821cd34696a",
+    "apps/room-booking/07-held-out.patch": "9bdc9fa1646826cfc19d936aeaf546965c29a93cb527dfa32922236b2833f40e"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
@@ -979,24 +984,7 @@
   "test-designer: two files are called bench-tracker-notice.test.tsx. rename the one in heldout/.": 1,
   "test-designer: req-#.d has no test. add one, or a reason under \"not tested\".": 1
  },
- "to_fix": [
-  "REQ-10.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-10.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-10.c has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-11.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-11.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-12.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-12.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-13.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-13.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-13.c has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-9.a has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-9.b has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-9.c has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-9.d has no test. Add one, or a reason under \"Not tested\".",
-  "REQ-9.e has no test. Add one, or a reason under \"Not tested\".",
-  "Two files are called bench-tracker-notice.test.tsx. Rename the one in heldout/."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [
   "L17",
