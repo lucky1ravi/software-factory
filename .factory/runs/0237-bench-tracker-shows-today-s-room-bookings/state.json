@@ -382,21 +382,14 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 20,
- "status": "waiting",
+ "position": 19,
+ "status": "working",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
  "client_work": false,
- "fresh_from": 20,
- "waiting": {
-  "kind": "decision",
-  "what": "release-engineer",
-  "since": "2026-12-29T08:03:28+00:00",
-  "note": "All rounds are used:\n- Steps: Step 10 runs only steps 2, 3 and 4 for production, so step 6 (release role refused the key; a run from another branch refused) is never done there. 08-tasks.yaml asks this for each release login, and L41 wants the refusal proven before anything depends on it. A missing production branch limit or Deny would go unnoticed when step 10 sets the real key. Add step 6 for room-booking-production, with the production role and secret, after step 4 and before the key is set.",
-  "back_to": 19,
-  "reminded": []
- },
+ "fresh_from": 30,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -1316,6 +1309,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 2700
+  },
+  {
+   "agent": "release-engineer",
+   "position": 19,
+   "token": "05f9c443151d8892",
+   "started_at": "2026-12-29T08:17:23+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 2700
   }
  ],
  "approvals": [
@@ -1563,16 +1577,10 @@
   }
  ],
  "first_approvals": [],
- "rounds": {
-  "release-engineer and verifier": 2
- },
- "failures": {
-  "verifier: steps: step # says to put the new production key 'into both apps' production secrets' (l#). room booking is released first, and bench tracker's secret for this key only comes with its own later change": 1,
-  "verifier: steps: step #, cap of #: 'restart the app, send the # again: still #' does not say to wait for /actuator/health again. `docker compose restart app` returns before spring is listening, so the # curls c": 1,
-  "verifier: steps: step # runs only steps #, # and # for production, so step # (release role refused the key; a run from another branch refused) is never done there. #-tasks.yaml asks this for each release login,": 1
- },
+ "rounds": {},
+ "failures": {},
  "to_fix": [
-  "Steps: Step 10 runs only steps 2, 3 and 4 for production, so step 6 (release role refused the key; a run from another branch refused) is never done there. 08-tasks.yaml asks this for each release login, and L41 wants the refusal proven before anything depends on it. A missing production branch limit or Deny would go unnoticed when step 10 sets the real key. Add step 6 for room-booking-production, with the production role and secret, after step 4 and before the key is set."
+  "Follow the comment in comments/again-1.md."
  ],
  "open_points": [],
  "broke": [
@@ -1583,7 +1591,9 @@
   "L56",
   "L41"
  ],
- "learning": [],
+ "learning": [
+  "L102"
+ ],
  "warned": [],
  "log": [
   {
@@ -1705,6 +1715,11 @@
    "at": "2026-12-29T08:03:28+00:00",
    "by": "control program",
    "what": "waits: decision release-engineer"
+  },
+  {
+   "at": "2026-12-29T08:17:23+00:00",
+   "by": "lucky1ravi",
+   "what": "asked for another try"
   }
  ],
  "pulls": {
