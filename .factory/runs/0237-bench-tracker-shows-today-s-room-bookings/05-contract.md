@@ -52,7 +52,7 @@ Bench Tracker treats all of these the same way: any status other than 200, no wh
 
 **Record**
 
-Room Booking records the time, the app (`benchtracker` or `unknown`) and the result (`answered`, `refused`, `failed`). At most 100 entries for unknown callers are written per India day. Neither app logs the key, names or titles.
+Room Booking records the time, the app (`benchtracker` or `unknown`) and the result (`answered`, `refused`, `failed`). At most 100 entries for unknown callers are written per India day. Neither app logs the key, names or titles. Room Booking's firewall and every other log in front of it leave out the `Authorization` header.
 
 **Example**
 

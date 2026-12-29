@@ -350,8 +350,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 6,
- "status": "working",
+ "position": 7,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -771,15 +771,23 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T05:04:39+00:00",
+   "usd": 0.6207157999999999,
+   "turns": 32,
+   "session": "871643d8-b976-49b7-a5ce-005db7fdd7f6",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "This costs US$0.82 more a month, or between US$0.80 and US$1.52."
+   ],
+   "left": [
+    "Bench Tracker runs two copies with sign-ins kept in memory. Unless its code already checks the account at every request, a person who is deactivated or loses a role on one copy may keep using Positions, Skills, users or the change log on the other. This work protects only the new call. I had no code to check it.",
+    "Bench Tracker: someone who is deactivated and then reactivated may go on with an old session on the other copy, also on the new page, unless a deactivation raises the stored sign-in reset count. I had no code to check it."
+   ],
+   "files": {
+    "05-architecture.md": "ca2d270894b2b699487d1fa100d7710df77bd3c45b1695aa7160edf9c9a1d81e",
+    "05-contract.md": "782faf8cbe012955b38407b2c40940fae6a7ed69dd5bec2c8954094e624c6713"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -832,20 +840,14 @@
   "architect and security-reviewer": 1
  },
  "failures": {},
- "to_fix": [
-  "Threat 1: Both apps: a `not-set` secret that Terraform only ignores changes to is still read back, so the real key lands in plain text in Terraform's state. Use `secret_string_wo` with a fixed version, and state as a rule that the release login may create the secret but not read its value (L33).",
-  "Threat 2: Room Booking: the firewall's logs and request samples can record the `Authorization` header with the key. Redact that header in the logging, turn request sampling off, and do the same for any other log that records headers.",
-  "Threat 3: Bench Tracker: with two copies and sessions in memory, a deactivated or downgraded person on the other copy may still get the bookings (REQ-10.c). `GET /api/room-bookings/today` must check the user's current state and role in the database before asking Room Booking, or the design must say the app already does so for every request; copies and settings stay as they are."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [
   "L17",
   "L89",
   "L33"
  ],
- "learning": [
-  "L101"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
