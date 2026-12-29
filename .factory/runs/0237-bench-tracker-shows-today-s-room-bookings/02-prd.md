@@ -16,7 +16,7 @@ Room Booking answers calls from other apps under /api/apps/, with a secret key f
 - Source: 00-answers.md, "Bench Tracker's code has it: copy how it works there"
 - Suggested: where Bench Tracker's code differs from a rule in this document about refusing calls or protecting keys, the rule here holds; if the code turns out to have no such calls, the team says so before building them
 - Suggested: a signed-in Room Booking session without a key does not open these calls, and a key opens nothing outside /api/apps/
-- Suggested: there is no limit on the number of calls beyond what Bench Tracker's code has
+- Suggested: there is no limit on the number of calls beyond what Bench Tracker's code has; only the record entries for unknown callers are capped (REQ-6)
 - Screen: no
 - REQ-1.a: Given Bench Tracker's key is set in both apps, when Bench Tracker's server asks for today's bookings with it, then Room Booking returns the list.
 - REQ-1.b: Given a call with no key or a wrong key, when it asks for today's bookings, also from a signed-in browser, then it is refused and gets no booking data.
@@ -29,11 +29,13 @@ The list holds all of today's bookings (India time) that aren't cancelled, ended
 - Source: 00-answers.md, "Which of today's bookings (India time) are on the list?"
 - Suggested: room names are ordered ignoring capitals
 - Suggested: the going-on and ended bookings of a room removed today, and of a switched-off account, stay on the list under the same room name and booker's name, without a mark
+- Suggested: bookers with the same name look alike on the list, and so do a removed room and a new room with its name, even where their overlapping times look like a double booking; only the five facts of REQ-3 are given and shown, with no mark
 - Screen: no
 - REQ-2.a: Given it is 12:00 and today has Tulsi 10:00–10:30, Banyan 10:00–11:00, Neem 09:00–09:30 and Neem 15:00–16:00, when the list is asked for, then it gives exactly Neem 09:00, Banyan 10:00, Tulsi 10:00, Neem 15:00 in this order.
 - REQ-2.b: Given a cancelled booking today and bookings yesterday and tomorrow, when the list is asked for, then none of them is on it.
 - REQ-2.c: Given a room removed today after one of its bookings ended and with one booking still to come, when the list is asked for, then the ended one is on it and the one that was to come is not.
 - REQ-2.d: Given it is 00:10 India time, when the list is asked for, then it holds the bookings of the new India day, whatever the date is in UTC.
+- REQ-2.e: Given "Neem" was removed at 10:10 during its 10:00–11:00 booking, and a new "Neem" was then added and booked today 10:30–11:30, when the list is asked for, then it gives both as room Neem, 10:00–11:00 first and 10:30–11:30 second, with no mark that tells the rooms apart.
 
 ### REQ-3: [Room Booking] Give only five facts for each booking
 For each booking the list gives the room, start, end, title and booker's name, and no other personal data (P1: these show who has which room, when and for what).
@@ -65,13 +67,17 @@ Keys are never logged or sent to a browser.
 ### REQ-6: [Room Booking] Record each call from another app
 Room Booking records the time, calling app and result of each call, without names, titles or keys, and keeps it for one year. Which person opened the page is not recorded.
 - Source: 00-answers.md, "Time, calling app and result of each call, without names, titles or keys, kept for one year; which person opened the page is not recorded"
-- Suggested: a call whose key matches no app is recorded with the calling app as unknown, also when a stranger sends it
+- Suggested: a call with no key or a key that matches no app is recorded with the calling app as unknown, also when a stranger sends it
+- Suggested: as an exception to "each call", at most 100 entries for unknown callers are written per India day; further such calls that day are still refused but get no entry, and calls with Bench Tracker's key are always recorded and don't count towards the 100
 - Suggested: if the entry can't be written, the call gets no bookings
 - Suggested: the record has no screen; whoever runs the apps can read it
 - Screen: no
 - REQ-6.a: Given Bench Tracker's key, when it gets the list at 10:15, then one entry holds 10:15, Bench Tracker and that the call was answered, with no name, title or key.
-- REQ-6.b: Given a wrong key, when the call is refused, then one entry holds the time, an unknown app and that it was refused, without the key sent.
+- REQ-6.b: Given a wrong key and fewer than 100 unknown-caller entries today, when the call is refused, then one entry holds the time, an unknown app and that it was refused, without the key sent.
 - REQ-6.c: Given the record can't be written, when Bench Tracker asks for the list, then it gets no booking data.
+- REQ-6.d: Given 99 unknown-caller entries today, when 50 calls with no key or a wrong key arrive at once, then all are refused and there are exactly 100 such entries for today, also after more such calls and a restart of Room Booking.
+- REQ-6.e: Given 100 unknown-caller entries today, when Bench Tracker asks with its key, then it gets the list and one entry names Bench Tracker.
+- REQ-6.f: Given 100 unknown-caller entries on one India day, when a call with a wrong key arrives after midnight India time, then it is refused and recorded.
 
 ### REQ-7: [Room Booking] Delete old call entries
 Entries of the call record are deleted after they have been kept for one year (P5).
@@ -103,6 +109,7 @@ A new page, linked as "Today's rooms", shows Room Booking's list in its order, w
 - REQ-9.b: Given a viewer whose device is set to London time, when the page shows a booking at 10:00 India time, then it reads 10:00.
 - REQ-9.c: Given a screen 360 px wide, a title of 100 characters and a name of 100 characters, when the page is shown, then all values are readable without sideways scroll.
 - REQ-9.d: Given a title that contains HTML or script text, when the page is shown, then it appears as plain text and nothing runs.
+- REQ-9.e: Given the list holds a removed "Neem" booking 10:00–11:00 and a new "Neem" booking 10:30–11:30, when the page is shown, then both appear in that order as room Neem, each with its own start, end, title and booker's name, and no other mark.
 
 ### REQ-10: [Bench Tracker] Limit who sees the bookings
 Only admins, recruiters and delivery managers may see the page and its data, also without a Room Booking account.
@@ -161,3 +168,5 @@ If there is no answer within 5 seconds, or the call is refused, the page says "T
 ## Changes
 - REQ-7 [Room Booking]: removed the industry.md source line. The requirement rests on the accepted answer "kept for one year" and still names P5.
 - REQ-14 [Both apps]: removed, as its only source was industry.md; the number isn't used again. The HTTPS rule (P6) is now a suggested line in REQ-5, with checks REQ-5.c and REQ-5.d.
+- Review 1, REQ-6 and REQ-1 [Room Booking]: added a suggested cap of 100 unknown-caller entries per India day, with Bench Tracker's calls always recorded; checks REQ-6.d to REQ-6.f are new and REQ-6.b now assumes the cap isn't reached. A daily cap is used rather than one per minute, because 60 a minute kept for a year could still add millions of rows.
+- Review 2, REQ-2, REQ-3 and REQ-9 [Both apps]: added a suggested line in REQ-2 that same-named bookers and rooms look alike and only the five facts show, with checks REQ-2.e [Room Booking] and REQ-9.e [Bench Tracker] using overlapping "Neem" bookings.

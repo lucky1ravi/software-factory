@@ -350,8 +350,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 1,
- "status": "working",
+ "position": 2,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Room Booking",
@@ -519,15 +519,37 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T03:28:54+00:00",
+   "usd": 0.16718880000000003,
+   "turns": 20,
+   "session": "a608bd4c-6d79-4571-895b-863fa5cc84a4",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "REQ-1, [Room Booking] Answer calls from other apps: where Bench Tracker's code differs from a rule in this document about refusing calls or protecting keys, the rule here holds; if the code turns out to have no such calls, the team says so before building them",
+    "REQ-1, [Room Booking] Answer calls from other apps: a signed-in Room Booking session without a key does not open these calls, and a key opens nothing outside /api/apps/",
+    "REQ-1, [Room Booking] Answer calls from other apps: there is no limit on the number of calls beyond what Bench Tracker's code has; only the record entries for unknown callers are capped (REQ-6)",
+    "REQ-2, [Room Booking] Choose and order today's bookings: room names are ordered ignoring capitals",
+    "REQ-2, [Room Booking] Choose and order today's bookings: the going-on and ended bookings of a room removed today, and of a switched-off account, stay on the list under the same room name and booker's name, without a mark",
+    "REQ-2, [Room Booking] Choose and order today's bookings: bookers with the same name look alike on the list, and so do a removed room and a new room with its name, even where their overlapping times look like a double booking; only the five facts of REQ-3 are given and shown, with no mark",
+    "REQ-4, [Both apps] Set, change and remove the keys: a key shorter than 32 characters counts as no key; both apps still start and everything else works",
+    "REQ-5, [Both apps] Keep the keys secret: keys are also never written into the code or a database",
+    "REQ-5, [Both apps] Keep the keys secret: the key and the bookings travel between Bench Tracker and Room Booking only over HTTPS (P6); a run on one's own computer may use an unencrypted address",
+    "REQ-6, [Room Booking] Record each call from another app: a call with no key or a key that matches no app is recorded with the calling app as unknown, also when a stranger sends it",
+    "REQ-6, [Room Booking] Record each call from another app: as an exception to \"each call\", at most 100 entries for unknown callers are written per India day; further such calls that day are still refused but get no entry, and calls with Bench Tracker's key are always recorded and don't count towards the 100",
+    "REQ-6, [Room Booking] Record each call from another app: if the entry can't be written, the call gets no bookings",
+    "REQ-6, [Room Booking] Record each call from another app: the record has no screen; whoever runs the apps can read it",
+    "REQ-7, [Room Booking] Delete old call entries: deletion runs by itself at least once a day, asks nobody, can't be undone and touches only the call record",
+    "REQ-9, [Bench Tracker] Show today's bookings on a new page: the link is in the top bar and on Home, like \"Positions\"",
+    "REQ-9, [Bench Tracker] Show today's bookings on a new page: start and end are shown in India time as 24-hour times, such as 09:00, whatever the viewer's time zone",
+    "REQ-9, [Bench Tracker] Show today's bookings on a new page: all bookings are on one page, without page numbers",
+    "REQ-10, [Bench Tracker] Limit who sees the bookings: every company stored in Bench Tracker would see the same list, as the product plan has one company",
+    "REQ-13, [Bench Tracker] Say when the list can't be loaded: the same message shows for an error, an answer that can't be read, a missing address or key, and a lost connection"
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "02-prd.md": "4330491fbb0d67a24841ba7345682ca7dddf23410effa8b6ed9813286e50edfe"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -541,10 +563,7 @@
  "failures": {
   "product-analyst: req-#: industry.md isn't a file that a requirement can come from.": 1
  },
- "to_fix": [
-  "REQ-6, REQ-1: [Room Booking] Every call with a wrong or no key adds a record kept for a year, and no limit is required, so strangers can fill the database that bookings need (L17). Cap unknown-caller entries on a \"Suggested\" line, always recording Bench Tracker's calls, and add a check.",
-  "REQ-2, REQ-3, REQ-9: [Both apps] Bookers with the same name, or a removed room and a new one with its name, look alike, so the list can seem to show a double booking (L89). Say so on a \"Suggested\" line and add a check with overlapping bookings of a removed and a new \"Neem\"."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [
   "L17",
