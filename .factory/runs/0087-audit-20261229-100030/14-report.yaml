@@ -1,0 +1,23 @@
+summary: 'Nothing has waited over a day and spending is within limits (US$18.12 today).
+  The one thing to check: in run 0237, test-designer failed the same "no test" check
+  up to 11 times.'
+points:
+- kind: same failure
+  run: 0237-bench-tracker-shows-today-s-room-bookings
+  what: 'test-designer: REQ-10.a and REQ-10.b had no test 11 times each, REQ-10.c
+    6 times, REQ-9.d and 9.e 3 times each. workflow.yaml says the same failure twice
+    stops a run, yet this one is still working. The cause isn''t in the overview;
+    my guess is that the check''s findings aren''t reaching the agent, or are counted
+    more than once.'
+  next_step: 'lucky1ravi: have the factory''s maintainer read the test-designer session
+    logs for REQ-10, and find out why same_failure: 2 did not stop the run.'
+- kind: too many rounds
+  run: 0237-bench-tracker-shows-today-s-room-bookings
+  what: lucky1ravi had to ask for another try three times in this run. The overview
+    doesn't say what was missing; a likely cause is that something expected wasn't
+    written into the requirements or design. The run has used US$18.12 of its US$40.00
+    limit.
+  next_step: 'lucky1ravi: note in the run what each of the three tries was meant to
+    fix, so that a repeated gap can be traced to the agent that left it.'
+rules: []
+goals: []
