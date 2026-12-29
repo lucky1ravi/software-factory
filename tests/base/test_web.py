@@ -857,6 +857,7 @@ def test_an_app_shows_every_release_it_has_had(
         AppRun(f"Release {new} to staging", "failure", "2026-12-25"),
         AppRun("Release", "success", "2026-12-24"),
         AppRun(f"Release {old} to staging", "success", "2026-12-23"),
+        AppRun(f"Release {old} to staging", "failure", "2026-12-22"),
     ]
     remote.released[repo, "uat.yml"] = [AppRun(f"UAT passed {old}", "success", "")]
 
@@ -867,6 +868,8 @@ def test_an_app_shows_every_release_it_has_had(
         ("production", "under way", ""),
         ("staging", "failed", ""),
         ("staging", "released", "passed"),
+        # A release that failed was never signed off, whatever a later one of it was.
+        ("staging", "failed", ""),
     ]
     assert client.get("/api/releases/smart-queue").json()["releasable"] is False
 

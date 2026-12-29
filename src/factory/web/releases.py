@@ -63,7 +63,9 @@ def history(
                 "result": _result(run.conclusion),
                 # UAT signs off a version on staging, and only once it runs there.
                 "uat": (
-                    _sign_off(sign_offs, version) if environment == "staging" else ""
+                    _sign_off(sign_offs, version)
+                    if environment == "staging" and run.conclusion == "success"
+                    else ""
                 ),
                 "url": run.url,
             }
