@@ -137,7 +137,8 @@ export default function DataTable<T>({ name, rows = [], source, columns, id, wor
       {select && chosen.length > 0 && (
         <div className="border-b border-rule bg-soft p-3">{select.bar(chosen, () => setTicked(new Set()))}</div>
       )}
-      <div className="overflow-x-auto">
+      {/* relative: what is hidden for the eye must not widen the page. */}
+      <div className="relative overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-soft text-mute">
             <tr>

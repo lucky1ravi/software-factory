@@ -24,7 +24,7 @@ const COLUMNS: Column<Lesson>[] = [
     title: "What the agent will read",
     show: (one) => (
       <>
-        <span className="block max-w-[100ch]">{one.text}</span>
+        <span className="block max-w-[100ch] min-w-56">{one.text}</span>
         {one.status === "waiting" && one.like && <span className="block font-semibold">Looks like {one.like}</span>}
         {one.repeats > 0 && one.kind === "avoid" && <span className="block font-semibold">It happened again</span>}
       </>
