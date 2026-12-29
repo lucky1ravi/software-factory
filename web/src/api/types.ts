@@ -299,6 +299,26 @@ export interface AppReleases {
   unknown?: boolean;
 }
 
+export interface PastRelease {
+  version: string;
+  sha: string;
+  environment: "staging" | "production";
+  at: string;
+  result: "released" | "failed" | "not released" | "under way";
+  uat: "passed" | "failed" | "";
+  url: string;
+}
+
+export interface ReleaseHistory {
+  readable: boolean;
+  releasable: boolean;
+  unknown: boolean;
+  /** There are older releases than the ones that were read. */
+  more: boolean;
+  repo: string;
+  rows: PastRelease[];
+}
+
 export interface Ticket {
   issue: number;
   title: string;

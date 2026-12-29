@@ -32,5 +32,6 @@ providers.
 - **An index of runs.** The server searches, sorts and pages all runs, and keeps what it
   has read from GitHub, also between starts on your computer. It still holds every run in
   memory and lists the whole branch on each look. Tens of thousands of runs need an index.
-- **A history of releases** for each product. Only what runs now is known.
+- **Which requests went into each release.** A product's Releases tab lists every release
+  from its release runs on GitHub, but not the requests that each one carried.
 - **Teams and owners** of products, with a filter for "mine".

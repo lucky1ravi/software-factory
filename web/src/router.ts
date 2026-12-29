@@ -6,7 +6,7 @@ export type Route =
   | { page: "settings"; section: string | null }
   | { page: "run"; id: string; file: string | null };
 
-export const PRODUCT_TABS = ["overview", "development", "fixes"] as const;
+export const PRODUCT_TABS = ["overview", "development", "releases", "fixes"] as const;
 export type ProductTab = (typeof PRODUCT_TABS)[number];
 
 const PAGES = ["products", "requests", "new", "connect", "lessons", "money", "report", "alerts", "factory"] as const;

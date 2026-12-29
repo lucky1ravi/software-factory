@@ -6,7 +6,7 @@ import hashlib
 import json
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from factory.lessons import LESSONS_FILE, Lesson
 from factory.routes import RouteStep
@@ -62,8 +62,9 @@ class FakeRemote:
         kept = [self.files, *self.branches.values()]
         return next(d for files in kept for d in files.values() if _sha(d) == sha)
 
-    def app_runs(self, repo: str, workflow: str) -> list[AppRun] | None:
-        return self.released.get((repo, workflow))
+    def app_runs(self, repo: str, workflow: str, most: int = 30) -> list[AppRun] | None:
+        found = self.released.get((repo, workflow))
+        return None if found is None else found[:most]
 
     def private(self) -> bool:
         return self.is_private
@@ -134,7 +135,28 @@ def demo_service(known: Settings, clock: Clock = utc_now) -> Service:
     listed = known.factory.home / APPS_PATH
     remote.branches["master"] = {APPS_PATH: listed.read_bytes()}
     _fill(remote, known)
+    _released(remote, known, clock())
     return Service(remote, Reader(remote, BRANCH), known, clock, fetch=None)
+
+
+def _released(remote: FakeRemote, known: Settings, now: datetime) -> None:
+    """Made-up releases of one app, so that its history has something to show."""
+    repo = next((a.repo for a in known.apps if a.name == "Todo list"), None)
+    if not repo:
+        return
+
+    def run(title: str, conclusion: str, days: int) -> AppRun:
+        at = (now - timedelta(days=days)).isoformat(timespec="seconds")
+        return AppRun(title, conclusion, at, f"https://github.com/{repo}/actions")
+
+    first, second = "1a2b3c4" + "0" * 33, "5d6e7f8" + "0" * 33
+    remote.released[repo, "release.yml"] = [
+        run(f"Release {second} to staging", "success", 1),
+        run(f"Release {first} to production", "success", 6),
+        run(f"Release {first} to staging", "success", 8),
+        run(f"Release {first} to staging", "failure", 9),
+    ]
+    remote.released[repo, "uat.yml"] = [run(f"UAT passed {first}", "success", 7)]
 
 
 def _sha(data: bytes) -> str:

@@ -65,6 +65,7 @@ class AppRun:
     # Empty while it runs.
     conclusion: str
     at: str
+    url: str = ""
 
 
 class Remote(Protocol):
@@ -97,7 +98,7 @@ class Remote(Protocol):
         """Add files to a branch in one change. The branch is made if it isn't there,
         from the branch `start` if one is named."""
 
-    def app_runs(self, repo: str, workflow: str) -> list[AppRun] | None:
+    def app_runs(self, repo: str, workflow: str, most: int = 30) -> list[AppRun] | None:
         """The runs of a workflow in an app's repository, newest first. None if the app
         has no such workflow."""
 
@@ -230,22 +231,31 @@ class GitHub:
                 busy.add(int(words[1]))
         return busy
 
-    def app_runs(self, repo: str, workflow: str) -> list[AppRun] | None:
+    def app_runs(self, repo: str, workflow: str, most: int = 30) -> list[AppRun] | None:
         path = f"{quote(repo, safe='/')}/actions/workflows/{quote(workflow, safe='')}"
-        try:
-            found = self._call("GET", f"{API}/repos/{path}/runs?per_page=30")
-        except RemoteError as error:
-            if error.status != 404:
-                raise
-            return None
-        return [
-            AppRun(
-                title=str(run.get("display_title", "")),
-                conclusion=str(run.get("conclusion") or ""),
-                at=str(run.get("updated_at", "")),
-            )
-            for run in found["workflow_runs"]
-        ]
+        size = min(most, PAGE_SIZE)
+        found: list[AppRun] = []
+        page = 1
+        while True:
+            url = f"{API}/repos/{path}/runs?per_page={size}&page={page}"
+            try:
+                batch = self._call("GET", url)["workflow_runs"]
+            except RemoteError as error:
+                if error.status != 404:
+                    raise
+                return None
+            found += [
+                AppRun(
+                    title=str(run.get("display_title", "")),
+                    conclusion=str(run.get("conclusion") or ""),
+                    at=str(run.get("updated_at", "")),
+                    url=str(run.get("html_url", "")),
+                )
+                for run in batch
+            ]
+            if len(batch) < size or len(found) >= most:
+                return found[:most]
+            page += 1
 
     def private(self) -> bool:
         return bool(self._get("")["private"])
