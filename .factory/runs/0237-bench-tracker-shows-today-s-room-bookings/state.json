@@ -382,8 +382,8 @@
    "app": "Bench Tracker"
   }
  ],
- "position": 23,
- "status": "working",
+ "position": 24,
+ "status": "ready",
  "type": "change",
  "size": "M",
  "app": "Bench Tracker",
@@ -1528,17 +1528,24 @@
    "limit_usd": 4,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-29T10:41:35+00:00",
+   "usd": 0.4640476,
+   "turns": 30,
+   "session": "415e0211-2e17-4b23-805a-3ed64e979132",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "apps/bench-tracker/07-held-out.md": "e6de161f5f094021646b29fd9d3e10884b093a84588fb8c06575308d4b00e9cb",
+    "apps/bench-tracker/07-test-plan.md": "bf2c3296c8095bc338a9a1e654b1211a5a8e2414090e5b20293381b54ec805df",
+    "apps/bench-tracker/07-acceptance.patch": "f581e8e621c68d3037995784cc9b616593c15463053eec0d2ecc2bc7950ed20b",
+    "apps/bench-tracker/07-held-out.patch": "d06fd5106476fbfaf16bfc40fa07fa9619da7c97acbe4ca0531104b6e4d0ab9b"
+   },
    "removed": [],
-   "denied": [],
+   "denied": [
+    "Bash: cd /tmp/tmp74ce8hc4/work/app/frontend/src; grep -rn -E \"main\\\"\\)|main'\\)|\\.\\./main|createRoot|render\\(\" acceptance"
+   ],
    "spare_seconds": 2700
   }
  ],
@@ -1896,9 +1903,7 @@
   "test-designer: req-#.d has no test. add one, or a reason under \"not tested\".": 1,
   "test-designer: vitest unhandled errors: uncaught exception: window is not defined gives different results on the same code. find out what it depends on.": 1
  },
- "to_fix": [
-  "vitest unhandled errors: Uncaught Exception: window is not defined gives different results on the same code. Find out what it depends on."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [
   "L17",
