@@ -17,3 +17,4 @@
 
 ## Changes
 - First version.
+- [Both apps] On a phone, the screen picker in the dark sample-data bar now stays inside the page, also with long screen names. No app screen changed.

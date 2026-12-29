@@ -47,6 +47,9 @@
   .bar label { display: inline; margin: 0; font: inherit; color: inherit; }
   .bar select { width: auto; max-width: 100%; height: auto; min-height: 0; margin: 0; padding: 3px 6px;
                 font: inherit; color: inherit; background: #2b3533; border: 0; border-radius: 4px; }
+  /* A long screen title must not push the bar past a phone's edge. */
+  .bar label { display: flex; gap: 4px; align-items: center; min-width: 0; max-width: 100%; }
+  .bar select { min-width: 0; flex: 0 1 auto; }
 
   header { background: #fff; border-bottom: 1px solid var(--line); }
   .top { max-width: 932px; margin: 0 auto; padding: 8px 16px; }

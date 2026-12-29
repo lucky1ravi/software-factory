@@ -159,11 +159,5 @@
   "Staff member books a room and is told where the name shows: click: Book Neem; see: Your name and title also show in Bench Tracker.; type: Title = Design chat; click: Book room; see: Booked Neem, 12:30 to 13:00",
   "Office manager books a room: click: Book Banyan; see: Your name and title also show in Bench Tracker.; type: Title = All hands; click: Book room; see: Booked Banyan, 12:30 to 13:00"
  ],
- "problems": [
-  "\"Bench Tracker: Home\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
-  "\"Bench Tracker: Today's rooms\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
-  "\"Today's rooms: no bookings\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
-  "\"Today's rooms: can't be loaded\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\".",
-  "\"Today's rooms: long values, two rooms named Neem\" on a phone: it is too wide. This sticks out: \"Screen \nBench Tracker: Home\nBench Tracker: Today's rooms\nTod\"."
- ]
+ "problems": []
 }
