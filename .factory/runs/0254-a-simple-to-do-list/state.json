@@ -228,21 +228,14 @@
    "app": null
   }
  ],
- "position": 5,
- "status": "waiting",
+ "position": 1,
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
- "fresh_from": 5,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-1",
-  "since": "2026-12-29T15:53:20+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": []
- },
+ "fresh_from": 14,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -823,22 +816,37 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "product-analyst",
+   "position": 1,
+   "token": "fda12ec4c56b3009",
+   "started_at": "2026-12-30T03:54:55+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 1800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 1,
-  "prototype-builder and spec-critic": 2
- },
- "failures": {
-  "product-analyst: req-#: \"each has their own private list\" is from your own suggestion, but the person answered that question in their own words. take it out. only if the team can't build without this rule, write it as": 1
- },
- "to_fix": [],
- "open_points": [
-  "REQ-12, REQ-27; task, account: After sharing with venkatanarasimha.subramanian@example.org, the address is wider than its box on a 375 px phone in the people list, the account page and the \"Shared with\" message, so it splits mid-word (L55, L90; worked out, not run). Give it a wide enough line of its own, and keep it out of the running message text or show it there on its own small line.",
-  "REQ-20, REQ-29; task: Without internet, \"Remove reminder\" says \"Reminder removed. Nothing will be sent.\", although the reminder can still go out before the change is saved online (L32). While offline, say it is removed on this device and may still be sent if the connection doesn't return in time."
+ "rounds": {},
+ "failures": {},
+ "to_fix": [
+  "Follow the comment in comments/gate-1-1.md."
  ],
+ "open_points": [],
  "broke": [
   "L17",
   "L89",
@@ -850,7 +858,9 @@
   "L18",
   "L37"
  ],
- "learning": [],
+ "learning": [
+  "L110"
+ ],
  "warned": [],
  "log": [
   {
@@ -902,6 +912,11 @@
    "at": "2026-12-29T15:53:20+00:00",
    "by": "control program",
    "what": "waits: gate gate-1"
+  },
+  {
+   "at": "2026-12-30T03:54:55+00:00",
+   "by": "lucky1ravi",
+   "what": "sent gate-1 back to product-analyst"
   }
  ],
  "pulls": {},
