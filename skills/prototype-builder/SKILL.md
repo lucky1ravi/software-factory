@@ -37,7 +37,7 @@ Read all files. Then design, before you write a page. Take your time here: this 
 
 There is no limit on the number of screens. A real product with an owner's side usually needs 25 to 50 entries with its states. A small change to an app needs only what it touches, and the pages around it.
 
-You may add what makes a page complete, such as a filter, a column, a key figure, a chart or "Undo". Don't add a new ability that nobody asked for, and above all nothing that costs money, collects more personal data or sends messages. Where a page needs more than the requirements say, write one line under "What I chose".
+You may add what makes a page complete, such as a filter, a column, a key figure, a chart or "Undo". Don't add a new ability that nobody asked for, and above all nothing that costs money, collects more personal data or sends messages. Only the name and photo in a person's own profile are always allowed, because `screens.md` wants them. Where a page needs more than the requirements say, write one line under "What I chose".
 
 ## Build it
 
@@ -62,6 +62,7 @@ After you, a program opens every screen on a laptop and on a phone, clicks every
 - A kind of user whose sign-in page is missing, isn't filled in, or doesn't lead to the first page.
 - "Sign out" anywhere but in the account menu.
 - A list without search, sorting, a filter or pages, or with fewer than 60 entries and no reason in `few`.
+- A new product in which a kind of user signs in, but has no page with their profile and `kit.photo`.
 - An owner's or administrator's first page with fewer than 3 key figures or without a chart.
 - A button that does nothing, a message box of the browser, an error, anything too wide or cut off.
 - A requirement with "Screen: yes" that no `req` names, or a page with neither `req` nor `standard: true`.

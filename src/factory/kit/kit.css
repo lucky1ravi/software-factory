@@ -85,6 +85,13 @@ svg { display: block; flex: none; }
 .k-main { display: grid; gap: 18px; align-content: start; padding: 22px 26px 44px; animation: k-in .22s ease-out; }
 @keyframes k-in { from { opacity: 0; transform: translateY(5px); } }
 .k-tabs-phone, .k-only-phone { display: none; }
+/* The menu folded away: only its pictures stay. A phone has its menu over the page instead. */
+@container app (min-width: 821px) {
+  .k-frame:not(.site) { transition: grid-template-columns .18s ease-out; } .k-frame.slim { grid-template-columns: 65px minmax(0, 1fr); }
+  .slim .k-side { padding-inline: 10px; overflow-x: hidden; } .slim .k-logo { padding-inline: 7px; } .slim .k-logo > div, .slim .k-side a > span, .slim .k-foot { display: none; }
+  .slim .k-side a { position: relative; justify-content: center; min-height: 40px; padding: 0; } .slim .k-side h2 { height: 1px; margin: 9px 8px; padding: 0; overflow: hidden; background: var(--line); color: transparent; } .slim .k-side.dark h2 { background: #2c3858; color: transparent; }
+  .slim .k-side a i { display: none; } .slim .k-side a i.hot { position: absolute; top: 5px; right: 7px; display: block; min-width: 9px; width: 9px; height: 9px; padding: 0; overflow: hidden; color: transparent; }
+}
 
 /* Page head */
 .k-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px; }
@@ -122,6 +129,8 @@ svg { display: block; flex: none; }
 .k-face { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; font-size: 12.5px; font-weight: 650; }
 .k-face.s { width: 24px; height: 24px; font-size: 10.5px; }
 .k-face.l { width: 56px; height: 56px; font-size: 21px; }
+.k-face.xl { width: 88px; height: 88px; font-size: 31px; } img.k-face { object-fit: cover; }
+.k-photo { display: flex; align-items: center; gap: 20px; } .k-photo p { margin: 2px 0 11px; color: var(--ink-2); font-size: 13.5px; } .k-photo label { cursor: pointer; } .k-photo label:focus-within { outline: 2px solid var(--main); outline-offset: 2px; }
 .k-faces { display: inline-flex; } .k-faces .k-face { margin-left: -6px; border: 2px solid var(--card); box-sizing: content-box; }
 .k-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .k-person > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -256,6 +265,17 @@ svg { display: block; flex: none; }
 .k-menu > header { display: flex; align-items: center; gap: 10px; padding: 9px 10px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line); } .k-menu > header b { display: block; overflow-wrap: anywhere; } .k-menu > header small { color: var(--ink-3); overflow-wrap: anywhere; }
 .k-menu button, .k-menu a { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; background: none; border: 0; border-radius: 8px; text-align: left; font-weight: 500; } .k-menu svg { color: var(--ink-3); }
 .k-menu button:hover, .k-menu a:hover, .k-menu :focus-visible { background: var(--hover); outline: 0; } .k-menu i { margin-left: auto; color: var(--ink-3); font-size: 12.5px; font-style: normal; }
+/* Notifications: what is new stands apart from what was seen */
+.k-menu.k-news { width: 408px; max-width: calc(100% - 12px); max-height: min(620px, calc(100% - 70px)); padding: 0; }
+.k-news > header { position: sticky; z-index: 1; top: 0; justify-content: space-between; min-height: 54px; margin: 0; padding: 8px 10px 8px 18px; background: var(--card); } .k-news > header b { font-size: 15.5px; font-weight: 640; } .k-news > header button { width: auto; min-height: 32px; color: var(--main-2); font-size: 13px; font-weight: 600; gap: 6px; } .k-news > header svg { color: inherit; }
+.k-news h3 { display: flex; align-items: center; gap: 7px; padding: 14px 18px 6px; color: var(--ink-3); font-size: 12px; font-weight: 640; } .k-news h3 i { margin: 0; min-width: 20px; padding: 0 6px; color: #fff; background: var(--bad); border-radius: 10px; font-size: 11.5px; line-height: 19px; text-align: center; }
+.k-news div[role=group] { padding: 0 8px 8px; } .k-news div[role=group] h3 { padding-inline: 10px; } .k-news div[role=group] + div[role=group] { border-top: 1px solid var(--line); }
+.k-news .k-one { align-items: flex-start; gap: 12px; padding: 11px 10px; border-radius: 10px; font-weight: 400; } .k-news .k-one + .k-one { margin-top: 5px; } .k-news .k-one.new { background: var(--main-soft); } .k-news .k-one.new:hover { background: color-mix(in oklab, var(--main) 14%, #fff); }
+.k-told { display: grid; flex: 1; gap: 2px; min-width: 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; } .k-told b { color: var(--ink-2); font-weight: 500; } .k-told small { margin-top: 2px; color: var(--ink-3); font-size: 12.5px; } .new .k-told b { color: var(--ink); font-weight: 640; }
+.k-one em, .k-news-row em { flex: none; width: 9px; height: 9px; margin: 6px 4px 0 0; background: var(--main); border-radius: 50%; } .k-one .k-pic svg, .k-news-row .k-pic svg { color: inherit; } .k-one.new .k-pic:not(.good, .warn, .bad), .k-news-row.new .k-pic:not(.good, .warn, .bad) { color: var(--main-2); background: var(--card); }
+.k-news .k-calm { display: flex; align-items: center; gap: 9px; padding: 18px; color: var(--ink-2); } .k-news .k-calm svg { color: var(--good-dot); }
+.k-news footer { position: sticky; bottom: 0; padding: 6px 8px; background: var(--card); border-top: 1px solid var(--line); } .k-news footer a { justify-content: center; color: var(--main-2); font-weight: 600; } .k-news footer svg { color: inherit; }
+.k-news-row { padding: 5px 12px; } .k-news-row > * { display: flex; align-items: flex-start; gap: 13px; width: 100%; padding: 13px 14px; background: none; border: 0; border-radius: 10px; text-align: left; } .k-news-row > button:hover { background: var(--hover); } .k-news-row.new > * { background: var(--main-soft); }
 .k-menu .danger, .k-menu .danger svg { color: var(--bad); } .k-menu .danger:hover { background: var(--bad-soft); } .k-menu hr { height: 1px; margin: 6px 0; background: var(--line); border: 0; }
 .k-toasts { position: absolute; right: 0; bottom: 16px; left: 0; display: grid; gap: 8px; justify-items: center; pointer-events: none !important; } .k-toast { pointer-events: auto; max-width: min(460px, 100%); }
 .k-toast { display: flex; align-items: center; gap: 11px; padding: 11px 16px; color: #fff; background: #1b2438; border-radius: 11px; box-shadow: var(--up-2); font-weight: 500; animation: k-in .2s; } .k-toast svg { color: #5fd08c; } .k-toast button { color: #a9bdff; background: none; border: 0; font-weight: 600; }
@@ -304,7 +324,7 @@ svg { display: block; flex: none; }
 @container app (max-width: 820px) {
   .k-scroll { scrollbar-gutter: auto; scrollbar-width: none; }
   .k-frame { grid-template-columns: minmax(0, 1fr); } .k-side { position: absolute; z-index: 25; top: 0; bottom: 0; left: 0; display: none; width: 284px; box-shadow: var(--up-3); } .k-side.out { display: flex; animation: k-fade .15s; }
-  .k-top { height: 54px; padding: 0 8px 0 10px; } .k-only-phone { display: grid; } .k-find { flex: 1; min-width: 0; } .k-top .k-find + span { display: none; } .k-find kbd, .k-me > span:not(.k-face), .k-me > svg { display: none; } .k-me { padding: 0 5px; }
+  .k-top { height: 54px; padding: 0 8px 0 10px; } .k-only-phone { display: grid; } .k-no-phone { display: none; } .k-news { left: 6px !important; right: 6px !important; width: auto !important; } .k-find { flex: 1; min-width: 0; } .k-top .k-find + span { display: none; } .k-find kbd, .k-me > span:not(.k-face), .k-me > svg { display: none; } .k-me { padding: 0 5px; }
   .k-main { gap: 14px; padding: 16px 14px 92px; } .k-head h1 { font-size: 21px; } .k-grid { gap: 12px; } .k-grid > * { grid-column: span 12 !important; } .k-grid > .half { grid-column: span 6 !important; }
   .k-btn, .k-filter, .k-search input, .k-pick button { min-height: 44px; } .k-search { flex-basis: 100%; max-width: none; } .k-order { margin-left: 0; } .k-order select { min-height: 44px; } .k-search svg { top: 13px; } .k-side a, .k-menu button, .k-menu a { min-height: 44px; }
   .k-stat { padding: 12px 14px; } .k-stat dd b { font-size: 22px; } .k-stat dd svg { display: none; } .k-stat .k-delta { flex-wrap: wrap; justify-content: flex-start; gap: 0 6px; } .k-stat .k-delta svg { display: block; }

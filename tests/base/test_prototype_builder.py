@@ -150,12 +150,23 @@ def test_parts_are_needed(tmp_path: Path) -> None:
 
 MEMBERS = PRD.replace("cancels a class.\n", "signs in, and cancels a class.\n", 1)
 DOOR = screen("door", "Gym member", "standard", door=True)
+PROFILE = screen("me", "Gym member", "standard", parts={"photo": 1})
 SCREENS = [screen("classes", "Gym member", "REQ-1"), screen("list", "Trainer", "REQ-3")]
 
 
 def test_a_product_with_accounts_starts_at_a_sign_in(tmp_path: Path) -> None:
     assert "no page has `door: true`" in findings(tmp_path / "1", prd=MEMBERS)[0]
-    assert findings(tmp_path / "2", prd=MEMBERS, screens=[*SCREENS, DOOR]) == []
+    good = [*SCREENS, DOOR, PROFILE]
+    assert findings(tmp_path / "2", prd=MEMBERS, screens=good) == []
+
+
+def test_whoever_signs_in_has_a_profile_with_a_photo(tmp_path: Path) -> None:
+    found = findings(tmp_path, prd=MEMBERS, screens=[*SCREENS, DOOR])
+    assert len(found) == 1
+    assert '"Gym member" signs in, but has no profile' in found[0]
+    # An app that exists already keeps the account pages that it has.
+    (tmp_path / "brand.md").touch()
+    assert checked(tmp_path) == []
 
 
 @pytest.mark.parametrize(

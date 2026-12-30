@@ -57,13 +57,15 @@ const kit = (() => {
     right: "M9.5 6l6 6-6 6", left: "M14.5 6l-6 6 6 6", down: "M6.5 9.5l5.5 5.5 5.5-5.5",
     arrowUp: "M12 19V5M6.5 10.5 12 5l5.5 5.5", arrowDown: "M12 5v14M6.5 13.5 12 19l5.5-5.5",
     leave: "M13.5 4.5h4A1.5 1.5 0 0 1 19 6v12a1.5 1.5 0 0 1-1.5 1.5h-4M10 8l-4 4 4 4M6 12h8.5",
+    panel: `${box(4, 5, 16, 14, 2)}M9.6 5v14`,
+    camera: `M4 9a1.5 1.5 0 0 1 1.5-1.5h2.3L9.2 5h5.6l1.4 2.5h2.3A1.5 1.5 0 0 1 20 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z${ring(12, 12.9, 3.2)}`,
     again: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15",
   };
   const icon = (name, size = 19) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || ICONS.info}"/></svg>`;
 
   /* ---------- what the kit remembers ---------- */
   let app, data, now = { name: "", args: [] }, back = null, painted = "", seen = "";
-  const ui = { out: new Set(), tables: {}, forms: {}, picks: {}, over: null, menu: null, find: null, side: false, phone: false, toasts: [], tried: new Set() };
+  const ui = { out: new Set(), tables: {}, forms: {}, picks: {}, over: null, menu: null, find: null, side: false, slim: false, read: new Set(), phone: false, toasts: [], tried: new Set() };
   const defs = { tables: {}, forms: {}, menus: {}, charts: {} };
   const root = () => document.getElementById("kit");
   const page = () => app.pages[now.name];
@@ -102,12 +104,20 @@ const kit = (() => {
   const buttons = (list) => (list || []).filter(Boolean).map((b) => (typeof b === "string" ? b : button(b))).join("");
   const badge = (text, tone = "") => `<span class="k-badge ${tone}">${esc(text)}</span>`;
   const HUES = [225, 160, 35, 285, 340, 200, 95, 15];
-  function face(name, size = "") {
+  function face(name, size = "", photo = "") {
+    if (photo) return `<img class="k-face ${size}" src="${esc(photo)}" alt="">`;
     const sum = [...String(name)].reduce((n, c) => n + c.charCodeAt(0), 0), hue = HUES[sum % HUES.length];
     const letters = String(name).split(/[ .@_-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
     return `<span class="k-face ${size}" style="color:hsl(${hue} 62% 30%);background:hsl(${hue} 66% 90%)" aria-hidden="true">${esc(letters)}</span>`;
   }
-  const person = (name, line = "") => `<span class="k-person">${face(name)}<span>${esc(name)}${line ? `<small>${esc(line)}</small>` : ""}</span></span>`;
+  // A drawn portrait, for a sample person who has uploaded a photo. No real face, and no internet.
+  function portrait(name) {
+    const r = random([...String(name)].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 99991, 7));
+    const skin = r.pick(["#f3cfb3", "#e5b08a", "#c98d62", "#a86f47", "#7d4e30"]), hair = r.pick(["#1f1a17", "#3a2a20", "#5b3b25", "#2b2b33", "#8a5a34"]), cloth = r.pick(["#2f6f8f", "#8f4a5b", "#4b7a55", "#55508c", "#b0703a", "#39495e"]), behind = r.pick(["#d9e6ec", "#ece2d4", "#dfe8dc", "#e6dfec", "#f0dfd9"]);
+    const style = r.pick(["M21 31c-1-12 5-18 11-18s12 6 11 18c-2-5-5-8-11-8s-9 3-11 8z", "M19 44c-3-20 2-32 13-32s16 12 13 32h-5c2-10 1-17-1-20-5 1-10 0-14-3-3 4-3 13-1 23z", "M21 29c0-10 4-16 11-16s12 5 11 15c-3-1-5-4-6-6-4 4-10 5-16 7z"]);
+    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><path fill="${behind}" d="M0 0h64v64H0z"/><path fill="${cloth}" d="M10 66c1-13 10-18 22-18s21 5 22 18z"/><path fill="${skin}" d="M27 40h10v9c0 6-10 6-10 0z"/><ellipse cx="32" cy="32" rx="10" ry="12.500" fill="${skin}"/><path fill="${hair}" d="${style}"/><g fill="none" stroke="#2a211c" stroke-width="1.300" stroke-linecap="round"><path d="M28 32v.6M36 32v.6M29 38c2 1.700 4 1.700 6 0"/></g></svg>`)}`;
+  }
+  const person = (name, line = "", photo = "") => `<span class="k-person">${face(name, "", photo)}<span>${esc(name)}${line ? `<small>${esc(line)}</small>` : ""}</span></span>`;
   const head = (h) => `<header class="k-head"${at({ "data-req": h.req })}><div>${h.path ? `<nav class="k-crumbs" aria-label="Where you are">${h.path.map(([title, to]) => `<a href="${esc(href(to))}">${esc(title)}</a>${icon("right", 13)}`).join("")}<span>${esc(h.title)}</span></nav>` : ""}<h1>${h.lead || ""}${esc(h.title)}${h.after || ""}</h1>${h.text ? `<p>${h.text}</p>` : ""}</div>${h.acts ? `<div class="k-acts">${buttons(h.acts)}</div>` : ""}</header>`;
   const card = (c) => `<section class="k-card ${c.size || ""} ${c.flush ? "flush" : ""}"${at({ "data-req": c.req })}>${c.title ? `<header><div><h2>${esc(c.title)}</h2>${c.text ? `<p>${esc(c.text)}</p>` : ""}</div>${buttons(c.acts)}</header>` : ""}<div class="k-in">${c.body}</div></section>`;
   const grid = (...parts) => `<div class="k-grid">${parts.join("")}</div>`;
@@ -129,6 +139,22 @@ const kit = (() => {
     defs.menus[m.id] = m;
     const open = ui.menu?.id === m.id;
     return `<button type="button" class="${m.class || (m.title ? "k-btn" : "k-round")}" data-kit="menu" data-id="${esc(m.id)}" aria-haspopup="menu" aria-expanded="${open}"${at({ "aria-label": m.label, "data-part": m.part })}>${m.html || `${m.icon || !m.title ? icon(m.icon || "more") : ""}${m.title ? esc(m.title) + icon("down", 15) : ""}`}</button>`;
+  }
+  // A person's photo, with the buttons to change it. A chosen picture stays in this browser.
+  const photo = (p) => `<div class="k-photo" data-part="photo">${face(p.name, "xl", p.photo)}<div><b>${esc(p.title || "Your photo")}</b><p>${esc(p.text || "Others see it beside your name. JPG or PNG, up to 5 MB.")}</p><div class="k-acts"><label class="k-btn small">${icon("camera", 17)}${p.photo ? "Change photo" : "Upload a photo"}<input type="file" class="k-hide" accept="image/png,image/jpeg,image/webp" data-kit-photo="${esc(p.do)}"></label>${p.photo ? button({ title: "Remove", icon: "trash", small: true, look: "quiet", do: p.do, arg: "" }) : ""}</div></div></div>`;
+  function upload(file, name) {
+    const no = (text) => { toast(text, { icon: "warning" }); draw(); };
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return no("This file isn't a picture. Choose a JPG or PNG.");
+    if (file.size > 5e6) return no("This picture is larger than 5 MB. Choose a smaller one.");
+    const reader = new FileReader(), pic = new Image();
+    reader.onload = () => { pic.src = reader.result; };
+    pic.onerror = () => no("This picture can't be read. Choose another one.");
+    pic.onload = () => {
+      const small = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }), side = Math.min(pic.width, pic.height);
+      small.getContext("2d").drawImage(pic, (pic.width - side) / 2, (pic.height - side) / 2, side, side, 0, 0, 256, 256);
+      app.does[name](small.toDataURL("image/jpeg", 0.85)); draw();
+    };
+    return reader.readAsDataURL(file);
   }
   const choice = (i) => (i === "-" ? "<hr>" : i.to ? `<a role="menuitem" href="${esc(href(i.to))}">${icon(i.icon || "right")}${esc(i.title)}</a>` : `<button type="button" role="${i.on === undefined ? "menuitem" : "menuitemcheckbox"}" class="${i.danger ? "danger" : ""}"${acts(i)}${at({ "data-kit": i.kit, "data-id": i.id, "aria-checked": i.on === undefined ? undefined : String(i.on) })}>${i.on === undefined ? (i.icon ? icon(i.icon) : "") : `<span style="width:19px;color:var(--main)">${i.on ? icon("check") : ""}</span>`}${esc(i.title)}${i.count !== undefined ? `<i>${esc(number(i.count))}</i>` : ""}</button>`);
 
@@ -228,7 +254,7 @@ const kit = (() => {
     if (!m) return "";
     const { left, right, top, bottom } = ui.menu;
     const place = Object.entries({ left, right, top, bottom }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}:${v}px`).join(";");
-    return `<div class="k-menu" role="menu" style="${place}" data-key="${esc(ui.menu.id)}">${m.head || ""}${val(m.items).map(choice).join("")}</div>`;
+    return `<div class="k-menu ${m.look || ""}" role="menu" style="${place}" data-key="${esc(ui.menu.id)}">${m.head || ""}${m.body ? m.body() : val(m.items).map(choice).join("")}</div>`;
   }
   function finder() {
     if (!ui.find) return "";
@@ -285,21 +311,32 @@ const kit = (() => {
   }
 
   /* ---------- the frame ---------- */
-  const account = (w) => menu({ id: "me", part: "account", class: "k-me", label: `Account of ${w.name}`, html: `${face(w.name)}<span>${esc(w.name)}<small>${esc(w.line)}</small></span>${icon("down", 15)}`, head: `<header>${face(w.name)}<div><b>${esc(w.name)}</b><small>${esc(w.email)}</small></div></header>`, items: () => [...(val(w.account) || []), "-", { title: "Sign out", icon: "leave", kit: "out" }] });
+  const account = (w) => menu({ id: "me", part: "account", class: "k-me", label: `Account of ${w.name}`, html: `${face(w.name, "", val(w.photo))}<span>${esc(w.name)}<small>${esc(w.line)}</small></span>${icon("down", 15)}`, head: `<header>${face(w.name, "", val(w.photo))}<div><b>${esc(w.name)}</b><small>${esc(w.email)}</small></div></header>`, items: () => [...(val(w.account) || []), "-", { title: "Sign out", icon: "leave", kit: "out" }] });
+  const told = (w) => (val(w.news) || []).map((n) => { const key = String(n.id ?? plain(n.title)); return { ...n, key, seen: !!n.seen || ui.read.has(`${page().who}/${key}`) }; });
+  const saw = (w, keys) => { if (w.saw) w.saw(keys); else for (const key of keys) ui.read.add(`${page().who}/${key}`); };
+  const line = (n) => `<span class="k-pic ${n.tone || ""}">${icon(n.icon || "bell", 18)}</span><span class="k-told"><b>${esc(n.title)}</b>${n.text ? `<span>${esc(n.text)}</span>` : ""}${n.at ? `<small>${esc(ago(n.at))}</small>` : ""}</span>${n.seen ? "" : '<em><span class="k-hide">New</span></em>'}`;
+  const newsRow = (n) => `<li data-key="${esc(n.id)}" class="k-news-row ${n.seen ? "" : "new"}">${n.to || n.open ? `<button type="button" data-kit="read" data-arg="${esc(n.id)}">${line(n)}</button>` : `<div>${line(n)}</div>`}</li>`;
+  function newsPanel(w) {
+    const all = told(w), fresh = all.filter((n) => !n.seen), show = fresh.slice(0, 6), old = all.filter((n) => n.seen).slice(0, Math.max(2, 7 - show.length));
+    const group = (title, list, more = "") => (list.length ? `<div role="group" aria-label="${title}"><h3>${title}${more}</h3>${list.map((n) => `<button type="button" role="menuitem" class="k-one ${n.seen ? "" : "new"}" data-kit="read" data-arg="${esc(n.key)}">${line(n)}</button>`).join("")}</div>` : "");
+    return `<header><b>Notifications</b>${fresh.length ? `<button type="button" role="menuitem" data-kit="saw">${icon("check", 16)}Mark all as read</button>` : ""}</header>`
+      + (all.length ? group("New", show, ` <i>${esc(number(fresh.length))}</i>`) + (fresh.length ? "" : `<p class="k-calm">${icon("check", 18)}You have seen everything.</p>`) + group("Earlier", old) : empty({ icon: "bell", title: "Nothing yet", text: "What happens while you are away will be here." }))
+      + (w.newsPage ? `<footer><a role="menuitem" href="${esc(href(w.newsPage))}">See all notifications${icon("right", 16)}</a></footer>` : "");
+  }
   const side = (w, here) => `<nav class="k-side ${w.dark ? "dark" : ""} ${ui.side ? "out" : ""}" aria-label="Main menu" data-frame>${logo(w)}${w.menu.map((g) => `${g.title ? `<h2>${esc(g.title)}</h2>` : ""}${g.items.map((i) => link(i, here)).join("")}`).join("")}${w.foot && !w.site ? `<div class="k-foot">${w.foot()}</div>` : ""}</nav>`;
   const logo = (w) => `<div class="k-logo"><span class="k-mark">${app.mark}</span><div>${esc(app.name)}${w.place ? `<small>${esc(w.place)}</small>` : ""}</div></div>`;
   const phoneTabs = (w, here) => { const list = w.menu.flatMap((g) => g.items).filter((i) => i.phone).slice(0, 5); return list.length ? `<nav class="k-tabs-phone" aria-label="Main pages" data-frame>${list.map((i) => `<a href="#${i.page}"${at({ "aria-current": i.page === here ? "page" : undefined })}>${icon(i.icon, 21)}${esc(i.phone === true ? i.title : i.phone)}</a>`).join("")}</nav>` : ""; };
   const site = (w, here, main) => `<div class="k-frame site">${side(w, here)}<div class="k-column"><div class="k-scroll" data-key="scroll"><header class="k-site" data-frame><div><button type="button" class="k-round k-only-phone" data-kit="side" aria-label="Menu" aria-expanded="${ui.side}">${icon("menu")}</button>${logo(w)}<nav aria-label="Pages">${w.menu.flatMap((g) => g.items).map((i) => `<a href="#${esc(i.page)}"${at({ "aria-current": i.page === here ? "page" : undefined })}>${esc(i.title)}</a>`).join("")}</nav>${buttons(val(w.acts))}${w.email ? account(w) : ""}</div></header>${main}${w.foot ? `<footer class="k-end" data-frame><div>${w.foot()}</div></footer>` : ""}</div></div></div>${phoneTabs(w, here)}`;
-  const link = (i, here) => { const count = val(i.count); return `<a href="#${esc(i.page)}"${at({ "aria-current": i.page === here ? "page" : undefined })}>${icon(i.icon)}<span>${esc(i.title)}</span>${count ? `<i class="${i.hot ? "hot" : ""}">${esc(number(count))}</i>` : ""}</a>`; };
+  const link = (i, here) => { const count = val(i.count); return `<a href="#${esc(i.page)}"${at({ "aria-current": i.page === here ? "page" : undefined, title: ui.slim ? i.title : undefined })}>${icon(i.icon)}<span>${esc(i.title)}</span>${count ? `<i class="${i.hot ? "hot" : ""}">${esc(number(count))}</i>` : ""}</a>`; };
   function frame() {
     const p = page(), w = who(), here = p.under || p.of || now.name;
     const args = now.args.length ? now.args : p.args || [], body = p.view(args, data);
     const main = `<main class="${p.door ? "" : "k-main"}" ${p.door ? 'style="height:100%"' : ""} data-screen="${now.name}" data-key="${esc([now.name, ...now.args].join("/"))}"${at({ "data-req": p.req || (p.standard ? "standard" : undefined) })}>${body}</main>`;
     if (p.door) return main;
     if (w.site) return site(w, here, main);
-    const news = w.news ? val(w.news) : null;
-    const top = `<header class="k-top" data-frame><button type="button" class="k-round k-only-phone" data-kit="side" aria-label="Menu" aria-expanded="${ui.side}">${icon("menu")}</button>${w.find ? `<button type="button" class="k-find" data-kit="find">${icon("search", 17)}<span>${esc(w.asks || "Search")}</span><kbd>Ctrl K</kbd></button>` : ""}<span style="flex:1"></span>${news ? menu({ id: "news", label: `Notifications, ${news.length} new`, html: `${icon("bell", 20)}${news.length ? `<em>${news.length}</em>` : ""}`, class: "k-round", head: "<header><b>Notifications</b></header>", items: () => news }) : ""}${account(w)}</header>`;
-    return `<div class="k-frame">${side(w, here)}<div class="k-column">${top}<div class="k-scroll" data-key="scroll">${main}</div></div></div>${phoneTabs(w, here)}`;
+    const news = w.news ? told(w).filter((n) => !n.seen) : null, hint = `${ui.slim ? "Show" : "Hide"} the menu`;
+    const top = `<header class="k-top" data-frame><button type="button" class="k-round k-only-phone" data-kit="side" aria-label="Menu" aria-expanded="${ui.side}">${icon("menu")}</button><button type="button" class="k-round k-no-phone" data-kit="slim" aria-label="${hint}" title="${hint} (Ctrl B)" aria-expanded="${!ui.slim}">${icon("panel")}</button>${w.find ? `<button type="button" class="k-find" data-kit="find">${icon("search", 17)}<span>${esc(w.asks || "Search")}</span><kbd>Ctrl K</kbd></button>` : ""}<span style="flex:1"></span>${news ? menu({ id: "news", label: `Notifications, ${news.length} new`, html: `${icon("bell", 20)}${news.length ? `<em>${news.length}</em>` : ""}`, class: "k-round", look: "k-news", items: [], body: () => newsPanel(w) }) : ""}${account(w)}</header>`;
+    return `<div class="k-frame ${ui.slim ? "slim" : ""}">${side(w, here)}<div class="k-column">${top}<div class="k-scroll" data-key="scroll">${main}</div></div></div>${phoneTabs(w, here)}`;
   }
   const door = (d) => `<div class="k-door"><section><div class="k-box">${logo(d)}<div><h1>${esc(d.title)}</h1>${d.text ? `<p>${esc(d.text)}</p>` : ""}</div>${d.body}</div></section><aside class="${d.dark ? "dark" : ""}">${d.art || ""}<h2>${esc(d.promise)}</h2><p>${esc(d.more || "")}</p></aside></div>`;
   const signIn = (s) => { const id = `in-${s.who}`; return form({ id, values: { mail: s.email || app.who[s.who].email, pass: "sample" }, fields: [{ name: "mail", title: s.title || "Email", type: s.type || "email", check: s.check || ((v) => (/.@.+\../.test(v) ? "" : "This isn't a whole email address.")) }, ...(s.code ? [] : [{ name: "pass", title: "Password", type: "password" }])], after: () => button({ title: s.code ? "Send me a code" : "Sign in", look: "main", wide: true, form: id }) + (s.links ? `<div class="k-or">${s.links.map(([title, to]) => `<a class="k-link" href="${esc(href(to))}">${esc(title)}</a>`).join("")}</div>` : "") + (s.note ? `<p class="k-legal">${s.note}</p>` : ""), save: () => { if (s.code) go(s.code); else enter(s.who); } }); };
@@ -358,7 +395,7 @@ const kit = (() => {
     const [name, ...args] = decodeURIComponent(location.hash.slice(1)).split(/--|\//);
     const wanted = app.pages[name] ? name : app.start, p = app.pages[wanted], was = app.pages[now.name];
     if (ui.out.has(p.who) && !p.door && !first) { now = { name: app.who[p.who].door, args: [] }; return draw(); }
-    if (!data || p.prepare || (was?.prepare && wanted !== now.name)) { data = app.data(); api.data = data; p.prepare?.(data); }
+    if (!data || p.prepare || (was?.prepare && wanted !== now.name)) { data = app.data(); api.data = data; ui.read.clear(); p.prepare?.(data); }
     now = { name: wanted, args };
     ui.menu = ui.find = null; ui.over = null; ui.side = false;
     draw();
@@ -366,7 +403,9 @@ const kit = (() => {
     return undefined;
   }
   const own = {
-    hide, unmenu: () => { ui.menu = null; }, unfind: () => { ui.find = null; }, find: () => { ui.find = { text: "", fresh: true }; }, side: () => { ui.side = !ui.side; },
+    hide, unmenu: () => { ui.menu = null; }, unfind: () => { ui.find = null; }, find: () => { ui.find = { text: "", fresh: true }; }, side: () => { ui.side = !ui.side; }, slim: () => { ui.slim = !ui.slim; },
+    saw: () => { saw(who(), told(who()).filter((n) => !n.seen).map((n) => n.key)); },
+    read: (a) => { const n = told(who()).find((x) => x.key === a); saw(who(), [a]); if (n.to) go(n.to); else if (n.open) show(n.open, n.arg); },
     size: (a) => { ui.phone = a === "phone"; }, who: (a) => { ui.out.delete(a); go(app.who[a].door || app.who[a].home); },
     out: () => { ui.out.add(page().who); toast("You are signed out"); go(who().door); },
     undo: (a) => { const t = ui.toasts.find((x) => String(x.id) === a); t?.undo(); ui.toasts = ui.toasts.filter((x) => x !== t); },
@@ -404,6 +443,7 @@ const kit = (() => {
     });
     document.addEventListener("change", (e) => {
       const el = e.target, d = el.dataset;
+      if (d.kitPhoto) { const file = el.files[0]; el.value = ""; if (file) upload(file, d.kitPhoto); return; }
       if (d.kitSize) { Object.assign(ui.tables[d.kitSize], { size: Number(el.value), page: 1 }); draw(); }
       if (d.kitOrder) { Object.assign(ui.tables[d.kitOrder], { order: el.value, page: 1 }); draw(); }
       if ("kitPage" in d) { ui.out.delete(page().who); go(el.value); } if ("kitTry" in d && el.value) { const t = app.tries.filter((x) => x.who === page().who)[el.value]; el.value = ""; if (t.to) go(t.to); t.do?.(data); draw(); }
@@ -419,6 +459,7 @@ const kit = (() => {
     document.addEventListener("submit", (e) => { const id = e.target.dataset.kitForm; if (id) { e.preventDefault(); submit(id); } });
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && who().find && !page().door) { e.preventDefault(); ui.find = { text: "", fresh: true }; draw(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && !page().door && !who().site) { e.preventDefault(); ui.slim = !ui.slim; draw(); }
       if (e.key === "Escape") { if (ui.menu) { const { id } = ui.menu; ui.menu = null; draw(); root().querySelector(`[data-kit="menu"][data-id="${CSS.escape(id)}"]`)?.focus(); } else if (ui.find) { ui.find = null; draw(); } else if (ui.over) hide(); }
       const list = [...root().querySelectorAll(".k-menu [role^=menuitem]")], i = list.indexOf(document.activeElement);
       if (list.length && /^Arrow(Down|Up)$/.test(e.key)) { e.preventDefault(); list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length].focus(); }
@@ -440,6 +481,6 @@ const kit = (() => {
     document.body.append(list, Object.assign(document.createElement("div"), { id: "kit" }));
     listen(); read(true);
   }
-  const api = { app: start, go, href, door, signIn, enter, says, sections, offers, show, hide, toast, draw, icon, esc, button, buttons, badge, face, person, head, card, grid, stat, facts, meter, note, empty, todo, tabs, pick, picked, toggle, rows, menu, table, form, values, chart, split, spark, day, date, time, near, ago, soft, apart, number, money, random, data: null, ui };
+  const api = { app: start, go, href, door, signIn, enter, says, sections, offers, show, hide, toast, draw, icon, esc, button, buttons, badge, face, person, portrait, photo, newsRow, head, card, grid, stat, facts, meter, note, empty, todo, tabs, pick, picked, toggle, rows, menu, table, form, values, chart, split, spark, day, date, time, near, ago, soft, apart, number, money, random, data: null, ui };
   return api;
 })();

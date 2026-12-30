@@ -19,11 +19,14 @@ All scripts share their names, so the same `const` may stand in one file only. A
 
 `name`, `mark` (an icon), `language` ("en-IN"), `currency` ("INR"), `colour` (the main colour), `data: makeData`, `start` (the first page), `today` (leave out: it is today), `phone: true` (a phone app: the preview starts in a phone).
 
-- `who`: the kinds of user, by a short id: `{ title, role, name, line, email, door, home, menu, account, news, find, asks, place, dark, foot, site, acts }`.
+- `who`: the kinds of user, by a short id: `{ title, role, name, line, email, photo, door, home, menu, account, news, saw, newsPage, find, asks, place, dark, foot, site, acts }`.
   - `role` is the exact name under "Users" in the requirements. `door` is the id of its sign-in page, `home` of its first page.
   - `menu`: `[{ title?, items: [{ page, icon, title, phone?, count?, hot? }] }]`. `phone: true`, or a short name, puts it at the bottom on a phone: 3 to 5 of them. `count: () => number`.
   - `account: () => [items]` is the menu at the name. "Sign out" is added by the kit: never write it yourself.
-  - `news: () => [items]`, `find: (text) => [{ title, text, icon, to }]` (search of everything, `text` is in small letters), `foot*: () => html`.
+  - The kit adds a button beside the search that folds the menu away to its pictures, also with Ctrl and B. You do nothing for it.
+  - `photo: () => picture` is the person's photo at the top. Where the name can be changed, write `get name() { return kit.data.me.name; }`.
+  - `news: () => [{ id, title, text, at, icon, tone?, seen, to or open }]`, the newest first, opens at the bell: "New" stands apart from "Earlier", with a dot, the time and "Mark all as read". `title` says who did what, `text` what it is about, `at` is a date. `saw: (ids) => { … }` sets `seen` in the data. `newsPage: "news"` is the page with all of them: a `kit.table` with the same entries, `row: kit.newsRow` and the views New, Earlier and All.
+  - `find: (text) => [{ title, text, icon, to }]` (search of everything, `text` is in small letters), `foot*: () => html`.
   - `site: true` gives a website: menu at the top, `acts: () => [buttons]` on the right, `foot` at the bottom. Leave out `email` if nobody is signed in.
 - `pages`: `id: { title, who, view, door?, under?, req?, standard?, of?, args?, prepare?, opens? }`. The id has small letters, digits and single hyphens.
   - `door: true`: a sign-in page without the frame. `under: "users"`: which menu item is marked.
@@ -54,14 +57,16 @@ An address is `"page"` or `"page/arg/arg"`, such as `"user/u7/payments"`. An **i
 | `kit.rows([{ icon?, title, text, control* }])` with `kit.toggle({ on, label, do, arg })` | Settings lines |
 | `kit.offers([{ title, price, per, text, star?, facts?, gets?, menu*?, act }])` | Plans and prices beside each other. `star` marks the recommended one |
 | `kit.pick({ id, label, options: [[value, title]] })`, `kit.picked(id, first)` | A choice such as "30 days, 12 months" |
-| `kit.badge(text, tone)`, `kit.person(name, line)`, `kit.face(name, "s" or "l")` | States and people. Tones: good, warn, bad, main, "", and `plain` |
+| `kit.photo({ name, photo, do, title?, text? })` | A person's own photo, with "Upload a photo", "Change photo" and "Remove". `do` names something from `does`, which gets the picture, or "" when it's removed, and saves it in the data. Put it above the form of the profile |
+| `kit.portrait(name)` | A drawn photo for a sample person. Give one to each person in `who`, and to about 4 of 10 people in a list |
+| `kit.badge(text, tone)`, `kit.person(name, line, photo?)`, `kit.face(name, "s" or "l", photo?)` | States and people. Tones: good, warn, bad, main, "", and `plain` |
 | `kit.note({ tone?, icon?, title?, text, acts? })`, `kit.empty({ icon, title, text, acts })`, `kit.says([…])` | A message on the page, an empty place, what will happen |
 | `kit.menu({ id, label or title, items: () => […] })`, `kit.button({ … })`, `kit.icon(name, size)` | A menu, a button, an icon |
 | `kit.door({ title, text, body*, promise, more, art*?, dark?, place? })` | The page before somebody is signed in |
 | `kit.signIn({ who, links: [[title, to]], note*?, code?: "page" })` | A sign-in that is filled in and works. `code` goes on to a page that asks for a code |
 | `kit.form({ id, values, fields, after?*, save })` | See below |
 
-Icons: home chart people person addPerson layers ticket card message mail horn sliders bell calendar sun list inbox send star trash lock block gift eye globe help info shield clock phone screen warning coin growth pulse archive edit copy table search plus close check more menu right left down arrowUp arrowDown leave again.
+Icons: home chart people person addPerson layers ticket card message mail horn sliders bell calendar sun list inbox send star trash lock block gift eye globe help info shield clock phone screen warning coin growth pulse archive camera edit copy table search plus close check more menu right left down arrowUp arrowDown leave again.
 
 ### `kit.table`
 

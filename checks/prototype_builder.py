@@ -137,6 +137,12 @@ def _standard(prd: str, report: PageReport) -> Iterator[str]:
             "People sign in to this product, but no page has `door: true`. Each kind "
             "of user with an account starts at a sign-in page."
         )
+    for role in dict.fromkeys(screen.role for screen in report.screens if screen.door):
+        if not any(s.role == role and s.parts.get("photo") for s in report.screens):
+            yield (
+                f'"{role}" signs in, but has no profile. It needs a page with '
+                "`kit.photo` and the person's name, opened from the account menu."
+            )
     for screen in report.screens:
         if not (screen.home and IN_CHARGE.search(screen.role)):
             continue

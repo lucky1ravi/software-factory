@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from factory.browser import LAPTOP, MOST_SCREENS, look
+from factory.browser import LAPTOP, MOST_SCREENS, _browser, look
 from factory.pages import (
     KIT,
     PAGE,
@@ -209,6 +209,51 @@ def test_the_example_of_the_kit_has_no_problems(tmp_path: Path) -> None:
     first = next(s for s in report.screens if s.home and s.role == "Workshop owner")
     assert first.parts["stat"] >= 3
     assert first.parts["chart"] >= 1
+
+
+def test_the_menu_folds_news_stand_apart_and_a_photo_can_change(tmp_path: Path) -> None:
+    """What a person who looked at a prototype missed in the parts of the kit."""
+    (tmp_path / PARTS).mkdir(parents=True)
+    for path in EXAMPLE:
+        shutil.copy(path, tmp_path / PARTS)
+    join(tmp_path)
+    address = (tmp_path / PAGE).as_uri()
+    picture = tmp_path / "me.png"
+    with _browser() as browser:
+        page = browser.new_page(viewport={"width": 1366, "height": 860})
+        page.goto(f"{address}#my-settings")
+        side = page.locator(".k-side")
+        wide = side.evaluate("(e) => e.offsetWidth")
+        page.get_by_role("button", name="Hide the menu").click()
+        page.wait_for_function("document.querySelector('.k-side').offsetWidth < 80")
+        page.keyboard.press("Control+b")
+        page.wait_for_function(
+            f"document.querySelector('.k-side').offsetWidth == {wide}"
+        )
+
+        bell = page.locator("[data-id=news]")
+        assert bell.locator("em").inner_text() == "2"
+        bell.click()
+        panel = page.locator(".k-news")
+        headings = panel.locator("h3").all_inner_texts()
+        assert [text.split() for text in headings] == [["New", "2"], ["Earlier"]]
+        panel.locator(".k-one.new").first.click()
+        assert "my-repair" in page.url
+        assert bell.locator("em").inner_text() == "1"
+        bell.click()
+        panel.get_by_text("Mark all as read").click()
+        assert panel.locator(".new").count() == 0
+
+        page.goto(f"{address}#my-settings")
+        page.locator(".k-me").screenshot(path=picture)
+        upload, photo = page.locator("input[type=file]"), page.locator(".k-me img")
+        upload.set_input_files(picture)
+        page.wait_for_selector('.k-me img[src^="data:image/jpeg"]')
+        upload.set_input_files(tmp_path / PAGE)
+        assert "isn't a picture" in page.locator(".k-toasts").inner_text()
+        page.get_by_role("button", name="Remove", exact=True).click()
+        assert photo.count() == 0
+        assert page.locator(".k-me .k-face").inner_text() == "GH"
 
 
 def test_a_poor_list_and_sign_out_in_the_menu_are_noted(tmp_path: Path) -> None:

@@ -72,7 +72,7 @@ const oneRepair = (own) => ([id], d) => {
 const customers = (_, d) => kit.head({ title: "Customers", text: "Everyone who has booked a repair. Open one to see the bikes and the money." }) + kit.table({
   id: "customers", req: "REQ-5", label: "Customers", rows: d.customers.map((c) => ({ ...c, count: d.repairs.filter((x) => x.customer.id === c.id).length })), size: 50, search: ["name", "email", "phone"], find: "Search by name, email or phone", name: (c) => c.name, sort: { by: "Repairs", down: true }, to: (c) => `customer/${c.id}`,
   views: [{ title: "All" }, { title: "New this month", of: (c) => kit.apart(c.since) > -30 }, { title: "Blocked", of: (c) => c.blocked }],
-  columns: [{ title: "Customer", value: (c) => c.name, show: (c) => kit.person(c.name, c.email) }, { title: "Phone", value: (c) => c.phone }, { title: "Repairs", right: true, value: (c) => c.count }, { title: "Since", value: (c) => +c.since, show: (c) => date(c.since) }, { title: "Status", value: (c) => String(c.blocked), show: (c) => badge(c.blocked ? "Blocked" : "Active", c.blocked ? "bad" : "good") }],
+  columns: [{ title: "Customer", value: (c) => c.name, show: (c) => kit.person(c.name, c.email, c.photo) }, { title: "Phone", value: (c) => c.phone }, { title: "Repairs", right: true, value: (c) => c.count }, { title: "Since", value: (c) => +c.since, show: (c) => date(c.since) }, { title: "Status", value: (c) => String(c.blocked), show: (c) => badge(c.blocked ? "Blocked" : "Active", c.blocked ? "bad" : "good") }],
   filters: [{ title: "Repairs", of: (c) => (c.count > 5 ? "More than 5" : c.count > 1 ? "2 to 5" : "0 or 1"), options: ["0 or 1", "2 to 5", "More than 5"] }],
 });
 function customer([id, tab = "overview"], d) {
@@ -99,6 +99,6 @@ const services = (_, d) => kit.head({ title: "Prices", text: "What people can bo
 
 const PARTS = {
   hours: (d) => kit.card({ title: "Opening days", text: "People can book only on these days.", req: "REQ-9", body: kit.rows(Object.entries(d.hours).map(([name, on]) => ({ title: name, text: on ? "08:00 to 18:00" : "Closed", control: kit.toggle({ on, label: name, do: "openOn", arg: name }) }))) }),
-  account: () => kit.card({ title: "Your sign-in", body: kit.facts([["Email", "jonas@example.com"], ["Password", "Changed 41 days ago"], ["Signed in on", "2 devices"]]) }),
+  account: (d) => kit.card({ title: "About you", body: profile("owner-me", d.owner, "ownerPhoto") }) + kit.card({ title: "Your sign-in", body: kit.facts([["Email", "jonas@example.com"], ["Password", "Changed 41 days ago"], ["Signed in on", "2 devices"]]) }),
 };
-const workshop = ([tab = "hours"], d) => kit.head({ title: "Settings", text: "What counts for the whole workshop." }) + kit.sections({ now: tab, items: [{ id: "hours", icon: "calendar", title: "Opening days", to: "workshop/hours" }, { id: "account", icon: "person", title: "Your sign-in", to: "workshop/account" }], body: PARTS[tab](d) });
+const workshop = ([tab = "hours"], d) => kit.head({ title: "Settings", text: "What counts for the whole workshop." }) + kit.sections({ now: tab, items: [{ id: "hours", icon: "calendar", title: "Opening days", to: "workshop/hours" }, { id: "account", icon: "person", title: "Your profile", to: "workshop/account" }], body: PARTS[tab](d) });
