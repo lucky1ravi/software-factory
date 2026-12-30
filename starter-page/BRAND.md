@@ -14,12 +14,12 @@ From the starter kit. Change `frontend/src/index.css` and this file together.
 ## Type and shape
 
 - The device's own font. Text is 16 px.
-- White boxes with a thin line and 4 px corners. No shadows.
+- White boxes with a thin line and round corners. Only what lies above the page has a shadow.
 - A clear outline on whatever the keyboard is on.
 
 ## Pages
 
-One column of content, at most 800 px wide. It works on a phone.
+The name is at the top. With more than one page, a menu is at the left, which folds away (Ctrl B). On a phone it is at the bottom. Pages use the whole width.
 
 ## Words
 

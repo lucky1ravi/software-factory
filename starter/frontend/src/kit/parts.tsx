@@ -3,7 +3,7 @@ import { ICONS, type IconName } from "./icons";
 
 export type Tone = "good" | "warn" | "bad" | "main" | "";
 
-export function Icon({ name, size = 19 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 19, color }: { name: IconName; size?: number; color?: string }) {
   return (
     <svg
       width={size}
@@ -14,6 +14,7 @@ export function Icon({ name, size = 19 }: { name: IconName; size?: number }) {
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
+      style={color ? { color } : undefined}
       aria-hidden="true"
     >
       <path d={ICONS[name]} />

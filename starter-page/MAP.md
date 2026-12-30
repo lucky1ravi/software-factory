@@ -20,9 +20,16 @@ Nothing yet.
 
 ## How a new feature is added
 
-1. Make a folder in `src/features/`, and show it from `App.tsx`.
+1. Make a folder in `src/features/`, and show it from `App.tsx`. A second page goes into `PLACES` there, and the menu appears by itself. `usePlace` says which page the address names.
 2. Keep the working-out apart from the screen, in plain functions with their own tests.
-3. Every field has a label, and every error says what to do, in words and not by colour alone.
+3. Build the screens from `src/kit/`, the same parts as in the prototype and in products with a server:
+   - `ListTable` for every list: search, views, filters, sorting and pages.
+   - `FormPanel` to add or change something. It checks the fields, and asks before typed text is lost.
+   - `Confirm` before something that can't easily be taken back, and `useKit().tell` to say that something worked, with "Undo" where that is possible.
+   - `Card`, `Head`, `Empty`, `Note`, `Badge` and `Action` for the rest, `ago` and `moment` for times.
+   - `useKept` for whatever stays in the browser. Show its `problem` on the page. Its `change` throws when the browser is full: `FormPanel`, `Confirm` and `Menu` tell the person, and any other button calls it inside `useKit().attempt`. Say "Saved" only after it.
+   - Never change `kit.css`. What only this product needs goes in `index.css`.
+4. Every field has a label, and every error says what to do, in words and not by colour alone.
 
 Don't add packages. If the feature can't be built without one, say so.
 

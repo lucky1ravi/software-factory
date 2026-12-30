@@ -141,9 +141,9 @@ def test_a_person_has_the_app_made_and_the_run_goes_on(bench: Bench) -> None:
     assert told["create_name"] == "Trial Sums"
     assert told["has_step"] == "false"
     files = factory.folder / "new-app"
-    assert "Trial Sums</h1>" in (
-        files / "frontend/src/features/welcome/Welcome.tsx"
-    ).read_text(encoding="utf-8")
+    assert "<title>Trial Sums</title>" in (files / "frontend/index.html").read_text(
+        encoding="utf-8"
+    )
     assert 'product        = "trial-sums"' in (
         files / "infra/example.tfvars"
     ).read_text(encoding="utf-8")

@@ -16,19 +16,22 @@ interface Told {
   id: number;
   text: string;
   icon: IconName;
-  undo?: () => void;
+  undo?: () => unknown;
+  fault?: boolean;
 }
 
 interface More {
   icon?: IconName;
   /** For what can be taken back. The message then stays longer. */
-  undo?: () => void;
+  undo?: () => unknown;
 }
 
 interface Tools {
   layer: HTMLElement | null;
-  /** Says for a moment that something worked. A fault never goes here: it has to stay. */
+  /** Says for a moment that something worked. For what can fail, use `attempt`. */
   tell: (text: string, more?: More) => void;
+  /** Does something that can fail, such as saving. What went wrong is said, and stays until it's closed. */
+  attempt: (work: () => unknown) => Promise<void>;
   cover: () => () => void;
 }
 
@@ -41,6 +44,12 @@ export function useKit(): Tools {
   }
   return tools;
 }
+
+/** A fault in the program has no words for people. */
+const inWords = (error: unknown) =>
+  error instanceof Error && !(error instanceof TypeError || error instanceof ReferenceError)
+    ? error.message
+    : "That didn't work. Try again.";
 
 const SECONDS = { usual: 5, undo: 9 };
 
@@ -65,11 +74,20 @@ export function Kit({ children }: { children: ReactNode }) {
     },
     [away],
   );
+  const attempt = useCallback(async (work: () => unknown) => {
+    try {
+      await work();
+    } catch (error) {
+      console.error(error);
+      const id = (next.current += 1);
+      setTold((all) => [...all.slice(-2), { id, text: inWords(error), icon: "warning", fault: true }]);
+    }
+  }, []);
   const cover = useCallback(() => {
     setCovers((n) => n + 1);
     return () => setCovers((n) => n - 1);
   }, []);
-  const tools = useMemo(() => ({ layer, tell, cover }), [layer, tell, cover]);
+  const tools = useMemo(() => ({ layer, tell, attempt, cover }), [layer, tell, attempt, cover]);
   return (
     <Context value={tools}>
       <div className="k-app">
@@ -80,18 +98,23 @@ export function Kit({ children }: { children: ReactNode }) {
         <div className="k-layer" ref={setLayer}>
           <div className="k-toasts" role="status">
             {told.map((one) => (
-              <div key={one.id} className="k-toast">
-                <Icon name={one.icon} />
+              <div key={one.id} className="k-toast" role={one.fault ? "alert" : undefined}>
+                <Icon name={one.icon} color={one.fault ? "#ffb4ab" : undefined} />
                 <span>{one.text}</span>
                 {one.undo && (
                   <button
                     type="button"
                     onClick={() => {
                       away(one.id);
-                      one.undo?.();
+                      void attempt(() => one.undo?.());
                     }}
                   >
                     Undo
+                  </button>
+                )}
+                {one.fault && (
+                  <button type="button" onClick={() => away(one.id)}>
+                    Close
                   </button>
                 )}
               </div>

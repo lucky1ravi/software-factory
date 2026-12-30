@@ -10,7 +10,8 @@ export interface Item {
   danger?: boolean;
   /** For a choice that is on or off. The menu then stays open. */
   on?: boolean;
-  act: () => void;
+  /** If it throws or its promise fails, the person is told. */
+  act: () => unknown;
 }
 
 interface Props {
@@ -31,7 +32,7 @@ const CHOICES = "button, a";
 
 /** A button that opens a list of actions or choices. The arrow keys go through it. */
 export function Menu({ label, className = "k-round", children, head, items, body, look = "", onOpen }: Props) {
-  const { layer } = useKit();
+  const { layer, attempt } = useKit();
   const [place, setPlace] = useState<Record<string, number> | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -111,7 +112,7 @@ export function Menu({ label, className = "k-round", children, head, items, body
                       if (item.on === undefined) {
                         close();
                       }
-                      item.act();
+                      void attempt(item.act);
                     }}
                   >
                     {item.on !== undefined ? (

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { HashRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TeamPage } from "../features/team/TeamPage";
-import { around } from "./DataTable";
+import { around } from "./TableView";
 import { Kit } from "./Kit";
 
 const ASHA = {

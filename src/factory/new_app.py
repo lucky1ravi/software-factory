@@ -55,11 +55,8 @@ KITS = {
         "starter-page",
         ("personal-data",),
         {
+            # The page takes its name from its title.
             "frontend/index.html": ("<title>{}</title>", "Product"),
-            "frontend/src/features/welcome/Welcome.tsx": (
-                'text-2xl font-semibold">{}</h1>',
-                "Product",
-            ),
             "README.md": ("# {}\n", "Product"),
         },
         {

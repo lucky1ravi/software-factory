@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { Over } from "./Kit";
 import { Action, Note } from "./parts";
 
@@ -16,9 +16,21 @@ interface Props {
 
 /** Asks before something that people can't easily take back. */
 export function Confirm({ title, says, act, danger, onAct, onDone, onClose }: Props) {
-  const run = useMutation({ mutationFn: onAct, onSuccess: onDone });
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const run = async () => {
+    setBusy(true);
+    setProblem("");
+    try {
+      await onAct();
+      onDone();
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+      setBusy(false);
+    }
+  };
   const leave = () => {
-    if (!run.isPending) {
+    if (!busy) {
       onClose();
     }
   };
@@ -28,10 +40,10 @@ export function Confirm({ title, says, act, danger, onAct, onDone, onClose }: Pr
       onClose={leave}
       foot={
         <>
-          <Action onClick={leave} disabled={run.isPending}>
+          <Action onClick={leave} disabled={busy}>
             Cancel
           </Action>
-          <Action look={danger ? "danger" : "main"} onClick={() => run.mutate()} disabled={run.isPending}>
+          <Action look={danger ? "danger" : "main"} onClick={() => void run()} disabled={busy}>
             {act}
           </Action>
         </>
@@ -42,7 +54,7 @@ export function Confirm({ title, says, act, danger, onAct, onDone, onClose }: Pr
           <li key={line}>{line}</li>
         ))}
       </ul>
-      {run.error && <Note tone="bad">{run.error.message}</Note>}
+      {problem && <Note tone="bad">{problem}</Note>}
     </Over>
   );
 }

@@ -1,9 +1,14 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ApiError } from "../api/client";
 import { Over } from "./Kit";
 import { Action, Note } from "./parts";
 
 export type Values = Record<string, string>;
+
+/** What a refused save may carry: what is wrong at which field, and how the thing is now. */
+export interface Refusal extends Error {
+  fields?: Values;
+  current?: unknown;
+}
 
 export interface Field {
   name: string;
@@ -54,7 +59,7 @@ export function FormPanel(props: Props) {
   }));
   const [values, setValues] = useState(first);
   const [wrong, setWrong] = useState<Values>({});
-  const [problem, setProblem] = useState<Error | null>(null);
+  const [problem, setProblem] = useState<Refusal | null>(null);
   const [tries, setTries] = useState(0);
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -114,7 +119,7 @@ export function FormPanel(props: Props) {
       await onSave(values);
       onDone();
     } catch (error) {
-      const told = error instanceof ApiError ? error.fields : {};
+      const told = (error as Refusal).fields ?? {};
       const here = Object.fromEntries(Object.entries(told).filter(([n]) => fields.some((f) => f.name === n)));
       setWrong(here);
       setTries((n) => n + 1);
@@ -125,7 +130,7 @@ export function FormPanel(props: Props) {
       setBusy(false);
     }
   };
-  const current = problem instanceof ApiError ? (problem.current as Values | undefined) : undefined;
+  const current = problem?.current as Values | undefined;
   const foot = asked ? (
     <>
       <span role="alert" style={{ flex: 1, alignSelf: "center" }}>
