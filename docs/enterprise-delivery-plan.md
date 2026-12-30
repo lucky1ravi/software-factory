@@ -1,29 +1,49 @@
-# Plan: a factory that delivers enterprise products
+# The plan: a factory that delivers enterprise products
 
-First written on 29 December 2026, rewritten on 30 December after the first real reviews. It goes
-gate by gate, and inside each gate agent by agent.
+**This is the only plan for this work.** It joins the plans of 29 and 30 December 2026, which you
+approved. The steps are done one after the other, in this order. What was checked, and what was
+not, is in `backlog.md`.
 
-**State:** approved on 30 December 2026. A1 is built. A2 is built and being tested (pull request
-256). C1 comes next, and its own plan is approved. D1 has a detailed plan and waits for your word. Every step still gets a short
-plan of its own and your yes before it starts. What was checked, and what was not, is in
-`backlog.md`.
+**How we work through it**
+
+1. One step at a time. The next one starts when you have accepted the one before.
+2. At the start of a step I show you only what is new since this plan, on one screen. You say yes.
+3. At its end you see the result yourself, I say what was checked and what wasn't, and I ask
+   before the merge.
+4. Every step says what happens to existing projects, and how errors and special cases are
+   handled. Where that is missing below, it is added before the step starts.
 
 Cost is not weighed for now. It is optimised later, when the factory is mature.
 
-## In one minute
+# The steps
 
-- **The goal:** ten points that a product has to prove before it may be called finished.
-- **The backbone:** one proof list for each product, kept by a program from Gate 1 to the release.
-- **A, to Gate 1:** what everybody expects of a product is written down once, and large products
-  come in milestones.
-- **B, to Gate 2:** a design for the real number of people, with a judge of its own.
-- **C:** every product starts with much more: real screens, accounts, messages, payments.
-- **D, to Gate 3:** every requirement clicked through, better tests, and a review of the code.
-- **E, to Gate 4:** the finished product judged as a whole, loaded, attacked, released,
-  documented.
-- **F and G:** looked after when it runs, and a factory that a company may use.
+| Step | What | Agents | State | Why at this place |
+| --- | --- | --- | --- | --- |
+| 1 | Ask before assuming | 2 | Built | Done |
+| 2 | Prototypes that a client would accept | 4, 17 | In test, pull request 256 | You see the result before the merge |
+| 3 | The same screens in finished products | 5, 7, 8, 9, 10 | Plan approved | Without it a good prototype becomes a plain app |
+| 4 | The product standard | 2, 3 | Plan approved | Everything after it hangs on what a product must have |
+| 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
+| 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
+| 7 | Every requirement clicked through in a browser | 7 | Plan written, on hold | Fills the first column of the proof list |
+| 8 | A design that lasts | 5, 6, new 18 | Not started | Before a large product is designed |
+| 9 | What every product starts with | starter kits | Not started | Then request 254 can be built from sound parts |
+| 10 | Every change right | 6, 7, 8, 9, 10, new 19 | Not started | Before request 254 is built |
+| 11 | The finished product as a whole | 6, 10, 17 | Not started | With request 254 as the first real case |
+| 12 | The first real release | 11 | Not started | The factory has never released a product |
+| 13 | The documents | 12, a program | Not started | When there is something real to describe |
+| 14 | After the release | 12, 13, 14 | Not started | When there is something real to run |
+| 15 | The factory itself, and what is left | 16, the app | Not started | Moves up before the team or a client uses the factory |
 
-## What "enterprise grade" means here
+**Request 254 waits at Gate 1.** After step 2, send it back once to see the new prototype. Then it
+waits for steps 4 and 5, which add what the standard finds missing and cut it into milestones. It
+is built after step 10, as the first product made with all of this. If you want to see it sooner,
+it can be built after step 3.
+
+One rule starts at once and needs no step: **when you refuse something, it becomes a test** of the
+agent that should have noticed.
+
+# What "enterprise grade" means here
 
 A product may be called finished only when all of this is **proved**, not only written down.
 
@@ -44,9 +64,9 @@ A product may be called finished only when all of this is **proved**, not only w
 apply is named in one line with its reason ("No sign-in: one person, on one device"). So nothing
 is skipped without a word, and a small app isn't padded.
 
-## What we learned, and why the old plan was not enough
+# What we learned, and why the first plan was not enough
 
-The old plan had five steps: questions, browser journeys, speed, sign-off and Word files. They
+The first plan had five steps: questions, browser journeys, speed, sign-off and Word files. They
 test and describe the product better. They don't make a better product. Your reviews showed that:
 
 | What you said | What was behind it | What it means for every agent |
@@ -79,31 +99,17 @@ apps start with, on 30 December:
 - No product has ever been released. The setup for AWS, going back, the alarms and restoring a
   backup have never been tried for real.
 
-## The backbone: one proof list for each product
+# Step 1. Ask before assuming
 
-This holds all the steps together. It is a plain program, not an AI, so nothing can be claimed
-that didn't happen.
-
-- Every requirement, every target, every duty from the law, every threat and every point of the
-  product standard (A3) gets **one line**, from Gate 1 to the release.
-- Each agent adds its part to the line: the screen, the design, the test, the task, the result.
-- A gate can't open while a line that belongs to it is empty. "Doesn't apply" needs a reason, and
-  you see it at the gate. "A person must check it" stays on the list until that person has.
-- You see it as one sentence ("212 of 214 proved, 2 need you"), then those two. Never as a list of
-  214.
-- The sign-off report (E5) and the documents (E6) are made from it.
-
----
-
-# Part A. From the request to Gate 1: the right product
-
-## A1. Ask before assuming · Product Analyst (2) · built
+Agents: 2. State: built.
 
 The analyst settles nine topics for every new product (users, busiest hour, growth, speed,
 downtime, data about people, how long it is kept, laws, devices), without a limit on questions.
 Gate 1 shows targets and assumptions one at a time.
 
-## A2. Prototypes that a client would accept · Prototype Builder (4), Design Reviewer (17) · in test
+# Step 2. Prototypes that a client would accept
+
+Agents: 4, 17. State: in test, pull request 256.
 
 - `.factory/screens.md` is the standard, with ready-made parts, hundreds of made-up entries, a
   second look, a program that uses every page, and an independent judge with up to 4 rounds.
@@ -111,10 +117,71 @@ Gate 1 shows targets and assumptions one at a time.
   the sample that you were shown, without seeing it, and you say so. Also tried: an existing app,
   a website and a phone app.
 
-## A3. The product standard · Product Analyst (2), Spec Critic (3)
+# Step 3. The same screens in finished products
 
-`screens.md` says what every screen has. Nothing says what every **product** has. New file:
-`.factory/product-standard.md`, with a number for each point, so that it can be followed.
+Agents: 5, 7, 8, 9, 10. State: plan approved.
+
+**Plan approved on 30 December.** The prototype decides how a product looks and the normal way
+through. It is the **least** a product must have, not the whole.
+
+What gets built:
+
+1. **One look:** prototype and product use the same styles, and a test fails when they drift
+   apart.
+2. **The same parts as real code:** frame with side menu, search, notifications and account menu,
+   tables, detail pages with tabs, key figures, charts, forms, side panels, settings, empty and
+   failed states. No new package.
+3. **Lists in the database:** search, filters, sorting and pages, also with 100,000 entries, and
+   never with another company's data.
+4. **A good example in every new app:** sign-in, first page, team, history and settings.
+5. **One-page apps** get the same parts, without a server.
+6. **The agents** (5, 7, 8, 9, 10) learn to use them. A list that lost its search or pages on the
+   way from prototype to product goes back.
+
+What the prototype doesn't show, such as errors and special cases:
+
+- **A fixed list of situations** (`.factory/situations.md`): slow or no connection, a refused
+  entry, a double click, two people at once, signed out in the middle, a provider that is down,
+  very long names, thousands of entries, a page still open from the version before. Each says what
+  people see and what happens to their work.
+- **The parts solve the general ones once.** Typed text stays when saving fails, and "Try again"
+  is always there. Today a lost connection can show the browser's own technical text.
+- **Each page and action is checked against the list** before the build: "the part does it", "own
+  rule", or "doesn't apply, because…". A program refuses gaps. Only real choices come to you.
+- **A program causes failures on purpose** on every page, in a real browser.
+- **Pages and messages that the prototype lacks**, such as emails and receipts, are built with the
+  same parts and shown at Gate 3. One that needs a new decision about money, personal data,
+  messages or rights is asked.
+
+Existing projects:
+
+| Project | What happens |
+| --- | --- |
+| New products, also request 254 | Start with everything |
+| Room Booking, Bench Tracker, To-do list, Loan Calculator, Bill Splitter | Can take the better handling of errors without a new look. A change keeps the look that the app has |
+| PropertyOS | Keeps its own parts. Missing ones are added in its style |
+| smart-queue | Bootstrap and plain JavaScript: the same rules, without the ready-made parts |
+
+Nothing changes by itself. A new look for a whole app is a request of its own, "Renew the
+screens", with a prototype and pictures of before and after. Agents see pictures of an app's real
+screens before they change it. For PropertyOS and smart-queue these come from you or from an extra
+step.
+
+- **Order:** the main parts, the situations and one finished page first. **You look at it before
+  the rest is built.**
+- **Done when:** the real Builder makes three pages from a prototype that shows no errors, and
+  they handle errors all the same; no page gets a lower mark than in the prototype; at least 11 of
+  12 faults put in on purpose are found; copies of the five apps still build and pass their tests.
+
+# Step 4. The product standard
+
+Agents: 2, 3. State: plan approved.
+
+**Plan approved on 30 December.** `screens.md` says what every screen has. Nothing says what every
+**product** has. The analyst is even told to move what is "only added because other products have
+it" to "Later". So request 254 has 52 requirements and not a word about exporting one's data.
+
+New file: `.factory/product-standard.md`, 50 to 60 points in these areas, each with a number:
 
 | Area | What is expected without anyone asking |
 | --- | --- |
@@ -130,21 +197,40 @@ Gate 1 shows targets and assumptions one at a time.
 | Help | First steps for a new user, empty pages, help texts, a way to reach support |
 | Languages and places | Languages, time zones, dates, money |
 
-- **Product Analyst:** goes through every area for every kind of user: first day, normal day, bad
-  day, last day. Asks where a choice is needed, and writes "doesn't apply" with a reason
-  otherwise. What costs money, collects more personal data or sends messages is still asked. The
-  limit of 600 words for the brief goes.
-- **Spec Critic:** two new questions. *What would a competitor's product have that this one
-  lacks?* And *what can this user not do that they will need in the first month?* It suggests; you
-  decide.
-- **Industry packs:** the three packs are drafts that nobody has checked. A person who knows the
-  field reads each one before the first product uses it. New packs come with the first product of
-  a field, such as payments.
-- **Done when:** a one-line request brings requirements in which every area is settled, the critic
-  finds at least 9 of 10 gaps that were hidden in a test request on purpose, and the extras nobody
-  asked for stay out.
+Each point is one of three kinds:
 
-## A4. Large products cut into milestones by themselves · Intake & Router (1), Product Planner (15)
+| Kind | Example | What happens |
+| --- | --- | --- |
+| Always | A way back for a forgotten password | Added by itself |
+| Offered | Export, invitations | You tick what you want, one question for each area. No answer means "Later" |
+| Asked | Costs money, more personal data, sends messages, the law | Asked separately, as today |
+
+- **The kind of product decides what comes up:** a small tool, for one's own company, for
+  customers, or one that sells. You confirm it first. A calculator sees about 5 points.
+- **Product Analyst (2):** settles every point that applies, for each kind of user: first day,
+  normal day, bad day, last day. "Doesn't apply" needs a reason, and a program refuses gaps.
+- **Spec Critic (3):** are the reasons true, and what would this user miss in the first month?
+- **Gate 1:** one sentence ("38 included, 4 need you, 11 don't apply"), then those 4, one at a
+  time.
+- **When things disagree:** a conflict with safety or the law is raised. Then your words count,
+  then the contract, the existing app, and the standard last. An "Always" point can be taken out,
+  and stays visible until the sign-off. For client work, what the contract doesn't cover is only
+  listed.
+- **A later answer changes the kind of product:** the new points are asked then.
+- **Existing projects:** nothing is added by itself. A change looks only at the points it touches,
+  and a small fix at none. "Compare with the standard" shows on demand what an app lacks. A
+  running request keeps the list it started with. Request 254 gets it when it is sent back.
+- **Industry packs:** the three packs are drafts. Someone who knows the field reads each one
+  before the first product uses it. Points about law and tax stay marked until an expert has read
+  them.
+- **Order:** the list first. **You see it, area by area, before any agent gets it.**
+- **Done when:** a to-do app, a calculator, a company tool, a shop, a client contract and a change
+  to an existing app each settle every point; the critic finds at least 9 of 10 hidden gaps; the
+  to-do request brings at most 30 questions in the first round; nothing outside the list slips in.
+
+# Step 5. Large products in milestones
+
+Agents: 1, 15. State: not started.
 
 Request 254 became 52 requirements in one run of size M. Nobody can review that well, and one
 mistake in the design spoils all of it.
@@ -157,16 +243,55 @@ mistake in the design spoils all of it.
 - The prototype shows the **whole** product. The milestones say what is built when.
 - **Done when:** request 254 sent again as a test is cut into milestones that you agree with.
 
-## Gate 1: what you decide
+# Step 6. One proof list for each product
 
-The prototype to click through, the few decisions, the numbers, and "doesn't apply" with reasons.
-New: **what is missing compared with the standard**, and a first range for what it costs to run.
+Agents: a program. State: not started.
 
----
+This holds all the steps together. It is a plain program, not an AI, so nothing can be claimed
+that didn't happen.
 
-# Part B. The design, to Gate 2: built to last
+- Every requirement, every target, every duty from the law, every threat and every point of the
+  product standard (step 4) gets **one line**, from Gate 1 to the release.
+- Each agent adds its part to the line: the screen, the design, the test, the task, the result.
+- A gate can't open while a line that belongs to it is empty. "Doesn't apply" needs a reason, and
+  you see it at the gate. "A person must check it" stays on the list until that person has.
+- You see it as one sentence ("212 of 214 proved, 2 need you"), then those two. Never as a list of
+  214.
+- The sign-off report (step 12) and the documents (step 13) are made from it.
 
-## B1. A design that carries the product · Architect (5)
+# Step 7. Every requirement clicked through in a browser
+
+Agents: 7. State: plan written, on hold.
+
+**The plan is written.** You put it on hold on 30 December, so I show it once more when its turn
+comes.
+
+1. The Test Designer writes the journeys **before the code**, from requirements and prototype.
+   Each requirement with a screen gets at least one: "type a title, press Add task, see it in the
+   list".
+2. Each runs as a computer and as a phone, on the machine without logins, after every change.
+3. A missing or failing journey stops the change. A failing one is repeated once, because browsers
+   sometimes hiccup, and the gate names it. What can't be clicked through is asked, and stays on
+   the proof list.
+4. A journey can itself be wrong. Then its writer corrects it with the finished screen in view,
+   never the Builder. No check may disappear.
+5. Gates 3 and 4 show one requirement at a time, with its pictures.
+6. The one-page starter gets the walks and pictures that full products have.
+
+- **Special cases:** a small fix, a request for several apps, a request changed in the middle, and
+  an app without the new helper, which is told so before any work begins.
+- **Existing projects:** the to-do list gets journeys for what it does today, after your yes. The
+  other apps get them for what their next change touches, after "Get starter fixes". Android and
+  other kinds of apps keep today's rules.
+- **Limits for one try:** Test Designer 250 turns and 2 hours, Builder 150 turns and 90 minutes.
+- **Done when:** the to-do app's own features are clicked through on every change, and each of 12
+  faults put in on purpose is caught.
+
+# Step 8. A design that lasts
+
+Agents: 5, 6, new 18. State: not started.
+
+## Architect (5)
 
 - **Sized from the targets,** not from "the smallest" or "a small company". Still nothing without
   a reason: each part names the target or requirement that needs it. Too much is a fault as well.
@@ -184,7 +309,7 @@ New: **what is missing compared with the standard**, and a first range for what 
   worst failures through its own design, and corrects it.
 - **Pictures:** the parts, the main flows and the data, drawn by a program from its text.
 
-## B2. Security and privacy as a design task · Security Reviewer (6)
+## Security Reviewer (6)
 
 - No limit of 10 threats. The serious ones first, the rest folded away.
 - **A table of rights:** every role against every call. A program turns it into tests that try
@@ -193,7 +318,7 @@ New: **what is missing compared with the standard**, and a first range for what 
   what happens after a leak. Each duty of the pack gets a line on the proof list.
 - Money, files, links in emails and calls from other systems get their own lists of attacks.
 
-## B3. A judge for the design · Architecture Reviewer (18) · new
+## Architecture Reviewer (18), new
 
 Today only security is judged. A design that is slow, fragile or too large passes to Gate 2.
 
@@ -203,37 +328,11 @@ Today only security is judged. A design that is slow, fragile or too large passe
   message sent twice, a change of data that stops the old version, a provider without a plan for
   failure, a missing index, a part too many) it finds at least five, and passes a good one.
 
-## Gate 2: what you decide
+# Step 9. What every product starts with
 
-Faults and choices in everyday words: what can happen, to whom, how likely, and whether it can
-wait. The few that need you come first, picked as at Gate 1. Today the words are the agents' own,
-such as "the release role can register a task definition".
+Agents: starter kits. State: not started.
 
----
-
-# Part C. What every product starts with
-
-Agents build well what they can copy from. This part saves the most faults and the most time.
-
-## C1. The screens of real apps · starter kits, Builder (9), Verifier (10) · next, approved
-
-The parts of the prototypes as real parts of the product: the frame with side menu, search,
-notifications and account menu, tables with search, filters, sorting and pages **in the
-database**, detail pages with tabs, key figures and charts, forms, side panels, empty and failed
-states, light and dark. The prototype and the product then look the same because they use the same
-parts.
-
-- **The prototype is the least a product must have, not the whole.** A fixed list of situations
-  (no connection, a refused entry, two people at once, signed out in the middle…) says what people
-  see and what happens to their work. The parts solve the general ones, the design settles the
-  others for each page, and a program causes failures on purpose in a real browser.
-- **Existing apps don't change by themselves.** They can take the better handling of errors
-  without a new look, and a change keeps the look that the app has. A new look for a whole app is a
-  request of its own. Apps with parts or tools of their own keep them and follow the same rules.
-- **Done when:** the finished screens of a test product get the same marks from the Design
-  Reviewer as its prototype, and a list of 100,000 entries opens within the speed target.
-
-## C2. The business parts
+## Business parts
 
 Each is ready, tested and secure, and is **left out** unless the product needs it.
 
@@ -241,7 +340,7 @@ Each is ready, tested and secure, and is **left out** unless the product needs i
 | --- | --- |
 | Accounts for the public | Sign-up, confirmed email, sessions on several devices, closing an account. Today only an admin can add people |
 | Owner's area | A sign-in of its own, people, blocking, settings, what failed |
-| Roles and rights | More than today's two, from the table of rights (B2) |
+| Roles and rights | More than today's two, from the table of rights (step 8) |
 | Work in the background | At a set time, once only, with retries and a list of what failed |
 | Messages | Email, notifications, SMS and WhatsApp behind one switch for each person, with a limit and a record |
 | Plans and payments | Plans, limits, coupons, renewals, failed payments, refunds, receipts, and matching with the provider |
@@ -256,7 +355,7 @@ Each is ready, tested and secure, and is **left out** unless the product needs i
 - Each provider (payment, SMS, WhatsApp) sits behind a plug with a stand-in, so everything can be
   tested without an account. You choose the providers.
 
-## C3. Ready to be run
+## Ready to be run
 
 - Sign-ins survive a release. Today they are kept in one copy's memory and end with every restart.
 - Measurements for each call, each job and each provider. One number follows a request through all
@@ -267,27 +366,13 @@ Each is ready, tested and secure, and is **left out** unless the product needs i
 - The product's own web address with encryption all the way.
 - Automatic checks for code quality, and for packages that become unsafe **after** the release.
 
-## C4. Apps that no kit fits · Project Starter (16), Gate 0
+# Step 10. Every change right
 
-It gets the same list (C1 to C3) and says for each point what its project has, and what a person
-must add. Without that, "Something else" is offered for small tools only, and says so.
+Agents: 6, 7, 8, 9, 10, new 19. State: not started.
 
----
+## Tests for what usually goes wrong: Test Designer (7)
 
-# Part D. The build, to Gate 3: every change right
-
-## D1. Every requirement clicked through in a browser · Test Designer (7) · planned, waits for you
-
-This was step 2 of the old plan. The journeys are written before the code, run at computer and
-phone size after every change, and a missing or failing one stops it. A wrong journey can be
-corrected by its writer, never by the Builder.
-
-- **Done when:** the to-do app's own features are clicked through on every change, and each of 12
-  faults put in on purpose is caught.
-
-## D2. Tests for what usually goes wrong · Test Designer (7)
-
-- Every forbidden combination of the table of rights (B2).
+- Every forbidden combination of the table of rights (step 8).
 - Two people at the same moment, a double click, the same call twice, a provider that is slow or
   down, the end of a month, another time zone, very long names, the largest amount of data.
 - Money: sums over many made-up orders must match to the last coin.
@@ -295,14 +380,14 @@ corrected by its writer, never by the Builder.
   notice go back. That says more than counting tested lines.
 - Limits by size: a real run needed 100 turns and 58 minutes, and one try may use 80 and 45.
 
-## D3. Tasks that fit the design · Task Planner (8)
+## Tasks that fit the design: Task Planner (8)
 
 - First the shared things, then one full slice for a user after the other, so that something works
   after each task.
 - Each task names its lines of the proof list, the screens from the prototype and the ready-made
   parts to use. A line that no task has stops the plan.
 
-## D4. Code that others can live with · Builder (9), new Code Reviewer (19)
+## Code that others can live with: Builder (9), Code Reviewer (19), new
 
 - **Builder:** "the smallest change that is really right" stays for fixes. For new features the
   yardstick is the approved design and prototype, complete, with its failures and empty states.
@@ -313,24 +398,17 @@ corrected by its writer, never by the Builder.
 - **Done when:** of 12 such faults put into real changes it finds at least 10, and has at most one
   false alarm in four clean ones.
 
-## D5. Judged on the running app · Verifier (10), Security Reviewer (6)
+## Judged on the running app: Verifier (10), Security Reviewer (6)
 
 - The Verifier gets pictures and results from the running app, not only code, and compares each
   screen with its prototype. A walk that it doubts is run again.
 - What it "noticed" can't be waved through any more: each point gets fixed, or accepted by you.
 
-## Gate 3: what you decide
+# Step 11. The finished product as a whole
 
-Today you approve every task, 9 to 11 in each of the larger runs so far. That is too much to do
-well. Once D1 to D5 work, a task that passed everything and touches no sign-in, payment or personal data
-is merged by itself, and you see it in the daily report. You decide on the risky ones, and on the
-finished milestone, with pictures of before and after.
+Agents: 6, 10, 17. State: not started.
 
----
-
-# Part E. The whole product, to Gate 4: ready for customers
-
-## E1. The finished product, looked at as a whole · Design Reviewer (17), Verifier (10) · new
+## Looked at as a whole: Design Reviewer (17), Verifier (10)
 
 After the last task and before the release. Nobody does this today.
 
@@ -340,9 +418,9 @@ After the last task and before the release. Nobody does this today.
 - What is weak goes back as a task. **Done when:** a product with six faults between its tasks
   (two menus, a word used for two things, a page that nothing leads to…) doesn't pass.
 
-## E2. Speed and load, sized from the answers
+## Speed and load, sized from the answers
 
-This was step 3 of the old plan.
+This was in the first plan already.
 
 - Signed-in people who read **and** write, as many as the busiest hour, with the data of two
   years. Then twice as many, to see what breaks first. Then the target load for hours, to find
@@ -351,7 +429,7 @@ This was step 3 of the old plan.
 - With a test environment on AWS also there, at full size.
 - **Done when:** an app that misses a target can't pass, and a report says what was measured.
 
-## E3. Attacked on purpose · Security Reviewer (6)
+## Attacked on purpose: Security Reviewer (6)
 
 - A scanner that really attacks, signed in as each role, on a throwaway installation. Today's only
   looks, and doesn't attack.
@@ -359,7 +437,11 @@ This was step 3 of the old plan.
 - Before the first client: the test by people in `penetration-test.md`. Its findings become
   requests.
 
-## E4. A release that was practised · Release Engineer (11)
+# Step 12. The first real release
+
+Agents: 11. State: not started.
+
+## A release that was practised
 
 - **First of all, one real product on AWS.** Until then every line about running is theory. It
   needs an account and your yes to the monthly cost (about US$71 for staging by our own estimate).
@@ -369,16 +451,18 @@ This was step 3 of the old plan.
 - New features can be switched on for a few people first, and off without a release.
 - Data is changed in steps, so that the old version keeps working.
 
-## E5. The sign-off report
+## The sign-off report
 
-This was step 4 of the old plan. One page for each release, made from the proof list: requirements
-with results, speed, security, privacy, recovery, what is open, what was accepted by whom, and who
-signed. Production is refused without it and a person's UAT answer. UAT comes with a script: who
-tries what, with which account, and what should happen.
+This was in the first plan already. One page for each release, made from the proof list:
+requirements with results, speed, security, privacy, recovery, what is open, what was accepted by
+whom, and who signed. Production is refused without it and a person's UAT answer. UAT comes with a
+script: who tries what, with which account, and what should happen.
 
-## E6. The documents
+# Step 13. The documents
 
-This was step 5 of the old plan. Made from what the agents already write, so facts are written
+Agents: 12, a program. State: not started.
+
+This was in the first plan already. Made from what the agents already write, so facts are written
 once, with document control (version, history, prepared, reviewed, approved).
 
 | Document | For | What it holds |
@@ -397,16 +481,11 @@ once, with document control (version, history, prepared, reviewed, approved).
   release.
 - **Done when:** you put them next to a set that you consider good, and accept them.
 
-## Gate 4: what you decide
+# Step 14. After the release
 
-The sign-off report on one page, a link to staging, the UAT script, and what is still open in
-everyday words. A person you name signs. For risky products, two.
+Agents: 12, 13, 14. State: not started.
 
----
-
-# Part F. After the release: it stays good
-
-## F1. Looked after · Operate & Maintain (13)
+## Looked after: Operate & Maintain (13)
 
 - Signals come by themselves: alarms, errors, slow calls, failed payments and messages, unsafe
   packages, certificates and budgets. Today a person pastes them in.
@@ -415,24 +494,27 @@ everyday words. A person you name signs. For risky products, two.
 - Each month for each product: were the targets kept, what did it cost, what grew.
 - Feedback from users becomes requests, sorted, for you to choose from.
 
-## F2. Handed over, and learned from · Handover & Learning (12)
+## Handed over, and learned from: Handover & Learning (12)
 
-- Updates the documents of E6 instead of writing separate ones, and checks them against the code.
+- Updates the documents of step 13 instead of writing separate ones, and checks them against the
+  code.
 - **Every "no" of a person becomes a test.** When you refuse something, the refused work and your
   words go into the test set of the agent that should have noticed. The Design Reviewer was proved
   this way, on the prototype that you refused. This is what makes the factory better with each
   product.
 - Lessons are grouped, so that you decide on a few rules, not on dozens of single ones.
 
-## F3. Measured · Auditor (14)
+## Measured: Auditor (14)
 
 Each week, for each agent: how often a person refused its work, faults found after its step, and
 rounds needed. The agent with the most faults that slipped through is improved next. So the order
 of work comes from facts.
 
----
+# Step 15. The factory itself, and what is left
 
-# Part G. The factory itself
+Agents: 16, the app. State: not started.
+
+## A factory that a company may use
 
 A company also asks whether the factory is safe to use.
 
@@ -449,38 +531,48 @@ A company also asks whether the factory is safe to use.
 - **Real use by others:** one person who doesn't know the factory takes a request through all
   gates, and we watch where they stop.
 
----
+## Apps that no kit fits: Project Starter (16)
 
-# The order to build it
+It gets the same list (steps 3 and 9) and says for each point what its project has, and what a
+person must add. Without that, "Something else" is offered for small tools only, and says so.
 
-By gate, except where something later is needed first. Each step has its own short plan, your yes,
-its own tests with the real Claude, and your judgement of the result.
+## Left over from earlier plans
 
-| Order | Step | Why now |
-| --- | --- | --- |
-| 1 | **A2** prototypes | In test. You see the result before the merge |
-| 2 | **C1** screens of real apps | Approved. Without it a good prototype becomes a plain app |
-| 3 | **A3** product standard, **A4** milestones, and the **proof list** | Everything after it hangs on them |
-| 4 | **D1** browser journeys | The plan is ready. Fills the first real column of the proof list |
-| 5 | **B1, B2, B3** design, and Gate 2 in everyday words | Before a large product is designed |
-| 6 | **C2** business parts for request 254, **C3** ready to be run | Then request 254 can be built from sound parts |
-| 7 | **D2 to D5** tests, tasks, code review, Gate 3 | Before request 254 is built |
-| 8 | **E1, E2, E3** the whole product | With request 254 as the first real case |
-| 9 | **E4** AWS and practised release, **E5** sign-off | The first real release of the factory |
-| 10 | **E6** documents, **F1 to F3** after the release | When there is something real to describe and to run |
-| 11 | The rest of **C2**, **C4** and **G** | G moves up before the team or a client uses the factory |
+- The rest of the business parts of step 9.
+- Milestones side by side, and the copy of a product's documents in its own project
+  (`milestones-plan.md`).
+- More AI providers (`ai-providers-plan.md`). Each one still needs your yes.
 
-F2's rule, "every no becomes a test", starts at once and needs no step of its own.
+# What you decide at each gate
 
-**Request 254 waits at Gate 1.** My suggestion: after step 1, send it back once, so that you get
-the new prototype. Then let it wait at Gate 1 until step 3, which adds what the standard finds
-missing and cuts it into milestones. Build it after step 7: then it is the first product made with
-all of this. If you want to see it sooner, build it after step 2. It gets the rest with later
-changes.
+These grow with the steps.
+
+## Gate 1
+
+The prototype to click through, the few decisions, the numbers, and "doesn't apply" with reasons.
+New: **what is missing compared with the standard**, and a first range for what it costs to run.
+
+## Gate 2
+
+Faults and choices in everyday words: what can happen, to whom, how likely, and whether it can
+wait. The few that need you come first, picked as at Gate 1. Today the words are the agents' own,
+such as "the release role can register a task definition".
+
+## Gate 3
+
+Today you approve every task, 9 to 11 in each of the larger runs so far. That is too much to do
+well. Once steps 7 and 10 work, a task that passed everything and touches no sign-in, payment or
+personal data is merged by itself, and you see it in the daily report. You decide on the risky
+ones, and on the finished milestone, with pictures of before and after.
+
+## Gate 4
+
+The sign-off report on one page, a link to staging, the UAT script, and what is still open in
+everyday words. A person you name signs. For risky products, two.
 
 # How we know that it worked
 
-Not by our own word. After step 10:
+Not by our own word. After step 14:
 
 1. **Three products from start to end:** the to-do product with plans and payments (request 254),
    a change to an existing one (Bench Tracker), and a new kind that no agent was tuned on.
@@ -498,21 +590,22 @@ attack test, and the final yes.
 
 | What | Needed for | From when |
 | --- | --- | --- |
-| An AWS account, and a yes to the monthly cost | E4, half of E2 | Step 9, better earlier: it takes time |
-| Providers for payments, SMS and WhatsApp | C2 | Step 6. Stand-ins work until then |
-| A web address (domain) | C3, E4 | Step 9 |
-| Someone who knows the law on personal data | A3, E6 | Before real users |
-| People for an attack test | E3 | Before the first client |
-| Company accounts for GitHub, Claude and AWS | G | Before the team starts |
+| An AWS account, and a yes to the monthly cost | Step 12, half of step 11 | Step 12, better earlier: it takes time |
+| Providers for payments, SMS and WhatsApp | Step 9 | Step 9. Stand-ins work until then |
+| A web address (domain) | Steps 9 and 12 | Step 12 |
+| Someone who knows the law on personal data | Steps 4 and 13 | Before real users |
+| People for an attack test | Step 11 | Before the first client |
+| Company accounts for GitHub, Claude and AWS | Step 15 | Before the team starts |
 
 # Decided on 30 December 2026
 
 | Question | Decision |
 | --- | --- |
 | Two new agents, for the architecture (18) and for the code (19)? | Yes |
-| May tasks without risk be merged without you (Gate 3)? | Yes, once D1 to D5 work. Sign-in, payments and personal data always come to you |
-| When is request 254 built? | After step 7, approved with the plan |
-| The order of the steps | As above, approved with the plan. A client with a date would move G and E4 up |
+| May tasks without risk be merged without you (Gate 3)? | Yes, once steps 7 and 10 work. Sign-in, payments and personal data always come to you |
+| When is request 254 built? | After step 10, approved with the plan |
+| The order of the steps | As above. A client with a date would move steps 12 and 15 up |
+| The plans of step 3 and step 4 | Approved |
 
 # Limits on a run
 
@@ -520,16 +613,6 @@ US$150 and 24 hours for a small run, US$600 and 90 hours for a medium one, US$2,
 for a large one, US$5,000 for all runs of a day. The limits **for one try** of an agent are the
 ones that still cut work short. Each step sets them for its agents from measured runs. The guards
 against going round in circles stay: 3 tries, and the same failure twice stops the run.
-
-# Where the steps of the old plan went
-
-| Old | New |
-| --- | --- |
-| 1. Ask before assuming | A1 |
-| 2. Every requirement clicked through | D1 |
-| 3. Speed and load | E2 |
-| 4. A sign-off report | E5 |
-| 5. The four documents in Word | E6, now seven |
 
 # Not in this plan
 

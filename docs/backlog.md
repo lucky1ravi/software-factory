@@ -22,15 +22,18 @@ Last updated: 30 December 2026.
 30 December 2026:
 
 - The enterprise plan, gate by gate (`enterprise-delivery-plan.md`), with two new agents: one
-  judges the design, one the code. Once part D works, tasks without risk are merged without you.
-  Sign-in, payments and personal data always come to you. Request 254 is built after step 7.
-- The plan of C1, the prototype's screens in finished apps, with errors and special cases, and
+  judges the design, one the code. Once steps 7 and 10 work, tasks without risk are merged without you.
+  Sign-in, payments and personal data always come to you. Request 254 is built after step 10.
+- All plans are one now, with 15 steps done one after the other.
+- The plan of step 3, the prototype's screens in finished apps, with errors and special cases, and
   without changing existing apps unasked. It starts when better prototypes are merged.
+- The plan of step 4, the product standard: what every good product has, without extras slipping in.
 - Agents add the standard parts of a screen without asking, as in `.factory/screens.md`. Anything
   new that costs money, collects more personal data or sends messages is still asked.
 - Right after the better prototypes, finished apps get the same parts, before request 254 is
   built. That needs a plan of its own.
-- The browser journeys (D1 in `docs/enterprise-delivery-plan.md`, once step 2) wait until you say so.
+- The browser journeys (step 7 of `docs/enterprise-delivery-plan.md`) wait for their turn. The plan
+  is shown to you once more before they start.
 
 29 December 2026:
 
@@ -470,4 +473,5 @@ Most useful first.
   records branch on each look, which tens of thousands of runs would outgrow.
 - One search across everything. Each list has its own search only.
 - Enterprise products, gate by gate: `enterprise-delivery-plan.md`, rewritten and
-  approved on 30 December. A1 is built, A2 is in test. After it comes C1, the same screen parts in finished apps.
+  approved on 30 December. Step 1 is built and step 2 is in test. Then comes step 3, the same screens
+  in finished products.
