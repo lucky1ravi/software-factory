@@ -6,7 +6,8 @@ after the first real review.
 
 ## Rules
 
-- **Pink means one thing:** it needs you. Nothing else is pink.
+- **Pink means one thing:** it needs you. Nothing else is pink. A blue edge around an answer means
+  that it is chosen, so the mouse over another one doesn't make a blue edge.
 - **The frame stays.** The menu and the line at the top are on every page, also in a review. Only
   signing in has none. The menu folds to its pictures, with the button at the top or Ctrl+B. On a
   phone it comes out from the side. The app remembers on each device how a person left it.
@@ -18,6 +19,9 @@ after the first real review.
   that waits for them. What was sent doesn't count as waiting any more, although the factory
   needs about a minute to pick it up. If it refuses, or a second person has to approve too, the
   page asks again: with the factory's answer at the top, and with every choice still there.
+- **Nobody waits on the way.** GitHub needs a second or two for each request. So the app reads what
+  waits for a person before they open it. Where something still has to be read, its name and its
+  tabs are there first, and grey shapes keep the place of the rest.
 - **A run is read as phases,** cut at the gates: Scope, Design, Build, Release, Docs. A box at the
   end of a phase is the gate where you decide. The phase names come from the gate numbers, so a
   short route shows only its own.
@@ -36,7 +40,8 @@ after the first real review.
   both. What a person knew at the last approval is folded away.
 - **Approving without a look at the review asks once more.**
 - **A document gets the page.** The list beside it can be closed, and a button gives the text the
-  whole screen. Lines are never longer than one can read well.
+  whole screen. Lines are never longer than one can read well. Each document has a name in plain
+  words (`title_of` in `src/factory/web/views.py`), never the name of its file.
 - **Movement shows where something went,** such as the next step coming from the right. It is
   short, it is made with CSS alone, and it is off for people who asked their device for less.
 - **By product** is the one other view: one line for each app with what needs you, its open faults,
@@ -60,5 +65,5 @@ after the first real review.
   `web/` after a change.
 
 To look at the screens with made-up runs: `python -m factory.web --demo`. The "Screens" workflow
-opens every page and window in three sizes and looks for faults
-(`tests/screens/check_screens.py`).
+opens every page and window in the engines of Chrome, Firefox and Safari, in three sizes, and
+looks for faults (`tests/screens/check_screens.py`).

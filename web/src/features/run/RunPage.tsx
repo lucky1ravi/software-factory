@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useNow, useRun } from "../../api/queries";
 import { replyTo } from "../../api/reply";
+import type { RunView } from "../../api/types";
 import Band from "../../components/Band";
 import Body from "../../components/Body";
 import { BUTTON, LOOKS } from "../../components/Button";
@@ -45,6 +46,23 @@ function Answered({ text }: { text: string }) {
   );
 }
 
+/** What a request consists of. A part that needs a person is there only as long as it does, or while it is open. */
+function partsOf({ id, page }: RunRoute, view?: RunView, needsYou = false): Tab[] {
+  const waiting = view?.current ? view.detail.summary.waiting : null;
+  const asks = waiting === "answer";
+  const gate = waiting === "gate";
+  const parts: (Tab | false)[] = [
+    { key: "run", label: "Overview", icon: "overview", href: runLink(id) },
+    (asks || page === "questions") && {
+      key: "questions", label: "Questions", icon: "question", href: questionsLink(id), attention: asks && needsYou,
+      count: asks && needsYou ? view!.detail.questions.length || 1 : undefined,
+    },
+    (gate || page === "review") && { key: "review", label: "Review", icon: "decide", href: reviewLink(id), attention: gate && needsYou },
+    { key: "documents", label: "Documents", icon: "document", href: documentsLink(id), count: view?.detail.documents.filter((doc) => doc.group !== "Prototype").length },
+  ];
+  return parts.filter((part) => part !== false);
+}
+
 /** One request with all of its parts: they are tabs, so each is one click away from the others. */
 export default function RunPage({ route }: { route: RunRoute }) {
   const { id, page } = route;
@@ -53,26 +71,26 @@ export default function RunPage({ route }: { route: RunRoute }) {
   const [open, setOpen] = useState(false);
   const [more, setMore] = useState<More | null>(null);
   const now = useNow();
-  if (!run.data) return run.error ? <NoRun error={run.error} /> : <Loading error={null} />;
+  const name = "Parts of this request";
+  if (!run.data) {
+    if (run.error) return <NoRun error={run.error} />;
+    return (
+      <>
+        <Tabs label={name} tabs={partsOf(route)} now={page} />
+        <Loading error={null} />
+      </>
+    );
+  }
   const { detail, messages, busy, current } = run.data;
-  const { summary, questions } = detail;
+  const { summary } = detail;
   const { needs_you } = now.ofDetail(detail).summary;
   const reply = needs_you && current && !busy ? replyTo(messages, summary.since) : null;
-  const asks = current && summary.waiting === "answer";
-  const gate = current && summary.waiting === "gate";
-  // A part that needs a person is there only as long as it does, or while it is open.
-  const parts: (Tab | false)[] = [
-    { key: "run", label: "Overview", icon: "overview", href: runLink(id) },
-    (asks || page === "questions") && { key: "questions", label: "Questions", icon: "question", href: questionsLink(id), attention: asks && needs_you, count: asks && needs_you ? questions.length || 1 : undefined },
-    (gate || page === "review") && { key: "review", label: "Review", icon: "decide", href: reviewLink(id), attention: gate && needs_you },
-    { key: "documents", label: "Documents", icon: "document", href: documentsLink(id), count: detail.documents.filter((doc) => doc.group !== "Prototype").length },
-  ];
   const activity = `${BUTTON} ${LOOKS.quiet} aria-expanded:bg-soft aria-expanded:text-ink`;
   const label = <><Icon name="activity" size={18} /><span className="hidden sm:inline">Activity</span></>;
   const canDock = page === "run";
   return (
     <>
-      <Tabs label="Parts of this request" tabs={parts.filter((part) => part !== false)} now={page}>
+      <Tabs label={name} tabs={partsOf(route, run.data, needs_you)} now={page}>
         <div className="flex shrink-0 items-center gap-1">
           {/* On the overview it stands beside the rest, where there is room. Everywhere else it comes over the page. */}
           {canDock && <button type="button" aria-label="Activity" aria-expanded={docked} onClick={() => setDocked(!docked)} className={`${activity} @max-[72rem]/main:hidden`}>{label}</button>}

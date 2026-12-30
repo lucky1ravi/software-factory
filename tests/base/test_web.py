@@ -163,6 +163,15 @@ def test_a_gate_offers_to_approve_and_to_send_back(service: Service) -> None:
         ("prototype/pictures/overview-2.png", "Overview 2"),
         ("tasks/T-1/screens/today-s-rooms-phone.png", "T-1: Today's rooms: on a phone"),
         ("industry.md", "Industry duties"),
+        ("workflow.yaml", "Steps, limits and gates"),
+        ("07-put-off.yaml", "Held-back tests for a later task"),
+        ("12-change.patch", "Change of the app's own documents"),
+        ("comments/gate-1-1.md", "1. Sent back at Gate 1"),
+        ("comments/again-2.md", "2. Advice for the agent"),
+        ("comments/change-3.md", "3. Change of the request"),
+        ("earlier-work.md", "What was built before"),
+        ("runs/0186-a-bench/02-prd.md", "Request 186: Requirements"),
+        ("runs/0186-a-bench/T-001.patch", "Request 186: T-001: Merged code"),
         ("something-new.txt", "something-new.txt"),
     ],
 )
@@ -841,6 +850,7 @@ def test_documents_are_grouped_by_stage(in_tasks: bool, release_check: str) -> N
     )
     stages = {
         "00-request.md": "Scope",
+        "00-answers.md": "Scope",
         "02-prd.md": "Scope",
         "sources/1.md": "Scope",
         "04-prototype-notes.md": "Design",
@@ -856,6 +866,8 @@ def test_documents_are_grouped_by_stage(in_tasks: bool, release_check: str) -> N
     assert groups == stages | (
         {"tasks/T-001/09-build-log.md": "Build"} if in_tasks else {}
     )
+    # The request came before the answers, whatever the alphabet says.
+    assert list(groups)[:3] == ["00-request.md", "00-answers.md", "02-prd.md"]
 
 
 def test_an_app_that_the_factory_added_shows_before_an_update(

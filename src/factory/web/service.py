@@ -5,8 +5,10 @@ from __future__ import annotations
 import base64
 import re
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +84,13 @@ class Settings:
 PROVIDER_TEST = "providers-test.yml"
 
 
+def _together(*asks: Callable[[], Any]) -> list[Any]:
+    """The answers to several questions to GitHub. Each takes about half a second,
+    so they are asked side by side."""
+    with ThreadPoolExecutor(len(asks)) as pool:
+        return list(pool.map(lambda ask: ask(), asks))
+
+
 class Service:
     """Reads the runs and sends decisions, for one person."""
 
@@ -109,12 +118,17 @@ class Service:
 
     def home(self) -> dict[str, Any]:
         """Everything for the first screen."""
-        snapshot = self.reader.snapshot()
+        snapshot, issues, busy, private = _together(
+            self.reader.snapshot,
+            partial(self.remote.issues, LABEL),
+            self.remote.busy_issues,
+            self.remote.private,
+        )
         factory, workflow = self.settings.factory, self.settings.workflow
         with_run = {run.issue for run in snapshot.runs}
         starting = [
             {"issue": issue.number, "title": issue.title, "since": issue.created_at}
-            for issue in self.remote.issues(LABEL)
+            for issue in issues
             if issue.number not in with_run
         ]
         runs = [views.summary(run, factory) for run in snapshot.runs]
@@ -128,12 +142,12 @@ class Service:
             },
             "spent_usd": round(sum(run.spent_usd for run in runs), 2),
             "starting": starting,
-            "busy": sorted(self.remote.busy_issues()),
+            "busy": sorted(busy),
             "stopped_by": snapshot.stopped_by,
             "stopped_why": snapshot.stopped_why,
             "today_usd": round(views.today_usd(snapshot, workflow, self.clock()), 2),
             "day_usd": workflow.limits.day_usd,
-            "public": not self.remote.private(),
+            "public": not private,
             "warn_at": workflow.limits.warn_at,
             "months": views.usd_by_month(snapshot, workflow),
             "damaged": snapshot.damaged,
@@ -241,6 +255,9 @@ class Service:
             detail = replace(detail, new_app=asked)
         messages, busy = [], False
         if run.issue is not None:
+            comments, working = _together(
+                partial(self.remote.comments, run.issue), self.remote.busy_issues
+            )
             messages = [
                 {
                     "id": c.id,
@@ -249,9 +266,9 @@ class Service:
                     "at": c.at,
                     "body": c.body,
                 }
-                for c in self.remote.comments(run.issue)
+                for c in comments
             ]
-            busy = run.issue in self.remote.busy_issues()
+            busy = run.issue in working
         return {
             "detail": detail,
             "messages": messages,

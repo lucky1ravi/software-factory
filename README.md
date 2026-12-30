@@ -154,13 +154,13 @@ After the apps are merged, you can try them against each other: on GitHub, open 
 
 ## Changed your mind?
 
-While a run waits for you, write `/change what you want different` on its issue, or use **Change what you want** on the run's page. The requirements change first, then everything after them is done again, with the earlier documents as a start. Every gate asks again. What is already merged into the app stays.
+While a run waits for you, write `/change what you want different` on its issue, or choose **Change the request** behind the three dots on the request's page. The requirements change first, then everything after them is done again, with the earlier documents as a start. Every gate asks again. What is already merged into the app stays.
 
 ## Lessons: the same mistake only once
 
 When you approve a lesson, you can also say what the agent's work must **never** contain or must **always** contain. A program then checks it at every step, so the same mistake can't get through again. On a run's issue: put `never: TODO` or `always: Out of scope` on the lines under `/lesson approve L1`.
 
-When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.
+When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. What you only choose in a review is none, because it says how this app should be. Your own words there are one. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.
 
 It also learns from three more places:
 

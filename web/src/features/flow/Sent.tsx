@@ -24,9 +24,25 @@ interface Props {
   children?: ReactNode;
 }
 
+/** Where to go once their part is done: the next thing that waits for them, or back. */
+export function Onward({ id, children }: { id: string; children?: ReactNode }) {
+  const next = useHomeRuns().find((run) => run.needs_you && run.id !== id);
+  return (
+    <p className="flex flex-wrap gap-3">
+      {next && (
+        <a href={nextLink(next)} className={`${BUTTON} ${LOOKS.main}`}>
+          Next for you: {next.title}
+          <Icon name="forward" size={18} />
+        </a>
+      )}
+      <a href="#/" className={`${BUTTON} ${next ? LOOKS.plain : LOOKS.main}`}>Back to Today</a>
+      {children}
+    </p>
+  );
+}
+
 /** The end of the way: what was done, what happens now, and where to go from here. */
 export default function Sent({ id, kind, title, about, coming = [], children }: Props) {
-  const next = useHomeRuns().find((run) => run.needs_you && run.id !== id);
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
       <div className="rounded-2xl border border-rule bg-sheet px-5 py-9 shadow-card sm:px-10">
@@ -55,16 +71,9 @@ export default function Sent({ id, kind, title, about, coming = [], children }: 
             </ol>
           </section>
         )}
-        <p className="flex flex-wrap gap-3">
-          {next && (
-            <a href={nextLink(next)} className={`${BUTTON} ${LOOKS.main}`}>
-              Next for you: {next.title}
-              <Icon name="forward" size={18} />
-            </a>
-          )}
-          <a href="#/" className={`${BUTTON} ${next ? LOOKS.plain : LOOKS.main}`}>Back to Today</a>
+        <Onward id={id}>
           <a href={runLink(id)} className={`${BUTTON} ${LOOKS.quiet}`}>Follow this request</a>
-        </p>
+        </Onward>
       </div>
     </div>
   );

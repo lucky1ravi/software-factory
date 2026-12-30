@@ -55,7 +55,7 @@ interface ChoiceProps extends Offered {
 function Choice({ group, many, number, name, means, suggested, chosen, onChoose, onPress, children }: ChoiceProps) {
   return (
     <div
-      className={`rounded-xl border bg-sheet transition-[border-color,background-color,box-shadow] duration-150 has-[>label>input:focus-visible]:outline-2 has-[>label>input:focus-visible]:outline-offset-2 has-[>label>input:focus-visible]:outline-primary ${chosen ? "border-primary bg-chosen shadow-[inset_0_0_0_1px_var(--primary)]" : "border-edge/45 shadow-card hover:border-primary hover:shadow-lift"}`}
+      className={`rounded-xl border bg-sheet transition-[border-color,background-color,box-shadow] duration-150 has-[>label>input:focus-visible]:outline-2 has-[>label>input:focus-visible]:outline-offset-2 has-[>label>input:focus-visible]:outline-primary ${chosen ? "border-primary bg-chosen shadow-[inset_0_0_0_1px_var(--primary)]" : "border-edge/45 shadow-card hover:border-edge hover:shadow-lift"}`}
     >
       <label
         className="flex min-h-14 cursor-pointer items-center gap-3.5 px-4 py-2.5"

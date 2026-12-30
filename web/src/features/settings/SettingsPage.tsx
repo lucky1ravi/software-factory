@@ -264,7 +264,7 @@ function Models({ settings }: { settings: ProviderSettings }) {
         <fieldset className="grid gap-3 @2xl/main:grid-cols-2 @6xl/main:grid-cols-3">
           <legend className="sr-only">Provider in use</legend>
           {settings.providers.map((one) => (
-            <label key={one.id} className="flex cursor-pointer gap-3 rounded-xl border border-edge/45 p-3.5 transition-colors hover:border-primary has-checked:border-primary has-checked:bg-chosen">
+            <label key={one.id} className="flex cursor-pointer gap-3 rounded-xl border border-edge/45 p-3.5 transition-colors hover:border-edge has-checked:border-primary has-checked:bg-chosen">
               <input type="radio" name="provider" value={one.id} checked={active === one.id} onChange={() => setActive(one.id)} className="mt-0.5" />
               <span>
                 <span className="block font-semibold">{one.name}</span>

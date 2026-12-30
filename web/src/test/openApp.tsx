@@ -68,6 +68,8 @@ export function openApp(hash: string, answers: Record<string, unknown>) {
   const shown = render(<QueryClientProvider client={client}><App /></QueryClientProvider>);
   return {
     ...shown,
+    /** What was asked of the server so far. */
+    asked: () => fetcher.mock.calls.map(([path]) => path),
     /** What a person sent last. */
     sent: () => {
       const last = fetcher.mock.calls.filter(([, init]) => init?.method === "POST").at(-1);

@@ -163,6 +163,9 @@ test("the end says what happens now, and leads on", async () => {
   await heading("To-do list");
   const page = within(screen.getByRole("main"));
   expect(page.getByText("Your decision at Gate 1 is sent")).toBeInTheDocument();
+  // Here too it is said once, with the way on.
+  expect(page.getAllByText(/picks it up/)).toHaveLength(1);
+  expect(page.getByRole("link", { name: "Next for you: Room booking" })).toBeVisible();
   expect(page.queryByText(/waits for you|needs you|your turn/i)).toBeNull();
   expect(page.queryByRole("button", { name: /Approve|Send back/ })).toBeNull();
 });

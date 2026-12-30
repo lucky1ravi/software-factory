@@ -11,6 +11,7 @@ import Sure from "../../components/Sure";
 import Tag from "../../components/Tag";
 import { many } from "../../format";
 import { questionsLink, reviewLink } from "../../router";
+import { Onward } from "../flow/Sent";
 import { isStarted } from "../flow/useChoices";
 import { answersOf, asker } from "../questions/QuestionsPage";
 import { reviewOf } from "../review/ReviewPage";
@@ -158,7 +159,7 @@ export default function DecisionPanel({ id, detail, busy, onMore }: Props) {
       <div className="space-y-4">
         {status}
         {/* Once it is sent, it can't be sent twice. The run soon has something new. */}
-        {!sent && inside}
+        {sent ? <Onward id={id} /> : inside}
       </div>
     </Card>
   );

@@ -71,12 +71,12 @@ export const useRuns = (wanted: RunsWanted) => {
 export const useProducts = () =>
   useQuery({ queryKey: ["products"], queryFn: () => get<ProductSummary[]>("/api/products"), refetchInterval: 30_000 });
 
-export const useRun = (id: string) =>
-  useQuery({
-    queryKey: ["run", id],
-    queryFn: () => get<RunView>(`/api/runs/${encodeURIComponent(id)}`),
-    refetchInterval: 10_000,
-  });
+const runQuery = (id: string) => ({
+  queryKey: ["run", id],
+  queryFn: () => get<RunView>(`/api/runs/${encodeURIComponent(id)}`),
+});
+
+export const useRun = (id: string) => useQuery({ ...runQuery(id), refetchInterval: 10_000 });
 
 /** `seen` is part of the key, so a file is read again when the run has moved on. */
 export const useRunFile = (id: string, name: string, seen: string) =>
@@ -211,8 +211,11 @@ export function useNow() {
     isSent(run)
       ? { ...run, needs_you: false, since: null, headline: "Sent. The factory picks it up in about a minute", track: answered(run.track) }
       : run;
+  // On its own page, a card says the rest.
   const ofDetail = (detail: Detail): Detail =>
-    isSent(detail.summary) ? { ...detail, summary: ofRun(detail.summary), steps: answered(detail.steps) } : detail;
+    isSent(detail.summary)
+      ? { ...detail, summary: { ...ofRun(detail.summary), headline: "What you sent is on its way to the factory" }, steps: answered(detail.steps) }
+      : detail;
   return { sentOf, ofRun, ofDetail };
 }
 
@@ -220,4 +223,23 @@ export function useNow() {
 export function useHomeRuns(): Summary[] {
   const now = useNow();
   return (useHome().data?.runs ?? []).map(now.ofRun);
+}
+
+/** So many of the runs that wait for this person are read ahead. */
+const AHEAD = 5;
+
+/**
+ * Reading a run takes a second or two. What waits for this person is what they open next,
+ * so it is read before they do. It is read again when it waits for something new.
+ */
+export function useReadAhead(): void {
+  const client = useQueryClient();
+  const waiting = useHomeRuns().filter((run) => run.needs_you).slice(0, AHEAD);
+  const news = JSON.stringify(waiting.map(({ id, since }) => [id, since]));
+  useEffect(() => {
+    for (const [id] of JSON.parse(news) as [string, string | null][]) {
+      // It is kept for as long as the app is open, because until then it doesn't change.
+      void client.prefetchQuery({ ...runQuery(id), gcTime: Infinity });
+    }
+  }, [client, news]);
 }

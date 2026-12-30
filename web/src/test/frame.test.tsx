@@ -1,13 +1,19 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { Detail } from "../api/types";
-import { documentsLink, productLink, runLink } from "../router";
+import { documentsLink, productLink, reviewLink, runLink } from "../router";
 import { DETAIL, goTo, heading, homeOf, openApp, press, SUMMARY, talk, viewOf } from "./openApp";
 
 const RUN = `/api/runs/${SUMMARY.id}`;
 const open = (hash: string, detail: Detail = DETAIL, more: Record<string, unknown> = {}) =>
   openApp(hash, { [RUN]: viewOf(detail), "/api/home": homeOf(detail.summary), ...more });
+
+/** From now on the server doesn't answer when it is asked for this. */
+function silent(path: string) {
+  const usual = window.fetch;
+  vi.stubGlobal("fetch", vi.fn((asked: string, init?: RequestInit) => (asked === path ? new Promise<Response>(() => undefined) : usual(asked, init))));
+}
 
 const menu = () => within(screen.getByRole("navigation", { name: "Main" }));
 const trail = () => within(screen.getByRole("navigation", { name: "Where you are" })).getAllByRole("link");
@@ -65,6 +71,29 @@ test("whoever signed in can sign out, also in a small menu and when nothing can 
     path === "/api/home" ? new Response(JSON.stringify({ error: "GitHub doesn't answer." }), { status: 502 }) : usual(path, init),
   ));
   await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+});
+
+test("what waits for a person is read before they open it", async () => {
+  const others = homeOf(SUMMARY, { ...SUMMARY, id: "0013-y", title: "Rates", needs_you: false, waiting: null });
+  const { asked } = open("#/", DETAIL, { "/api/home": others });
+  await heading("One thing needs you");
+  await waitFor(() => expect(asked()).toContain(RUN));
+  // Only that. The others may never be opened.
+  expect(asked()).not.toContain("/api/runs/0013-y");
+  silent(RUN);
+  await goTo("To-do list");
+  await heading("To-do list");
+  expect(screen.getByRole("button", { name: "Approve gate 1" })).toBeInTheDocument();
+});
+
+test("a request has its name and its parts while the rest of it is read", async () => {
+  open(reviewLink(SUMMARY.id));
+  silent(RUN);
+  await screen.findByText("Reading from the factory…");
+  await waitFor(() => expect(trail().map((link) => link.textContent)).toEqual(["Requests", "To-do list"]));
+  const parts = within(screen.getByRole("navigation", { name: "Parts of this request" }));
+  expect(parts.getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Review", "Documents"]);
+  expect(parts.getByRole("link", { name: "Review" })).toHaveAttribute("aria-current", "page");
 });
 
 test("a decision isn't called sent any longer than the factory needs", async () => {

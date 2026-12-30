@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { useRun } from "../api/queries";
+import { useHomeRuns, useRun } from "../api/queries";
 import { isRun, productLink, runLink, type Route } from "../router";
 import { placeOf } from "./places";
 import Icon from "./Icon";
@@ -45,9 +45,11 @@ export function useFrom(route: Route): From {
   return here ?? from;
 }
 
-/** The name of the request, once it is read. */
+/** The name of the request, from the first place that knows it. */
 function RunName({ id }: { id: string }) {
-  return <>{useRun(id).data?.detail.summary.title ?? `Request ${Number.parseInt(id, 10) || id}`}</>;
+  const listed = useHomeRuns().find((run) => run.id === id);
+  const { title } = useRun(id).data?.detail.summary ?? listed ?? { title: `Request ${Number.parseInt(id, 10) || id}` };
+  return <>{title}</>;
 }
 
 /** Where you are, and the way back. */

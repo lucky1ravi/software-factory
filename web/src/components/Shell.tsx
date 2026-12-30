@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { useReadAhead } from "../api/queries";
 import type { Route } from "../router";
 import { useKept } from "../useKept";
 import { IconButton } from "./Button";
@@ -44,6 +45,7 @@ export default function Shell({ route, web, children }: Props) {
   const [drawer, setDrawer] = useState(false);
   const from = useFrom(route);
   const here = route.page === "new" ? "new" : from.page;
+  useReadAhead();
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "b" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
