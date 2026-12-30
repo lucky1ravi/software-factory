@@ -1,0 +1,14 @@
+request: Make a simple to-do list app where tasks are added, ticked off and deleted
+app: null
+type: new_product
+size: M
+reason: A new app with one main feature
+touches:
+- login
+- payments
+- personal_data
+changes:
+- screens
+client_data: false
+missing: []
+confidence: 0.95
