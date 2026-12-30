@@ -1,13 +1,13 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 29 December 2026.
+Last updated: 30 December 2026.
 
 ## Waiting for you
 
 | What | Why it matters |
 | --- | --- |
-| 31 lessons still wait (Lessons screen) | On 28 December you approved 41 for every run, rejected 23 and chose to leave the rest waiting. Agents use a lesson only after your yes |
+| 42 lessons still wait (Lessons screen) | On 28 December you approved 41 for every run, rejected 23 and chose to leave the rest waiting. More came since. Agents use a lesson only after your yes. L110 is no mistake of an agent, only what you chose for request 254, so reject it |
 | Before any release of the to-do list: give `budget_email` for one environment | The budget alert is made only with an address. The other safety changes are merged, and `staging` and `production` take releases from `main` only. The repository is public now, so you can also set a required reviewer for `production` on GitHub |
 | Give the secret `APPS_TOKEN` the permission **Actions: Read-only** | Without it the approval screen can't say how an app's own tests on GitHub ended |
 | Double tap "Delete" on a real phone | The tests have no real phone |
@@ -272,11 +272,13 @@ Checked:
 - A merge that GitHub refuses, with made-up data: the gate waits again and says why, and it can be
   approved again. Before, the app refused the second approval.
 
+- You sent request 254 back from the review on 30 December. The factory took it, and agent 2 came
+  back with 18 questions.
+
 Not checked:
 
-- A real request that is sent back or approved from the review. Both wait for you.
-- Decisions of agent 3 in a real request. Request 254 was reviewed before this was built, so it
-  shows none until it is sent back once.
+- A real request that is approved from the review.
+- Decisions of agent 3 in a real request. Request 254 shows them when it is at Gate 1 again.
 - A person who doesn't know the factory, reviewing with it.
 
 Still weak:
@@ -285,7 +287,48 @@ Still weak:
   "the release role can register a task definition". Few people can judge that.
 - The same fault in other words can still be shown twice. In doubt the app shows two, so that it
   hides none.
-- What you choose in a review does not become a lesson.
+
+## The frame around reviews, and one question at a time: built on 30 December
+
+After your first real review you named seven problems with the app. What changed:
+
+- A review and the questions stay inside the app, with the menu and the parts of the request
+  around them. The names at the top lead back to where you came from. At the end, the app says
+  what happens now and leads to the next thing that waits for you.
+- The menu folds to its pictures. The list of documents and the activity can be closed. A document
+  gets the page, with its contents beside it, and a button for the whole screen.
+- Questions come one at a time, with the suggestion already chosen. No list of targets and
+  assumptions stands above them any more: it is behind **Look something up**.
+- All pages have the new look, with movement, in light and dark colours and on a phone. It needed
+  no new package.
+- The app reads what waits for you before you open it. From the click on **Answer** to the first
+  question it took 2.4 seconds, and now 0.1. The start of the app went from 2.5 to 1.4 seconds.
+- Every document has a name in plain words. Some showed the name of their file before.
+- A decision that the factory refuses, or that needs a second person too, is asked again with the
+  factory's answer. The same decision can then be sent again.
+- What you choose in a review doesn't become a lesson, because it says how this app should be.
+  Your own words at its end do.
+
+Checked:
+
+- Every screen in the engines of Chrome, Firefox and Safari, on a laptop, on a phone and in dark
+  colours: no error, nothing that scrolls sideways, and no accessibility fault that a program can
+  find. GitHub does this after every change now.
+- The whole way through a review and through the questions, with the number keys and Enter, on
+  laptop and phone size and in the same three engines. The requests were made up.
+- The two real requests that wait for you, only looking. Nothing was sent.
+- A refused decision and the first of two approvals, with made-up data.
+- The speed, with the real requests on your computer.
+
+Not checked:
+
+- Real answers sent from the new page. Request 254 waits with 18 questions.
+- A real phone, a person who uses a screen reader, and a person who doesn't know the factory.
+- A real refusal by the factory. It was tried with made-up data.
+
+Still weak:
+
+- What you chose is kept on one device until it is sent. On another device you start again.
 
 ## Agent tests
 
