@@ -51,3 +51,22 @@ function shortLines() {
   }
   return found;
 }
+
+/** An empty strip at the left: something wide begins further in, and nothing stands beside it. */
+function strips() {
+  const main = document.querySelector("main");
+  const half = main.getBoundingClientRect().width / 2;
+  const found = [];
+  for (const it of main.querySelectorAll("*")) {
+    const box = it.getBoundingClientRect();
+    const { display, position } = getComputedStyle(it);
+    if (box.width <= half || display.startsWith("inline") || ["absolute", "fixed"].includes(position) || !it.checkVisibility()) continue;
+    const around = it.parentElement;
+    const { paddingLeft, borderLeftWidth } = getComputedStyle(around);
+    const empty = box.left - around.getBoundingClientRect().left - parseFloat(paddingLeft) - parseFloat(borderLeftWidth);
+    if (empty <= 48) continue;
+    const beside = [...around.children].map((one) => one.getBoundingClientRect()).some((one) => one.width > 0 && one.right <= box.left + 1);
+    if (!beside) found.push(`an empty strip of ${Math.round(empty)} pixels at the left of "${said(it)}"`);
+  }
+  return found;
+}

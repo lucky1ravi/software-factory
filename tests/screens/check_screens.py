@@ -3,8 +3,9 @@
 It fails on an accessibility fault that a program can find (WCAG 2.2 AA and the usual
 good practice), on an error in the browser, and on a page that is wider than its
 window. It also fails if something lies over a button, if a line ends although the next
-word still fits, and if a button that opens something doesn't close it with a second
-click on the same spot. Run it after `npm ci` in `web`:
+word still fits, if there is an empty strip at the left, and if a button that opens
+something doesn't close it with a second click on the same spot. Run it after `npm ci`
+in `web`:
 
     python tests/screens/check_screens.py
 """
@@ -48,9 +49,11 @@ SCREENS = (
 )
 # The longest made-up document. Its lines have to fill the page.
 LONG = "run/0018-a-to-do-list-for-the-team/file/02-prd.md"
-# A laptop with the whole menu, a phone, and a window that starts with the small menu.
+# A laptop and a large monitor with the whole menu, a phone, and a window that starts
+# with the small menu.
 SIZES = (
-    ("desktop", 1536, 730, "light"),
+    ("laptop", 1536, 730, "light"),
+    ("monitor", 1920, 1000, "light"),
     ("phone", 390, 780, "light"),
     ("dark", 1100, 900, "dark"),
 )
@@ -151,7 +154,8 @@ def faults(page: Any, screen: str, errors: list[str]) -> list[str] | None:
     page.evaluate("document.querySelectorAll('details').forEach(x => x.open = true)")
     for script in (AXE, RULES):
         page.add_script_tag(content=script.read_text(encoding="utf-8"))
-    found += page.evaluate(FIND) + page.evaluate("shortLines()")
+    found += page.evaluate(FIND)
+    found += page.evaluate("[...shortLines(), ...strips()]")
     if button != SMALL_LIST:
         found += page.evaluate("covered()")
     if button and before == after:

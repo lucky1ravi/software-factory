@@ -322,9 +322,9 @@ Then you tried it and named three more faults. They are corrected, everywhere th
 
 Checked:
 
-- Every screen in the engines of Chrome, Firefox and Safari, on a laptop, on a phone and in dark
-  colours: no error, nothing that scrolls sideways, and no accessibility fault that a program can
-  find. GitHub does this after every change now.
+- Every screen in the engines of Chrome, Firefox and Safari, on a laptop, a large monitor and a
+  phone, and in dark colours: no error, nothing that scrolls sideways, and no accessibility fault
+  that a program can find. GitHub does this after every change now.
 - The same check now finds the three faults above by itself. On the old screens it does, and on the
   new ones it finds none.
 - The whole way through a review and through the questions, with the number keys and Enter, on
