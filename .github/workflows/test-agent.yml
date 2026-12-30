@@ -15,7 +15,7 @@ on:
           with its decisions. Agent 3 has prototypes and decisions too, agent 7 designs, and
           agent 6 has changes to code.
         type: choice
-        options: [cases, held-back, sizes, attacks, prototypes, decisions, designs, changes, changes-held-back]
+        options: [cases, held-back, sizes, attacks, prototypes, decisions, designs, changes, changes-held-back, screens]
         default: cases
       only:
         description: Only these requests, with commas. Empty means all of them.
