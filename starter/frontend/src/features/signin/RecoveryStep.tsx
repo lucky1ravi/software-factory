@@ -17,7 +17,7 @@ export function RecoveryStep({ onNext }: { onNext: (next: NextStep) => void }) {
     recover.mutate(String(new FormData(event.currentTarget).get("code")).trim());
   };
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="k-form">
       <Field
         label="Recovery code"
         name="code"

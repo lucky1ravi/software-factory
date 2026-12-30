@@ -4,6 +4,7 @@ import { post } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { Problem } from "../../components/Problem";
+import { Note } from "../../kit/parts";
 
 export function ForgotStep() {
   const ask = useMutation({
@@ -15,14 +16,14 @@ export function ForgotStep() {
   };
   if (ask.isSuccess) {
     return (
-      <p role="status">
-        If that address has an account, a link is on its way. It works for 30 minutes.
-      </p>
+      <Note icon="mail">
+        If that address has an account, a link is on its way. It works for 30 minutes. Look in the
+        folder for unwanted mail too.
+      </Note>
     );
   }
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <p>We send a link to choose a new password.</p>
+    <form onSubmit={submit} className="k-form">
       <Field label="Email" name="email" type="email" autoComplete="username" required />
       <Problem error={ask.error} />
       <Button type="submit" disabled={ask.isPending}>

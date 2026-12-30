@@ -1,3 +1,5 @@
+import { Action, Note } from "../kit/parts";
+
 interface Props {
   error: Error | null;
   /** For something that couldn't be loaded. A form has its own button. */
@@ -10,13 +12,17 @@ export function Problem({ error, onRetry }: Props) {
     return null;
   }
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-danger">
-      <p>{error.message}</p>
-      {onRetry && (
-        <button type="button" onClick={onRetry} className="min-h-11 font-medium underline">
-          Try again
-        </button>
-      )}
-    </div>
+    <Note
+      tone="bad"
+      acts={
+        onRetry && (
+          <Action small icon="again" onClick={onRetry}>
+            Try again
+          </Action>
+        )
+      }
+    >
+      {error.message}
+    </Note>
   );
 }

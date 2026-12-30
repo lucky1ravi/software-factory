@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ApiError, get, onSignedOut, post } from "./api/client";
 import type { Me } from "./api/types";
+import { Door } from "./components/Door";
 import { Layout } from "./components/Layout";
 import { Problem } from "./components/Problem";
 import { HistoryPage } from "./features/history/HistoryPage";
@@ -36,7 +37,11 @@ export function App() {
     return <ResetPasswordPage token={resetToken} onDone={leave} />;
   }
   if (me.isPending) {
-    return <p className="p-6">Loading…</p>;
+    return (
+      <p role="status" className="p-6">
+        Loading…
+      </p>
+    );
   }
   const startAfresh = async () => {
     setEnded(false);
@@ -47,9 +52,9 @@ export function App() {
   }
   if (!me.data) {
     return (
-      <main className="p-6">
+      <Door title="The app can't start right now">
         <Problem error={me.error} onRetry={() => void me.refetch()} />
-      </main>
+      </Door>
     );
   }
   const signOut = async () => {

@@ -2,8 +2,10 @@ import { useMutation } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { post } from "../../api/client";
 import { Button } from "../../components/Button";
+import { Door } from "../../components/Door";
 import { Field } from "../../components/Field";
 import { Problem } from "../../components/Problem";
+import { Note } from "../../kit/parts";
 
 /** Opened from the link in the email. */
 export function ResetPasswordPage({ token, onDone }: { token: string; onDone: () => void }) {
@@ -15,17 +17,16 @@ export function ResetPasswordPage({ token, onDone }: { token: string; onDone: ()
     reset.mutate(String(new FormData(event.currentTarget).get("password")));
   };
   return (
-    <main className="mx-auto mt-16 max-w-sm space-y-6 rounded border border-line bg-white p-8">
-      <h1 className="text-2xl font-semibold">Choose a new password</h1>
+    <Door title="Choose a new password">
       {reset.isSuccess ? (
         <>
-          <p role="status">Your password is saved. Sign in with it.</p>
+          <Note icon="check">Your password is saved. Sign in with it.</Note>
           <Button type="button" onClick={onDone}>
             Go to sign in
           </Button>
         </>
       ) : (
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="k-form">
           <Field
             label="New password"
             name="password"
@@ -39,11 +40,11 @@ export function ResetPasswordPage({ token, onDone }: { token: string; onDone: ()
           <Button type="submit" disabled={reset.isPending}>
             Save password
           </Button>
-          <button type="button" className="block underline" onClick={onDone}>
+          <button type="button" className="k-link" onClick={onDone}>
             Back to sign in
           </button>
         </form>
       )}
-    </main>
+    </Door>
   );
 }

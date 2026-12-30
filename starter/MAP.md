@@ -44,6 +44,7 @@ Follow what the team feature does (`account/` and `features/team/`).
    - `Confirm` before something that can't easily be taken back, and `useKit().tell` to say that something worked.
    - Something that two people may change at the same time has a `version`. The server refuses an old one with `ChangedMeanwhile`, and `FormPanel` lets the person choose.
    - `Card` for a box, `Person` with `photoAt(...)` wherever somebody is shown, `ago` and `moment` for times.
+   - `components/Door.tsx` is the page before the sign-in. Its sentence says what this product does for people: write the product's own.
    - Never change `kit.css`. What only this product needs goes in `index.css`.
 7. **A test that another company can't see or change the new data,** like `CompanySeparationTest`.
 8. **A call that another app makes** goes under `/api/apps/`, in the package `apps` or the feature's own. The controller takes `@AuthenticationPrincipal CallingApp app`, works in `app.companyId()`, and writes to `History` with `app.actorId()`, naming the app in the subject. A person's sign-in doesn't reach these addresses, and a key reaches no others.

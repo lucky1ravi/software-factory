@@ -18,14 +18,7 @@ export function SignInAgain({ needed, onDone, children }: Props) {
       <div inert={needed} hidden={needed}>
         {children}
       </div>
-      {needed && (
-        <div className="min-h-screen bg-page px-4 py-1">
-          <p role="status" className="mx-auto mt-8 max-w-sm">
-            Your sign-in has ended. Sign in to go on where you were. What you typed is still there.
-          </p>
-          <SignInPage onDone={onDone} />
-        </div>
-      )}
+      {needed && <SignInPage onDone={onDone} ended />}
     </>
   );
 }

@@ -17,8 +17,7 @@ export function NewPasswordStep({ onNext }: { onNext: (next: NextStep) => void }
     change.mutate(String(new FormData(event.currentTarget).get("password")));
   };
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <p>Your password was set by someone else. Choose your own.</p>
+    <form onSubmit={submit} className="k-form">
       <Field
         label="New password"
         name="password"

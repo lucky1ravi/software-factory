@@ -1,22 +1,41 @@
+import { useState } from "react";
 import { Button } from "../../components/Button";
+import { Action } from "../../kit/parts";
 
 /** Shown once, right after the phone was set up. */
 export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const [told, setTold] = useState("");
+  const all = codes.join("\r\n");
+  const copy = () =>
+    navigator.clipboard.writeText(all).then(
+      () => setTold("Copied."),
+      () => setTold("This browser doesn't let the page copy. Save them as a file, or write them down."),
+    );
   return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-semibold">Save your recovery codes</h2>
-      <p>
-        If you lose your phone, one of these codes lets you in. Keep them somewhere safe, apart
-        from your password. They are not shown again.
-      </p>
-      <ul className="space-y-1 rounded border border-line p-3 font-mono text-sm">
+    <>
+      <ul className="door-codes">
         {codes.map((code) => (
           <li key={code}>{code}</li>
         ))}
       </ul>
+      <div className="k-acts">
+        <Action small icon="copy" onClick={() => void copy()}>
+          Copy
+        </Action>
+        <a
+          className="k-btn small"
+          href={`data:text/plain;charset=utf-8,${encodeURIComponent(all)}`}
+          download="recovery-codes.txt"
+        >
+          Save as a file
+        </a>
+      </div>
+      <p role="status" className="k-quiet">
+        {told}
+      </p>
       <Button type="button" onClick={onDone}>
         I have saved them
       </Button>
-    </div>
+    </>
   );
 }

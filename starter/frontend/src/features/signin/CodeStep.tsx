@@ -16,7 +16,7 @@ export function CodeStep({ onDone }: { onDone: (answer: SignedIn) => void }) {
     check.mutate(String(new FormData(event.currentTarget).get("code")).trim());
   };
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="k-form">
       <Field
         label="Six-digit code from your app"
         name="code"

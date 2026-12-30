@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { get } from "../../api/client";
 import type { NextStep, SignedIn, SignInOptions } from "../../api/types";
+import { Door } from "../../components/Door";
+import { Note } from "../../kit/parts";
 import { CodeSetup } from "./CodeSetup";
 import { CodeStep } from "./CodeStep";
 import { ForgotStep } from "./ForgotStep";
@@ -12,7 +14,32 @@ import { RecoveryStep } from "./RecoveryStep";
 
 type Step = NextStep | "PASSWORD" | "RECOVERY" | "FORGOT";
 
-export function SignInPage({ onDone }: { onDone: () => void }) {
+const WORDS: Record<Step, { title: string; text?: string }> = {
+  PASSWORD: { title: "Sign in" },
+  FORGOT: { title: "Forgot your password?", text: "We send you a link to choose a new one." },
+  NEW_PASSWORD: {
+    title: "Choose your own password",
+    text: "The one that you have was set by somebody else.",
+  },
+  SET_UP_CODE: {
+    title: "Set up your phone",
+    text: "Scan this with an authenticator app. From then on, it shows you a code for each sign-in.",
+  },
+  CODE: { title: "One more step", text: "Open the authenticator app on your phone." },
+  RECOVERY: { title: "Sign in without your phone", text: "Then you set up the new one." },
+};
+const SAVE_CODES = {
+  title: "Save your recovery codes",
+  text: "If you lose your phone, one of these codes lets you in. Keep them somewhere safe, apart from your password. They are not shown again.",
+};
+
+interface Props {
+  onDone: () => void;
+  /** The sign-in ended in the middle of work. */
+  ended?: boolean;
+}
+
+export function SignInPage({ onDone, ended }: Props) {
   const options = useQuery({
     queryKey: ["sign-in-options"],
     queryFn: () => get<SignInOptions>("/api/sign-in/options"),
@@ -33,8 +60,12 @@ export function SignInPage({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <main className="mx-auto mt-16 max-w-sm space-y-6 rounded border border-line bg-white p-8">
-      <h1 className="text-2xl font-semibold">Sign in</h1>
+    <Door {...(codes.length > 0 ? SAVE_CODES : WORDS[step])}>
+      {ended && (
+        <Note icon="clock" title="Your sign-in has ended.">
+          Sign in to go on where you were. What you typed is still there.
+        </Note>
+      )}
       {codes.length > 0 ? (
         <RecoveryCodes codes={codes} onDone={onDone} />
       ) : (
@@ -42,18 +73,16 @@ export function SignInPage({ onDone }: { onDone: () => void }) {
           {step === "PASSWORD" && (
             <>
               {companyRefused && (
-                <p role="alert" className="text-danger">
-                  Your company sign-in didn't work. Ask an admin to add you.
-                </p>
+                <Note tone="bad">Your company sign-in didn't work. Ask an admin to add you.</Note>
               )}
               <PasswordStep onNext={setStep} />
               {options.data?.passwordReset && (
-                <button type="button" className="underline" onClick={() => setStep("FORGOT")}>
+                <button type="button" className="k-link" onClick={() => setStep("FORGOT")}>
                   Forgot your password?
                 </button>
               )}
               {options.data?.companySignIn && (
-                <a className="block underline" href="/oauth2/authorization/company">
+                <a className="k-link" href="/oauth2/authorization/company">
                   Sign in with your company account
                 </a>
               )}
@@ -62,7 +91,7 @@ export function SignInPage({ onDone }: { onDone: () => void }) {
           {step === "FORGOT" && (
             <>
               <ForgotStep />
-              <button type="button" className="underline" onClick={() => setStep("PASSWORD")}>
+              <button type="button" className="k-link" onClick={() => setStep("PASSWORD")}>
                 Back to sign in
               </button>
             </>
@@ -71,18 +100,21 @@ export function SignInPage({ onDone }: { onDone: () => void }) {
           {step === "SET_UP_CODE" && <CodeSetup />}
           {(step === "SET_UP_CODE" || step === "CODE") && <CodeStep onDone={signedIn} />}
           {step === "CODE" && (
-            <button type="button" className="underline" onClick={() => setStep("RECOVERY")}>
+            <button type="button" className="k-link" onClick={() => setStep("RECOVERY")}>
               I don't have my phone
             </button>
           )}
           {step === "RECOVERY" && (
             <>
               <RecoveryStep onNext={setStep} />
-              <p className="text-sm text-soft">No codes either? Ask an admin to reset your sign-in.</p>
+              <button type="button" className="k-link" onClick={() => setStep("CODE")}>
+                I have my phone
+              </button>
+              <p className="k-quiet">No codes either? Ask an admin to reset your sign-in.</p>
             </>
           )}
         </>
       )}
-    </main>
+    </Door>
   );
 }

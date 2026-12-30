@@ -17,7 +17,7 @@ export function PasswordStep({ onNext }: { onNext: (next: NextStep) => void }) {
     signIn.mutate(new FormData(event.currentTarget));
   };
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="k-form">
       <Field label="Email" name="email" type="email" autoComplete="username" required />
       <Field
         label="Password"

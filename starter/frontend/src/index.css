@@ -32,9 +32,31 @@
   }
 }
 
-@layer base {
-  /* The pages before the sign-in. */
-  :is(input, select):not(.k-app *) {
-    @apply w-full rounded border border-line bg-white px-3 py-2;
+@layer components {
+  .door-points {
+    display: grid;
+    gap: 14px;
+    max-width: 44ch;
+  }
+
+  .door-points li {
+    display: flex;
+    gap: 12px;
+  }
+
+  .door-points svg {
+    flex: none;
+    margin-top: 2px;
+  }
+
+  .door-codes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 6px 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 13.5px;
   }
 }

@@ -22,17 +22,17 @@ export function CodeSetup() {
     retry: false,
   });
   return (
-    <div className="space-y-3">
-      <p>Scan this with an authenticator app on your phone.</p>
+    <div style={{ display: "grid", gap: 10 }}>
+      {setup.isPending && <p role="status">Loading…</p>}
       {setup.data && (
         <>
-          <img src={setup.data.picture} alt="Code to scan with the authenticator app" />
-          <p className="text-sm break-all text-soft">
+          <img src={setup.data.picture} alt="Code to scan with the authenticator app" style={{ justifySelf: "center" }} />
+          <p className="k-quiet" style={{ overflowWrap: "anywhere" }}>
             Or type this key into the app: {setup.data.secret}
           </p>
         </>
       )}
-      <Problem error={setup.error} />
+      <Problem error={setup.error} onRetry={() => void setup.refetch()} />
     </div>
   );
 }

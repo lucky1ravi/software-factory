@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { Action, Empty } from "../kit/parts";
 
 interface State {
   failed: boolean;
@@ -20,9 +21,13 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
       return this.props.children;
     }
     return (
-      <p role="alert" className="p-6">
-        This screen has a fault. Load the page again.
-      </p>
+      <div role="alert" className="k-app" style={{ height: "auto" }}>
+        <Empty icon="warning" title="This page has a fault" text="Load it again. What was saved is still there.">
+          <Action icon="again" onClick={() => window.location.reload()}>
+            Load again
+          </Action>
+        </Empty>
+      </div>
     );
   }
 }
