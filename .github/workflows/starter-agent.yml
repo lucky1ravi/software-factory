@@ -3,10 +3,10 @@ name: Starter kit for agents
 
 on:
   pull_request:
-    paths: ["starter-agent/**", ".github/workflows/starter-agent.yml"]
+    paths: ["starters/agent/**", ".github/workflows/starter-agent.yml"]
   push:
     branches: [master]
-    paths: ["starter-agent/**", ".github/workflows/starter-agent.yml"]
+    paths: ["starters/agent/**", ".github/workflows/starter-agent.yml"]
 
 permissions: { contents: read }
 
@@ -14,7 +14,7 @@ jobs:
   starter-agent:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    defaults: { run: { working-directory: starter-agent } }
+    defaults: { run: { working-directory: starters/agent } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

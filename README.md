@@ -68,10 +68,10 @@ A new product begins as a copy of a safe, empty start. There are four:
 
 | Kind | Folder | What it is |
 | --- | --- | --- |
-| One web page, no server | `starter-page/` | For calculators and tools that keep nothing. React, with a private bucket and CloudFront on AWS |
-| Web app with sign-in and a database | `starter/` | Sign-in with a second factor, roles, companies kept apart by the database, and a history of changes |
-| Android app for phones | `starter-android/` | Kotlin and Jetpack Compose. Keeps its data on the phone, with no server |
-| Something else | `starter-any/` | A service, a job, an integration or any other kind, in any language. The start is only a frame |
+| One web page, no server | `starters/page/` | For calculators and tools that keep nothing. React, with a private bucket and CloudFront on AWS |
+| Web app with sign-in and a database | `starters/web/` | Sign-in with a second factor, roles, companies kept apart by the database, and a history of changes |
+| Android app for phones | `starters/android/` | Kotlin and Jetpack Compose. Keeps its data on the phone, with no server |
+| Something else | `starters/any/` | A service, a job, an integration or any other kind, in any language. The start is only a frame |
 
 **The Android kind** is built and tested without a phone or an emulator. GitHub builds a file that you can try on a phone. Its set-up downloads a lot the first time, so a step takes longer than for a web page. The factory doesn't put it into a store: you sign it and publish it. Only the empty start has been built so far, on GitHub. No agent has added a feature to it yet, and there is no iPhone start, which needs Mac machines that cost money.
 
@@ -99,7 +99,7 @@ The command makes the copy and adds the app to `.factory/`. Then:
 
 ## Build another agent
 
-Add `--kit agent`. The copy then comes from `starter-agent/`: a small Python agent whose limits, approvals and tools are kept by code, with tests that need no key, and cases that score it with the real model.
+Add `--kit agent`. The copy then comes from `starters/agent/`: a small Python agent whose limits, approvals and tools are kept by code, with tests that need no key, and cases that score it with the real model.
 
 ```
 python -m factory new-app --kit agent --name "Policy Helper" --repo you/policy-helper --about "Answers questions from our policies" --to ..\policy-helper

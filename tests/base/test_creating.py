@@ -66,8 +66,8 @@ class Factory:
         self.bench, self.folder = bench, folder
         self.home = bench.home
         shutil.copytree(
-            REPO / "starter-page",
-            self.home / "starter-page",
+            REPO / "starters/page",
+            self.home / "starters/page",
             ignore=shutil.ignore_patterns("node_modules", "dist", "reports"),
         )
         write_apps(self.home)

@@ -67,7 +67,7 @@ def test_a_run_of_an_older_app_is_not_guessed_at() -> None:
     assert released([], []) == {"where": {}, "unknown": False}
 
 
-@pytest.mark.parametrize("starter", ["starter", "starter-page"])
+@pytest.mark.parametrize("starter", ["starters/web", "starters/page"])
 def test_the_starter_names_its_runs_the_way_they_are_read(starter: str) -> None:
     workflows = HOME / starter / ".github/workflows"
     release_name = (

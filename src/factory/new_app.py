@@ -35,7 +35,7 @@ class Kit:
 
 KITS = {
     "web": Kit(
-        "starter",
+        "starters/web",
         ("personal-data",),
         {
             "backend/src/main/resources/application.yml": (
@@ -52,7 +52,7 @@ KITS = {
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
     ),
     "page": Kit(
-        "starter-page",
+        "starters/page",
         ("personal-data",),
         {
             # The page takes its name from its title.
@@ -66,7 +66,7 @@ KITS = {
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
     ),
     "android": Kit(
-        "starter-android",
+        "starters/android",
         ("personal-data",),
         {
             "app/src/main/res/values/strings.xml": (
@@ -80,7 +80,7 @@ KITS = {
     ),
     # Only the frame's place. An agent writes the project in the first run.
     "any": Kit(
-        "starter-any",
+        "starters/any",
         ("personal-data",),
         {"README.md": ("# {}\n", "Product")},
         {
@@ -90,7 +90,7 @@ KITS = {
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
     ),
     "agent": Kit(
-        "starter-agent",
+        "starters/agent",
         ("ai-agent", "personal-data"),
         {"README.md": ("# {}\n", "Product")},
         {},

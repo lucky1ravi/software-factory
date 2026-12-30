@@ -173,7 +173,7 @@ def test_its_test_cases_can_be_played_from_an_empty_app(
     bench: Bench, tmp_path: Path
 ) -> None:
     """With the stand-in: this proves the way to the cases, not the agent."""
-    for name in ("starter-any", "tests/project-starter"):
+    for name in ("starters/any", "tests/project-starter"):
         shutil.copytree(REPO / name, bench.home / name)
     for name in ("packs", "rules"):
         shutil.copytree(REPO / ".factory" / name, bench.home / ".factory" / name)

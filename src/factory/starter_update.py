@@ -54,12 +54,12 @@ def update_app(factory_home: Path, app: App, copy: Path) -> Update:
     """Put the starter's later fixes into `copy`, the app's repository with history."""
     if app.starter is None:
         raise ConfigError(f"{app.name} wasn't made from a starter, or isn't marked so.")
-    kit = next(k for k in KITS.values() if k.folder == _folder_of(app.starter))
+    kit = KITS[app.starter]
     with tempfile.TemporaryDirectory() as made:
         before, now = Path(made, "before"), Path(made, "now")
         copy_kit(factory_home / kit.folder, kit, app.name, now)
         taken, earlier = _note(copy)
-        _as_given(factory_home, kit.folder, app, copy, before, taken, earlier)
+        _as_given(factory_home, app.starter, app, copy, before, taken, earlier)
         done = merge(before, now, copy)
     if done.changed:
         head = _git(factory_home, "rev-parse", "HEAD").decode().strip()
@@ -252,13 +252,18 @@ def words(app: App, done: Update) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _folder_of(starter: str) -> str:
-    return "starter" if starter == "web" else f"starter-{starter}"
+def _folders_of(starter: str) -> tuple[str, str]:
+    """Where the starter is, and where it was before all starters had one folder.
+
+    An app may have been made before that, and its files are read from that time.
+    """
+    before = "starter" if starter == "web" else f"starter-{starter}"
+    return KITS[starter].folder, before
 
 
 def _as_given(
     factory_home: Path,
-    folder: str,
+    starter: str,
     app: App,
     copy: Path,
     target: Path,
@@ -276,9 +281,12 @@ def _as_given(
             _unpack(copy, start, into)
             return
         then = into.parent / f"then-{commit}"
-        _unpack(factory_home, commit, then, folder)
-        kit = next(k for k in KITS.values() if k.folder == folder)
-        copy_kit(then / folder, kit, app.name, into)
+        folders = _folders_of(starter)
+        _unpack(factory_home, commit, then, *folders)
+        given = next((then / f for f in folders if (then / f).is_dir()), None)
+        if given is None:
+            raise ConfigError(f"The factory had no such starter at {commit}.")
+        copy_kit(given, KITS[starter], app.name, into)
 
     write(taken, target)
     others: dict[str, Path] = {}

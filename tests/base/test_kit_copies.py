@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 FACTORY = Path(__file__).parents[2]
-SERVER = FACTORY / "starter/frontend/src/kit"
-PAGE = FACTORY / "starter-page/frontend/src/kit"
+SERVER = FACTORY / "starters/web/frontend/src/kit"
+PAGE = FACTORY / "starters/page/frontend/src/kit"
 # What needs a server, or needs that there is none.
 OWN = {"DataTable.tsx", "photo.ts", "kit.test.tsx"}
 OWN |= {"ListTable.tsx", "kept.ts", "place.ts", "page.test.tsx"}
@@ -19,7 +19,7 @@ OWN |= {"ListTable.tsx", "kept.ts", "place.ts", "page.test.tsx"}
 def test_the_starter_has_the_styles_of_the_kit() -> None:
     kit = (FACTORY / "src/factory/kit/kit.css").read_text(encoding="utf-8")
     own = (SERVER / "kit.css").read_text(encoding="utf-8")
-    assert own == kit, "Copy src/factory/kit/kit.css to starter/frontend/src/kit/."
+    assert own == kit, "Copy src/factory/kit/kit.css to starters/web/frontend/src/kit/."
 
 
 NAMES = {f.name for folder in (SERVER, PAGE) for f in folder.iterdir()}
