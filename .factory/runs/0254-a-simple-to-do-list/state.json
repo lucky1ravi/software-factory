@@ -229,7 +229,7 @@
   }
  ],
  "position": 3,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1244,6 +1244,27 @@
    "files": {
     "03-spec-review.md": "a166f477cc429d235a6282841f0dc8964ecb953d157eed7bd2094e830a56ae0f"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "prototype-builder",
+   "position": 3,
+   "token": "49aa5ea2b8d2535a",
+   "started_at": "2026-12-30T09:08:56+00:00",
+   "limit_usd": 3,
+   "limit_seconds": 2700,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
