@@ -17,7 +17,7 @@ About 100 people each keep track of what they have to do, on several devices. Th
 | Growth | 200 people with 1,000 tasks each within two years | Load test with that amount of data | Assumed |
 | Speed | The app opens within 2 seconds; adding, ticking or deleting shows within 1 second | Timed on a phone and on a computer, with the growth data loaded | Assumed |
 | Downtime | Unavailable for at most 1 day at a time | The record of outages is looked at | Assumed |
-| Personal data | Email, password, optional phone number, task text, dates, sharing, plan, payments and a history of actions; you can see all of these except the password and phone number | The list of what is stored and what your screens show is looked at | Assumed |
+| Personal data | Email, password, optional phone number, task text, dates, sharing, plan, payments and a history of actions; you can see each user's email, sign-up and last sign-in dates, number of tasks, task wording, plan, payments and history | The list of what is stored and what your screens show is looked at | Assumed |
 | Kept for | Tasks until deleted; unused accounts are kept; history until the account is deleted; payment records also after that | An old task and an unused account are still there; deleted data is gone, apart from payment records | Assumed |
 | Laws | India's DPDP law, for users in any country | A lawyer looks at the privacy notice and the handling of data | 00-answers.md, "In any country. The DPDP law should be followed" |
 | Devices and browsers | Current Chrome, Safari, Edge and Firefox, on phones and computers | Each check is tried in each browser, on a phone and a computer | Assumed |
@@ -358,6 +358,7 @@ A person can delete their account, which erases all their data at once. Tasks th
 - Source: 00-answers.md, "They delete it themselves, erasing all their data at once; unused accounts are kept"
 - Source: 00-answers.md, "The others can still see the task, but in an archived state. They can't change anything"
 - Suggested: the app asks for the password first and says that shared tasks stay visible to others; the person is told by email that the account is gone
+- Source: 00-answers.md, "Use your suggested answers."
 - Suggested: monthly renewal stops at once, with no refund of the running month; the record of each payment (email, plan, amount, date, receipt number) is kept as your business record
 - Screen: yes
 - REQ-28.a: Given an account, when the person confirms with their password, then they are signed out on all devices, can't sign in, nothing more is charged, and their email, phone number, settings, history and unshared tasks are erased, leaving only the payment records.
@@ -525,11 +526,11 @@ You refund in the payment service's own site. The app then shows the payment as 
 - REQ-45.b: Given the same refund reported twice, when the app receives it, then it is counted once.
 
 ### REQ-46: Receipt
-A user gets a simple receipt by email for each payment.
+A user gets 1 receipt by email for each payment, with no more than 6 details.
 - Source: 00-answers.md, "A simple receipt by email"
-- Suggested: it shows your product's name, the date, plan, amount, coupon and receipt number; it is not a GST invoice
+- Suggested: the 6 details are your product's name, the date, plan, amount, receipt number and, only if one was used, the coupon; it is not a GST invoice
 - Screen: no
-- REQ-46.a: Given a successful first payment or renewal, when it is confirmed, then one receipt with those details is sent.
+- REQ-46.a: Given a successful first payment or renewal with a coupon, when it is confirmed, then 1 receipt with those 6 details is sent; without a coupon, it has the other 5.
 - REQ-46.b: Given a failed payment, when it is reported, then no receipt is sent.
 
 ### REQ-47: Create coupons
@@ -537,8 +538,7 @@ The super admin creates coupons that give a percentage off one payment, a fixed 
 - Source: comments/gate-1-1.md, "creates coupon"
 - Source: 00-answers.md, "A percentage off one payment; A fixed amount off one payment; Free days on a paid plan"
 - Source: 00-answers.md, "option to configure both the above options"
-- Source: 00-answers.md, "You set its end date and total uses; each person can use it once"
-- Source: 00-answers.md, "No limits until you switch it off"
+- Suggested: the two options are an end date and total uses, with one use per person, or no limits until you switch the coupon off
 - Suggested: each code is unique, whatever the letter case; percentages are whole numbers 1 to 100; amounts and days are whole numbers above 0; a free-days coupon names its plan; any coupon can be switched off
 - Screen: yes
 - REQ-47.a: Given you save a 20% coupon with an end date and 100 uses, when a user applies it to ₹100, then they pay ₹80 once and the next month is ₹100.
@@ -566,6 +566,7 @@ The super admin chooses which reminder ways are offered and the daily SMS and Wh
 ### REQ-50: Changes to a plan and earlier payments
 When you change a plan's price or limits, people who already paid keep what they bought until it ends.
 - Source: 00-answers.md, "They keep what they bought until it ends"
+- Source: 00-answers.md, "Use your suggested answers."
 - Suggested: a monthly renewal keeps its old price and limits until the user cancels or it ends; new buyers get the new ones; a change to Free applies to everyone at once
 - Screen: no
 - REQ-50.a: Given a user paying ₹99, when you change the price to ₹149, then their renewals stay ₹99 and a new buyer pays ₹149.
@@ -623,3 +624,7 @@ The super admin sees the messages that failed to send.
 - Your point 5: added space between a wrapped task name and its date line (REQ-10.d).
 - Your point 6: now in, from your answers. Added REQ-32 to REQ-52 (your sign-in, totals, users, plans, payments, coupons, settings, notices, failed messages).
 - Your point 6: brought in line the goal, users, targets, assumptions, out of scope, later, and REQ-5, 12, 24, 25, 26, 27, 28. You can now read task wording, the plan sets the highest message and sharing numbers, and your account is no longer made by the normal sign-up (check REQ-25.e is replaced by REQ-32.c).
+- Your last two answers ("Use your suggested answers."): payment records stay after an account is deleted (REQ-28), and a monthly payer keeps the old price until they cancel (REQ-50). Both rules were already written; your reply is now named as a source.
+- REQ-47: removed two source lines that quoted my choices as your words. Your reply "option to configure both the above options" stays, and the two options are on a "Suggested" line.
+- Targets, personal data: corrected the list of what you can see, to match REQ-34 to REQ-36.
+- REQ-46: replaced "simple" with a number: 1 receipt for each payment, with no more than 6 details, the coupon only if one was used (check a). The quoted source keeps its wording.

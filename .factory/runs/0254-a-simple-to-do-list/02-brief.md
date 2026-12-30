@@ -1,7 +1,7 @@
 # A simple to-do list
 
 ## Goal
-About 100 people each keep track of what is to be done, on several devices, and can share tasks with each other. They add, tick off and delete tasks, with due dates and reminders.
+About 100 people each keep track of what is to be done, on several devices, with due dates, reminders and sharing. The super admin who owns the app runs it from a separate sign-in: plans, payments, coupons, users and settings.
 
 ## What we know
 - The request: "I want a simple to-do list app."
@@ -10,24 +10,21 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - Reminders: "Notifications, email, SMS, WhatsApp".
 - "In any country. The DPDP law should be followed" (India's data protection law).
 - What a person can do with a shared task "depends on the mode in which it is shared, like edit, update, view only".
-
 - There are two kinds of people: the "super admin/owner of this app who controls the platform" and the users.
 - The super admin has a separate login, decides plans, checks payments and user activity, sees how many users are registered, creates coupons, and configures and maintains the product.
-
-## Questions
-1. When an account is deleted, what happens to the records of its payments? You accepted earlier that deleting erases all data. (suggested: Keep each payment's email, plan, amount, date and receipt number)
-2. If you raise a plan's price, what does someone already renewing monthly pay? (suggested: The old price until they cancel)
 
 ## Decisions
 - Plans and prices: "Admin will decide it".
 - Plans differ in SMS and WhatsApp a day, people per task and number of tasks.
-- The plan sets the highest daily message number; this replaces "There is no limit" (suggestion counts).
+- The plan sets the highest daily message number (suggestion counts).
 - Payment: online in the app, through a payment service (suggestion counts), in Indian rupees (suggestion counts).
 - Renewal: "Yes, monthly until the person cancels".
 - A missed payment moves the person to Free; nothing is deleted (suggestion counts).
 - Refunds are made in the payment service's site; the app shows them and moves the person to Free (suggestion counts).
 - A simple receipt by email (suggestion counts).
 - After a plan changes, people keep what they bought until it ends (suggestion counts).
+- A monthly payer keeps the old price until they cancel: "Use your suggested answers."
+- Payment records (email, plan, amount, date, receipt number) stay after an account is deleted: "Use your suggested answers."
 - Coupons: percentage off, fixed amount off, or free days; with limits or without, chosen for each.
 - You see email, dates, number of tasks, plan, payments, history and task wording. This replaces "sees no one else's tasks".
 - You can block, unblock, give a paid plan free and delete an account.
@@ -59,10 +56,10 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - Forgotten password: a reset link by email, valid for 30 minutes (suggestion counts).
 - A device stays signed in for 30 days, or until sign-out (suggestion counts).
 - After 5 wrong passwords, wait 15 minutes (suggestion counts).
-- No screen for managing users; nobody sees another person's tasks unless shared (suggestion counts, with the sharing answer).
+- Users see no one else's tasks unless shared. The super admin has a managing area and can read task wording.
 - Privacy contact: "Make it configurable in the app".
 - Only people who confirm they are 18 or older can sign up (suggestion counts).
-- People delete their own account, erasing all their data at once; unused accounts are kept (suggestion counts). Shared tasks: see the archived answer below.
+- People delete their own account, erasing their data at once, apart from payment records; unused accounts are kept. Shared tasks: see the archived answer below.
 - An account page shows a person's data and lets them change their email; other requests go to the privacy contact (suggestion counts).
 - Privacy notice in English and Hindi (suggestion counts).
 - DPDP only, not GDPR (suggestion counts).
@@ -72,7 +69,7 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - Reminder channels: "Notifications, email, SMS, WhatsApp".
 - A reminder is sent once, at a date and time picked for the task (suggestion counts).
 - No reminder is sent for a task ticked or deleted before then (suggestion counts).
-- Nothing else in this first version (suggestion counts).
+- Nothing else was added to the to-do features (suggestion counts).
 - Busiest moment: all 100, in the morning (suggestion counts).
 - In two years: up to 200 people with 1,000 tasks each (suggestion counts).
 - Sharing modes: "like edit, update, view only".
@@ -81,16 +78,15 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - When one person ticks a shared task, it is done for everyone (suggestion counts).
 - People to share with are chosen by typing their account's email; an email with no account is refused with a message (suggestion counts).
 - A shared task appears at once, showing who shared it, with a notification and an email (suggestion counts).
-- The owner can remove a person, and a person can remove themselves; only the owner shares; up to 20 people per task (suggestion counts).
-- Only your one owner account sets the privacy contact; nobody else can sign up until it is filled in (suggestion counts).
+- The owner can remove a person, and a person can remove themselves; only the owner shares; never more than 20 people per task, and the plan may set fewer.
+- Only your one super admin account sets the privacy contact; nobody else can sign up until it is filled in (suggestion counts).
 - You open and pay for the SMS and WhatsApp sending services before launch (suggestion counts).
 - Each person switches each reminder way on or off (suggestion counts).
 - Phone number: optional, confirmed with a code; Indian numbers only (suggestion counts).
-- Daily SMS and WhatsApp limit: "configurable by each logged-in user".
+- Daily SMS and WhatsApp limit: "configurable by each logged-in user", up to the plan's highest.
 - "Update": tick or untick the task (suggestion counts).
 - "Edit": also change its wording, due date and reminder time (suggestion counts).
 - Owners can change the wording of their own tasks (suggestion counts). This replaces the earlier "no editing".
 - The mode is chosen for each person, and the owner can change it later (suggestion counts).
 - After the owner deletes a shared task or account: "The others can still see the task, but in an archived state. They can't change anything".
-- Highest daily SMS and WhatsApp number: "There is no limit".
 - Daily number before a person changes it: 5 of each (suggestion counts).
