@@ -24,6 +24,8 @@ Last updated: 30 December 2026.
 - The enterprise plan, gate by gate (`enterprise-delivery-plan.md`), with two new agents: one
   judges the design, one the code. Once part D works, tasks without risk are merged without you.
   Sign-in, payments and personal data always come to you. Request 254 is built after step 7.
+- The plan of C1, the prototype's screens in finished apps, with errors and special cases, and
+  without changing existing apps unasked. It starts when better prototypes are merged.
 - Agents add the standard parts of a screen without asking, as in `.factory/screens.md`. Anything
   new that costs money, collects more personal data or sends messages is still asked.
 - Right after the better prototypes, finished apps get the same parts, before request 254 is

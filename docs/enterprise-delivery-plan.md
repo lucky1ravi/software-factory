@@ -4,7 +4,7 @@ First written on 29 December 2026, rewritten on 30 December after the first real
 gate by gate, and inside each gate agent by agent.
 
 **State:** approved on 30 December 2026. A1 is built. A2 is built and being tested (pull request
-256). C1 comes next. D1 has a detailed plan and waits for your word. Every step still gets a short
+256). C1 comes next, and its own plan is approved. D1 has a detailed plan and waits for your word. Every step still gets a short
 plan of its own and your yes before it starts. What was checked, and what was not, is in
 `backlog.md`.
 
@@ -223,6 +223,13 @@ database**, detail pages with tabs, key figures and charts, forms, side panels, 
 states, light and dark. The prototype and the product then look the same because they use the same
 parts.
 
+- **The prototype is the least a product must have, not the whole.** A fixed list of situations
+  (no connection, a refused entry, two people at once, signed out in the middle…) says what people
+  see and what happens to their work. The parts solve the general ones, the design settles the
+  others for each page, and a program causes failures on purpose in a real browser.
+- **Existing apps don't change by themselves.** They can take the better handling of errors
+  without a new look, and a change keeps the look that the app has. A new look for a whole app is a
+  request of its own. Apps with parts or tools of their own keep them and follow the same rules.
 - **Done when:** the finished screens of a test product get the same marks from the Design
   Reviewer as its prototype, and a list of 100,000 entries opens within the speed target.
 
@@ -529,4 +536,5 @@ against going round in circles stay: 3 tries, and the same failure twice stops t
 - iPhone apps: they need Mac machines. Android stays as it is.
 - Certificates such as ISO 27001 or SOC 2. Those are given to a company, not to a product. The
   documents and records of this plan help with them.
-- Rebuilding apps that exist. They get the new parts and checks with their next change.
+- Rebuilding apps that exist. They get the new checks with their next change, and a new look only
+  when you ask for it.
