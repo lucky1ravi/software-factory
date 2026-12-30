@@ -1,13 +1,13 @@
 # A simple to-do list
 
 ## Goal
-About 100 people each keep track of what they have to do, on several devices. They add, tick off and delete tasks, set due dates and reminders, and can share tasks with each other.
+About 100 people each keep track of what they have to do, on several devices. They add, tick off and delete tasks, set due dates and reminders, and can share tasks with each other. You, the super admin, run the platform: plans, payments, coupons, users and settings.
 
 ## Users
-- Person with an account: keeps their own tasks, and sets their own reminder ways, phone number and daily message limits.
+- Person with an account: keeps their own tasks, picks a plan, and sets their own reminder ways, phone number and daily message limits.
 - Task owner: the person who added a task. Only they can share or delete it.
 - Person a task is shared with: can view it, update it or edit it, as the owner chose.
-- App owner (you): one account that also sets the privacy contact. It sees no one else's tasks.
+- Super admin (you): one account with its own sign-in page. Runs plans, coupons and settings, and sees users, their payments, their history and the wording of their tasks.
 
 ## Targets
 | Topic | Target | How it is measured | From |
@@ -17,8 +17,8 @@ About 100 people each keep track of what they have to do, on several devices. Th
 | Growth | 200 people with 1,000 tasks each within two years | Load test with that amount of data | Assumed |
 | Speed | The app opens within 2 seconds; adding, ticking or deleting shows within 1 second | Timed on a phone and on a computer, with the growth data loaded | Assumed |
 | Downtime | Unavailable for at most 1 day at a time | The record of outages is looked at | Assumed |
-| Personal data | Email, password, optional phone number, task text, dates and sharing; nothing sensitive expected | The list of what is stored is looked at | Assumed |
-| Kept for | Tasks until deleted; unused accounts are kept | An old task and an unused account are still there; deleted data is gone | Assumed |
+| Personal data | Email, password, optional phone number, task text, dates, sharing, plan, payments and a history of actions; you can see all of these except the password and phone number | The list of what is stored and what your screens show is looked at | Assumed |
+| Kept for | Tasks until deleted; unused accounts are kept; history until the account is deleted; payment records also after that | An old task and an unused account are still there; deleted data is gone, apart from payment records | Assumed |
 | Laws | India's DPDP law, for users in any country | A lawyer looks at the privacy notice and the handling of data | 00-answers.md, "In any country. The DPDP law should be followed" |
 | Devices and browsers | Current Chrome, Safari, Edge and Firefox, on phones and computers | Each check is tried in each browser, on a phone and a computer | Assumed |
 
@@ -27,12 +27,13 @@ About 100 people each keep track of what they have to do, on several devices. Th
 - Growth: up to 200 people with 1,000 tasks each in two years.
 - Speed: the app opens within 2 seconds, and a change shows within 1 second.
 - Downtime: being unavailable for up to 1 day is acceptable.
-- Personal data: tasks hold only the text people type, and nothing sensitive is expected.
-- Kept for: a task is kept until it is deleted, and an unused account is kept.
+- Personal data: tasks hold only the text people type, and nothing sensitive is expected. The app also keeps plans, payments and a history of actions. You chose to see task wording; your screens don't show phone numbers or passwords.
+- Kept for: a task is kept until it is deleted, an unused account is kept, history is kept until the account is deleted, and payment records stay after that.
 - Devices and browsers: current Chrome, Safari, Edge and Firefox, on phones and computers.
 - The app's screens are in English. Only the privacy notice is also in Hindi.
 - Only India's DPDP law is followed, not Europe's GDPR, although people may be in any country.
 - You open and pay for the SMS and WhatsApp sending services before launch.
+- You also open an account with a payment service before launch.
 
 ## Requirements
 
@@ -89,16 +90,17 @@ A person who forgot their password gets a reset link by email, valid for 30 minu
 - REQ-4.e: Given a reset has been done, when the logs are looked at, then neither the reset link nor the new password is in them.
 
 ### REQ-5: Own list of tasks
-A signed-in person sees their own tasks and those shared with them, newest at the top. Nobody sees a task that isn't theirs or shared with them.
+A signed-in person sees their own tasks and those shared with them, newest at the top. No other user sees a task that isn't theirs or shared with them; only the super admin can read its wording (REQ-35).
 - Source: 00-answers.md, "A person can share items with other persons"
 - Source: 00-answers.md, "Newest at the top"
 - Source: 00-answers.md, "No tasks yet"
-- Source: 00-answers.md, "No admin screen, and nobody sees another person's tasks in the app"
+- Source: 00-answers.md, "nobody sees another person's tasks in the app"
+- Source: 00-answers.md, "The wording of their tasks"
 - Suggested: a shared task is placed by the date it was added, like any other
 - Screen: yes
 - REQ-5.a: Given tasks A added before B, when the list opens, then B is above A.
 - REQ-5.b: Given no tasks, when the list opens, then it says "No tasks yet".
-- REQ-5.c: Given a task not shared with a person, when that person or the app owner tries to open it by any address or request, then nothing of it is shown.
+- REQ-5.c: Given a task not shared with a person, when that person tries to open it by any address or request, then nothing of it is shown.
 
 ### REQ-6: Add a task
 A person adds a task of up to 200 characters.
@@ -170,12 +172,12 @@ The owner shares a task by typing the email of another account. It appears in th
 - Source: 00-answers.md, "Up to 20"
 - Source: 00-answers.md, "No, only the owner shares"
 - Source: comments/gate-1-1.md, "Give it a wide enough line of its own, and keep it out of the running message text or show it there on its own small line."
-- Suggested: people are identified by their email; the 20 do not include the owner; only the owner sees who else is on the task
+- Suggested: people are identified by their email; the owner's plan sets how many people (REQ-40), never more than 20, not counting the owner; only the owner sees who else is on the task
 - Suggested: an address too long even for a line of its own wraps after "@" or a dot where possible, and is never cut off
 - Screen: yes
 - REQ-12.a: Given a confirmed account, when the owner types its email and picks a mode, then the task appears in that list at once with the owner's email.
 - REQ-12.b: Given an email with no confirmed account, when the owner shares with it, then the app says so and nothing is sent.
-- REQ-12.c: Given a task shared with 20 people, when the owner adds another, then it is refused with the limit shown.
+- REQ-12.c: Given a task shared with as many people as the owner's plan allows, when the owner adds another, then it is refused with the limit shown.
 - REQ-12.d: Given the owner's own email or one already on the task, when it is entered, then nothing is added and the page says why.
 - REQ-12.e: Given a person the task is shared with, when they try to share it, then they can't.
 - REQ-12.f: Given a phone 375 px wide, when the owner shares a task with venkatanarasimha.subramanian@example.org, then the people list shows the whole address on one line of its own, and the "Shared with" message either leaves it out or shows it on its own line in small text; in neither place is it split or cut off.
@@ -304,36 +306,36 @@ A person can add an Indian phone number and confirms it with a code.
 - REQ-23.g: Given an account that has had 5 codes today, when it asks for a code for another number, then none is sent and the page says to try again tomorrow.
 
 ### REQ-24: Daily SMS and WhatsApp limit
-Each person sets how many SMS and how many WhatsApp reminders they may get in a day. There is no highest number. Before they change it, it is 5 of each.
+Each person sets how many SMS and how many WhatsApp reminders they may get in a day, up to the highest their plan allows. Before they change it, it is the number the super admin set (REQ-49), which starts at 5 of each.
 - Source: 00-answers.md, "This should be configurable by each logged-in user"
-- Source: 00-answers.md, "There is no limit"
+- Source: 00-answers.md, "Yes, the plan sets the highest, and each person chooses up to it"
 - Source: 00-answers.md, "5 of each"
+- Suggested: where the plan's highest is lower than the person's number, the plan's highest applies and shows; their own number returns when the plan allows it
 - Suggested: the entry is a whole number, 0 or more, in digits; a day is midnight to midnight, India time; a message over the limit is not sent, then or later, while other ways still go
 - Screen: yes
-- REQ-24.a: Given a new account, when the settings open, then SMS shows 5 and WhatsApp shows 5.
-- REQ-24.b: Given a person, when they enter 500 for SMS, then it is saved.
+- REQ-24.a: Given the starting number 5 and a plan whose highest is 10, when a new account's settings open, then SMS shows 5 and WhatsApp shows 5.
+- REQ-24.b: Given a plan whose highest SMS number is 10, when the person enters 11, then it is refused with the highest shown; 10 is saved.
 - REQ-24.c: Given -1, 2.5 or "ten", when it is entered, then it is refused and the old number stays.
 - REQ-24.d: Given an SMS limit of 2 and WhatsApp of 5, when a third reminder is due that day, then no SMS is sent, the WhatsApp is sent, and after midnight SMS are sent again.
 
 ### REQ-25: Privacy contact
-Only the app owner's account sets the privacy contact's name and email in the app. Until it is filled in, nobody else can sign up.
+Only the super admin sets the privacy contact's name and email, in the super admin area. Until it is filled in, nobody can sign up.
 - Source: 00-answers.md, "Make it configurable in the app"
-- Source: 00-answers.md, "Only one owner account, yours, which still sees no one else's tasks"
+- Source: 00-answers.md, "Only one owner account, yours"
 - Source: 00-answers.md, "Nobody else can sign up until it is filled in"
-- Suggested: the owner account is the one whose email you give before launch, made by the normal sign-up with your own password; it can't be deleted in the app, and the contact can be changed but not emptied
-- Suggested: your password for this account is typed only by you; it is never printed or logged, never stored in a readable form and never put in the code
+- Suggested: the contact can be changed but not emptied
+- Suggested: sign-up also stays closed until you have filled in the Free plan's limits (REQ-39)
 - Screen: yes
-- REQ-25.a: Given no contact yet, when someone other than the owner tries to sign up, then they can't, and the page says sign-up isn't open yet.
-- REQ-25.b: Given the owner saves a name and a valid email, when the privacy notice opens, then it shows them.
+- REQ-25.a: Given no contact yet, when someone tries to sign up, then they can't, and the page says sign-up isn't open yet.
+- REQ-25.b: Given the super admin saves a name and a valid email, when the privacy notice opens, then it shows them.
 - REQ-25.c: Given another account, when it tries to change the contact, even by a direct request, then nothing changes.
-- REQ-25.d: Given an empty name or a wrongly formed email, when the owner saves, then the old contact stays and the page says why.
-- REQ-25.e: Given the owner account has been made and used, when the code and the logs are looked at, then its password is in neither.
+- REQ-25.d: Given an empty name or a wrongly formed email, when the super admin saves, then the old contact stays and the page says why.
 
 ### REQ-26: Privacy notice
 The app shows a privacy notice, as the DPDP law requires, in English and Hindi, with the privacy contact.
 - Source: 00-answers.md, "The DPDP law should be followed"
 - Source: 00-answers.md, "English and Hindi"
-- Suggested: it says what is kept, why, who receives it (including the sending services), that shared tasks stay visible to others as archived, and how to see, correct, erase, withdraw consent and complain, including to India's Data Protection Board; you approve the text, checked by a lawyer, before launch
+- Suggested: it says what is kept, why, who receives it (including the sending and payment services), that the super admin can read task wording and a history of actions, that payment records stay after an account is deleted, that shared tasks stay visible to others as archived, and how to see, correct, erase, withdraw consent and complain, including to India's Data Protection Board; you approve the text, checked by a lawyer, before launch
 - Screen: yes
 - REQ-26.a: Given someone not signed in, when they open the notice from the sign-up page, then they can read it in English or Hindi.
 - REQ-26.b: Given a signed-in person, when they open the notice, then it shows the current privacy contact.
@@ -341,7 +343,7 @@ The app shows a privacy notice, as the DPDP law requires, in English and Hindi, 
 ### REQ-27: Account page
 A person sees the data held about them and can change their email. Other requests go to the privacy contact.
 - Source: 00-answers.md, "An account page shows it and lets them change their email; other requests go to the contact email"
-- Suggested: it shows email, phone number, reminder settings and whom they share tasks with; a new email takes effect after its link is opened (valid 24 hours), and the old email is told
+- Suggested: it shows email, phone number, reminder settings, whom they share tasks with, their plan and their payments (the history of actions is asked from the privacy contact); a new email takes effect after its link is opened (valid 24 hours), and the old email is told
 - Source: comments/gate-1-1.md, "In the sharing list and on the account page, a very long email address can still break mid-word on a phone"
 - Suggested: the current password is asked before an email change; a wrong one changes nothing and counts toward the 5 wrong tries of REQ-3
 - Screen: yes
@@ -356,8 +358,9 @@ A person can delete their account, which erases all their data at once. Tasks th
 - Source: 00-answers.md, "They delete it themselves, erasing all their data at once; unused accounts are kept"
 - Source: 00-answers.md, "The others can still see the task, but in an archived state. They can't change anything"
 - Suggested: the app asks for the password first and says that shared tasks stay visible to others; the person is told by email that the account is gone
+- Suggested: monthly renewal stops at once, with no refund of the running month; the record of each payment (email, plan, amount, date, receipt number) is kept as your business record
 - Screen: yes
-- REQ-28.a: Given an account, when the person confirms with their password, then they are signed out on all devices, can't sign in, and their email, phone number, settings and unshared tasks are erased.
+- REQ-28.a: Given an account, when the person confirms with their password, then they are signed out on all devices, can't sign in, nothing more is charged, and their email, phone number, settings, history and unshared tasks are erased, leaving only the payment records.
 - REQ-28.b: Given a wrong password, when they try to delete, then nothing is erased.
 - REQ-28.c: Given a person who has tasks shared with them, when they delete their account, then they are removed from those tasks and the tasks stay for the others.
 
@@ -390,12 +393,209 @@ If a change can't be saved or saved tasks can't be read, a message says so, and 
 - REQ-31.a: Given saving fails while online, when a task is added, then a message says it was not saved and the typed text is not lost.
 - REQ-31.b: Given tasks can't be read, when the list opens, then it shows the message and not "No tasks yet", and the saved tasks are unchanged.
 
+### REQ-32: Super admin sign-in
+The super admin signs in with email and password on a separate page. There is one super admin account.
+- Source: comments/gate-1-1.md, "we need a separate login for product who owns this"
+- Source: 00-answers.md, "Email and password only"
+- Source: 00-answers.md, "Only one owner account, yours"
+- Suggested: the account is set up for the email you give before launch, and you choose its password through an emailed link; it is never printed or logged, never stored in a readable form and never put in the code
+- Suggested: the rules of REQ-2, REQ-3 and REQ-4 apply to it; it has no task list, can't be deleted, and its email can't be used for a normal sign-up
+- Screen: yes
+- REQ-32.a: Given the super admin account, when you sign in on the separate page, then the super admin area opens; after sign-out, going back shows only that sign-in page.
+- REQ-32.b: Given a user account or nobody signed in, when any super admin screen or action is requested, even directly, then it is refused and nothing is shown or changed.
+- REQ-32.c: Given setup is done and you have signed in, when the code and the logs are looked at, then your password is in neither.
+
+### REQ-33: Totals on the first screen
+The super admin's first screen shows registered users, users on each plan, money received this month and users active in the last 7 days.
+- Source: 00-answers.md, "Registered users; Users on each plan; Money received this month; Users active in the last 7 days"
+- Suggested: registered means confirmed and not deleted; active means signed in or changed a task; money is this calendar month's successful payments in India time, less refunds
+- Screen: yes
+- REQ-33.a: Given 3 confirmed users, 2 on Free and 1 who paid ₹99 this month, 2 of them active in the last 7 days, when the screen opens, then it shows 3, Free 2, the paid plan 1, ₹99 and 2.
+- REQ-33.b: Given no users or payments, when the screen opens, then each total shows 0.
+
+### REQ-34: Look up a user
+The super admin sees each user's email, sign-up date, last sign-in, number of tasks, plan and payments.
+- Source: comments/gate-1-1.md, "check user payments"
+- Source: 00-answers.md, "Email; Sign-up date and last sign-in; Number of tasks; Plan and payments"
+- Suggested: users are listed newest first, 50 to a page, and found by email; payments show date, plan, amount, coupon and whether paid, failed or refunded
+- Screen: yes
+- REQ-34.a: Given a user with 4 tasks who paid ₹99, when you open them, then you see their email, both dates, 4, the plan and the ₹99 payment.
+- REQ-34.b: Given an email no account has, when you search for it, then the screen says no user was found.
+
+### REQ-35: Read a user's task wording
+The super admin can read the wording of a user's tasks.
+- Source: 00-answers.md, "The wording of their tasks"
+- Suggested: it shows the tasks the user owns now, to read only
+- Screen: yes
+- REQ-35.a: Given a user with a task "Buy milk", when you open their tasks, then you see "Buy milk" and no way to change, tick, delete or share it.
+- REQ-35.b: Given a user with no tasks, when you open their tasks, then the screen says "No tasks yet".
+
+### REQ-36: History of a user's actions
+The super admin sees a history of each action of a user.
+- Source: comments/gate-1-1.md, "look for user activities"
+- Source: 00-answers.md, "A history of each action"
+- Suggested: it lists, with date and time, sign-ins and sign-outs, tasks added, changed, ticked, unticked and deleted, sharing, settings changes and plan and payment events, newest first
+- Suggested: it holds no task wording or passwords, and is kept until the account is deleted
+- Screen: yes
+- REQ-36.a: Given a user who signs in, adds a task and ticks it, when you open their history, then the three actions show with their times, the tick at the top.
+- REQ-36.b: Given a user who deleted a task, when you open their history, then the deletion shows without the task's wording.
+
+### REQ-37: Block and unblock a user
+The super admin can block a user's account and unblock it.
+- Source: 00-answers.md, "Block and unblock it"
+- Suggested: blocking signs them out at their next contact, refuses sign-in and unsent changes with "This account is blocked", stops their reminders and monthly renewal, and tells them by email; no data is erased, and others keep the shared tasks
+- Suggested: the app asks "Block this account?" first; unblocking restores sign-in, but renewal is started again only by the user
+- Screen: yes
+- REQ-37.a: Given a signed-in user, when you block them, then at their next contact only the sign-in page shows and they can't sign in.
+- REQ-37.b: Given a blocked user with a paid monthly plan, when the renewal date comes, then nothing is charged.
+- REQ-37.c: Given a blocked user, when you unblock them, then they sign in and find their tasks.
+
+### REQ-38: Give a paid plan free
+The super admin can give a user a paid plan without payment.
+- Source: 00-answers.md, "Give it a paid plan free"
+- Suggested: you pick the plan and an end date; any monthly renewal stops; at the end the user moves to Free; you can end it earlier, and the user is told by email at the start and end
+- Screen: yes
+- REQ-38.a: Given a user on Free, when you give them a paid plan until 31 Jan, then its limits apply at once and no money is counted.
+- REQ-38.b: Given an end date in the past, when you save, then it is refused and the plan stays.
+
+### REQ-39: Delete a user's account
+The super admin can delete a user's account.
+- Source: 00-answers.md, "Delete it"
+- Suggested: the app asks you to type the user's email first and says it can't be undone; it then does what REQ-28 does, including the notices and archived tasks
+- Screen: yes
+- REQ-39.a: Given a user with a shared task, when you type their email and confirm, then they can't sign in, others see the task "Archived", and nothing more is charged.
+- REQ-39.b: Given a wrongly typed email, when you confirm, then nothing is erased.
+
+### REQ-40: Plans and their limits
+The super admin decides the plans: their prices and, for each, the SMS and WhatsApp reminders a day, the people one task can be shared with and the number of tasks a person can have.
+- Source: 00-answers.md, "Admin will decide it"
+- Source: 00-answers.md, "SMS and WhatsApp reminders a day; People one task can be shared with; Number of tasks a person can have"
+- Source: 00-answers.md, "Indian rupees only"
+- Suggested: there is one Free plan, and you add paid plans with a name and a monthly price; SMS and WhatsApp are set separately; people are 0 to 20; tasks are a number or "no limit"
+- Suggested: a plan can be withdrawn from sale but not deleted; people already on it keep it until they cancel
+- Screen: yes
+- REQ-40.a: Given you add "Pro" at ₹99 with limits, when a user opens the plans, then Pro shows with that price and those limits.
+- REQ-40.b: Given an empty name, a price of 0 or less, or 21 people, when you save a paid plan, then it is refused and the page says why.
+- REQ-40.c: Given a withdrawn plan, when a new buyer opens the plans, then it is not offered, and those on it keep it.
+
+### REQ-41: Plan limits apply
+Each user is held to the limits of their plan. A new user is on Free.
+- Source: comments/gate-1-1.md, "those config is used by user"
+- Source: 00-answers.md, "The person moves to Free at once, and nothing is deleted"
+- Suggested: the task limit counts tasks the user owns, ticked ones too, not tasks shared with them
+- Suggested: a user over a limit keeps all tasks and shares, but can't add more until under it; a task added without internet beyond the limit is not saved on reconnect, the user is told and the text is kept
+- Screen: yes
+- REQ-41.a: Given a limit of 50 tasks and 50 owned, when the user adds one, then it is refused with the limit shown and the text stays.
+- REQ-41.b: Given 80 tasks on a paid plan, when the user moves to a Free limit of 50, then all 80 remain and no new one can be added.
+
+### REQ-42: Buy a paid plan
+A user pays for a paid plan online in the app, through a payment service.
+- Source: 00-answers.md, "Online in the app, through a payment service that you open an account with"
+- Source: 00-answers.md, "Indian rupees only"
+- Suggested: the plan starts when the service confirms payment; a second press never charges twice; moving to another paid plan charges its full price at once and ends the old one without refund
+- Suggested: you supply the payment service's keys; they are never printed or logged, never put in the code and never sent to a browser, except a key the service marks as public
+- Screen: yes
+- REQ-42.a: Given a user on Free, when a ₹99 payment succeeds, then the paid plan's limits apply.
+- REQ-42.b: Given a payment that fails or is left unfinished, when the user returns, then they are still on their old plan and the page says it was not paid.
+- REQ-42.c: Given a paid payment whose user lost the connection, when the service confirms it, then the plan starts and there is one charge.
+- REQ-42.d: Given payments were made and failed, when the code, the logs and what the browser receives are looked at, then no secret key is in them.
+
+### REQ-43: Monthly renewal and cancelling
+A paid plan renews monthly until the user cancels.
+- Source: 00-answers.md, "Yes, monthly until the person cancels"
+- Suggested: a cancelled plan runs to the end of the paid month, then the user moves to Free
+- Screen: yes
+- REQ-43.a: Given a paid month ending, when the renewal payment succeeds, then the plan runs another month.
+- REQ-43.b: Given a user who cancels on day 10, when the paid month ends, then nothing is charged and they are on Free; until then they keep the plan.
+
+### REQ-44: A missed payment
+When a paid month ends without a new payment, the user moves to Free at once and nothing is deleted.
+- Source: 00-answers.md, "The person moves to Free at once, and nothing is deleted"
+- Suggested: the user is told by email, and the renewal ends; they buy the plan again to return
+- Screen: yes
+- REQ-44.a: Given a failed renewal, when the paid month ends, then the user is on Free, gets an email, and all tasks remain.
+- REQ-44.b: Given such a user, when a later reminder is due, then the Free limits apply to it.
+
+### REQ-45: Refunds
+You refund in the payment service's own site. The app then shows the payment as refunded and moves the user to Free.
+- Source: 00-answers.md, "In the payment service's own site; the app then shows the payment as refunded and moves the person to Free"
+- Suggested: a full refund also stops renewal; a part refund only lowers the money total and leaves the plan
+- Screen: yes
+- REQ-45.a: Given a paid user, when you refund the whole payment in the service, then within 5 minutes it shows "Refunded", they are on Free and nothing more is charged.
+- REQ-45.b: Given the same refund reported twice, when the app receives it, then it is counted once.
+
+### REQ-46: Receipt
+A user gets a simple receipt by email for each payment.
+- Source: 00-answers.md, "A simple receipt by email"
+- Suggested: it shows your product's name, the date, plan, amount, coupon and receipt number; it is not a GST invoice
+- Screen: no
+- REQ-46.a: Given a successful first payment or renewal, when it is confirmed, then one receipt with those details is sent.
+- REQ-46.b: Given a failed payment, when it is reported, then no receipt is sent.
+
+### REQ-47: Create coupons
+The super admin creates coupons that give a percentage off one payment, a fixed amount off one payment, or free days on a paid plan. For each coupon you either set an end date and total uses, with one use per person, or no limits until you switch it off.
+- Source: comments/gate-1-1.md, "creates coupon"
+- Source: 00-answers.md, "A percentage off one payment; A fixed amount off one payment; Free days on a paid plan"
+- Source: 00-answers.md, "option to configure both the above options"
+- Source: 00-answers.md, "You set its end date and total uses; each person can use it once"
+- Source: 00-answers.md, "No limits until you switch it off"
+- Suggested: each code is unique, whatever the letter case; percentages are whole numbers 1 to 100; amounts and days are whole numbers above 0; a free-days coupon names its plan; any coupon can be switched off
+- Screen: yes
+- REQ-47.a: Given you save a 20% coupon with an end date and 100 uses, when a user applies it to ₹100, then they pay ₹80 once and the next month is ₹100.
+- REQ-47.b: Given an existing code, 101 percent or 0 days, when you save, then it is refused with a message.
+
+### REQ-48: Use a coupon
+A user enters a coupon code to get what it gives.
+- Source: comments/gate-1-1.md, "creates coupon"
+- Suggested: one coupon per payment; a price never goes below ₹0, and at ₹0 nothing is charged that month; free days need no payment, work only for a user on Free, and end on Free
+- Screen: yes
+- REQ-48.a: Given a ₹50-off coupon, when a user buys a ₹99 plan, then the page shows ₹49 before they pay, and ₹49 is charged.
+- REQ-48.b: Given a coupon that is ended, used up, switched off, unknown, or already used by this person where it has limits, when it is entered, then it is refused with a message and the price stays.
+- REQ-48.c: Given one use left, when two users apply it at once, then only one gets it; a failed payment uses up nothing.
+- REQ-48.d: Given a 7-day coupon, when a user on Free applies it, then they have that plan for 7 days, then Free, with nothing charged.
+
+### REQ-49: Settings for reminders
+The super admin chooses which reminder ways are offered and the daily SMS and WhatsApp number a person starts with.
+- Source: 00-answers.md, "Which reminder ways are offered; Daily SMS and WhatsApp number before a person changes it"
+- Source: comments/gate-1-1.md, "configure the product, and those config is used by user"
+- Suggested: all four ways start as offered; a way not offered is hidden from users and sends no reminders, and their choice returns when it is offered again; account and sharing emails still go
+- Screen: yes
+- REQ-49.a: Given SMS switched off by you, when a reminder is due, then no SMS is sent and users see no SMS switch; other ways still go.
+- REQ-49.b: Given you change the starting number to 3, when a person who never changed theirs opens settings, then it shows 3; a person who chose 8 still has 8, within their plan.
+
+### REQ-50: Changes to a plan and earlier payments
+When you change a plan's price or limits, people who already paid keep what they bought until it ends.
+- Source: 00-answers.md, "They keep what they bought until it ends"
+- Suggested: a monthly renewal keeps its old price and limits until the user cancels or it ends; new buyers get the new ones; a change to Free applies to everyone at once
+- Screen: no
+- REQ-50.a: Given a user paying ₹99, when you change the price to ₹149, then their renewals stay ₹99 and a new buyer pays ₹149.
+- REQ-50.b: Given a user who cancelled and whose month ended, when they buy again, then the current price and limits apply.
+
+### REQ-51: Send a notice to all users
+The super admin can send a notice to all users.
+- Source: 00-answers.md, "Send a notice to all users"
+- Suggested: it has up to 500 characters, goes by email and shows in the app until the user closes it; you confirm before it is sent
+- Screen: yes
+- REQ-51.a: Given 3 users, when you write a notice and confirm, then each gets one email and sees it in the app.
+- REQ-51.b: Given an empty notice or 501 characters, when you send, then nothing is sent and the page says why.
+- REQ-51.c: Given you press send twice, when it goes out, then each user gets it once.
+
+### REQ-52: See messages that failed to send
+The super admin sees the messages that failed to send.
+- Source: 00-answers.md, "See messages that failed to send"
+- Suggested: each shows the time, the user's email, the way, the kind of message and the reason, with no links, codes or keys, newest first, for 30 days
+- Screen: yes
+- REQ-52.a: Given an SMS that failed after all tries, when you open the list, then it shows with its time, user and reason.
+- REQ-52.b: Given no failures, when you open the list, then it says there are none.
+
 ## Must stay the same
 - Nothing: this is a new app. The existing "Todo list" app is not changed.
 
 ## Out of scope
 - Changes to the existing "Todo list" app: a new app was chosen.
-- Not written yet, and not left out: the super admin's sign-in and area (plans, payments, coupons, people and settings). It waits for your answers to the questions in 02-brief.md.
+- More than one super admin, and a code by email at your sign-in.
+- Changing, ticking, deleting or sharing a user's tasks from your area.
+- A refund button in the app, GST invoices and US dollars.
 - A ringing alarm, or an installed phone app.
 - Phone numbers outside India.
 - Sign-in with Google or by phone number.
@@ -405,7 +605,7 @@ If a change can't be saved or saved tasks can't be read, a message says so, and 
 - A tool in the app for reporting a data breach: if one happens, you must tell the affected people and the Data Protection Board yourself. A lawyer should confirm this and your other DPDP duties.
 
 ## Later
-- A highest daily message number set by you, if the bill grows.
+- A code by email, besides the password, for your sign-in, since your account can read users' tasks.
 
 ## Changes
 - REQ-5: removed the source line "Each has their own private list", which was my suggestion and not your words. It now quotes your reply about sharing. No "Suggested" line was needed, because the requirement and its other source already say who sees which tasks.
@@ -421,4 +621,5 @@ If a change can't be saved or saved tasks can't be read, a message says so, and 
 - Your point 2: offline, "Remove reminder" now says the reminder may still be sent (REQ-29.d, 29.e).
 - Your point 3: the 5 codes a day are now counted for each phone number as well as for each account (REQ-23.f, 23.g).
 - Your point 5: added space between a wrapped task name and its date line (REQ-10.d).
-- Your point 6: not in the requirements yet. Plans, prices, payments, coupons and what you may see about people need your answers first. The goal, users, targets and the other requirements will be brought in line then.
+- Your point 6: now in, from your answers. Added REQ-32 to REQ-52 (your sign-in, totals, users, plans, payments, coupons, settings, notices, failed messages).
+- Your point 6: brought in line the goal, users, targets, assumptions, out of scope, later, and REQ-5, 12, 24, 25, 26, 27, 28. You can now read task wording, the plan sets the highest message and sharing numbers, and your account is no longer made by the normal sign-up (check REQ-25.e is replaced by REQ-32.c).

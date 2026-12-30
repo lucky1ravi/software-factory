@@ -14,32 +14,27 @@ About 100 people each keep track of what is to be done, on several devices, and 
 - There are two kinds of people: the "super admin/owner of this app who controls the platform" and the users.
 - The super admin has a separate login, decides plans, checks payments and user activity, sees how many users are registered, creates coupons, and configures and maintains the product.
 
-## What conflicts
-- "look for user activities" may clash with the accepted rule that the owner "still sees no one else's tasks" (question 12).
-- Plans that limit messages would clash with "There is no limit" (question 3).
-
 ## Questions
-These are only about the super admin's side.
-1. What plans should exist at launch, with what price and limits? (suggested: Free with no SMS or WhatsApp; Pro at ₹99 a month with up to 10 of each a day)
-2. What may differ between plans? (suggested: SMS and WhatsApp reminders a day)
-3. You said there is no limit on a person's daily SMS and WhatsApp number. May a plan now set a highest number? (suggested: Yes, the plan sets the highest, and each person chooses up to it)
-4. How do users pay? (suggested: Online in the app, through a payment service that you open an account with)
-5. Does a paid plan renew by itself? (suggested: No, each payment buys one month and the person pays again)
-6. In which money do they pay? (suggested: Indian rupees only)
-7. What happens when a paid month ends without a new payment? (suggested: The person moves to Free at once, and nothing is deleted)
-8. How are refunds made? (suggested: In the payment service's own site; the app then shows the payment as refunded and moves the person to Free)
-9. What proof of payment does a user get? (suggested: A simple receipt by email)
-10. If you change a plan's price or limits, what about people who already paid? (suggested: They keep what they bought until it ends)
-11. What can a coupon give? (suggested: A percentage off one payment)
-12. What may you see about each user? (suggested: Email; Sign-up date and last sign-in; Number of tasks; Plan and payments)
-13. What limits a coupon? (suggested: You set its end date and total uses; each person can use it once)
-14. What can you do to a user's account? (suggested: Block and unblock it)
-15. Which totals should your first screen show? (suggested: Registered users; Users on each plan; Money received this month)
-16. Which settings do you change for all users? (suggested: Privacy contact; Which reminder ways are offered; Daily SMS and WhatsApp number before a person changes it)
-17. What else do you need to maintain the product? (suggested: Nothing else)
-18. How do you sign in as super admin, on your separate page? (suggested: Password and a code sent to your email)
+1. When an account is deleted, what happens to the records of its payments? You accepted earlier that deleting erases all data. (suggested: Keep each payment's email, plan, amount, date and receipt number)
+2. If you raise a plan's price, what does someone already renewing monthly pay? (suggested: The old price until they cancel)
 
 ## Decisions
+- Plans and prices: "Admin will decide it".
+- Plans differ in SMS and WhatsApp a day, people per task and number of tasks.
+- The plan sets the highest daily message number; this replaces "There is no limit" (suggestion counts).
+- Payment: online in the app, through a payment service (suggestion counts), in Indian rupees (suggestion counts).
+- Renewal: "Yes, monthly until the person cancels".
+- A missed payment moves the person to Free; nothing is deleted (suggestion counts).
+- Refunds are made in the payment service's site; the app shows them and moves the person to Free (suggestion counts).
+- A simple receipt by email (suggestion counts).
+- After a plan changes, people keep what they bought until it ends (suggestion counts).
+- Coupons: percentage off, fixed amount off, or free days; with limits or without, chosen for each.
+- You see email, dates, number of tasks, plan, payments, history and task wording. This replaces "sees no one else's tasks".
+- You can block, unblock, give a paid plan free and delete an account.
+- First screen: registered users, users per plan, money this month, active in 7 days.
+- Settings: privacy contact, reminder ways offered, starting message number (suggestion counts).
+- You can send a notice to all and see failed messages.
+- Your sign-in: "Email and password only".
 - New app or the existing one: a new app (suggestion counts).
 - Number of users: "100 people".
 - Devices and sign-in: "Multiple devices, with sign-in".
