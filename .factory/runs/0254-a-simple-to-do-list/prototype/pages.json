@@ -13,19 +13,9 @@
     "REQ-21",
     "REQ-30",
     "REQ-5",
+    "REQ-51",
     "REQ-6",
     "REQ-7"
-   ]
-  },
-  {
-   "name": "list-empty",
-   "title": "My tasks: nothing yet",
-   "role": "Person with an account",
-   "tags": [
-    "REQ-21",
-    "REQ-30",
-    "REQ-5",
-    "REQ-6"
    ]
   },
   {
@@ -42,23 +32,7 @@
     "REQ-29",
     "REQ-30",
     "REQ-5",
-    "REQ-6",
-    "REQ-7"
-   ]
-  },
-  {
-   "name": "list-fail",
-   "title": "My tasks: saving fails",
-   "role": "Person with an account",
-   "tags": [
-    "REQ-10",
-    "REQ-11",
-    "REQ-12",
-    "REQ-14",
-    "REQ-17",
-    "REQ-21",
-    "REQ-30",
-    "REQ-5",
+    "REQ-51",
     "REQ-6",
     "REQ-7"
    ]
@@ -72,18 +46,23 @@
    ]
   },
   {
-   "name": "signin",
-   "title": "Sign in",
+   "name": "plans",
+   "title": "Plan and payments",
    "role": "Person with an account",
    "tags": [
-    "REQ-1",
-    "REQ-2",
-    "REQ-4"
+    "REQ-27",
+    "REQ-40",
+    "REQ-41",
+    "REQ-42",
+    "REQ-43",
+    "REQ-44",
+    "REQ-45",
+    "REQ-48"
    ]
   },
   {
-   "name": "signin-wait",
-   "title": "Sign in: wait after 5 wrong passwords",
+   "name": "signin",
+   "title": "Sign in",
    "role": "Person with an account",
    "tags": [
     "REQ-1",
@@ -102,15 +81,6 @@
    ]
   },
   {
-   "name": "signup-closed",
-   "title": "Create an account: not open yet",
-   "role": "Person with an account",
-   "tags": [
-    "REQ-1",
-    "REQ-25"
-   ]
-  },
-  {
    "name": "reset",
    "title": "Forgot password",
    "role": "Person with an account",
@@ -126,7 +96,9 @@
     "REQ-21",
     "REQ-22",
     "REQ-23",
-    "REQ-24"
+    "REQ-24",
+    "REQ-41",
+    "REQ-49"
    ]
   },
   {
@@ -163,22 +135,6 @@
    ]
   },
   {
-   "name": "task-full",
-   "title": "A task: shared with 20 people",
-   "role": "Task owner",
-   "tags": [
-    "REQ-10",
-    "REQ-12",
-    "REQ-13",
-    "REQ-14",
-    "REQ-16",
-    "REQ-18",
-    "REQ-7",
-    "REQ-8",
-    "REQ-9"
-   ]
-  },
-  {
    "name": "shared-list",
    "title": "Tasks shared with me",
    "role": "Person a task is shared with",
@@ -186,29 +142,19 @@
     "REQ-10",
     "REQ-12",
     "REQ-14",
+    "REQ-15",
     "REQ-17",
     "REQ-21",
     "REQ-30",
     "REQ-5",
+    "REQ-51",
     "REQ-6",
     "REQ-7"
    ]
   },
   {
-   "name": "shared-view",
-   "title": "Shared task: View only or Update",
-   "role": "Person a task is shared with",
-   "tags": [
-    "REQ-10",
-    "REQ-12",
-    "REQ-13",
-    "REQ-16",
-    "REQ-18"
-   ]
-  },
-  {
-   "name": "shared-edit",
-   "title": "Shared task: Edit",
+   "name": "shared-task",
+   "title": "A shared task",
    "role": "Person a task is shared with",
    "tags": [
     "REQ-10",
@@ -222,20 +168,68 @@
    ]
   },
   {
-   "name": "shared-notices",
-   "title": "Sample: what arrives by phone and email",
-   "role": "Person a task is shared with",
+   "name": "a-signin",
+   "title": "Super admin sign in",
+   "role": "Super admin (you)",
    "tags": [
-    "REQ-15",
-    "REQ-17"
+    "REQ-32"
    ]
   },
   {
-   "name": "contact",
-   "title": "Privacy contact",
-   "role": "App owner (you)",
+   "name": "a-home",
+   "title": "Totals",
+   "role": "Super admin (you)",
    "tags": [
-    "REQ-25"
+    "REQ-33",
+    "REQ-44"
+   ]
+  },
+  {
+   "name": "a-users",
+   "title": "Users",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-34"
+   ]
+  },
+  {
+   "name": "a-user",
+   "title": "One user",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-34",
+    "REQ-35",
+    "REQ-36",
+    "REQ-37",
+    "REQ-38",
+    "REQ-39"
+   ]
+  },
+  {
+   "name": "a-plans",
+   "title": "Plans and coupons",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-40",
+    "REQ-47"
+   ]
+  },
+  {
+   "name": "a-messages",
+   "title": "Notices and failed messages",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-51",
+    "REQ-52"
+   ]
+  },
+  {
+   "name": "a-settings",
+   "title": "Settings",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-25",
+    "REQ-49"
    ]
   }
  ],
@@ -263,8 +257,27 @@
   "REQ-3",
   "REQ-30",
   "REQ-31",
+  "REQ-32",
+  "REQ-33",
+  "REQ-34",
+  "REQ-35",
+  "REQ-36",
+  "REQ-37",
+  "REQ-38",
+  "REQ-39",
   "REQ-4",
+  "REQ-40",
+  "REQ-41",
+  "REQ-42",
+  "REQ-43",
+  "REQ-44",
+  "REQ-45",
+  "REQ-47",
+  "REQ-48",
+  "REQ-49",
   "REQ-5",
+  "REQ-51",
+  "REQ-52",
   "REQ-6",
   "REQ-7",
   "REQ-8",
@@ -272,9 +285,11 @@
  ],
  "paths": [
   "Add a task and tick it off: type: New task = Water the plants; click: Add task; click: Tick Water the plants; see: Ticked.",
-  "Share a task: type: Email of the person = neha.kapoor@example.com; choose: Access = Update; click: Share; see: Shared with neha.kapoor@example.com",
+  "Share a task: type: Email of the person = neha.kapoor@example.com; choose: Access = Update; click: Share; see: They get a notification and an email.",
+  "Buy a paid plan with a coupon: click: Buy Pro; type: Coupon code (optional) = SAVE50; click: Apply coupon; click: Pay ₹49; click: Sample: payment succeeds; see: You are on Pro.",
   "Tick a task someone shared: click: Tick Book train tickets to Pune; see: Ticked for everyone.",
-  "Set the privacy contact: type: Contact name = Meera Iyer; type: Contact email = privacy@example.com; click: Save contact; see: Contact saved.",
+  "Super admin: sign in and look up a user: type: Email = owner@example.com; type: Password = Harbour-77; click: Sign in; click: Users; click: Open priya.sharma@example.com; see: ₹99",
+  "Super admin: create a coupon: type: Coupon code = MARCH15; type: Percent, rupees or days = 15; click: Create coupon; see: Coupon MARCH15 saved.",
   "Sign in: type: Email = asha.verma@example.com; type: Password = Monsoon-42; click: Sign in; see: Book train tickets to Pune"
  ],
  "problems": []
