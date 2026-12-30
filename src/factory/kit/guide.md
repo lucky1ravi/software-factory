@@ -67,9 +67,10 @@ Icons: home chart people person addPerson layers ticket card message mail horn s
 
 `{ id, label, rows, columns, search, find, filters, views, view?, sort, to or open, acts, bulk, name, size, empty, req, few?, short?, box? }`
 
+- The first column is the heading of each card on a phone: put what people know it by there, not a number.
 - `columns: [{ title, value: (r) => sortable, show?*: (r) => html, right?, off?, still? }]`. `right` for numbers, `off` hides it on a phone, `still` can't be sorted.
 - `search: ["name", (r) => r.owner.name]`, `find: "Search by name"`, `filters: [{ title, of: (r) => "Paid", options? }]`, `sort: { by: "Day", down: true }`.
-- `views: [{ title, of: (r) => true, tone? }]`: tabs with numbers above the table. `view` comes from the address, so that `"payments/Failed"` opens it.
+- `views: [{ title, of: (r) => true, tone?, sort? }]`: tabs with numbers above the table. The first one is open at the start, so begin with what people need today, and end with "All". `view` comes from the address, so that `"payments/Failed"` opens it.
 - `to: (r) => "user/" + r.id` opens a page, `open: "plan"` a dialog. `acts: (r) => [items]` is the row's menu. `bulk: [{ title, icon, do or open }]` works for a selection: `arg` then has all ids with commas.
 - `row: (r) => "<li data-key=…>…</li>"` draws the entries as you like, for something like tasks. Then `orders: [{ title, value, down? }]` replaces the sorting by column.
 - **At least 60 rows**, and hundreds where real life has hundreds: the program searches, sorts, filters and turns pages. If there can never be many, say why: `few: "A shop has three plans"`.
@@ -77,7 +78,7 @@ Icons: home chart people person addPerson layers ticket card message mail horn s
 
 ### `kit.form`
 
-`fields: [{ name, title, type?, like?, hint?, missing?, check?, free?, when?, before?, options? }]`. Two in an inner list stand beside each other. Types: text, email, password, date, time, number, `long`, `select` (`options: [[value, title]]`), `options` (cards: `[[value, title, small]]`), `check` (`title*`). `check: (value, all) => ""` or what is wrong. `free: true` may stay empty. `after: (values) => html` shows a preview or the button `kit.button({ title, look: "main", form: id })`. `save: (values) => { … }` gets text; return `false` to stay open.
+`fields: [{ name, title, type?, like?, hint?, missing?, check?, free?, when?, before?, options? }]`. Two in an inner list stand beside each other. Types: text, email, password, date, time, number, `long`, `select` (`options: [[value, title]]`), `options` (cards: `[[value, title, small, off]]`, `off` for one that can't be chosen now), `check` (`title*`). `check: (value, all) => ""` or what is wrong. `free: true` may stay empty. `after: (values) => html` shows a preview or the button `kit.button({ title, look: "main", form: id })`. `save: (values) => { … }` gets text; return `false` to stay open.
 
 ## Small helpers
 

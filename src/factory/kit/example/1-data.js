@@ -18,9 +18,19 @@ function makeData() {
   Object.assign(customers[0], { name: "Greta Haas", email: "greta.haas@example.com", since: kit.day(-611, 10), blocked: false });
   const repairs = Array.from({ length: 934 }, (_, i) => {
     const day = 9 - Math.floor(i / 7), service = r.pick([0, 0, 1, 1, 1, 2, 3, 4, 5].map((n) => services[n]));
-    const state = day > 0 ? "Booked" : day > -2 ? r.pick(["In work", "In work", "Ready", "Waits for a part"]) : day > -6 ? r.pick(["Ready", "Picked up", "Picked up"]) : r.chance(0.05) ? "Cancelled" : "Picked up";
-    const extra = r.chance(0.3) ? r.int(6, 80) : 0;
-    return { id: `r${2000 - i}`, number: `R-${2000 - i}`, at: kit.day(day, r.int(8, 16), r.pick([0, 30])), customer: i % 60 === 4 ? customers[0] : r.pick(customers), bike: r.pick(BIKES), service, extra, price: service.price + extra, state, paid: state === "Picked up" };
+    const at = i === 64 ? kit.day(-1, 9) : kit.day(day, r.int(8, 16), r.pick([0, 30]));
+    const state = i === 64 ? "Ready" : at > new Date() ? "Booked" : day > -2 ? r.pick(["In work", "In work", "Ready", "Waits for a part"]) : day > -6 ? r.pick(["Ready", "Picked up", "Picked up"]) : r.chance(0.05) ? "Cancelled" : "Picked up";
+    const extra = r.chance(0.3) && !["Booked", "Cancelled"].includes(state) ? r.int(6, 80) : 0;
+    const customer = i % 60 === 4 ? customers[0] : r.pick(customers), bike = r.pick(BIKES);
+    return { id: `r${2000 - i}`, number: `R-${2000 - i}`, at, made: kit.day(day - r.int(2, 6), r.int(8, 20)), customer, bike: customer === customers[0] ? BIKES[i % 120 === 4 ? 0 : 1] : bike, service, extra, price: service.price + extra, state, paid: state === "Picked up" };
   });
-  return { services, customers, repairs, me: customers[0], full: false, hours: { Monday: true, Tuesday: true, Wednesday: true, Thursday: true, Friday: true, Saturday: false }, tell: { ready: true, before: true, news: false } };
+  return { services, customers, repairs, me: customers[0], want: "", full: false, hours: { Monday: true, Tuesday: true, Wednesday: true, Thursday: true, Friday: true, Saturday: false, Sunday: false }, tell: { ready: true } };
 }
+
+/* The next days and times that can be booked. */
+const NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const nextDays = (d) => Array.from({ length: 12 }, (_, i) => {
+  const at = kit.day(i + 1, 12), open = d.hours[NAMES[at.getDay()]], full = open && (i === 1 || (d.full && i < 6));
+  return { id: String(i + 1), at, title: `${NAMES[at.getDay()].slice(0, 3)} ${at.getDate()} ${at.toLocaleString("en-GB", { month: "short" })}`, text: open ? (full ? "Full" : "Free") : "Closed", off: !open || full };
+});
+const times = (day) => Array.from({ length: 9 }, (_, i) => ({ id: `${8 + i}`, title: `${String(8 + i).padStart(2, "0")}:00`, off: (i * 5 + Number(day) * 3) % 7 < 2 }));

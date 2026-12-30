@@ -145,8 +145,9 @@ const kit = (() => {
     const fits = (r, but) => (!asked || t.search.some((f) => String(typeof f === "function" ? f(r) : r[f]).toLowerCase().includes(asked)))
       && (t.filters || []).every((f) => f.title === but || !s.filters[f.title]?.size || s.filters[f.title].has(f.of(r)));
     let found = rows.filter((r) => fits(r));
-    const order = t.orders && (t.orders.find((o) => o.title === s.order) || t.orders[0]), down = order ? order.down : s.sort?.down;
-    const by = order || (s.sort && t.columns.find((c) => c.title === s.sort.by));
+    const sort = (!s.sorted && view?.sort) || s.sort;
+    const order = t.orders && (t.orders.find((o) => o.title === s.order) || t.orders[0]), down = order ? order.down : sort?.down;
+    const by = order || (sort && t.columns.find((c) => c.title === sort.by));
     if (by) found = [...found].sort((a, b) => { const x = by.value(a), y = by.value(b); return (x > y ? 1 : x < y ? -1 : 0) * (down ? -1 : 1); });
     const many = ui.phone || innerWidth < 820 ? Math.min(s.size, 10) : s.size, last = Math.max(1, Math.ceil(found.length / many));
     s.page = Math.min(s.page, last);
@@ -163,7 +164,7 @@ const kit = (() => {
       ? `<div class="k-picked"><b>${number(s.picked.size)} selected</b>${(t.bulk || []).map((b) => button({ ...b, small: true, arg: [...s.picked].join(",") })).join("")}<button type="button" class="k-btn quiet small" data-kit="unpick" data-id="${t.id}">Clear</button></div>`
       : `${t.search ? `<div class="k-search">${icon("search", 18)}<input type="search" data-kit-search="${t.id}" value="${esc(s.text)}" placeholder="${esc(t.find || "Search")}" aria-label="${esc(t.find || "Search")}"></div>` : ""}${filters.join("")}${narrowed ? `<button type="button" class="k-btn quiet small" data-kit="clear" data-id="${t.id}">Clear all</button>` : ""}${order ? `<label class="k-order"><span>Order</span><select data-kit-order="${t.id}" aria-label="Order">${t.orders.map((o) => `<option${o === order ? " selected" : ""}>${esc(o.title)}</option>`).join("")}</select></label>` : ""}`;
     const boxed = !!t.bulk;
-    const titles = (t.columns || []).map((c) => { const on = s.sort?.by === c.title; return `<th scope="col" class="${c.right ? "right" : ""}"${at({ "aria-sort": on ? (s.sort.down ? "descending" : "ascending") : undefined })}>${c.still ? `<span>${esc(c.title)}</span>` : `<button type="button" data-kit="sort" data-id="${t.id}" data-arg="${esc(c.title)}">${esc(c.title)}${icon(on && !s.sort.down ? "arrowUp" : "arrowDown", 13)}</button>`}</th>`; });
+    const titles = (t.columns || []).map((c) => { const on = sort?.by === c.title; return `<th scope="col" class="${c.right ? "right" : ""}"${at({ "aria-sort": on ? (sort.down ? "descending" : "ascending") : undefined })}>${c.still ? `<span>${esc(c.title)}</span>` : `<button type="button" data-kit="sort" data-id="${t.id}" data-arg="${esc(c.title)}">${esc(c.title)}${icon(on && !sort.down ? "arrowUp" : "arrowDown", 13)}</button>`}</th>`; });
     const lines = shown.map((r) => {
       if (t.row) return t.row(r);
       const to = t.to?.(r), id = key(r);
@@ -188,7 +189,7 @@ const kit = (() => {
       const id = `${f.id}-${x.name}`, v = s.values[x.name], bad = s.wrong[x.name];
       const base = at({ id, name: x.name, "data-form": f.id, "aria-invalid": bad ? "true" : undefined, "aria-describedby": bad ? `${id}-wrong` : x.hint ? `${id}-hint` : undefined, placeholder: x.like });
       const under = `${x.hint ? `<small id="${id}-hint">${esc(val(x.hint, s.values))}</small>` : ""}${bad ? `<span class="err" id="${id}-wrong" role="alert">${esc(bad)}</span>` : ""}`;
-      if (x.type === "options") return `<fieldset class="k-field ${bad ? "wrong" : ""}" data-key="${id}"><legend>${esc(x.title)}</legend><div class="k-options">${x.options.map(([value, title, small]) => `<label><input type="radio" name="${id}" data-form="${f.id}" data-name="${x.name}" value="${esc(value)}"${v === value ? " checked" : ""}>${esc(title)}${small ? `<small>${esc(small)}</small>` : ""}</label>`).join("")}</div>${under}</fieldset>`;
+      if (x.type === "options") return `<fieldset class="k-field ${bad ? "wrong" : ""}" data-key="${id}"><legend>${esc(x.title)}</legend><div class="k-options">${x.options.map(([value, title, small, off]) => `<label><input type="radio"${off ? " disabled" : ""} name="${id}" data-form="${f.id}" data-name="${x.name}" value="${esc(value)}"${v === value ? " checked" : ""}>${esc(title)}${small ? `<small>${esc(small)}</small>` : ""}</label>`).join("")}</div>${under}</fieldset>`;
       if (x.type === "check") return `<div class="k-field ${bad ? "wrong" : ""}" data-key="${id}"><label style="display:flex;gap:10px;font-weight:450"><input type="checkbox" class="k-check" style="margin-top:2px"${base}${v ? " checked" : ""}><span>${x.title}</span></label>${under}</div>`;
       const field = x.type === "select" ? `<select${base}>${x.options.map((o) => { const [value, title] = [o].flat(); return `<option value="${esc(value)}"${v === value ? " selected" : ""}>${esc(title ?? value)}</option>`; }).join("")}</select>`
         : x.type === "long" ? `<textarea${base}>${esc(v)}</textarea>` : `<input class="k-in-text" type="${x.type || "text"}"${base} value="${esc(v)}" autocomplete="off">`;
@@ -370,9 +371,9 @@ const kit = (() => {
     out: () => { ui.out.add(page().who); toast("You are signed out"); go(who().door); },
     undo: (a) => { const t = ui.toasts.find((x) => String(x.id) === a); t?.undo(); ui.toasts = ui.toasts.filter((x) => x !== t); },
     pick: (a, id) => { ui.picks[id] = a; }, flip: (a) => { ui.picks[`${a}/table`] = !ui.picks[`${a}/table`]; },
-    sort: (a, id) => { const s = ui.tables[id]; s.sort = { by: a, down: s.sort?.by === a ? !s.sort.down : typeof defs.tables[id].columns.find((c) => c.title === a).value(defs.tables[id].rows[0]) !== "string" }; s.page = 1; },
+    sort: (a, id) => { const s = ui.tables[id]; s.sort = { by: a, down: s.sort?.by === a ? !s.sort.down : typeof defs.tables[id].columns.find((c) => c.title === a).value(defs.tables[id].rows[0]) !== "string" }; s.sorted = true; s.page = 1; },
     page: (a, id) => { ui.tables[id].page = Number(a); root().querySelector(".k-scroll")?.scrollTo(0, 0); },
-    view: (a, id) => { Object.assign(ui.tables[id], { view: a, page: 1 }); ui.tables[id].picked.clear(); },
+    view: (a, id) => { Object.assign(ui.tables[id], { view: a, page: 1, sorted: false }); ui.tables[id].picked.clear(); },
     filter: (a, id) => { const [f, o] = a.split("|"), s = ui.tables[id], on = (s.filters[f] ??= new Set()); if (!on.delete(o)) on.add(o); s.page = 1; },
     unfilter: (a, id) => { ui.tables[id].filters[a] = new Set(); ui.menu = null; }, clear: (_, id) => { Object.assign(ui.tables[id], { text: "", filters: {}, page: 1 }); },
     box: (a, id) => { const s = ui.tables[id].picked; if (!s.delete(a)) s.add(a); }, unpick: (_, id) => { ui.tables[id].picked.clear(); },

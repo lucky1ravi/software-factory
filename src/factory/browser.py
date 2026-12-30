@@ -474,6 +474,7 @@ class _Visit:
                     f"{FEWEST_ROWS}, or say in `few` why there are never more."
                 )
                 continue
+            _shows_most(page, table)
             for what, use in LISTS.items():
                 try:
                     fits = use(page, table)
@@ -624,6 +625,15 @@ def _finds_the_way_out(page: Page) -> bool:
         return False
     page.wait_for_timeout(SETTLE_MS)
     return bool(page.evaluate(LOOK)["leave"])
+
+
+def _shows_most(page: Page, table: Locator) -> None:
+    """Open the view with the most entries. A list may begin with those of today."""
+    views = table.locator(".k-views button").all()
+    if views:
+        numbers = [re.sub(r"\D", "", one.locator("i").inner_text()) for one in views]
+        views[max(range(len(views)), key=lambda at: int(numbers[at] or 0))].click()
+        page.wait_for_timeout(SETTLE_MS)
 
 
 def _count(table: Locator) -> int:
