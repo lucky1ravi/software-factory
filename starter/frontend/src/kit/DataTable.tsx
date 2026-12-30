@@ -13,6 +13,8 @@ export interface Column<T> {
   /** What the server calls this order. Without it, the column can't be sorted. */
   sort?: string;
   right?: boolean;
+  /** Takes a whole line on a phone, for longer text. */
+  whole?: boolean;
   /** Left out on a phone. */
   off?: boolean;
 }
@@ -26,8 +28,10 @@ interface Props<T> {
   columns: Column<T>[];
   /** Tabs above the list. `value` is what the server gets, and the name of its count. */
   views?: { title: string; value: string; tone?: Tone }[];
-  filters?: { title: string; name: string; options: [value: string, title: string][] }[];
+  filters?: { title: string; name: string; options: [value: string, title: string][]; single?: boolean }[];
   find: string;
+  /** Without titles above the columns, for a list of messages. */
+  plain?: boolean;
   sort: { by: string; down?: boolean };
   name: (row: T) => string;
   acts?: (row: T) => (Item | "-")[];
@@ -56,7 +60,7 @@ export function around(page: number, last: number): number[] {
  * a link that is sent to somebody else lead to the same list.
  */
 export function DataTable<T extends { id: string | number }>(props: Props<T>) {
-  const { label, queryKey, path, columns, views, filters = [], find, sort, name, acts, empty } = props;
+  const { label, queryKey, path, columns, views, filters = [], find, sort, name, acts, empty, plain } = props;
   const [chosen, choose] = useSearchParams();
   const wanted = chosen.get("search") ?? "";
   const [typed, setTyped] = useState(wanted);
@@ -118,11 +122,11 @@ export function DataTable<T extends { id: string | number }>(props: Props<T>) {
     setTyped("");
     change((next) => ["search", ...filters.map((f) => f.name)].forEach((n) => next.delete(n)));
   };
-  const flip = (filter: string, value: string) =>
+  const flip = (filter: string, value: string, single?: boolean) =>
     change((next) => {
       const now = next.getAll(filter);
       next.delete(filter);
-      const after = now.includes(value) ? now.filter((v) => v !== value) : [...now, value];
+      const after = now.includes(value) ? now.filter((v) => v !== value) : single ? [value] : [...now, value];
       after.forEach((v) => next.append(filter, v));
     });
   const again = (
@@ -176,7 +180,7 @@ export function DataTable<T extends { id: string | number }>(props: Props<T>) {
               items={filter.options.map(([value, title]) => ({
                 title,
                 on: on.includes(value),
-                act: () => flip(filter.name, value),
+                act: () => flip(filter.name, value, filter.single),
               }))}
             >
               <Icon name="plus" size={15} />
@@ -224,7 +228,7 @@ export function DataTable<T extends { id: string | number }>(props: Props<T>) {
         <>
           <div className="k-wide">
             <table>
-              <thead>
+              <thead className={plain ? "k-hide" : ""}>
                 <tr>
                   {columns.map((column) => (
                     <Title
@@ -254,7 +258,7 @@ export function DataTable<T extends { id: string | number }>(props: Props<T>) {
                       {columns.map((column, n) => (
                         <td
                           key={column.title}
-                          className={`${n ? "" : "first"} ${column.right ? "right k-num" : ""} ${column.off ? "off" : ""}`}
+                          className={`${n ? "" : "first"} ${column.right ? "right k-num" : ""} ${column.off ? "off" : ""} ${column.whole ? "whole" : ""}`}
                           data-title={column.title}
                         >
                           {column.show(row)}

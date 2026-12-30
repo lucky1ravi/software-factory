@@ -6,6 +6,7 @@ import { Confirm } from "../../kit/Confirm";
 import { DataTable, type Column } from "../../kit/DataTable";
 import { useKit } from "../../kit/Kit";
 import { Action, Badge, Head, Person } from "../../kit/parts";
+import { photoAt } from "../../kit/photo";
 import { AddPerson, ChangePerson, ResetSignIn } from "./PersonForms";
 
 export const ROLES: [Role, string][] = [
@@ -39,7 +40,7 @@ export function TeamPage({ myEmail }: { myEmail: string }) {
     {
       title: "Person",
       sort: "NAME",
-      show: (p) => <Person name={p.name} line={p.email === myEmail ? `${p.email} · you` : p.email} />,
+      show: (p) => <Person name={p.name} line={p.email === myEmail ? `${p.email} · you` : p.email} photo={photoAt(p.photo)} />,
     },
     { title: "Role", sort: "ROLE", show: (p) => (p.role === "ADMIN" ? "Admin" : "Member") },
     { title: "Added", sort: "ADDED", show: (p) => (

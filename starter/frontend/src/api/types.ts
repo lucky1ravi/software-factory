@@ -18,6 +18,9 @@ export interface Me {
   name: string;
   email: string;
   role: Role;
+  /** The id of the photo, see photoAt. */
+  photo: string | null;
+  version: number;
 }
 
 export interface Member {
@@ -32,6 +35,7 @@ export interface Member {
 export interface TeamLine extends Member {
   version: number;
   added: string;
+  photo: string | null;
 }
 
 /** One page of a long list, as the server cuts it. */
@@ -44,10 +48,28 @@ export interface PageOf<T> {
   counts: Record<string, number>;
 }
 
-export interface HistoryLine {
+export interface HistoryEntry {
   id: number;
   who: string;
+  photo: string | null;
   action: string;
   subject: string;
   when: string;
+}
+
+export interface NewsLine {
+  id: number;
+  kind: string;
+  title: string;
+  body: string;
+  /** An address inside the app, or empty. */
+  link: string;
+  when: string;
+  seen: boolean;
+}
+
+/** What the bell shows: how many are new, and the newest few. */
+export interface LatestNews {
+  fresh: number;
+  rows: NewsLine[];
 }

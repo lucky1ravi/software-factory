@@ -94,7 +94,7 @@ class TeamListTest extends ApiTest {
         change(admin, asha, "Asha R.", "ADMIN", 1).andExpect(status().isOk());
         api.perform(get("/api/history").with(as(admin))).andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].subject").value(
-                        asha + "@example.com, name: Asha Rao → Asha R., role: MEMBER → ADMIN"));
+                        asha + "@example.com, name: Asha Rao → Asha R., role: Member → Admin"));
     }
 
     @Test

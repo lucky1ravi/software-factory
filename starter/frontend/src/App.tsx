@@ -7,6 +7,8 @@ import { Layout } from "./components/Layout";
 import { Problem } from "./components/Problem";
 import { HistoryPage } from "./features/history/HistoryPage";
 import { HomePage } from "./features/home/HomePage";
+import { NotificationsPage } from "./features/notifications/NotificationsPage";
+import { ProfilePage } from "./features/profile/ProfilePage";
 import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
 import { SignInAgain } from "./features/signin/SignInAgain";
 import { SignInPage } from "./features/signin/SignInPage";
@@ -72,7 +74,9 @@ export function App() {
         <HashRouter>
           <Routes>
             <Route element={<Layout me={me.data} onSignOut={signOut} />}>
-              <Route index element={<HomePage name={me.data.name} />} />
+              <Route index element={<HomePage me={me.data} />} />
+              <Route path="profile" element={<ProfilePage me={me.data} />} />
+              <Route path="notifications" element={<NotificationsPage />} />
               {me.data.role === "ADMIN" && (
                 <>
                   <Route path="team" element={<TeamPage myEmail={me.data.email} />} />

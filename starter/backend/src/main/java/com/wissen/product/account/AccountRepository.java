@@ -66,8 +66,14 @@ public class AccountRepository {
 
     /** One line of the list. */
     public record Line(UUID id, String email, String name, Role role, boolean active, int version,
-            Instant added) {
+            Instant added, UUID photo) {
     }
+
+    private static final String LINES = """
+            SELECT id, email, name, role, active, version, created_at,
+                   (SELECT p.id FROM photos p WHERE p.user_id = users.id) AS photo
+            FROM users
+            """;
 
     private static final String FITS = """
             WHERE (lower(name) LIKE :like ESCAPE '\\' OR email LIKE :like ESCAPE '\\')
@@ -90,7 +96,7 @@ public class AccountRepository {
     /** The id decides between equal entries, so that nobody is on two pages or on none. */
     public List<Line> page(Wanted wanted, int page, int size) {
         String way = wanted.down() ? " DESC" : " ASC";
-        return ask("SELECT id, email, name, role, active, version, created_at FROM users " + FITS
+        return ask(LINES + FITS
                 + "ORDER BY " + wanted.order().column + way + ", id LIMIT :size OFFSET :skip", wanted)
                 .param("size", size)
                 .param("skip", (page - 1L) * size)
@@ -99,10 +105,7 @@ public class AccountRepository {
     }
 
     public Optional<Line> line(UUID id) {
-        return database.sql("""
-                        SELECT id, email, name, role, active, version, created_at FROM users
-                        WHERE id = :id
-                        """)
+        return database.sql(LINES + "WHERE id = :id")
                 .param("id", id)
                 .query(AccountRepository::line)
                 .optional();
@@ -111,7 +114,7 @@ public class AccountRepository {
     private static Line line(ResultSet row, int number) throws SQLException {
         return new Line(row.getObject("id", UUID.class), row.getString("email"), row.getString("name"),
                 Role.valueOf(row.getString("role")), row.getBoolean("active"), row.getInt("version"),
-                row.getTimestamp("created_at").toInstant());
+                row.getTimestamp("created_at").toInstant(), row.getObject("photo", UUID.class));
     }
 
     /** Changes nothing and gives back false when somebody else was faster. */
@@ -169,13 +172,20 @@ public class AccountRepository {
     }
 
     /** A new password that the person chose themselves. Every session ends. */
-    public void replaceForgottenPassword(UUID id, String passwordHash) {
+    public void replacePassword(UUID id, String passwordHash) {
         database.sql("""
                         UPDATE users SET password_hash = :hash, must_change_password = false,
                                sign_in_resets = sign_in_resets + 1
                         WHERE id = :id
                         """)
                 .param("hash", passwordHash)
+                .param("id", id)
+                .update();
+    }
+
+    /** Whoever is signed in as this person has to sign in again. */
+    public void endSessions(UUID id) {
+        database.sql("UPDATE users SET sign_in_resets = sign_in_resets + 1 WHERE id = :id")
                 .param("id", id)
                 .update();
     }

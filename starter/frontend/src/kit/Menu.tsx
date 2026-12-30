@@ -19,20 +19,25 @@ interface Props {
   children: ReactNode;
   head?: ReactNode;
   items: (Item | "-")[];
+  /** A panel instead of a list of actions, such as the notifications. The arrow keys go through its buttons and links. */
+  body?: (close: () => void) => ReactNode;
+  look?: string;
+  onOpen?: () => void;
 }
 
 const MARGIN = 6;
 const NEEDS = 300;
+const CHOICES = "button, a";
 
 /** A button that opens a list of actions or choices. The arrow keys go through it. */
-export function Menu({ label, className = "k-round", children, head, items }: Props) {
+export function Menu({ label, className = "k-round", children, head, items, body, look = "", onOpen }: Props) {
   const { layer } = useKit();
   const [place, setPlace] = useState<Record<string, number> | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (place) {
-      list.current?.querySelector<HTMLElement>("button")?.focus();
+      list.current?.querySelector<HTMLElement>(CHOICES)?.focus();
     }
   }, [place]);
   const open = () => {
@@ -40,6 +45,7 @@ export function Menu({ label, className = "k-round", children, head, items }: Pr
       setPlace(null);
       return;
     }
+    onOpen?.();
     const own = button.current.getBoundingClientRect();
     const all = layer.getBoundingClientRect();
     const under = all.bottom - own.bottom;
@@ -65,7 +71,7 @@ export function Menu({ label, className = "k-round", children, head, items }: Pr
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step) {
       event.preventDefault();
-      const all = [...(list.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+      const all = [...(list.current?.querySelectorAll<HTMLElement>(CHOICES) ?? [])];
       const now = all.findIndex((one) => one === document.activeElement);
       all[(now + step + all.length) % all.length]?.focus();
     }
@@ -77,7 +83,7 @@ export function Menu({ label, className = "k-round", children, head, items }: Pr
         type="button"
         className={className}
         onClick={open}
-        aria-haspopup="menu"
+        aria-haspopup={body ? "dialog" : "menu"}
         aria-expanded={!!place}
         aria-label={label}
       >
@@ -88,8 +94,9 @@ export function Menu({ label, className = "k-round", children, head, items }: Pr
         createPortal(
           <>
             <div style={{ position: "absolute", inset: 0 }} onClick={close} />
-            <div ref={list} className="k-menu" role="menu" aria-label={label} style={place} onKeyDown={keys}>
+            <div ref={list} className={`k-menu ${look}`} role={body ? "dialog" : "menu"} aria-label={label} style={place} onKeyDown={keys}>
               {head}
+              {body?.(close)}
               {items.map((item, n) =>
                 item === "-" ? (
                   <hr key={n} />

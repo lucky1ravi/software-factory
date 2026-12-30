@@ -5,9 +5,13 @@ import com.wissen.product.account.AccountRepository.Order;
 import com.wissen.product.account.AccountRepository.Wanted;
 import com.wissen.product.data.CompanyScope;
 import com.wissen.product.history.History;
+import com.wissen.product.notifications.Notifications;
+import com.wissen.product.notifications.Notifications.News;
 import com.wissen.product.web.AppException;
 import com.wissen.product.web.ChangedMeanwhile;
 import com.wissen.product.web.PageOf;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,6 +32,7 @@ public class TeamService {
     private final RecoveryCodeRepository recoveryCodes;
     private final History history;
     private final PasswordEncoder passwords;
+    private final Notifications notifications;
 
     public List<Account> members(UUID company) {
         return scope.call(company, accounts::all);
@@ -58,6 +63,9 @@ public class TeamService {
             }
             anAdminStays();
             history.add(company, actor, "changed a user", what(before, name.strip(), role));
+            if (!actor.equals(user) && role != before.role()) {
+                tell(company, actor, user, " changed your role to " + role.words(), "");
+            }
             return accounts.line(user).orElseThrow(TeamService::nobody);
         });
     }
@@ -68,9 +76,22 @@ public class TeamService {
             text.append(", name: ").append(before.name()).append(" → ").append(name);
         }
         if (before.role() != role) {
-            text.append(", role: ").append(before.role()).append(" → ").append(role);
+            text.append(", role: ").append(before.role().words()).append(" → ").append(role.words());
         }
         return text.toString();
+    }
+
+    private void tell(UUID company, UUID actor, UUID user, String what, String more) {
+        notifications.tell(company, user, new News("account", nameOf(actor) + what, more, "/profile"));
+    }
+
+    private void tellAdmins(UUID company, UUID actor, UUID about, String what, String email) {
+        String link = "/team?search=" + URLEncoder.encode(email, StandardCharsets.UTF_8);
+        notifications.tellOtherAdmins(company, actor, about, new News("team", nameOf(actor) + what, email, link));
+    }
+
+    private String nameOf(UUID actor) {
+        return accounts.line(actor).map(Line::name).orElse("An admin");
     }
 
     private void anAdminStays() {
@@ -91,7 +112,8 @@ public class TeamService {
         try {
             scope.run(company, () -> {
                 accounts.add(id, company, address, name.strip(), role, hash);
-                history.add(company, actor, "added a user", address + " as " + role);
+                history.add(company, actor, "added a user", address + " as " + role.words());
+                tellAdmins(company, actor, id, " added " + name.strip() + " to the team", address);
             });
         } catch (DuplicateKeyException duplicate) {
             throw new AppException(HttpStatus.CONFLICT, "This email address is taken.", "email");
@@ -113,6 +135,8 @@ public class TeamService {
             accounts.resetSignIn(user, hash);
             recoveryCodes.removeAll(user);
             history.add(company, actor, "reset a user's sign-in", account.email());
+            tell(company, actor, user, " reset your sign-in",
+                    "If you didn't ask for this, tell an admin of your company.");
         });
     }
 
@@ -128,6 +152,7 @@ public class TeamService {
                 accounts.setActive(user, false);
                 anAdminStays();
                 history.add(company, actor, "switched off a user", person.email());
+                tellAdmins(company, actor, user, " switched off " + person.name(), person.email());
             }
         });
     }

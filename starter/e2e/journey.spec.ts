@@ -59,6 +59,36 @@ test("the first admin signs in, adds a person and switches them off again", asyn
   await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
   await accessible(page, "home");
 
+  await page.getByRole("button", { name: "Notifications, 0 new" }).click();
+  await expect(page.getByRole("dialog").getByText("Nothing yet")).toBeVisible();
+  await accessible(page, "notifications panel");
+  await page.getByRole("link", { name: "See all notifications" }).click();
+  await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
+  await accessible(page, "notifications");
+
+  await page.getByRole("button", { name: /^Account of/ }).click();
+  await page.getByRole("menuitem", { name: "Your profile" }).click();
+  await page.getByLabel("Upload a photo").setInputFiles({
+    name: "photo.png",
+    mimeType: "image/png",
+    // One grey point: the smallest picture there is.
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await expect(page.getByText("Your photo is saved")).toBeVisible();
+  await accessible(page, "profile");
+  await page.getByRole("button", { name: "Change name" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Priya Nair");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: /Priya Nair/ })).toBeVisible();
+  await page.getByRole("button", { name: "Change password" }).click();
+  await page.getByLabel("Your password now").fill(`${password} and mine`);
+  await page.getByLabel("New password").fill(`${password} once more`);
+  await page.getByRole("dialog").getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Your password is changed")).toBeVisible();
+
   await page.getByRole("link", { name: "Team" }).click();
   await expect(page.getByRole("heading", { name: "Team" })).toBeVisible();
   await accessible(page, "team");
@@ -89,7 +119,7 @@ test("the first admin signs in, adds a person and switches them off again", asyn
   await expect(page.getByRole("cell", { name: "Switched off" })).toBeVisible();
 
   await page.getByRole("link", { name: "History" }).click();
-  await expect(page.getByText(/switched off a user/)).toBeVisible();
+  await expect(page.getByText(/switched off a user/i)).toBeVisible();
   await accessible(page, "history");
 
   await page.getByRole("button", { name: /^Account of/ }).click();

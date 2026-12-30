@@ -100,6 +100,37 @@ public class SignInService {
         });
     }
 
+    /** For somebody who is signed in. A wrong password counts like one at the sign-in. */
+    public void changeOwnPassword(UUID company, UUID id, String now, String wanted) {
+        Account account = current(company, id)
+                .orElseThrow(() -> new AppException(HttpStatus.UNAUTHORIZED, "Sign in again."));
+        if (account.isLocked(clock.instant())) {
+            throw new AppException(HttpStatus.CONFLICT, "Too many wrong tries. Try again in 15 minutes.");
+        }
+        if (!passwords.matches(now, account.passwordHash())) {
+            countFailure(account);
+            throw new AppException(HttpStatus.BAD_REQUEST, "This isn't your password.", "current");
+        }
+        PasswordRules.check(wanted, "password");
+        if (now.equals(wanted)) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Choose a different password.", "password");
+        }
+        String hash = passwords.encode(wanted);
+        scope.run(company, () -> {
+            accounts.replacePassword(id, hash);
+            accounts.clearFailures(id);
+            history.add(company, id, "changed their password", account.email());
+        });
+    }
+
+    public void endSessions(UUID company, UUID id) {
+        scope.run(company, () -> {
+            Account account = accounts.byId(id).orElseThrow();
+            accounts.endSessions(id);
+            history.add(company, id, "signed out their other devices", account.email());
+        });
+    }
+
     /** A new key for an authenticator app. Nothing is saved until a code from it arrives. */
     public Setup newSecondFactor(Account account) {
         String secret = Totp.newSecret();

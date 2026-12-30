@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { ICONS, type IconName } from "./icons";
 
 export type Tone = "good" | "warn" | "bad" | "main" | "";
@@ -44,10 +44,17 @@ export function Badge({ tone = "", children }: { tone?: Tone; children: ReactNod
 
 const HUES = [225, 160, 35, 285, 340, 200, 95, 15];
 
+interface FaceProps {
+  name: string;
+  photo?: string;
+  size?: "" | "s" | "l" | "xl";
+}
+
 /** The photo of a person, or the first letters of the name in a colour that stays the same. */
-export function Face({ name, photo, size = "" }: { name: string; photo?: string; size?: "" | "s" | "l" }) {
-  if (photo) {
-    return <img className={`k-face ${size}`} src={photo} alt="" />;
+export function Face({ name, photo, size = "" }: FaceProps) {
+  const [broken, setBroken] = useState("");
+  if (photo && photo !== broken) {
+    return <img className={`k-face ${size}`} src={photo} alt="" onError={() => setBroken(photo)} />;
   }
   const hue = HUES[[...name].reduce((sum, sign) => sum + (sign.codePointAt(0) ?? 0), 0) % HUES.length];
   const words = name.split(/[ .@_-]+/).filter(Boolean).slice(0, 2);

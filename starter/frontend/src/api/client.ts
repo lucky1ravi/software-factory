@@ -106,14 +106,15 @@ export async function get<T>(path: string): Promise<T> {
   return (await call(path, {})) as T;
 }
 
-async function send<T>(method: "POST" | "PUT", path: string, data?: unknown): Promise<T> {
+async function send<T>(method: "POST" | "PUT" | "DELETE", path: string, data?: unknown): Promise<T> {
+  const file = data instanceof Blob;
   return (await call(path, {
     method,
     headers: {
-      "Content-Type": "application/json",
+      "Content-Type": file ? data.type : "application/json",
       "X-XSRF-TOKEN": antiForgeryToken(),
     },
-    body: data === undefined ? undefined : JSON.stringify(data),
+    body: file ? data : data === undefined ? undefined : JSON.stringify(data),
   })) as T;
 }
 
@@ -124,4 +125,12 @@ export function post<T>(path: string, data?: unknown): Promise<T> {
 /** Changes something that is there. Send the version that the person saw, see ChangedMeanwhile. */
 export function put<T>(path: string, data?: unknown): Promise<T> {
   return send("PUT", path, data);
+}
+
+export function putFile<T>(path: string, file: Blob): Promise<T> {
+  return send("PUT", path, file);
+}
+
+export function remove<T>(path: string): Promise<T> {
+  return send("DELETE", path);
 }

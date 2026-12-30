@@ -13,7 +13,9 @@ Each person belongs to one company. A company never sees another company's data.
 
 - **Sign-in:** email and password, a new password at the first sign-in, and a six-digit code from an authenticator app. Five wrong tries lock the account for 15 minutes. A session ends after 30 minutes without use. Ten recovery codes, shown once, stand in for a lost phone. When they are set up: a forgotten password is reset by a link in an email, and people can sign in through their company's login (accounts are still added by an admin).
 - **Team:** admins add people with a temporary password, change their name and role, reset a person's sign-in, and switch people off and on. The list is searched, filtered and sorted by the server, page by page. At least one admin stays. A reset or switched-off person is out at once.
-- **History:** who did what and when. Lines are only ever added.
+- **History:** who did what and when, with search, a period, and changes apart from sign-ins. Lines are only ever added.
+- **Profile:** everyone changes their own name, photo and password, and signs out their other devices. A photo is drawn again as a small square, and only the own company sees it.
+- **Notifications:** the bell and a page of their own. Admins hear of new and switched-off people, and a person hears of a new role or a reset sign-in.
 - **Other apps:** can call this one with a secret key, under `/api/apps/` only. None can until a key is set.
 
 ## How it is built
@@ -27,12 +29,13 @@ Each person belongs to one company. A company never sees another company's data.
 
 Follow what the team feature does (`account/` and `features/team/`).
 
-1. **A new migration** (the next free number, `V5__name.sql` or later). Every table of company data gets a `company_id`, row level security with the `own_company` policy, and only the grants that the app needs for `${appUser}`. Never change a migration that exists.
-   - Add made-up rows for a new table to `backend/src/test/resources/db/sample/V5.sql` (the same number as the migration). `UpgradeTest` runs the migrations one at a time on a database with these rows, and fails when a later one can't run on them, or loses or alters one. A migration that means to do that says so in its file: `-- changes data: <table>`.
+1. **A new migration** (the next free number, `V6__name.sql` or later). Every table of company data gets a `company_id`, row level security with the `own_company` policy, and only the grants that the app needs for `${appUser}`. Never change a migration that exists.
+   - Add made-up rows for a new table to `backend/src/test/resources/db/sample/V6.sql` (the same number as the migration). `UpgradeTest` runs the migrations one at a time on a database with these rows, and fails when a later one can't run on them, or loses or alters one. A migration that means to do that says so in its file: `-- changes data: <table>`.
    - For a new screen with a list, add two or three made-up records to `e2e/tour-data.mjs`, through the app's own API. The person who approves sees pictures of every screen in the menu; a screen that the menu doesn't lead to goes in `moreScreens` there. Add the address that the screen reads to `scan_paths` in `e2e/targets.json`, so that it is looked at for weak points behind sign-in.
    - For a screen that you add or change, add or change its walk in `e2e/walks.mjs`: what a person does there, and what shows that it worked. The factory runs the walks on the started app.
 2. **All database work runs inside `CompanyScope`.** The company comes from who is signed in, never from the request.
 3. **Every change of data adds a line to `History`,** in the same `CompanyScope`.
+   Whoever has to know about it is told with `Notifications.tell`, in the same `CompanyScope`. The title says who did what, and `link` leads there.
 4. **Who may call it** is set in `SecurityConfig`. What isn't named there is refused.
 5. **Errors** that a person may see are `AppException`. Input is checked with validation annotations on a record.
 6. **Screens** get a route in `App.tsx` and a link in `Layout.tsx`. Build them from `src/kit/`, the same parts as in the prototype:
@@ -40,6 +43,7 @@ Follow what the team feature does (`account/` and `features/team/`).
    - `FormPanel` to add or change something. It shows what the server refuses at the field, and asks before typed text is lost.
    - `Confirm` before something that can't easily be taken back, and `useKit().tell` to say that something worked.
    - Something that two people may change at the same time has a `version`. The server refuses an old one with `ChangedMeanwhile`, and `FormPanel` lets the person choose.
+   - `Card` for a box, `Person` with `photoAt(...)` wherever somebody is shown, `ago` and `moment` for times.
    - Never change `kit.css`. What only this product needs goes in `index.css`.
 7. **A test that another company can't see or change the new data,** like `CompanySeparationTest`.
 8. **A call that another app makes** goes under `/api/apps/`, in the package `apps` or the feature's own. The controller takes `@AuthenticationPrincipal CallingApp app`, works in `app.companyId()`, and writes to `History` with `app.actorId()`, naming the app in the subject. A person's sign-in doesn't reach these addresses, and a key reaches no others.

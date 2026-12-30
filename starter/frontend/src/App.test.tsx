@@ -28,7 +28,10 @@ function server(path: string, init?: RequestInit) {
   if (path === "/api/me") {
     return answer(200, signedIn);
   }
-  if (path.startsWith("/api/team/page")) {
+  if (path === "/api/notifications/latest") {
+    return answer(200, { fresh: 0, rows: [] });
+  }
+  if (path.includes("/page")) {
     return answer(200, { rows: [], found: 0, total: 0, page: 1, size: 25, counts: {} });
   }
   return init?.method === "POST" ? answer(201, {}) : answer(200, []);

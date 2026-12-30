@@ -95,7 +95,7 @@ public class PasswordReset {
             UUID user = resets.take(hash, Instant.now()).orElseThrow(PasswordReset::tooOld);
             Account account = accounts.byId(user).filter(Account::active)
                     .orElseThrow(PasswordReset::tooOld);
-            accounts.replaceForgottenPassword(account.id(), password);
+            accounts.replacePassword(account.id(), password);
             history.add(company, account.id(), "set a new password from an email link", account.email());
         });
     }

@@ -22,4 +22,7 @@ export async function addRecords(call) {
 }
 
 /** Screens that the menu doesn't lead to, such as one record's own page: [address, name]. */
-export const moreScreens = [];
+export const moreScreens = [
+  ["#/profile", "Your profile"],
+  ["#/notifications", "Notifications"],
+];

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { Me } from "../api/types";
 import type { IconName } from "../kit/icons";
 import { Menu } from "../kit/Menu";
 import { Face, Icon } from "../kit/parts";
+import { Bell } from "../features/notifications/Bell";
+import { photoAt } from "../kit/photo";
 import { ErrorBoundary } from "./ErrorBoundary";
 
 interface Props {
@@ -65,6 +67,7 @@ export function Layout({ me, onSignOut }: Props) {
   const phone = usePhone();
   const [folded, setFolded] = useState(remembered);
   const { pathname } = useLocation();
+  const go = useNavigate();
   const fold = () => {
     setFolded(!folded);
     remember(!folded);
@@ -116,20 +119,25 @@ export function Layout({ me, onSignOut }: Props) {
               </button>
             )}
             <span style={{ flex: 1 }} />
+            <Bell />
             <Menu
               className="k-me"
               head={
                 <header>
-                  <Face name={me.name} />
+                  <Face name={me.name} photo={photoAt(me.photo)} />
                   <div>
                     <b>{me.name}</b>
                     <small>{me.email}</small>
                   </div>
                 </header>
               }
-              items={[{ title: "Sign out", icon: "leave", act: onSignOut }]}
+              items={[
+                { title: "Your profile", icon: "person", act: () => void go("/profile") },
+                "-",
+                { title: "Sign out", icon: "leave", act: onSignOut },
+              ]}
             >
-              <Face name={me.name} />
+              <Face name={me.name} photo={photoAt(me.photo)} />
               <i className="k-hide">
                 Account of {me.name}, {role}
               </i>
