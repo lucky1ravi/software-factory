@@ -49,10 +49,4 @@ jobs:
         working-directory: web
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements-dev.txt
       - run: .venv/bin/playwright install --with-deps "$BROWSER"
-      # Temporary: the way through a review and the questions, with pictures.
-      - run: .venv/bin/python tests/screens/look.py
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with: { name: "pictures-${{ matrix.browser }}", path: pictures }
       - run: .venv/bin/python tests/screens/check_screens.py
-        if: always()
