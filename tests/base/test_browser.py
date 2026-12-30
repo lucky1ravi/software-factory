@@ -5,17 +5,19 @@ from __future__ import annotations
 import json
 import shutil
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from factory.browser import LAPTOP, MOST_SCREENS, _browser, look
+from factory.browser import LAPTOP, MOST_SCREENS, _browser, _Visit, look
 from factory.pages import (
     KIT,
     PAGE,
     PARTS,
     PICTURES,
     PageReport,
+    Screen,
     join,
     pictures,
     read_report,
@@ -254,6 +256,26 @@ def test_the_menu_folds_news_stand_apart_and_a_photo_can_change(tmp_path: Path) 
         page.get_by_role("button", name="Remove", exact=True).click()
         assert photo.count() == 0
         assert page.locator(".k-me .k-face").inner_text() == "GH"
+
+
+def test_a_list_behind_an_open_dialog_stops_nothing(tmp_path: Path) -> None:
+    """A state of a page may open with a dialog over a list that has views."""
+    (tmp_path / PARTS).mkdir(parents=True)
+    for path in EXAMPLE:
+        shutil.copy(path, tmp_path / PARTS)
+    join(tmp_path)
+    screen = Screen("repairs-new", "Repairs: a new one", "Workshop owner")
+    with _browser() as browser:
+        source = (tmp_path / PAGE).read_text(encoding="utf-8")
+        state = '"repairs-new": { title: "New one", of: "repairs", opens: ["repair"] },'
+        source = source.replace("  pages: {", f"  pages: {{ {state}", 1)
+        visit = _Visit(browser, source, tmp_path)
+        with visit._page(LAPTOP) as page:
+            visit._use_lists(page, screen)
+            assert page.locator(".k-panel").count() == 1
+            assert visit.notes.problems == []
+            visit._use_lists(page, replace(screen, name="repairs"))
+            assert visit.notes.problems == []
 
 
 def test_a_poor_list_and_sign_out_in_the_menu_are_noted(tmp_path: Path) -> None:
