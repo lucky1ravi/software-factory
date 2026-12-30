@@ -2,6 +2,8 @@ import { Fragment } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { wrapping } from "./wrapping";
+
 interface Props {
   text: string;
   /** Turns a link into an address in this app, or leaves it alone. */
@@ -19,6 +21,7 @@ export default function Markdown({ text, inApp }: Props) {
   const shown = (part: string) => (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
+      rehypePlugins={[wrapping]}
       components={{
         img: ({ alt }) => <span className="text-mute">[picture: {alt || "no name"}]</span>,
         a: ({ href = "", children }) => {

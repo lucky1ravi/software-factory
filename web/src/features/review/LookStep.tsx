@@ -39,7 +39,7 @@ export default function LookStep({ id, detail, onOpen }: Props) {
         <WhyAgain text={question} />
         {page && (
           <div className="space-y-4">
-            <p className="max-w-[62ch] text-base">
+            <p className="text-base">
               This is a prototype that you can click through. Its data is made up, and nothing is saved or sent. Do
               what your users would do most often.
             </p>

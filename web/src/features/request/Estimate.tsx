@@ -34,7 +34,7 @@ export default function Estimate() {
   if (!rows) return null;
   return (
     <Card title="What it may cost and take" about="The factory sets the size after it reads your request. These are its own finished runs, not a promise.">
-      <ul className="max-w-2xl space-y-2.5">
+      <ul className="space-y-2.5">
         {rows.map((row) => (
           <Size key={row.size} row={row} />
         ))}

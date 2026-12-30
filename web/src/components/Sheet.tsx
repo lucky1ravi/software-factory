@@ -4,8 +4,14 @@ import { IconButton } from "./Button";
 import { leave } from "./motion";
 
 const SIDES = {
-  /** To read something without leaving the page. */
-  right: { look: "from-side ml-auto h-dvh max-h-none w-[min(54rem,100vw)] sm:rounded-l-2xl", out: { transform: "translateX(100%)" } },
+  /**
+   * To read something without leaving the page. It begins under the tabs, so the button that
+   * opened it isn't covered, and another click on the same spot closes it. A phone needs all the room.
+   */
+  right: {
+    look: "from-side ml-auto h-dvh max-h-none w-[min(54rem,100vw)] sm:mt-[calc(var(--bar)+var(--tabs))] sm:h-[calc(100dvh-var(--bar)-var(--tabs))] sm:rounded-tl-2xl",
+    out: { transform: "translateX(100%)" },
+  },
   /** To fill in something short, or to choose. */
   middle: { look: "pop m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] rounded-2xl", out: { opacity: 0, transform: "scale(0.98)" } },
 };

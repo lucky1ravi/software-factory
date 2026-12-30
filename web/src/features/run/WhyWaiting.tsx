@@ -31,7 +31,7 @@ export default function WhyWaiting({ why, details, onMore }: Props) {
   );
   return (
     <div className="space-y-3">
-      {!why.routine && <p className="max-w-prose">{why.happened}</p>}
+      {!why.routine && <p>{why.happened}</p>}
       {why.choices.length > 0 &&
         (why.routine ? (
           <details>

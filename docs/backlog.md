@@ -309,11 +309,24 @@ After your first real review you named seven problems with the app. What changed
 - What you choose in a review doesn't become a lesson, because it says how this app should be.
   Your own words at its end do.
 
+Then you tried it and named three more faults. They are corrected, everywhere they were:
+
+- The button for the menu is on the menu itself and never moves, so the same click opens the menu
+  and makes it small. Before, the unseen words of the small menu lay over it. A click on it led to
+  Today, and a click on the left part of **Overview** opened a new request. The list of documents
+  and the activity open and close with the same click now, too.
+- A text goes to the edge of its card. In a document the letters grow with the width. Its tables
+  share out their room better: one real test plan is less than half as long as before.
+- The questions and the review start right beside the menu. The list of questions is wider, so
+  most of them can be read there in full.
+
 Checked:
 
 - Every screen in the engines of Chrome, Firefox and Safari, on a laptop, on a phone and in dark
   colours: no error, nothing that scrolls sideways, and no accessibility fault that a program can
   find. GitHub does this after every change now.
+- The same check now finds the three faults above by itself. On the old screens it does, and on the
+  new ones it finds none.
 - The whole way through a review and through the questions, with the number keys and Enter, on
   laptop and phone size and in the same three engines. The requests were made up.
 - The two real requests that wait for you, only looking. Nothing was sent.

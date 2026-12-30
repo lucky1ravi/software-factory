@@ -68,7 +68,7 @@ export default function NumbersStep({ review, picked, onChange, linkTo }: Props)
   return (
     <>
       <Title about="The product is built and tested for them. Change only what is wrong.">Are these numbers right?</Title>
-      <div className="one-by-one max-w-4xl space-y-6">
+      <div className="one-by-one space-y-6">
         {GROUPS.map(({ title, assumed }) => {
           const group = all.filter((one) => one.assumed === assumed);
           if (group.length === 0) return null;

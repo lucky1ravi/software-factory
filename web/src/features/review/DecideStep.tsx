@@ -21,7 +21,7 @@ export default function DecideStep({ review, at, picked, prototype, onChange, on
   return (
     <>
       <Title>{point.title}</Title>
-      <dl className="mb-5 grid max-w-3xl gap-x-5 rounded-xl bg-soft px-4 py-3 text-base sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-y-1.5">
+      <dl className="mb-5 grid gap-x-5 rounded-xl bg-soft px-4 py-3 text-base sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-y-1.5">
         <dt className="text-sm leading-6 font-semibold text-mute">How it is now</dt>
         <dd className="font-medium max-sm:mb-2">{point.now}</dd>
         <dt className="text-sm leading-6 font-semibold text-mute">Why it matters</dt>

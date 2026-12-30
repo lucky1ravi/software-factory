@@ -22,6 +22,8 @@ interface Props {
   /** What this is about, over the list. */
   head: ReactNode;
   stops: Stop[];
+  /** The names in the list are whole sentences, so it gets more room. */
+  wide?: boolean;
   now: number;
   /** Which one of several this is, in words. */
   where: string;
@@ -64,7 +66,7 @@ function Stops({ label, stops, now, onGo }: Pick<Props, "label" | "stops" | "now
   }, [now]);
   return (
     <nav aria-label={label} className="flex min-h-0 flex-1 flex-col">
-      <ol ref={list} className="relative min-h-0 flex-1 space-y-0.5 overflow-y-auto p-0.5 [scrollbar-width:thin]">
+      <ol ref={list} className="relative min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2 [scrollbar-width:thin]">
         {stops.map((stop, at) => {
           const mark = at === now ? "here" : stop.state;
           return (
@@ -99,7 +101,7 @@ function Stops({ label, stops, now, onGo }: Pick<Props, "label" | "stops" | "now
  * anywhere. What is asked stands in the middle, and the way on is always in the same place.
  */
 export default function Flow(props: Props) {
-  const { label, head, stops, now, where, tools, beside, next = "Next", later, action, error, choices = 0, onChoose, children } = props;
+  const { label, head, stops, wide = false, now, where, tools, beside, next = "Next", later, action, error, choices = 0, onChoose, children } = props;
   const [listed, setListed] = useState(false);
   const [writing, setWriting] = useState(false);
   const before = useRef(now);
@@ -134,9 +136,11 @@ export default function Flow(props: Props) {
   // Beside a phone there is less room, so the list goes away earlier.
   const [docked, folded] = beside ? ["@min-[70rem]/main:flex", "@min-[70rem]/main:hidden"] : ["@4xl/main:flex", "@4xl/main:hidden"];
   return (
-    <div className="mx-auto flex w-full max-w-[84rem] items-start gap-6 sm:px-5 sm:pt-5 lg:px-6 print:block print:max-w-none print:p-0">
-      <aside className={`sticky top-[calc(var(--bar)+var(--tabs)+1.25rem)] hidden max-h-[calc(100dvh-var(--bar)-var(--tabs)-2.5rem)] w-64 shrink-0 flex-col gap-3 print:hidden ${docked}`}>
-        <div className="px-2">{head}</div>
+    <div className="flex items-start gap-5 sm:px-5 sm:pt-5 lg:px-6 print:block print:p-0">
+      <aside
+        className={`sticky top-[calc(var(--bar)+var(--tabs)+1.25rem)] hidden h-[calc(100dvh-var(--bar)-var(--tabs)-1.25rem)] shrink-0 flex-col rounded-t-2xl border border-b-0 border-rule bg-sheet shadow-card print:hidden ${wide ? "w-[clamp(16rem,24cqw,27rem)]" : "w-[clamp(15rem,19cqw,20rem)]"} ${docked}`}
+      >
+        {head && <div className="border-b border-rule px-4 py-3">{head}</div>}
         <Stops label={label} stops={stops} now={now} />
       </aside>
       <section

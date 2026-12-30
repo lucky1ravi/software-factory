@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReadAhead } from "../api/queries";
 import type { Route } from "../router";
 import { useKept } from "../useKept";
+import Barrier from "./Barrier";
 import { IconButton } from "./Button";
 import Crumbs, { useFrom } from "./Crumbs";
 import { leave } from "./motion";
@@ -15,7 +16,7 @@ interface Props {
 }
 
 /** The menu on a phone. It lies over the page until something is chosen. */
-function Drawer({ onClose, children }: { onClose: () => void; children: (close: () => void) => ReactNode }) {
+function Drawer({ onClose, ...menu }: { current: Route["page"]; web: boolean; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!box.current!.open) box.current!.showModal?.();
@@ -32,8 +33,7 @@ function Drawer({ onClose, children }: { onClose: () => void; children: (close: 
       onClick={(event) => event.target === box.current && close()}
       className="step-back h-dvh max-h-none w-68 border-r border-rule bg-sheet shadow-pop lg:hidden"
     >
-      <div className="absolute top-1.5 right-2"><IconButton icon="close" label="Close the menu" onClick={close} /></div>
-      {children(onClose)}
+      <Nav {...menu} full button="Close the menu" onFold={close} onGo={onClose} />
     </dialog>
   );
 }
@@ -57,24 +57,23 @@ export default function Shell({ route, web, children }: Props) {
   }, [full]);
   return (
     <div className="lg:flex print:block">
+      {/* The words of a small menu are cut off at its edge. Otherwise they would lie over the page, unseen, and catch its clicks. */}
       <div
-        className={`sticky top-0 z-30 hidden h-screen shrink-0 border-r border-rule bg-sheet transition-[width] duration-200 ease-settle lg:block print:hidden ${full ? "w-60" : "w-16"}`}
+        className={`sticky top-0 z-30 hidden h-screen shrink-0 overflow-x-clip border-r border-rule bg-sheet transition-[width] duration-200 ease-settle lg:block print:hidden ${full ? "w-60" : "w-16"}`}
       >
-        <Nav current={here} web={web} full={full} />
+        <Nav current={here} web={web} full={full} button={full ? "Make the menu small (Ctrl+B)" : "Show the whole menu (Ctrl+B)"} onFold={() => setFull(!full)} />
       </div>
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 flex h-(--bar) items-center gap-1 border-b border-rule bg-sheet px-2 sm:px-3 print:hidden">
-          <div className="hidden lg:block">
-            <IconButton icon="panel" label={full ? "Make the menu small (Ctrl+B)" : "Show the whole menu (Ctrl+B)"} aria-expanded={full} onClick={() => setFull(!full)} />
-          </div>
           <div className="lg:hidden">
-            <IconButton icon="panel" label="Menu" aria-expanded={drawer} onClick={() => setDrawer(true)} />
+            <IconButton icon="unfold" label="Menu" aria-expanded={drawer} onClick={() => setDrawer(true)} />
           </div>
+          {!full && <a href="#/" aria-label="Software factory" className="hidden rounded-lg p-1.5 lg:block"><Barrier size={24} /></a>}
           <Crumbs route={route} from={from} />
         </header>
         <main className="@container/main">{children}</main>
       </div>
-      {drawer && <Drawer onClose={() => setDrawer(false)}>{(close) => <Nav current={here} web={web} full onGo={close} />}</Drawer>}
+      {drawer && <Drawer current={here} web={web} onClose={() => setDrawer(false)} />}
     </div>
   );
 }

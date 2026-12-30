@@ -20,7 +20,7 @@ export default function Card({ title, about, tag, tools, children }: Props) {
           <div className="min-w-0 flex-1 basis-64">
             {tag && <p className="mb-1.5">{tag}</p>}
             <h2 id={name}>{title}</h2>
-            {about && <p className="max-w-[75ch] text-mute">{about}</p>}
+            {about && <p className="text-mute">{about}</p>}
           </div>
           {tools}
         </header>

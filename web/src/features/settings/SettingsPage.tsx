@@ -175,7 +175,7 @@ function SetupGuide({ guide }: { guide: Guide }) {
               <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primaryink">{index + 1}</span>
               <div className="min-w-0 flex-1 space-y-2">
                 <h3>{step.title}</h3>
-                {step.lines.map((line) => <p key={line} className="max-w-[70ch]">{line}</p>)}
+                {step.lines.map((line) => <p key={line}>{line}</p>)}
                 {step.command && <pre className="overflow-x-auto rounded-lg bg-soft px-3 py-2"><code>{step.command}</code></pre>}
                 {step.link && <p><a href={step.link.href} target="_blank" rel="noreferrer noopener" className="link">{step.link.label}</a></p>}
                 {step.picture && <img src={step.picture.src} alt={step.picture.alt} loading="lazy" className="max-w-full rounded-lg border border-rule" />}
@@ -186,7 +186,7 @@ function SetupGuide({ guide }: { guide: Guide }) {
       </Card>
       <Card title="Good to know">
         <ul className="list-disc space-y-2 pl-5">
-          {guide.notes.map((note) => <li key={note} className="max-w-[75ch]">{note}</li>)}
+          {guide.notes.map((note) => <li key={note}>{note}</li>)}
         </ul>
       </Card>
       <Card title="If something goes wrong">

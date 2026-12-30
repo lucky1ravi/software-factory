@@ -58,7 +58,7 @@ function Answer({ id, detail, waits, onSend }: TurnProps) {
   const all = many(questions.length, "suggestion");
   return (
     <>
-      <p className="max-w-[70ch] text-mute">The first one: {questions[0]!.question}</p>
+      <p className="text-mute">The first one: {questions[0]!.question}</p>
       <div className="flex flex-wrap items-start gap-2.5">
         <a href={questionsLink(id)} className={big}>
           {started ? "Go on with the questions" : actions.answer ? "Answer the questions" : "Look at the questions"}

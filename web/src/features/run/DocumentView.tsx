@@ -20,7 +20,7 @@ interface Props {
   seen: string;
   /** What stands in front of the title, such as the button for the list. */
   before?: ReactNode;
-  /** The list has its own column, so there is less room for the contents. */
+  /** The list has its own column. Without it, its button stands at the left of the title. */
   listed?: boolean;
 }
 
@@ -83,6 +83,9 @@ export default function DocumentView({ id, name, doc, documents, seen, before, l
   };
   const go = (to: number) => found()[to]?.scrollIntoView?.({ block: "start", behavior: "smooth" });
   const isLong = headings.length > 2;
+  const sides = `px-4 sm:px-8 print:px-0 ${listed ? "" : "@4xl/main:pl-12"}`;
+  // The text comes first. Its contents stand beside it only where it still has enough room.
+  const [aside, above] = listed ? ["@min-[84rem]/main:block", "@min-[84rem]/main:hidden"] : ["@min-[66rem]/main:block", "@min-[66rem]/main:hidden"];
   const contents = <Contents headings={headings} now={now} onGo={go} />;
   const near = (other: RunDocument | undefined, way: "Previous" | "Next") =>
     other && (
@@ -94,7 +97,7 @@ export default function DocumentView({ id, name, doc, documents, seen, before, l
   return (
     <>
       <article ref={page} aria-labelledby="open-file" className="reading min-w-0 flex-1 bg-sheet sm:rounded-2xl sm:border sm:border-rule sm:shadow-card print:border-0 print:shadow-none">
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule px-4 py-3 sm:px-6 print:mb-4 print:px-0">
+        <header className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule py-3 print:mb-4 ${sides}`}>
           {before}
           <div className="min-w-0 flex-1 basis-56">
             <h1 id="open-file" className="text-xl">{title}</h1>
@@ -121,9 +124,9 @@ export default function DocumentView({ id, name, doc, documents, seen, before, l
             )}
           </div>
         </header>
-        <div className="px-4 pt-6 pb-8 sm:px-10 print:p-0">
+        <div className={`pt-6 pb-8 print:py-0 ${sides}`}>
           {isLong && (
-            <details className={`mb-6 rounded-xl bg-soft px-4 py-2.5 print:hidden ${listed ? "@min-[80rem]/main:hidden" : "@min-[62rem]/main:hidden"}`}>
+            <details className={`mb-6 rounded-xl bg-soft px-4 py-2.5 print:hidden ${above}`}>
               <summary className="font-semibold">Contents</summary>
               <div className="pt-2 pb-1">{contents}</div>
             </details>
@@ -131,7 +134,7 @@ export default function DocumentView({ id, name, doc, documents, seen, before, l
           <DocumentText id={id} name={name} seen={seen} />
         </div>
         {at >= 0 && documents.length > 1 && (
-          <nav aria-label="Other documents" className="flex gap-3 border-t border-rule px-4 py-4 sm:px-6 print:hidden">
+          <nav aria-label="Other documents" className={`flex gap-3 border-t border-rule py-4 print:hidden ${sides}`}>
             {near(documents[at - 1], "Previous")}
             {near(documents[at + 1], "Next")}
           </nav>
@@ -140,7 +143,7 @@ export default function DocumentView({ id, name, doc, documents, seen, before, l
       {isLong && (
         <nav
           aria-label="Contents"
-          className={`sticky top-[calc(var(--bar)+var(--tabs)+1.25rem)] hidden max-h-[calc(100dvh-var(--bar)-var(--tabs)-2.5rem)] w-56 shrink-0 overflow-y-auto [scrollbar-width:thin] print:hidden ${listed ? "@min-[80rem]/main:block" : "@min-[62rem]/main:block"}`}
+          className={`sticky top-[calc(var(--bar)+var(--tabs)+1.25rem)] hidden max-h-[calc(100dvh-var(--bar)-var(--tabs)-2.5rem)] w-[clamp(14rem,15cqw,19rem)] shrink-0 overflow-y-auto [scrollbar-width:thin] print:hidden ${aside}`}
         >
           <h2 className="mb-2 text-sm text-mute">Contents</h2>
           {contents}

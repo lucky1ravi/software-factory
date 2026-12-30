@@ -58,7 +58,7 @@ export default function QuestionsPage({ detail, busy, step }: Props) {
   return (
     <Flow label="Questions" head={null} stops={[{ label: "Your answer", href: questionsLink(id, 0), state: "open" }]} now={0} where="One question" error={decide.error}>
       <Title>{asker(detail)} asks</Title>
-      <div className="max-w-3xl space-y-5">
+      <div className="space-y-5">
         <Markdown text={question} />
         {actions.answer && <TextForm label="Your answer" button="Send answer" required disabled={sending.waits} onSend={send} />}
       </div>
@@ -106,10 +106,11 @@ function Questions({ detail, busy, step, waits, error, onSend }: QuestionsProps)
         head={
           <>
             <p className="font-semibold">{many(last, "question")}</p>
-            <p className="text-sm text-mute">{asker(detail)} needs your answers to go on.</p>
+            <p className="text-sm text-mute">{asker(detail)} needs your answers.</p>
           </>
         }
         stops={[...stops, { label: "Check and send", href: questionsLink(id, last), state: "open" }]}
+        wide
         now={now}
         where={question ? `Question ${now + 1} of ${last}` : "Check and send"}
         tools={

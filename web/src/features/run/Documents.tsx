@@ -14,11 +14,13 @@ interface ListProps {
   id: string;
   documents: RunDocument[];
   open: string | null;
+  /** It stands beside the document, and not over it. */
+  docked?: boolean;
   onGo?: () => void;
 }
 
 /** Everything that can be read, by the stage of the work that it belongs to. */
-function DocumentList({ id, documents, open, onGo }: ListProps) {
+function DocumentList({ id, documents, open, docked = false, onGo }: ListProps) {
   const [wanted, setWanted] = useState("");
   const list = useRef<HTMLElement>(null);
   // Sections the person opened or closed. The others are open where the shown file is.
@@ -67,12 +69,14 @@ function DocumentList({ id, documents, open, onGo }: ListProps) {
       </details>
     );
   };
+  const search = documents.length > 12 && (
+    <input type="search" aria-label="Find a document" placeholder="Find a document" value={wanted} onChange={(event) => setWanted(event.target.value)} />
+  );
   return (
     <>
-      {documents.length > 12 && (
-        <input type="search" aria-label="Find a document" placeholder="Find a document" value={wanted} onChange={(event) => setWanted(event.target.value)} className="mb-2 shrink-0" />
-      )}
-      <nav ref={list} aria-label="Documents" className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+      {docked && <header className="flex h-15 shrink-0 items-center border-b border-rule pr-3 pl-12">{search || <h2>Documents</h2>}</header>}
+      {!docked && search && <div className="mb-2">{search}</div>}
+      <nav ref={list} aria-label="Documents" className={`relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] ${docked ? "p-2" : ""}`}>
         {grouped.map((section) =>
           fold(
             section.name,
@@ -103,10 +107,16 @@ export default function Documents({ detail, file }: { detail: Detail; file: stri
   const inOrder = sections(documents).flatMap((section) => [...section.documents, ...section.tasks.flatMap((task) => task.documents)]);
   const list = { id: summary.id, documents, open };
   return (
-    <div className="mx-auto flex max-w-[100rem] items-start gap-6 sm:px-5 sm:py-5 lg:px-6 print:block print:max-w-none print:p-0">
+    <div className="flex items-start gap-5 sm:px-5 sm:py-5 lg:px-6 print:block print:p-0">
+      {/* It is over the list, or beside the title, and it never moves. So another click on the same spot undoes the last one. */}
+      <div className="sticky top-[calc(var(--bar)+var(--tabs)+1.25rem)] z-[5] -mr-5 hidden w-0 @4xl/main:block print:hidden">
+        <div className="absolute top-[0.8125rem] left-1.5">
+          <IconButton icon={docked ? "fold" : "unfold"} label={docked ? "Hide the list" : "Show the list"} aria-expanded={docked} onClick={() => setDocked(!docked)} />
+        </div>
+      </div>
       {docked && (
-        <aside className="sticky top-[calc(var(--bar)+var(--tabs)+1.25rem)] hidden max-h-[calc(100dvh-var(--bar)-var(--tabs)-2.5rem)] w-64 shrink-0 flex-col @4xl/main:flex print:hidden">
-          <DocumentList {...list} />
+        <aside className="sticky top-[calc(var(--bar)+var(--tabs)+1.25rem)] hidden max-h-[calc(100dvh-var(--bar)-var(--tabs)-2.5rem)] w-[clamp(17rem,19cqw,24rem)] shrink-0 flex-col rounded-2xl border border-rule bg-sheet shadow-card @4xl/main:flex print:hidden">
+          <DocumentList {...list} docked />
         </aside>
       )}
       <DocumentView
@@ -117,14 +127,9 @@ export default function Documents({ detail, file }: { detail: Detail; file: stri
         seen={seen}
         listed={docked}
         before={
-          <>
-            <span className="hidden @4xl/main:contents print:hidden">
-              <IconButton icon="panel" label={docked ? "Hide the list" : "Show the list"} aria-expanded={docked} onClick={() => setDocked(!docked)} />
-            </span>
-            <span className="contents @4xl/main:hidden print:hidden">
-              <IconButton icon="panel" label="All documents" aria-expanded={listed} onClick={() => setListed(true)} />
-            </span>
-          </>
+          <span className="contents @4xl/main:hidden print:hidden">
+            <IconButton icon="requests" label="All documents" aria-expanded={listed} onClick={() => setListed(true)} />
+          </span>
         }
       />
       {listed && (

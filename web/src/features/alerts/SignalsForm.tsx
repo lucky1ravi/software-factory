@@ -14,7 +14,7 @@ export default function SignalsForm() {
   return (
     <Card title="Got an alert or a complaint?">
       <form
-        className="max-w-2xl space-y-3"
+        className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
           send.mutate({ app, signals }, { onSuccess: () => setSignals("") });

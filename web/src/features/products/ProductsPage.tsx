@@ -16,7 +16,7 @@ const COLUMNS: Column<ProductRow>[] = [
     show: (p) => (
       <>
         <a href={productLink(p.name)} className="name">{p.name}</a>
-        {p.about && <span className="hidden max-w-[60ch] truncate text-mute sm:block">{p.about}</span>}
+        {p.about && <span className="hidden text-mute sm:line-clamp-2">{p.about}</span>}
       </>
     ),
   },

@@ -9,8 +9,16 @@ after the first real review.
 - **Pink means one thing:** it needs you. Nothing else is pink. A blue edge around an answer means
   that it is chosen, so the mouse over another one doesn't make a blue edge.
 - **The frame stays.** The menu and the line at the top are on every page, also in a review. Only
-  signing in has none. The menu folds to its pictures, with the button at the top or Ctrl+B. On a
-  phone it comes out from the side. The app remembers on each device how a person left it.
+  signing in has none. The menu folds to its pictures, with the button at its top left or Ctrl+B.
+  On a phone it comes out from the side. The app remembers on each device how a person left it.
+- **What opens something closes it.** The button that shows and hides a part of the page never
+  moves, and nothing lies over it. So another click on the same spot undoes the first one: for the
+  menu, for the list of documents and for the activity. (On a phone, the activity covers the whole
+  window and has a button of its own to close it.)
+- **All the room is used.** A text goes to the edge of its card, and the pages start right beside
+  the menu, without empty strips. In a document the letters grow with the width, because long
+  lines of small letters are hard to follow. In its tables, short columns stay on one line and
+  names such as REQ-12 are never broken (`web/src/components/wrapping.ts`).
 - **One request is one place,** with its parts as tabs: Overview, Questions or Review, Documents.
   What happened (Activity) stands beside the overview, can be closed there, and comes out from the
   side on the other tabs. What is needed seldom is behind the three dots.
@@ -40,8 +48,9 @@ after the first real review.
   both. What a person knew at the last approval is folded away.
 - **Approving without a look at the review asks once more.**
 - **A document gets the page.** The list beside it can be closed, and a button gives the text the
-  whole screen. Lines are never longer than one can read well. Each document has a name in plain
-  words (`title_of` in `src/factory/web/views.py`), never the name of its file.
+  whole screen. Its contents stand beside it only where the text still has enough room. Each
+  document has a name in plain words (`title_of` in `src/factory/web/views.py`), never the name of
+  its file.
 - **Movement shows where something went,** such as the next step coming from the right. It is
   short, it is made with CSS alone, and it is off for people who asked their device for less.
 - **By product** is the one other view: one line for each app with what needs you, its open faults,
@@ -66,4 +75,6 @@ after the first real review.
 
 To look at the screens with made-up runs: `python -m factory.web --demo`. The "Screens" workflow
 opens every page and window in the engines of Chrome, Firefox and Safari, in three sizes, and
-looks for faults (`tests/screens/check_screens.py`).
+looks for faults (`tests/screens/check_screens.py`). It knows some of the rules above too
+(`tests/screens/rules.js`): nothing lies over a button, a second click on the same spot undoes the
+first, and no line ends while the next word still fits.

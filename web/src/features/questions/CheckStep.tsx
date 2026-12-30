@@ -31,7 +31,7 @@ export default function CheckStep({ id, questions, replies, seen, can }: Props) 
   return (
     <>
       <Title about={about}>Check your answers</Title>
-      <div className="one-by-one max-w-3xl space-y-6">
+      <div className="one-by-one space-y-6">
         <Rows title="Still to answer" about="The agent can't go on without them." rows={missing} />
         <Rows title="Your own answers" rows={all.filter(({ answer }) => answer)} />
         <Rows title="Suggestions that you kept" rows={kept.filter(({ at }) => seen.includes(at))} />

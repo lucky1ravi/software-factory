@@ -31,13 +31,18 @@ test("the menu gets small and large again, and stays as the person left it", asy
   const first = open("#/");
   await heading("One thing needs you");
   // A window of this size starts with the small one. Every picture still has its name.
-  const button = screen.getByRole("button", { name: "Show the whole menu (Ctrl+B)" });
+  const button = menu().getByRole("button", { name: "Show the whole menu (Ctrl+B)" });
   expect(button).toHaveAttribute("aria-expanded", "false");
   for (const name of ["Requests", "Products", "Lessons", "Money", "Daily report", "Alerts", "Teams", "Agents", "AI providers"]) {
     expect(menu().getByRole("link", { name }).querySelector("svg")).not.toBeNull();
   }
-  await userEvent.click(button);
-  expect(screen.getByRole("button", { name: "Make the menu small (Ctrl+B)" })).toHaveAttribute("aria-expanded", "true");
+  // It stays the same button, so the mouse and the keyboard are still on it for the way back.
+  for (const now of ["Make the menu small (Ctrl+B)", "Show the whole menu (Ctrl+B)"]) {
+    await userEvent.click(button);
+    expect(button).toHaveAccessibleName(now);
+  }
+  await userEvent.keyboard("{Enter}");
+  expect(menu().getByRole("button", { name: "Make the menu small (Ctrl+B)" })).toHaveAttribute("aria-expanded", "true");
   first.unmount();
   open("#/");
   await heading("One thing needs you");
@@ -149,9 +154,15 @@ test("a document has the page for itself once its list is hidden", async () => {
   open(documentsLink(SUMMARY.id), { ...DETAIL, documents: DOCUMENTS }, { [`${RUN}/file`]: FILE });
   await heading("Requirements");
   expect(screen.getByRole("navigation", { name: "Documents" })).toBeInTheDocument();
-  await press("Hide the list");
+  const button = screen.getByRole("button", { name: "Hide the list" });
+  await userEvent.click(button);
   expect(screen.queryByRole("navigation", { name: "Documents" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Show the list" })).toHaveAttribute("aria-expanded", "false");
+  // It is still the same button, in the same place, so another click brings the list back.
+  expect(button).toHaveAccessibleName("Show the list");
+  await userEvent.click(button);
+  expect(screen.getByRole("navigation", { name: "Documents" })).toBeInTheDocument();
+  await userEvent.click(button);
+  expect(button).toHaveAttribute("aria-expanded", "false");
   // One leads to the next, so nobody needs the list to read on.
   await goTo(/^Next:/);
   await heading("Review of the requirements");

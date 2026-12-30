@@ -43,7 +43,7 @@ export default function FaultsStep({ review, picked, prototype, onChange, onShow
         <span className="min-w-0 text-base leading-snug font-semibold">{fault.title}</span>
       </label>
       <div className="space-y-1.5 pr-4 pb-3.5 pl-12">
-        {fault.more && <p id={`fault-${at}`} className="max-w-[80ch] text-mute">{fault.more}</p>}
+        {fault.more && <p id={`fault-${at}`} className="text-mute">{fault.more}</p>}
         {prototype && fault.screen && (
           <p>
             <button type="button" onClick={() => onShow(fault.screen)} aria-label={`Show the screen: ${fault.title}`} className="link hidden min-h-6 @4xl/main:inline">
@@ -53,7 +53,7 @@ export default function FaultsStep({ review, picked, prototype, onChange, onShow
           </p>
         )}
         {saysMore(fault) && (
-          <details className="group max-w-[90ch] text-sm text-mute">
+          <details className="group text-sm text-mute">
             <summary>
               {fault.texts.length > 1 ? `Reported ${fault.texts.length} times, in the agents' words` : "In the agent's words"}
               {/* Two faults can look like one to a program, so a person sees this without opening it. */}
@@ -74,7 +74,7 @@ export default function FaultsStep({ review, picked, prototype, onChange, onShow
       ) : (
         <Title about="Nobody has found anything since the last approval.">No new faults</Title>
       )}
-      <div className="max-w-4xl space-y-4">
+      <div className="space-y-4">
         {fresh > 1 && (
           <div className="flex gap-2">
             <Button look="plain" onClick={() => tick(all.filter(({ fault }) => fault.new), true)}>Tick all</Button>

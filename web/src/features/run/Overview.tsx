@@ -59,7 +59,7 @@ export default function Overview({ view, error, activity, onHideActivity, onMore
   const pulls = Object.entries(detail.pulls);
   const progress = <Progress detail={shown} />;
   return (
-    <div className="mx-auto flex max-w-[100rem] items-start gap-5 px-4 py-5 sm:px-5 lg:px-6">
+    <div className="flex items-start gap-5 px-4 py-5 sm:px-5 lg:px-6">
       <div className="min-w-0 flex-1 space-y-4">
         {error && <p role="status" className="text-warn">Not fresh: {error.message}</p>}
         <RunHeader detail={shown} />
@@ -89,7 +89,7 @@ export default function Overview({ view, error, activity, onHideActivity, onMore
         <aside aria-labelledby="activity" className="step-on sticky top-[calc(var(--bar)+var(--tabs)+1.25rem)] hidden max-h-[calc(100dvh-var(--bar)-var(--tabs)-2.5rem)] w-96 shrink-0 flex-col rounded-xl border border-rule bg-sheet shadow-card @min-[72rem]/main:flex">
           <header className="flex items-center justify-between gap-2 border-b border-rule py-2 pr-2 pl-5">
             <h2 id="activity">Activity</h2>
-            <IconButton icon="panelRight" label="Hide the activity" onClick={onHideActivity} />
+            <IconButton icon="foldRight" label="Hide the activity" onClick={onHideActivity} />
           </header>
           <div className="min-h-0 overflow-y-auto p-4 [scrollbar-width:thin]">
             <Activity id={id} messages={messages} log={detail.log} documents={documents} needsYou={shown.summary.needs_you} />

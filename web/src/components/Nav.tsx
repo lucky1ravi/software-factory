@@ -1,6 +1,7 @@
 import { useHome, useHomeRuns, useLessons } from "../api/queries";
 import type { Route } from "../router";
 import Barrier from "./Barrier";
+import { IconButton } from "./Button";
 import Icon from "./Icon";
 import { PLACES, type Place } from "./places";
 import SignOut from "./SignOut";
@@ -11,6 +12,9 @@ interface Props {
   web: boolean;
   /** With its words. Without them, only the pictures are there. */
   full: boolean;
+  /** What a click on the button at its top does now. */
+  button: string;
+  onFold: () => void;
   /** Something was chosen, so a menu that lies over the page can go. */
   onGo?: () => void;
 }
@@ -19,7 +23,7 @@ interface Props {
 const fade = (full: boolean) => `whitespace-nowrap transition-opacity duration-150 ${full ? "" : "opacity-0"}`;
 
 /** The menu: where everything is, and how much waits for you there. */
-export default function Nav({ current, web, full, onGo }: Props) {
+export default function Nav({ current, web, full, button, onFold, onGo }: Props) {
   const home = useHome().data;
   const lessons = useLessons().data?.filter((one) => one.status === "waiting").length ?? 0;
   const waiting: Partial<Record<Route["page"], number>> = { today: useHomeRuns().filter((run) => run.needs_you).length, lessons };
@@ -58,10 +62,16 @@ export default function Nav({ current, web, full, onGo }: Props) {
   };
   return (
     <nav aria-label="Main" className="flex h-full flex-col px-3">
-      <a href="#/" onClick={onGo} className="flex h-(--bar) shrink-0 items-center gap-3 rounded-lg px-[7px] font-head text-lg font-semibold">
-        <Barrier size={26} />
-        <span className={fade(full)}>Software factory</span>
-      </a>
+      <div className="flex h-(--bar) shrink-0 items-center gap-1">
+        {/* It stands over the pictures, which never move. So another click on the same spot undoes the last one. */}
+        <span className="grid w-10 shrink-0 place-items-center">
+          <IconButton icon={full ? "fold" : "unfold"} label={button} beside={!full} aria-expanded={full} onClick={onFold} />
+        </span>
+        <a href="#/" onClick={onGo} className={`flex items-center gap-2.5 rounded-lg p-1.5 font-head text-lg font-semibold ${fade(full)} ${full ? "" : "invisible"}`}>
+          <Barrier size={26} />
+          Software factory
+        </a>
+      </div>
       <Tip words="New request" beside off={full}>
         <a href="#/new" onClick={onGo} aria-current={current === "new" ? "page" : undefined} className={`${row} mt-2 mb-1 shrink-0 bg-primary font-semibold text-primaryink shadow-card hover:bg-primarydeep`}>
           <Icon name="plus" />

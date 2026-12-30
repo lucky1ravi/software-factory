@@ -17,7 +17,7 @@ export default function Band({ title, note, tools, children }: Props) {
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 pt-6 sm:px-6 lg:px-8">
       <div className="min-w-0 flex-1">
         <h1 className="first-letter:uppercase">{title}</h1>
-        {note && <p className="mt-1 max-w-[70ch] text-mute">{note}</p>}
+        {note && <p className="mt-1 text-mute">{note}</p>}
         {children}
       </div>
       {tools}

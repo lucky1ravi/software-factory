@@ -43,7 +43,7 @@ export default function ConnectPage() {
           )}
           {!may && <p className="mb-4 font-semibold">Only an approver can connect an app.</p>}
           {send.data && (
-            <p role="status" className="mb-4 max-w-2xl font-semibold">
+            <p role="status" className="mb-4 font-semibold">
               Written.{" "}
               <a href={send.data.url} target="_blank" rel="noreferrer noopener" className="link">
                 Read the change and merge it on GitHub
@@ -51,7 +51,7 @@ export default function ConnectPage() {
               . Then give the factory's APPS_TOKEN access to your app's repository, and start this app again (on the web, publish it again) to see it in the list.
             </p>
           )}
-          <form onSubmit={submit} className="max-w-2xl space-y-4">
+          <form onSubmit={submit} className="space-y-4">
             <label className="block font-semibold">
               Name of the app
               <input required minLength={3} maxLength={40} value={form.name} onChange={(e) => set({ name: e.target.value })} className="mt-1 font-normal" />
@@ -108,7 +108,7 @@ export default function ConnectPage() {
           </form>
         </Card>
         <Card title="Before agents write code">
-          <p className="max-w-2xl">
+          <p>
             After this, agents can do requirements, screens and design for the app. To write code, they also need
             the app's build and test commands in the list of apps (its <code>code</code> part). Somebody adds that by hand.
           </p>

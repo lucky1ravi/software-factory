@@ -37,7 +37,7 @@ function NoRun({ error }: { error: Error }) {
 /** A decision that the factory refused, or that isn't enough yet. It is said where a person decides again. */
 function Answered({ text }: { text: string }) {
   return (
-    <div className="mx-auto max-w-[100rem] px-4 pt-5 max-sm:pb-5 sm:px-5 lg:px-6 print:hidden">
+    <div className="px-4 pt-5 max-sm:pb-5 sm:px-5 lg:px-6 print:hidden">
       <Note>
         <p className="font-semibold">This still waits. The factory's answer to the last decision:</p>
         <Markdown text={text} />

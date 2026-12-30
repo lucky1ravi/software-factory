@@ -68,10 +68,13 @@ function Choice({ group, many, number, name, means, suggested, chosen, onChoose,
       >
         <input type={many ? "checkbox" : "radio"} name={group} checked={chosen} onChange={onChoose} className="focus-visible:outline-none" />
         <span className="min-w-0 flex-1">
-          <span className="block text-base leading-snug font-semibold">{name}</span>
+          <span className="block text-base leading-snug font-semibold">
+            {name}
+            {/* Beside the words, because the end of the line can be far away. */}
+            {suggested && <span className="ml-2.5 inline-block align-middle"><Tag tone="info">Suggested</Tag></span>}
+          </span>
           {means && <span className="block text-mute">{means}</span>}
         </span>
-        {suggested && <Tag tone="info">Suggested</Tag>}
         <kbd aria-hidden="true" className="hidden lg:pointer-fine:inline-grid">{number}</kbd>
       </label>
       {children && <div className="rise space-y-2 px-4 pt-0.5 pb-4 sm:pl-12">{children}</div>}
@@ -84,7 +87,7 @@ export default function Choices({ legend, options, many = false, onChoose, own }
   const last = options.length;
   const usual = { group: "choices", many };
   return (
-    <fieldset className="one-by-one max-w-3xl space-y-2.5">
+    <fieldset className="one-by-one space-y-2.5">
       <legend className="sr-only">{legend}</legend>
       {options.map((option, at) => <Choice key={option.name} {...usual} {...option} number={at + 1} onChoose={() => onChoose(at)} />)}
       <Choice

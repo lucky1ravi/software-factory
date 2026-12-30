@@ -1,8 +1,10 @@
 """Opens every screen of the app in a real browser, with made-up runs.
 
 It fails on an accessibility fault that a program can find (WCAG 2.2 AA and the usual
-good practice), on an error in the browser, and on a page that is wider than the
-phone or desktop window. Run it after `npm ci` in `web`:
+good practice), on an error in the browser, and on a page that is wider than its
+window. It also fails if something lies over a button, if a line ends although the next
+word still fits, and if a button that opens something doesn't close it with a second
+click on the same spot. Run it after `npm ci` in `web`:
 
     python tests/screens/check_screens.py
 """
@@ -23,6 +25,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 AXE = ROOT / "web" / "node_modules" / "axe-core" / "axe.min.js"
+RULES = Path(__file__).with_name("rules.js")
 PORT = 8799
 BASE = f"http://127.0.0.1:{PORT}"
 SCREENS = (
@@ -43,17 +46,35 @@ SCREENS = (
     "factory",
     "settings",
 )
-SIZES = (("desktop", 1280, "light"), ("phone", 390, "light"), ("dark", 1280, "dark"))
+# The longest made-up document. Its lines have to fill the page.
+LONG = "run/0018-a-to-do-list-for-the-team/file/02-prd.md"
+# A laptop with the whole menu, a phone, and a window that starts with the small menu.
+SIZES = (
+    ("desktop", 1536, 730, "light"),
+    ("phone", 390, 780, "light"),
+    ("dark", 1100, 900, "dark"),
+)
 # As many as the longest made-up review has. A higher number opens its last step.
 STEPS = 7
-# What opens over a page: which button of which part of a request opens it.
+# This one is a small list that lies over the page while it is open.
+SMALL_LIST = "More for this request"
+# On a phone this one covers the whole window, and has its own button to close it.
+COVERS_A_PHONE = "Activity"
+# What opens over a page or beside it: which button of which part of a request opens it.
 OPENS = {
-    "": ("Menu", "Activity", "More for this request"),
-    "/documents": ("All documents",),
+    "": ("Menu", "Activity", SMALL_LIST),
+    "/documents": ("All documents", "Activity"),
+    LONG: ("the list",),
     "/review/1": ("Look something up", "Decision 1"),
 }
 FIND = """axe.run().then(r => r.violations.map(
     v => `${v.id}: ${v.help} (${v.nodes[0].target.join(' ')})`))"""
+# The button at a place, whether it is open, and whether a window lies over the page.
+THERE = """([x, y]) => {
+    const it = document.elementFromPoint(x, y)?.closest('button');
+    const window = document.querySelector('dialog[open]') !== null;
+    return [it?.getAttribute('aria-label'), it?.getAttribute('aria-expanded'), window];
+}"""
 
 
 def start() -> subprocess.Popen[bytes]:
@@ -97,26 +118,49 @@ def over(screens: list[str]) -> list[str]:
     return found
 
 
+def press(page: Any, at: tuple[float, float]) -> list[Any]:
+    """Click on a spot, and say what is there then."""
+    page.mouse.click(*at)
+    page.wait_for_timeout(200)
+    return list(page.evaluate(THERE, at))
+
+
 def faults(page: Any, screen: str, errors: list[str]) -> list[str]:
     """What is wrong with one screen."""
     address, _, button = screen.partition(" > ")
     page.goto(f"{BASE}/#/{address}")
     page.wait_for_selector("h1")
     page.wait_for_load_state("networkidle")
+    at, before, after = (0.0, 0.0), [], []
     if button:
         there = page.get_by_role("button", name=button).locator("visible=true")
         # Some buttons are there only where the page has no room for the thing itself.
         if there.count() == 0:
             return errors
-        there.first.click()
+        box = there.first.bounding_box()
+        at = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        before = page.evaluate(THERE, at)
+        after = press(page, at)
     found = []
+    if page.get_by_role("heading", name="can't be shown").count():
+        found.append("there is no such page")
     wider = page.evaluate("document.documentElement.scrollWidth - innerWidth")
     if wider > 0:
         found.append(f"the page is {wider} pixels too wide")
     # What is folded away is looked at as well.
     page.evaluate("document.querySelectorAll('details').forEach(x => x.open = true)")
-    page.add_script_tag(content=AXE.read_text(encoding="utf-8"))
-    return found + page.evaluate(FIND) + errors
+    for script in (AXE, RULES):
+        page.add_script_tag(content=script.read_text(encoding="utf-8"))
+    found += page.evaluate(FIND) + page.evaluate("shortLines()")
+    if button != SMALL_LIST:
+        found += page.evaluate("covered()")
+    if button and before == after:
+        found.append("the button does nothing")
+    # With aria-expanded, a button says that it opens something, and closes it again.
+    whole = button == COVERS_A_PHONE and page.viewport_size["width"] < 640
+    if button and before[1] and not whole and press(page, at) != before:
+        found.append("a second click on the same spot doesn't undo the first one")
+    return found + errors
 
 
 def main() -> int:
@@ -124,16 +168,16 @@ def main() -> int:
     server = start()
     bad = 0
     try:
-        screens = [*SCREENS, *runs()]
+        screens = [*SCREENS, *runs(), LONG]
         screens += over(screens)
         with sync_playwright() as playwright:
             # BROWSER can also be firefox, or webkit for Safari's engine. CHROMIUM names
             # a browser that is there already, where none can be fetched.
             kind = getattr(playwright, os.environ.get("BROWSER") or "chromium")
             browser = kind.launch(executable_path=os.environ.get("CHROMIUM") or None)
-            for name, width, colours in SIZES:
+            for name, width, height, colours in SIZES:
                 context = browser.new_context(
-                    viewport={"width": width, "height": 900},
+                    viewport={"width": width, "height": height},
                     color_scheme=colours,
                     # A page is judged as it stands, and not while it comes in.
                     reduced_motion="reduce",

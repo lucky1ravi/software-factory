@@ -16,9 +16,9 @@ export default function Title({ children, lead, about }: Props) {
   }, []);
   return (
     <header className="mb-6">
-      {lead && <p className="mb-2 max-w-[62ch] text-base">{lead}</p>}
-      <h1 ref={heading} tabIndex={-1} className="max-w-[36ch] text-[clamp(1.375rem,2.4vw,1.75rem)] leading-tight focus:outline-none">{children}</h1>
-      {about && <p className="mt-2 max-w-[62ch] text-base text-mute">{about}</p>}
+      {lead && <p className="mb-2 text-base">{lead}</p>}
+      <h1 ref={heading} tabIndex={-1} className="text-[clamp(1.375rem,2.4vw,1.75rem)] leading-tight focus:outline-none">{children}</h1>
+      {about && <p className="mt-2 text-base text-mute">{about}</p>}
     </header>
   );
 }

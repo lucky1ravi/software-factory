@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import struct
 import zlib
 from collections.abc import Callable, Mapping
@@ -507,8 +508,7 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
             "01-intake.yaml": "type: new_product\nsize: M\napp: null\n",
             "02-brief.md": "# A to-do list\n\n## Goal\nEach person sees what is left "
             "to do.\n",
-            "02-prd.md": "# A to-do list\n\n## Goal\nEach person sees what is left to "
-            "do.\n",
+            "02-prd.md": _TODO_REQUIREMENTS,
             "03-spec-review.md": "# Review of the requirements\n\n## Issues\nNone\n",
             "prototype/index.html": _TODO_SCREENS,
         },
@@ -701,6 +701,69 @@ _SCREEN = """<!doctype html>
   <button onclick="document.getElementById('place').textContent=
     'Moved. 6 people are ahead of you.';this.disabled=true">Move me later</button>
 </div>
+"""
+
+_ROWS = "\n".join(
+    f"| {topic} | {target} | {measured} | {'Assumed' if left else 'Your request'} |"
+    for topic, target, measured, left in re.findall(
+        r"Target: (.+?): (.+) \(measured: (.+)\)(.*)", "\n".join(_TARGETS)
+    )
+)
+# As long as a real document, so that one can see how it reads.
+_TODO_REQUIREMENTS = f"""# A to-do list for the team
+
+## Goal
+
+Each of the 12 people in the team sees what is left to do, on a laptop at the office and
+on a phone on the way. Nobody has to ask around in the morning who takes care of what.
+
+## Users
+
+- Team member: adds tasks, ticks them off and deletes them. What somebody ticks off on
+  the phone is ticked off on their laptop too, within a few seconds.
+- Owner: does the same, and also adds people and takes them out when they leave.
+
+## Targets
+
+| Topic | Target | How it is measured | From |
+| --- | --- | --- | --- |
+{_ROWS}
+
+## Requirements
+
+### REQ-1: Add a task
+
+A person writes what has to be done and presses Add or Enter. The task is in the list at
+once, also without internet, and it is saved as soon as there is a connection again.
+
+- Suggested: the newest task comes first
+- REQ-1.a: Given an empty list, when a person adds "Order the new chairs", then it is
+  the only task in the list, and the field is empty again for the next one.
+- REQ-1.b: Given no internet, when a person adds a task, then the page says that it is
+  saved later, and the task is still there when the app is opened again.
+
+### REQ-2: Sign in
+
+A person signs in with their email address and a password, and stays signed in for 30
+days on this device, or until they sign out.
+
+- Suggested: a password has at least 8 characters
+- Suggested: after 5 wrong tries the person waits 15 minutes
+- REQ-2.a: Given a person who signed in on a laptop, when they sign in on a phone too,
+  then both show the same tasks.
+
+### REQ-3: Tick off and delete
+
+A task that is ticked off goes to the end of the list, where everybody still sees that
+it is done. A deleted task is gone for everybody, after one question whether that is
+right.
+
+- REQ-3.a: Given a task, when somebody ticks it off, then the others see it as done
+  within 5 seconds, without loading the page again.
+
+## Not included
+
+- Due dates and reminders. The team decides about them after the first month.
 """
 
 # Like a real prototype, it opens each screen by its name after the #.

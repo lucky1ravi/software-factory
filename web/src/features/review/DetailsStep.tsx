@@ -72,9 +72,9 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
         onChange={(next) => onChange({ rules: put(picked.rules, rule.text, next) })}
       >
         {rule.parts.length > 1 ? (
-          <ul className="max-w-[80ch] list-disc pl-5 marker:text-mute">{rule.parts.map((part) => <li key={part}>{part}</li>)}</ul>
+          <ul className="list-disc pl-5 marker:text-mute">{rule.parts.map((part) => <li key={part}>{part}</li>)}</ul>
         ) : (
-          <p className="max-w-[80ch]">{rule.parts[0]}</p>
+          <p>{rule.parts[0]}</p>
         )}
       </ChangeField>
     </div>
@@ -84,7 +84,7 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
       <Title about={about}>
         {points === 0 ? small : rules === 0 ? check : `${check}, and ${many(rules, "small rule")}`}
       </Title>
-      <div className="max-w-4xl">
+      <div>
         {points + rules > LONG && (
           <div className="mb-3 max-w-md">
             <input type="search" aria-label="Find a rule" value={wanted} placeholder="Find a rule, such as password" onChange={(event) => setWanted(event.target.value)} />

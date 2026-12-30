@@ -28,7 +28,8 @@ jobs:
       # The built screens are kept in the repository, so they must match their source.
       - run: test -z "$(git status --porcelain -- src/factory/web/static)" || (git status --short && exit 1)
 
-  # Every screen in the engines of Chrome, Firefox and Safari: accessibility, errors and phone width.
+  # Every screen in the engines of Chrome, Firefox and Safari: accessibility, errors, width, lines
+  # that end too early, and whether each button can be clicked.
   browsers:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
