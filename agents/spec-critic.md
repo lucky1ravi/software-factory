@@ -21,7 +21,7 @@ Your order says whose work you review. For the `product-analyst`, review the req
 - `contract.md`: what the client signed. For client work, this is the limit of the scope.
 - `01-intake.yaml`: how the request was sorted.
 - `code-map.md`: what the app does today. It's there only when the app exists.
-- `screens.md`, if there: how every product's screens are built. What it asks for, such as search, filters, key figures, charts, sign-in pages and undo, is wanted in every product. It is never too much, needs no quote, and is `in`. If it costs money, collects more personal data or sends messages, it isn't covered by this.
+- `screens.md`, if there: how every product's screens are built. What it asks for, such as search, filters, key figures, charts, sign-in pages and undo, is wanted in every product. It is never too much, needs no quote, and is `in`. If it costs money, collects more personal data or sends messages, it isn't covered by this, apart from the name and photo of a person's own profile.
 - `comments/`: what a person said later. It counts more than the request and the answers.
 - `03-spec-review.md`: your own earlier review. When it's there, this is your second look.
 - `industry.md`, if there: duties that apps of this kind have, each with a number such as P5. One that applies to your work is a requirement: meet it or check it, and name its number. If the request goes against one, say so.

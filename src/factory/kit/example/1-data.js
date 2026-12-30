@@ -13,7 +13,7 @@ function makeData() {
   ].map(([name, price, minutes, about], i) => ({ id: `s${i + 1}`, name, price, minutes, about, star: i === 0, on: true }));
   const customers = Array.from({ length: 286 }, (_, i) => {
     const name = `${r.pick(FIRST)} ${r.pick(LAST)}`, again = (used[name] = (used[name] || 0) + 1), age = Math.floor(720 * r.next() ** 1.4);
-    return { id: `c${i + 1}`, name, email: `${name.toLowerCase().replace(" ", ".")}${again > 1 ? again : ""}@example.com`, phone: `0151 555 ${String(1000 + i)}`, since: kit.day(-age, 10), blocked: r.chance(0.02) };
+    return { id: `c${i + 1}`, name, email: `${name.toLowerCase().replace(" ", ".")}${again > 1 ? again : ""}@example.com`, phone: `0151 555 ${String(1000 + i)}`, since: kit.day(-age, 10), photo: i === 0 || r.chance(0.4) ? kit.portrait(name) : "", blocked: r.chance(0.02) };
   });
   Object.assign(customers[0], { name: "Greta Haas", email: "greta.haas@example.com", since: kit.day(-611, 10), blocked: false });
   const repairs = Array.from({ length: 934 }, (_, i) => {
@@ -24,7 +24,12 @@ function makeData() {
     const customer = i % 60 === 4 ? customers[0] : r.pick(customers), bike = r.pick(BIKES);
     return { id: `r${2000 - i}`, number: `R-${2000 - i}`, at, made: kit.day(day - r.int(2, 6), r.int(8, 20)), customer, bike: customer === customers[0] ? BIKES[i % 120 === 4 ? 0 : 1] : bike, service, extra, price: service.price + extra, state, paid: state === "Picked up" };
   });
-  return { services, customers, repairs, me: customers[0], want: "", full: false, hours: { Monday: true, Tuesday: true, Wednesday: true, Thursday: true, Friday: true, Saturday: false, Sunday: false }, tell: { ready: true } };
+  // What a person was told, the newest first. `seen` decides what is new at the bell.
+  const mine = repairs.filter((x) => x.customer === customers[0]).slice(0, 30);
+  const news = mine.map((x, i) => ({ id: `n${x.id}`, title: x.state === "Ready" ? `${x.bike} is ready` : x.state === "Booked" ? `${x.bike} is booked` : `${x.bike}: ${x.state.toLowerCase()}`, text: `${x.number}, ${x.service.name}`, icon: x.state === "Ready" ? "check" : x.state === "Booked" ? "calendar" : "again", tone: x.state === "Ready" ? "good" : "", at: kit.day(-1 - i * 3, 16 - (i % 6), 12), seen: i > 1, to: `my-repair/${x.id}` }));
+  const ownerNews = [...repairs.filter((x) => x.state === "Waits for a part").slice(0, 3).map((x, i) => ({ id: `w${x.id}`, title: `${x.bike} waits for a part`, text: `${x.number}, ${x.customer.name}`, icon: "warning", tone: "warn", at: kit.day(-1 - i, 11, 40), seen: false, to: `repair/${x.id}` })), ...repairs.filter((x) => x.state === "Booked").slice(0, 5).map((x, i) => ({ id: `b${x.id}`, title: `${x.customer.name} booked a repair`, text: `${x.bike}, ${x.service.name}`, icon: "calendar", at: kit.day(-4 - i, 15, 5), seen: true, to: `repair/${x.id}` }))];
+  const owner = { name: "Jonas Brandt", email: "jonas@example.com", phone: "0151 555 2000", language: "English", photo: kit.portrait("Jonas Brandt") };
+  return { news, ownerNews, owner, services, customers, repairs, me: customers[0], want: "", full: false, hours: { Monday: true, Tuesday: true, Wednesday: true, Thursday: true, Friday: true, Saturday: false, Sunday: false }, tell: { ready: true } };
 }
 
 /* The next days and times that can be booked. */

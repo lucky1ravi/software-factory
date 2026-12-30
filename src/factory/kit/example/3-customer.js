@@ -14,7 +14,15 @@ function mine(_, d) {
     + (next.length ? kit.grid(...next.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state)).map((x) => kit.card({ size: "w6", title: x.bike, text: `${x.service.name}, ${money(x.price)}`, body: `<p class="where">${state(x)} ${told(x)}</p>`, acts: [{ title: "Open", small: true, to: `my-repair/${x.id}` }] }))) : "")
     + (over.length ? `<div class="line"><h2>Earlier repairs</h2></div>${repairTable("mine", over, { mine: "customer", few: "One customer has only a few repairs" })}` : next.length ? "" : kit.empty({ icon: "list", title: "No repairs yet", text: "Book the first one, and you'll see here what happens with your bike.", acts: [{ title: "Book a repair", look: "main", open: "book" }] }));
 }
-const mySettings = (_, d) => kit.head({ title: "Settings" }) + kit.grid(
-  kit.card({ size: "w7", title: "Messages", text: "By email, to greta.haas@example.com.", req: "REQ-6", body: kit.rows([{ title: "My bike is ready", text: "Straight away", control: kit.toggle({ on: d.tell.ready, label: "My bike is ready", do: "tell", arg: "ready" }) }]) }),
-  kit.card({ size: "w5", title: "Your account", body: kit.facts([["Name", "Greta Haas"], ["Email", "greta.haas@example.com"], ["Customer since", date(d.me.since)]]) }),
+/* A person's own profile, the same for a customer and for the owner. */
+const profile = (id, me, does) => kit.photo({ name: me.name, photo: me.photo, do: does }) + "<hr class=\"rule\">" + kit.form({
+  id, values: { name: me.name, phone: me.phone, language: me.language || "English" },
+  fields: [[{ name: "name", title: "Name" }, { name: "phone", title: "Phone", free: true }], { name: "language", title: "Language", type: "select", options: ["English", "Deutsch"] }],
+  after: () => button({ title: "Save", look: "main", form: id }), save: (v) => { Object.assign(me, v); kit.toast("Your profile is saved"); return false; },
+});
+const myNews = (_, d) => kit.head({ title: "Notifications", text: "What happened with your bikes.", acts: [{ title: "Mark all as read", icon: "check", do: "seenAll" }] })
+  + kit.table({ id: "my-news", label: "Notifications", few: "One customer has only a few", rows: d.news, search: ["title", "text"], find: "Search notifications", row: kit.newsRow, orders: [{ title: "Newest first", value: (n) => n.at, down: true }, { title: "Oldest first", value: (n) => n.at }], views: [{ title: "New", of: (n) => !n.seen, tone: "bad" }, { title: "Earlier", of: (n) => n.seen }, { title: "All", of: () => true }], empty: { icon: "bell", title: "You have seen everything", text: "New messages about your bikes will be here." } });
+const mySettings = (_, d) => kit.head({ title: "Your profile", text: `Customer since ${date(d.me.since)}.` }) + kit.grid(
+  kit.card({ size: "w7", title: "About you", body: profile("me", d.me, "myPhoto") }),
+  kit.card({ size: "w5", title: "Messages", text: `By email, to ${d.me.email}.`, req: "REQ-6", body: kit.rows([{ title: "My bike is ready", text: "Straight away", control: kit.toggle({ on: d.tell.ready, label: "My bike is ready", do: "tell", arg: "ready" }) }]) }),
 );

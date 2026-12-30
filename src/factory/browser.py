@@ -468,13 +468,20 @@ class _Visit:
             total = int(table.get_attribute("data-total") or 0)
             if table.get_attribute("data-few") or not total:
                 continue
+            # The same page without the dialog is a screen of its own.
+            if table.evaluate(BEHIND):
+                continue
             if total < FEWEST_ROWS:
                 self.notes.here(
                     f"it has only {total} entries. Fill it with at least "
                     f"{FEWEST_ROWS}, or say in `few` why there are never more."
                 )
                 continue
-            _shows_most(page, table)
+            try:
+                _shows_most(page, table)
+            except Error:
+                self.notes.here("its views can't be clicked.")
+                continue
             for what, use in LISTS.items():
                 try:
                     fits = use(page, table)

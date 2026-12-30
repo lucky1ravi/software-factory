@@ -30,8 +30,8 @@ Read the requirements and `screens.md` first. Then look at **every** `laptop-` p
 1. **Do I see in three seconds what matters, and what to do?** Or is everything equally loud, or equally grey?
 2. **Does it help me with my work?** An owner's first page that only shows totals doesn't. A person's page that is a form and nothing else doesn't.
 3. **What if there are 500?** Can I find one, sort, filter, and do something with many?
-4. **Is it where I expect it?** Are my things apart from what others share with me, and what is open apart from what is done? Is "Sign out" in the account menu? Does each kind of user begin at their own sign-in?
-5. **Is it complete?** What would I miss here on the first day? Compare it with the best product of this kind that you know, and with `screens.md`.
+4. **Is it where I expect it?** Are my things apart from what others share with me, and what is open apart from what is done? Is "Sign out" in the account menu? Do new notifications stand apart from those already seen? Does each kind of user begin at their own sign-in?
+5. **Is it complete?** Has each person a profile with photo and name, and are people shown by more than an email address? What would I miss here on the first day? Compare it with the best product of this kind that you know, and with `screens.md`.
 6. **Does it look made with care?** Space, sizes, lines, order, colour, wording. Large empty areas, a few lines lost on a wide page, a bare column of text, boxes of equal weight without order, and text that explains the program are signs of a page that nobody thought about.
 7. **Does it work on a phone,** as something made for it, not as a squeezed page?
 

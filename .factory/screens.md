@@ -2,7 +2,7 @@
 
 This counts for every product, whether anyone asks for it or not. People compare a product with the good software that they use every day. If a point doesn't fit the product, leave it out and say why. A person's own words, the contract and the look of an existing app count more than this page.
 
-These parts are never "too much". Whatever is new and touches money, personal data or messages to people is not on this list: that is still asked.
+These parts are never "too much". Whatever is new and touches money, personal data or messages to people is not on this list: that is still asked. The name and photo of a person's own profile, described below, are the only exception.
 
 ## Coming in and going out
 
@@ -12,10 +12,23 @@ These parts are never "too much". Whatever is new and touches money, personal da
 
 ## The frame
 
-- An app for daily work has a menu at the side, grouped by what belongs together, with at most seven or so items and a picture for each. At the top are the search, notifications and the account.
+- An app for daily work has a menu at the side, grouped by what belongs together, with at most seven or so items and a picture for each. At the top are the search, notifications and the account. A button folds the menu away to its pictures, and the page gets the room.
 - A website for visitors has its menu at the top and a footer.
 - On a phone, the three to five main pages are at the bottom, within reach of the thumb.
 - What is mine and what others shared with me are separate places. So are what is open and what is done.
+
+## The person's own profile
+
+- Everyone with an account has a profile, first in the account menu. It holds the photo, the name, the email, and what else this product knows about the person, such as phone number or language. Password and devices that are signed in are there too, or right beside it.
+- A photo can be uploaded, changed and removed. It is never required: without one, the first letters of the name stand in its place. Before the upload it says which files work and how large they may be.
+- People are shown to each other by photo and name, with the email below, not by an email address alone. That counts at the top right, in lists, on the page of one person, and where things are shared.
+- The profile says who sees the photo and the name. Both go when the account is deleted.
+
+## Notifications
+
+- The bell shows how many are new. It opens a panel in which the new ones stand apart from the earlier ones, with a heading, a colour and a dot, and with room between them. New is never shown by colour alone.
+- Each says who did what, to which thing, and when. A click opens that thing and marks it as read. "Mark all as read" does it for all.
+- A page of its own holds all of them, with the new ones first, and with search and pages.
 
 ## The first page of whoever is in charge
 
