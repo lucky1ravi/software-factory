@@ -2,6 +2,7 @@ import { get } from "../../api/client";
 import { runsUrl, useRuns, type RunsWanted } from "../../api/queries";
 import type { RunsPage, Summary } from "../../api/types";
 import type { Column, Filter, TableView } from "../../components/DataTable";
+import Tag, { type Tone } from "../../components/Tag";
 import { usd, when } from "../../format";
 import { runLink } from "../../router";
 
@@ -12,6 +13,10 @@ export const KINDS: Record<string, string> = {
   migration: "Migration",
   document: "Document",
   demo: "Demo",
+  plan: "Product plan",
+  // The factory starts these two by itself.
+  operate: "Health check",
+  audit: "Audit",
 };
 
 export const kindOf = (run: Summary): string => (run.type ? (KINDS[run.type] ?? run.type) : "Not sorted yet");
@@ -31,31 +36,36 @@ export function stateOfRun(run: Summary): State {
   return "under_way";
 }
 
+/** What a run does or waits for, where that is more than its state. */
+export const doing = (run: Summary): string => (run.headline === STATES[stateOfRun(run)] ? "" : run.headline);
+
 export const RUN_COLUMNS: Column<Summary>[] = [
   { key: "issue", title: "No.", number: true, sort: (run) => run.issue ?? 0, show: (run) => run.issue ?? "" },
   {
     key: "title",
     title: "Request",
+    main: true,
     sort: (run) => run.title,
     show: (run) => (
       <>
-        <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a>
-        <span className="block text-mute">{run.headline}</span>
+        <a href={runLink(run.id)} className="name">{run.title}</a>
+        {doing(run) && <span className="block text-mute">{doing(run)}</span>}
       </>
     ),
   },
   { key: "app", title: "Product", sort: (run) => run.app ?? "", show: (run) => run.app ?? "" },
-  { key: "kind", title: "Kind", sort: kindOf, show: kindOf },
+  { key: "kind", title: "Kind", short: true, sort: kindOf, show: kindOf },
   { key: "state", title: "State", sort: (run) => STATES[stateOfRun(run)], show: (run) => <StateMark run={run} /> },
-  { key: "started", title: "Sent", sort: (run) => run.started_at, show: (run) => when(run.started_at) },
-  { key: "finished", title: "Finished", sort: (run) => run.finished_at ?? "", show: (run) => (run.finished_at ? when(run.finished_at) : "") },
+  { key: "started", title: "Sent", short: true, sort: (run) => run.started_at, show: (run) => when(run.started_at) },
+  { key: "finished", title: "Finished", short: true, sort: (run) => run.finished_at ?? "", show: (run) => (run.finished_at ? when(run.finished_at) : "") },
   { key: "spent", title: "Used", number: true, sort: (run) => run.spent_usd, show: (run) => usd(run.spent_usd) },
 ];
 
-function StateMark({ run }: { run: Summary }) {
+const TONES: Record<State, Tone> = { needs_you: "attn", under_way: "info", done: "ok", stopped: "quiet" };
+
+export function StateMark({ run }: { run: Summary }) {
   const state = stateOfRun(run);
-  const look = { needs_you: "bg-attn text-attnink", under_way: "bg-soft", done: "text-ok", stopped: "text-mute" }[state];
-  return <span className={`rounded-full px-2 py-0.5 font-semibold whitespace-nowrap ${look}`}>{STATES[state]}</span>;
+  return <Tag tone={TONES[state]}>{STATES[state]}</Tag>;
 }
 
 export const STATE_FILTER: Filter<Summary> = {

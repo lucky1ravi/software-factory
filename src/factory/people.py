@@ -22,7 +22,7 @@ from factory.lessons import INTAKE, Kind, Lesson, LessonBook
 from factory.messages import Messages, quiet
 from factory.pending import Pending
 from factory.records import Records, StopOrder
-from factory.review import is_choices
+from factory.review import beyond_choices
 from factory.routes import conditions, for_form
 from factory.state import Approval, RunState, WaitKind
 
@@ -211,17 +211,16 @@ class People:
     def send_back(self, run_id: str, gate: str, by: str, comment: str) -> str:
         """Send work back from a gate, to the agent named first or the usual one."""
         state = self._for_gate(run_id, by, gate, f"send back {gate}")
-        first, _, rest = comment.strip().partition(" ")
+        first, *rest = comment.split(maxsplit=1) or [""]
         named = first.rstrip(":") in self.flow.factory.agents
         agent = first.rstrip(":") if named else self._usual(state, gate)
-        advice = rest.strip() if named else comment.strip()
+        advice = ("".join(rest) if named else comment).strip()
         back = self.flow.last_step_of(state, agent, state.step.task)
         if back is None:
             raise NotAllowedError(f"{agent} hasn't worked on this run.")
         self._advise(state, by, agent, advice, gate)
-        # What somebody chose in a review is a decision about this app. Nothing in it
-        # is a mistake that an agent could learn from.
-        noted = "" if is_choices(advice) else self._learn(state, by, agent, advice)
+        words = beyond_choices(advice)
+        noted = self._learn(state, by, agent, words) if words else ""
         self.flow.log(state, by, f"sent {gate} back to {agent}")
         state.open_points = []
         self.flow.go_to(state, back, self.records.folder(run_id))

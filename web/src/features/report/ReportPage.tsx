@@ -13,12 +13,12 @@ export function ReportView({ report, newest }: { report: Report; newest: boolean
   const { lead, points, rest } = partsOf(report.body);
   const needs = points.length ? `${points.length} ${points.length === 1 ? "thing needs" : "things need"} somebody` : "";
   return (
-    <details open={newest} className="rounded-xl border border-rule bg-sheet">
-      <summary className="cursor-pointer px-4 py-3 font-semibold">
+    <details open={newest} className="rounded-xl border border-rule bg-sheet shadow-card">
+      <summary className="rounded-xl px-4 py-3 font-semibold transition-colors hover:bg-soft/60 sm:px-5">
         {when(report.at)}
         {needs && <span className="ml-3 font-normal text-mute">{needs}</span>}
       </summary>
-      <div className="space-y-4 border-t border-rule p-4">
+      <div className="space-y-4 border-t border-rule p-4 sm:p-5">
         {lead && <Markdown text={lead} />}
         {points.length > 0 && (
           <div className="overflow-x-auto">
@@ -36,7 +36,7 @@ export function ReportView({ report, newest }: { report: Report; newest: boolean
                     <td className="px-3 py-2 font-semibold whitespace-nowrap">{point.kind}</td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       {point.run && (
-                        <a href={runLink(point.run)} title={point.run} className="underline underline-offset-4">
+                        <a href={runLink(point.run)} title={point.run} className="link">
                           {point.run.split("-")[0]}
                         </a>
                       )}
@@ -51,7 +51,7 @@ export function ReportView({ report, newest }: { report: Report; newest: boolean
         )}
         {rest.map((part) => (
           <details key={part.title}>
-            <summary className="cursor-pointer py-1 font-semibold">{part.title}</summary>
+            <summary className="py-1 font-semibold">{part.title}</summary>
             <Markdown text={part.text} />
           </details>
         ))}

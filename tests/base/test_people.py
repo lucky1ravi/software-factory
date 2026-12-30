@@ -82,7 +82,7 @@ def test_rules_that_nobody_gave_are_shown_until_the_gate(bench: Bench) -> None:
     assert rule not in said and "1 assumption" in said
     bench.go()
     assert rule in bench.plan().message
-    say(bench, RAVI, "/approve gate-1 decided: Who can join? Anyone.")
+    say(bench, RAVI, "/approve gate-1\ndecided: Who can join? Anyone.")
     what = [event.what for event in bench.state().log]
     assert "at gate-1, decided: Who can join? Anyone." in what
     assert bench.go().step.name == "gate-2"

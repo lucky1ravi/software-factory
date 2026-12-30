@@ -33,7 +33,7 @@ from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
 from factory.web.known import settings
 from factory.web.reading import ROOT, Reader, Run
 from factory.web.remote import AppRun, GitHub, Remote, RemoteError, _why
-from factory.web.service import Conflict, NotFound, Service
+from factory.web.service import FACTORY_LOGIN, Conflict, NotFound, Service
 from factory.web.views import documents, task_names, title_of
 
 HOME = Path(__file__).resolve().parents[2]
@@ -212,6 +212,19 @@ def test_approve_is_sent_once(service: Service, remote: FakeRemote) -> None:
     assert sent(remote, 12) == ["/approve gate-1"]
 
 
+def test_what_the_factory_refused_can_be_sent_again(
+    service: Service, remote: FakeRemote
+) -> None:
+    decision = Decision("approve", gate="gate-1")
+    mark = seen(service, SCOPE)
+    service.decide(SCOPE, decision, mark)
+    remote.say(12, FACTORY_LOGIN, "There is no pull request yet.", NOW.isoformat())
+    service.decide(SCOPE, decision, mark)
+    assert sent(remote, 12) == ["/approve gate-1"] * 2
+    with pytest.raises(Conflict, match="already"):
+        service.decide(SCOPE, decision, mark)
+
+
 def test_a_gate_approved_in_the_review_is_not_approved_again(
     service: Service, remote: FakeRemote
 ) -> None:
@@ -220,6 +233,25 @@ def test_a_gate_approved_in_the_review_is_not_approved_again(
     with pytest.raises(Conflict, match="already"):
         service.decide(SCOPE, Decision("approve", gate="gate-1"), mark)
     assert sent(remote, 12) == ["/approve gate-1 decided: x"]
+
+
+@pytest.mark.parametrize(
+    ("note", "headline"),
+    [
+        ("1. How long?\n2. How? (suggested: Email)", "Has 2 questions for you"),
+        ("1. How long?", "Has a question for you"),
+        ("Tell me more about it.", "Has a question for you"),
+    ],
+)
+def test_a_run_says_how_many_questions_it_has(
+    service: Service, remote: FakeRemote, note: str, headline: str
+) -> None:
+    path = f"{ROOT}{ASK}/state.json"
+    state = json.loads(remote.files[path])
+    state["waiting"]["note"] = note
+    remote.files[path] = json.dumps(state).encode()
+    service.reader.snapshot(fresh=True)
+    assert service.run(ASK)["detail"].summary.headline == headline
 
 
 def test_a_gate_can_be_approved_again_after_its_merge_failed(

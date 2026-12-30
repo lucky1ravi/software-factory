@@ -17,8 +17,10 @@ from typing import Any
 from factory.notes import Report, read_report, sort_notes
 
 MOST_DECISIONS = 8
-# How a list of choices from the review starts. The screen writes it, in `picked.ts`.
+# How a list of choices from the review starts, and what stands before a person's own
+# words in it. The screen writes both, in `picked.ts`.
 CHOICES = "Please change these points."
+OWN_WORDS = "In my own words:"
 # Codes that say something to an agent, and nothing to a person.
 CODE = re.compile(r"\b(?:REQ|ADR|T)-\d+|\b[LKP]\d{1,3}\b|\b\d\d-[a-z-]+\.(?:md|yaml)")
 _REQUIREMENT = re.compile(r"^(REQ-\d+), ([^:]+): (.+)$", re.DOTALL)
@@ -341,9 +343,16 @@ def open_point(issue: Mapping[str, str]) -> str:
     return f"{issue['where']}: {' '.join(filter(None, (title, issue['what'])))}"
 
 
-def is_choices(text: str) -> bool:
-    """Whether a person's words are the choices that they made in a review."""
-    return text.startswith(CHOICES)
+def beyond_choices(text: str) -> str:
+    """What a person wrote themselves when they sent work back.
+
+    What somebody chose in a review is a decision about this app. Nothing in it is a
+    mistake that an agent could learn from.
+    """
+    if not text.startswith(CHOICES):
+        return text
+    said = text.partition(OWN_WORDS)[2]
+    return said.partition("\n\nThis is decided, ")[0].strip()
 
 
 def problems(answer: Mapping[str, Any]) -> Iterator[str]:

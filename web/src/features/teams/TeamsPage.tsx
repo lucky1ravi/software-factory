@@ -8,6 +8,8 @@ import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import Loading from "../../components/Loading";
+import Note from "../../components/Note";
+import Sure from "../../components/Sure";
 import { productLink } from "../../router";
 
 const logins = (text: string) => text.split(/[\s,]+/).filter(Boolean);
@@ -16,7 +18,6 @@ const sendTeam = ({ name, ...body }: { name: string; members?: string[]; remove?
 
 function Team({ name, members, products, editable }: { name: string; members: string[]; products: string[]; editable: boolean }) {
   const [text, setText] = useState(members.join(", "));
-  const [asked, setAsked] = useState(false);
   const send = useSend(sendTeam);
   return (
     <Card title={name}>
@@ -34,23 +35,15 @@ function Team({ name, members, products, editable }: { name: string; members: st
           ? products.map((product, index) => (
               <span key={product}>
                 {index > 0 && ", "}
-                <a href={productLink(product)} className="underline underline-offset-4">{product}</a>
+                <a href={productLink(product)} className="link">{product}</a>
               </span>
             ))
           : "nothing yet. Choose the team on a product's page."}
       </p>
       {editable && (
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="mt-3 flex flex-wrap items-start gap-2.5">
           <Button disabled={send.isPending} onClick={() => send.mutate({ name, members: logins(text) })}>Save {name}</Button>
-          {asked ? (
-            <>
-              <strong>Remove {name}?</strong>
-              <Button look="plain" onClick={() => send.mutate({ name, remove: true })}>Yes</Button>
-              <Button look="plain" onClick={() => setAsked(false)}>No</Button>
-            </>
-          ) : (
-            <Button look="plain" onClick={() => setAsked(true)}>Remove team</Button>
-          )}
+          <Sure label="Remove team" then={`Then ${name} is gone, and its products have no team.`} yes={`Yes, remove ${name}`} disabled={send.isPending} onYes={() => send.mutate({ name, remove: true })} />
         </div>
       )}
       <ErrorNote error={send.error} />
@@ -96,12 +89,12 @@ export default function TeamsPage() {
       <Band title="Teams" note="A team looks after products. Its members see them under Mine." />
       <Body>
         {found.data.public && (
-          <p role="note" className="rounded-xl border border-l-4 border-rule border-l-attn bg-sheet p-4 sm:px-5">
+          <Note>
             <span className="font-semibold">Anyone can read these.</span> This factory's repository is public on GitHub, so team names and user names are too.
-          </p>
+          </Note>
         )}
         {teams.length === 0 && !editable && <Card><p className="text-mute">No team yet.</p></Card>}
-        <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div className="grid items-start gap-5 @5xl/main:grid-cols-2">
           {teams.map((team) => (
             <Team
               key={`${team.name} ${team.members.join()}`}

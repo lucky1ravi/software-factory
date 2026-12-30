@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 
+import Button from "./Button";
 import { download, toCsv } from "./csv";
+import Icon from "./Icon";
 
 export interface Column<T> {
   key: string;
@@ -12,6 +14,10 @@ export interface Column<T> {
   text?: (row: T) => string | number;
   /** Numbers line up on the right. */
   number?: boolean;
+  /** What is short stays on one line, such as a time. */
+  short?: boolean;
+  /** What the row is about. It keeps enough room to be read on a phone. */
+  main?: boolean;
 }
 
 export interface Filter<T> {
@@ -63,9 +69,9 @@ function remembered(name: string, first: TableView): TableView {
   }
 }
 
-/** A list that stays usable with thousands of rows: searched, filtered, sorted and in pages. */
 const noSource = () => ({ data: undefined, error: null });
 
+/** A list that stays usable with thousands of rows: searched, filtered, sorted and in pages. */
 export default function DataTable<T>({ name, rows = [], source, all, columns, id, words, filters = [], start, empty, detail, select }: Props<T>) {
   const [open, setOpen] = useState("");
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
@@ -130,16 +136,15 @@ export default function DataTable<T>({ name, rows = [], source, all, columns, id
     }
     setExporting(false);
   };
-  const step = "min-h-9 rounded-md border border-rule px-3 font-semibold disabled:opacity-40";
   return (
-    <div className="overflow-hidden rounded-xl border border-rule bg-sheet">
-      <div className="flex flex-wrap items-end gap-3 border-b border-rule p-3">
+    <div className="overflow-hidden rounded-xl border border-rule bg-sheet shadow-card">
+      <div className="flex flex-wrap items-end gap-3 border-b border-rule p-3 sm:px-4">
         <label className="min-w-56 flex-1 text-sm font-semibold">
           Search
           <input type="search" value={view.words} onChange={(e) => change({ words: e.target.value })} className="mt-1 font-normal" />
         </label>
         {filters.map((filter) => (
-          <label key={filter.key} className="w-44 text-sm font-semibold">
+          <label key={filter.key} className="min-w-36 flex-1 text-sm font-semibold sm:w-44 sm:flex-none">
             {filter.label}
             <select
               value={view.chosen[filter.key] ?? ""}
@@ -167,7 +172,7 @@ export default function DataTable<T>({ name, rows = [], source, all, columns, id
                   <input
                     type="checkbox"
                     aria-label="Tick all on this page"
-                    className="w-auto"
+                    className="align-middle"
                     checked={allTicked}
                     disabled={tickable.length === 0}
                     onChange={(e) => tick(tickable, e.target.checked)}
@@ -185,10 +190,12 @@ export default function DataTable<T>({ name, rows = [], source, all, columns, id
                     <button
                       type="button"
                       onClick={() => change({ key: column.key, down: view.key === column.key ? !view.down : Boolean(column.number) })}
-                      className="font-semibold"
+                      className="group font-semibold hover:text-ink"
                     >
                       {column.title}
-                      <span aria-hidden="true"> {view.key === column.key ? (view.down ? "↓" : "↑") : "↕"}</span>
+                      <span aria-hidden="true" className={view.key === column.key ? "text-ink" : "opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70 pointer-coarse:opacity-40"}>
+                        {" "}{view.key === column.key ? (view.down ? "↓" : "↑") : "↕"}
+                      </span>
                     </button>
                   ) : (
                     column.title
@@ -201,14 +208,14 @@ export default function DataTable<T>({ name, rows = [], source, all, columns, id
           <tbody>
             {shown.map((row) => (
               <Fragment key={id(row)}>
-                <tr className="border-t border-rule hover:bg-soft">
+                <tr className="border-t border-rule transition-colors hover:bg-soft/60">
                   {select && (
                     <td className="px-3 py-2 align-top">
                       {select.can(row) && (
                         <input
                           type="checkbox"
                           aria-label={select.label(row)}
-                          className="w-auto"
+                          className="mt-0.5"
                           checked={ticked.has(id(row))}
                           onChange={(e) => tick([row], e.target.checked)}
                         />
@@ -216,8 +223,8 @@ export default function DataTable<T>({ name, rows = [], source, all, columns, id
                     </td>
                   )}
                   {columns.map((column) => (
-                    <td key={column.key} className={`px-3 py-2 align-top ${column.number ? "text-right whitespace-nowrap tabular-nums" : ""}`}>
-                      {column.show(row)}
+                    <td key={column.key} className={`px-3 py-2 align-top ${column.number ? "text-right tabular-nums" : ""} ${column.number || column.short ? "whitespace-nowrap" : ""}`}>
+                      {column.main ? <div className="min-w-52">{column.show(row)}</div> : column.show(row)}
                     </td>
                   ))}
                   {detail && (
@@ -226,7 +233,7 @@ export default function DataTable<T>({ name, rows = [], source, all, columns, id
                         type="button"
                         aria-expanded={open === id(row)}
                         onClick={() => setOpen(open === id(row) ? "" : id(row))}
-                        className="font-semibold underline underline-offset-4"
+                        className="link"
                       >
                         {open === id(row) ? "Close" : "Open"}
                       </button>
@@ -248,27 +255,35 @@ export default function DataTable<T>({ name, rows = [], source, all, columns, id
       {total === 0 && (!source || server.data) && (
         <p className="p-4 text-mute">{view.words || Object.values(view.chosen).some(Boolean) || rows.length ? "Nothing matches." : empty}</p>
       )}
-      <div className="flex flex-wrap items-center gap-3 border-t border-rule p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 border-t border-rule p-3 text-sm sm:px-4">
         <p role="status" className="text-mute">
           {total ? `${page * view.size + 1} to ${page * view.size + shown.length} of ${total}` : "0 rows"}
         </p>
         {(!source || all) && (
-          <button type="button" className={`${step} ml-auto`} disabled={exporting || total === 0} onClick={() => void exportAll()}>
+          <Button look="plain" className="ml-auto" disabled={exporting || total === 0} onClick={() => void exportAll()}>
+            <Icon name="download" size={16} />
             {exporting ? "Exporting…" : `Export ${total ? total : ""} to a file`}
-          </button>
+          </Button>
         )}
         {problem && <p role="alert" className="text-warn">{problem}</p>}
-        <label className={`flex items-center gap-2 ${!source || all ? "" : "ml-auto"}`}>
-          Rows
-          <select value={view.size} onChange={(e) => change({ size: Number(e.target.value) })} className="w-auto">
-            {SIZES.map((size) => (
-              <option key={size} value={size}>{size}</option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className={step} disabled={page === 0} onClick={() => change({ page: page - 1 })}>Previous</button>
-        <span>Page {page + 1} of {pages}</span>
-        <button type="button" className={step} disabled={page >= pages - 1} onClick={() => change({ page: page + 1 })}>Next</button>
+        {/* A list that fits on the smallest page has no pages to go through. */}
+        {total > SIZES[0]! && (
+          <>
+            <label className={`flex items-center gap-2 ${!source || all ? "" : "ml-auto"}`}>
+              Rows
+              <select value={view.size} onChange={(e) => change({ size: Number(e.target.value) })} className="w-auto">
+                {SIZES.map((size) => (
+                  <option key={size} value={size}>{size}</option>
+                ))}
+              </select>
+            </label>
+            <div className="flex items-center gap-3">
+              <Button look="plain" disabled={page === 0} onClick={() => change({ page: page - 1 })}>Previous</Button>
+              <span className="tabular-nums">Page {page + 1} of {pages}</span>
+              <Button look="plain" disabled={page >= pages - 1} onClick={() => change({ page: page + 1 })}>Next</Button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -11,10 +11,11 @@ const COLUMNS: Column<ProductRow>[] = [
   {
     key: "name",
     title: "Product",
+    main: true,
     sort: (p) => p.name,
     show: (p) => (
       <>
-        <a href={productLink(p.name)} className="font-semibold underline underline-offset-4">{p.name}</a>
+        <a href={productLink(p.name)} className="name">{p.name}</a>
         {p.about && <span className="hidden max-w-[60ch] truncate text-mute sm:block">{p.about}</span>}
       </>
     ),
@@ -26,7 +27,7 @@ const COLUMNS: Column<ProductRow>[] = [
     sort: (p) => p.needsYou,
     show: (p) =>
       p.next ? (
-        <a href={runLink(p.next.id)} className="font-semibold text-attn underline underline-offset-4">
+        <a href={runLink(p.next.id)} className="font-semibold text-attn underline underline-offset-3">
           {p.needsYou}<span className="sr-only"> waiting for {p.name}</span>
         </a>
       ) : (
@@ -44,7 +45,7 @@ const COLUMNS: Column<ProductRow>[] = [
     sort: (p) => p.faults,
     show: (p) => <span className={p.faults ? "font-semibold text-warn" : ""}>{p.faults}</span>,
   },
-  { key: "last", title: "Last activity", sort: (p) => p.lastActivity, show: (p) => (p.lastActivity ? when(p.lastActivity) : "None yet") },
+  { key: "last", title: "Last activity", short: true, sort: (p) => p.lastActivity, show: (p) => (p.lastActivity ? when(p.lastActivity) : "None yet") },
   { key: "spent", title: "Used", number: true, sort: (p) => p.spentUsd, show: (p) => usd(p.spentUsd) },
 ];
 

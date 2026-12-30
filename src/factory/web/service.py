@@ -884,16 +884,24 @@ class Service:
         self.remote.add_comment(issue, line)
 
     def _refuse_twice(self, run: Run, line: str) -> None:
-        """A second press must not send the same order again."""
+        """A second press must not send the same order again.
+
+        Once the factory has answered and the run still waits, the order was refused, or
+        it wasn't enough. Then it can be sent again.
+        """
         state = run.state
         since = state.waiting.since if state.waiting else ""
         since = since or (state.log[-1].at if state.log else state.started_at)
         start = datetime.fromisoformat(since)
         viewer = self.remote.viewer()
+        under_way = False
         for comment in self.remote.comments(run.issue or 0):
-            same = comment.by == viewer and _order(comment.body) == _order(line)
-            if same and datetime.fromisoformat(comment.at) >= start:
-                raise Conflict("You've sent this already. The factory is on it.")
+            if comment.by == FACTORY_LOGIN:
+                under_way = False
+            elif comment.by == viewer and _order(comment.body) == _order(line):
+                under_way = datetime.fromisoformat(comment.at) >= start
+        if under_way:
+            raise Conflict("You've sent this already. The factory is on it.")
 
     @staticmethod
     def _run(snapshot: Snapshot, run_id: str) -> Run:

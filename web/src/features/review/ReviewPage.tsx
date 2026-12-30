@@ -1,77 +1,44 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { CommandName, Detail } from "../../api/types";
+import { useTitle } from "../../components/useTitle";
+import { afterApproval, afterSendingBack } from "../flow/coming";
+import Sent from "../flow/Sent";
+import { useForget } from "../flow/useChoices";
+import { useEnd, type End } from "../flow/useEnd";
+import Steps from "./Steps";
 
-import { useHome, useRun, useSent } from "../../api/queries";
-import { BUTTON, LOOKS } from "../../components/Button";
-import ErrorNote from "../../components/ErrorNote";
-import Loading from "../../components/Loading";
-import { nextLink, reviewLink, runLink } from "../../router";
-import Steps, { type Sent } from "./Steps";
-import Title from "./Title";
+/** Where this device keeps the choices that aren't sent yet. */
+export const reviewOf = (id: string) => `review:${id}`;
 
-interface OnlyProps {
-  id: string;
-  title: string;
-  about?: string;
-  /** Something is done, and not only nothing to do. */
-  done?: boolean;
-  children?: ReactNode;
-}
+const SOON = "The factory picks it up in about a minute.";
 
-/** A page with one thing to say, and the ways on from there. */
-function Only({ id, title, about, done = false, children }: OnlyProps) {
-  const next = useHome().data?.runs.find((run) => run.needs_you && run.id !== id);
-  return (
-    <div className="mx-auto grid min-h-screen max-w-xl content-center px-4 py-10">
-      {done && <span aria-hidden="true" className="mb-4 grid size-12 place-items-center rounded-full bg-ok text-2xl font-semibold text-sheet">✓</span>}
-      <Title about={about}>{title}</Title>
-      {children}
-      <p className="flex flex-wrap gap-3">
-        {next && (
-          <a href={nextLink(next)} className={`${BUTTON} ${LOOKS.main}`}>
-            Next for you: {next.title}
-          </a>
-        )}
-        <a href={runLink(id)} className={`${BUTTON} ${next ? LOOKS.plain : LOOKS.main}`}>Follow this request</a>
-        <a href="#/" className={`${BUTTON} ${LOOKS.plain}`}>Go to Today</a>
-      </p>
-    </div>
-  );
-}
+export const approved = (detail: Detail): End => ({ kind: "approve", title: "Your approval is sent", about: SOON, coming: afterApproval(detail) });
+
+export const sentBack = (detail: Detail, title = "The work is sent back", agent = ""): End => ({
+  kind: "send-back",
+  title,
+  about: `${SOON} This gate comes back to you when the changes are made.`,
+  coming: afterSendingBack(detail, agent),
+});
 
 interface Props {
-  id: string;
+  detail: Detail;
+  /** An agent works on this run now. */
+  busy: boolean;
+  /** There is no newer run for the same request. */
+  current: boolean;
+  /** Which step the address names. Without one, it goes on where the person stopped. */
   step: number | null;
 }
 
 /** Everything to look at before a gate, one thing at a time. */
-export default function ReviewPage({ id, step }: Props) {
-  const run = useRun(id);
-  const detail = run.data?.detail;
-  const since = detail?.summary.since ?? "";
-  const waits = detail?.summary.waiting === "gate";
-  const [sent, setSent] = useState<(Sent & { since: string }) | null>(null);
-  // Sent a moment ago from another page, and the factory hasn't picked it up yet.
-  const before = useSent(id, detail?.seen ?? "").some((command) => command === "approve" || command === "send-back");
-  const name = detail ? `Review: ${detail.summary.title}` : "Review";
-  useEffect(() => {
-    document.title = `${name} - Software factory`;
-  }, [name]);
-  // Until the gate waits again with new work. A page that stays open shows it then.
-  if ((sent && !(waits && since !== sent.since)) || before) {
-    return <Only id={id} done title={sent?.title ?? "Your decision is sent"} about={sent?.about ?? "The factory picks it up in about a minute."} />;
-  }
-  if (!run.data || !detail) {
-    if (!run.error) return <Loading error={null} />;
-    return <Only id={id} title="This review can't be shown"><ErrorNote error={run.error} /></Only>;
-  }
-  if (!waits || !run.data.current) {
-    return <Only id={id} title="Nothing to review now" about="This request doesn't wait at a gate." />;
-  }
-  const onSent = (said: Sent) => {
-    setSent({ ...said, since });
-    // When the gate comes back, its review begins at the first step.
-    window.location.replace(reviewLink(id));
-  };
+export default function ReviewPage({ detail, busy, current, step }: Props) {
+  const { summary } = detail;
+  const usual = (command: CommandName) => (command === "approve" ? approved(detail) : sentBack(detail));
+  const { over, waits, finish } = useEnd(detail, "gate", usual);
+  useForget(reviewOf(summary.id), !waits);
+  useTitle(`Review: ${summary.title}`);
+  if (over) return <Sent id={summary.id} {...over} />;
+  if (!waits || !current) return <Sent id={summary.id} title="Nothing to review now" about="This request doesn't wait at a gate." />;
   // News about the tests changes nothing about the choices. Only new work starts them again.
-  return <Steps key={since} id={id} detail={detail} busy={run.data.busy} step={step} onSent={onSent} />;
+  return <Steps key={summary.since} detail={detail} busy={busy} step={step} onSent={finish} />;
 }

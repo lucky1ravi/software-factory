@@ -2,16 +2,18 @@ import { useModules } from "../../api/queries";
 import type { PlannedModule, PlannedProduct } from "../../api/types";
 import { BUTTON, LOOKS } from "../../components/Button";
 import Card from "../../components/Card";
+import Icon from "../../components/Icon";
+import Tag, { type Tone } from "../../components/Tag";
 import { runLink } from "../../router";
-import { usd } from "../../format";
+import { many, usd } from "../../format";
 
-const STATES: Record<PlannedModule["state"], string> = {
-  done: "Done",
-  needs_you: "Needs you",
-  under_way: "Under way",
-  starting: "Sent, the factory is starting it",
-  stopped: "Stopped",
-  not_started: "Not started",
+const STATES: Record<PlannedModule["state"], { label: string; tone: Tone }> = {
+  done: { label: "Done", tone: "ok" },
+  needs_you: { label: "Needs you", tone: "attn" },
+  under_way: { label: "Under way", tone: "info" },
+  starting: { label: "Sent, the factory is starting it", tone: "info" },
+  stopped: { label: "Stopped", tone: "warn" },
+  not_started: { label: "Not started", tone: "quiet" },
 };
 
 const SCOPE = [
@@ -47,8 +49,8 @@ function fill(product: PlannedProduct, module: PlannedModule) {
 function Scope({ module }: { module: PlannedModule }) {
   const parts = SCOPE.filter(([key]) => module[key].length > 0);
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-mute underline underline-offset-4">What it covers</summary>
+    <details className="mt-1 text-sm">
+      <summary className="w-fit text-mute hover:text-ink">What it covers</summary>
       {parts.map(([key, name]) => (
         <div key={key} className="mt-1">
           <p className="font-semibold">{name}</p>
@@ -109,25 +111,32 @@ export function useNextModules() {
 
 export function NextModule({ product, last, next }: ReturnType<typeof useNextModules>[number]) {
   return (
-    <Card title={`${product.app}: ${last.id} is done`}>
-      <p>
-        {last.name} is finished
-        {last.open_faults > 0 ? `, with ${last.open_faults} open ${last.open_faults === 1 ? "point" : "points"}` : ""}.{" "}
-        {last.run_id && (
-          <a href={runLink(last.run_id)} className="underline underline-offset-4">See what was built</a>
-        )}
-      </p>
-      <p className="my-2">
-        Next: <span className="font-semibold">{next.id}</span> {next.name}
-      </p>
-      <a href="#/new" onClick={() => fill(product, next)} aria-label={`Start next module of ${product.app}: ${next.id}`} className={`${BUTTON} ${LOOKS.main}`}>
-        Start {next.id}
-      </a>
-      {product.app_exists && (product.planned_at ?? "") < (last.finished_at ?? "") && (
-        <a href="#/new" onClick={() => fillReview(product, last)} aria-label={`Review the plan of ${product.app} first`} className={`${BUTTON} ${LOOKS.plain} ml-2`}>
-          Review the plan first
-        </a>
-      )}
+    <Card
+      title={`${product.app}: ${last.id} is done`}
+      about={
+        <>
+          {last.name} is finished
+          {last.open_faults > 0 ? `, with ${many(last.open_faults, "open point")}` : ""}.{" "}
+          {last.run_id && <a href={runLink(last.run_id)} className="link">See what was built</a>}
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg bg-soft px-4 py-3">
+        <p className="min-w-0 flex-1 basis-56">
+          Next: <span className="font-semibold">{next.id}</span> {next.name}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {product.app_exists && (product.planned_at ?? "") < (last.finished_at ?? "") && (
+            <a href="#/new" onClick={() => fillReview(product, last)} aria-label={`Review the plan of ${product.app} first`} className={`${BUTTON} ${LOOKS.plain}`}>
+              Review the plan first
+            </a>
+          )}
+          <a href="#/new" onClick={() => fill(product, next)} aria-label={`Start next module of ${product.app}: ${next.id}`} className={`${BUTTON} ${LOOKS.main}`}>
+            Start {next.id}
+            <Icon name="forward" size={18} />
+          </a>
+        </div>
+      </div>
     </Card>
   );
 }
@@ -150,23 +159,24 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
   const waits = open && module.waits_for.length > 0;
   const how = startOf(product, module);
   const start = how === "early" ? "Design early" : module.state === "stopped" ? "Start again" : "Start";
+  const about = [
+    module.release !== null && `Release ${module.release}`,
+    waits && `Waits for ${module.waits_for.join(" and ")}`,
+    module.spent_usd > 0 && `${usd(module.spent_usd)} so far`,
+  ].filter(Boolean);
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule py-2 first:border-t-0">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule py-3 first:border-t-0 first:pt-0 last:pb-0">
       <div className="min-w-0 flex-1 basis-56">
-        <p className="break-words">
-          <span className="font-semibold">{module.id}</span> {module.name}
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 break-words">
+          <span><span className="font-semibold">{module.id}</span> {module.name}</span>
+          <Tag tone={STATES[module.state].tone}>{STATES[module.state].label}</Tag>
         </p>
-        <p className="text-sm text-mute">
-          {STATES[module.state]}
-          {module.release !== null && `, release ${module.release}`}
-          {waits && `. Waits for ${module.waits_for.join(" and ")}`}
-          {module.spent_usd > 0 && `, ${usd(module.spent_usd)} so far`}
-        </p>
+        <p className="text-sm text-mute">{about.join(". ")}</p>
         {module.doing && <p className="text-sm">{module.doing}</p>}
         <Scope module={module} />
       </div>
       {module.run_id && (
-        <a href={runLink(module.run_id)} aria-label={`Open ${module.id} of ${product.app}`} className="font-semibold underline underline-offset-4">
+        <a href={runLink(module.run_id)} aria-label={`Open ${module.id} of ${product.app}`} className={`${BUTTON} ${LOOKS.plain}`}>
           Open
         </a>
       )}
@@ -186,13 +196,12 @@ export default function Modules({ app }: { app?: string }) {
   return (
     <>
       {products.data?.filter((product) => !app || product.app === app).map((product) => (
-        <Card key={product.app} title={`${product.app}: modules`}>
-          <p className="mb-2 text-sm text-mute">
-            {product.modules.filter((module) => module.state === "done").length} of {product.modules.length} done.{" "}
-            <a href={runLink(product.plan_run, "15-product-plan.md")} className="underline underline-offset-4">
-              Read the plan
-            </a>
-          </p>
+        <Card
+          key={product.app}
+          title={`${product.app}: modules`}
+          about={`${product.modules.filter((module) => module.state === "done").length} of ${product.modules.length} done`}
+          tools={<a href={runLink(product.plan_run, "15-product-plan.md")} className={`${BUTTON} ${LOOKS.plain}`}><Icon name="document" size={18} /> Read the plan</a>}
+        >
           <ul>
             {product.modules.map((module) => (
               <Row key={module.id} product={product} module={module} />

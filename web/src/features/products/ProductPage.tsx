@@ -5,9 +5,10 @@ import Card from "../../components/Card";
 import DataTable from "../../components/DataTable";
 import Figures from "../../components/Figures";
 import Loading from "../../components/Loading";
+import Tabs from "../../components/Tabs";
 import { usd, when } from "../../format";
 import { productLink, PRODUCT_TABS, runLink, type ProductTab } from "../../router";
-import { RUN_COLUMNS, STATE_FILTER, useRunPages } from "../requests/runs";
+import { doing, RUN_COLUMNS, STATE_FILTER, StateMark, useRunPages } from "../requests/runs";
 import Modules from "../today/Modules";
 import { allProducts } from "../today/products";
 import Releases from "../today/Releases";
@@ -16,7 +17,12 @@ import Development from "./Development";
 import OwnerCard from "./OwnerCard";
 import ReleaseList from "./ReleaseList";
 
-const TABS: Record<ProductTab, string> = { overview: "Overview", development: "Development", releases: "Releases", fixes: "Fixes" };
+const TABS = {
+  overview: { label: "Overview", icon: "overview" },
+  development: { label: "Development", icon: "growth" },
+  releases: { label: "Releases", icon: "send" },
+  fixes: { label: "Fixes", icon: "edit" },
+} as const satisfies Record<ProductTab, object>;
 
 export default function ProductPage({ name, tab }: { name: string; tab: ProductTab }) {
   const used = useProducts();
@@ -27,15 +33,10 @@ export default function ProductPage({ name, tab }: { name: string; tab: ProductT
   const releases = useReleases();
   if (!used.data) return <Loading error={used.error} />;
   const product = allProducts(used.data, tickets.data ?? [], apps.data ?? []).find((p) => p.name === name);
-  const above = (
-    <p className="text-sm">
-      <a href="#/products" className="underline underline-offset-4">Products</a> / {name}
-    </p>
-  );
   if (!product) {
     return (
       <>
-        <Band title={apps.data ? "There is no such product" : name} above={above} />
+        <Band title={apps.data ? "There is no such product" : name} />
         {!apps.data && <Loading error={apps.error} />}
       </>
     );
@@ -45,20 +46,8 @@ export default function ProductPage({ name, tab }: { name: string; tab: ProductT
   const faults = (tickets.data ?? []).filter((ticket) => ticket.title.startsWith(`${name}, `));
   return (
     <>
-      <Band title={name} note={product.about} above={above}>
-        <nav aria-label={`Parts of ${name}`} className="mt-3 -mb-4 flex flex-wrap gap-1">
-          {PRODUCT_TABS.map((one) => (
-            <a
-              key={one}
-              href={productLink(name, one)}
-              aria-current={tab === one ? "page" : undefined}
-              className="border-b-2 border-transparent px-3 py-2 font-semibold text-mute hover:text-ink aria-[current=page]:border-primary aria-[current=page]:text-ink"
-            >
-              {TABS[one]}
-            </a>
-          ))}
-        </nav>
-      </Band>
+      <Tabs label={`Parts of ${name}`} tabs={PRODUCT_TABS.map((one) => ({ key: one, href: productLink(name, one), ...TABS[one] }))} now={tab} />
+      <Band title={name} note={product.about} />
       <Body>
         {tab === "overview" && (
           <>
@@ -72,22 +61,22 @@ export default function ProductPage({ name, tab }: { name: string; tab: ProductT
                 { label: "Used in all", value: usd(product.spentUsd) },
               ]}
             />
-            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+            <div className="grid items-start gap-5 @5xl/main:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
               <div className="min-w-0 space-y-5">
                 <Card title="Latest requests">
                   {latest.data && total === 0 && <p className="text-mute">None yet.</p>}
                   <ul>
                     {runs.map((run) => (
-                      <li key={run.id} className="flex justify-between gap-4 border-t border-rule py-2 first:border-t-0">
-                        <span className="min-w-0">
-                          <a href={runLink(run.id)} className="font-semibold underline underline-offset-4">{run.title}</a>
-                          <span className="block text-sm text-mute">{run.headline}</span>
-                        </span>
-                        <span className="shrink-0 text-sm text-mute">{when(run.started_at)}</span>
+                      <li key={run.id} className="border-t border-rule py-2.5 first:border-t-0 first:pt-0">
+                        <p className="flex items-start justify-between gap-4">
+                          <a href={runLink(run.id)} className="name min-w-0">{run.title}</a>
+                          <StateMark run={run} />
+                        </p>
+                        <p className="text-sm text-mute">{[doing(run), `sent ${when(run.started_at)}`].filter(Boolean).join(", ")}</p>
                       </li>
                     ))}
                   </ul>
-                  {total > 8 && <p className="mt-2"><a href={productLink(name, "development")} className="font-semibold underline underline-offset-4">All {total}, in order</a></p>}
+                  {total > 8 && <p className="mt-2"><a href={productLink(name, "development")} className="link">All {total}, in order</a></p>}
                 </Card>
                 <Modules app={name} />
               </div>
@@ -97,7 +86,7 @@ export default function ProductPage({ name, tab }: { name: string; tab: ProductT
                   <Releases of={releases.data?.find((one) => one.name === name)} />
                   {releases.data && !releases.data.some((one) => one.name === name) && <p className="text-mute">The factory can't release this product yet.</p>}
                   {!releases.data && <p className="text-mute">{releases.error ? "Releases couldn't be read." : "Reading releases…"}</p>}
-                  <p className="mt-2"><a href={productLink(name, "releases")} className="font-semibold underline underline-offset-4">All releases</a></p>
+                  <p className="mt-2"><a href={productLink(name, "releases")} className="link">All releases</a></p>
                   <div className="mt-3"><StarterFixes app={name} /></div>
                 </Card>
               </div>
@@ -113,22 +102,24 @@ export default function ProductPage({ name, tab }: { name: string; tab: ProductT
               <ul>
                 {faults.map((ticket) => (
                   <li key={ticket.issue} className="border-t border-rule py-2 first:border-t-0">
-                    <a href="#/alerts" className="font-semibold underline underline-offset-4">{ticket.title}</a>
+                    <a href="#/alerts" className="name">{ticket.title}</a>
                   </li>
                 ))}
               </ul>
             </Card>
-            <h2>Fixes asked for</h2>
-            <DataTable
-              name={`fixes:${name}`}
-              {...fixPages}
-              columns={RUN_COLUMNS.filter((column) => column.key !== "app" && column.key !== "kind")}
-              id={(run) => run.id}
-              words={() => ""}
-              filters={[STATE_FILTER]}
-              start={{ key: "started", down: true }}
-              empty="No fix has been asked for."
-            />
+            <section aria-labelledby="fixes">
+              <h2 id="fixes" className="mb-2.5">Fixes asked for</h2>
+              <DataTable
+                name={`fixes:${name}`}
+                {...fixPages}
+                columns={RUN_COLUMNS.filter((column) => column.key !== "app" && column.key !== "kind")}
+                id={(run) => run.id}
+                words={() => ""}
+                filters={[STATE_FILTER]}
+                start={{ key: "started", down: true }}
+                empty="No fix has been asked for."
+              />
+            </section>
           </>
         )}
       </Body>

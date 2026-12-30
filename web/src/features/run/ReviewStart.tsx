@@ -1,45 +1,50 @@
 import type { Detail } from "../../api/types";
-import { BUTTON, LOOKS } from "../../components/Button";
+import Icon, { type IconName } from "../../components/Icon";
+import { many } from "../../format";
 import { reviewLink } from "../../router";
-import { many, others, stepsOf } from "../review/picked";
-import { isStarted } from "../review/usePicked";
+import { others, placeOf, type Part } from "../review/picked";
 
-const LINK = "font-semibold underline underline-offset-4";
+const ICONS: Partial<Record<Part, IconName>> = { Numbers: "gauge", Faults: "warning", Details: "rules" };
 
-/** What a gate asks of a person, in short, with the way to the review. */
-export default function ReviewStart({ id, detail }: { id: string; detail: Detail }) {
-  const { review, summary } = detail;
+const ROW = "flex min-h-11 items-center gap-3 px-3.5 py-2 transition-colors hover:bg-chosen";
+
+/** What a gate asks of a person, in short, with the way into each part of the review. */
+export default function ReviewStart({ id, detail: { review } }: { id: string; detail: Detail }) {
   const { decisions } = review;
-  const steps = stepsOf(review);
-  const link = (part: string, at = 0) => reviewLink(id, steps.findIndex((step) => step.part === part && step.at === at));
   const rest = others(review);
   return (
-    <div className="space-y-3 rounded-lg bg-soft p-4">
+    <div className="space-y-4">
       {decisions.length > 0 && (
-        <div>
-          <h3>{many(decisions.length, "decision")} {decisions.length === 1 ? "needs" : "need"} your judgement</h3>
-          <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+        <section aria-labelledby="judge">
+          <h3 id="judge" className="mb-2">{many(decisions.length, "decision")} {decisions.length === 1 ? "needs" : "need"} your judgement</h3>
+          <ol className="divide-y divide-rule overflow-hidden rounded-lg border border-rule">
             {decisions.map((point, at) => (
-              <li key={point.title}><a href={link("Decide", at)} className="underline underline-offset-4">{point.title}</a></li>
+              <li key={point.title}>
+                <a href={reviewLink(id, placeOf(review, "Decide", at))} className={`${ROW} -outline-offset-2`}>
+                  <span className="w-4 text-mute tabular-nums" aria-hidden="true">{at + 1}</span>
+                  <span className="min-w-0 flex-1 font-medium">{point.title}</span>
+                  <Icon name="right" size={18} className="text-mute" />
+                </a>
+              </li>
             ))}
           </ol>
-        </div>
+        </section>
       )}
       {rest.length > 0 && (
-        <p>
-          {decisions.length > 0 ? "Also to look through: " : "To look through: "}
-          {rest.map((one, place) => (
-            <span key={one.words}>
-              {place > 0 && (place === rest.length - 1 ? " and " : ", ")}
-              <a href={link(one.part)} className={LINK}>{one.words}</a>
-            </span>
-          ))}
-          .
-        </p>
+        <section aria-labelledby="look-through">
+          <h3 id="look-through" className="mb-2">{decisions.length > 0 ? "Also to look through" : "To look through"}</h3>
+          <ul className="flex flex-wrap gap-2">
+            {rest.map((one) => (
+              <li key={one.words}>
+                <a href={reviewLink(id, placeOf(review, one.part))} className={`${ROW} rounded-lg border border-rule hover:border-primary`}>
+                  <Icon name={ICONS[one.part] ?? "rules"} size={18} className="text-mute" />
+                  {one.words}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-      <a href={reviewLink(id)} className={`${BUTTON} ${LOOKS.main}`}>
-        {isStarted(id, summary.since ?? "") ? "Go on with the review" : "Start the review"}
-      </a>
     </div>
   );
 }

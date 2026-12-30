@@ -43,7 +43,9 @@ def read_command(text: str) -> Command | None:
 
 def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
     """Do what the command says, and return what to reply."""
-    first, _, rest = command.rest.partition(" ")
+    # What follows may also start on the next line.
+    first, *more = command.rest.split(maxsplit=1) or [""]
+    rest = "".join(more)
     match command.name:
         case "approve":
             return people.approve(run_id, _gate(first), by, rest)

@@ -51,7 +51,7 @@ export default function LessonCard({ lesson }: Props) {
     <Card title={`${lesson.id}: ${lesson.agent_title}`}>
       <p className="mb-3 text-mute">
         {lesson.kind === "keep" ? "Something to keep doing" : "A mistake not to repeat"}, for {lesson.where}. From{" "}
-        <a href={runLink(lesson.run_id)} className="underline">{lesson.run_id}</a>, by {lesson.by}.
+        <a href={runLink(lesson.run_id)} className="link">{lesson.run_id}</a>, by {lesson.by}.
       </p>
       {lesson.repeats > 0 && lesson.kind === "avoid" && (
         <p className="mb-3 font-semibold">

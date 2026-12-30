@@ -58,7 +58,7 @@ You reply on the issue:
 | `/lesson approve L1` or `/lesson reject L1` | Decides about a lesson | Approvers |
 | `/known off K5` or `/known on K5` | Stops agents reading one known mistake, or starts again. It counts in every run from the next step on | Approvers |
 
-In the app, each question has its own answer: the suggestion is already chosen, and you change only what you disagree with.
+In the app you get one question at a time. The suggestion is already chosen, so you change only what you disagree with. **Look something up** opens the numbers, the rules and the documents beside the question. The last page shows all your answers, and only there you send them. If you agree with every suggestion, one button on the request's page accepts them all.
 
 A reply counts only when it starts with the command.
 

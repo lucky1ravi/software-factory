@@ -44,7 +44,7 @@ export default function LessonForm({ lesson, busy, onSave, onReject }: Props) {
       </fieldset>
       {!lesson.everywhere && (
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} className="w-auto" />
+          <input type="checkbox" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} />
           Use it in every run
         </label>
       )}

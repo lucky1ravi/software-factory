@@ -45,7 +45,13 @@ SCREENS = (
 )
 SIZES = (("desktop", 1280, "light"), ("phone", 390, "light"), ("dark", 1280, "dark"))
 # As many as the longest made-up review has. A higher number opens its last step.
-REVIEW_STEPS = 7
+STEPS = 7
+# What opens over a page: which button of which part of a request opens it.
+OPENS = {
+    "": ("Menu", "Activity", "More for this request"),
+    "/documents": ("All documents",),
+    "/review/1": ("Look something up", "Decision 1"),
+}
 FIND = """axe.run().then(r => r.violations.map(
     v => `${v.id}: ${v.help} (${v.nodes[0].target.join(' ')})`))"""
 
@@ -69,22 +75,40 @@ def start() -> subprocess.Popen[bytes]:
 
 
 def runs() -> list[str]:
-    """The addresses of the made-up runs, and of each step of their reviews."""
+    """The addresses of the made-up runs, and of each step that they ask for."""
     with urllib.request.urlopen(f"{BASE}/api/home", timeout=10) as answer:
         home = json.load(answer)
     found = []
     for run in home["runs"]:
-        found.append(f"run/{run['id']}")
-        if run["waiting"] == "gate":
-            found += [f"run/{run['id']}/review/{n}" for n in range(REVIEW_STEPS)]
+        here = f"run/{run['id']}"
+        found += [here, f"{here}/documents"]
+        part = {"gate": "review", "answer": "questions"}.get(run["waiting"])
+        if part:
+            found += [f"{here}/{part}/{n}" for n in range(STEPS)]
+    return found
+
+
+def over(screens: list[str]) -> list[str]:
+    """The same addresses with what opens over them, once for each button."""
+    found = []
+    for part, buttons in OPENS.items():
+        here = next(s for s in screens if s.startswith("run/") and s.endswith(part))
+        found += [f"{here} > {button}" for button in buttons]
     return found
 
 
 def faults(page: Any, screen: str, errors: list[str]) -> list[str]:
     """What is wrong with one screen."""
-    page.goto(f"{BASE}/#/{screen}")
+    address, _, button = screen.partition(" > ")
+    page.goto(f"{BASE}/#/{address}")
     page.wait_for_selector("h1")
     page.wait_for_load_state("networkidle")
+    if button:
+        there = page.get_by_role("button", name=button).locator("visible=true")
+        # Some buttons are there only where the page has no room for the thing itself.
+        if there.count() == 0:
+            return errors
+        there.first.click()
     found = []
     wider = page.evaluate("document.documentElement.scrollWidth - innerWidth")
     if wider > 0:
@@ -101,14 +125,18 @@ def main() -> int:
     bad = 0
     try:
         screens = [*SCREENS, *runs()]
+        screens += over(screens)
         with sync_playwright() as playwright:
-            # CHROMIUM names a browser that is there already, where none can be fetched.
-            own = os.environ.get("CHROMIUM") or None
-            browser = playwright.chromium.launch(executable_path=own)
+            # BROWSER can also be firefox, or webkit for Safari's engine. CHROMIUM names
+            # a browser that is there already, where none can be fetched.
+            kind = getattr(playwright, os.environ.get("BROWSER") or "chromium")
+            browser = kind.launch(executable_path=os.environ.get("CHROMIUM") or None)
             for name, width, colours in SIZES:
                 context = browser.new_context(
                     viewport={"width": width, "height": 900},
                     color_scheme=colours,
+                    # A page is judged as it stands, and not while it comes in.
+                    reduced_motion="reduce",
                     # Only so that the checking script can be added to the page.
                     bypass_csp=True,
                 )

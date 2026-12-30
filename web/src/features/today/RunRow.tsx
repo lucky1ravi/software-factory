@@ -12,21 +12,21 @@ interface Props {
 /** One open run: what it is, how far it got, and the one thing to do about it. */
 export default function RunRow({ run, action }: Props) {
   return (
-    <li className={`grid grid-cols-1 items-center gap-x-6 gap-y-3 rounded-xl border border-rule bg-sheet p-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_7rem] ${run.needs_you ? "border-l-4 border-l-attn" : ""}`}>
+    <li className="grid items-center gap-x-6 gap-y-3 px-4 py-4 transition-colors hover:bg-soft/60 sm:px-5 @3xl/main:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_7.5rem]">
       <div className="min-w-0">
-        <h3 className="text-lg leading-snug">{run.title}</h3>
-        <p className={run.needs_you ? "font-semibold" : "text-mute"}>
-          {run.headline}
-          {run.since ? `, since ${when(run.since)}` : ""}
+        <h3 className="text-base leading-snug">
+          <a href={runLink(run.id)} className="hover:text-primary hover:underline hover:underline-offset-4">{run.title}</a>
+        </h3>
+        <p className="text-mute">
+          <span className={run.needs_you ? "font-medium text-ink" : ""}>{run.headline}</span>
+          {run.since && `, ${when(run.since)}`}
         </p>
         <p className="text-sm text-mute">
           {run.app ? `${run.app}, ` : ""}
           {usd(run.spent_usd)} of {usd(run.limit_usd)}
         </p>
       </div>
-      <div className="min-w-0">
-        <Track marks={run.track} />
-      </div>
+      <Track marks={run.track} small />
       <a
         href={run.needs_you ? nextLink(run) : runLink(run.id)}
         aria-label={`${action}: ${run.title}`}

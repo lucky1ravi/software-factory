@@ -1,14 +1,18 @@
 import type { Detail, Review } from "../../api/types";
+import { many } from "../../format";
 
 /** Writes their own wish instead of one of the choices. */
 export const OWN = -1;
 
-/** How a list of choices starts. The factory knows it by this, in `review.py`. */
+/** How a list of choices starts, and what stands before a person's own words in it. `review.py` knows both. */
 const CHOICES = "Please change these points.";
+const OWN_WORDS = "In my own words:";
 
 /** What a person chose so far. Everything they didn't touch stays as it is. */
 export interface Picked {
   step: number;
+  /** The places of the steps that were on the screen. */
+  seen: number[];
   /** The place of the choice for each decision, or OWN. */
   decided: Record<number, number>;
   own: Record<number, string>;
@@ -25,7 +29,7 @@ export interface Picked {
 
 export function start(review: Review): Picked {
   const faults = Object.fromEntries(review.faults.map((fault, at) => [at, fault.open]));
-  return { step: 0, decided: {}, own: {}, numbers: {}, faults, rules: {}, more: "", agent: "" };
+  return { step: 0, seen: [], decided: {}, own: {}, numbers: {}, faults, rules: {}, more: "", agent: "" };
 }
 
 export type Part = "Look" | "Decide" | "Numbers" | "Faults" | "Details" | "Finish";
@@ -49,7 +53,9 @@ export function stepsOf(review: Review): Step[] {
   ];
 }
 
-export const many = (count: number, one: string, more = `${one}s`) => `${count} ${count === 1 ? one : more}`;
+/** Where a part stands among the steps. */
+export const placeOf = (review: Review, part: Part, at = 0): number =>
+  stepsOf(review).findIndex((step) => step.part === part && step.at === at);
 
 /** How many faults are new since the last approval, and how many a person knew then. */
 export function faultsOf(review: Review): { fresh: number; before: number } {
@@ -95,6 +101,8 @@ const quiet = (text: string) => text.replace(/\s+/g, " ").trim().replaceAll("@",
 export interface Change {
   /** Where a person chose it. */
   part: Part;
+  /** Which decision. The other parts have one step each. */
+  at: number;
   title: string;
   /** In short, for a person. */
   words: string;
@@ -107,31 +115,35 @@ export function changes(review: Review, picked: Picked): Change[] {
   const decisions = review.decisions.map((point, at): Change => {
     const pick = picked.decided[at];
     const order = pick === OWN ? (picked.own[at] ?? "").trim() : quiet(point.choices[pick ?? 0]?.change ?? "");
-    return { part: "Decide", title: point.title, words: chosen(review, picked, at), order: order && `${quiet(point.title)} ${order}` };
+    return { part: "Decide", at, title: point.title, words: chosen(review, picked, at), order: order && `${quiet(point.title)} ${order}` };
   });
   const numbers = review.targets.map(({ topic, target }, at): Change => {
     const value = (picked.numbers[at] ?? "").trim();
-    return { part: "Numbers", title: topic, words: `${value} (now: ${target})`, order: value && `${topic}: ${value} (it was: ${quiet(target)})` };
+    return { part: "Numbers", at: 0, title: topic, words: `${value} (now: ${target})`, order: value && `${topic}: ${value} (it was: ${quiet(target)})` };
   });
   const faults = review.faults.map((fault, at): Change => {
     // Each report may say something that the others don't.
     const order = picked.faults[at] ? `Put this right. ${fault.texts.map(quiet).join(" Also reported as: ")}` : "";
-    return { part: "Faults", title: "Fault to put right", words: fault.title, order };
+    return { part: "Faults", at: 0, title: "Fault to put right", words: fault.title, order };
   });
   const rules = review.themes.flatMap((theme) => theme.rules.map(({ title, text }): Change => {
     const wish = (picked.rules[text] ?? "").trim();
-    return { part: "Details", title: title || text, words: wish, order: wish && `${wish} (${theme.undecided ? "about" : "it was"}: ${quiet(text)})` };
+    return { part: "Details", at: 0, title: title || text, words: wish, order: wish && `${wish} (${theme.undecided ? "about" : "it was"}: ${quiet(text)})` };
   }));
   const more = picked.more.trim();
-  const all = [...decisions, ...numbers, ...faults, ...rules, { part: "Finish" as const, title: "Also", words: more, order: more }];
+  const also: Change = { part: "Finish", at: 0, title: "Also", words: more, order: more && `${OWN_WORDS} ${more}` };
+  const all = [...decisions, ...numbers, ...faults, ...rules, also];
   return all.filter((one) => one.order);
 }
+
+/** "Who can join? Anyone", and "Speed: 1 second" for what isn't a question. */
+const together = (title: string, words: string) => quiet(`${title.trim()}${/[?!.:]$/.test(title.trim()) ? "" : ":"} ${words}`);
 
 /** The decisions that a person made, so that nobody asks about them again. */
 function settled(review: Review, picked: Picked): string[] {
   return review.decisions.flatMap((point, at) => {
     const choice = chosen(review, picked, at);
-    return choice ? [`${quiet(point.title)} ${quiet(choice)}`] : [];
+    return choice ? [together(point.title, choice)] : [];
   });
 }
 
@@ -149,10 +161,12 @@ export function message(review: Review, picked: Picked): string {
   return parts.join("\n\n");
 }
 
-/** What goes into the run's record with an approval. */
-export function record(review: Review, picked: Picked): string {
-  const done = settled(review, picked);
-  return done.length > 0 ? `decided: ${done.join("; ")}` : "";
+/** What goes into the run's record with an approval. With `asIs`, nobody makes the changes. */
+export function record(review: Review, picked: Picked, asIs = false): string {
+  const left = asIs ? changes(review, picked).map((one) => together(one.title, one.words)) : [];
+  // What has to change isn't decided if it stays as it is.
+  const done = settled(review, picked).filter((one) => !left.includes(one));
+  return [done.length > 0 && `decided: ${done.join("; ")}`, left.length > 0 && `approved without: ${left.join("; ")}`].filter(Boolean).join(". ");
 }
 
 /** Faults that are only on the prototype's screens go to its builder. The rest goes the usual way. */

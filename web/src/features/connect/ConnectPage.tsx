@@ -8,6 +8,7 @@ import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import Loading from "../../components/Loading";
+import Note from "../../components/Note";
 
 const EMPTY = { name: "", repo: "", about: "", today: "", health: "", client: "", consent: "", personal_data: false };
 
@@ -33,18 +34,18 @@ export default function ConnectPage() {
     <>
       <Band title="Connect an existing app" note="Tell the factory about an app you already have. You read the change and merge it on GitHub." />
       <Body>
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
+        <div className="grid items-start gap-5 @5xl/main:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
         <Card>
           {!hidden && (
-            <p className="mb-4 max-w-2xl rounded-lg bg-warnsoft px-4 py-3 font-medium text-warn">
-              The factory's repository is public. Everyone can read what you write here: no client names and nothing confidential.
-            </p>
+            <div className="mb-5">
+              <Note>The factory's repository is public. Everyone can read what you write here: no client names and nothing confidential.</Note>
+            </div>
           )}
           {!may && <p className="mb-4 font-semibold">Only an approver can connect an app.</p>}
           {send.data && (
             <p role="status" className="mb-4 max-w-2xl font-semibold">
               Written.{" "}
-              <a href={send.data.url} target="_blank" rel="noreferrer noopener" className="underline">
+              <a href={send.data.url} target="_blank" rel="noreferrer noopener" className="link">
                 Read the change and merge it on GitHub
               </a>
               . Then give the factory's APPS_TOKEN access to your app's repository, and start this app again (on the web, publish it again) to see it in the list.
@@ -70,10 +71,9 @@ export default function ConnectPage() {
             <fieldset>
               <legend className="font-semibold">Written in</legend>
               {options.data.rules.map((rule) => (
-                <label key={rule} className="mr-5 inline-flex items-center gap-2">
+                <label key={rule} className="mt-1 mr-5 inline-flex cursor-pointer items-center gap-2.5">
                   <input
                     type="checkbox"
-                    className="w-auto"
                     checked={rules.includes(rule)}
                     onChange={(e) => setRules(e.target.checked ? [...rules, rule] : rules.filter((one) => one !== rule))}
                   />
@@ -81,8 +81,8 @@ export default function ConnectPage() {
                 </label>
               ))}
             </fieldset>
-            <label className="flex items-center gap-2 font-semibold">
-              <input type="checkbox" className="w-auto" checked={form.personal_data} onChange={(e) => set({ personal_data: e.target.checked })} />
+            <label className="flex cursor-pointer items-center gap-2.5 font-semibold">
+              <input type="checkbox" checked={form.personal_data} onChange={(e) => set({ personal_data: e.target.checked })} />
               It holds personal data
             </label>
             <label className="block font-semibold">

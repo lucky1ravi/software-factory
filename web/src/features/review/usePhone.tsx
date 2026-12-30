@@ -14,15 +14,16 @@ function Phone({ prototype, screen, frame }: Props) {
   // Only where it starts. After that it moves without being loaded again.
   const [first] = useState(screenAddress(prototype, screen));
   return (
-    <aside aria-label="Prototype" className="sticky top-6 hidden lg:block">
-      <div className="h-[34rem] w-[18.5rem] overflow-hidden rounded-[2rem] border-8 border-[color:light-dark(#1b2433,#2a3855)] bg-white">
+    <aside aria-label="Prototype" className="sticky top-[calc(var(--bar)+var(--tabs)+1.25rem)] hidden shrink-0 @4xl/main:block print:hidden">
+      {/* In a low window it is a shorter phone, so that all of it is there. */}
+      <div className="h-[min(34rem,calc(100dvh-var(--bar)-var(--tabs)-5rem))] w-[18.5rem] overflow-hidden rounded-[2.25rem] border-8 border-[color:light-dark(#1b2433,#2a3855)] bg-white shadow-pop">
         {/* As wide as a real phone, and then drawn smaller to fit. */}
         <iframe
           ref={frame}
           src={first}
           title="The prototype, with made-up data"
           loading="lazy"
-          className="h-[45.2rem] w-[24rem] origin-top-left scale-[0.73]"
+          className="h-[calc(100%/0.73)] w-[calc(100%/0.73)] max-w-none origin-top-left scale-[0.73]"
         />
       </div>
       <p className="mt-2 text-center text-sm text-mute">

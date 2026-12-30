@@ -11,21 +11,21 @@ const readers = (one: KnownMistake) =>
 function Item({ one }: { one: KnownMistake }) {
   const send = useSend((on: boolean) => post(`/api/known-mistakes/${encodeURIComponent(one.id)}`, { on }));
   return (
-    <li>
+    <li className="border-t border-rule py-3 first:border-t-0 first:pt-0 last:pb-0">
       <p>
-        <strong>{one.id}</strong> {one.rule}
+        <strong className="font-semibold">{one.id}</strong> {one.rule}
       </p>
-      <p className="text-sm opacity-80">
+      <p className="text-sm text-mute">
         {readers(one)}. Seen in:{" "}
         {one.url ? (
-          <a href={one.url} target="_blank" rel="noreferrer" className="underline">
+          <a href={one.url} target="_blank" rel="noreferrer" className="link">
             {one.source}
           </a>
         ) : (
           one.source
         )}
       </p>
-      <div className="mt-1 flex flex-wrap items-center gap-3">
+      <div className="mt-2 flex flex-wrap items-center gap-3">
         {!one.on && <strong>Off: agents don't read this one.</strong>}
         <Button look="plain" disabled={send.isPending || send.isSuccess} onClick={() => send.mutate(!one.on)}>
           {one.on ? "Turn off" : "Turn on"} {one.id}
@@ -42,7 +42,7 @@ export default function KnownMistakes({ mistakes }: { mistakes: KnownMistake[] }
   const off = mistakes.filter((one) => !one.on).length;
   return (
     <details>
-      <summary className="cursor-pointer py-2 font-semibold">
+      <summary className="py-2 font-semibold">
         Known from the start ({mistakes.length}
         {off > 0 && `, ${off} off`})
       </summary>
@@ -51,7 +51,7 @@ export default function KnownMistakes({ mistakes }: { mistakes: KnownMistake[] }
           Mistakes that others made, or that testing the factory found. Agents read these from
           the first day. An approver can turn one off. The words change by pull request.
         </p>
-        <ul className="mt-3 space-y-4">
+        <ul className="mt-4">
           {mistakes.map((one) => (
             <Item key={`${one.id} ${one.on}`} one={one} />
           ))}

@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { useRunFile } from "../../api/queries";
 import type { RunDocument } from "../../api/types";
+import Card from "../../components/Card";
+import { Pills } from "../../components/Pills";
 
 interface Props {
   id: string;
@@ -58,7 +60,7 @@ function Picture({ id, picture, screen, seen }: { id: string; picture: RunDocume
   return (
     <figure className={phone ? "w-40 shrink-0" : "min-w-0 flex-1 basis-80"}>
       <figcaption className="mb-1 font-semibold text-mute">{title}</figcaption>
-      <div tabIndex={0} role="region" aria-label={`${screen}, ${title.toLowerCase()}`} className="max-h-96 overflow-auto rounded-md border border-rule">
+      <div tabIndex={0} role="region" aria-label={`${screen}, ${title.toLowerCase()}`} className="max-h-96 overflow-auto rounded-lg border border-rule">
         {file.data ? (
           <img src={file.data.content} alt={`${screen}, ${title.toLowerCase()}`} className="w-full" />
         ) : (
@@ -78,33 +80,18 @@ export default function ScreensCard({ id, documents, part, title, seen }: Props)
   const first = fitting(screens, title);
   const [open, pictures] = screens.find(([name]) => name === (chosen ?? first)) ?? screens[0]!;
   return (
-    <section aria-labelledby="screens" className="rounded-xl border border-rule bg-sheet p-4 sm:p-5 print:hidden">
-      <h2 id="screens">How it looks now</h2>
-      <p className="text-mute">
-        {more
-          ? "Pictures of the built app. Any records in them are made up."
-          : "Pictures of the built app, taken without its server. Lists may look empty."}
-      </p>
+    <Card
+      title="How it looks now"
+      about={more ? "Pictures of the built app. Any records in them are made up." : "Pictures of the built app, taken without its server. Lists may look empty."}
+    >
       {screens.length > 1 && (
-        <div role="group" aria-label="Which screen" className="mt-3 flex flex-wrap gap-2">
-          {screens.map(([name]) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={name === open}
-              onClick={() => setChosen(name)}
-              className="min-h-9 rounded-full border border-rule px-3 font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground"
-            >
-              {heading(name)}
-            </button>
-          ))}
-        </div>
+        <Pills label="Which screen" options={screens.map(([name]) => ({ value: name, label: heading(name) }))} value={open} onPick={setChosen} />
       )}
-      <div className="mt-3 flex flex-wrap items-start gap-4">
+      <div className="mt-4 flex flex-wrap items-start gap-4 first:mt-0">
         {pictures.map((picture) => (
           <Picture key={picture.name} id={id} picture={picture} screen={heading(open)} seen={seen} />
         ))}
       </div>
-    </section>
+    </Card>
   );
 }

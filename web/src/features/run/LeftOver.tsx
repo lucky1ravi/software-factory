@@ -1,3 +1,5 @@
+import { BUTTON, LOOKS } from "../../components/Button";
+
 /** What the new-request form keeps in this browser tab. See `useDraft`. */
 const DRAFT = "new-request";
 
@@ -29,15 +31,15 @@ const FEW = 5;
 /** Faults that stay in the app, and things that nobody checked. */
 export default function LeftOver(props: Props) {
   return (
-    <div>
+    <div className="space-y-3">
       <details open={props.left.length <= FEW}>
         <summary><h3 className="inline">Known faults and gaps that are still there</h3> <span className="text-mute">{props.left.length}</span></summary>
-        <ul className="mt-1 list-disc pl-5">
+        <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-mute">
           {props.left.map((one) => <li key={one}>{one}</li>)}
         </ul>
       </details>
       {props.finished && (
-        <a href="#/new" onClick={() => prefill(props)} className="font-semibold underline underline-offset-4">
+        <a href="#/new" onClick={() => prefill(props)} className={`${BUTTON} ${LOOKS.plain}`}>
           Start a request to fix these
         </a>
       )}

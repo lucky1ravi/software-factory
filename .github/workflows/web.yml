@@ -27,7 +27,25 @@ jobs:
         working-directory: web
       # The built screens are kept in the repository, so they must match their source.
       - run: test -z "$(git status --porcelain -- src/factory/web/static)" || (git status --short && exit 1)
-      # Every screen in a real browser: accessibility, errors and phone width.
+
+  # Every screen in the engines of Chrome, Firefox and Safari: accessibility, errors and phone width.
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      # The program that looks for faults in accessibility comes with these.
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements-dev.txt
-      - run: .venv/bin/playwright install --with-deps chromium
+      - run: .venv/bin/playwright install --with-deps "$BROWSER"
       - run: .venv/bin/python tests/screens/check_screens.py

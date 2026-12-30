@@ -8,6 +8,8 @@ import Body from "../../components/Body";
 import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
+import Icon from "../../components/Icon";
+import Note from "../../components/Note";
 import Estimate from "./Estimate";
 import { KINDS, MOST_BYTES, readFiles } from "./readFiles";
 import { useDraft } from "./useDraft";
@@ -32,6 +34,9 @@ function withNeeds(form: Pick<typeof EMPTY, "want" | "users" | "speed" | "person
   const said = NEEDS.filter(({ key }) => form[key].trim()).map(({ key, ask }) => `- ${ask} ${form[key].trim()}`);
   return said.length ? `${form.want}\n\n## Size, speed and personal data\n\n${said.join("\n")}` : form.want;
 }
+
+const HINT = "font-normal text-mute";
+const BOX = "rounded-xl bg-soft p-4";
 
 export default function NewRequestPage() {
   const apps = useApps();
@@ -86,122 +91,126 @@ export default function NewRequestPage() {
       <Band title="New request" note="Say what you want in your own words. The agents ask if something is missing." />
       <Body>
         {home.data?.public && (
-          <p role="note" className="rounded-xl border border-l-4 border-rule border-l-attn bg-sheet p-4 sm:px-5">
+          <Note>
             <span className="font-semibold">Anyone can read what you send.</span> This factory's repository is public on GitHub, so your words, files and links are too. Don't add client material or anything private.
-          </p>
+          </Note>
         )}
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
-        <Card>
-          <form onSubmit={submit} className="grid items-start gap-x-8 gap-y-4 lg:grid-cols-2">
+        <div className="grid items-start gap-5 @6xl/main:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <Card>
             {/* Two columns, so that a wide screen shows the whole form: what you want, then about it. */}
-            <div className="space-y-4">
-            <label className="block font-semibold">
-              Short title
-              <input required maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} className="mt-1 font-normal" />
-            </label>
-            <label className="block font-semibold">
-              What do you want?
-              <textarea required rows={10} value={form.want} onChange={(e) => set({ want: e.target.value })} placeholder="Who needs it, what should happen, and why" className="mt-1 font-normal" />
-            </label>
-            <label className="block font-semibold">
-              Links <span className="font-normal text-mute">Apps like the one you want, one on each line. The text of the first 5 pages is read for the agents. Pages behind a sign-in, and Figma, can't be read.</span>
-              <textarea rows={2} value={form.links} onChange={(e) => set({ links: e.target.value })} placeholder="https://" className="mt-1 font-normal" />
-            </label>
-            </div>
-            <div className="space-y-4">
-            <label className="block font-semibold">
-              Which app is it about?
-              <select value={form.app} onChange={(e) => set({ app: e.target.value })} className="mt-1 font-normal">
-                <option value="">I'm not sure</option>
-                <option value={NEW_APP}>A new app: create it for me</option>
-                {(connected.length > 1 || isSeveral) && <option value={SEVERAL}>Two or more apps together</option>}
-                {apps.data?.map((a) => <option key={a.name}>{a.name}</option>)}
-              </select>
-            </label>
-            {isSeveral && (
-              <fieldset className="space-y-2 rounded-md bg-soft p-3">
-                <legend className="font-semibold">Which apps, in the order to build them</legend>
-                <p className="text-mute">Tick first the app that offers something to the others, such as the server before the screen. You approve one agreement between them before any code is written.</p>
-                {connected.map((app) => (
-                  <label key={app.name} className="flex items-center gap-2">
-                    <input type="checkbox" checked={chosen.includes(app.name)} onChange={() => tick(app.name)} className="w-auto" />
-                    <span className="font-semibold">{app.name}</span>
-                    {chosen.includes(app.name) && <span className="text-mute">built {["first", "second", "third", "fourth"][chosen.indexOf(app.name)] ?? "later"}</span>}
+            <form onSubmit={submit} className="grid items-start gap-x-8 gap-y-5 @4xl/main:grid-cols-2">
+              <div className="space-y-5">
+                <label className="block font-semibold">
+                  Short title
+                  <input required maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} className="mt-1 font-normal" />
+                </label>
+                <label className="block font-semibold">
+                  What do you want?
+                  <textarea required rows={10} value={form.want} onChange={(e) => set({ want: e.target.value })} placeholder="Who needs it, what should happen, and why" className="mt-1 font-normal" />
+                </label>
+                <label className="block font-semibold">
+                  Links <span className={HINT}>Apps like the one you want, one on each line. The text of the first 5 pages is read for the agents. Pages behind a sign-in, and Figma, can't be read.</span>
+                  <textarea rows={2} value={form.links} onChange={(e) => set({ links: e.target.value })} placeholder="https://" className="mt-1 font-normal" />
+                </label>
+              </div>
+              <div className="space-y-5">
+                <div>
+                  <label className="block font-semibold">
+                    Which app is it about?
+                    <select value={form.app} onChange={(e) => set({ app: e.target.value })} className="mt-1 font-normal">
+                      <option value="">I'm not sure</option>
+                      <option value={NEW_APP}>A new app: create it for me</option>
+                      {(connected.length > 1 || isSeveral) && <option value={SEVERAL}>Two or more apps together</option>}
+                      {apps.data?.map((a) => <option key={a.name}>{a.name}</option>)}
+                    </select>
                   </label>
-                ))}
-              </fieldset>
-            )}
-            {isNew && (
-              <div className="space-y-3 rounded-md bg-soft p-3">
-                <AppKind value={form.new_app_kind} onChange={(new_app_kind) => set({ new_app_kind })} />
-                <label className="flex items-start gap-2">
-                  <input type="radio" name="app-kind" checked={!form.new_app_kind} onChange={() => set({ new_app_kind: "" })} className="mt-1 w-auto" />
+                  <p className="mt-1.5 text-sm text-mute">Your app isn't in the list? <a href="#/connect" className="link">Connect an existing app</a>.</p>
+                </div>
+                {isSeveral && (
+                  <fieldset className={`${BOX} space-y-2`}>
+                    <legend className="sr-only">Which apps, in the order to build them</legend>
+                    <p aria-hidden="true" className="font-semibold">Which apps, in the order to build them</p>
+                    <p className="text-mute">Tick first the app that offers something to the others, such as the server before the screen. You approve one agreement between them before any code is written.</p>
+                    {connected.map((app) => (
+                      <label key={app.name} className="flex min-h-8 cursor-pointer items-center gap-2.5">
+                        <input type="checkbox" checked={chosen.includes(app.name)} onChange={() => tick(app.name)} />
+                        <span className="font-semibold">{app.name}</span>
+                        {chosen.includes(app.name) && <span className="text-mute">built {["first", "second", "third", "fourth"][chosen.indexOf(app.name)] ?? "later"}</span>}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                {isNew && (
+                  <div className={`${BOX} space-y-3`}>
+                    <AppKind value={form.new_app_kind} onChange={(new_app_kind) => set({ new_app_kind })} />
+                    <label className="flex cursor-pointer items-start gap-2.5">
+                      <input type="radio" name="app-kind" checked={!form.new_app_kind} onChange={() => set({ new_app_kind: "" })} className="mt-0.5" />
+                      <span>
+                        <span className="font-semibold">I don't know yet</span>
+                        <span className="block text-mute">You choose after you have read the design.</span>
+                      </span>
+                    </label>
+                    {form.new_app_kind && (
+                      <>
+                        <label className="block font-semibold">
+                          Name of the new app
+                          <input required minLength={3} maxLength={40} pattern="[A-Za-z][A-Za-z0-9 \-]*[A-Za-z0-9]" title="Letters, numbers, spaces or hyphens" value={form.new_app_name} onChange={(e) => set({ new_app_name: e.target.value })} className="mt-1 font-normal" />
+                        </label>
+                        <p className="text-mute">Its repository is public: anyone can read its code and documents, so GitHub runs its checks free of charge. Keep anything confidential out. Client work is always made private.</p>
+                        <p className="text-mute">The factory creates it by itself once you approve the design.</p>
+                      </>
+                    )}
+                  </div>
+                )}
+                {(isNew || form.plan_first) && (
+                  <fieldset className="space-y-3">
+                    <legend className="font-semibold">About the new product</legend>
+                    <p className="text-mute">You can leave these empty. The agents ask you about what is missing.</p>
+                    {NEEDS.map(({ key, ask, example }) => (
+                      <label key={key} className="block font-semibold">
+                        {ask}
+                        <input maxLength={300} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} placeholder={example} className="mt-1 font-normal" />
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                <label className="block font-semibold">
+                  Files <span className={HINT}>Requirement documents, screen pictures, brand. 4 MB in all.</span>
+                  <input key={sent} type="file" multiple accept={KINDS} onChange={(e) => setFiles([...(e.target.files ?? [])])} className="mt-1 font-normal" />
+                </label>
+                {tooLarge && (
+                  <p role="alert" className="font-semibold">
+                    These files are over 4 MB together. Remove one, or make the pictures smaller.
+                  </p>
+                )}
+                <label className="flex cursor-pointer items-start gap-2.5">
+                  <input type="checkbox" checked={form.plan_first} onChange={(e) => set({ plan_first: e.target.checked })} className="mt-0.5" />
                   <span>
-                    <span className="font-semibold">I don't know yet</span>
-                    <span className="block text-mute">You choose after you have read the design.</span>
+                    <span className="font-semibold">This is a large product: plan it first</span>
+                    <span className="block text-mute">You get modules and releases to approve. Then you build one module at a time.</span>
                   </span>
                 </label>
-                {form.new_app_kind && (
-                  <>
-                    <label className="block font-semibold">
-                      Name of the new app
-                      <input required minLength={3} maxLength={40} pattern="[A-Za-z][A-Za-z0-9 \-]*[A-Za-z0-9]" title="Letters, numbers, spaces or hyphens" value={form.new_app_name} onChange={(e) => set({ new_app_name: e.target.value })} className="mt-1 font-normal" />
-                    </label>
-                    <p className="text-mute">Its repository is public: anyone can read its code and documents, so GitHub runs its checks free of charge. Keep anything confidential out. Client work is always made private.</p>
-                    <p className="text-mute">The factory creates it by itself once you approve the design.</p>
-                  </>
+                <label className="block font-semibold">
+                  When do you need it? <span className={HINT}>You can leave this empty.</span>
+                  <input maxLength={200} value={form.when} onChange={(e) => set({ when: e.target.value })} className="mt-1 font-normal" />
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4 @4xl/main:col-span-2">
+                <ErrorNote error={send.error} />
+                <Button type="submit" disabled={send.isPending || tooLarge || (isSeveral && (chosen.length < 2 || chosen.length > 4))}>
+                  <Icon name="send" size={18} />
+                  Send to the factory
+                </Button>
+                {/* Beside the button, where the person is looking: at the top of a long form it is out of sight. */}
+                {send.isSuccess && (
+                  <p role="status" className="font-semibold">
+                    Sent. It shows on <a href="#/" className="link">Today</a> in about a minute.
+                  </p>
                 )}
               </div>
-            )}
-            {(isNew || form.plan_first) && (
-              <fieldset className="space-y-3">
-                <legend className="font-semibold">About the new product</legend>
-                <p className="text-mute">You can leave these empty. The agents ask you about what is missing.</p>
-                {NEEDS.map(({ key, ask, example }) => (
-                  <label key={key} className="block font-semibold">
-                    {ask}
-                    <input maxLength={300} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} placeholder={example} className="mt-1 font-normal" />
-                  </label>
-                ))}
-              </fieldset>
-            )}
-            <p className="text-mute">
-              Your app isn't in the list? <a href="#/connect" className="font-semibold underline">Connect an existing app</a>.
-            </p>
-            <label className="block font-semibold">
-              Files <span className="font-normal text-mute">Requirement documents, screen pictures, brand. 4 MB in all.</span>
-              <input key={sent} type="file" multiple accept={KINDS} onChange={(e) => setFiles([...(e.target.files ?? [])])} className="mt-1 font-normal" />
-            </label>
-            {tooLarge && (
-              <p role="alert" className="font-semibold">
-                These files are over 4 MB together. Remove one, or make the pictures smaller.
-              </p>
-            )}
-            <label className="flex items-start gap-2">
-              <input type="checkbox" checked={form.plan_first} onChange={(e) => set({ plan_first: e.target.checked })} className="mt-1 w-auto" />
-              <span>
-                <span className="font-semibold">This is a large product: plan it first</span>
-                <span className="block text-mute">You get modules and releases to approve. Then you build one module at a time.</span>
-              </span>
-            </label>
-            <label className="block font-semibold">
-              When do you need it? <span className="font-normal text-mute">You can leave this empty.</span>
-              <input maxLength={200} value={form.when} onChange={(e) => set({ when: e.target.value })} className="mt-1 font-normal" />
-            </label>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4 lg:col-span-2">
-            <ErrorNote error={send.error} />
-            <Button type="submit" disabled={send.isPending || tooLarge || (isSeveral && (chosen.length < 2 || chosen.length > 4))}>Send to the factory</Button>
-            {/* Beside the button, where the person is looking: at the top of a long form it is out of sight. */}
-            {send.isSuccess && (
-              <p role="status" className="font-semibold">
-                Sent. It shows on <a href="#/" className="underline">Today</a> in about a minute.
-              </p>
-            )}
-            </div>
-          </form>
-        </Card>
-        <Estimate />
+            </form>
+          </Card>
+          <Estimate />
         </div>
       </Body>
     </>

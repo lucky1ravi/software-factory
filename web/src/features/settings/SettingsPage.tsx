@@ -9,41 +9,29 @@ import Button from "../../components/Button";
 import Card from "../../components/Card";
 import ErrorNote from "../../components/ErrorNote";
 import Loading from "../../components/Loading";
+import { Pills } from "../../components/Pills";
+import Tag, { type Tone } from "../../components/Tag";
 import { when } from "../../format";
 import { GUIDES, type Guide } from "./guides";
 
-const LINK = "font-semibold underline underline-offset-4";
 const MODELS_PAGE = "models";
 // GitHub takes a few minutes to run a test. It isn't asked about longer than this.
 const WATCH_MS = 5 * 60_000;
 
-type Tone = "good" | "bad" | "wait" | "quiet";
-
-const TONES: Record<Tone, string> = {
-  good: "border-ok text-ok",
-  bad: "border-attn text-attn",
-  wait: "border-primary text-primary",
-  quiet: "border-rule text-mute",
-};
-
-function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-semibold ${TONES[tone]}`}>
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      {children}
-    </span>
-  );
+interface State {
+  tone: Tone;
+  label: string;
 }
 
-function state(settings: ProviderSettings, provider: Provider): { tone: Tone; label: string } {
-  if (settings.active === provider.id) return { tone: "good", label: "In use" };
+function state(settings: ProviderSettings, provider: Provider): State {
+  if (settings.active === provider.id) return { tone: "ok", label: "In use" };
   if (provider.logins.every((login) => login.saved === null)) return { tone: "quiet", label: "Not in use" };
-  return provider.logins.some((login) => login.saved) ? { tone: "wait", label: "Ready" } : { tone: "quiet", label: "Not set up" };
+  return provider.logins.some((login) => login.saved) ? { tone: "info", label: "Ready" } : { tone: "quiet", label: "Not set up" };
 }
 
 function SideMenu({ settings, current }: { settings: ProviderSettings; current: string }) {
   const item =
-    "flex min-h-11 items-center justify-between gap-3 rounded-lg border-l-4 border-transparent px-3 py-2 font-semibold hover:bg-soft aria-[current=page]:border-primary aria-[current=page]:bg-soft";
+    "flex min-h-10 items-center justify-between gap-3 rounded-lg px-3 py-1.5 font-semibold text-mute transition-colors hover:bg-soft hover:text-ink aria-[current=page]:bg-chosen aria-[current=page]:text-primary pointer-coarse:min-h-11";
   const link = (id: string, label: string, side?: ReactNode) => (
     <li key={id}>
       <a href={`#/settings/${id}`} aria-current={current === id ? "page" : undefined} className={item}>
@@ -53,13 +41,13 @@ function SideMenu({ settings, current }: { settings: ProviderSettings; current: 
     </li>
   );
   return (
-    <nav aria-label="AI providers" className="h-fit rounded-xl border border-rule bg-sheet p-2 lg:sticky lg:top-4">
+    <nav aria-label="AI providers" className="h-fit rounded-xl border border-rule bg-sheet p-2 shadow-card @4xl/main:sticky @4xl/main:top-[calc(var(--bar)+1.25rem)]">
       <ul>{link(MODELS_PAGE, "Provider and models")}</ul>
-      <p className="mt-3 border-t border-rule px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-mute">Providers</p>
-      <ul>
+      <p className="mt-2 border-t border-rule px-3 pt-3 pb-1 text-[0.8125rem] font-semibold text-mute">Providers</p>
+      <ul className="space-y-0.5">
         {settings.providers.map((provider) => {
           const { tone, label } = state(settings, provider);
-          return link(provider.id, provider.name, <Pill tone={tone}>{label}</Pill>);
+          return link(provider.id, provider.name, <Tag tone={tone}>{label}</Tag>);
         })}
       </ul>
     </nav>
@@ -77,7 +65,7 @@ function Login({ settings, provider, login }: { settings: ProviderSettings; prov
     <form onSubmit={submit} className="border-t border-rule py-4 first:border-t-0 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={login.name} className="font-semibold">{login.label}</label>
-        {login.saved !== null && <Pill tone={login.saved ? "good" : "quiet"}>{login.saved ? "Saved" : "Not saved"}</Pill>}
+        {login.saved !== null && <Tag tone={login.saved ? "ok" : "quiet"}>{login.saved ? "Saved" : "Not saved"}</Tag>}
       </div>
       <p className="mb-2 text-mute">{login.help}</p>
       {settings.can_save_logins && (
@@ -140,17 +128,17 @@ function ConnectionTest({ settings, provider, refresh, refreshing, started, wait
   const test = useSend((body: { provider: string }) => post("/api/providers/test", body));
   const last = provider.test;
   const running = waiting || (last !== null && last.conclusion === "");
-  const result: { tone: Tone; label: string } = running
-    ? { tone: "wait", label: "Testing" }
+  const result: State = running
+    ? { tone: "info", label: "Testing" }
     : last === null
       ? { tone: "quiet", label: "Not tested" }
       : last.conclusion === "success"
-        ? { tone: "good", label: "The login works" }
-        : { tone: "bad", label: "Failed" };
+        ? { tone: "ok", label: "The login works" }
+        : { tone: "attn", label: "Failed" };
   return (
     <Card title="Connection test">
       <p role="status" className="flex flex-wrap items-center gap-2">
-        <Pill tone={result.tone}>{result.label}</Pill>
+        <Tag tone={result.tone}>{result.label}</Tag>
         <span className="text-mute">
           {running ? "GitHub is running it. This page looks again by itself." : last ? `Last test ${when(last.at)}.` : "It asks the provider one tiny question."}
           {!running && last?.conclusion === "failure" && " The reason is on GitHub, under Actions."}
@@ -189,7 +177,7 @@ function SetupGuide({ guide }: { guide: Guide }) {
                 <h3>{step.title}</h3>
                 {step.lines.map((line) => <p key={line} className="max-w-[70ch]">{line}</p>)}
                 {step.command && <pre className="overflow-x-auto rounded-lg bg-soft px-3 py-2"><code>{step.command}</code></pre>}
-                {step.link && <p><a href={step.link.href} target="_blank" rel="noreferrer noopener" className={LINK}>{step.link.label}</a></p>}
+                {step.link && <p><a href={step.link.href} target="_blank" rel="noreferrer noopener" className="link">{step.link.label}</a></p>}
                 {step.picture && <img src={step.picture.src} alt={step.picture.alt} loading="lazy" className="max-w-full rounded-lg border border-rule" />}
               </div>
             </li>
@@ -220,20 +208,14 @@ function ProviderPanel(props: Omit<TestProps, "started" | "waiting"> & { waiting
   const [view, setView] = useState<"connect" | "guide">("connect");
   const guide = GUIDES[provider.id];
   const { tone, label } = state(settings, provider);
-  const tab = "min-h-10 border-b-2 border-transparent px-3 font-semibold text-mute hover:text-ink aria-pressed:border-primary aria-pressed:text-ink";
   return (
     <div className="space-y-5">
-      <section className="rounded-xl border border-rule bg-sheet px-4 pt-4 sm:px-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2>{provider.name}</h2>
-          <Pill tone={tone}>{label}</Pill>
-        </div>
-        <p className="mt-1 text-mute">{provider.about}</p>
-        <div className="mt-3 flex gap-2">
-          <button type="button" aria-pressed={view === "connect"} onClick={() => setView("connect")} className={tab}>Connection</button>
-          {guide && <button type="button" aria-pressed={view === "guide"} onClick={() => setView("guide")} className={tab}>Setup guide</button>}
-        </div>
-      </section>
+      <Card
+        tag={<Tag tone={tone}>{label}</Tag>}
+        title={provider.name}
+        about={provider.about}
+        tools={guide && <Pills label="What to show" options={[{ value: "connect", label: "Connection" }, { value: "guide", label: "Setup guide" }]} value={view} onPick={setView} />}
+      />
       {view === "guide" && guide ? (
         <SetupGuide guide={guide} />
       ) : (
@@ -248,7 +230,7 @@ function ProviderPanel(props: Omit<TestProps, "started" | "waiting"> & { waiting
             {settings.may && !settings.can_save_logins && (
               <p className="mt-3">
                 This computer can't save a login. Add it on{" "}
-                <a href={settings.secrets_page} target="_blank" rel="noreferrer noopener" className={LINK}>GitHub's secrets page</a>
+                <a href={settings.secrets_page} target="_blank" rel="noreferrer noopener" className="link">GitHub's secrets page</a>
                 , under the name {provider.logins.map((login) => login.name).join(" or ")}.
               </p>
             )}
@@ -279,11 +261,11 @@ function Models({ settings }: { settings: ProviderSettings }) {
   return (
     <form onSubmit={submit} className="space-y-5">
       <Card title="Provider in use">
-        <fieldset className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <fieldset className="grid gap-3 @2xl/main:grid-cols-2 @6xl/main:grid-cols-3">
           <legend className="sr-only">Provider in use</legend>
           {settings.providers.map((one) => (
-            <label key={one.id} className="flex cursor-pointer gap-3 rounded-lg border border-rule p-3 has-checked:border-primary has-checked:bg-soft">
-              <input type="radio" name="provider" value={one.id} checked={active === one.id} onChange={() => setActive(one.id)} className="mt-1 w-auto" />
+            <label key={one.id} className="flex cursor-pointer gap-3 rounded-xl border border-edge/45 p-3.5 transition-colors hover:border-primary has-checked:border-primary has-checked:bg-chosen">
+              <input type="radio" name="provider" value={one.id} checked={active === one.id} onChange={() => setActive(one.id)} className="mt-0.5" />
               <span>
                 <span className="block font-semibold">{one.name}</span>
                 <span className="block text-sm text-mute">{one.about}</span>
@@ -305,7 +287,7 @@ function Models({ settings }: { settings: ProviderSettings }) {
               <label className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-2 font-semibold">
                   {agent.title}
-                  {modelOf(agent) !== agent.usual && <Pill tone="wait">Changed</Pill>}
+                  {modelOf(agent) !== agent.usual && <Tag tone="info">Changed</Tag>}
                 </span>
                 <select value={modelOf(agent)} onChange={(e) => setPicked({ ...picked, [agent.name]: e.target.value })} className="w-full sm:w-72">
                   {provider.models.map((model) => (
@@ -317,7 +299,7 @@ function Models({ settings }: { settings: ProviderSettings }) {
           ))}
         </ul>
       </Card>
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-xl border border-rule bg-sheet p-3">
+      <div className="sticky bottom-3 flex flex-wrap items-center gap-3 rounded-xl border border-rule bg-sheet p-3 shadow-pop">
         <Button type="submit" disabled={!settings.may || send.isPending}>Save</Button>
         {!settings.may && <p className="font-semibold">Only an approver can change this.</p>}
         {send.isSuccess && <p role="status">Saved. The next step uses it.</p>}
@@ -341,7 +323,7 @@ export default function SettingsPage({ section }: { section: string | null }) {
     <>
       <Band title="AI providers" note="Which AI the agents use, and which model each agent gets." />
       <Body>
-        <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <div className="grid items-start gap-5 @4xl/main:grid-cols-[17rem_minmax(0,1fr)]">
           <SideMenu settings={data} current={current} />
           {provider ? (
             <ProviderPanel

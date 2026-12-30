@@ -1,46 +1,71 @@
 @import "tailwindcss";
 
+/* A low window, such as on a small laptop. For a finger everything keeps its size. */
+@custom-variant low (@media (max-height: 43rem) and (pointer: fine));
+
 /* Blue is for actions. Raspberry means one thing: it needs you. The rest stays quiet. */
 :root {
   color-scheme: light dark;
   --ground: light-dark(#f4f6f9, #0b1220);
-  --ink: light-dark(#101828, #e6ebf5);
   --sheet: light-dark(#ffffff, #121a2b);
-  --soft: light-dark(#eef1f6, #1c2740);
-  --rule: light-dark(#dbe1ea, #2a3855);
+  --soft: light-dark(#eff2f7, #1c2740);
+  --rule: light-dark(#e0e5ed, #283552);
+  /* What can be pressed or filled in has a line that everybody can see. */
+  --edge: light-dark(#8390a5, #64769b);
+  --ink: light-dark(#101828, #e6ebf5);
   --mute: light-dark(#4f5f76, #a3b2cb);
   --primary: light-dark(#1f46c2, #9db8ff);
+  --primarydeep: light-dark(#17369a, #b9ccff);
   --primaryink: light-dark(#ffffff, #0b1220);
+  --chosen: light-dark(#eef2fd, #1a2850);
   --attn: light-dark(#b8145a, #ff82af);
   --attnink: light-dark(#ffffff, #2a0413);
+  --attnsoft: light-dark(#fdf0f5, #35142a);
   --ok: light-dark(#0a6b49, #67d6a8);
+  --oksoft: light-dark(#e7f6ef, #10332a);
   --warn: light-dark(#8f4500, #ffbd80);
-  --warnsoft: light-dark(#ffe8d0, #4a3216);
-  --chosen: light-dark(#e9eefc, #1b2a52);
+  --warnsoft: light-dark(#ffeedb, #42301c);
+  --shade: light-dark(rgb(16 24 40 / 0.06), rgb(0 0 0 / 0.35));
+  --shadedeep: light-dark(rgb(16 24 40 / 0.16), rgb(0 0 0 / 0.6));
+  /* The bar at the top, and the tabs of a request under it. */
+  --bar: 3rem;
+  --tabs: 2.875rem;
+  /* Quick at first, then it settles. The second one goes a little too far and comes back. */
+  --settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: linear(0, 0.32 7%, 0.86 20%, 1.07 32%, 1.05 43%, 0.99 62%, 1);
 }
 
 @theme inline {
   --color-ground: var(--ground);
-  --color-ink: var(--ink);
   --color-sheet: var(--sheet);
   --color-soft: var(--soft);
   --color-rule: var(--rule);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
   --color-mute: var(--mute);
   --color-primary: var(--primary);
+  --color-primarydeep: var(--primarydeep);
   --color-primaryink: var(--primaryink);
+  --color-chosen: var(--chosen);
   --color-attn: var(--attn);
   --color-attnink: var(--attnink);
+  --color-attnsoft: var(--attnsoft);
   --color-ok: var(--ok);
+  --color-oksoft: var(--oksoft);
   --color-warn: var(--warn);
   --color-warnsoft: var(--warnsoft);
-  --color-chosen: var(--chosen);
+  --shadow-card: 0 1px 2px var(--shade);
+  --shadow-lift: 0 1px 2px var(--shade), 0 6px 16px -6px var(--shadedeep);
+  --shadow-pop: 0 2px 6px var(--shade), 0 18px 48px -12px var(--shadedeep);
+  --ease-settle: var(--settle);
+  --ease-spring: var(--spring);
   --font-sans: "Barlow", system-ui, sans-serif;
   --font-head: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
 }
 
 @layer base {
-  /* What gets the focus never hides under the bar at the bottom of a review. */
-  html { scroll-padding-bottom: 5rem; }
+  /* What gets the focus never hides under the bars at the top or at the bottom. */
+  html { scroll-padding: calc(var(--bar) + var(--tabs) + 1rem) 0 6rem; interpolate-size: allow-keywords; }
   body {
     /* File paths are long words. They break instead of widening a phone's screen. */
     overflow-wrap: break-word;
@@ -50,58 +75,212 @@
     line-height: 1.5;
     min-height: 100vh;
     overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
   }
-  h1, h2 { font-weight: 600; text-wrap: balance; }
-  h1 { font-size: clamp(1.35rem, 2.4vw, 1.65rem); line-height: 1.25; }
-  h2 { font-size: 1.1rem; line-height: 1.3; }
-  h3 { font-weight: 600; }
+  h1, h2, h3 { font-weight: 600; text-wrap: balance; }
+  h1 { font-size: clamp(1.375rem, 2.2vw, 1.625rem); line-height: 1.25; letter-spacing: -0.01em; }
+  h2 { font-size: 1.0625rem; line-height: 1.35; }
   button, select, summary { cursor: pointer; }
   button:disabled { cursor: default; }
-  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-  input, textarea, select {
-    background: var(--sheet);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    padding: 0.45rem 0.65rem;
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  input:not([type="checkbox"], [type="radio"]), textarea, select {
+    background-color: var(--sheet);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 0.45rem 0.7rem;
     width: 100%;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
+  :is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus-visible {
+    border-color: var(--primary);
+    outline: 3px solid color-mix(in oklab, var(--primary) 25%, transparent);
+    outline-offset: 0;
+  }
+  ::placeholder { color: var(--mute); opacity: 0.85; }
+  input[type="search"] {
+    padding-left: 2.25rem;
+    background: var(--sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238390a5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.4-4.4'/%3E%3C/svg%3E") no-repeat 0.7rem center / 1.1rem;
+  }
+  ::file-selector-button {
+    margin: -0.1rem 0.7rem -0.1rem -0.25rem;
+    padding: 0.2rem 0.7rem;
+    border: 0;
+    border-radius: 6px;
+    background: var(--soft);
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  select {
+    appearance: none;
+    padding-right: 2rem;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+    background-position: right 1rem center, right 0.7rem center;
+    background-size: 0.3rem 0.3rem;
+    background-repeat: no-repeat;
+  }
+
+  /* Ticks and choices in the colours of the app, in every browser the same. */
+  input:is([type="checkbox"], [type="radio"]) {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1.5px solid var(--edge);
+    background-color: var(--sheet);
+    cursor: pointer;
+    transition: background-color 0.12s, border-color 0.12s;
+  }
+  input[type="checkbox"] { border-radius: 5px; }
+  input[type="radio"] { border-radius: 50%; }
+  input:is([type="checkbox"], [type="radio"])::before { content: ""; scale: 0; transition: scale 0.2s var(--spring); }
+  input[type="checkbox"]::before {
+    width: 0.32rem;
+    height: 0.6rem;
+    border: solid var(--primaryink);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+  input[type="radio"]::before { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--primaryink); }
+  input:is([type="checkbox"], [type="radio"]):checked { background-color: var(--primary); border-color: var(--primary); }
+  input:is([type="checkbox"], [type="radio"]):checked::before { scale: 1; }
+  input:disabled { opacity: 0.5; cursor: default; }
+
+  /* What folds opens the same way everywhere: a small arrow turns, and the rest slides out. */
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary:not(.bare)::before {
+    content: "";
+    display: inline-block;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin: 0 0.65rem 0.15rem 0.15rem;
+    border: solid currentColor;
+    border-width: 0 1.75px 1.75px 0;
+    rotate: -45deg;
+    transition: rotate 0.18s var(--settle);
+  }
+  details[open] > summary:not(.bare)::before { rotate: 45deg; }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.22s var(--settle), content-visibility 0.22s allow-discrete;
+  }
+  details[open]::details-content { height: auto; }
+
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(9 14 26 / 0.45); animation: fade 0.2s; }
+  kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.3rem;
+    border: 1px solid var(--rule);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--sheet);
+    color: var(--mute);
+    font: 600 0.75rem/1 var(--font-sans);
+  }
 }
 
 @layer components {
+  /* A way to somewhere else. Inside a text it is underlined, so that it isn't only a colour. */
+  .link { color: var(--primary); font-weight: 600; text-underline-offset: 3px; border-radius: 3px; }
+  .link:hover, .prose .link, p .link { text-decoration: underline; }
+  /* The name of something in a list, which leads to its page. */
+  .name { font-weight: 600; border-radius: 3px; text-underline-offset: 3px; transition: color 0.12s; }
+  .name:hover { color: var(--primary); text-decoration: underline; }
+
   /* What the agents wrote. */
   .prose { overflow-wrap: anywhere; }
   .prose > :not(table, pre) { max-width: 90ch; }
   .prose > * + * { margin-top: 0.75rem; }
-  .prose h1 { font-size: 1.4rem; }
-  .prose h2 { font-size: 1.15rem; margin-top: 1.5rem; }
-  .prose h3 { margin-top: 1.25rem; }
+  .prose h1, .prose h2 { font-size: 1rem; }
+  .prose h2, .prose h3 { margin-top: 1.25rem; }
   .prose ul { list-style: disc; padding-left: 1.4rem; }
   .prose ol { list-style: decimal; padding-left: 1.4rem; }
-  .prose a { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+  .prose li::marker { color: var(--mute); }
+  .prose a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
   .prose code { background: var(--soft); border-radius: 5px; padding: 0.05rem 0.3rem; font-size: 0.9em; }
   .prose pre { background: var(--soft); border-radius: 10px; padding: 0.8rem 1rem; overflow-x: auto; }
   .prose pre code { background: none; padding: 0; }
   .prose table { border-collapse: collapse; display: block; overflow-x: auto; }
   /* A wide table scrolls sideways. Its short words stay whole. */
-  .prose th, .prose td { border: 1px solid var(--rule); padding: 0.35rem 0.65rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
-  .log-body .prose { font-size: 0.9rem; }
-  .log-body .prose h1, .log-body .prose h2, .log-body .prose h3 { font-size: 1rem; margin-top: 0.75rem; }
-  .prose blockquote { border-left: 4px solid var(--rule); padding-left: 0.9rem; color: var(--mute); }
+  .prose th, .prose td { border: 1px solid var(--rule); padding: 0.4rem 0.7rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  .prose th { background: var(--soft); font-weight: 600; }
+  .prose blockquote { border-left: 3px solid var(--rule); padding-left: 0.9rem; color: var(--mute); }
+  .log-body .prose { font-size: 0.875rem; }
+  .log-body .prose :is(h1, h2, h3) { font-size: 0.9375rem; margin-top: 0.75rem; }
+
+  /* A document that somebody reads from the start to the end. */
+  .reading .prose { font-size: 1.0313rem; line-height: 1.65; }
+  .reading .prose > :not(table, pre) { max-width: 72ch; }
+  .reading .prose h1 { font-size: 1.45rem; }
+  .reading .prose h2 { font-size: 1.3rem; margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+  .reading .prose h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .reading .prose h3 { font-size: 1.0938rem; margin-top: 1.75rem; }
+  .reading .prose li + li { margin-top: 0.3rem; }
+  .reading .prose table { font-size: 0.9375rem; line-height: 1.5; }
+  .reading .prose tbody tr:nth-child(even) { background: color-mix(in oklab, var(--soft) 45%, transparent); }
+  .reading:fullscreen { overflow: auto; border-radius: 0; background: var(--sheet); }
 }
 
-/* The next thing to look at comes in softly. */
-.step-in { animation: step-in 0.2s ease-out; }
-@keyframes step-in { from { opacity: 0; transform: translateY(6px); } }
+/* The next thing to look at comes from the side that a person goes to. */
+.step-on { animation: from-right 0.28s var(--settle); }
+.step-back { animation: from-left 0.28s var(--settle); }
+@keyframes from-right { from { opacity: 0; transform: translateX(28px); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-28px); } }
+
+/* Lines of a list come in one after the other. The first few only, or it takes too long. */
+.one-by-one > * { animation: rise 0.32s var(--settle) backwards; }
+.one-by-one > :nth-child(2) { animation-delay: 0.04s; }
+.one-by-one > :nth-child(3) { animation-delay: 0.08s; }
+.one-by-one > :nth-child(4) { animation-delay: 0.12s; }
+.one-by-one > :nth-child(5) { animation-delay: 0.16s; }
+.one-by-one > :nth-child(n + 6) { animation-delay: 0.2s; }
+.rise { animation: rise 0.32s var(--settle) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fade { from { opacity: 0; } }
+
+.from-side { animation: from-side 0.28s var(--settle); }
+@keyframes from-side { from { transform: translateX(100%); } }
+.pop { animation: pop 0.22s var(--settle); }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+
+/* It is sent: the barrier goes up, and a ring runs outwards once. */
+.barrier-up { animation: barrier-up 0.9s 0.15s var(--spring) backwards; }
+@keyframes barrier-up { from { transform: rotate(0deg); } }
+.ring-out { animation: ring-out 0.9s 0.35s ease-out both; }
+@keyframes ring-out { from { opacity: 0.55; transform: scale(0.8); } to { opacity: 0; transform: scale(1.7); } }
+
+/* From one page to the next, only what is different moves. */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 0.24s; animation-timing-function: var(--settle); }
+::view-transition-old(root) { animation-duration: 0.1s; }
+::view-transition-new(root) { animation: rise 0.24s var(--settle); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+  details::details-content { transition: none !important; }
+}
+
+/* The colours of the system, for people who chose their own. */
+@media (forced-colors: active) {
+  input:is([type="checkbox"], [type="radio"]) { appearance: auto; }
 }
 
 /* Paper is white, whatever the screen's colours are. */
 @media print {
   :root { color-scheme: light; --ground: #ffffff; }
   body { min-height: 0; }
-  .prose > * { max-width: none; }
+  .prose > *, .reading .prose > * { max-width: none !important; }
   .prose pre { white-space: pre-wrap; }
 }

@@ -792,7 +792,12 @@ def _headline(state: RunState, factory: Factory) -> str:
         case "gate":
             return "Waits for your approval"
         case "answer":
-            return "Has a question for you"
+            count = len(asking.read(waiting.note))
+            return (
+                f"Has {count} questions for you"
+                if count > 1
+                else "Has a question for you"
+            )
         case "decision":
             return "Needs your decision"
         case "plan":

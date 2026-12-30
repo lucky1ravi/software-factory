@@ -2,44 +2,17 @@ import { useState } from "react";
 
 import type { Detail } from "../../api/types";
 import Button, { BUTTON, LOOKS } from "../../components/Button";
+import Icon from "../../components/Icon";
 import Markdown from "../../components/Markdown";
 import Sure from "../../components/Sure";
-import { runLink } from "../../router";
+import { many } from "../../format";
+import { reviewLink, runLink } from "../../router";
+import Rows, { type Row } from "../flow/Rows";
+import Title from "../flow/Title";
 import AppTests from "../run/AppTests";
-import { LINK } from "./ChangeField";
-import { asText, changes, chosen, faultsOf, isDecided, many, message, whoCorrects, type Part, type Picked } from "./picked";
+import { asText, changes, chosen, faultsOf, isDecided, message, placeOf, whoCorrects, type Picked } from "./picked";
 import { copyText, saveText } from "./share";
-import Title from "./Title";
 import WhyAgain from "./WhyAgain";
-
-interface Row {
-  title: string;
-  words: string;
-  /** What the link to it says. */
-  link: string;
-  onOpen: () => void;
-}
-
-/** What a person chose, with the way back to each of it. */
-function Chosen({ title, rows }: { title: string; rows: Row[] }) {
-  if (rows.length === 0) return null;
-  return (
-    <section>
-      <h2>{title}</h2>
-      <ul className="divide-y divide-rule border-b border-rule">
-        {rows.map((row, at) => (
-          <li key={at} className="flex items-baseline justify-between gap-4 py-2.5">
-            <span className="min-w-0">
-              <span className="block text-mute">{row.title}</span>
-              <b className="text-base font-semibold">{row.words}</b>
-            </span>
-            <button type="button" onClick={row.onOpen} aria-label={`${row.link}: ${row.title} ${row.words}`} className={LINK}>{row.link}</button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 interface Props {
   detail: Detail;
@@ -47,14 +20,15 @@ interface Props {
   /** A decision is on its way, or an agent works on the run. */
   waits: boolean;
   onChange: (part: Partial<Picked>) => void;
-  onGo: (part: Part, at?: number) => void;
   /** Approve, although there are changes that nobody makes then. */
   onApproveAnyway: () => void;
   onAgain: () => void;
 }
 
+const SMALL = "text-sm text-mute";
+
 /** Everything that was chosen in one place, and what else can be done with it. */
-export default function FinishStep({ detail, picked, waits, onChange, onGo, onApproveAnyway, onAgain }: Props) {
+export default function FinishStep({ detail, picked, waits, onChange, onApproveAnyway, onAgain }: Props) {
   const { review, actions, summary, app_tests, question } = detail;
   const [said, setSaid] = useState("");
   const orders = changes(review, picked);
@@ -81,33 +55,31 @@ export default function FinishStep({ detail, picked, waits, onChange, onGo, onAp
   }
   const decisions = review.decisions.map((point, at): Row => {
     const done = isDecided(picked, at);
-    return { title: point.title, words: done ? chosen(review, picked, at) : "Not decided yet", link: done ? "Edit" : "Decide", onOpen: () => onGo("Decide", at) };
+    return {
+      title: point.title,
+      words: done ? chosen(review, picked, at) : "Not decided yet",
+      href: reviewLink(summary.id, placeOf(review, "Decide", at)),
+      link: done ? "Change" : "Decide",
+    };
   });
+  // The decisions have their own list, and what a person writes here stands in its field.
   const rest = orders
     .filter((one) => one.part !== "Decide" && one.part !== "Finish")
-    .map((one): Row => ({ ...one, link: "Edit", onOpen: () => onGo(one.part) }));
+    .map((one): Row => ({ title: one.title, words: one.words, href: reviewLink(summary.id, placeOf(review, one.part)), link: "Change" }));
   return (
     <>
       <div className="print:hidden">
         <Title about={then}>{title}</Title>
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
-          <div className="space-y-7">
+        <div className="grid items-start gap-8 @min-[66rem]/main:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="one-by-one space-y-6">
             <WhyAgain text={question} />
             {app_tests && <AppTests {...app_tests} />}
-            <Chosen title="Your decisions" rows={decisions} />
-            <Chosen title={decisions.length > 0 ? "Also to change" : "To change"} rows={rest} />
+            <Rows title="Your decisions" rows={decisions} />
+            <Rows title={decisions.length > 0 ? "Also to change" : "To change"} rows={rest} />
             <label className="block font-semibold">
               Anything else that should change?
               <textarea rows={2} value={picked.more} onChange={(event) => onChange({ more: event.target.value })} className="mt-1 font-normal" />
             </label>
-            {orders.length > 0 && (
-              <details>
-                <summary>The exact text for the agents</summary>
-                <p className="mt-2 rounded-xl bg-soft px-4 py-3 whitespace-pre-wrap">{message(review, picked)}</p>
-              </details>
-            )}
-          </div>
-          <aside aria-label="More you can do" className="space-y-6 rounded-xl border border-rule bg-sheet p-5">
             {canSendBack && actions.send_back_to.length > 1 && (
               <label className="block font-semibold">
                 Who makes the changes?
@@ -116,29 +88,38 @@ export default function FinishStep({ detail, picked, waits, onChange, onGo, onAp
                 </select>
               </label>
             )}
-            <section>
-              <h2>Keep a copy</h2>
-              <p className="mb-2 text-mute">The whole review with your choices, for you or for a colleague.</p>
+            {orders.length > 0 && (
+              <details>
+                <summary className="font-semibold">The exact text for the agents</summary>
+                <p className="mt-2 rounded-xl bg-soft px-4 py-3 whitespace-pre-wrap">{message(review, picked)}</p>
+              </details>
+            )}
+          </div>
+          <aside aria-label="More you can do" className="space-y-5 rounded-xl bg-soft p-4">
+            <section className="space-y-2">
+              <h2 className="text-base">Keep a copy</h2>
+              <p className={SMALL}>The whole review with your choices, for you or for a colleague.</p>
               <div className="flex flex-wrap gap-2">
-                <Button look="plain" onClick={async () => setSaid((await copyText(text)) ? "Copied." : "This browser doesn't allow it. Save the file instead.")}>Copy</Button>
-                <Button look="plain" onClick={() => saveText(`Review ${summary.title}`, text)}>Save as a file</Button>
-                <Button look="plain" onClick={() => window.print()}>Print or save as PDF</Button>
+                <Button look="plain" onClick={async () => setSaid((await copyText(text)) ? "Copied." : "This browser doesn't allow it. Save the file instead.")}><Icon name="copy" size={18} /> Copy</Button>
+                <Button look="plain" onClick={() => saveText(`Review ${summary.title}`, text)}><Icon name="download" size={18} /> Save as a file</Button>
+                <Button look="plain" onClick={() => window.print()}><Icon name="print" size={18} /> Print or save as PDF</Button>
               </div>
-              <p role="status" className="mt-1">{said}</p>
+              <p role="status" className="empty:hidden">{said}</p>
             </section>
-            <section>
-              <h2>Not sure yet?</h2>
-              <p className="mb-2 text-mute">Your choices stay on this device until you decide. Go on whenever you like.</p>
+            <section className="space-y-2">
+              <h2 className="text-base">Not sure yet?</h2>
+              <p className={SMALL}>Your choices stay on this device until you decide. Go on whenever you like.</p>
               <div className="flex flex-wrap gap-2">
-                <a href={runLink(summary.id)} className={`${BUTTON} ${LOOKS.plain}`}>Leave it for now</a>
-                <Sure label="Start again" then="Then all your choices are gone." yes="Yes, start again" onYes={onAgain} />
+                <a href={runLink(summary.id)} className={`${BUTTON} ${LOOKS.plain}`}><Icon name="clock" size={18} /> Leave it for now</a>
+                <Sure icon="again" label="Start again" then="Then all your choices are gone." yes="Yes, start again" onYes={onAgain} />
               </div>
             </section>
             {canSendBack && (
-              <section>
-                <h2>Good enough as it is?</h2>
-                <p className="mb-2 text-mute">You can also go on without the {many(orders.length, "change")}.</p>
+              <section className="space-y-2">
+                <h2 className="text-base">Good enough as it is?</h2>
+                <p className={SMALL}>You can also go on without the {many(orders.length, "change")}.</p>
                 <Sure
+                  icon="check"
                   label="Approve without the changes"
                   then={`Then nobody makes the ${many(orders.length, "change")}, and the work goes on as it is now.`}
                   yes="Yes, approve it as it is"
@@ -151,7 +132,7 @@ export default function FinishStep({ detail, picked, waits, onChange, onGo, onAp
         </div>
       </div>
       {/* On paper there is the text alone, with all of its lists. */}
-      <div className="hidden print:block"><Markdown text={text} /></div>
+      <div className="reading hidden print:block"><Markdown text={text} /></div>
     </>
   );
 }

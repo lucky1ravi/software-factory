@@ -1,87 +1,96 @@
-import { useRun } from "../../api/queries";
-import Body from "../../components/Body";
-import Card from "../../components/Card";
-import Band from "../../components/Band";
-import ErrorNote from "../../components/ErrorNote";
-import Loading from "../../components/Loading";
-import Activity from "./Activity";
-import DecisionPanel from "./DecisionPanel";
-import Documents from "./Documents";
-import FeedbackForm from "./FeedbackForm";
-import Progress from "./Progress";
-import PrototypeCard from "./PrototypeCard";
-import ScreensCard from "./ScreensCard";
-import RunHeader from "./RunHeader";
+import { useState } from "react";
 
-interface Props {
-  id: string;
-  file: string | null;
-}
+import { useNow, useRun } from "../../api/queries";
+import { replyTo } from "../../api/reply";
+import Band from "../../components/Band";
+import Body from "../../components/Body";
+import { BUTTON, LOOKS } from "../../components/Button";
+import ErrorNote from "../../components/ErrorNote";
+import Icon from "../../components/Icon";
+import Loading from "../../components/Loading";
+import Markdown from "../../components/Markdown";
+import Note from "../../components/Note";
+import Sheet from "../../components/Sheet";
+import Tabs, { type Tab } from "../../components/Tabs";
+import { documentsLink, questionsLink, reviewLink, runLink, type RunRoute } from "../../router";
+import { useKept } from "../../useKept";
+import QuestionsPage from "../questions/QuestionsPage";
+import ReviewPage from "../review/ReviewPage";
+import Activity from "./Activity";
+import Documents from "./Documents";
+import MoreActions, { MoreMenu, type More } from "./MoreActions";
+import Overview from "./Overview";
 
 function NoRun({ error }: { error: Error }) {
   return (
     <>
-      <Band title="This run can't be shown" />
+      <Band title="This request can't be shown" />
       <Body>
         <ErrorNote error={error} />
-        <p>
-          <a href="#/" className="font-semibold underline underline-offset-4">Go to Today</a>
-        </p>
+        <p><a href="#/" className="link">Go to Today</a></p>
       </Body>
     </>
   );
 }
 
-export default function RunPage({ id, file }: Props) {
+/** A decision that the factory refused, or that isn't enough yet. It is said where a person decides again. */
+function Answered({ text }: { text: string }) {
+  return (
+    <div className="mx-auto max-w-[100rem] px-4 pt-5 max-sm:pb-5 sm:px-5 lg:px-6 print:hidden">
+      <Note>
+        <p className="font-semibold">This still waits. The factory's answer to the last decision:</p>
+        <Markdown text={text} />
+      </Note>
+    </div>
+  );
+}
+
+/** One request with all of its parts: they are tabs, so each is one click away from the others. */
+export default function RunPage({ route }: { route: RunRoute }) {
+  const { id, page } = route;
   const run = useRun(id);
-  if (!run.data && run.error) return <NoRun error={run.error} />;
-  if (!run.data) return <Loading error={null} />;
+  const [docked, setDocked] = useKept("activity", true);
+  const [open, setOpen] = useState(false);
+  const [more, setMore] = useState<More | null>(null);
+  const now = useNow();
+  if (!run.data) return run.error ? <NoRun error={run.error} /> : <Loading error={null} />;
   const { detail, messages, busy, current } = run.data;
-  const { summary } = detail;
-  // What needs you comes first. Otherwise it is what happens now.
-  const progress = <div className="print:hidden"><Progress detail={detail} /></div>;
+  const { summary, questions } = detail;
+  const { needs_you } = now.ofDetail(detail).summary;
+  const reply = needs_you && current && !busy ? replyTo(messages, summary.since) : null;
+  const asks = current && summary.waiting === "answer";
+  const gate = current && summary.waiting === "gate";
+  // A part that needs a person is there only as long as it does, or while it is open.
+  const parts: (Tab | false)[] = [
+    { key: "run", label: "Overview", icon: "overview", href: runLink(id) },
+    (asks || page === "questions") && { key: "questions", label: "Questions", icon: "question", href: questionsLink(id), attention: asks && needs_you, count: asks && needs_you ? questions.length || 1 : undefined },
+    (gate || page === "review") && { key: "review", label: "Review", icon: "decide", href: reviewLink(id), attention: gate && needs_you },
+    { key: "documents", label: "Documents", icon: "document", href: documentsLink(id), count: detail.documents.filter((doc) => doc.group !== "Prototype").length },
+  ];
+  const activity = `${BUTTON} ${LOOKS.quiet} aria-expanded:bg-soft aria-expanded:text-ink`;
+  const label = <><Icon name="activity" size={18} /><span className="hidden sm:inline">Activity</span></>;
+  const canDock = page === "run";
   return (
     <>
-      <div className="print:hidden">
-        <RunHeader detail={detail} />
-      </div>
-      {/* On paper there is only the open document. */}
-      <div className="grid items-start gap-4 px-4 sm:px-6 lg:px-8 py-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_34rem] print:block print:p-0">
-        <div className="min-w-0 space-y-4">
-          {run.error && <p role="status" className="text-warn print:hidden">Not fresh: {run.error.message}</p>}
-          {!summary.needs_you && progress}
-          {current ? (
-            <DecisionPanel id={id} detail={detail} busy={busy} />
-          ) : (
-            <div className="print:hidden">
-              <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>
-            </div>
-          )}
-          {summary.needs_you && progress}
-          <ScreensCard id={id} documents={detail.documents} part={detail.part} title={summary.title} seen={detail.seen} />
-          <PrototypeCard id={id} documents={detail.documents} seen={detail.seen} />
-          <Documents id={id} documents={detail.documents} file={file} seen={detail.seen} />
+      <Tabs label="Parts of this request" tabs={parts.filter((part) => part !== false)} now={page}>
+        <div className="flex shrink-0 items-center gap-1">
+          {/* On the overview it stands beside the rest, where there is room. Everywhere else it comes over the page. */}
+          {canDock && <button type="button" aria-label="Activity" aria-expanded={docked} onClick={() => setDocked(!docked)} className={`${activity} @max-[72rem]/main:hidden`}>{label}</button>}
+          <button type="button" aria-label="Activity" aria-expanded={open} onClick={() => setOpen(true)} className={`${activity} ${canDock ? "@min-[72rem]/main:hidden" : ""}`}>{label}</button>
+          {current && <MoreMenu detail={detail} onPick={setMore} />}
         </div>
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto print:hidden">
-          {Object.keys(detail.pulls).length > 0 && (
-            <Card title="Code changes">
-              <ul className="space-y-1">
-                {Object.entries(detail.pulls).map(([name, url]) => (
-                  <li key={name}>
-                    <a href={url} target="_blank" rel="noreferrer noopener" className="font-semibold underline">
-                      Pull request for {name}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-          <Activity id={id} messages={messages} log={detail.log} documents={detail.documents} needsYou={summary.needs_you} />
-          {current && detail.feedback && detail.agents.length > 0 && (
-            <FeedbackForm id={id} agents={detail.agents} />
-          )}
-        </aside>
-      </div>
+      </Tabs>
+      {reply && page !== "documents" && <Answered text={reply.body} />}
+      {page === "run" && <Overview view={run.data} error={run.error} activity={docked} onHideActivity={() => setDocked(false)} onMore={setMore} />}
+      {page === "questions" && <QuestionsPage detail={detail} busy={busy} step={route.step} />}
+      {page === "review" && <ReviewPage detail={detail} busy={busy} current={current} step={route.step} />}
+      {page === "documents" && <Documents detail={detail} file={route.file} />}
+      {open && (
+        <Sheet side="right" title="Activity" onClose={() => setOpen(false)}>
+          <Activity id={id} messages={messages} log={detail.log} documents={detail.documents} needsYou={needs_you} />
+        </Sheet>
+      )}
+      {more && <MoreActions what={more} detail={detail} onClose={() => setMore(null)} />}
     </>
   );
 }

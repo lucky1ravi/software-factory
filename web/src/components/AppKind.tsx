@@ -24,8 +24,8 @@ export default function AppKind({ value, onChange }: Props) {
     <fieldset className="space-y-2">
       <legend className="font-semibold">What kind of app?</legend>
       {KINDS.map((kind) => (
-        <label key={kind.id} className="flex items-start gap-2">
-          <input type="radio" name="app-kind" value={kind.id} checked={value === kind.id} onChange={() => onChange(kind.id)} className="mt-1 w-auto" />
+        <label key={kind.id} className="flex cursor-pointer items-start gap-2.5">
+          <input type="radio" name="app-kind" value={kind.id} checked={value === kind.id} onChange={() => onChange(kind.id)} className="mt-0.5" />
           <span>
             <span className="font-semibold">{kind.name}</span>
             <span className="block text-mute">{kind.note}</span>
