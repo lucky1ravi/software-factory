@@ -360,10 +360,12 @@ A person can delete their account, which erases all their data at once. Tasks th
 - Suggested: the app asks for the password first and says that shared tasks stay visible to others; the person is told by email that the account is gone
 - Source: 00-answers.md, "Use your suggested answers."
 - Suggested: monthly renewal stops at once, with no refund of the running month; the record of each payment (email, plan, amount, date, receipt number) is kept as your business record
+- Suggested: the renewal is cancelled at the payment service too, and a charge that still arrives for a deleted account is a late charge (REQ-44)
 - Screen: yes
 - REQ-28.a: Given an account, when the person confirms with their password, then they are signed out on all devices, can't sign in, nothing more is charged, and their email, phone number, settings, history and unshared tasks are erased, leaving only the payment records.
 - REQ-28.b: Given a wrong password, when they try to delete, then nothing is erased.
 - REQ-28.c: Given a person who has tasks shared with them, when they delete their account, then they are removed from those tasks and the tasks stay for the others.
+- REQ-28.d: Given an account with a monthly renewal, when it is deleted, then the payment service shows the renewal as cancelled, and a charge it still reports for that account is listed for you to refund with its email, amount and date, while the account stays deleted.
 
 ### REQ-29: Work without internet once open
 Internet is needed to open the app. Once open, a person can keep working with their tasks without it.
@@ -445,11 +447,13 @@ The super admin sees a history of each action of a user.
 The super admin can block a user's account and unblock it.
 - Source: 00-answers.md, "Block and unblock it"
 - Suggested: blocking signs them out at their next contact, refuses sign-in and unsent changes with "This account is blocked", stops their reminders and monthly renewal, and tells them by email; no data is erased, and others keep the shared tasks
+- Suggested: the renewal is cancelled at the payment service too, and a charge that still arrives for a blocked account is a late charge (REQ-44)
 - Suggested: the app asks "Block this account?" first; unblocking restores sign-in, but renewal is started again only by the user
 - Screen: yes
 - REQ-37.a: Given a signed-in user, when you block them, then at their next contact only the sign-in page shows and they can't sign in.
 - REQ-37.b: Given a blocked user with a paid monthly plan, when the renewal date comes, then nothing is charged.
 - REQ-37.c: Given a blocked user, when you unblock them, then they sign in and find their tasks.
+- REQ-37.d: Given a user with a monthly renewal, when you block them, then the payment service shows the renewal as cancelled, and a charge it still reports for them is listed for you to refund.
 
 ### REQ-38: Give a paid plan free
 The super admin can give a user a paid plan without payment.
@@ -474,10 +478,14 @@ The super admin decides the plans: their prices and, for each, the SMS and Whats
 - Source: 00-answers.md, "Indian rupees only"
 - Suggested: there is one Free plan, and you add paid plans with a name and a monthly price; SMS and WhatsApp are set separately; people are 0 to 20; tasks are a number or "no limit"
 - Suggested: a plan can be withdrawn from sale but not deleted; people already on it keep it until they cancel
+- Suggested: no two plans have the same name, withdrawn plans and "Free" included, whatever the letter case or spaces at the start and end
+- Suggested: a price is in whole rupees, typed in digits only, such as 99 or 1000; it shows as "₹99", but entries with "₹", a comma or a decimal point are refused
 - Screen: yes
 - REQ-40.a: Given you add "Pro" at ₹99 with limits, when a user opens the plans, then Pro shows with that price and those limits.
 - REQ-40.b: Given an empty name, a price of 0 or less, or 21 people, when you save a paid plan, then it is refused and the page says why.
 - REQ-40.c: Given a withdrawn plan, when a new buyer opens the plans, then it is not offered, and those on it keep it.
+- REQ-40.d: Given a withdrawn plan "Pro", when you save a new plan named "Pro" or " pro ", then it is refused because the name is taken.
+- REQ-40.e: Given a new paid plan, when you enter the price 99, then it is saved and shows "₹99"; when you enter 99.50, ₹99 or 1,000, then it is refused with a message.
 
 ### REQ-41: Plan limits apply
 Each user is held to the limits of their plan. A new user is on Free.
@@ -495,35 +503,48 @@ A user pays for a paid plan online in the app, through a payment service.
 - Source: 00-answers.md, "Indian rupees only"
 - Suggested: the plan starts when the service confirms payment; a second press never charges twice; moving to another paid plan charges its full price at once and ends the old one without refund
 - Suggested: you supply the payment service's keys; they are never printed or logged, never put in the code and never sent to a browser, except a key the service marks as public
+- Suggested: a payment report changes a plan only after the app has verified that it comes from the payment service and is for that user and that amount
+- Suggested: an account has at most one unfinished payment and at most one running renewal; while a payment is unconfirmed another purchase is refused, as is buying the plan that is already renewing; a new plan's renewal replaces the old one, which is cancelled at the payment service
+- Suggested: a payment still unconfirmed after 15 minutes is cancelled at the payment service, and the user can then try again
 - Screen: yes
 - REQ-42.a: Given a user on Free, when a ₹99 payment succeeds, then the paid plan's limits apply.
 - REQ-42.b: Given a payment that fails or is left unfinished, when the user returns, then they are still on their old plan and the page says it was not paid.
 - REQ-42.c: Given a paid payment whose user lost the connection, when the service confirms it, then the plan starts and there is one charge.
 - REQ-42.d: Given payments were made and failed, when the code, the logs and what the browser receives are looked at, then no secret key is in them.
+- REQ-42.e: Given a user on Free, when a forged message reports a payment for them, or a report names another amount than the price asked, then their plan stays Free and no payment is recorded as paid.
+- REQ-42.f: Given a user on Free signed in on a phone and a computer, when they buy a plan on both at once, then only one payment opens, the other device says a payment is already waiting, and there is one charge and one renewal at most.
+- REQ-42.g: Given a payment unconfirmed for 5 minutes, when the user tries to buy again, then it is refused with that message; after 15 minutes they can.
 
 ### REQ-43: Monthly renewal and cancelling
 A paid plan renews monthly until the user cancels.
 - Source: 00-answers.md, "Yes, monthly until the person cancels"
 - Suggested: a cancelled plan runs to the end of the paid month, then the user moves to Free
+- Suggested: a month got at ₹0 with a coupon doesn't renew (REQ-48)
 - Screen: yes
 - REQ-43.a: Given a paid month ending, when the renewal payment succeeds, then the plan runs another month.
 - REQ-43.b: Given a user who cancels on day 10, when the paid month ends, then nothing is charged and they are on Free; until then they keep the plan.
+- REQ-43.c: Given a user who tried to buy from two devices at once and paid, when the paid month ends, then they are charged once for the next month.
 
 ### REQ-44: A missed payment
 When a paid month ends without a new payment, the user moves to Free at once and nothing is deleted.
 - Source: 00-answers.md, "The person moves to Free at once, and nothing is deleted"
 - Suggested: the user is told by email, and the renewal ends; they buy the plan again to return
+- Suggested: whenever a renewal ends, for any reason, the app cancels it at the payment service, and keeps trying until the service confirms
+- Suggested: a late charge (taken after its renewal ended or its payment was cancelled, or for a blocked or deleted account) gives no plan; your area lists it as "To refund" with the email, amount and date until the refund is reported; that refund changes no plan or renewal
 - Screen: yes
 - REQ-44.a: Given a failed renewal, when the paid month ends, then the user is on Free, gets an email, and all tasks remain.
 - REQ-44.b: Given such a user, when a later reminder is due, then the Free limits apply to it.
+- REQ-44.c: Given such a user, when you look at the payment service, then the renewal is cancelled there; if it still reports a charge, they stay on Free and your area lists the charge as "To refund".
 
 ### REQ-45: Refunds
 You refund in the payment service's own site. The app then shows the payment as refunded and moves the user to Free.
 - Source: 00-answers.md, "In the payment service's own site; the app then shows the payment as refunded and moves the person to Free"
-- Suggested: a full refund also stops renewal; a part refund only lowers the money total and leaves the plan
+- Suggested: a full refund also stops renewal; a part refund only lowers the money total and leaves the plan (a late charge: REQ-44)
+- Suggested: a refund report changes a payment or a plan only after the app has verified that it comes from the payment service and is for that user's payment and that amount
 - Screen: yes
 - REQ-45.a: Given a paid user, when you refund the whole payment in the service, then within 5 minutes it shows "Refunded", they are on Free and nothing more is charged.
 - REQ-45.b: Given the same refund reported twice, when the app receives it, then it is counted once.
+- REQ-45.c: Given a paid user, when a forged message reports a refund of their payment, then the payment, their plan, their renewal and the money total stay as they were.
 
 ### REQ-46: Receipt
 A user gets 1 receipt by email for each payment, with no more than 6 details.
@@ -547,12 +568,16 @@ The super admin creates coupons that give a percentage off one payment, a fixed 
 ### REQ-48: Use a coupon
 A user enters a coupon code to get what it gives.
 - Source: comments/gate-1-1.md, "creates coupon"
-- Suggested: one coupon per payment; a price never goes below ₹0, and at ₹0 nothing is charged that month; free days need no payment, work only for a user on Free, and end on Free
+- Suggested: one coupon per payment; a price never goes below ₹0; free days need no payment, work only for a user on Free, and end on Free
+- Suggested: a discounted price is rounded down to a whole rupee
+- Suggested: a coupon that brings the price to ₹0 works only for a user on Free; no payment details are taken, the plan lasts one month and ends on Free with no renewal, and the page says this before the person confirms
 - Screen: yes
 - REQ-48.a: Given a ₹50-off coupon, when a user buys a ₹99 plan, then the page shows ₹49 before they pay, and ₹49 is charged.
 - REQ-48.b: Given a coupon that is ended, used up, switched off, unknown, or already used by this person where it has limits, when it is entered, then it is refused with a message and the price stays.
 - REQ-48.c: Given one use left, when two users apply it at once, then only one gets it; a failed payment uses up nothing.
 - REQ-48.d: Given a 7-day coupon, when a user on Free applies it, then they have that plan for 7 days, then Free, with nothing charged.
+- REQ-48.e: Given a 15% coupon, when a user buys a ₹99 plan, then the page shows ₹84 before they pay, and ₹84 is charged.
+- REQ-48.f: Given a 100% coupon, when a user on Free applies it to a ₹99 plan, then before they confirm the page says "₹0 for one month, then Free, no renewal"; after they confirm, no payment details are asked, and one month later they are on Free with nothing charged.
 
 ### REQ-49: Settings for reminders
 The super admin chooses which reminder ways are offered and the daily SMS and WhatsApp number a person starts with.
@@ -628,3 +653,9 @@ The super admin sees the messages that failed to send.
 - REQ-47: removed two source lines that quoted my choices as your words. Your reply "option to configure both the above options" stays, and the two options are on a "Suggested" line.
 - Targets, personal data: corrected the list of what you can see, to match REQ-34 to REQ-36.
 - REQ-46: replaced "simple" with a number: 1 receipt for each payment, with no more than 6 details, the coupon only if one was used (check a). The quoted source keeps its wording.
+- REQ-42, REQ-45: a payment or refund report now has to be verified as from the payment service, for the right user and amount (REQ-42.e, 45.c).
+- REQ-42, REQ-43: at most one unfinished payment and one running renewal per account; an unconfirmed payment is cancelled after 15 minutes (REQ-42.f, 42.g, 43.c).
+- REQ-44, REQ-28, REQ-37: an ended renewal is cancelled at the payment service, and a late charge is listed for you to refund (REQ-44.c, 28.d, 37.d). REQ-45 now points to this.
+- REQ-40, REQ-47, REQ-48: prices are whole rupees in digits and a discounted price is rounded down (REQ-40.e, 48.e). The rules are on REQ-40 and REQ-48; REQ-47 already takes whole numbers only.
+- REQ-48, REQ-43: a ₹0 price takes no payment details, gives one month, then Free, shown before confirming; only for a user on Free (REQ-48.f).
+- REQ-40, REQ-33, REQ-34: plan names are unique, withdrawn plans included (REQ-40.d).

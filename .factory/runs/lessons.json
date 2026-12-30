@@ -3002,7 +3002,7 @@
    "agent": "product-analyst",
    "app": null,
    "kind": "avoid",
-   "text": "REQ-48, REQ-43: At \u20b90 nothing is charged, so it is unclear whether payment details are taken or the plan just ends. Choose one (simplest: one month, then Free, with no renewal), show it before the person confirms, and add a check.",
+   "text": "When a discount, coupon or credit can bring a price to zero, say whether payment details are still taken and whether the purchase then renews or ends, show this before the person confirms, and check that case.",
    "said": "REQ-48, REQ-43: At \u20b90 nothing is charged, so it is unclear whether payment details are taken or the plan just ends. Choose one (simplest: one month, then Free, with no renewal), show it before the person confirms, and add a check.",
    "by": "spec-critic",
    "at": "2026-12-30T09:03:07+00:00",
