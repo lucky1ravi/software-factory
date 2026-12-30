@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
-import { ApiError, get, post } from "./api/client";
+import { ApiError, get, onSignedOut, post } from "./api/client";
 import type { Me } from "./api/types";
 import { Layout } from "./components/Layout";
 import { Problem } from "./components/Problem";
 import { HistoryPage } from "./features/history/HistoryPage";
 import { HomePage } from "./features/home/HomePage";
 import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
+import { SignInAgain } from "./features/signin/SignInAgain";
 import { SignInPage } from "./features/signin/SignInPage";
 import { TeamPage } from "./features/team/TeamPage";
 
@@ -21,6 +22,8 @@ export function App() {
     queryFn: () => get<Me>("/api/me"),
     retry: false,
   });
+  const [ended, setEnded] = useState(false);
+  useEffect(() => onSignedOut(() => setEnded(true)), []);
   if (resetToken) {
     const leave = () => {
       window.history.replaceState(null, "", window.location.pathname);
@@ -32,18 +35,39 @@ export function App() {
   if (me.isPending) {
     return <p className="p-6">Loading…</p>;
   }
-  if (me.error instanceof ApiError && me.error.status === 401) {
-    return <SignInPage onDone={() => queries.resetQueries()} />;
+  const startAfresh = async () => {
+    setEnded(false);
+    await queries.resetQueries();
+  };
+  if (!me.data && me.error instanceof ApiError && me.error.status === 401) {
+    return <SignInPage onDone={startAfresh} />;
   }
   if (!me.data) {
-    return <Problem error={me.error} />;
+    return (
+      <main className="p-6">
+        <Problem error={me.error} onRetry={() => void me.refetch()} />
+      </main>
+    );
   }
   const signOut = async () => {
     await post("/api/sign-out");
-    await queries.resetQueries();
+    await startAfresh();
+  };
+  const goOn = async () => {
+    const now = await get<Me>("/api/me").catch(() => null);
+    // Somebody else, or another role: nothing of the page before may stay.
+    if (now?.email !== me.data.email || now.role !== me.data.role) {
+      await startAfresh();
+      return;
+    }
+    queries.setQueryData(["me"], now);
+    setEnded(false);
+    await queries.invalidateQueries();
   };
   return (
-    <HashRouter>
+    // The key throws the page away, with all that was typed, when somebody else signs in.
+    <SignInAgain key={`${me.data.email} ${me.data.role}`} needed={ended} onDone={goOn}>
+      <HashRouter>
       <Routes>
         <Route element={<Layout me={me.data} onSignOut={signOut} />}>
           <Route index element={<HomePage name={me.data.name} />} />
@@ -57,5 +81,6 @@ export function App() {
         </Route>
       </Routes>
     </HashRouter>
+    </SignInAgain>
   );
 }

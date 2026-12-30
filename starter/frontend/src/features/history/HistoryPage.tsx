@@ -11,7 +11,7 @@ export function HistoryPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">History</h1>
-      <Problem error={history.error} />
+      <Problem error={history.error} onRetry={() => void history.refetch()} />
       <table className="w-full border border-line bg-white text-left">
         <thead>
           <tr className="border-b border-line">

@@ -12,7 +12,7 @@ export function MemberList({ myEmail }: { myEmail: string }) {
   }
   return (
     <>
-      <Problem error={team.error} />
+      <Problem error={team.error} onRetry={() => void team.refetch()} />
       <ul className="divide-y divide-line rounded border border-line bg-white">
         {team.data?.map((member) => (
           <li key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3 [overflow-wrap:anywhere]">
