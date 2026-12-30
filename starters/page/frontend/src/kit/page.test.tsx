@@ -5,6 +5,7 @@ import { Frame } from "./Frame";
 import { useKept } from "./kept";
 import { Kit, useKit } from "./Kit";
 import { Menu } from "./Menu";
+import { Badge, Head } from "./parts";
 import { cut, ListTable, type ListColumn } from "./ListTable";
 
 interface Task {
@@ -174,4 +175,10 @@ it("keeps the menu item marked on the pages under it", () => {
     </Frame>,
   );
   expect(screen.getByRole("link", { name: "Tasks" }).getAttribute("aria-current")).toBe("page");
+});
+
+it("shows the way back above the title, and the state beside it", () => {
+  render(<Head title="Milk" path={[["Tasks", "#/"]]} after={<Badge tone="bad">Late</Badge>} />);
+  expect(screen.getByRole("link", { name: "Tasks" }).getAttribute("href")).toBe("#/");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Milk Late");
 });

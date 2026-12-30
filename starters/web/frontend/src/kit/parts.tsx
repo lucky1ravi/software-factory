@@ -87,15 +87,35 @@ export function Person({ name, line, photo }: { name: string; line?: string; pho
 interface HeadProps {
   title: string;
   text?: ReactNode;
+  /** The pages above this one, each with its address. */
+  path?: [title: string, href: string][];
+  /** Beside the title, such as the state. */
+  after?: ReactNode;
   children?: ReactNode;
 }
 
 /** The top of every page. The children are its actions. */
-export function Head({ title, text, children }: HeadProps) {
+export function Head({ title, text, path, after, children }: HeadProps) {
   return (
     <header className="k-head">
       <div>
-        <h1>{title}</h1>
+        {path && (
+          <nav className="k-crumbs" aria-label="Breadcrumb">
+            {path.map(([name, href]) => (
+              <span key={href} style={{ display: "contents" }}>
+                <a href={href}>{name}</a>
+                <Icon name="right" size={13} />
+              </span>
+            ))}
+            <span className="words" aria-current="page">
+              {title}
+            </span>
+          </nav>
+        )}
+        <h1>
+          {title}
+          {after && <> {after}</>}
+        </h1>
         {text && <p>{text}</p>}
       </div>
       {children && <div className="k-acts">{children}</div>}
