@@ -162,3 +162,16 @@ it("shows a menu only when there is more than one page", () => {
   expect(screen.getByRole("link", { name: "Archive" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("link", { name: "Tasks" }).getAttribute("aria-current")).toBeNull();
 });
+
+it("keeps the menu item marked on the pages under it", () => {
+  const places = [
+    { to: "/", title: "Tasks", icon: "list", under: "/tasks" },
+    { to: "/archive", title: "Archive", icon: "archive" },
+  ] as const;
+  render(
+    <Frame product="Lists" places={[...places]} now="/tasks/7">
+      Text
+    </Frame>,
+  );
+  expect(screen.getByRole("link", { name: "Tasks" }).getAttribute("aria-current")).toBe("page");
+});

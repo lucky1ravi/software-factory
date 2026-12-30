@@ -7,6 +7,8 @@ export interface Place {
   to: string;
   title: string;
   icon: IconName;
+  /** Addresses that start like this belong to the page too, such as /things for one thing. */
+  under?: string;
 }
 
 interface Props {
@@ -53,7 +55,9 @@ function remember(folded: boolean) {
 }
 
 const isHere = (place: Place, now: string) =>
-  now === place.to || (place.to !== "/" && now.startsWith(`${place.to}/`));
+  now === place.to ||
+  (place.to !== "/" && now.startsWith(`${place.to}/`)) ||
+  (!!place.under && now.startsWith(`${place.under}/`));
 
 /** The frame around all pages: the menu at the side, on a phone at the bottom, and the top. */
 export function Frame({ product, places, now, top, children }: Props) {

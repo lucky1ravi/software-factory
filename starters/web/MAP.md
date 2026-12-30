@@ -43,7 +43,7 @@ Follow what the team feature does (`account/` and `features/team/`).
    - `FormPanel` to add or change something. It shows what the server refuses at the field, and asks before typed text is lost.
    - `Confirm` before something that can't easily be taken back, and `useKit().tell` to say that something worked.
    - Something that two people may change at the same time has a `version`. The server refuses an old one with `ChangedMeanwhile`, and `FormPanel` lets the person choose.
-   - `Card` for a box, `Person` with `photoAt(...)` wherever somebody is shown, `ago` and `moment` for times.
+   - `Card` for a box, with `flush` around a list, `Person` with `photoAt(...)` wherever somebody is shown, `ago` and `moment` for times.
    - `components/Door.tsx` is the page before the sign-in. Its sentence says what this product does for people: write the product's own.
    - Never change `kit.css`. What only this product needs goes in `index.css`.
 7. **A test that another company can't see or change the new data,** like `CompanySeparationTest`.
