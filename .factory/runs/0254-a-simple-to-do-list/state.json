@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1042,15 +1042,31 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-30T09:03:07+00:00",
+   "usd": 0.39587649999999996,
+   "turns": 13,
+   "session": "0cf389ae-ab6d-4001-8f8f-6a234d8d4f80",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "Decision: {\"title\": \"Is a password alone enough for your own sign-in?\", \"now\": \"You sign in on a separate page with email and password only. A code by email is left for later.\", \"why\": \"You chose this. It also means that anyone who gets your password can read every user's task wording, block or delete accounts and change prices.\", \"choices\": [{\"choice\": \"Password only\", \"means\": \"Quickest to sign in; the password is the only protection\", \"change\": \"\"}, {\"choice\": \"Password and an emailed code\", \"means\": \"A stolen password alone is not enough; you need your email at each sign-in\", \"change\": \"In REQ-32, after the right password the super admin must also enter a 6-digit code sent to the super admin's email, valid 10 minutes and 5 tries, with a check. Remove the emailed code from \\\"Out of scope\\\" and \\\"Later\\\".\"}], \"about\": [\"REQ-32\", \"Out of scope\", \"Later\"]}",
+    "Decision: {\"title\": \"What happens to paid money when someone switches plan?\", \"now\": \"Moving to another paid plan charges its full price at once and ends the old plan without a refund.\", \"why\": \"A person who switches halfway through a month pays for both and loses the rest of the first. This can lead to complaints and refunds that you handle yourself.\", \"choices\": [{\"choice\": \"Switch at once, full price\", \"means\": \"The new plan starts now; the rest of the old month is lost, with no refund\", \"change\": \"\"}, {\"choice\": \"Switch when the paid month ends\", \"means\": \"No month is paid twice; an upgrade has to wait until then\", \"change\": \"In REQ-42, a move from one paid plan to another takes effect when the paid month ends: nothing is charged at the time of the choice, the old plan stays until then, and renewals then charge the new price. Show the start date before the person confirms, and add a check.\"}], \"about\": [\"REQ-42\", \"REQ-43\"]}",
+    "Decision: {\"title\": \"Should a failed renewal get some extra days?\", \"now\": \"If a monthly payment doesn't arrive by the end of the paid month, the person moves to Free at once, renewal ends and they must buy again. Nothing is deleted.\", \"why\": \"A card that fails once loses you a paying user until they buy again, and their paid limits stop immediately.\", \"choices\": [{\"choice\": \"Move to Free at once\", \"means\": \"Simple; one failed payment ends the plan\", \"change\": \"\"}, {\"choice\": \"7 extra days\", \"means\": \"The paid plan stays 7 more days, then Free; some use is unpaid\", \"change\": \"In REQ-44, when a renewal is not paid, the person is told by email and keeps the paid plan for 7 more days; a payment in that time continues the renewal, otherwise they move to Free and renewal ends. Update REQ-44.a and add a check for payment within the 7 days.\"}], \"about\": [\"REQ-44\"]}",
+    "Decision: {\"title\": \"Is a simple receipt enough for paid plans?\", \"now\": \"Each payment gets a receipt by email that is not a GST invoice.\", \"why\": \"You are now charging users money. Ask an accountant whether you must give GST invoices; adding them later does not fix receipts already sent.\", \"choices\": [{\"choice\": \"Simple receipt\", \"means\": \"No GST number needed; not a tax invoice\", \"change\": \"\"}, {\"choice\": \"GST invoice\", \"means\": \"You must give your GST number and details before launch; more work\", \"change\": \"Replace the receipt in REQ-46 with a GST invoice that shows the GST number and business details you supply before launch, with a \\\"Suggested\\\" line for its fields, to be confirmed by an accountant, and a check. Remove GST invoices from \\\"Out of scope\\\".\"}], \"about\": [\"REQ-46\", \"Out of scope\"]}",
+    "Decision: {\"title\": \"How long may the app be down?\", \"now\": \"It may be unavailable for up to 1 day at a time.\", \"why\": \"This was suggested before reminders and paid plans were added. A day's outage now means reminders arrive late or not at all, and paying users can't use what they bought.\", \"choices\": [{\"choice\": \"Up to 1 day\", \"means\": \"Cheaper to run; reminders can be a day late or missed\", \"change\": \"\"}, {\"choice\": \"Up to 1 hour\", \"means\": \"Costs more to run and to watch\", \"change\": \"Change the Downtime target and its assumption to unavailable for at most 1 hour at a time.\"}], \"about\": [\"Downtime\", \"Assumptions\"]}",
+    "Theme: {\"title\": \"Accounts and signing in\", \"about\": \"Signing up, signing in, passwords, account details and deletion.\", \"requirements\": [\"REQ-1\", \"REQ-2\", \"REQ-3\", \"REQ-4\", \"REQ-27\", \"REQ-28\"]}",
+    "Theme: {\"title\": \"Tasks and keeping in step\", \"about\": \"Lists, due dates, work without internet and several devices.\", \"requirements\": [\"REQ-5\", \"REQ-6\", \"REQ-10\", \"REQ-11\", \"REQ-29\", \"REQ-30\"]}",
+    "Theme: {\"title\": \"Sharing\", \"about\": \"Who can be added, what they may do and what happens when it ends.\", \"requirements\": [\"REQ-12\", \"REQ-13\", \"REQ-15\", \"REQ-16\", \"REQ-17\"]}",
+    "Theme: {\"title\": \"Reminders\", \"about\": \"When and how reminders are sent, phone numbers and daily limits.\", \"requirements\": [\"REQ-18\", \"REQ-19\", \"REQ-20\", \"REQ-21\", \"REQ-22\", \"REQ-23\", \"REQ-24\", \"REQ-49\"]}",
+    "Theme: {\"title\": \"Privacy\", \"about\": \"The privacy contact and the privacy notice.\", \"requirements\": [\"REQ-25\", \"REQ-26\"]}",
+    "Theme: {\"title\": \"Plans and payments\", \"about\": \"Plan limits, buying, renewing, refunds, receipts and price changes.\", \"requirements\": [\"REQ-40\", \"REQ-41\", \"REQ-42\", \"REQ-43\", \"REQ-44\", \"REQ-45\", \"REQ-46\", \"REQ-50\"]}",
+    "Theme: {\"title\": \"Coupons\", \"about\": \"How coupons are made, limited and used.\", \"requirements\": [\"REQ-47\", \"REQ-48\"]}",
+    "Theme: {\"title\": \"Your admin area\", \"about\": \"Your sign-in, totals, users, notices and failed messages.\", \"requirements\": [\"REQ-32\", \"REQ-33\", \"REQ-34\", \"REQ-35\", \"REQ-36\", \"REQ-37\", \"REQ-38\", \"REQ-39\", \"REQ-51\", \"REQ-52\"]}"
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "27798c1c23e546caa678f884a31e96eee6415d164077cc197c5731c27da47423"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -1058,11 +1074,20 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {
   "product-analyst: req-# says \"simple\". say how much, with a number.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-42, REQ-45: No rule says a payment or refund report must be verified as coming from the payment service (lesson L17). Add a \"Suggested\" line that requires this for the right user and amount, with a check that a forged message changes nothing.",
+  "REQ-42, REQ-43: Only a second press is covered, not two devices or a new purchase while one is unconfirmed, and no check tests it (lesson L17). Require at most one running renewal or unfinished payment per account, and check a purchase from two devices at once.",
+  "REQ-44, REQ-28, REQ-37: Nothing says the renewal is cancelled at the payment service, or what happens to a late charge, or one for a blocked or deleted account (lesson L17). Require the cancellation, have a late charge shown to the super admin to refund, and add a check.",
+  "REQ-40, REQ-47, REQ-48: Accepted price entries are not stated and 15% off \u20b999 gives \u20b984.15 with no rounding rule (lesson L3). Say that prices are whole rupees in digits, state the rounding, and check that example with an exact amount.",
+  "REQ-48, REQ-43: At \u20b90 nothing is charged, so it is unclear whether payment details are taken or the plan just ends. Choose one (simplest: one month, then Free, with no renewal), show it before the person confirms, and add a check.",
+  "REQ-40, REQ-33, REQ-34: A withdrawn plan and a new one may share a name, and nothing says how to tell them apart (lesson L89). Require a unique plan name, withdrawn plans included, and check that a repeat is refused."
+ ],
  "open_points": [],
  "broke": [
   "L17",
@@ -1075,7 +1100,9 @@
   "L18",
   "L37"
  ],
- "learning": [],
+ "learning": [
+  "L112"
+ ],
  "warned": [],
  "log": [
   {

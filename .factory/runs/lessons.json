@@ -2996,6 +2996,33 @@
    "case": "lesson-tests/L111",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L112",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-48, REQ-43: At \u20b90 nothing is charged, so it is unclear whether payment details are taken or the plan just ends. Choose one (simplest: one month, then Free, with no renewal), show it before the person confirms, and add a check.",
+   "said": "REQ-48, REQ-43: At \u20b90 nothing is charged, so it is unclear whether payment details are taken or the plan just ends. Choose one (simplest: one month, then Free, with no renewal), show it before the person confirms, and add a check.",
+   "by": "spec-critic",
+   "at": "2026-12-30T09:03:07+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, req-#: at \u20b9# nothing is charged, so it is unclear whether payment details are taken or the plan just ends. choose one (simplest: one month, then free, with no renewal), show it before the perso",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L112",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
