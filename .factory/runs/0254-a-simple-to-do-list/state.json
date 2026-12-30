@@ -228,14 +228,21 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 5,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
  "fresh_from": 16,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-1",
+  "since": "2026-12-30T09:26:59+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1394,15 +1401,34 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-30T09:26:58+00:00",
+   "usd": 0.6525991,
+   "turns": 26,
+   "session": "76e75cf2-f01e-4dc2-b9bb-e39c52d8495a",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "Decision: {\"title\": \"How is your own sign-in protected?\", \"now\": \"Your super admin account signs in with email and password only. A code by email is left for later.\", \"why\": \"You chose this. It also means that anyone who gets this password can read every user's task wording and delete accounts.\", \"choices\": [{\"choice\": \"Email and password only\", \"means\": \"Simplest; the password alone opens your area\", \"change\": \"\"}, {\"choice\": \"Also a code by email\", \"means\": \"One more step each time you sign in to your area\", \"change\": \"REQ-32: after the right email and password, the super admin also enters a code sent to the super admin's email before the area opens. Suggested: 6 digits, works once, for 10 minutes and 5 tries, never logged. Add checks for a right, wrong and old code. Remove the line under 'Later' and the 'Out of scope' words about a code by email.\"}], \"about\": [\"REQ-32\", \"Later\", \"Out of scope\"], \"screen\": \"a-signin\"}",
+    "Decision: {\"title\": \"Is a notification enough as an alarm?\", \"now\": \"The alarm is a notification with the device's usual sound. It follows the device's sound settings, and there is no ringing alarm.\", \"why\": \"You asked for alarms. A silent phone stays silent, and on an iPhone the app may first need adding to the home screen.\", \"choices\": [{\"choice\": \"Notification only\", \"means\": \"No ringing; a silent phone can be missed\", \"change\": \"\"}, {\"choice\": \"Also ring while the app is open\", \"means\": \"Rings only while the app is open on the screen\", \"change\": \"REQ-21: while the app is open, a due reminder also plays a ringing sound until the person stops it, as far as the browser and device allow. Add a check for it, and change the 'Out of scope' line about a ringing alarm to cover only a closed app and an installed phone app.\"}], \"about\": [\"REQ-21\", \"Out of scope\"], \"screen\": \"settings\"}",
+    "Decision: {\"title\": \"How long may the app be down?\", \"now\": \"It may be unavailable for up to 1 day at a time.\", \"why\": \"This was accepted before reminders and paid plans were added. A day down means late or missed reminders for people who may be paying.\", \"choices\": [{\"choice\": \"Up to 1 day\", \"means\": \"Simpler to run; reminders can be a day late\", \"change\": \"\"}, {\"choice\": \"Up to 1 hour\", \"means\": \"Costs more to set up and watch\", \"change\": \"Targets, Downtime: change to unavailable for at most 1 hour at a time, and change the matching line under 'Assumptions'.\"}], \"about\": [\"Downtime\", \"Assumptions\"]}",
+    "Decision: {\"title\": \"Which privacy laws do you follow?\", \"now\": \"Only India's DPDP law, although people from any country can sign up. Europe's GDPR is not followed.\", \"why\": \"You said any country. Users in Europe or elsewhere may bring other legal duties, which a lawyer should confirm.\", \"choices\": [{\"choice\": \"DPDP only\", \"means\": \"Anyone can sign up; other laws are not covered\", \"change\": \"\"}, {\"choice\": \"Also GDPR\", \"means\": \"More legal and build work; a lawyer is needed\", \"change\": \"Targets, Laws: follow India's DPDP law and Europe's GDPR. Update REQ-26, the 'Assumptions' line about GDPR and remove GDPR from 'Out of scope'. List the extra GDPR duties as requirements with checks, for a lawyer to confirm.\"}], \"about\": [\"Laws\", \"REQ-26\", \"Out of scope\"], \"screen\": \"privacy\"}",
+    "Decision: {\"title\": \"Is a simple receipt enough?\", \"now\": \"Each payment gets an emailed receipt with up to 6 details. It is not a GST invoice.\", \"why\": \"You are charging users money. Ask an accountant whether you must issue GST invoices.\", \"choices\": [{\"choice\": \"Simple receipt\", \"means\": \"No GST number or tax details on it\", \"change\": \"\"}, {\"choice\": \"GST invoice\", \"means\": \"Needs your GST number; more build work\", \"change\": \"REQ-46: send a GST invoice for each successful payment instead of the simple receipt, with your GST number, supplied at setup, and the details an accountant confirms; drop the limit of 6 details and update the checks. Remove GST invoices from 'Out of scope'.\"}], \"about\": [\"REQ-46\", \"Out of scope\"]}",
+    "Decision: {\"title\": \"What happens to the old payment on a plan switch?\", \"now\": \"Moving from one paid plan to another charges the new plan's full price at once and ends the old one without refund.\", \"why\": \"A user who switches the day after paying loses almost a whole paid month, which can lead to complaints.\", \"choices\": [{\"choice\": \"Full price at once\", \"means\": \"The rest of the old month is lost\", \"change\": \"\"}, {\"choice\": \"Switch when the month ends\", \"means\": \"User waits; no paid time is lost\", \"change\": \"REQ-42: a move from one paid plan to another starts when the current paid month ends; nothing is charged until then, when the new price is charged and the old renewal is cancelled at the payment service. The page says the start date before the user confirms. Add a check.\"}], \"about\": [\"REQ-42\", \"REQ-43\"], \"screen\": \"plans\"}",
+    "Theme: {\"title\": \"Signing up and in\", \"about\": \"Accounts, passwords, staying signed in and the privacy contact needed before sign-up.\", \"requirements\": [\"REQ-1\", \"REQ-2\", \"REQ-3\", \"REQ-4\", \"REQ-25\"]}",
+    "Theme: {\"title\": \"Tasks and lists\", \"about\": \"Adding tasks, dates, what the list shows and working without internet.\", \"requirements\": [\"REQ-5\", \"REQ-6\", \"REQ-10\", \"REQ-11\", \"REQ-29\", \"REQ-30\"]}",
+    "Theme: {\"title\": \"Sharing\", \"about\": \"Who can see or change a shared task, and what happens when it ends.\", \"requirements\": [\"REQ-12\", \"REQ-13\", \"REQ-15\", \"REQ-16\", \"REQ-17\"]}",
+    "Theme: {\"title\": \"Reminders\", \"about\": \"Reminder times, ways of sending, phone numbers and daily limits.\", \"requirements\": [\"REQ-18\", \"REQ-19\", \"REQ-20\", \"REQ-21\", \"REQ-22\", \"REQ-23\", \"REQ-24\"]}",
+    "Theme: {\"title\": \"Privacy and account\", \"about\": \"The privacy notice, your users' data and deleting an account.\", \"requirements\": [\"REQ-26\", \"REQ-27\", \"REQ-28\"]}",
+    "Theme: {\"title\": \"Plans and payments\", \"about\": \"Plan limits, buying, renewing, late charges and refunds.\", \"requirements\": [\"REQ-40\", \"REQ-41\", \"REQ-42\", \"REQ-43\", \"REQ-44\", \"REQ-45\", \"REQ-46\", \"REQ-50\"]}",
+    "Theme: {\"title\": \"Coupons\", \"about\": \"What coupons give and how they are used.\", \"requirements\": [\"REQ-47\", \"REQ-48\"]}",
+    "Theme: {\"title\": \"Your admin area\", \"about\": \"Your sign-in, totals, managing users, settings, notices and failed messages.\", \"requirements\": [\"REQ-32\", \"REQ-33\", \"REQ-34\", \"REQ-35\", \"REQ-36\", \"REQ-37\", \"REQ-38\", \"REQ-39\", \"REQ-49\", \"REQ-51\", \"REQ-52\"]}"
+   ],
+   "left": [
+    "In the sample history on 'One user', reminder settings are changed two minutes after the user signed out."
+   ],
+   "files": {
+    "04-prototype-review.md": "950075a478d81a0657ab0d3ba96234de2e5a3c66192810355e66810c9d8f2484"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -1412,14 +1438,15 @@
  "first_approvals": [],
  "rounds": {
   "product-analyst and spec-critic": 2,
-  "prototype-builder and spec-critic": 1
+  "prototype-builder and spec-critic": 2
  },
  "failures": {
   "product-analyst: req-# says \"simple\". say how much, with a number.": 1
  },
  "to_fix": [],
  "open_points": [
-  "REQ-28, REQ-23, REQ-52: The rules disagree on what is left after someone deletes their account. REQ-28.a says only payment records remain, but the day's count of phone codes keeps the number and the failed-message list holds the email for 30 days. Name the code count as an exception in REQ-28.a and under \"Kept for\", and add a \"Suggested\" line that deleting an account removes its failed messages."
+  "REQ-28, REQ-23, REQ-52: The rules disagree on what is left after someone deletes their account. REQ-28.a says only payment records remain, but the day's count of phone codes keeps the number and the failed-message list holds the email for 30 days. Name the code count as an exception in REQ-28.a and under \"Kept for\", and add a \"Suggested\" line that deleting an account removes its failed messages.",
+  "REQ-49, REQ-24; settings, plans: After you stop offering SMS or WhatsApp, users still see limits and plan lines that promise it. The reminder settings keep the daily number, its entry box and the 'Needed for SMS and WhatsApp' text, and plan lines still list the messages, against REQ-49 and lesson L32 (worked out from the page code, not clicked). Leave a way that is not offered out of all of these, and hide the limit and phone number boxes when neither is offered."
  ],
  "broke": [
   "L17",
@@ -1509,6 +1536,11 @@
    "at": "2026-12-30T08:56:15+00:00",
    "by": "lucky1ravi",
    "what": "answered"
+  },
+  {
+   "at": "2026-12-30T09:26:59+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-1"
   }
  ],
  "pulls": {},
