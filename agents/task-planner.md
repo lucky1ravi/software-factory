@@ -64,7 +64,7 @@ tasks:
 - **tests:** the acceptance test files of this task, with their full path as in the app, but without `app/` in front. Each file stands in exactly one task, and so does each new helper file that stands with them, such as a base class: give it to the first task that needs it. Leave it empty only for a database change that others need.
 - **files:** every file that this task will change or add, except acceptance tests, with paths like those of the tests. Older tests of the app that the task makes untrue belong here too: search them for what the task changes. Leave out the app's documents, because another agent corrects them in the end. A name may end in `*` for new files in a folder. The Builder may change others too, but then a person asks why.
 - **lines:** your estimate of the new and changed lines, without tests.
-- **done_when:** up to 6 things that can be checked. Include the agreed fix for each threat that this task touches.
+- **done_when:** up to 6 things that can be checked. Include the agreed fix for each threat that this task touches, and each own rule under "Pages and situations" of the design. Each of these belongs to one task.
 - **goal:** what somebody can do afterwards, in plain words. The Builder reads it first.
 
 The order of the tasks in the file is the order of the work.

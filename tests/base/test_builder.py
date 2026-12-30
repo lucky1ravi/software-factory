@@ -156,6 +156,47 @@ def test_a_walk_that_this_change_wrote_and_that_worked_counts(folder: Path) -> N
     assert [one.kind for one in found(folder, both)] == ["left"]
 
 
+def screen(*lines: str, name: str = "src/kit/List.tsx") -> CodeFacts:
+    patch = "@@ -1 +1,2 @@\n menu\n" + "".join(f"+{line}\n" for line in lines)
+    return replace(FACTS, changed={name: patch})
+
+
+def test_what_the_prototype_does_not_show_is_said(folder: Path) -> None:
+    facts = screen("<Head />")
+    assert {finding.kind for finding in found(folder, facts)} == {"left"}
+    (folder / "prototype" / "parts").mkdir(parents=True)
+    (folder / "prototype" / "parts" / "2-pages.js").write_text("// The list\n")
+    first = found(folder, facts)[0]
+    assert first.kind == "fix"
+    assert 'needs text under "## Not as in the prototype"' in first.text
+    assert not any(f.kind == "fix" for f in found(folder, FACTS))
+    log = (folder / LOG).read_text()
+    (folder / LOG).write_text(f"{log}\n## Not as in the prototype\nNothing.\n")
+    assert {finding.kind for finding in found(folder, facts)} == {"left"}
+    said = "The email about a new list."
+    (folder / LOG).write_text(f"{log}\n## Not as in the prototype\n- {said}\n")
+    note = Finding("note", f"Not as in the prototype: - {said}")
+    assert note in found(folder, facts)
+
+
+@pytest.mark.parametrize(
+    ("facts", "problem"),
+    [
+        (screen("if (confirm('Sure?')) remove();"), "opens a box of the browser"),
+        (screen("window.alert('Saved')"), "opens a box of the browser"),
+        (screen(".k-btn {}", name="frontend/src/kit/kit.css"), "products share it"),
+        (screen("dialog.confirm(row); onConfirm(row);"), None),
+        (screen("<Confirm title='Sure?' />"), None),
+    ],
+)
+def test_screens_are_made_with_the_apps_parts(
+    folder: Path, facts: CodeFacts, problem: str | None
+) -> None:
+    fixes = [one.text for one in found(folder, facts) if one.kind == "fix"]
+    assert len(fixes) == (problem is not None)
+    assert problem is None or problem in fixes[0]
+
+
 def test_red_tests_send_the_builder_back_until_they_are_green(bench: Bench) -> None:
     bench.play({AGENT_9: [{"words": "empty"}, {}]}, type="small_fix")
     bench.start()

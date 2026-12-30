@@ -70,7 +70,7 @@ architect:
   minutes: 45
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, standards.md, prices.yaml]
-  also: [industry.md, product-plan.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, screens.md, prototype/parts/*, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
+  also: [industry.md, product-plan.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, screens.md, situations.md, prototype/parts/*, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
   hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, 05-contract.md, adr/*.md]
   code: { changes: nothing, optional: true }
 
@@ -96,7 +96,7 @@ test-designer:
   minutes: 45
   tools: [Read, Write, Edit, Bash]
   needs: [00-request.md, 01-intake.yaml]
-  also: [industry.md, product-plan.md, 00-sources.md, sources/*, 02-prd.md, contract.md, code-map.md, screens.md, prototype/parts/*, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
+  also: [industry.md, product-plan.md, 00-sources.md, sources/*, 02-prd.md, contract.md, code-map.md, screens.md, situations.md, prototype/parts/*, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
   hands_over: [07-test-plan.md, 07-held-out.md]
   code: { changes: acceptance, run: acceptance, times: 3 }
 
@@ -134,6 +134,7 @@ builder:
     - coding-rules.md
     - brand.md
     - screens.md
+    - situations.md
     - prototype/parts/*
     - prototype/index.html
     - prototype/pictures/laptop-*.png
@@ -166,6 +167,7 @@ verifier:
     - contract.md
     - code-map.md
     - screens.md
+    - situations.md
     - prototype/parts/*
     - prototype/index.html
     - prototype/pictures/laptop-*.png
