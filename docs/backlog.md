@@ -1,7 +1,7 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 30 December 2026.
+Last updated: 31 December 2026.
 
 ## Waiting for you
 
@@ -269,6 +269,27 @@ pages, "Sign out" as a menu item, no sign-in for users, shared tasks mixed with 
 
 Checked on your computer: the parts' own example passes every check of the program, and the code
 tests that can run there pass. Not checked yet: everything with the real Claude.
+
+## The prototype's screens in finished apps (step 3): under way, not merged yet
+
+Built: the shared screen parts in the web and one-page starters with all their pages, sign-in
+included. All starters are in `starters/`, and the page **Starters** shows them. The
+Architect says for each page what happens when something goes otherwise, and the agents after
+it build, test and look for that.
+
+Checked with the real Claude: the Builder made three pages from a prototype that shows only
+the normal way (`tests/builder/screens.yaml`). It passed all 17 hidden tests in each of three
+runs, for US$0.64 to 0.76. The Architect and the Verifier passed their cases too.
+
+Still to do:
+
+- A program in the factory that makes an app fail on purpose and looks at what it shows.
+- Pictures of the real screens beside the prototype's, also for apps that exist already.
+- "Get starter fixes" tried on local copies of the five apps. Their old folder names still work.
+- One key for each action, so that a repeated call to a server does nothing twice.
+- The Test Designer and the Task Planner with the real Claude since the change.
+- "Forgot password" in the web starter needs a mail server, so nobody has tried it.
+- The Builder was tried only on the one-page starter, not yet on one with a server.
 
 ## A gate is reviewed one thing at a time: built on 29 December
 
