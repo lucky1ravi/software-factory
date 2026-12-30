@@ -10,10 +10,13 @@ import pytest
 import stand_in_claude as stand_in
 from conftest import RAVI, REPO, RUN, TINY, Bench
 
+from factory import cli
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import TestResult, TestRun
 from factory.config import load_factory
+from factory.errors import ConfigError
+from factory.written_tests import score_written
 
 FACTORY = load_factory(REPO)
 AGENT_9, VERIFIER = "builder", "verifier"
@@ -381,3 +384,51 @@ def test_first_steps_are_not_listed_once_a_task_is_built(bench: Bench) -> None:
     bench.records.save(state)
     bench.people.send_back(RUN, "gate-3", RAVI, "builder: check again")
     assert bench.go().attempts[0].notes == ["Something else."]
+
+
+def test_a_case_can_begin_with_an_app_right_after_its_starter(tmp_path: Path) -> None:
+    """The agent gets what a real run has. What judges it stays out of its files."""
+    wanted = load_cases(FACTORY, AGENT_9, "screens")
+    cases, apps, shop = cli.open_new_app(REPO, wanted, (), tmp_path / "out")
+    case = cases.cases[0]
+    assert case.judge is not None
+    assert case.judge.is_file() and len(case.right["known"]) == 17
+    assert (cases.app, apps[-1].name) == ("Club things", "Club things")
+    assert "Club things is new" in case.files["code-map.md"]
+    assert {"coding-rules.md", "07-acceptance.patch"} <= set(case.files)
+    given = "\n".join(case.files.values())
+    assert not [point for point in case.right["known"] if point in given]
+    shop.copy(None, tmp_path / "app")
+    page = (tmp_path / "app" / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "<title>Club things</title>" in page
+    with pytest.raises(ConfigError, match="no starter named boat"):
+        cli.open_new_app(REPO, replace(wanted, starter="boat"), (), tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("failed", "found"),
+    [({}, 17), ({"judge: asks before it deletes, and": "no"}, 17), ({"": "broken"}, 0)],
+)
+def test_each_hidden_test_of_a_new_app_is_a_point(
+    failed: dict[str, str], found: int
+) -> None:
+    cases = load_cases(FACTORY, AGENT_9, "screens")
+    entry = {
+        "status": "done",
+        "usd": 1.0,
+        "attempts": [1],
+        "files": {},
+        "verdict": None,
+        "grade": None,
+        "proof": None,
+        "failed": failed,
+        "open": [],
+        "note": "",
+    }
+    [score] = score_written(cases, {"club-things": entry}).cases
+    assert score.known - len(score.missing) == found
+    point = cases.cases[0].right["known"][0]
+    entry["failed"] = {f"src/judge.test.tsx: {point}": "expected 1 to be 2"}
+    report = score_written(cases, {"club-things": entry})
+    assert report.cases[0].missing == (point,)
+    assert "expected 1 to be 2" in report.text()

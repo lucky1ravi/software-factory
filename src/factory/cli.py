@@ -44,7 +44,7 @@ from factory.desk import Desk, connect
 from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
-from factory.known_apps import EmptyApp, Workshop, load_known_app
+from factory.known_apps import EmptyApp, NewApp, Workshop, load_known_app
 from factory.lesson_tests import (
     keep_outcomes,
     read_outcomes,
@@ -53,7 +53,7 @@ from factory.lesson_tests import (
 )
 from factory.lessons import LessonBook
 from factory.messages import APP_TESTS
-from factory.new_app import KITS, new_app, trial_app
+from factory.new_app import KITS, copy_kit, first_map, new_app, trial_app
 from factory.notice import teams_message
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.packages import listed, maven_projects
@@ -77,6 +77,8 @@ from factory.written_tests import Bench, WrittenReport, score_written
 
 log = logging.getLogger("factory")
 # Time for a machine to start, to open a prototype, and to hand the result back.
+# What the app of a case is called that begins with a starter.
+TRIAL_NAME = "Club things"
 SPARE_MINUTES = 8
 # Time to get the packages of an app before its agent starts.
 CODE_MINUTES = 15
@@ -812,6 +814,27 @@ def open_empty_app(
     return replace(cases, app=trial.name), (*apps, trial), shop
 
 
+def open_new_app(
+    home: Path, cases: CaseSet, apps: tuple[App, ...], out: Path
+) -> tuple[CaseSet, tuple[App, ...], Workshop]:
+    """Make the app that such cases are about from its starter kit. Nobody keeps it."""
+    kind = cases.starter or ""
+    if kind not in KITS:
+        raise ConfigError(f"There is no starter named {kind}.")
+    trial = trial_app(home, kind, TRIAL_NAME)
+    source = out / "new-app"
+    copy_kit(home / KITS[kind].folder, KITS[kind], TRIAL_NAME, source)
+    guides = {**trial.guides, "code-map.md": first_map(home, kind, TRIAL_NAME)}
+    played = tuple(
+        replace(case, files={**guides, **case.files}) for case in cases.cases
+    )
+    return (
+        replace(cases, cases=played, app=trial.name),
+        (*apps, trial),
+        NewApp(trial, source),
+    )
+
+
 def is_only_a_form(factory: Factory, cases: CaseSet) -> bool:
     """Whether the answers can be compared field by field, without a run around them."""
     return bool(factory.agents[cases.agent].form) and not cases.grader
@@ -858,6 +881,8 @@ def _tested(
                 shop: Workshop | None
                 if writes_first_project(factory, cases):
                     cases, apps, shop = open_empty_app(options.home, cases, apps)
+                elif cases.starter:
+                    cases, apps, shop = open_new_app(options.home, cases, apps, out)
                 else:
                     shop = open_workshop(factory, cases, apps, out)
                 bench = Bench(factory, workflow, apps, claude, out, shop)

@@ -193,14 +193,20 @@ def copy_kit(starter: Path, kit: Kit, name: str, target: Path) -> None:
         _rename(target / file, written, "product", short)
 
 
-def trial_app(home: Path) -> App:
-    """An app that has only the frame of the `any` kit, for trying the first project."""
-    kit = KITS["any"]
-    text = _entry(home / kit.folder, "Trial project", "example/trial", "A trial", ())
+def trial_app(home: Path, kind: str = "any", name: str = "Trial project") -> App:
+    """An app that is only a copy of a starter kit, for trying an agent on it."""
+    kit = KITS[kind]
+    text = _entry(home / kit.folder, name, "example/trial", "A trial", ())
     entry = yaml.safe_load(text)[0]
     # A trial has no map and no look of its own: nobody added it to the settings.
     del entry["map"], entry["brand"]
     return app_from(entry, home / ".factory")
+
+
+def first_map(home: Path, kind: str, name: str) -> str:
+    """What the map of a new app says, before anything of its own is built."""
+    path = home / KITS[kind].folder / "MAP.md"
+    return path.read_text(encoding="utf-8").replace("Product", name)
 
 
 def _entry(

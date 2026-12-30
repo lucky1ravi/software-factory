@@ -1,0 +1,10 @@
+request: A page to keep track of the things that a club lends to its members
+app: Club things
+type: feature
+size: M
+reason: Three new pages in an app that is still empty
+touches: []
+changes: [screens]
+client_data: false
+missing: []
+confidence: 0.9
