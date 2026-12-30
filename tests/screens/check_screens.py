@@ -125,8 +125,8 @@ def press(page: Any, at: tuple[float, float]) -> list[Any]:
     return list(page.evaluate(THERE, at))
 
 
-def faults(page: Any, screen: str, errors: list[str]) -> list[str]:
-    """What is wrong with one screen."""
+def faults(page: Any, screen: str, errors: list[str]) -> list[str] | None:
+    """What is wrong with one screen, or None if it has no such button in this size."""
     address, _, button = screen.partition(" > ")
     page.goto(f"{BASE}/#/{address}")
     page.wait_for_selector("h1")
@@ -136,14 +136,14 @@ def faults(page: Any, screen: str, errors: list[str]) -> list[str]:
         there = page.get_by_role("button", name=button).locator("visible=true")
         # Some buttons are there only where the page has no room for the thing itself.
         if there.count() == 0:
-            return errors
+            return None
         box = there.first.bounding_box()
         at = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
         before = page.evaluate(THERE, at)
         after = press(page, at)
     found = []
-    if page.get_by_role("heading", name="can't be shown").count():
-        found.append("there is no such page")
+    if page.get_by_text("no such").count():
+        found.append("the app doesn't know this address")
     wider = page.evaluate("document.documentElement.scrollWidth - innerWidth")
     if wider > 0:
         found.append(f"the page is {wider} pixels too wide")
@@ -167,6 +167,7 @@ def main() -> int:
     """Look at every screen in every size."""
     server = start()
     bad = 0
+    seen = set()
     try:
         screens = [*SCREENS, *runs(), LONG]
         screens += over(screens)
@@ -188,12 +189,18 @@ def main() -> int:
                     page = context.new_page()
                     errors: list[str] = []
                     page.on("pageerror", lambda e, to=errors: to.append(str(e)))
-                    for fault in faults(page, screen, errors):
+                    found = faults(page, screen, errors)
+                    if found is not None:
+                        seen.add(screen)
+                    for fault in found or []:
                         bad += 1
                         sys.stdout.write(f"{name} /{screen}: {fault}\n")
                     page.close()
                 context.close()
             browser.close()
+        for screen in [one for one in screens if one not in seen]:
+            bad += 1
+            sys.stdout.write(f"/{screen}: no size has such a button\n")
     finally:
         server.terminate()
     sys.stdout.write(f"{len(screens)} screens in {len(SIZES)} sizes, {bad} faults\n")
