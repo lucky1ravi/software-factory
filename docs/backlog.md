@@ -21,11 +21,14 @@ Last updated: 30 December 2026.
 
 30 December 2026:
 
+- The enterprise plan, gate by gate (`enterprise-delivery-plan.md`), with two new agents: one
+  judges the design, one the code. Once part D works, tasks without risk are merged without you.
+  Sign-in, payments and personal data always come to you. Request 254 is built after step 7.
 - Agents add the standard parts of a screen without asking, as in `.factory/screens.md`. Anything
   new that costs money, collects more personal data or sends messages is still asked.
 - Right after the better prototypes, finished apps get the same parts, before request 254 is
   built. That needs a plan of its own.
-- Step 2 of `docs/enterprise-delivery-plan.md` waits until you say so.
+- The browser journeys (D1 in `docs/enterprise-delivery-plan.md`, once step 2) wait until you say so.
 
 29 December 2026:
 
@@ -464,5 +467,5 @@ Most useful first.
 - A request index on the server. The server holds every run in memory and lists the whole
   records branch on each look, which tens of thousands of runs would outgrow.
 - One search across everything. Each list has its own search only.
-- Enterprise delivery, five steps: `enterprise-delivery-plan.md`. Step 1 is built. Next is step 2,
-  a browser journey for every requirement.
+- Enterprise products, gate by gate: `enterprise-delivery-plan.md`, rewritten and
+  approved on 30 December. A1 is built, A2 is in test. After it comes C1, the same screen parts in finished apps.
