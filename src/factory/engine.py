@@ -43,6 +43,7 @@ from factory.lessons import (
 )
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.new_app import KITS
+from factory.pages import LOOK_MINUTES, kit_files
 from factory.pending import MERGED, Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, folder_of, for_form
@@ -110,6 +111,16 @@ KEPT_WORK = "kept-work"
 GRACE = timedelta(minutes=10)
 # Getting an app's packages, and testing the change on a second machine.
 CODE_SECONDS = 45 * 60
+PROTOTYPER, DESIGN_JUDGE = "prototype-builder", "design-reviewer"
+FIRST_APPROVAL = "gate-1"
+# What an agent is told when it is started again, with pictures of its page.
+SECOND_LOOK = """\
+This is your second look. You have made the prototype in `prototype/parts/`. Since then
+a program has joined it, opened every screen in a browser and used it. Follow "The
+second look" in your instructions: solve every problem in `prototype/pages.json`, look
+at each picture in `prototype/pictures/`, and make the weak pages really good. {inputs}
+Write only in `prototype/parts/` and your notes, then fill in the hand-over form for the
+whole work."""
 BROKEN_TRIES = 2
 
 BUILDER = "builder"
@@ -265,6 +276,7 @@ class Engine:
             return Planned(None, self.messages.now(state))
         app = self._app(state)
         self._put_the_project_first(state, app)
+        self._bring_up_to_date(state)
         spec = self.factory.agents[state.step.name]
         with_code = uses_code(spec, state.step)
         together: tuple[App, ...] = ()
@@ -322,7 +334,7 @@ class Engine:
                 limit_usd=allowed.usd,
                 limit_seconds=allowed.seconds,
                 task=state.step.task,
-                spare_seconds=CODE_SECONDS if code else 0,
+                spare_seconds=_spare(spec, code),
             )
         )
         state.status = "working"
@@ -528,6 +540,7 @@ class Engine:
                     self._correction(state, spec.name),
                 ),
                 code=code,
+                again=_second_look(sorted(inputs)) if spec.looks_again else "",
             ),
             inputs,
             drafts,
@@ -564,6 +577,37 @@ class Engine:
             RouteStep("gate", FIRST_GATE),
         ]
         self.flow.log(state, CONTROL, f"{app.name} gets its first project first")
+
+    def _bring_up_to_date(self, state: RunState) -> None:
+        """Give a run that began before a change what new runs get.
+
+        Only until the screens are approved: after that, nothing changes under a run.
+        """
+        if not any(one.name == FIRST_APPROVAL for one in state.route[state.position :]):
+            return
+        folder = self.records.folder(state.run_id)
+        for path in self.workflow.shared:
+            if not (folder / path.name).is_file():
+                shutil.copyfile(path, folder / path.name)
+        steps = self.workflow.routes.get(state.type or "", ())
+        judge = next((one for one in steps if one.name == DESIGN_JUDGE), None)
+        if (
+            judge is None
+            or state.step.name != PROTOTYPER
+            or any(one.name == DESIGN_JUDGE for one in state.route)
+        ):
+            return
+        state.route.insert(
+            state.position + 1, replace(judge, when=None, app=state.step.app)
+        )
+        for attempt in state.attempts:
+            attempt.position += attempt.position > state.position
+        self.flow.log(state, CONTROL, "the Design Reviewer looks at the prototype too")
+        # A limit that a person chose stays.
+        limit = self.workflow.limits.runs[state.size]
+        if not any(one.what.startswith("limit US$") for one in state.log):
+            state.limit_usd = max(state.limit_usd, limit.usd)
+        state.limit_hours = max(state.limit_hours, limit.hours)
 
     def _folders(self, run: RunState, app: App) -> list[Path]:
         """Where a run keeps what it did to an app."""
@@ -712,7 +756,7 @@ class Engine:
             told.write_text(learned, encoding="utf-8")
         else:
             told.unlink(missing_ok=True)
-        seen = _visible(run_folder, state.part, state.step.task)
+        seen = _visible(run_folder, state.part, state.step.task) | kit_files()
         missing = [need for need in spec.needs if not _any(seen, need)]
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
@@ -1430,6 +1474,18 @@ def _hand_over_findings(
         findings.append(Finding("fix", 'A "fix" verdict must list the issues.'))
     findings += [Finding("fix", text) for text in reviewing.problems(answer)]
     return findings
+
+
+def _spare(spec: AgentSpec, code: CodeOrder | None) -> int:
+    """The time that a step needs beside its agent's own, in seconds."""
+    if spec.looks_again:
+        return 2 * LOOK_MINUTES * 60
+    return CODE_SECONDS if code else 0
+
+
+def _second_look(inputs: Sequence[str]) -> str:
+    given = f"Your input files are still there: {', '.join(inputs)}."
+    return SECOND_LOOK.format(inputs=given)
 
 
 def _prompt(

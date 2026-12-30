@@ -105,7 +105,8 @@ Each step can be approved by itself. They are in the order to build them.
 A medium run used to stop at US$40 and 6 hours. Detailed work would hit that and stop half
 way, so step 1 raised the limits: US$50 and 10 hours for a small run, US$400 and 60 hours
 for a medium one, US$2,500 and 240 hours for a large one, and US$5,000 for all runs of a
-day. The guards against an agent going round in circles stay: 3 tries, and the same failure
+day. Better prototypes raised the first two again, to US$150 and 24 hours, and US$600 and
+90 hours. The guards against an agent going round in circles stay: 3 tries, and the same failure
 twice stops the run.
 
 ## Proof that it worked

@@ -1,0 +1,88 @@
+# The kit: ready-made parts for a prototype
+
+The program puts `kit.css`, your styles, `kit.js` and your scripts into one page. You write only your own files in `prototype/parts/`. Everything is under the name `kit`. The folder `example/` shows a whole small product that uses it: read all of it before you write. Take over how it's built, never its words, colours or pages.
+
+## Files
+
+| File | What is in it |
+| --- | --- |
+| `1-data.js` | `makeData()` returns fresh sample data. Files run in the order of their names |
+| `2-….js`, `3-….js` | The pages, a file for each kind of user |
+| `4-start.js` | One call of `kit.app({ … })`, last |
+| `look.css` | Only what this product needs and the kit doesn't have |
+
+All scripts share their names, so the same `const` may stand in one file only. A page is a function `(args, data) => html`. It's drawn again after every click, so it only reads the data. What it shows comes from the data, never from numbers typed into the page.
+
+**Safe text:** put `kit.esc(…)` around data that you write into HTML yourself. The parts below do it for their texts. Those marked * take ready HTML.
+
+## `kit.app({ … })`
+
+`name`, `mark` (an icon), `language` ("en-IN"), `currency` ("INR"), `colour` (the main colour), `data: makeData`, `start` (the first page), `today` (leave out: it is today), `phone: true` (a phone app: the preview starts in a phone).
+
+- `who`: the kinds of user, by a short id: `{ title, role, name, line, email, door, home, menu, account, news, find, asks, place, dark, foot, site, acts }`.
+  - `role` is the exact name under "Users" in the requirements. `door` is the id of its sign-in page, `home` of its first page.
+  - `menu`: `[{ title?, items: [{ page, icon, title, phone?, count?, hot? }] }]`. `phone: true`, or a short name, puts it at the bottom on a phone: 3 to 5 of them. `count: () => number`.
+  - `account: () => [items]` is the menu at the name. "Sign out" is added by the kit: never write it yourself.
+  - `news: () => [items]`, `find: (text) => [{ title, text, icon, to }]` (search of everything, `text` is in small letters), `foot*: () => html`.
+  - `site: true` gives a website: menu at the top, `acts: () => [buttons]` on the right, `foot` at the bottom. Leave out `email` if nobody is signed in.
+- `pages`: `id: { title, who, view, door?, under?, req?, standard?, of?, args?, prepare?, opens? }`. The id has small letters, digits and single hyphens.
+  - `door: true`: a sign-in page without the frame. `under: "users"`: which menu item is marked.
+  - `req: "REQ-4"`, or `standard: true` for a page that no requirement asks for by itself.
+  - **A state of a page** is a page of its own in the list: `of: "users"` takes over everything, and `prepare: (data) => …` changes the data, `args: ["u7", "payments"]` opens a part, or `opens: ["name", arg]` opens a dialog. Title: "Users: nobody yet".
+- `over`: dialogs and side panels: `name: (arg) => ({ title, text, body*, form?, save?, danger?, acts?, panel?, req })`. `panel: true` opens at the side. With `form`, the buttons are Cancel and `save`.
+- `does`: what buttons do: `name: (arg) => { … }`. Change `kit.data`, then `kit.toast("…")`. The page is drawn again by itself.
+- `tries`: `[{ who, title, to?, do? }]`, for the list "Try what happens when …".
+- `paths`: the main path of each kind of user, played by the program: `{ title, start, steps }`, with the steps `click: <exact name>`, `type: <label> = <text>`, `choose: <label> = <option>`, `see: <text>`.
+
+An address is `"page"` or `"page/arg/arg"`, such as `"user/u7/payments"`. An **item** or **button** is `{ title, icon?, to?, open?, do?, arg?, danger?, look?, small?, wide?, off? }`: `to` goes to a page, `open` opens something from `over`, `do` calls something from `does`. `look`: `"main"`, `"danger"`, `"quiet"`. In a list of items, `"-"` is a line.
+
+## Parts
+
+| Part | Use |
+| --- | --- |
+| `kit.head({ title, text*, acts, path: [["Users", "users"]], lead*, after*, req })` | The top of every page |
+| `kit.table({ … })` | Every list. See below |
+| `kit.grid(…parts)` | Twelve columns. A part has `size: "w3"` to `"w9"`, and `"w4 half"` for two beside each other on a phone |
+| `kit.stat({ title, icon, value, change?, show?, good?, text, trend?, size? })` | A key figure. `good: "down"` when less is better |
+| `kit.chart({ id, title, text, labels, series: [{ title, values }], kind: "bars" or "line", last?, show?, height?, size, none? })` | A chart, at most 4 series |
+| `kit.split({ parts: [{ title, value, text? }], show? })` | Shares of a whole, 2 to 4 parts |
+| `kit.card({ title, text, body*, acts, size, flush?, req })` | A box with a title |
+| `kit.todo([{ icon, tone, title, text, acts }])` | What needs this person now. In a card with `flush: true` |
+| `kit.facts([[name, value*], …])`, `kit.meter({ title, value, of })` | Facts below each other, and how much is used |
+| `kit.tabs({ now, items: [{ id, title, count?, to }] })` | Parts of one page |
+| `kit.sections({ now, items: [{ id, icon, title, to }], body* })` | Settings with a menu of topics |
+| `kit.rows([{ icon?, title, text, control* }])` with `kit.toggle({ on, label, do, arg })` | Settings lines |
+| `kit.offers([{ title, price, per, text, star?, facts?, gets?, menu*?, act }])` | Plans and prices beside each other. `star` marks the recommended one |
+| `kit.pick({ id, label, options: [[value, title]] })`, `kit.picked(id, first)` | A choice such as "30 days, 12 months" |
+| `kit.badge(text, tone)`, `kit.person(name, line)`, `kit.face(name, "s" or "l")` | States and people. Tones: good, warn, bad, main, "", and `plain` |
+| `kit.note({ tone?, icon?, title?, text, acts? })`, `kit.empty({ icon, title, text, acts })`, `kit.says([…])` | A message on the page, an empty place, what will happen |
+| `kit.menu({ id, label or title, items: () => […] })`, `kit.button({ … })`, `kit.icon(name, size)` | A menu, a button, an icon |
+| `kit.door({ title, text, body*, promise, more, art*?, dark?, place? })` | The page before somebody is signed in |
+| `kit.signIn({ who, links: [[title, to]], note*?, code?: "page" })` | A sign-in that is filled in and works. `code` goes on to a page that asks for a code |
+| `kit.form({ id, values, fields, after?*, save })` | See below |
+
+Icons: home chart people person addPerson layers ticket card message mail horn sliders bell calendar sun list inbox send star trash lock block gift eye globe help info shield clock phone screen warning coin growth pulse archive edit copy table search plus close check more menu right left down arrowUp arrowDown leave again.
+
+### `kit.table`
+
+`{ id, label, rows, columns, search, find, filters, views, view?, sort, to or open, acts, bulk, name, size, empty, req, few?, short?, box? }`
+
+- `columns: [{ title, value: (r) => sortable, show?*: (r) => html, right?, off?, still? }]`. `right` for numbers, `off` hides it on a phone, `still` can't be sorted.
+- `search: ["name", (r) => r.owner.name]`, `find: "Search by name"`, `filters: [{ title, of: (r) => "Paid", options? }]`, `sort: { by: "Day", down: true }`.
+- `views: [{ title, of: (r) => true, tone? }]`: tabs with numbers above the table. `view` comes from the address, so that `"payments/Failed"` opens it.
+- `to: (r) => "user/" + r.id` opens a page, `open: "plan"` a dialog. `acts: (r) => [items]` is the row's menu. `bulk: [{ title, icon, do or open }]` works for a selection: `arg` then has all ids with commas.
+- `row: (r) => "<li data-key=…>…</li>"` draws the entries as you like, for something like tasks. Then `orders: [{ title, value, down? }]` replaces the sorting by column.
+- **At least 60 rows**, and hundreds where real life has hundreds: the program searches, sorts, filters and turns pages. If there can never be many, say why: `few: "A shop has three plans"`.
+- `short: true` is for the five latest entries inside another page. `box: "w7"` is its width in a grid.
+
+### `kit.form`
+
+`fields: [{ name, title, type?, like?, hint?, missing?, check?, free?, when?, before?, options? }]`. Two in an inner list stand beside each other. Types: text, email, password, date, time, number, `long`, `select` (`options: [[value, title]]`), `options` (cards: `[[value, title, small]]`), `check` (`title*`). `check: (value, all) => ""` or what is wrong. `free: true` may stay empty. `after: (values) => html` shows a preview or the button `kit.button({ title, look: "main", form: id })`. `save: (values) => { … }` gets text; return `false` to stay open.
+
+## Small helpers
+
+`kit.day(-3, 9, 30)` (a date near today), `kit.date`, `kit.time`, `kit.near` ("Tomorrow"), `kit.ago`, `kit.apart(date)` (days from today), `kit.number`, `kit.money`, `kit.random(seed)` with `.next() .int(a, b) .pick(list) .chance(0.2)`, `kit.go("page")`, `kit.show("dialog", arg)`, `kit.hide()`, `kit.toast(text, { undo: () => … })`, `kit.enter("user")` (signs in), `kit.href("page/arg")`.
+
+## Your own look
+
+Set `colour`. For more, change the variables in `look.css`, such as `:root { --font: …; --r: 6px; --night: #…; --page: #…; }`. For an existing app, set them to its own colours, font and corners, and style `.k-side`, `.k-top` and `.k-btn` until people recognise their app. Your own classes don't start with `k-`. Write phone rules as `@container app (max-width: 820px) { … }`. No picture from the internet: draw with CSS or SVG.

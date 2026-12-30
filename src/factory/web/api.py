@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, SecretStr
 
 from factory.errors import FactoryError
+from factory.pages import PREVIEW_RULES
 from factory.several import MOST_APPS
 from factory.uploads import MOST_FILES, MOST_LINKS
 from factory.web.connect import Connection
@@ -34,15 +35,6 @@ PAGE_RULES = (
     "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; "
     "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 )
-# A prototype is a page that an agent wrote. Its scripts run shut off from the app
-# and from the internet: no login, no calls, no forms.
-PREVIEW_RULES = (
-    "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
-    "style-src 'unsafe-inline'; img-src data:; font-src data:; "
-    "frame-ancestors 'self'"
-)
-
-
 # A downloaded prototype is opened from disk, where no server sends these rules.
 # So the copy carries them itself.
 COPY_RULES = (

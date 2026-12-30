@@ -1,11 +1,12 @@
 # Requirement documents for agent 4. Agent 2 wrote them, and agent 3's tests use them too.
 #
-#   then   agent 3 judges each prototype, and agent 4 gets one round to correct it
+#   then   agent 17 judges how each prototype looks, then agent 3 compares it with the
+#          requirements. Agent 4 corrects it as often as in a real run
 #
-# The agent is ready when a browser finds no problem in any prototype, and agent 3 has
-# nothing left to correct. A person decides whether a client could see them.
+# The agent is ready when a browser finds no problem in any prototype, and the two reviewers
+# have nothing left to correct. A person decides whether a client could see them.
 ready_when: { known: 0, wrong: 0 }
-then: spec-critic
+then: [design-reviewer, spec-critic]
 
 cases:
   - id: phone-demo # for a phone first
@@ -26,3 +27,6 @@ cases:
   - id: password-reset # another app, with another look
     base: ../../spec-critic/common/password-reset
     uses: { brand.md: ../../../.factory/brands/smart-queue.md }
+
+  - id: to-do # a new product with an owner's side, for which a client refused the first try
+    base: ../../design-reviewer/common/to-do

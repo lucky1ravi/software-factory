@@ -21,6 +21,7 @@
       "also": { "type": "array", "items": { "type": "string" } },
       "hands_over": { "type": "array", "items": { "type": "string" } },
       "form": { "type": "string" },
+      "looks_again": { "type": "boolean" },
       "code": {
         "type": "object",
         "additionalProperties": false,

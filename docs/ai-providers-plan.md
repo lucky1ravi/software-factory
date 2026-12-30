@@ -56,7 +56,7 @@ missing, and prove it with tests.
 - **A card for each provider:** its fields (such as key, region or address), **Save**,
   **Test connection** and **How to set this up**.
 - **Active provider:** one choice. A run that has started stays with its provider.
-- **Models:** a table of the 16 agents with a model for each, from that provider's list. Three
+- **Models:** a table of the 17 agents with a model for each, from that provider's list. Three
   quick choices fill it: strongest, balanced, cheapest. Any line can be changed.
 - **What has been checked:** for each agent and model, whether it passed the agent's tests.
   Using one that hasn't asks you first.

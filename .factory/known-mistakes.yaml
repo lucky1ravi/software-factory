@@ -246,3 +246,11 @@ mistakes:
       A change that the task list puts under `first`, and that is not there, is an issue,
       even outside the task you are checking. What the list keeps for the release, such as
       under `before_release`, is not: name it in your summary, and don't fail the task.
+  - id: K34
+    agents: [prototype-builder, design-reviewer]
+    seen: our-tests
+    rule: >-
+      A person refused a prototype that fulfilled its requirements but was too plain: the
+      owner's first page was a table of totals, lists had no search, sorting or pages,
+      "Sign out" was a menu item, and shared tasks weren't apart from one's own. Fulfilled
+      requirements are the least, not the goal.

@@ -10,7 +10,7 @@ from urllib.parse import quote
 from factory import plain
 from factory.config import Factory, Workflow
 from factory.notes import sort_notes
-from factory.pages import PAGE, PICTURES, REPORT
+from factory.pages import PAGE, PARTS, PICTURES, REPORT
 from factory.routes import RouteStep
 from factory.state import RunState
 
@@ -404,7 +404,8 @@ class Messages:
         # A prototype with a problem would have gone back to its builder.
         text = (
             "A browser opened every screen of the prototype at laptop and phone size, "
-            "clicked every button and played the main paths, without a problem.\n\n"
+            "used its buttons, sign-ins and lists, and played the main paths without a "
+            "problem.\n\n"
             f"To click through the prototype, open {self._file(state, PAGE)}, download "
             "it with the button at the top right, and open the downloaded file. If "
             f"only the screens should change, reply `/send-back {state.step.name} "
@@ -472,7 +473,8 @@ class Messages:
 
 def _shown(name: str) -> bool:
     """Whether people see this file somewhere else, or have no use for it."""
-    return name.startswith(f"{PICTURES}/") or name == REPORT or name.endswith(".patch")
+    made = name.startswith((f"{PICTURES}/", f"{PARTS}/")) or name == REPORT
+    return made or name.endswith(".patch")
 
 
 def _cell(text: str) -> str:

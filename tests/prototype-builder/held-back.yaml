@@ -1,6 +1,6 @@
 # The documents that agent 4 sees only after its instructions are finished.
 ready_when: { known: 0, wrong: 0 }
-then: spec-critic
+then: [design-reviewer, spec-critic]
 
 cases:
   - id: owner-approval

@@ -3,7 +3,7 @@ version: 1
 timezone: Asia/Kolkata
 
 # Every run gets a copy of these files, and keeps it as it was at the start.
-shared: [standards.md, prices.yaml]
+shared: [standards.md, prices.yaml, screens.md]
 
 approvers: [lucky1ravi]
 backup: [] # gets the reminder after 24 hours
@@ -26,8 +26,8 @@ limits:
   # Tasks that don't depend on each other are built at the same time. 1 is one by one.
   builds_at_once: 3
   runs:
-    S: { usd: 50, hours: 10 }
-    M: { usd: 400, hours: 60 }
+    S: { usd: 150, hours: 24 }
+    M: { usd: 600, hours: 90 }
     L: { usd: 2500, hours: 240 }
 
 reminders:
@@ -53,6 +53,7 @@ routes:
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
     - prototype-builder
+    - { agent: design-reviewer, reviews: prototype-builder, rounds: 4, after_rounds: next_gate }
     - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate }
     - gate-1
     - architect
@@ -75,6 +76,7 @@ routes:
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
     - { agent: prototype-builder, when: screens }
+    - { agent: design-reviewer, reviews: prototype-builder, rounds: 4, after_rounds: next_gate, when: screens }
     - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate, when: screens }
     - gate-1
     - { agent: architect, when: design }
@@ -141,6 +143,7 @@ routes:
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
     - prototype-builder
+    - { agent: design-reviewer, reviews: prototype-builder, rounds: 4, after_rounds: next_gate }
     - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate }
     - gate-1
 

@@ -8,11 +8,27 @@ from pathlib import Path
 
 from factory.checks import CheckInput, Finding
 from factory.documents import PRD, part, readable, requirements
-from factory.pages import FOLDER, PAGE, PICTURES, REPORT, PageReport, read_report
+from factory.pages import (
+    FOLDER,
+    PAGE,
+    PARTS,
+    PICTURES,
+    REPORT,
+    PageReport,
+    read_report,
+)
 
 NOTES = "04-prototype-notes.md"
 NOTE_PARTS = ("What I chose", "Not in the prototype", "Changes")
-LARGEST_KB = 600
+LARGEST_KB = 1500
+# A page that no requirement asks for by itself, but that every product has.
+STANDARD = "standard"
+# Whoever runs the business gets a first page that says how it is going.
+IN_CHARGE = re.compile(r"admin|owner|manager|operator|platform|director|head of", re.I)
+FEWEST_FIGURES = 3
+SIGNS_IN = re.compile(r"\b(?:sign|log)(?:s|ged|ned|ging|ning)?[ -]?in\b", re.I)
+# Only an app that exists already has one of these.
+EXISTING = ("brand.md", "code-map.md")
 # More than this doesn't help anyone. The first ones often cause the others.
 MOST_PROBLEMS = 20
 NEEDS_SCREEN = re.compile(r"^- Screen: yes\b", re.MULTILINE)
@@ -29,12 +45,25 @@ def check(given: CheckInput) -> list[Finding]:
             )
             return [Finding("fix", problem)]
         case "done":
-            return [Finding("fix", text) for text in _problems(given.files)]
+            found = [Finding("fix", text) for text in _problems(given.files)]
+            report = read_report(given.files)
+            left = report.untried if report else ()
+            return found + [Finding("note", _untried(left))] if left else found
     return []
+
+
+def _untried(left: tuple[str, ...]) -> str:
+    more = f" and {len(left) - 5} more" if len(left) > 5 else ""
+    named = "; ".join(left[:5])
+    return f"There was no time to try everything in the prototype: {named}{more}."
 
 
 def _problems(folder: Path) -> Iterator[str]:
     yield from _notes(folder)
+    parts = [path for path in (folder / PARTS).glob("*") if path.is_file()]
+    if not any(path.suffix == ".js" for path in parts):
+        yield f"{PARTS}/ is missing. Write the prototype there, as kit/guide.md says."
+        return
     page = folder / PAGE
     if not page.is_file():
         yield f"{PAGE} is missing."
@@ -45,8 +74,9 @@ def _problems(folder: Path) -> Iterator[str]:
     for path in sorted((folder / FOLDER).rglob("*")):
         name = path.relative_to(folder).as_posix()
         ours = name in (PAGE, REPORT) or name.startswith(PICTURES)
+        ours = ours or (path in parts and path.suffix in (".js", ".css"))
         if path.is_file() and not ours:
-            yield f"{name} must go into {PAGE}. Everything has to be in one file."
+            yield f"{name} isn't used. Only .js and .css files in {PARTS}/ are."
     report = read_report(folder)
     if report is None:
         yield f"No browser has opened {PAGE}."
@@ -58,6 +88,8 @@ def _problems(folder: Path) -> Iterator[str]:
     if report.screens:
         prd = readable((folder / PRD).read_text(encoding="utf-8"))
         yield from _against(prd, report)
+        if not any((folder / name).is_file() for name in EXISTING):
+            yield from _standard(prd, report)
 
 
 def _notes(folder: Path) -> Iterator[str]:
@@ -77,20 +109,41 @@ def _against(prd: str, report: PageReport) -> Iterator[str]:
         if NEEDS_SCREEN.search(item.body) and item.name not in shown:
             yield (
                 f"{item.name}, {item.title}, needs a screen, but nothing has "
-                f'data-req="{item.name}".'
+                f'req: "{item.name}".'
             )
     for tag in report.tags:
         found = ID.fullmatch(tag)
+        if tag == STANDARD:
+            continue
         if found is None or found[1] not in names:
             yield f'data-req="{tag}" names no requirement.'
     users = (part(prd, "Users") or "").lower()
     for screen in report.screens:
         if not screen.tags:
             yield (
-                f'"{screen.title}" shows no requirement. Take it out, or tag what it '
-                "shows with data-req."
+                f'"{screen.title}" shows no requirement. Name what it shows in `req`, '
+                "or set `standard: true` if every product has such a page."
             )
         if screen.role.lower() not in users:
             yield f'"{screen.role}" isn\'t one of the users in {PRD}.'
     if not report.paths:
         yield 'The list "paths" needs at least one main path.'
+
+
+def _standard(prd: str, report: PageReport) -> Iterator[str]:
+    """What every new product has, whether the requirements say so or not."""
+    if SIGNS_IN.search(prd) and not any(screen.door for screen in report.screens):
+        yield (
+            "People sign in to this product, but no page has `door: true`. Each kind "
+            "of user with an account starts at a sign-in page."
+        )
+    for screen in report.screens:
+        if not (screen.home and IN_CHARGE.search(screen.role)):
+            continue
+        figures, charts = (screen.parts.get(part, 0) for part in ("stat", "chart"))
+        if figures < FEWEST_FIGURES or not charts:
+            yield (
+                f'"{screen.title}", the first page of "{screen.role}", has {figures} '
+                f"key figures and {charts} charts. It needs at least {FEWEST_FIGURES} "
+                "figures and one chart, so that they see how things are going."
+            )

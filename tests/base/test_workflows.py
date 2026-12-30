@@ -14,6 +14,7 @@ import yaml
 
 from factory.cli import login_suffix
 from factory.config import MODELS
+from factory.pages import LOOK_MINUTES
 
 REPO = Path(__file__).parents[2]
 FOLDER = REPO / ".github" / "workflows"
@@ -141,10 +142,16 @@ def test_the_agents_machine_never_gets_the_hidden_tests() -> None:
 
 def test_a_page_from_an_agent_is_opened_without_any_login() -> None:
     steps = load("factory.yml")["jobs"]["agent"]["steps"]
-    opens = [step for step in steps if "factory look" in step.get("run", "")]
-    assert len(opens) == 1
-    assert "env" not in opens[0]
-    assert "timeout-minutes" in opens[0]
+    work = [step.get("run", "").split("factory ")[-1] for step in steps]
+    looks = [at for at, text in enumerate(work) if text.startswith("look step")]
+    again = work.index("work step --again")
+    # The agent sees its page between the two looks, and only then gets its login back.
+    assert looks[0] < again < looks[1]
+    assert len(looks) == 2
+    for at in looks:
+        assert "env" not in steps[at]
+        assert steps[at]["timeout-minutes"] == LOOK_MINUTES
+    assert steps[again]["if"] == steps[looks[1]]["if"]
 
 
 def test_an_agent_is_tested_on_sonnet_unless_someone_chooses_opus() -> None:

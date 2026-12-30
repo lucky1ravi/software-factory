@@ -1,0 +1,12 @@
+/* What a visitor of the website and a customer see. */
+const home = (_, d) => `<section class="hero"><div><h1>Your bike, back on the road by tomorrow</h1><p>Book a repair in a minute. You see the price first, and we write to you when it's ready.</p><div class="k-acts">${button({ title: "Book a repair", look: "main", to: "sign-in" })}${button({ title: "See the prices", to: "prices" })}</div></div><div class="wheel" aria-hidden="true">${kit.icon("clock", 150)}</div></section>`
+  + kit.grid(...[["clock", "Ready the next day", "Three of four repairs are done within 24 hours."], ["coin", "One clear price", "You agree to it before we touch the bike."], ["shield", "One year of warranty", "On every part and every hour of work."]].map(([pic, title, text]) => kit.card({ size: "w4", title, text, body: `<span class="k-pic main">${kit.icon(pic)}</span>` })))
+  + kit.offers(d.services.slice(0, 3).map((s) => ({ title: s.name, star: s.star, price: money(s.price), text: s.about, act: { title: "Book this", to: "sign-in" } })));
+const prices = (_, d) => kit.head({ title: "Prices", text: "Parts are extra. We ask you before we use one.", req: "REQ-1" }) + kit.offers(d.services.filter((s) => s.on).map((s) => ({ title: s.name, star: s.star, price: money(s.price), per: `about ${s.minutes} minutes`, text: s.about, act: { title: "Book this", to: "sign-in" } })));
+
+function mine(_, d) {
+  const own = d.repairs.filter((x) => x.customer === d.me), next = own.filter((x) => ["Booked", "In work", "Ready", "Waits for a part"].includes(x.state));
+  return kit.head({ title: "My repairs", text: next.length ? `${next.length} ${next.length === 1 ? "bike is" : "bikes are"} with us or booked.` : "No bike is with us at the moment.", acts: [{ title: "Book a repair", icon: "plus", look: "main", open: "book" }] })
+    + (d.full ? kit.note({ tone: "warn", title: "Fully booked.", text: "The next free day is in 6 days. You can still book for then." }) : "") + repairTable("mine", own, { mine: "customer", few: "One customer has only a few repairs", req: "REQ-3" });
+}
+const mySettings = (_, d) => kit.head({ title: "Settings" }) + kit.card({ title: "Messages", text: "By email, to greta.haas@example.com.", req: "REQ-6", body: kit.rows([["ready", "My bike is ready", "Straight away"], ["before", "The day before a booking", "At 18:00"], ["news", "News from the workshop", "At most once a month"]].map(([id, title, text]) => ({ title, text, control: kit.toggle({ on: d.tell[id], label: title, do: "tell", arg: id }) }))) });

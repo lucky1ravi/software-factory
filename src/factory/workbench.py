@@ -12,7 +12,7 @@ import shlex
 import shutil
 import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from factory.code import (
@@ -38,10 +38,11 @@ from factory.packages import (
     read_bom,
     with_changes,
 )
+from factory.pages import was_changed
 from factory.providers import Runner
 from factory.scan import Scan, Scans, ScanSettings, scan
 from factory.screens import ScreenLook, photograph, tour_browser
-from factory.stepfolder import APP, AgentResult, StepFolder
+from factory.stepfolder import APP, AgentResult, StepFolder, StepOrder
 
 log = logging.getLogger("factory")
 SET_UP_SECONDS = 900
@@ -49,6 +50,8 @@ TEST_SECONDS = 1200
 # Starting an app and photographing its screens.
 TOUR_SECONDS = 600
 HISTORY = "history"
+# An agent that sees its page and works on it once more gets this share the first time.
+FIRST_SHARE = 0.65
 LOCK_NPM = (
     "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --silent"
 )
@@ -126,7 +129,8 @@ def run_agent(claude: Runner, folder: StepFolder) -> AgentResult:
         return earlier
     order = folder.order().code
     if order is None or (order.optional and not folder.archive.is_file()):
-        result = claude.run(folder)
+        with folder.ordered(_first_share(folder.order())):
+            result = claude.run(folder)
     else:
         try:
             code = _open_code(folder, order)
@@ -136,6 +140,55 @@ def run_agent(claude: Runner, folder: StepFolder) -> AgentResult:
             result = claude.run(folder)
             folder.patch.write_text(code.patch(), encoding="utf-8")
         shutil.rmtree(folder.app, ignore_errors=True)
+    folder.write_result(result)
+    return result
+
+
+def _first_share(order: StepOrder) -> StepOrder:
+    """The limits of the first session, if a second one follows."""
+    if not order.again:
+        return order
+    usd, seconds = order.usd * FIRST_SHARE, round(order.seconds * FIRST_SHARE)
+    return replace(order, usd=usd, seconds=seconds)
+
+
+def looks_again(folder: StepFolder) -> bool:
+    """Whether the agent has made a page, and gets to see and improve it."""
+    result = folder.result()
+    return bool(folder.order().again and result and result.ok and was_changed(folder))
+
+
+def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
+    """Start the agent once more, now with pictures of its page.
+
+    If this session fails, what the first one made counts, for that was finished.
+    """
+    first = folder.result()
+    if first is None or not looks_again(folder):
+        return None
+    order = folder.order()
+    left = replace(
+        order,
+        prompt=order.again,
+        usd=max(order.usd - first.usd, order.usd * (1 - FIRST_SHARE)),
+        seconds=round(order.seconds * (1 - FIRST_SHARE)),
+    )
+    with tempfile.TemporaryDirectory() as place:
+        before = Path(place) / "work"
+        shutil.copytree(folder.work, before, symlinks=True)
+        with folder.ordered(left):
+            second = claude.run(folder)
+        if not second.ok:
+            log.warning("The second look didn't work: %s", second.problem)
+            shutil.rmtree(folder.work, ignore_errors=True)
+            shutil.copytree(before, folder.work, symlinks=True)
+    result = replace(
+        second if second.ok else first,
+        usd=first.usd + second.usd,
+        turns=first.turns + second.turns,
+        models=tuple(sorted({*first.models, *second.models})),
+        denied=(*first.denied, *second.denied),
+    )
     folder.write_result(result)
     return result
 

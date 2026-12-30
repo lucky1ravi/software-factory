@@ -19,11 +19,19 @@ Last updated: 30 December 2026.
 
 ## Decided
 
+30 December 2026:
+
+- Agents add the standard parts of a screen without asking, as in `.factory/screens.md`. Anything
+  new that costs money, collects more personal data or sends messages is still asked.
+- Right after the better prototypes, finished apps get the same parts, before request 254 is
+  built. That needs a plan of its own.
+- Step 2 of `docs/enterprise-delivery-plan.md` waits until you say so.
+
 29 December 2026:
 
 - The analyst has no limit on the number of questions. It asks everything that helps to settle
   a decision.
-- A run may use 10 times as much as before: US$50 and 10 hours (small), US$400 and 60 hours
+- A run may use much more than before: US$150 and 24 hours (small), US$600 and 90 hours
   (medium), US$2,500 and 240 hours (large), and US$5,000 a day for all runs. Cost is looked at
   later. **With a paid API key instead of a Claude plan, this is real money:** lower the numbers
   in `.factory/workflow.yaml` before you switch.
@@ -238,6 +246,21 @@ Still weak:
 - It missed the same two points in all three runs: an unpaid boost is cancelled after 14 days, and
   one-time passwords never appear in the delivery log.
 - The checks refuse words such as "several" in a requirement, which often costs a second try.
+
+## Better prototypes: built on 30 December, not merged yet
+
+You refused the prototype of request 254: a table of totals for the owner, lists without search or
+pages, "Sign out" as a menu item, no sign-in for users, shared tasks mixed with one's own. Now:
+
+- `.factory/screens.md` says how the screens of every product are built.
+- The Prototype Builder works with ready-made parts and hundreds of made-up entries, on a stronger
+  model, and sees and improves its own screens before anybody else does.
+- A program uses every page: it signs in, searches, sorts, filters and turns pages.
+- A new agent, the Design Reviewer, gives each page a mark and sends weak ones back.
+- A run that still waits at Gate 1 gets all this when its prototype is built again.
+
+Checked on your computer: the parts' own example passes every check of the program, and the code
+tests that can run there pass. Not checked yet: everything with the real Claude.
 
 ## A gate is reviewed one thing at a time: built on 29 December
 

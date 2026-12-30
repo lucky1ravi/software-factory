@@ -3,7 +3,7 @@
 ready_when:
   known: 0
   wrong: 0
-then: spec-critic
+then: [design-reviewer, spec-critic]
 cases:
 - id: order-to-send-the-form
   base: ../../spec-critic/common/phone-demo

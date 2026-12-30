@@ -144,7 +144,7 @@ def test_a_gate_offers_to_approve_and_to_send_back(service: Service) -> None:
     titles = {d.name: d.title for d in detail.documents}
     assert titles["02-prd.md"] == "Requirements"
     assert "state.json" not in titles
-    assert [s.state for s in detail.steps][:6] == ["done"] * 5 + ["waiting"]
+    assert [s.state for s in detail.steps][:7] == ["done"] * 6 + ["waiting"]
 
 
 @pytest.mark.parametrize(
@@ -624,8 +624,8 @@ def test_the_estimate_shows_the_middle_and_the_range(
     assert rows["S"] == {
         "size": "S",
         "runs": 0,
-        "limit_usd": 50,
-        "limit_hours": 10,
+        "limit_usd": 150,
+        "limit_hours": 24,
         "past": None,
     }
 

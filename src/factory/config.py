@@ -121,6 +121,8 @@ class AgentSpec:
     hands_over: tuple[str, ...]
     form: str | None = None
     code: CodeUse | None = None
+    # Whether it's started once more to improve what a browser has shown of its page.
+    looks_again: bool = False
 
 
 @dataclass(frozen=True)
