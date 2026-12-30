@@ -10,7 +10,7 @@
 - The sample "now" is 29 Dec 2026, 10:00. All people and addresses are made up.
 - User sample password Monsoon-42, SMS code 482913. Super admin: owner@example.com, Harbour-77.
 - Dashed "Sample only" boxes stand in for email links, the payment service, lost internet and other people's actions.
-- A screen picked in the dark bar starts again with fresh sample data, so a change made as super admin doesn't carry over to a user screen picked there.
+- A screen picked in the dark bar starts again with fresh sample data, but keeps what the super admin changed, until the page is loaded again. A blocked or deleted user then sees only the sign-in page.
 
 ## Not in the prototype
 - REQ-19: sending reminders happens in the background.
@@ -35,3 +35,6 @@
 - Super admin area with its own sign-in: totals, users, plans and coupons, messages, settings (comment 6, REQ-32 to REQ-52).
 - Users got a "Plan" page to buy, use coupons and cancel; plan limits and notices now apply.
 - "Privacy contact" moved to the super admin's settings. The notices page is now a sample box under the shared list.
+- The super admin's changes stay when the screen or role is switched (review 1).
+- A reminder way that isn't offered is left out of the account page and the "Allow notifications" box (review 1).
+- Email addresses in the user list and on "One user" are in normal weight, to fit a phone (review 2).

@@ -111,6 +111,7 @@
   .shade { align-content: safe center; gap: 10px; }
   .shade .sample { width: 100%; max-width: 420px; margin: 0; }
   h1.done { text-decoration: line-through; color: var(--quiet); }
+  h1.email { font-weight: 400; }
   .msg { overflow-wrap: break-word; }
   .tag { display: inline-block; font-size: 14px; font-weight: 600; border-radius: 6px; padding: 0 8px; background: var(--soft); color: var(--main); white-space: nowrap; }
   .tag.bad { background: #fdecea; color: var(--bad); }
@@ -197,6 +198,8 @@ function fresh() {
     ways: { Notification: true, Email: true, SMS: false, WhatsApp: false },
     phone: '', phoneNew: '', codeTries: 0, codeOld: false, codes: 0, limits: { SMS: null, WhatsApp: null }, newEmail: '',
     nextId: 20,
+    // What the super admin changed. It is applied again when another screen or role is picked.
+    kept: [],
     tasks: [
       task(1, 'asha', 'Book train tickets to Pune', { due: '2027-01-05', time: '09:00', rd: '2027-01-04', rt: '18:00', people: [person('rahul', 'Update'), person('priya', 'View only')] }),
       task(2, 'asha', 'Plan the family lunch for New Year', { due: '2026-12-31', people: [person('rahul', 'Edit')] }),
@@ -211,6 +214,7 @@ function fresh() {
   };
 }
 let data = fresh();
+const change = (apply) => { apply(); data.kept.push(apply); };
 
 const prepare = {
   'list-offline': () => { data.offline = true; data.server = JSON.parse(JSON.stringify(data.tasks)); },
@@ -292,7 +296,7 @@ function row(t) {
     ${msg('row' + t.id)}</li>`;
 }
 function notifyBox() {
-  if (!data.ways.Notification || data.perm) return '';
+  if (!data.offered.Notification || !data.ways.Notification || data.perm) return '';
   return `<section data-req="REQ-21"><p>Get reminders on this device, with its usual sound.</p>${btn('Allow notifications', 'askPerm')}
     ${data.asking ? sample(`Here the browser asks for permission.<br>${sbtn('Sample: choose Allow', 'perm', 'allowed')}${sbtn('Sample: choose Block', 'perm', 'blocked')}`) : ''}</section>`;
 }
@@ -388,7 +392,7 @@ function settingsView() {
   const way = (w) => `<div class="way"><span><strong>${w}</strong> <span class="tag ${data.ways[w] ? '' : 'grey'}">${data.ways[w] ? 'On' : 'Off'}</span></span>${btn(data.ways[w] ? 'Switch off' : 'Switch on', 'way', w).replace('<button', `<button aria-label="${data.ways[w] ? 'Switch off' : 'Switch on'} ${w}"`)}</div>${msg('w' + w)}`;
   return `<h1>Reminder settings</h1>
   <section data-req="REQ-22 REQ-49"><h2>How to remind me</h2>${Object.keys(data.ways).filter((w) => data.offered[w]).map(way).join('')}</section>
-  ${data.perm === 'blocked' && data.ways.Notification ? '<div class="msg bad" data-req="REQ-21">Notifications are blocked on this device. To allow them, open your browser\'s settings for this site, set Notifications to Allow, and reload.</div>' : ''}
+  ${data.perm === 'blocked' && data.offered.Notification && data.ways.Notification ?'<div class="msg bad" data-req="REQ-21">Notifications are blocked on this device. To allow them, open your browser\'s settings for this site, set Notifications to Allow, and reload.</div>' : ''}
   ${notifyBox()}
   <section data-req="REQ-23"><h2>Mobile number (optional)</h2>
   ${data.phone ? `<p>${data.phone} <span class="tag">Confirmed</span></p>${btn('Remove number', 'noPhone')}` : '<p class="quiet">Needed for SMS and WhatsApp. Indian numbers only.</p>'}
@@ -402,6 +406,11 @@ function settingsView() {
   <p class="quiet">A day runs from midnight to midnight, India time. A message over the limit is not sent, then or later. Your other ways still work.</p></section>`;
 }
 const contactLine = () => `<p>${esc(data.contact.name || 'Not filled in yet')}</p><p class="email">${em(data.contact.email)}</p>`;
+function reminderSummary() {
+  const ways = Object.entries(data.ways).filter(([w]) => data.offered[w]).map(([w, on]) => `${w} ${on ? 'on' : 'off'}`);
+  const limits = ['SMS', 'WhatsApp'].filter((w) => data.offered[w]).map((w) => `${limitOf(w)} ${w}`);
+  return (ways.length ? `${ways.join(', ')}.` : 'No reminder ways are offered now.') + (limits.length ? ` Daily limit: ${limits.join(', ')}.` : '');
+}
 function accountView() {
   const shares = data.tasks.filter((t) => t.owner === data.me && !t.archived && t.people.length);
   return `<h1>My account</h1>
@@ -410,7 +419,7 @@ function accountView() {
     <dt>Plan</dt><dd>${planOf(data.me).name} · <a href="#plans">Plan and payments</a></dd>
     <dt>Payments</dt><dd>${payList(data.emails[data.me])}</dd>
     <dt>Mobile number</dt><dd>${data.phone || 'None'}</dd>
-    <dt>Reminder settings</dt><dd>${Object.entries(data.ways).map(([k, v]) => `${k} ${v ? 'on' : 'off'}`).join(', ')}. Daily limit: ${limitOf('SMS')} SMS, ${limitOf('WhatsApp')} WhatsApp.</dd>
+    <dt>Reminder settings</dt><dd>${reminderSummary()}</dd>
     <dt>Tasks you share</dt><dd>${shares.length ? shares.map((t) => `<p><strong>${esc(t.text)}</strong></p>${t.people.map((p) => `<span class="email">${em(email(p.who))}</span>`).join('')}`).join('') : 'None'}</dd></dl>
     <p class="quiet">For any other request about your data, write to:</p>${contactLine()}</section>
   <section data-req="REQ-27"><h2>Change email</h2><form>${field('New email', 'mail', '', 'email', 'autocomplete="off"')}${field('Current password', 'mailPass', '', 'password', 'autocomplete="off"')}
@@ -486,7 +495,7 @@ function adminHome() {
 function adminUsers() {
   const list = registered().filter((w) => data.emails[w].includes(data.find)).sort((a, b) => data.acct[b].joined.localeCompare(data.acct[a].joined));
   return `<h1>Users</h1><form data-req="REQ-34">${field('Find by email', 'find', data.find, 'text', 'autocomplete="off"')}<div class="row"><button class="b primary" data-do="find">Find</button>${data.find ? btn('Show all', 'findAll') : ''}</div>${msg('find')}</form>
-  ${list.length ? `<ul class="items" data-req="REQ-34">${list.map((w) => { const a = data.acct[w]; return `<li><strong class="email">${em(data.emails[w])}</strong><div class="quiet">${a.plan} · tasks: ${owned(w).length} · signed up ${fmt(a.joined)} · last sign-in ${a.last ? fmt(a.last) : 'never'}${a.blocked ? ' · <span class="tag bad">Blocked</span>' : ''}</div><button class="b" data-do="openUser" data-n="${w}" aria-label="Open ${esc(data.emails[w])}">Open</button></li>`; }).join('')}</ul><p class="quiet">Newest first, 50 to a page.</p>` : '<p data-req="REQ-34">No user was found.</p>'}`;
+  ${list.length ? `<ul class="items" data-req="REQ-34">${list.map((w) => { const a = data.acct[w]; return `<li><span class="email">${em(data.emails[w])}</span><div class="quiet">${a.plan} · tasks: ${owned(w).length} · signed up ${fmt(a.joined)} · last sign-in ${a.last ? fmt(a.last) : 'never'}${a.blocked ? ' · <span class="tag bad">Blocked</span>' : ''}</div><button class="b" data-do="openUser" data-n="${w}" aria-label="Open ${esc(data.emails[w])}">Open</button></li>`; }).join('')}</ul><p class="quiet">Newest first, 50 to a page.</p>` : '<p data-req="REQ-34">No user was found.</p>'}`;
 }
 function adminUser() {
   const w = data.uid, a = data.acct[w];
@@ -533,6 +542,11 @@ function adminSettings() {
 }
 const adminOnly = (view) => () => data.admin ? view() : adminSignin();
 
+const changeUser = (values, what) => {
+  const who = data.uid;
+  // A user who signed up during this visit is gone after another screen is picked.
+  change(() => { if (data.acct[who]) { Object.assign(data.acct[who], values); log(who, what); } });
+};
 const adminActions = {
   adSignin: () => {
     if (data.adminTries >= 5) return say('adSignin', 'Refused. Wait 15 minutes, then try again.', 'bad');
@@ -541,7 +555,7 @@ const adminActions = {
   },
   adForgot: () => say('adSignin', 'If this is the super admin email, we sent it a reset link, valid for 30 minutes.'),
   adSignout: () => { data.admin = false; data.f = {}; say('top', 'You are signed out.', 'info'); go('a-signin'); },
-  lateDone: () => { data.pay.filter((p) => p.late).forEach((p) => { p.status = 'Refunded'; }); say('late', 'Refund reported. No plan or renewal changed.'); },
+  lateDone: () => { change(() => data.pay.filter((p) => p.late).forEach((p) => { p.status = 'Refunded'; })); say('late', 'Refund reported. No plan or renewal changed.'); },
   find: () => { data.find = f('find').toLowerCase(); if (!data.find) say('find', 'Type an email or part of it.', 'info'); },
   findAll: () => { data.find = ''; delete data.f.find; },
   openUser: (w) => { data.uid = w; data.seeTasks = false; data.f = {}; go('a-user'); },
@@ -549,19 +563,20 @@ const adminActions = {
   gift: () => {
     const end = f('giftEnd'), a = data.acct[data.uid], plan = f('giftPlan') || 'Pro';
     if (!end || end < TODAY) return say('gift', 'Not saved. Pick an end date from today on. The plan stays.', 'bad');
-    Object.assign(a, { plan, free: end, renews: '', cancelled: false }); log(data.uid, `${plan} given free`); data.f = {}; say('gift', 'Plan given. The user is told by email.');
+    changeUser({ plan, free: end, renews: '', cancelled: false }, `${plan} given free`); data.f = {}; say('gift', 'Plan given. The user is told by email.');
   },
-  endGift: () => { Object.assign(data.acct[data.uid], { plan: 'Free', free: '' }); log(data.uid, 'Free plan ended'); say('gift', 'Ended. The user is on Free and is told by email.'); },
+  endGift: () => { changeUser({ plan: 'Free', free: '' }, 'Free plan ended'); say('gift', 'Ended. The user is on Free and is told by email.'); },
   askBlock: () => { data.dialog = 'block'; },
-  block: () => { Object.assign(data.acct[data.uid], { blocked: true, renews: '' }); data.dialog = ''; log(data.uid, 'Account blocked'); say('block', 'Blocked. Any renewal is cancelled, and the user is told by email.'); },
-  unblock: () => { data.acct[data.uid].blocked = false; log(data.uid, 'Account unblocked'); say('block', 'Unblocked. The user can sign in; only they can start a renewal again.'); },
+  block: () => { changeUser({ blocked: true, renews: '' }, 'Account blocked'); data.dialog = ''; say('block', 'Blocked. Any renewal is cancelled, and the user is told by email.'); },
+  unblock: () => { changeUser({ blocked: false }, 'Account unblocked'); say('block', 'Unblocked. The user can sign in; only they can start a renewal again.'); },
   adDelete: () => {
     if (f('typed').toLowerCase() !== data.emails[data.uid]) return say('adDel', 'That email does not match. Nothing was erased.', 'bad');
-    erase(data.uid); data.f = {};
+    const who = data.uid;
+    change(() => erase(who)); data.f = {};
   },
   editPlan: (name) => { data.edit = name; data.f = {}; toast(`Editing ${name} in the form below the plans.`, 'info'); },
   stopEdit: () => { data.edit = undefined; data.f = {}; },
-  withdraw: (name) => { data.plans.find((p) => p.name === name).withdrawn = true; say('plan' + name, 'Withdrawn. New buyers don’t see it; people on it keep it.'); },
+  withdraw: (name) => { change(() => { data.plans.find((p) => p.name === name).withdrawn = true; }); say('plan' + name, 'Withdrawn. New buyers don’t see it; people on it keep it.'); },
   savePlan: () => {
     const e = data.plans.find((p) => p.name === data.edit), name = e ? e.name : f('pName'), price = e && !e.price ? '0' : f('pPrice');
     const sms = f('pSMS'), wa = f('pWA'), people = f('pPeople'), tasks = f('pTasks').toLowerCase(), no = (t) => say('planForm', `Not saved. ${t}`, 'bad'), whole = (s) => /^\d+$/.test(s);
@@ -572,10 +587,11 @@ const adminActions = {
     if (!whole(people) || Number(people) > 20) return no('People per task is 0 to 20.');
     if (!whole(tasks) && tasks !== 'no limit') return no('Tasks is a number or “no limit”.');
     const v = { name, price: Number(price), SMS: Number(sms), WhatsApp: Number(wa), people: Number(people), tasks: whole(tasks) ? Number(tasks) : tasks };
-    if (e) Object.assign(e, v); else data.plans.push(v);
+    const isEdit = Boolean(e);
+    change(() => { if (isEdit) Object.assign(data.plans.find((p) => p.name === name), v); else data.plans.push({ ...v }); });
     data.edit = undefined; data.f = {}; say('planForm', `${name} saved at ₹${v.price}.`);
   },
-  couponOff: (code) => { data.coupons.find((c) => c.code === code).off = true; },
+  couponOff: (code) => { change(() => { data.coupons.find((c) => c.code === code).off = true; }); },
   addCoupon: () => {
     const code = f('cCode').toUpperCase(), kind = f('cKind'), value = f('cValue'), limited = f('cLimit') !== 'no', no = (t) => say('couponForm', `Not saved. ${t}`, 'bad');
     if (!code) return no('Type a code.');
@@ -584,7 +600,8 @@ const adminActions = {
     if (kind === 'percent' && Number(value) > 100) return no('A percentage is 1 to 100.');
     const end = f('cEnd'), uses = f('cUses');
     if (limited && (!end || end < TODAY || !/^[1-9]\d*$/.test(uses))) return no('Give an end date from today on and total uses above 0.');
-    data.coupons.unshift({ code, kind, value: Number(value), plan: kind === 'days' ? f('cPlan') : '', ...(limited ? { end, uses: Number(uses), used: 0 } : {}) });
+    const coupon = { code, kind, value: Number(value), plan: kind === 'days' ? f('cPlan') : '', ...(limited ? { end, uses: Number(uses), used: 0 } : {}) };
+    change(() => data.coupons.unshift({ ...coupon }));
     data.f = {}; say('couponForm', `Coupon ${code} saved. It is at the top of the list.`);
   },
   askNotice: () => {
@@ -592,13 +609,13 @@ const adminActions = {
     if (!text || text.length > 500) return say('note', text ? `Nothing was sent. A notice has up to 500 characters; yours has ${text.length}.` : 'Nothing was sent. The notice is empty.', 'bad');
     data.noticeDraft = text; data.dialog = 'notice';
   },
-  sendNotice: () => { data.dialog = ''; data.notice = data.noticeDraft; delete data.f.note; say('note', `Notice sent once to each of ${registered().length} users.`); },
+  sendNotice: () => { const text = data.noticeDraft; data.dialog = ''; change(() => { data.notice = text; }); delete data.f.note; say('note', `Notice sent once to each of ${registered().length} users.`); },
   noFail: () => { data.failed = []; },
-  offer: (w) => { data.offered[w] = !data.offered[w]; },
+  offer: (w) => { const on = !data.offered[w]; change(() => { data.offered[w] = on; }); },
   saveStart: () => {
     const s = f('sS'), w = f('sW');
     if (!/^\d+$/.test(s) || !/^\d+$/.test(w)) return say('start', 'Not saved. Type whole numbers, 0 or more.', 'bad');
-    data.start = { SMS: Number(s), WhatsApp: Number(w) }; data.f = {}; say('start', 'Saved. People who never changed theirs get these, within their plan.');
+    change(() => { data.start = { SMS: Number(s), WhatsApp: Number(w) }; }); data.f = {}; say('start', 'Saved. People who never changed theirs get these, within their plan.');
   },
 };
 
@@ -859,7 +876,7 @@ const actions = {
     const name = f('cName'), mail = f('cEmail');
     if (!name) return say('contact', 'Not saved. The name can\'t be empty.', 'bad');
     if (!emailOk(mail)) return say('contact', 'Not saved. Type a valid email.', 'bad');
-    data.contact = { name, email: mail }; data.f = {}; say('contact', 'Contact saved. The privacy notice now shows it.');
+    change(() => { data.contact = { name, email: mail }; }); data.f = {}; say('contact', 'Contact saved. The privacy notice now shows it.');
   },
 };
 
@@ -880,6 +897,12 @@ function draw() {
   const now = here();
   // After signing out, only the sign-in pages (and the notice) show, also with the back button.
   const admin = now.id.startsWith('a-');
+  // A user whom the super admin blocked or deleted only gets the sign-in pages.
+  const account = data.acct[data.me];
+  if (!admin && !data.signedOut && (!account || account.blocked)) {
+    data.signedOut = true;
+    say('top', account ? 'This account is blocked.' : 'This account was deleted.', 'bad');
+  }
   const blocked = !admin && data.signedOut && !signedOutScreens.includes(now.id) && now.id !== 'privacy';
   if (!data.signedOut && signedOutScreens.includes(now.id)) data.signedOut = true;
   const narrow = blocked || signedOutScreens.includes(now.id) || (admin && (!data.admin || now.id === 'a-signin'));
@@ -892,7 +915,13 @@ function draw() {
     .map((item) => option(item.id, item.title, item === now)).join('');
 }
 const go = (id) => { location.hash = id; };
-const start = (id) => { data = fresh(); prepare[id]?.(); };
+const start = (id) => {
+  const kept = data.kept;
+  data = fresh();
+  kept.forEach((apply) => apply());
+  data.kept = kept;
+  prepare[id]?.();
+};
 function jump(id) { start(id); if (location.hash === '#' + id) draw(); else go(id); }
 document.getElementById('role').onchange = (event) => jump(screens.find((item) => item.role === event.target.value).id);
 document.getElementById('screen').onchange = (event) => jump(event.target.value);

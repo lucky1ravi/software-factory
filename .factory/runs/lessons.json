@@ -3056,7 +3056,7 @@
    "agent": "prototype-builder",
    "app": null,
    "kind": "avoid",
-   "text": "REQ-40, REQ-49, REQ-51; a-plans, a-settings, a-messages, plans, settings, list, account: Picking another screen starts again with fresh sample data, so your comment that users use these settings can't be seen; the account page and the notification box also ignore which reminder ways are offered. Keep the super admin's changes when the screen or role is switched, and leave ways that aren't offered out of those two places.",
+   "text": "In a prototype with several roles, a change made by one role must still show after the viewer switches role or screen, and every place that shows the changed setting, including summaries and prompts, must follow it.",
    "said": "REQ-40, REQ-49, REQ-51; a-plans, a-settings, a-messages, plans, settings, list, account: Picking another screen starts again with fresh sample data, so your comment that users use these settings can't be seen; the account page and the notification box also ignore which reminder ways are offered. Keep the super admin's changes when the screen or role is switched, and leave ways that aren't offered out of those two places.",
    "by": "spec-critic",
    "at": "2026-12-30T09:19:17+00:00",

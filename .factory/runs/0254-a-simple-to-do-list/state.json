@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 3,
- "status": "working",
+ "position": 4,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1361,15 +1361,27 @@
    "limit_usd": 3,
    "limit_seconds": 2700,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-30T09:24:00+00:00",
+   "usd": 0.5444921,
+   "turns": 35,
+   "session": "6ed3567e-b6e9-4721-9564-cc03cc14968b",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "On \"Reminder settings\", the daily limit for SMS and WhatsApp and the line under the mobile number still show when the super admin no longer offers those ways. Plan descriptions still name them too.",
+    "In one user's history (asha.verma@example.com), \"Reminder settings changed\" is listed after \"Signed out\" on the same evening."
+   ],
+   "files": {
+    "04-prototype-notes.md": "72f58e25388f76fcaa50844a1f199819fece65eb535fc2c482bb2ebc1ea7ae3e",
+    "prototype/index.html": "a42e275fb06905be3276f4130a839674ddd50b7c937c440d942892fa05ab1cd9",
+    "prototype/pictures/laptop-a-user.png": "84d17129184caff02bb2856c5aed3a6e27d5a35c1d2107cbb8e58c10a5ce9b8f",
+    "prototype/pictures/laptop-a-users.png": "02bca12df2135408e6f3d0d0ccb706ba4d1005e633487bcf08bb1fad14c8e93b",
+    "prototype/pictures/overview-4.png": "f9c93df46576c0e2d9b746164f82cf2fde6a58737fe4926038cded2f34e86368",
+    "prototype/pictures/overview-5.png": "bdc2013b92cc96ac8b5a2b92faf2f25125e573c3faf838033b6b073f614401c3",
+    "prototype/pictures/phone-4.png": "4ee6d23a22116d2415e9d300e8df70e7ea81f13f11c3ba65c260d88456248272",
+    "prototype/pictures/phone-5.png": "965254dfc49a17481c5996c247fbd7e6ec2600990664bee2461c581a611e27f6"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -1384,10 +1396,7 @@
  "failures": {
   "product-analyst: req-# says \"simple\". say how much, with a number.": 1
  },
- "to_fix": [
-  "REQ-40, REQ-49, REQ-51; a-plans, a-settings, a-messages, plans, settings, list, account: Picking another screen starts again with fresh sample data, so your comment that users use these settings can't be seen; the account page and the notification box also ignore which reminder ways are offered. Keep the super admin's changes when the screen or role is switched, and leave ways that aren't offered out of those two places.",
-  "REQ-34; a-users, a-user: The bold address breaks before \"org\" in the user list, and the single-user heading uses the same bold style (lessons L55, L90). Give it a line that fits on a 375 px phone, for example in normal weight as in the failed messages list."
- ],
+ "to_fix": [],
  "open_points": [
   "REQ-28, REQ-23, REQ-52: The rules disagree on what is left after someone deletes their account. REQ-28.a says only payment records remain, but the day's count of phone codes keeps the number and the failed-message list holds the email for 30 days. Name the code count as an exception in REQ-28.a and under \"Kept for\", and add a \"Suggested\" line that deleting an account removes its failed messages."
  ],
@@ -1402,9 +1411,7 @@
   "L18",
   "L37"
  ],
- "learning": [
-  "L114"
- ],
+ "learning": [],
  "warned": [],
  "log": [
   {
