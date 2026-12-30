@@ -229,7 +229,7 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -895,12 +895,14 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-30T08:58:04+00:00",
+   "usd": 0.2661752,
+   "turns": 16,
+   "session": "cc1e2105-5fb1-477e-b85a-b86a1270ad02",
+   "outcome": "failed",
+   "problems": [
+    "REQ-46 says \"simple\". Say how much, with a number."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -912,9 +914,11 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
+ "failures": {
+  "product-analyst: req-# says \"simple\". say how much, with a number.": 1
+ },
  "to_fix": [
-  "Follow the comment in comments/gate-1-1.md."
+  "REQ-46 says \"simple\". Say how much, with a number."
  ],
  "open_points": [],
  "broke": [
