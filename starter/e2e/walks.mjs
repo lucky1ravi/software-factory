@@ -11,6 +11,7 @@ export const walks = [
     name: "Add a person",
     async run(page) {
       await page.getByRole("link", { name: "Team" }).click();
+      await page.getByRole("button", { name: "Add a person" }).click();
       await page.getByLabel("Name", { exact: true }).fill("Walked In");
       await page.getByLabel("Email", { exact: true }).fill("walked.in@example.com");
       await page.getByLabel("Temporary password").first().fill("temporary words 3");

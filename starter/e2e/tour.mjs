@@ -10,6 +10,8 @@ import { addRecords, moreScreens } from "./tour-data.mjs";
 
 const { BASE_URL, E2E_EMAIL, E2E_PASSWORD, SCREENS_DIR, CHROMIUM_PATH } = process.env;
 const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 360, height: 740 } };
+// The second one is the menu of products that were made before it moved to the side.
+const MENU = 'nav[aria-label="Main menu"], header nav';
 const TALLEST = 4000;
 const MOST_SCREENS = 9;
 const MOST_WALKS = 12;
@@ -46,7 +48,7 @@ async function signIn(page) {
   await page.getByLabel("Six-digit code").fill(code(shown.split(": ")[1].trim()));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "I have saved them" }).click();
-  await page.locator("header nav").waitFor();
+  await page.locator(MENU).first().waitFor();
 }
 
 /** Calls the app's own API as the person who is signed in. */
@@ -132,7 +134,8 @@ try {
     problems.push(`e2e/tour-data.mjs stopped: ${String(error.message).split("\n")[0]}`);
   }
   const menu = await page
-    .locator("header nav a")
+    .locator(MENU)
+    .locator("a")
     .evaluateAll((links) => links.map((a) => [a.getAttribute("href"), a.innerText.trim()]));
   for (const [href, words] of [...menu, ...moreScreens].slice(0, MOST_SCREENS)) {
     for (const [size, viewport] of Object.entries(SIZES)) {
@@ -141,11 +144,17 @@ try {
       await page.goto(new URL(href, BASE_URL).href);
       await page.reload({ waitUntil: "networkidle" });
       for (const error of errors.slice(0, 3)) problems.push(`${words}: the page stops with an error: ${error}`);
-      const [wider, tall] = await page.evaluate(() => [
-        document.documentElement.scrollWidth - innerWidth,
-        document.documentElement.scrollHeight,
-      ]);
+      // The menu stays while the page scrolls in a box of its own, so that box counts too.
+      const [wider, tall] = await page.evaluate(() => {
+        const all = document.documentElement;
+        const box = document.querySelector(".k-scroll") ?? all;
+        return [
+          Math.max(all.scrollWidth - innerWidth, box.scrollWidth - box.clientWidth),
+          all.scrollHeight + box.scrollHeight - box.clientHeight,
+        ];
+      });
       if (wider > 0) problems.push(`${words}: on a ${size} screen the page is ${wider} pixels too wide.`);
+      await page.setViewportSize({ width: viewport.width, height: Math.min(Math.max(tall, viewport.height), TALLEST) });
       await page.screenshot({
         path: `${SCREENS_DIR}/${slug(words)}-${size}.png`,
         fullPage: true,

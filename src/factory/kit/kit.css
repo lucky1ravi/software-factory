@@ -133,7 +133,7 @@ svg { display: block; flex: none; }
 .k-photo { display: flex; align-items: center; gap: 20px; } .k-photo p { margin: 2px 0 11px; color: var(--ink-2); font-size: 13.5px; } .k-photo label { cursor: pointer; } .k-photo label:focus-within { outline: 2px solid var(--main); outline-offset: 2px; }
 .k-faces { display: inline-flex; } .k-faces .k-face { margin-left: -6px; border: 2px solid var(--card); box-sizing: content-box; }
 .k-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.k-person > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.k-person > span:last-child { min-width: 0; overflow: hidden; overflow-wrap: anywhere; text-overflow: ellipsis; }
 .k-person small { display: block; color: var(--ink-3); font-size: 12.5px; }
 .k-quiet { color: var(--ink-3); } .k-soft { color: var(--ink-2); } .k-num { font-variant-numeric: tabular-nums; }
 

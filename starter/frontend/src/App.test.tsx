@@ -28,6 +28,9 @@ function server(path: string, init?: RequestInit) {
   if (path === "/api/me") {
     return answer(200, signedIn);
   }
+  if (path.startsWith("/api/team/page")) {
+    return answer(200, { rows: [], found: 0, total: 0, page: 1, size: 25, counts: {} });
+  }
   return init?.method === "POST" ? answer(201, {}) : answer(200, []);
 }
 
@@ -38,6 +41,7 @@ async function typeAndLoseTheSignIn() {
     </QueryClientProvider>,
   );
   await userEvent.click(await screen.findByRole("link", { name: "Team" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Add a person" }));
   await userEvent.type(await screen.findByLabelText("Name"), "Ravi Kumar");
   await userEvent.type(screen.getByLabelText("Email"), "new@example.com");
   await userEvent.type(screen.getByLabelText("Temporary password"), "temporary words 3");
@@ -76,7 +80,7 @@ describe("a sign-in that ends in the middle of work", () => {
     next = { email: "ben@example.com", name: "Ben", role: "ADMIN" };
     await typeAndLoseTheSignIn();
     await signIn();
-    await screen.findByText("ben@example.com");
+    await screen.findByRole("button", { name: /^Account of Ben/ });
     expect(screen.queryByDisplayValue("Ravi Kumar")).toBeNull();
   });
 });

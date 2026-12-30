@@ -9,11 +9,19 @@ const UNKNOWN =
   "The connection was lost, so we can't tell whether this was saved. Check it before you try again.";
 const NOT_NOW = "The app isn't available right now. Try again in a few minutes.";
 const SIGNED_OUT = "Your sign-in had ended. Sign in, and then try again.";
+const NOT_ALLOWED = "You aren't allowed to do this. An admin can change that.";
+const GONE = "This isn't there any more. Load the page again.";
 const FAILED = "That didn't work. Try again.";
 
 function usualWords(status: number): string {
   if (status === 401) {
     return SIGNED_OUT;
+  }
+  if (status === 403) {
+    return NOT_ALLOWED;
+  }
+  if (status === 404) {
+    return GONE;
   }
   return [502, 503, 504].includes(status) ? NOT_NOW : FAILED;
 }
@@ -32,6 +40,10 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** What is wrong with each field of a form, by its name. */
+    readonly fields: Record<string, string> = {},
+    /** How the thing is now, when somebody else changed it meanwhile. */
+    readonly current?: unknown,
   ) {
     super(message);
   }
@@ -62,11 +74,12 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
     response = await fetch(path, { credentials: "same-origin", ...init });
     text = await response.text();
   } catch {
-    throw new ApiError(NO_ANSWER, init.method === "POST" ? UNKNOWN : UNREACHABLE);
+    throw new ApiError(NO_ANSWER, init.method ? UNKNOWN : UNREACHABLE);
   }
   const { isData, body } = read(text);
   if (!response.ok) {
-    const detail = (body as { detail?: unknown } | null)?.detail;
+    const told = (body ?? {}) as { detail?: unknown; fields?: Record<string, string>; current?: unknown };
+    const { detail } = told;
     // A wrong password is a 401 too, but there nobody was signed in.
     if (response.status === 401 && !path.startsWith("/api/sign-in")) {
       tellSignedOut();
@@ -74,6 +87,8 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
     throw new ApiError(
       response.status,
       typeof detail === "string" ? detail : usualWords(response.status),
+      told.fields,
+      told.current,
     );
   }
   if (!isData) {
@@ -91,13 +106,22 @@ export async function get<T>(path: string): Promise<T> {
   return (await call(path, {})) as T;
 }
 
-export async function post<T>(path: string, data?: unknown): Promise<T> {
+async function send<T>(method: "POST" | "PUT", path: string, data?: unknown): Promise<T> {
   return (await call(path, {
-    method: "POST",
+    method,
     headers: {
       "Content-Type": "application/json",
       "X-XSRF-TOKEN": antiForgeryToken(),
     },
     body: data === undefined ? undefined : JSON.stringify(data),
   })) as T;
+}
+
+export function post<T>(path: string, data?: unknown): Promise<T> {
+  return send("POST", path, data);
+}
+
+/** Changes something that is there. Send the version that the person saw, see ChangedMeanwhile. */
+export function put<T>(path: string, data?: unknown): Promise<T> {
+  return send("PUT", path, data);
 }

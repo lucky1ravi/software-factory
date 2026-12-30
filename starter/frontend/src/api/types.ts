@@ -28,6 +28,22 @@ export interface Member {
   active: boolean;
 }
 
+/** One line in the list of people. `version` goes back with every change. */
+export interface TeamLine extends Member {
+  version: number;
+  added: string;
+}
+
+/** One page of a long list, as the server cuts it. */
+export interface PageOf<T> {
+  rows: T[];
+  found: number;
+  total: number;
+  page: number;
+  size: number;
+  counts: Record<string, number>;
+}
+
 export interface HistoryLine {
   id: number;
   who: string;

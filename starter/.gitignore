@@ -7,3 +7,4 @@ reports/
 *.tfvars
 !example.tfvars
 *.tfstate*
+e2e/test-results/

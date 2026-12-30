@@ -10,6 +10,7 @@ import { HomePage } from "./features/home/HomePage";
 import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
 import { SignInAgain } from "./features/signin/SignInAgain";
 import { SignInPage } from "./features/signin/SignInPage";
+import { Kit } from "./kit/Kit";
 import { TeamPage } from "./features/team/TeamPage";
 
 export function App() {
@@ -67,20 +68,22 @@ export function App() {
   return (
     // The key throws the page away, with all that was typed, when somebody else signs in.
     <SignInAgain key={`${me.data.email} ${me.data.role}`} needed={ended} onDone={goOn}>
-      <HashRouter>
-      <Routes>
-        <Route element={<Layout me={me.data} onSignOut={signOut} />}>
-          <Route index element={<HomePage name={me.data.name} />} />
-          {me.data.role === "ADMIN" && (
-            <>
-              <Route path="team" element={<TeamPage myEmail={me.data.email} />} />
-              <Route path="history" element={<HistoryPage />} />
-            </>
-          )}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </HashRouter>
+      <Kit>
+        <HashRouter>
+          <Routes>
+            <Route element={<Layout me={me.data} onSignOut={signOut} />}>
+              <Route index element={<HomePage name={me.data.name} />} />
+              {me.data.role === "ADMIN" && (
+                <>
+                  <Route path="team" element={<TeamPage myEmail={me.data.email} />} />
+                  <Route path="history" element={<HistoryPage />} />
+                </>
+              )}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </HashRouter>
+      </Kit>
     </SignInAgain>
   );
 }

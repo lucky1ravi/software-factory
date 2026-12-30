@@ -1,6 +1,10 @@
 package com.wissen.product.account;
 
+import com.wissen.product.account.AccountRepository.Line;
+import com.wissen.product.account.AccountRepository.Order;
+import com.wissen.product.account.AccountRepository.Wanted;
 import com.wissen.product.auth.SignedInUser;
+import com.wissen.product.web.PageOf;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -14,8 +18,10 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,6 +41,10 @@ public class TeamController {
             @NotNull String temporaryPassword) {
     }
 
+    /** `version` is the one that the person saw. See ChangedMeanwhile. */
+    record Changed(@NotBlank @Size(max = 200) String name, @NotNull Role role, @NotNull Integer version) {
+    }
+
     record Added(UUID id) {
     }
 
@@ -48,6 +58,27 @@ public class TeamController {
         return team.members(user.companyId()).stream()
                 .map(a -> new Member(a.id(), a.email(), a.name(), a.role(), a.active()))
                 .toList();
+    }
+
+    /** The same people page by page. The whole list above stays for whoever calls it already. */
+    @GetMapping("/page")
+    PageOf<Line> page(@AuthenticationPrincipal SignedInUser user,
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "") List<Role> role,
+            @RequestParam(defaultValue = "all") String view,
+            @RequestParam(defaultValue = "NAME") Order sort,
+            @RequestParam(defaultValue = "false") boolean down,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        Boolean active = "active".equals(view) ? Boolean.TRUE : "off".equals(view) ? Boolean.FALSE : null;
+        return team.page(user.companyId(), new Wanted(search, role, active, sort, down), page,
+                PageOf.size(size));
+    }
+
+    @PutMapping("/{id}")
+    Line change(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+            @Valid @RequestBody Changed changed) {
+        return team.change(user.companyId(), user.id(), id, changed.name(), changed.role(), changed.version());
     }
 
     @PostMapping
@@ -68,5 +99,11 @@ public class TeamController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deactivate(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
         team.deactivate(user.companyId(), user.id(), id);
+    }
+
+    @PostMapping("/{id}/activate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void activate(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
+        team.activate(user.companyId(), user.id(), id);
     }
 }

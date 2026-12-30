@@ -26,10 +26,12 @@ function code(key: string): string {
 }
 
 async function accessible(page: Page, screen: string) {
+  // While something still fades in, its colours are paler than what people read.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)));
   const found = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
-  const problems = found.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} places)`);
+  const problems = found.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target).slice(0, 5).join(", ")})`);
   expect(problems, `accessibility of ${screen}`).toEqual([]);
 }
 
@@ -58,25 +60,39 @@ test("the first admin signs in, adds a person and switches them off again", asyn
   await accessible(page, "home");
 
   await page.getByRole("link", { name: "Team" }).click();
-  await page.getByLabel("Name").fill("Asha Rao");
-  await page.getByLabel("Email").fill("asha@example.com");
+  await expect(page.getByRole("heading", { name: "Team" })).toBeVisible();
+  await accessible(page, "team");
+  await page.getByRole("button", { name: "Add a person" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Asha Rao");
+  await page.getByLabel("Email", { exact: true }).fill("asha@example.com");
   await page.getByLabel("Temporary password").fill("temporary words 1");
+  await accessible(page, "add a person");
   await page.getByRole("button", { name: "Add person" }).click();
   await expect(page.getByText("asha@example.com")).toBeVisible();
-  await accessible(page, "team");
-  await page.getByRole("button", { name: "Reset sign-in of Asha Rao" }).click();
-  await page.getByLabel("Temporary password for Asha Rao").fill("temporary words 2");
+
+  const more = async (item: string) => {
+    await page.getByRole("button", { name: /^More for Asha/ }).click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
+  await more("Change");
+  await page.getByLabel("Name", { exact: true }).fill("Asha Kumari");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("row", { name: /Asha Kumari/ })).toBeVisible();
+  await more("Reset sign-in");
+  await page.getByLabel("Temporary password").fill("temporary words 2");
   await accessible(page, "reset sign-in");
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await expect(page.getByText("Sign-in reset")).toBeVisible();
-  await page.getByRole("button", { name: "Switch off Asha Rao" }).click();
-  await page.getByRole("button", { name: "Yes, switch off" }).click();
-  await expect(page.getByText("Switched off")).toBeVisible();
+  await page.getByRole("button", { name: "Reset sign-in" }).click();
+  await expect(page.getByText("The sign-in of Asha Kumari is reset")).toBeVisible();
+  await more("Switch off");
+  await accessible(page, "switch off");
+  await page.getByRole("dialog").getByRole("button", { name: "Switch off" }).click();
+  await expect(page.getByRole("cell", { name: "Switched off" })).toBeVisible();
 
   await page.getByRole("link", { name: "History" }).click();
   await expect(page.getByText(/switched off a user/)).toBeVisible();
   await accessible(page, "history");
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: /^Account of/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });

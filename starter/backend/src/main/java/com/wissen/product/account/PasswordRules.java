@@ -15,11 +15,16 @@ public final class PasswordRules {
     }
 
     public static void check(String password) {
+        check(password, null);
+    }
+
+    /** `field` is the name of the form's field, so that the screen shows the message there. */
+    public static void check(String password, String field) {
         if (password == null
                 || password.codePointCount(0, password.length()) < SHORTEST
                 || password.getBytes(StandardCharsets.UTF_8).length > MOST_BYTES) {
             throw new AppException(HttpStatus.BAD_REQUEST,
-                    "Use a password of at least 12 characters and at most 72 bytes.");
+                    "Use a password of at least 12 characters and at most 72 bytes.", field);
         }
     }
 }

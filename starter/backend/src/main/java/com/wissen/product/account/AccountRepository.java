@@ -1,8 +1,10 @@
 package com.wissen.product.account;
 
+import com.wissen.product.web.PageOf;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -45,6 +47,97 @@ public class AccountRepository {
                 .param("id", id)
                 .query(this::account)
                 .optional();
+    }
+
+    /** How the list of people can be sorted. Only these words reach the database. */
+    public enum Order {
+        NAME("lower(name)"), EMAIL("email"), ROLE("role"), ADDED("created_at");
+
+        private final String column;
+
+        Order(String column) {
+            this.column = column;
+        }
+    }
+
+    /** What somebody looks for in the list. Null for `active` means both. */
+    public record Wanted(String search, List<Role> roles, Boolean active, Order order, boolean down) {
+    }
+
+    /** One line of the list. */
+    public record Line(UUID id, String email, String name, Role role, boolean active, int version,
+            Instant added) {
+    }
+
+    private static final String FITS = """
+            WHERE (lower(name) LIKE :like ESCAPE '\\' OR email LIKE :like ESCAPE '\\')
+              AND role IN (:roles)
+              AND (CAST(:active AS boolean) IS NULL OR active = CAST(:active AS boolean))
+            """;
+
+    private JdbcClient.StatementSpec ask(String sql, Wanted wanted) {
+        List<Role> roles = wanted.roles().isEmpty() ? List.of(Role.values()) : wanted.roles();
+        return database.sql(sql)
+                .param("like", PageOf.like(wanted.search()))
+                .param("roles", roles.stream().map(Role::name).toList())
+                .param("active", wanted.active(), Types.BOOLEAN);
+    }
+
+    public long count(Wanted wanted) {
+        return ask("SELECT count(*) FROM users " + FITS, wanted).query(Long.class).single();
+    }
+
+    /** The id decides between equal entries, so that nobody is on two pages or on none. */
+    public List<Line> page(Wanted wanted, int page, int size) {
+        String way = wanted.down() ? " DESC" : " ASC";
+        return ask("SELECT id, email, name, role, active, version, created_at FROM users " + FITS
+                + "ORDER BY " + wanted.order().column + way + ", id LIMIT :size OFFSET :skip", wanted)
+                .param("size", size)
+                .param("skip", (page - 1L) * size)
+                .query(AccountRepository::line)
+                .list();
+    }
+
+    public Optional<Line> line(UUID id) {
+        return database.sql("""
+                        SELECT id, email, name, role, active, version, created_at FROM users
+                        WHERE id = :id
+                        """)
+                .param("id", id)
+                .query(AccountRepository::line)
+                .optional();
+    }
+
+    private static Line line(ResultSet row, int number) throws SQLException {
+        return new Line(row.getObject("id", UUID.class), row.getString("email"), row.getString("name"),
+                Role.valueOf(row.getString("role")), row.getBoolean("active"), row.getInt("version"),
+                row.getTimestamp("created_at").toInstant());
+    }
+
+    /** Changes nothing and gives back false when somebody else was faster. */
+    public boolean change(UUID id, String name, Role role, int version) {
+        return database.sql("""
+                        UPDATE users SET name = :name, role = :role, version = version + 1
+                        WHERE id = :id AND version = :version
+                        """)
+                .param("name", name)
+                .param("role", role.name())
+                .param("id", id)
+                .param("version", version)
+                .update() == 1;
+    }
+
+    /** Two admins who act on each other at the same moment wait here for one another. */
+    public void waitForOtherAdmins() {
+        database.sql("SELECT id FROM users WHERE role = 'ADMIN' AND active ORDER BY id FOR UPDATE")
+                .query(UUID.class)
+                .list();
+    }
+
+    public long admins() {
+        return database.sql("SELECT count(*) FROM users WHERE role = 'ADMIN' AND active")
+                .query(Long.class)
+                .single();
     }
 
     public List<Account> all() {
@@ -135,8 +228,11 @@ public class AccountRepository {
                 .update();
     }
 
-    public void deactivate(UUID id) {
-        database.sql("UPDATE users SET active = false WHERE id = :id").param("id", id).update();
+    public void setActive(UUID id, boolean active) {
+        database.sql("UPDATE users SET active = :active, version = version + 1 WHERE id = :id")
+                .param("active", active)
+                .param("id", id)
+                .update();
     }
 
     private Account account(ResultSet row, int number) throws SQLException {

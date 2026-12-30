@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* The parts of the screens, the same as in the prototype. Don't change that file: what this
+   product has of its own stands below. */
+@import "./kit/kit.css" layer(components);
 
 /* The product's colours. Change them here to match a brand. */
 @theme {
@@ -11,15 +14,27 @@
   --color-danger: #a32020;
 }
 
-body {
-  @apply bg-page text-ink antialiased;
+@layer components {
+  :root {
+    --main: var(--color-brand);
+    --main-2: var(--color-brand-dark);
+    --ink: var(--color-ink);
+    --page: var(--color-page);
+  }
+
+  body {
+    @apply bg-page text-ink antialiased;
+  }
+
+  /* The app fills the window, and its pages scroll inside, so that menu and search stay. */
+  #root .k-app {
+    height: 100dvh;
+  }
 }
 
-:focus-visible {
-  @apply outline-2 outline-offset-2 outline-brand;
-}
-
-input,
-select {
-  @apply w-full rounded border border-line bg-white px-3 py-2;
+@layer base {
+  /* The pages before the sign-in. */
+  :is(input, select):not(.k-app *) {
+    @apply w-full rounded border border-line bg-white px-3 py-2;
+  }
 }
