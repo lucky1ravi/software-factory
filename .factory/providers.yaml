@@ -1,5 +1,18 @@
-# The AI provider, and the model of each agent that isn't the usual one.
-# Written by the Settings screen of the app.
+# The AI provider, its settings, and the model of each agent that isn't
+# the usual one. Written by the AI providers screen of the app.
 active: anthropic
 models:
-  intake-router: claude-sonnet-5-6
+  auditor: claude-opus-5-6
+  builder: claude-opus-5-6
+  handover-learning: claude-opus-5-6
+  intake-router: claude-opus-5-6
+  operate-maintain: claude-opus-5-6
+  product-analyst: claude-opus-5-6
+  product-planner: claude-opus-5-6
+  project-starter: claude-opus-5-6
+  release-engineer: claude-opus-5-6
+  security-reviewer: claude-opus-5-6
+  spec-critic: claude-opus-5-6
+  task-planner: claude-opus-5-6
+  test-designer: claude-opus-5-6
+  verifier: claude-opus-5-6
