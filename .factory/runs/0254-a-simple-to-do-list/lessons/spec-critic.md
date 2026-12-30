@@ -2,16 +2,17 @@
 
 A person taught us these. They come before your usual habits. Never repeat a mistake that is listed here. If two disagree, follow the one with the higher number. A lesson never lets you skip a check, a gate or a security rule.
 
-## Check the prototype-builder against these
+## Check the product-analyst against these
 
-The prototype-builder was told the following. If its work breaks one, that is an issue that must be fixed. Name the lesson's number in it.
+The product-analyst was told the following. If its work breaks one, that is an issue that must be fixed. Name the lesson's number in it.
 
-- L4: A control linked to a typed field must keep showing the last valid value while the entry is wrong or empty, also after a redraw, never a default position. Size tables inside dialogs or previews for the narrowest phone with the longest values, so no column is cut off.
-- L18: A message about the result of an action must be visible where the person is when they act: on a page that can scroll, keep it in view (for example sticky) or show it beside the control used, and check it with an action on the last row of a long list on a phone.
-- L32: When a screen shows a failure or limited state, check every standing text on it, such as footers and hints, and hide or reword any promise that is not true in that state, for as long as the state lasts.
-- L37: Before handing over, check every row action and message against the current state and a narrow phone: offer an action only where the rules allow it (otherwise say why), show the answer to a form beside its button and in view, give the menu its own row, and leave sign-in fields empty after signing out.
-- L55: Look at every screen at laptop and phone width with the longest values: words, labels and buttons must never break mid-word, and each action's result must appear where the person tapped. Make sample history a believable mix, not filler of one kind.
-- L90: In tables, give unbreakable values such as email addresses or IDs their own line, without brackets or other punctuation around them, in a column with a fixed minimum width that fits the longest sample value, so they never split mid-word at any screen width.
+- L2: When a person replies to a question in their own words, even to approve the suggestion, don't quote the suggestion's text as their words. Quote their reply, and put any rule still needed from the suggestion on a line marked as suggested.
+- L3: Give every calculated table or breakdown at least one check with exact expected values for a middle or first row, not only row counts and end states. For every typed field, say which input formats are accepted, including the format the app itself displays, and check it.
+- L17: For each promise in a requirement, try it against long-open sessions, unreadable data, conflicting edits of one item and any outside traffic; state what happens in each that applies, and write checks with only one pass/fail reading that any breach of the promise would fail.
+- L31: When the same stored data can be open in several places at once, require each copy to take over newer changes and deletions before it saves, and check that an outdated copy can't bring deleted data back. "Last save wins" is not enough.
+- L36: When people sign in to an app, treat sign-out as part of sign-in, not as a later extra: put it in the sign-in requirement on a "Suggested" line, with a check that only the sign-in page shows afterwards, also after going back.
+- L54: Where several forced steps or a temporary block can apply to the same person, state one order, what is counted during the block and where the count restarts. For every secret that setup or a process hands out, say who supplies it and where it must never be printed, logged or stored.
+- L89: When records can share a name or other visible label, say how logs, messages and lists identify each one, including which fields are shown and whether some records will still look alike, and use those fields in the checks.
 
 # Known mistakes
 
