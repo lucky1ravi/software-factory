@@ -825,6 +825,13 @@ test("the models of the agents can be set for the chosen provider", async () => 
   expect(screen.getByRole("radio", { name: /Amazon Bedrock/ })).not.toBeChecked();
 });
 
+test("AI providers opens with the models of the agents", async () => {
+  answerWith(200, PROVIDERS);
+  show(<SettingsPage section={null} />);
+  expect(await screen.findByRole("combobox", { name: "Builder" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Provider and models" })).toHaveAttribute("aria-current", "page");
+});
+
 test("each provider has its own page with its settings, test and guide", async () => {
   answerWith(200, PROVIDERS);
   show(<SettingsPage section="bedrock" />);
