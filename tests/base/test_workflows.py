@@ -40,6 +40,14 @@ STEPS = list(named_steps())
 
 
 @pytest.mark.parametrize("step", STEPS)
+def test_a_step_works_in_a_folder_that_exists(step: dict[str, Any]) -> None:
+    """Nothing else notices a folder that was moved until GitHub runs the step."""
+    folder = step.get("working-directory", ".")
+    if folder.startswith("starters"):
+        assert (REPO / folder).is_dir()
+
+
+@pytest.mark.parametrize("step", STEPS)
 def test_no_outside_text_reaches_a_shell(step: dict[str, Any]) -> None:
     """An issue's title in a shell line could run as a command."""
     assert "${{" not in step.get("run", "")

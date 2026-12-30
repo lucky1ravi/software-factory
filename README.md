@@ -64,7 +64,7 @@ A reply counts only when it starts with the command.
 
 ## Start a new product
 
-A new product begins as a copy of a safe, empty start. There are four:
+A new product begins as a copy of a safe, empty start. They are in `starters/`. The page **Starters** in the app shows each one with its tools and versions, what it's good for and what it lacks. There are four to choose from:
 
 | Kind | Folder | What it is |
 | --- | --- | --- |

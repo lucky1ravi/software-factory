@@ -94,6 +94,13 @@ def test_home_shows_first_what_waits_for_a_person(client: TestClient) -> None:
     assert sum(home["counts"].values()) >= len(home["runs"])
 
 
+def test_a_starter_names_the_products_made_from_it(client: TestClient) -> None:
+    starters = {one["id"]: one for one in client.get("/api/starters").json()}
+    assert "Bill Splitter" in starters["page"]["products"]
+    assert "Bench Tracker" in starters["web"]["products"]
+    assert starters["any"]["products"] is None
+
+
 def test_runs_are_searched_sorted_and_given_in_pages(client: TestClient) -> None:
     every = client.get("/api/runs").json()
     assert every["total"] > 2 and every["page"] == 0

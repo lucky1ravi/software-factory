@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { post } from "../../api/client";
 import { useApps, useHome, useSend } from "../../api/queries";
@@ -38,10 +38,19 @@ function withNeeds(form: Pick<typeof EMPTY, "want" | "users" | "speed" | "person
 const HINT = "font-normal text-mute";
 const BOX = "rounded-xl bg-soft p-4";
 
-export default function NewRequestPage() {
+interface Props {
+  /** The kind of a new app that was picked on the page about the starters. */
+  kind?: string | null;
+}
+
+export default function NewRequestPage({ kind = null }: Props) {
   const apps = useApps();
   const home = useHome();
   const [form, setForm] = useDraft("new-request", EMPTY);
+  useEffect(() => {
+    // What was typed before stays. Only the kind is new.
+    if (kind) setForm({ ...form, app: NEW_APP, new_app_kind: kind });
+  }, [kind]);
   const [files, setFiles] = useState<File[]>([]);
   // In the order in which they were ticked, which is the order in which they are built.
   const [chosen, setChosen] = useState<string[]>([]);

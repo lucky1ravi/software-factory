@@ -101,6 +101,7 @@ NAME = re.compile(r"[A-Za-z][A-Za-z0-9 -]{1,38}[A-Za-z0-9]")
 REPO = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
 # What the factory keeps for itself, and what never belongs in a new copy.
 NOT_COPIED = (
+    "ABOUT.yaml",
     "MAP.md",
     "BRAND.md",
     "FACTORY.yaml",

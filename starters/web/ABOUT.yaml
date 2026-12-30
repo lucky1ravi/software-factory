@@ -1,0 +1,41 @@
+# What the factory's page "Starters" says. Versions are read from the files of the
+# starter, so they are never written here. This file isn't copied into a product.
+title: Web app with sign-in and a database
+picture: screen
+in_short: For products that people sign in to and that keep data, such as a booking system or a tool for a team. Each customer company sees only its own data.
+cost: From about US$71 a month on AWS for a test setup, and US$122 for real use with a standby database
+runs: On AWS in Mumbai, as a container with a database. On your own computer with Docker.
+good_for:
+  - Several people or companies work with the same data
+  - Something has to be kept, searched and shown to the right people
+  - Admins and members may do different things
+not_for:
+  - A calculator or a tool that keeps nothing. "One web page" costs next to nothing
+  - An app in a phone's store
+stack:
+  - { part: Screens, tool: React, does: Draws the pages, file: frontend/package.json, find: '"react": "([^"]+)"' }
+  - { part: Screens, tool: TypeScript, does: Finds mistakes in the code before it runs, file: frontend/package.json, find: '"typescript": "([^"]+)"' }
+  - { part: Screens, tool: Tailwind CSS, does: Colours and spacing, file: frontend/package.json, find: '"tailwindcss": "([^"]+)"' }
+  - { part: Screens, tool: TanStack Query, does: Gets data from the server and keeps it fresh, file: frontend/package.json, find: '"@tanstack/react-query": "([^"]+)"' }
+  - { part: Screens, tool: React Router, does: Gives each page its address, file: frontend/package.json, find: '"react-router-dom": "([^"]+)"' }
+  - { part: Server, tool: Java, does: The language of the server, file: backend/pom.xml, find: '<java.version>([^<]+)<' }
+  - { part: Server, tool: Spring Boot, does: 'Answers the pages, and holds sign-in and rights', file: backend/pom.xml, find: 'spring-boot-starter-parent</artifactId>\s*<version>([^<]+)<' }
+  - { part: Data, tool: PostgreSQL, does: Keeps the data and keeps companies apart, file: compose.yaml, find: 'image: postgres:(\S+)' }
+  - { part: Data, tool: Flyway, does: Changes the database step by step without losing data, with: Spring Boot }
+  - { part: Tests, tool: JUnit, does: Tests the server with a real database, with: Spring Boot }
+  - { part: Tests, tool: Vitest, does: Tests the screens, file: frontend/package.json, find: '"vitest": "([^"]+)"' }
+  - { part: Tests, tool: Playwright, does: Goes through the product in a real browser, file: e2e/package.json, find: '"@playwright/test": "([^"]+)"' }
+  - { part: Tests, tool: axe, does: Checks that everyone can use the pages, file: e2e/package.json, find: '"@axe-core/playwright": "([^"]+)"' }
+  - { part: Going online, tool: Terraform, does: Describes the servers on AWS, file: infra/versions.tf, find: 'required_version = "([^"]+)"' }
+ready:
+  - { title: Sign-in, text: 'Password and a code from the phone, recovery codes, a lock after five wrong tries. Password by email and company sign-in can be switched on' }
+  - { title: Team, text: 'Add people, change their role, switch them off. With search, filters, sorting and pages' }
+  - { title: Profile, text: 'Name, photo and password, and sign-out on other devices' }
+  - { title: Notifications, text: 'A bell that keeps new ones apart from earlier ones, and a page with all of them' }
+  - { title: History, text: 'Who did what and when. Nobody can change it, not even an admin' }
+  - { title: Screen parts, text: 'Tables, forms, menus and messages with the same look as the prototypes' }
+  - { title: When something fails, text: 'Plain words, "Try again", and nobody loses what they typed' }
+missing:
+  - One company sign-in for the whole product, not one for each customer
+  - No payments and no file storage, apart from profile photos
+start: docker compose up --build

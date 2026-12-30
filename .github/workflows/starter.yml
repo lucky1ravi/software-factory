@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Make throw-away settings for this run
-        working-directory: starter
+        working-directory: starters/web
         run: |
           {
             echo "DB_OWNER_PASSWORD=$(openssl rand -hex 16)"
@@ -52,7 +52,7 @@ jobs:
             echo "FIRST_ADMIN_PASSWORD=$(openssl rand -hex 16)"
           } > .env
       - name: Build and start the product
-        working-directory: starter
+        working-directory: starters/web
         run: |
           docker compose up --build -d
           for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && exit 0; sleep 3; done
@@ -71,7 +71,7 @@ jobs:
       # The same passive checks as on staging, but on what a signed-in person is sent. It
       # takes a new database, and the throw-away sign-in of this run.
       - name: Scan behind sign-in for weak points
-        working-directory: starter
+        working-directory: starters/web
         run: |
           docker compose down --volumes
           docker compose up -d
@@ -91,5 +91,5 @@ jobs:
         with: { name: scan-signed-in, path: starters/web/scan/signed-in.json, if-no-files-found: ignore }
       - name: Show what the app said
         if: failure()
-        working-directory: starter
+        working-directory: starters/web
         run: docker compose logs app

@@ -38,6 +38,8 @@ SCREENS = (
     "products/smart-queue/fixes",
     "requests",
     "teams",
+    "starters",
+    "starters/agent",
     "new",
     "connect",
     "lessons",

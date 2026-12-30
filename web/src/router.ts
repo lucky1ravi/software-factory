@@ -4,9 +4,12 @@ import { flushSync } from "react-dom";
 import { calm } from "./components/motion";
 
 export type Route =
-  | { page: "today" | "products" | "requests" | "new" | "connect" | "lessons" | "money" | "report" | "alerts" | "factory" | "teams" }
+  | { page: "today" | "products" | "requests" | "connect" | "lessons" | "money" | "report" | "alerts" | "factory" | "teams" }
   | { page: "product"; name: string; tab: ProductTab }
   | { page: "settings"; section: string | null }
+  /** `kind` is the starter that was picked before, on the page about them. */
+  | { page: "new"; kind: string | null }
+  | { page: "starters"; starter: string | null }
   | RunRoute;
 
 /** The parts of one request. */
@@ -18,7 +21,7 @@ export type RunRoute =
 export const PRODUCT_TABS = ["overview", "development", "releases", "fixes"] as const;
 export type ProductTab = (typeof PRODUCT_TABS)[number];
 
-const PAGES = ["products", "requests", "new", "connect", "lessons", "money", "report", "alerts", "factory", "teams"] as const;
+const PAGES = ["products", "requests", "connect", "lessons", "money", "report", "alerts", "factory", "teams"] as const;
 
 export function readRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
@@ -34,6 +37,8 @@ export function readRoute(hash: string): Route {
     return { page: "product", name: id, tab: PRODUCT_TABS.find((tab) => tab === word) ?? "overview" };
   }
   if (first === "settings") return { page: "settings", section: id || null };
+  if (first === "new") return { page: "new", kind: id || null };
+  if (first === "starters") return { page: "starters", starter: id || null };
   return { page: PAGES.find((page) => page === first) ?? "today" };
 }
 
