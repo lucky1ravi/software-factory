@@ -119,6 +119,8 @@ def test_a_person_hears_about_weaker_tests_and_big_changes(folder: Path) -> None
 def test_a_person_hears_what_the_builder_left_alone(folder: Path) -> None:
     assert found(folder, FACTS) == []
     log = (folder / LOG).read_text()
+    (folder / LOG).write_text(log.replace("noticed\nNothing", "noticed\nNothing else"))
+    assert found(folder, FACTS) == []
     seen = "A double click can delete a task."
     (folder / LOG).write_text(log.replace("noticed\nNothing", f"noticed\n{seen}"))
     (note,) = found(folder, FACTS)

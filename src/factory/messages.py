@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -117,7 +117,7 @@ class Messages:
                 if state.change in state.pulls:
                     text += f"\n\n{self.pull(state)}"
                 if state.left_over:
-                    text += f"\n\n{self.left(state.left_over)}"
+                    text += f"\n\n{self.left(state.left_over, state.seen_faults)}"
                 if len(state.apps) > 1:
                     number = int(state.run_id.split("-")[0])
                     text += (
@@ -210,6 +210,8 @@ class Messages:
         name = state.step.name
         task = f" for task {state.step.task}" if state.step.task else ""
         parts = [f"**{self.gate(name)}{task}. Your decision is needed.**"]
+        if state.waiting and state.waiting.note:
+            parts.append(quiet(state.waiting.note))
         seen, new = [n for n in state.files if not _shown(n)], state.new_files
         fresh = [self._file(state, name) for name in seen if name in new]
         known = [self._file(state, name) for name in seen if name not in new]
@@ -225,11 +227,13 @@ class Messages:
         if state.change in state.pulls:
             parts.append(self.pull(state))
         if state.notes:
-            parts.append(self.notes(state.notes))
+            parts += self.decisions(state.notes)
         if state.open_points:
             parts.append(f"Still open:\n{bullets(state.open_points)}")
         if state.left_over:
-            parts.append(self.left(state.left_over))
+            parts.append(self.left(state.left_over, state.seen_faults))
+        if notes := self.notes(state.notes):
+            parts.append(notes)
         parts.append(self.used(state))
         parts.append(
             f"Reply `/approve {name}`, or `/send-back {name}` and what to change."
@@ -319,19 +323,71 @@ class Messages:
         """The targets, and what an agent chose because nobody had decided it."""
         found = sort_notes(notes)
         groups = {
-            "**Targets**, and how each is measured": found.targets,
-            "**Assumptions.** Nobody said these, so please check them": (
-                found.assumptions
-            ),
             "Nobody decided these points yet, so please check them": found.others,
+            "**Targets**, and how each is measured": found.targets,
         }
-        return "\n\n".join(
-            f"{title}:\n{bullets(lines)}" for title, lines in groups.items() if lines
-        )
+        parts = [f"{title}:\n{bullets(x)}" for title, x in groups.items() if x]
+        if found.assumptions:
+            # A long list of small rules is there for who wants it, and in nobody's way.
+            parts.append(
+                "<details><summary><b>Assumptions.</b> Nobody said these: "
+                f"{len(found.assumptions)} small rules that the agents filled in"
+                f"</summary>\n\n{bullets(found.assumptions)}\n\n</details>"
+            )
+        return "\n\n".join(parts)
 
-    def left(self, left: Sequence[str]) -> str:
-        """Faults that stay in the app, and things that nobody checked."""
-        return f"Known faults and gaps that are still there:\n{bullets(left)}"
+    def decisions(self, notes: Sequence[str]) -> list[str]:
+        """The few points that need a person, each with what else they can choose."""
+        parts = []
+        for number, one in enumerate(sort_notes(notes).decisions, 1):
+            choices = [
+                f"{x['choice']} ({x['means']})" if x["means"] else x["choice"]
+                for x in one["choices"]
+            ]
+            parts.append(
+                f"{number}. **{quiet(one['title'])}** Now: {quiet(one['now'])} "
+                f"{quiet(one['why'])}\n"
+                + "\n".join(f"   - {quiet(choice)}" for choice in choices)
+            )
+        if not parts:
+            return []
+        return [
+            "**Your judgement is needed here.** The first choice is how it is now:",
+            "\n".join(parts),
+        ]
+
+    def noted(self, notes: Sequence[str]) -> str:
+        """What one step found, in short. The gate shows all of it."""
+        found = sort_notes(notes)
+        counts = {
+            "decision": len(found.decisions),
+            "target": len(found.targets),
+            "assumption": len(found.assumptions),
+        }
+        said = [f"{n} {name}{'s' * (n > 1)}" for name, n in counts.items() if n]
+        parts = [f"For you to check at the gate: {', '.join(said)}."] if said else []
+        if found.others:
+            parts.append(
+                "Nobody decided these points yet, so please check them:\n"
+                f"{bullets(found.others)}"
+            )
+        return "\n\n".join(parts)
+
+    def left(self, left: Sequence[str], seen: Container[str] = ()) -> str:
+        """Faults that stay in the app, and things that nobody checked.
+
+        What a person knew at the last approval is folded away.
+        """
+        new = [one for one in left if one not in seen]
+        before = [one for one in left if one in seen]
+        title = "Known faults and gaps that are still there"
+        parts = [f"{title}:\n{bullets(new)}"] if new else []
+        if before:
+            parts.append(
+                f"<details><summary><b>{title}, from before the last approval:</b> "
+                f"{len(before)}</summary>\n\n{bullets(before)}\n\n</details>"
+            )
+        return "\n\n".join(parts)
 
     def files(self, state: RunState, names: Iterable[str]) -> list[str]:
         """One line with links to these files, or nothing."""

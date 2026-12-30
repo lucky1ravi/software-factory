@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 import type { Detail, Message, RunDocument } from "../../api/types";
-import Card from "../../components/Card";
+import { Pills } from "../../components/Pills";
 import Markdown from "../../components/Markdown";
-import { activity, clock, day, type Entry, type Who } from "./activity";
+import { activity, clock, day, type Entry, type Who } from "./history";
 import { inApp } from "./inApp";
 
 interface Props {
@@ -18,36 +18,27 @@ interface Props {
 /** A long run has dozens of entries. These show at first. */
 const SHOWN = 10;
 
-const FILTERS: { label: string; who: Who | null }[] = [
-  { label: "All", who: null },
-  { label: "Agents", who: "agent" },
-  { label: "People", who: "person" },
+const FILTERS: { label: string; value: Who | "" }[] = [
+  { label: "All", value: "" },
+  { label: "Agents", value: "agent" },
+  { label: "People", value: "person" },
 ];
 
+/** What happened in a run, newest first. */
 export default function Activity({ id, messages, log, documents, needsYou }: Props) {
-  const [only, setOnly] = useState<Who | null>(null);
+  const [only, setOnly] = useState<Who | "">("");
   const [openAll, setOpenAll] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const entries = activity(messages, log);
-  if (entries.length === 0) return null;
+  if (entries.length === 0) return <p className="text-mute">Nothing has happened yet.</p>;
   const chosen = entries.filter((entry) => !only || entry.who === only);
   const shown = showAll ? chosen : chosen.slice(0, SHOWN);
   const link = inApp(id, documents);
   return (
-    <Card title="Activity">
-      <div className="mb-4 flex flex-wrap items-center gap-1 text-sm">
-        {FILTERS.map((filter) => (
-          <button
-            key={filter.label}
-            type="button"
-            aria-pressed={only === filter.who}
-            onClick={() => setOnly(filter.who)}
-            className="min-h-9 rounded-full border border-rule px-3 font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground"
-          >
-            {filter.label}
-          </button>
-        ))}
-        <button type="button" onClick={() => setOpenAll(!openAll)} className="ml-auto min-h-9 px-1 font-semibold underline underline-offset-4">
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <Pills label="Show" options={FILTERS} value={only} onPick={setOnly} />
+        <button type="button" onClick={() => setOpenAll(!openAll)} className="link min-h-9 px-1 text-sm">
           {openAll ? "Close all" : "Open all"}
         </button>
       </div>
@@ -64,11 +55,11 @@ export default function Activity({ id, messages, log, documents, needsYou }: Pro
         })}
       </ol>
       {chosen.length > SHOWN && (
-        <button type="button" onClick={() => setShowAll(!showAll)} className="mt-3 min-h-9 font-semibold text-mute underline underline-offset-4">
+        <button type="button" onClick={() => setShowAll(!showAll)} className="link mt-3 min-h-9 text-sm">
           {showAll ? "Show fewer" : `Show ${chosen.length - SHOWN} earlier`}
         </button>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -82,7 +73,7 @@ interface RowProps {
 
 function Row({ entry, open, now, last, link }: RowProps) {
   const more = Boolean(entry.body) || entry.record.length > 0;
-  const mark = now ? "bg-attn text-attnink" : entry.problem ? "bg-warnsoft text-warn" : entry.who === "person" ? "bg-ink text-ground" : "bg-soft";
+  const mark = now ? "bg-attn text-attnink" : entry.problem ? "bg-warnsoft text-warn" : entry.who === "person" ? "bg-chosen text-primary" : "bg-soft text-mute";
   const head = (
     <>
       <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${mark}`}>
@@ -90,7 +81,7 @@ function Row({ entry, open, now, last, link }: RowProps) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block leading-snug">
-          <b>{entry.name}</b> {entry.action}
+          <b className="font-semibold">{entry.name}</b> {entry.action}
         </span>
         {entry.preview && <span className="block truncate text-sm text-mute group-open:hidden">{entry.preview}</span>}
       </span>
@@ -100,14 +91,11 @@ function Row({ entry, open, now, last, link }: RowProps) {
   return (
     <div className="relative pb-3">
       {/* The line that joins one mark to the next. */}
-      {!last && <span aria-hidden="true" className="absolute bottom-0 left-[13px] top-7 w-0.5 bg-rule" />}
+      {!last && <span aria-hidden="true" className="absolute top-7 bottom-0 left-[13px] w-0.5 bg-rule" />}
       {more ? (
         <details open={open} className="group">
-          <summary className="flex list-none items-start gap-3 rounded-lg hover:bg-soft [&::-webkit-details-marker]:hidden">
-            {head}
-            <span aria-hidden="true" className="shrink-0 text-mute transition-transform group-open:rotate-90">›</span>
-          </summary>
-          <div className="log-body ml-10 mt-2 max-h-96 overflow-auto rounded-xl bg-soft p-3">
+          <summary className="bare -m-1 flex items-start gap-3 rounded-lg p-1 hover:bg-soft">{head}</summary>
+          <div className="log-body mt-2 ml-10 max-h-96 overflow-auto rounded-xl bg-soft p-3">
             {entry.body && <Markdown text={entry.body} inApp={link} />}
             {entry.record.length > 0 && (
               <ul className={`text-sm text-mute ${entry.body ? "mt-3 border-t border-rule pt-2" : ""}`}>
@@ -117,7 +105,7 @@ function Row({ entry, open, now, last, link }: RowProps) {
           </div>
         </details>
       ) : (
-        <div className="flex items-start gap-3 pr-4">{head}</div>
+        <div className="flex items-start gap-3">{head}</div>
       )}
     </div>
   );

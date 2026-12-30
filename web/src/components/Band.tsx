@@ -1,27 +1,26 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+
+import { useTitle } from "./useTitle";
 
 interface Props {
   title: string;
   note?: ReactNode;
-  /** Where this page is, above its name. */
-  above?: ReactNode;
+  /** What stands at the right, such as a button. */
+  tools?: ReactNode;
   children?: ReactNode;
 }
 
 /** The head of a page: what this page is, and what matters on it. */
-export default function Band({ title, note, above, children }: Props) {
-  // The browser tab and a screen reader name the page by this.
-  useEffect(() => {
-    document.title = `${title} - Software factory`;
-  }, [title]);
+export default function Band({ title, note, tools, children }: Props) {
+  useTitle(title);
   return (
-    <div className="border-b border-rule bg-sheet">
-      <div className="px-4 sm:px-6 lg:px-8 py-4">
-        {above}
+    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 pt-6 sm:px-6 lg:px-8">
+      <div className="min-w-0 flex-1">
         <h1 className="first-letter:uppercase">{title}</h1>
-        {note && <p className="mt-1 max-w-[70ch] text-mute">{note}</p>}
+        {note && <p className="mt-1 text-mute">{note}</p>}
         {children}
       </div>
-    </div>
+      {tools}
+    </header>
   );
 }

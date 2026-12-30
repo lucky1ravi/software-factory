@@ -15,11 +15,13 @@ export default function AlertsPage() {
         <Loading error={tickets.error} />
       ) : (
         <Body>
-          {tickets.data.length === 0 && <Card><p className="text-mute">No open tickets.</p></Card>}
-          <div className="grid items-start gap-5 xl:grid-cols-2">
-            {tickets.data.map((ticket) => <TicketCard key={ticket.issue} ticket={ticket} />)}
+          <div className="grid items-start gap-5 @5xl/main:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+            <div className="min-w-0 space-y-5">
+              {tickets.data.length === 0 && <Card><p className="text-mute">No open tickets.</p></Card>}
+              {tickets.data.map((ticket) => <TicketCard key={ticket.issue} ticket={ticket} />)}
+            </div>
+            <SignalsForm />
           </div>
-          <SignalsForm />
         </Body>
       )}
     </>

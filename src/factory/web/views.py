@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -13,6 +14,7 @@ from typing import Any
 import yaml
 
 from factory import asking
+from factory import review as reviewing
 from factory.asking import Asked
 from factory.config import Factory, Workflow
 from factory.creating import Wanted
@@ -25,7 +27,7 @@ from factory.notes import sort_notes
 from factory.plain import Why, why
 from factory.routes import RouteStep, folder_of
 from factory.state import RunState, Waiting
-from factory.web.reading import Run, Snapshot
+from factory.web.reading import REQUEST_FILE, Run, Snapshot
 
 # Waiting of these kinds ends only when a person does something.
 NEEDS_A_PERSON = ("gate", "answer", "decision", "code")
@@ -36,9 +38,11 @@ RULE_FILES = {
     "brand.md": "Brand rules",
     "code-map.md": "What the app does today",
     "coding-rules.md": "Coding rules",
+    "earlier-work.md": "What was built before",
     "industry.md": "Industry duties",
     "prices.yaml": "Price list",
     "standards.md": "Standards",
+    "workflow.yaml": "Steps, limits and gates",
 }
 # The stage that wrote a file, by the number at the start of its name.
 STAGES = {
@@ -61,6 +65,8 @@ CODE_TITLES = {
     "07-acceptance": "Acceptance tests (code)",
     "07-held-out": "Held-back tests (code)",
     "09-change": "Code change",
+    "11-change": "Code change for the release",
+    "12-change": "Change of the app's own documents",
 }
 TITLES = {
     "00-request": "Your request",
@@ -80,6 +86,7 @@ TITLES = {
     "06-security-review": "Security review of the code",
     "07-test-plan": "Test plan",
     "07-held-out": "Held-back tests",
+    "07-put-off": "Held-back tests for a later task",
     "08-tasks": "Tasks",
     "09-build-log": "Build log",
     "09-test-results": "Test results",
@@ -87,7 +94,6 @@ TITLES = {
     "09-sbom": "Package list",
     "10-verification": "Independent check",
     "11-release-plan": "Release plan",
-    "12-change": "The whole change",
     "15-product-plan": "Product plan",
     "15-modules": "Modules",
     "product-plan": "The product's plan",
@@ -95,8 +101,13 @@ TITLES = {
     "12-code-map": "The app's description, brought up to date",
     "12-handover": "Handover",
     "12-lessons": "Lessons",
+    "14-overview": "Overview of the period",
+    "14-report": "Report of the day",
     "prototype/index": "Prototype you can click",
+    "starter": "The ready-made start of this product",
 }
+# What a person told an agent, by how they said it.
+SAID_TITLES = {"again": "Advice for the agent", "change": "Change of the request"}
 
 
 @dataclass(frozen=True)
@@ -231,7 +242,13 @@ class Detail:
     open_points: tuple[str, ...]
     # Faults that stay in the app and things that nobody checked, to the run's end.
     left_over: tuple[str, ...]
+    # The same, sorted for a person who has to decide at a gate.
+    review: reviewing.Review
     pulls: Mapping[str, str]
+    # The one of them that this decision is about, or nothing.
+    pull: str
+    # The folder of the app in hand, for a run that changes several.
+    part: str
     # How the app's own tests on GitHub ended, for the change that waits for you.
     app_tests: Mapping[str, str] | None
     minutes_used: float
@@ -405,7 +422,12 @@ def detail(
         notes=tuple(n for n in noted.others if n not in state.open_points),
         open_points=tuple(state.open_points),
         left_over=tuple(state.left_over),
+        review=reviewing.build(
+            state.notes, state.open_points, state.left_over, state.seen_faults
+        ),
         pulls=state.pulls,
+        pull=state.pulls.get(state.change, "") if state.route else "",
+        part=state.part,
         app_tests=app_tests_of(state),
         minutes_used=round(state.seconds_worked / 60, 1),
         minutes_limit=state.limit_hours * 60,
@@ -540,14 +562,14 @@ def document_control(
 
 
 def documents(run: Run) -> list[Document]:
-    """The files that a person can read, oldest step first."""
+    """The files that a person can read: their request, then the oldest step first."""
     state = run.state
     new = state.new_files if state.status == "waiting" else set()
     before, now = _decided_on(state), state.versions
     apps = {folder_of(app): app for app in state.apps}
     in_tasks = any(_of_app(path, apps)[1].startswith("tasks/") for path in run.files)
     found = []
-    for path in sorted(run.files):
+    for path in sorted(run.files, key=lambda path: (path != REQUEST_FILE, path)):
         hidden = path == "state.json" or path.startswith(f"{KEPT_WORK}/")
         if hidden or path.endswith("/pages.json"):
             continue
@@ -559,7 +581,7 @@ def documents(run: Run) -> list[Document]:
         elif name.startswith("prototype/"):
             group = "Prototype"
         elif name.startswith("comments/"):
-            group = "What you sent back"
+            group = "What you told the agents"
         else:
             group = _stage(name, in_tasks)
         since = ""
@@ -643,6 +665,17 @@ def title_of(name: str) -> str:
         return _screen_title(stem.rsplit("/", 1)[1])
     if folder == "lessons":
         return f"Lessons for the {_as_words(rest.rsplit('.', 1)[0])}"
+    if folder == "comments":
+        said, _, number = rest.rsplit(".", 1)[0].rpartition("-")
+        gate = said.removeprefix("gate-")
+        words = SAID_TITLES.get(said, _as_words(said))
+        # The number says in which order they said it.
+        return f"{number}. {words if gate == said else f'Sent back at Gate {gate}'}"
+    if folder == "runs":
+        # What the auditor read of another run. Its merged code has no folder there.
+        run, _, file = rest.partition("/")
+        about = title_of(f"merged/{file}" if file.startswith("T-") else file)
+        return f"Request {run.partition('-')[0].lstrip('0')}: {about}"
     if name.startswith("prototype/pictures/"):
         screen, _, words = stem.rsplit("/", 1)[1].partition("-")
         if not words:
@@ -655,7 +688,8 @@ def title_of(name: str) -> str:
 
 
 def _as_words(slug: str) -> str:
-    words = slug.replace("-", " ")
+    # The name of a file has no apostrophe: "today-s-rooms" means "Today's rooms".
+    words = re.sub(r"-s(?=-|$)", "'s", slug).replace("-", " ")
     return words[:1].upper() + words[1:]
 
 
@@ -772,10 +806,17 @@ def _headline(state: RunState, factory: Factory) -> str:
     if waiting is None:
         return "Waiting"
     match waiting.kind:
+        case "gate" if waiting.note:
+            return "The merge didn't work, so it waits for you again"
         case "gate":
             return "Waits for your approval"
         case "answer":
-            return "Has a question for you"
+            count = len(asking.read(waiting.note))
+            return (
+                f"Has {count} questions for you"
+                if count > 1
+                else "Has a question for you"
+            )
         case "decision":
             return "Needs your decision"
         case "plan":

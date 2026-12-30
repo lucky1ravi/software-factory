@@ -35,8 +35,11 @@ const DID: Record<string, string> = {
   good: "praised an agent", wrong: "corrected an agent", lesson: "decided on a lesson", known: "switched a known mistake", "new-app": "asked for a new app",
 };
 
-/** One line of Markdown as plain words. */
-const plain = (line: string) => line.replace(/\*\*|`/g, "").replace(/^#+\s*/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
+/** One line of Markdown as plain words, without the mark of a heading or a list. */
+const plain = (line: string) =>
+  line.trim().replace(/\*\*|`/g, "").replace(/^(?:#+|[-*]|\d+\.)\s+/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
+/** "@name This has waited" only calls somebody. "@name approved it" is about them. */
+const uncalled = (line: string) => line.replace(/^@\S+\s+(?=[A-Z])/, "").replace(/^@/, "");
 const sentence = (text: string) => text.replace(/[.:]$/, "");
 /** The first line of words. The rows of a table say nothing on their own. */
 const firstLine = (text: string) => plain(text.split("\n").find((line) => line.trim() && !line.trim().startsWith("|")) ?? "");
@@ -57,7 +60,7 @@ function fromMessage(message: Message): Entry {
     return { ...base, who: "person", name: message.by, action, preview: firstLine(body), body };
   }
   const lines = message.body.trim().split("\n");
-  const first = plain(lines[0] ?? "");
+  const first = uncalled(plain(lines[0] ?? ""));
   const [, head = first, lead = ""] = SENTENCE.exec(first) ?? [];
   const rest = [lead, lines.slice(1).join("\n").trim()].filter(Boolean).join("\n\n");
   const agent = AGENT.exec(head);
@@ -66,7 +69,7 @@ function fromMessage(message: Message): Entry {
     ...base,
     who: agent ? "agent" : "factory",
     number: agent?.[1] ?? null,
-    name: agent?.[2] ?? "Factory",
+    name: agent?.[2] ?? "Factory:",
     action: sentence(agent?.[3] ?? head),
     preview: gate ? `Your decision at ${gate[1]}` : firstLine(rest),
     body: rest,
@@ -119,7 +122,7 @@ export function activity(messages: Message[], log: Detail["log"]): Entry[] {
     }
     alone.push({
       key: `l${index}`, at: line.at, who: byFactory ? "factory" : "person", number: null,
-      name: byFactory ? "Factory" : line.by, action: said(line.what), preview: "", body: "", record: [], problem: PROBLEM.test(line.what),
+      name: !byFactory ? line.by : /^[A-Z]/.test(line.what) ? "Factory:" : "Factory", action: said(line.what), preview: "", body: "", record: [], problem: PROBLEM.test(line.what),
     });
   });
   return [...entries, ...alone].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));

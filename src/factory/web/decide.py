@@ -49,7 +49,7 @@ def command_line(decision: Decision) -> str:
         raise DecisionError("That text is too long.")
     match decision.command:
         case "approve":
-            line = f"/approve {_gate(decision.gate)}"
+            line = f"/approve {_gate(decision.gate)} {' '.join(text.split())}".strip()
         case "send-back":
             if not text:
                 raise DecisionError("Say what should change.")

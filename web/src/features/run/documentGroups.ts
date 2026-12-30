@@ -13,9 +13,9 @@ export interface Section {
 const OF_TASK = /^((?:.+: )?)(T-\d+): (.+)$/;
 
 /** What isn't a stage's own comes after, in this order. */
-const AFTER = [...STAGES, "How it looks", "What you sent back", "Rules that this run uses"];
+const AFTER = [...STAGES, "How it looks", "What you told the agents", "Rules that this run uses"];
 
-/** The stages first, then pictures, what was sent back and the rules. */
+/** The stages first, then pictures, what a person said and the rules. */
 export function sections(documents: RunDocument[]): Section[] {
   const names = [...new Set(documents.map((doc) => doc.group))];
   const place = (name: string) => AFTER.indexOf(name);

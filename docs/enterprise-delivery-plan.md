@@ -47,7 +47,8 @@ Each step can be approved by itself. They are in the order to build them.
   asks everything that helps to settle a decision. It may ask again when an answer opens a
   new point.
 - The requirements get two new parts: **Targets** (a number and how it is measured) and
-  **Assumptions** (everything nobody said). Gate 1 shows both.
+  **Assumptions** (everything nobody said). Gate 1 shows both, one thing at a time: first the
+  few points that need your judgement, then the numbers, and last the small rules by theme.
 - Done when: a to-do request brings these questions, and every target and assumption is on the
   Gate 1 screen.
 - Check: the analyst's test cases, and one new case where the request says nothing about users.

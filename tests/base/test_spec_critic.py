@@ -86,6 +86,7 @@ FORM: dict[str, Any] = {
     "status": "done",
     "summary": "Two issues.",
     "verdict": "fix",
+    "decide": [],
     "issues": [
         {"where": "REQ-1", "what": "Change it to 2 hours."},
         {"where": "REQ-2, Out of scope", "what": "Take out the waiting list."},
@@ -174,6 +175,50 @@ def test_the_form_says_the_same_as_the_review(
     tmp_path: Path, review: str, form: dict[str, Any], problem: str
 ) -> None:
     assert problem in "\n".join(findings(tmp_path, review, **form))
+
+
+JOIN: dict[str, Any] = {
+    "title": "Who can join?",
+    "now": "Anyone can join.",
+    "why": "You said 100 people.",
+    "choices": [
+        {"choice": "Anyone", "means": "As it is now", "change": ""},
+        {"choice": "Only people I add", "means": "", "change": "Only added people."},
+    ],
+    "about": ["REQ-1", "Out of scope"],
+}
+
+
+@pytest.mark.parametrize(
+    ("form", "problem"),
+    [
+        ({"decide": [JOIN]}, ""),
+        ({"decide": [{**JOIN, "about": ["REQ-9"]}]}, '"REQ-9" is neither'),
+        ({"decide": [{**JOIN, "about": ["Money"]}]}, '"Money" is neither'),
+        ({"decide": [{**JOIN, "screen": "home"}]}, 'no screen with the id "home"'),
+        (
+            {
+                "themes": [
+                    THEME := {"title": "A", "about": "B", "requirements": ["REQ-1"]}
+                ]
+            },
+            "",
+        ),
+        ({"themes": [THEME, THEME]}, "REQ-1 is in 2 themes"),
+        ({"themes": [{**THEME, "requirements": ["REQ-9"]}]}, "no such requirement"),
+    ],
+)
+def test_what_goes_to_a_person_is_really_there(
+    tmp_path: Path, form: dict[str, Any], problem: str
+) -> None:
+    found = "\n".join(findings(tmp_path, **form))
+    assert problem in found if problem else found == ""
+
+
+def test_a_review_says_what_needs_a_person_or_that_nothing_does(tmp_path: Path) -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.delitem(FORM, "decide")
+        assert "`decide` is missing" in "\n".join(findings(tmp_path))
 
 
 PROTOTYPE_REVIEW = """# Review of the prototype
@@ -271,6 +316,23 @@ def test_the_test_documents_are_complete(
     assert sum(len(case.right["known"]) for case in cases) == faults
     for case in cases:
         assert len(case.right["known"]) in (0, 2)
+        assert requirements(case.files["02-prd.md"])
+        intake = yaml.safe_load(case.files["01-intake.yaml"])
+        assert form_problems(FACTORY.form("01-intake"), intake) == []
+
+
+def test_the_documents_for_what_a_person_decides_are_complete() -> None:
+    loaded = load_cases(FACTORY, AGENT_3, "decisions")
+    points = {case.name: len(case.right["known"]) for case in loaded.cases}
+    assert points == {
+        "to-do-list": 5,
+        "letting-agency-website": 2,
+        "sign-in-details-by-email": 1,
+        "name-of-a-button": 0,
+    }
+    assert "`decisions.md`" in loaded.grader
+    for case in loaded.cases:
+        assert case.right["document"] == "decisions.md"
         assert requirements(case.files["02-prd.md"])
         intake = yaml.safe_load(case.files["01-intake.yaml"])
         assert form_problems(FACTORY.form("01-intake"), intake) == []

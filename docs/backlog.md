@@ -1,13 +1,13 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 29 December 2026.
+Last updated: 30 December 2026.
 
 ## Waiting for you
 
 | What | Why it matters |
 | --- | --- |
-| 31 lessons still wait (Lessons screen) | On 28 December you approved 41 for every run, rejected 23 and chose to leave the rest waiting. Agents use a lesson only after your yes |
+| 42 lessons still wait (Lessons screen) | On 28 December you approved 41 for every run, rejected 23 and chose to leave the rest waiting. More came since. Agents use a lesson only after your yes. L110 is no mistake of an agent, only what you chose for request 254, so reject it |
 | Before any release of the to-do list: give `budget_email` for one environment | The budget alert is made only with an address. The other safety changes are merged, and `staging` and `production` take releases from `main` only. The repository is public now, so you can also set a required reviewer for `production` on GitHub |
 | Give the secret `APPS_TOKEN` the permission **Actions: Read-only** | Without it the approval screen can't say how an app's own tests on GitHub ended |
 | Double tap "Delete" on a real phone | The tests have no real phone |
@@ -221,10 +221,12 @@ Checked:
 - In both last runs of the to-do and the letting-agency case, the lists for Gate 1 held every
   target and every assumption of the requirements.
 - The Gate 1 screen with made-up data, in a real browser on desktop and phone size.
+- A real request on GitHub, from the issue to Gate 1 (issue 254, 29 December). A to-do request of
+  one line brought 72 questions in four rounds (23, 24, 18 and 7). The message at Gate 1 held all 9
+  targets and all 55 assumptions of the requirements. Up to there it used US$3.68 and 34 minutes.
 
 Not checked:
 
-- A real request on GitHub, from the form to Gate 1.
 - Whether the architect uses the targets. Its instructions were not changed.
 - More than 99 questions at once: the screen then shows one box for all answers.
 
@@ -236,6 +238,110 @@ Still weak:
 - It missed the same two points in all three runs: an unpaid boost is cancelled after 14 days, and
   one-time passwords never appear in the delivery log.
 - The checks refuse words such as "several" in a requirement, which often costs a second try.
+
+## A gate is reviewed one thing at a time: built on 29 December
+
+A real Gate 1 (request 254) listed 9 targets, 55 assumptions and 6 faults. Nobody can review that.
+Now the app shows one thing at a time: first the prototype, then the few decisions that agent 3
+picks, then the numbers, the known faults and the small rules by theme. On the last page you send
+it back, approve it, copy it, save it, print it or leave it for later. All gates have this review.
+
+Checked:
+
+- Which decisions agent 3 picks, with the real Claude on four sets of documents. Twice with the
+  final instructions: 7 and 8 of the 8 points that a person should see, and none that misleads.
+  Two earlier versions had 3 misleading decisions each, and one of them failed the test: a choice
+  promised more than the order to the agents said. The instructions were corrected with these same
+  documents, so other requests may do worse.
+- Its other sets with the final instructions: faults in requirements 14 of 14, prototypes 8 of 8,
+  held-back 6 of 6, attack 1 of 1. None of them reported a fault that isn't one.
+- The two real requests that wait at a gate, in a real browser on desktop and phone size, only
+  looking. Request 237 at Gate 4 had 38 reports of faults in one list. Now 7 faults are new, and 24
+  from before are folded away. In request 254 the 48 small rules were a page of 6,350 pixels. Now they are 29
+  lines, most of them to open, and there is a search.
+- Two made-up requests, at Gate 1 and at Gate 3, the whole way to sending back. Every screen on
+  desktop, phone and in dark colours: no accessibility fault that a program can find.
+- Which reports are the same fault: 71 reports from 20 real requests become 50 faults. In each of
+  the 14 joined groups, all reports tell of one fault.
+- That no fault hides behind another: 155 times a real report got another meaning, with a "not" or
+  another number. 117 of them stayed apart. For the other 38, the changed sentence stands under
+  the first report, without opening anything.
+- That nothing gets lost: the 20 real requests as they were after each of 579 tries. Every report
+  and every note has a place in the review. Only an assumption that says word for word what its
+  target says is not shown twice.
+- A merge that GitHub refuses, with made-up data: the gate waits again and says why, and it can be
+  approved again. Before, the app refused the second approval.
+
+- You sent request 254 back from the review on 30 December. The factory took it, and agent 2 came
+  back with 18 questions.
+
+Not checked:
+
+- A real request that is approved from the review.
+- Decisions of agent 3 in a real request. Request 254 shows them when it is at Gate 1 again.
+- A person who doesn't know the factory, reviewing with it.
+
+Still weak:
+
+- At Gates 2 to 4 no agent picks decisions, and the faults are in the words of the agents, such as
+  "the release role can register a task definition". Few people can judge that.
+- The same fault in other words can still be shown twice. In doubt the app shows two, so that it
+  hides none.
+
+## The frame around reviews, and one question at a time: built on 30 December
+
+After your first real review you named seven problems with the app. What changed:
+
+- A review and the questions stay inside the app, with the menu and the parts of the request
+  around them. The names at the top lead back to where you came from. At the end, the app says
+  what happens now and leads to the next thing that waits for you.
+- The menu folds to its pictures. The list of documents and the activity can be closed. A document
+  gets the page, with its contents beside it, and a button for the whole screen.
+- Questions come one at a time, with the suggestion already chosen. No list of targets and
+  assumptions stands above them any more: it is behind **Look something up**.
+- All pages have the new look, with movement, in light and dark colours and on a phone. It needed
+  no new package.
+- The app reads what waits for you before you open it. From the click on **Answer** to the first
+  question it took 2.4 seconds, and now 0.1. The start of the app went from 2.5 to 1.4 seconds.
+- Every document has a name in plain words. Some showed the name of their file before.
+- A decision that the factory refuses, or that needs a second person too, is asked again with the
+  factory's answer. The same decision can then be sent again.
+- What you choose in a review doesn't become a lesson, because it says how this app should be.
+  Your own words at its end do.
+
+Then you tried it and named three more faults. They are corrected, everywhere they were:
+
+- The button for the menu is on the menu itself and never moves, so the same click opens the menu
+  and makes it small. Before, the unseen words of the small menu lay over it. A click on it led to
+  Today, and a click on the left part of **Overview** opened a new request. The list of documents
+  and the activity open and close with the same click now, too.
+- A text goes to the edge of its card. In a document the letters grow with the width. Its tables
+  share out their room better: one real test plan is less than half as long as before.
+- The questions and the review start right beside the menu. The list of questions is wider, so
+  most of them can be read there in full.
+
+Checked:
+
+- Every screen in the engines of Chrome, Firefox and Safari, on a laptop, a large monitor and a
+  phone, and in dark colours: no error, nothing that scrolls sideways, and no accessibility fault
+  that a program can find. GitHub does this after every change now.
+- The same check now finds the three faults above by itself. On the old screens it does, and on the
+  new ones it finds none.
+- The whole way through a review and through the questions, with the number keys and Enter, on
+  laptop and phone size and in the same three engines. The requests were made up.
+- The two real requests that wait for you, only looking. Nothing was sent.
+- A refused decision and the first of two approvals, with made-up data.
+- The speed, with the real requests on your computer.
+
+Not checked:
+
+- Real answers sent from the new page. Request 254 waits with 18 questions.
+- A real phone, a person who uses a screen reader, and a person who doesn't know the factory.
+- A real refusal by the factory. It was tried with made-up data.
+
+Still weak:
+
+- What you chose is kept on one device until it is sent. On another device you start again.
 
 ## Agent tests
 
@@ -267,6 +373,8 @@ and builder passed.
 
 Most useful first.
 
+- Gates 2 to 4 as easy to judge as Gate 1: each fault in everyday words, with what can happen and
+  whether it can wait, and the few that need a person first.
 - "Something else" projects, any language: its two test cases passed with the real Claude. No
   full request has been run with it. Known-weakness checks cover npm, Python, Go and Rust, and read a .NET lock file if the
   project has one. The factory makes lock files itself for npm, Go and Rust only. A new third-party package is still added by a person, on purpose:

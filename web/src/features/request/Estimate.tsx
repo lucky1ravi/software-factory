@@ -11,7 +11,7 @@ function Size({ row }: { row: Row }) {
   const { past } = row;
   return (
     <li>
-      <strong>{NAMES[row.size] ?? row.size}.</strong>{" "}
+      <strong className="font-semibold">{NAMES[row.size] ?? row.size}.</strong>{" "}
       {past ? (
         <>
           Usually {usd(past.usd)} ({usd(past.usd_low)} to {usd(past.usd_high)}), {past.agent_minutes} minutes of agent
@@ -33,11 +33,8 @@ export default function Estimate() {
   const rows = useEstimate().data;
   if (!rows) return null;
   return (
-    <Card title="What it may cost and take">
-      <p className="max-w-2xl">
-        The factory sets the size after it reads your request. These are its own finished runs, not a promise.
-      </p>
-      <ul className="mt-3 max-w-2xl space-y-2">
+    <Card title="What it may cost and take" about="The factory sets the size after it reads your request. These are its own finished runs, not a promise.">
+      <ul className="space-y-2.5">
         {rows.map((row) => (
           <Size key={row.size} row={row} />
         ))}

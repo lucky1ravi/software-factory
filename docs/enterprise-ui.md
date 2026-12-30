@@ -22,10 +22,10 @@ hundreds of products and thousands of requests.
 | Products | Every product, one row each |
 | A product | Overview, Development, Fixes |
 | Requests | Every request, filtered by state, kind and product |
-| A run | As before, with a contents list beside a long document |
+| A request | Overview, Questions or Review, Documents, with what happened beside them |
 
-The side menu holds these, then Lessons, Money, Daily report, Alerts, Agents and AI
-providers.
+The menu holds these, then Lessons, Money, Daily report, Alerts, Teams, Agents and AI
+providers. It folds to its pictures. `screens.md` says how the pages are made.
 
 ## Next, not built
 

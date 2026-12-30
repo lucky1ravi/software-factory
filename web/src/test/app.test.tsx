@@ -10,9 +10,7 @@ import ConnectPage from "../features/connect/ConnectPage";
 import { phasesOf, stateOf, together } from "../components/phases";
 import Track from "../components/Track";
 import Activity from "../features/run/Activity";
-import { activity } from "../features/run/activity";
-import { parts } from "../features/run/answers";
-import AnswerForm from "../features/run/AnswerForm";
+import { activity } from "../features/run/history";
 import CreateAppForm from "../features/run/CreateAppForm";
 import DecisionPanel from "../features/run/DecisionPanel";
 import DocumentView from "../features/run/DocumentView";
@@ -32,10 +30,11 @@ import { toCsv } from "../components/csv";
 import DataTable, { type TableView } from "../components/DataTable";
 import { allProducts } from "../features/today/products";
 import Releases from "../features/today/Releases";
+import RunRow from "../features/today/RunRow";
 import StarterFixes from "../features/today/StarterFixes";
 import { inApp } from "../features/run/inApp";
 import { startFile } from "../features/run/startFile";
-import { readRoute, runLink } from "../router";
+import { documentsLink, readRoute, runLink } from "../router";
 import Progress from "../features/run/Progress";
 
 function show(ui: ReactNode) {
@@ -60,7 +59,8 @@ const DETAIL: Detail = {
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
     answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
   },
-  question: "", questions: [], targets: [], assumptions: [], notes: [], open_points: [], left_over: [], pulls: {}, app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
+  review: { decisions: [], targets: [], faults: [], themes: [] },
+  question: "", questions: [], targets: [], assumptions: [], notes: [], open_points: [], left_over: [], pulls: {}, pull: "", part: "", app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
   seen: "abc",
   agents: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }], feedback: true,
 };
@@ -71,6 +71,9 @@ function answerWith(status: number, body: object) {
   return fetcher;
 }
 
+/** What a page sent to the server, without what it only read. */
+const posted = (fetcher: ReturnType<typeof answerWith>) => fetcher.mock.calls.filter(([, init]) => init?.method === "POST");
+
 afterEach(() => {
   vi.unstubAllGlobals();
   sessionStorage.clear();
@@ -78,15 +81,26 @@ afterEach(() => {
 
 test("approving sends the gate with what was seen and the guard header", async () => {
   const fetcher = answerWith(200, { sent: "/approve gate-1" });
-  show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} />);
+  show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} onMore={vi.fn()} />);
   await userEvent.click(screen.getByRole("button", { name: "Approve gate 1" }));
   expect(await screen.findByText(/Sent. The factory picks it up/)).toBeInTheDocument();
   // It can't be sent twice.
   expect(screen.queryByRole("button", { name: "Approve gate 1" })).toBeNull();
-  const [path, init] = fetcher.mock.calls[0]!;
+  const [path, init] = posted(fetcher)[0]!;
   expect(path).toBe("/api/runs/0012-x/decision");
   expect(JSON.parse(String(init?.body))).toEqual({ command: "approve", gate: "gate-1", seen: "abc" });
   expect(init?.headers).toMatchObject({ "x-factory-app": "1" });
+});
+
+test("approving without a look at the review asks once more", async () => {
+  const fetcher = answerWith(200, { sent: "/approve gate-1" });
+  const targets = [{ topic: "Users", target: "12 people", measured: "12 accounts", assumed: false, note: "" }];
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, review: { ...DETAIL.review, targets } }} busy={false} onMore={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "Approve gate 1" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Then the work goes on as it is now, without your review.");
+  expect(posted(fetcher)).toEqual([]);
+  await userEvent.click(screen.getByRole("button", { name: "Yes, approve it" }));
+  expect(await screen.findByText(/Sent. The factory picks it up/)).toBeInTheDocument();
 });
 
 test("the note that a decision was sent goes away when the run moves on", async () => {
@@ -94,7 +108,7 @@ test("the note that a decision was sent goes away when the run moves on", async 
   const client = new QueryClient();
   const panel = (seen: string) => (
     <QueryClientProvider client={client}>
-      <DecisionPanel id="0012-x" detail={{ ...DETAIL, seen }} busy={false} />
+      <DecisionPanel id="0012-x" detail={{ ...DETAIL, seen }} busy={false} onMore={vi.fn()} />
     </QueryClientProvider>
   );
   const { rerender } = render(panel("abc"));
@@ -106,8 +120,10 @@ test("the note that a decision was sent goes away when the run moves on", async 
 
 test("the questions go away once the answer is sent", async () => {
   answerWith(200, { sent: "/answer ok" });
-  const asked = { ...DETAIL, question: "How long?", actions: { ...DETAIL.actions, approve: "", answer: true } };
-  show(<DecisionPanel id="0012-x" detail={asked} busy={false} />);
+  const asked = {
+    ...DETAIL, question: "How long?", summary: { ...DETAIL.summary, waiting: "answer" }, actions: { ...DETAIL.actions, approve: "", answer: true },
+  };
+  show(<DecisionPanel id="0012-x" detail={asked} busy={false} onMore={vi.fn()} />);
   await userEvent.type(screen.getByLabelText("Your answer"), "One day");
   await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
   expect(await screen.findByText(/Sent. The factory picks it up/)).toBeInTheDocument();
@@ -116,12 +132,12 @@ test("the questions go away once the answer is sent", async () => {
 
 test("sending back needs a reason and names who changes it", async () => {
   const fetcher = answerWith(200, { sent: "x" });
-  show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} />);
+  show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} onMore={vi.fn()} />);
   await userEvent.click(screen.getByRole("button", { name: "Send back" }));
   expect(screen.getByRole("button", { name: "Send back" })).toBeDisabled();
   await userEvent.type(screen.getByLabelText("What should change?"), "Make it 3 places");
   await userEvent.click(screen.getByRole("button", { name: "Send back" }));
-  expect(JSON.parse(String(fetcher.mock.calls[0]![1]?.body))).toMatchObject({
+  expect(JSON.parse(String(posted(fetcher)[0]![1]?.body))).toMatchObject({
     command: "send-back", agent: "product-analyst", text: "Make it 3 places",
   });
 });
@@ -132,18 +148,18 @@ test("trying again needs advice when the work was turned down, not after a crash
     summary: { ...DETAIL.summary, waiting: "decision" },
     actions: { ...DETAIL.actions, approve: null, send_back: null, again: true, advice_needed },
   });
-  const { unmount } = show(<DecisionPanel id="0012-x" detail={stopped(true)} busy={false} />);
+  const { unmount } = show(<DecisionPanel id="0012-x" detail={stopped(true)} busy={false} onMore={vi.fn()} />);
   expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
   await userEvent.type(screen.getByLabelText("What should the agent do differently?"), "Use the list");
   expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
   unmount();
-  show(<DecisionPanel id="0012-x" detail={stopped(false)} busy={false} />);
+  show(<DecisionPanel id="0012-x" detail={stopped(false)} busy={false} onMore={vi.fn()} />);
   expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
 });
 
 test("a refusal by the server is shown", async () => {
   answerWith(409, { error: "The run has moved on. Look again before you decide." });
-  show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} />);
+  show(<DecisionPanel id="0012-x" detail={DETAIL} busy={false} onMore={vi.fn()} />);
   await userEvent.click(screen.getByRole("button", { name: "Approve gate 1" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("The run has moved on");
 });
@@ -165,8 +181,9 @@ test("links to this run's files open in the app, and no others", () => {
 
 test("addresses in the app", () => {
   expect(readRoute(runLink("0012-x", "prototype/index.html"))).toEqual({
-    page: "run", id: "0012-x", file: "prototype/index.html",
+    page: "documents", id: "0012-x", file: "prototype/index.html",
   });
+  expect(readRoute(documentsLink("0012-x"))).toEqual({ page: "documents", id: "0012-x", file: null });
   expect(readRoute("#/money")).toEqual({ page: "money" });
   expect(readRoute("#/nonsense")).toEqual({ page: "today" });
 });
@@ -180,21 +197,15 @@ test("the newest document to check opens first", () => {
 test("documents are folded by stage and task, and only the shown file's section is open", async () => {
   answerWith(200, { title: "Requirements", text: "x", kind: "text", details: [] });
   const doc = (name: string, title: string, group: string, isNew = false) => ({ name, title, group, new: isNew });
-  show(
-    <Documents
-      id="0012-x"
-      file="02-prd.md"
-      seen="abc"
-      documents={[
-        doc("tasks/T-001/09-build-log.md", "T-001: Build log", "Build", true),
-        doc("02-prd.md", "Requirements", "Scope"),
-        doc("05-architecture.md", "Architecture", "Design"),
-      ]}
-    />,
-  );
+  const documents = [
+    doc("tasks/T-001/09-build-log.md", "T-001: Build log", "Build", true),
+    doc("02-prd.md", "Requirements", "Scope"),
+    doc("05-architecture.md", "Architecture", "Design"),
+  ];
+  show(<Documents file="02-prd.md" detail={{ ...DETAIL, documents }} />);
   const folds = () => [...screen.getByRole("navigation", { name: "Documents" }).querySelectorAll("summary")];
   // A task's fold stands inside its stage, so it is listed also while the stage is shut.
-  expect(folds().map((one) => one.textContent)).toEqual(["›Scope1", "›Design1", "›BuildNew1", "›Task T-001New1"]);
+  expect(folds().map((one) => one.textContent)).toEqual(["Scope1", "Design1", "BuildNew1", "Task T-001New1"]);
   expect(folds().map((one) => one.parentElement!.hasAttribute("open"))).toEqual([true, false, false, false]);
   await userEvent.click(folds()[2]!);
   await userEvent.click(screen.getByText("Task T-001"));
@@ -302,7 +313,7 @@ test("a gate lists what to read before the decision", () => {
     { name: "02-prd.md", title: "Requirements", group: "Scope", new: true },
     { name: "00-request.md", title: "Your request", group: "Scope", new: false },
   ];
-  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents }} busy={false} />);
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents }} busy={false} onMore={vi.fn()} />);
   expect(screen.getByRole("link", { name: "Requirements" })).toHaveAttribute("href", "#/run/0012-x/file/02-prd.md");
   expect(screen.queryByRole("link", { name: "Your request" })).not.toBeInTheDocument();
 });
@@ -359,47 +370,65 @@ test("the estimate says plainly when there is too little history", async () => {
   expect(screen.getByText(/Usually US\$4.00 \(US\$2.00 to US\$9.00\), 10 minutes of agent work, and 3 days/)).toBeInTheDocument();
 });
 
-test("at a gate, the buttons are at the top, with risks and changes under them", () => {
+test("at a gate, the way into the review comes first, and what changed is under it", () => {
   const doc = { title: "Requirements", group: "Scope", new: true };
   const detail: Detail = {
     ...DETAIL,
-    steps: DETAIL.steps,
+    question: "The merge didn't work: GitHub refused it.",
     open_points: ["Who may see it?"],
-    notes: ["Two people could book the same place."],
+    review: { ...DETAIL.review, faults: [{ texts: ["Who may see it?"], title: "Who may see it?", more: "", also: [], open: true, screen: "", new: true }] },
     documents: [
       { ...doc, name: "02-prd.md", since: "changed" },
       { ...doc, name: "02-brief.md", title: "Brief", since: "same" },
     ],
   };
-  const { container } = show(<DecisionPanel id="0012-x" detail={detail} busy={false} />);
+  const { container } = show(<DecisionPanel id="0012-x" detail={detail} busy={false} onMore={vi.fn()} />);
   expect(screen.getByRole("heading", { name: "Changed since the last decision" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Not changed, and not approved yet" })).toBeInTheDocument();
   const text = container.textContent ?? "";
-  const order = ["Approve gate 1", "Who may see it?", "Two people could", "Changed since"];
+  const order = ["The merge didn't work", "Start the review", "Approve gate 1", "1 known fault", "Changed since"];
   const places = order.map((words) => text.indexOf(words));
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(places[0]).toBeGreaterThanOrEqual(0);
 });
 
-test("the first gate shows every target and every assumption", () => {
-  const targets = ["Users: 12 people (measured: 12 accounts)", "Speed: a page opens within 2 seconds (measured: timed on a phone)"];
-  const assumptions = ["Speed: a page opens within 2 seconds.", "REQ-1, Add a task: the newest task comes first"];
-  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, targets, assumptions }} busy={false} />);
-  expect(screen.getByRole("heading", { name: "Targets" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Assumptions" })).toBeInTheDocument();
-  for (const line of [...targets, ...assumptions]) expect(screen.getByText(line)).toBeInTheDocument();
-  expect(screen.queryByText("The agents reported no open points and no risks.")).not.toBeInTheDocument();
+test("a gate shows what needs judgement and how much else there is, and no long lists", () => {
+  const targets = ["Users: 12 people (measured: 12 accounts)"];
+  const assumptions = ["REQ-1, Add a task: the newest task comes first"];
+  const choices = [{ choice: "Anyone", means: "", change: "" }, { choice: "My team", means: "", change: "Only my team." }];
+  const review = {
+    decisions: [{ title: "Who can join?", now: "Anyone.", why: "You said 12.", choices, about: ["Users"] }],
+    targets: [{ topic: "Users", target: "12 people", measured: "12 accounts", assumed: false, note: "" }],
+    faults: [],
+    themes: [{ title: "Tasks", about: "The list.", undecided: false, rules: [{ text: assumptions[0]!, title: "Add a task", parts: ["The newest task comes first"] }] }],
+  };
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, targets, assumptions, review }} busy={false} onMore={vi.fn()} />);
+  expect(screen.getByRole("heading", { name: "1 decision needs your judgement" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Who can join?" })).toHaveAttribute("href", "#/run/0012-x/review/1");
+  expect(screen.getByRole("link", { name: "1 number" })).toHaveAttribute("href", "#/run/0012-x/review/2");
+  expect(screen.getByRole("link", { name: "1 small rule" })).toHaveAttribute("href", "#/run/0012-x/review/3");
+  expect(screen.getByRole("link", { name: "Start the review" })).toHaveAttribute("href", "#/run/0012-x/review");
+  for (const line of [...targets, ...assumptions]) expect(screen.queryByText(line)).toBeNull();
+});
+
+test("a long list that the factory folded in its message is folded here too", () => {
+  const text = "Before\n\n<details><summary><b>Assumptions.</b> 2 small rules</summary>\n\n- one\n- two\n\n</details>\n\nAfter";
+  const { container } = show(<Markdown text={text} />);
+  expect(container.querySelector("details:not([open]) > summary")).toHaveTextContent("Assumptions. 2 small rules");
+  expect(container.querySelectorAll("details li")).toHaveLength(2);
+  expect(container.textContent).not.toMatch(/<|>/);
+  expect(screen.getByText("After")).toBeInTheDocument();
 });
 
 test("a finished run keeps what was left, and starts a request for it", async () => {
   sessionStorage.clear();
   const detail: Detail = {
     ...DETAIL,
-    summary: { ...DETAIL.summary, status: "done", needs_you: false, title: "Amenities", app: "propertyos" },
+    summary: { ...DETAIL.summary, status: "done", waiting: null, needs_you: false, title: "Amenities", app: "propertyos" },
     actions: { ...DETAIL.actions, approve: null },
     left_over: ["A long name makes the page scroll sideways."],
   };
-  show(<DecisionPanel id="0012-x" detail={detail} busy={false} />);
+  show(<DecisionPanel id="0012-x" detail={detail} busy={false} onMore={vi.fn()} />);
   expect(screen.getByText("A long name makes the page scroll sideways.")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("link", { name: "Start a request to fix these" }));
   const draft = JSON.parse(sessionStorage.getItem("new-request")!) as Record<string, string>;
@@ -426,52 +455,6 @@ test("connecting an app sends the form and links to the change", async () => {
   expect(JSON.parse(String(sent[1]?.body))).toMatchObject({ name: "Clinic Desk", rules: ["python"] });
 });
 
-const QUESTIONS = [
-  { number: 1, question: "Who sees it?", suggested: "Staff", choices: ["Staff", "Everyone"], many: false },
-  { number: 2, question: "How are they told?", suggested: "Email", choices: ["Email", "SMS"], many: true },
-  { number: 3, question: "How long?", suggested: "2 hours", choices: ["1 hour", "2 hours", "3 hours", "4 hours", "1 day", "2 days"], many: false },
-  { number: 4, question: "What if it fails?", suggested: "Try once more", choices: [], many: false },
-];
-
-test("accepting every suggestion takes one click", async () => {
-  const onSend = vi.fn();
-  render(<AnswerForm questions={QUESTIONS} disabled={false} onSend={onSend} />);
-  await userEvent.click(screen.getByRole("button", { name: "Accept all suggestions" }));
-  expect(onSend).toHaveBeenCalledWith("ok");
-});
-
-test("only the changed answers are sent, each by its number", async () => {
-  const onSend = vi.fn();
-  render(<AnswerForm questions={QUESTIONS} disabled={false} onSend={onSend} />);
-  await userEvent.click(screen.getByRole("radio", { name: "Everyone" }));
-  await userEvent.click(screen.getByRole("checkbox", { name: "SMS" }));
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "3. How long?" }), "1 day");
-  await userEvent.click(screen.getAllByRole("radio", { name: "Something else" })[1]!);
-  expect(screen.getByRole("button", { name: "Send answers" })).toBeDisabled();
-  expect(screen.getByText("Still to answer: 4.")).toBeInTheDocument();
-  await userEvent.type(screen.getByLabelText("Your own answer for question 4"), "Tell the desk.");
-  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
-  expect(onSend).toHaveBeenCalledWith(
-    "1: My choice: Everyone\n2: My choice: Email; SMS\n3: My choice: 1 day\n4: Tell the desk",
-  );
-});
-
-test("without a suggestion nothing is chosen for the person", async () => {
-  const onSend = vi.fn();
-  const done = { number: 1, question: "Add the key, then say so.", suggested: "", choices: ["It is done", "Not done yet"], many: false };
-  render(<AnswerForm questions={[done]} disabled={false} onSend={onSend} />);
-  for (const choice of screen.getAllByRole("radio")) expect(choice).not.toBeChecked();
-  expect(screen.getByRole("button", { name: "Send answers" })).toBeDisabled();
-  await userEvent.click(screen.getByRole("radio", { name: "Not done yet" }));
-  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
-  expect(onSend).toHaveBeenCalledWith("1: My choice: Not done yet");
-});
-
-test("text that isn't a list of questions gets one box", () => {
-  render(<AnswerForm questions={[]} disabled={false} onSend={vi.fn()} />);
-  expect(screen.getByLabelText("Your answer")).toBeInTheDocument();
-});
-
 const said = (id: number, at: string, by: string, factory: boolean, body: string) => ({ id, at: `2026-12-24T${at}+00:00`, by, factory, body });
 const MESSAGES = [
   said(1, "10:20:31", "bot", true, "Agent 2 (Product Analyst) has read the request.\n\n1. Who uses it?"),
@@ -496,6 +479,20 @@ test("messages and the run's record make one list, each thing once", () => {
 test("the headline is the first sentence, and the rest is inside", () => {
   const [entry] = activity([said(9, "12:00:00", "bot", true, "**Agent 3 (Spec Critic) is done.** I read 02-prd.md. All fine.")], []);
   expect(entry).toMatchObject({ action: "is done", preview: "I read 02-prd.md. All fine." });
+});
+
+test("a line of the activity has no marks of a list, and calls nobody", () => {
+  const [reminder, approved, failed] = activity(
+    [
+      said(1, "09:00:00", "bot", true, "Agent 12 (Handover & Learning) handed over work that fails a check:\n\n- 12-lessons.md is empty"),
+      said(2, "10:00:00", "bot", true, "@me approved Gate 3: Merge."),
+      said(3, "16:00:00", "bot", true, "@me This has waited 6 hours.\n\n**Gate 4: Production. Your decision is needed.**"),
+    ],
+    [],
+  );
+  expect(reminder).toMatchObject({ name: "Factory:", action: "This has waited 6 hours", preview: "Your decision at Gate 4: Production" });
+  expect(approved).toMatchObject({ name: "Factory:", action: "me approved Gate 3" });
+  expect(failed).toMatchObject({ problem: true, preview: "12-lessons.md is empty" });
 });
 
 test("an entry opens to its whole text, and the list can show one kind", async () => {
@@ -529,7 +526,7 @@ test("a prototype opens in its own tab and can be downloaded", () => {
 });
 
 test("a gate offers the prototype once, not each of its pictures", () => {
-  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents: PROTOTYPE }} busy={false} />);
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents: PROTOTYPE }} busy={false} onMore={vi.fn()} />);
   expect(screen.getByRole("link", { name: /Prototype you can click/ })).toHaveAttribute("target", "_blank");
   expect(screen.queryByRole("link", { name: "Phone 1" })).not.toBeInTheDocument();
 });
@@ -539,7 +536,8 @@ test("a new product's app is made from the run screen", async () => {
   const fetcher = vi.fn(async (path: string, _init?: RequestInit) => new Response(JSON.stringify(path === "/api/apps" ? [] : { sent: "x" }), { status: 200 }));
   vi.stubGlobal("fetch", fetcher);
   const actions = { ...DETAIL.actions, approve: null, send_back: null, resume: true, needs_app_name: true, create_app: true };
-  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, actions }} busy={false} />);
+  const summary = { ...DETAIL.summary, waiting: "code" };
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, summary, actions }} busy={false} onMore={vi.fn()} />);
   const create = screen.getByRole("button", { name: "Create the app" });
   await userEvent.type(screen.getByLabelText("Name of the app"), "Loan Calculator");
   expect(create).toBeDisabled();
@@ -594,13 +592,12 @@ test("a building run says what is in hand and shows each task in one line", () =
 test("while an agent works there is no second card saying so", () => {
   const working: Detail = {
     ...DETAIL,
-    summary: { ...DETAIL.summary, status: "working", needs_you: false, headline: "Agent 9, Builder is working" },
+    summary: { ...DETAIL.summary, status: "working", waiting: null, needs_you: false, headline: "Agent 9, Builder is working" },
     actions: { ...DETAIL.actions, approve: null, send_back: null },
     steps: [],
   };
-  show(<DecisionPanel id="0012-x" detail={working} busy />);
-  expect(screen.queryByRole("heading", { name: "Where it stands" })).not.toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "Actions" })).toBeInTheDocument();
+  const { container } = show(<DecisionPanel id="0012-x" detail={working} busy onMore={vi.fn()} />);
+  expect(container).toBeEmptyDOMElement();
 });
 
 test("a new app's size, speed and personal data go along with the request", async () => {
@@ -658,27 +655,67 @@ test("money held for the step now running is not shown as used", () => {
 
 test("says when the app's own tests on GitHub never started", () => {
   const text = "GitHub's own tests on this change never started, so GitHub has not checked it.";
-  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, app_tests: { result: "not-started", text } }} busy={false} />);
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, app_tests: { result: "not-started", text } }} busy={false} onMore={vi.fn()} />);
   expect(screen.getByText(text)).toBeInTheDocument();
 });
 
-test("a long question shows only the question itself in bold", () => {
-  const before = "The request asks for a list of amenities, and the app already has a list of facilities that staff keep, e.g. pools and gyms.";
-  const asked = "Are these the same thing?";
-  const after = "If they are, nothing new is needed and only the name on the screen changes.";
-  expect(parts(`${before} ${asked} ${after}`)).toEqual([before, asked, after]);
-  expect(parts("Who sees it?")).toEqual(["", "Who sees it?", ""]);
-  render(<AnswerForm questions={[{ number: 2, question: `${before} ${asked} ${after}`, suggested: "Yes", choices: [], many: false }]} disabled={false} onSend={vi.fn()} />);
-  expect(screen.getByText(`2. ${asked}`).className).toContain("font-semibold");
-});
-
-test("the pictures of every screen are grouped, the first page first", () => {
+test("the pictures show one screen at a time, the first page first", async () => {
   const picture = (name: string) => ({ name, title: name, group: "How it looks", new: true, since: "" as const });
   const all = ["screens/team-phone.png", "screens/phone.png", "screens/team-desktop.png", "screens/desktop.png"].map(picture);
   expect(newestScreens(all)).toHaveLength(4);
-  show(<ScreensCard id="0001-x" documents={all} seen="1" />);
-  const headings = screen.getAllByRole("heading", { level: 3 }).map((one) => one.textContent);
-  expect(headings).toEqual(["First page", "Team"]);
+  show(<ScreensCard id="0001-x" documents={all} part="" title="Move to another room" seen="1" />);
+  expect(screen.getAllByRole("button").map((one) => one.textContent)).toEqual(["First page", "Team"]);
+  expect(screen.getAllByRole("region", { name: /^First page, on a/ })).toHaveLength(2);
+  await userEvent.click(screen.getByRole("button", { name: "Team" }));
+  expect(screen.getAllByRole("region", { name: /^Team, on a/ })).toHaveLength(2);
+  expect(screen.queryByRole("region", { name: /^First page/ })).toBeNull();
+});
+
+test("the pictures start with the screen that the request names", () => {
+  const picture = (name: string) => ({ name, title: name, group: "How it looks", new: true, since: "" as const });
+  const all = ["", "add-position-", "today-s-rooms-"].map((name) => picture(`tasks/T-001/screens/${name}desktop.png`));
+  show(<ScreensCard id="0001-x" documents={all} part="" title="It shows today's room bookings" seen="1" />);
+  expect(screen.getByRole("button", { name: "Today's rooms" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("region", { name: "Today's rooms, on a computer" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: /^Add position/ })).toBeNull();
+});
+
+test("on Today, a button leads straight to what a person has to do", () => {
+  const { summary } = DETAIL;
+  show(
+    <ul>
+      <RunRow run={summary} action="Review" />
+      <RunRow run={{ ...summary, id: "0014-y", title: "Remind them", waiting: "answer" }} action="Answer" />
+      <RunRow run={{ ...summary, id: "0015-z", title: "For somebody else", needs_you: false }} action="Open" />
+    </ul>,
+  );
+  const leads = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+  expect([leads("Review: Move later"), leads("Answer: Remind them"), leads("Open: For somebody else")]).toEqual([
+    "#/run/0012-x/review", "#/run/0014-y/questions", "#/run/0015-z",
+  ]);
+});
+
+test("pictures are looked at together, and not listed among the documents", () => {
+  const doc = { group: "", new: true, since: "" as const };
+  const documents = [
+    { ...doc, name: "tasks/T-001/10-verification.yaml", title: "Independent check" },
+    { ...doc, name: "tasks/T-001/screens/phone.png", title: "On a phone" },
+  ];
+  show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, documents }} busy={false} onMore={vi.fn()} />);
+  expect(screen.getByRole("link", { name: "Independent check" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "On a phone" })).toBeNull();
+});
+
+test("with two apps, the pictures are those of the app in hand", () => {
+  const picture = (name: string) => ({ name, title: name, group: "How it looks", new: true, since: "" as const });
+  const all = ["bench-tracker", "room-booking"].map((app) => picture(`apps/${app}/tasks/T-002/screens/desktop.png`));
+  expect(newestScreens(all, "apps/bench-tracker")).toEqual([all[0]]);
+});
+
+test("a finished run with many known faults folds them away", () => {
+  const left = Array.from({ length: 6 }, (_, at) => `Fault ${at}`);
+  const { container } = show(<DecisionPanel id="0012-x" detail={{ ...DETAIL, summary: { ...DETAIL.summary, status: "done", waiting: null }, actions: { ...DETAIL.actions, approve: null }, left_over: left }} busy={false} onMore={vi.fn()} />);
+  expect(container.querySelector("details:not([open]) > summary")).toHaveTextContent("Known faults and gaps that are still there 6");
 });
 
 test("each app says what runs where", () => {

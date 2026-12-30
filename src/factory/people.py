@@ -22,6 +22,7 @@ from factory.lessons import INTAKE, Kind, Lesson, LessonBook
 from factory.messages import Messages, quiet
 from factory.pending import Pending
 from factory.records import Records, StopOrder
+from factory.review import beyond_choices
 from factory.routes import conditions, for_form
 from factory.state import Approval, RunState, WaitKind
 
@@ -30,6 +31,8 @@ APPROVER, BACKUP = "approver", "backup"
 
 # A job on GitHub lasts six hours at most. The five-hour limit always fits.
 LONGEST_SLEEP = 8 * 24 * 60
+# What a person chose at a gate is one line in the log.
+LONGEST_NOTE = 2000
 
 
 @dataclass(frozen=True)
@@ -54,7 +57,7 @@ class People:
         self.messages = messages
         self.lessons = LessonBook(records.root)
 
-    def approve(self, run_id: str, gate: str, by: str) -> str:
+    def approve(self, run_id: str, gate: str, by: str, decided: str = "") -> str:
         """Approve the gate that the run waits at."""
         state = self._for_gate(run_id, by, gate, f"approve {gate}")
         if state.client_work and gate in MERGE_GATES and _same(by, state.started_by):
@@ -69,6 +72,9 @@ class People:
         if not pull and self._has_change(state, gate):
             raise NotAllowedError(self.messages.no_pull(state))
         approval = Approval(gate, by, self.flow.now(), state.step.task, state.versions)
+        if decided:
+            # Who chose what, for anyone who asks later.
+            self.flow.log(state, by, f"at {gate}, {_one_line(decided)}")
         if self._needs_two(state, gate):
             first = self._first_of_two(state, approval)
             if first is None:
@@ -84,7 +90,6 @@ class People:
             state.approvals.append(first)
         state.first_approvals = []
         state.approvals.append(approval)
-        state.open_points = []
         self.flow.log(state, by, f"approved {gate}")
         if state.type == "plan":
             self._remember_plan(state)
@@ -94,6 +99,7 @@ class People:
             state.to_merge = pull
             self.records.save(state)
             return said
+        state.open_points = []
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, said)
 
@@ -127,12 +133,7 @@ class People:
     def _first_of_two(state: RunState, second: Approval) -> Approval | None:
         """An earlier approval of exactly these files at this gate."""
         return next(
-            (
-                one
-                for one in state.first_approvals
-                if (one.gate, one.task, one.files)
-                == (second.gate, second.task, second.files)
-            ),
+            (one for one in state.first_approvals if _alike(one, second)),
             None,
         )
 
@@ -183,13 +184,19 @@ class People:
             raise NotAllowedError("Nothing waits for a merge.")
         if problem:
             self.flow.log(state, CONTROL, f"could not merge {pull}: {problem}")
-            state.approvals.pop()
-            said = (
+            # If two people had to approve it, both approved the same files.
+            last = state.approvals.pop()
+            while state.approvals and _alike(state.approvals[-1], last):
+                state.approvals.pop()
+            gate = state.step.name
+            why = (
                 f"The merge didn't work: {problem} You can merge {pull} yourself, and "
-                f"then reply `/approve {state.step.name}` again."
+                "then"
             )
+            # It waits anew, so the same press counts again, and the screen says why.
+            self.flow.wait(state, "gate", gate, f"{why} approve this gate again.")
             self.records.save(state)
-            return said
+            return f"{why} reply `/approve {gate}` again."
         maker = self.flow.maker(state.step.name)
         if maker:
             work = self.records.work(state)
@@ -197,26 +204,28 @@ class People:
                 maker, state.change
             )
         self.flow.log(state, CONTROL, f"merged {pull}")
+        state.open_points = []
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, f"The change is in the app: {pull}")
 
     def send_back(self, run_id: str, gate: str, by: str, comment: str) -> str:
         """Send work back from a gate, to the agent named first or the usual one."""
         state = self._for_gate(run_id, by, gate, f"send back {gate}")
-        first, _, rest = comment.strip().partition(" ")
+        first, *rest = comment.split(maxsplit=1) or [""]
         named = first.rstrip(":") in self.flow.factory.agents
         agent = first.rstrip(":") if named else self._usual(state, gate)
-        advice = rest.strip() if named else comment.strip()
+        advice = ("".join(rest) if named else comment).strip()
         back = self.flow.last_step_of(state, agent, state.step.task)
         if back is None:
             raise NotAllowedError(f"{agent} hasn't worked on this run.")
         self._advise(state, by, agent, advice, gate)
-        noted = self._learn(state, by, agent, advice)
+        words = beyond_choices(advice)
+        noted = self._learn(state, by, agent, words) if words else ""
         self.flow.log(state, by, f"sent {gate} back to {agent}")
         state.open_points = []
         self.flow.go_to(state, back, self.records.folder(run_id))
         said = f"Sent back to {self.messages.agent(agent)}."
-        return self._saved(state, f"{said} {noted}")
+        return self._saved(state, f"{said} {noted}".strip())
 
     def change(self, run_id: str, by: str, text: str) -> str:
         """The person wants something else now: go back to the requirements.
@@ -808,6 +817,15 @@ def _same(one: str, other: str) -> bool:
 
 def _only(people: Sequence[str], what: str) -> str:
     return f"Only {', '.join(people)} can {what}. This was ignored and logged."
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())[:LONGEST_NOTE]
+
+
+def _alike(one: Approval, two: Approval) -> bool:
+    """Whether both approve exactly the same files at the same gate."""
+    return (one.gate, one.task, one.files) == (two.gate, two.task, two.files)
 
 
 def _drop_unmerged(folder: Path) -> None:

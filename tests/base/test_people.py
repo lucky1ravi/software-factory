@@ -77,11 +77,14 @@ def test_rules_that_nobody_gave_are_shown_until_the_gate(bench: Bench) -> None:
     bench.play({"product-analyst": [move]}, changes=["design"])
     bench.start()
     bench.one_step()
-    rule = "please check them:\n- REQ-1, Do what was asked: managers see it too"
-    assert rule in bench.one_step()
+    rule = "- REQ-1, Do what was asked: managers see it too"
+    said = bench.one_step()
+    assert rule not in said and "1 assumption" in said
     bench.go()
     assert rule in bench.plan().message
-    say(bench, RAVI, "/approve gate-1")
+    say(bench, RAVI, "/approve gate-1\ndecided: Who can join? Anyone.")
+    what = [event.what for event in bench.state().log]
+    assert "at gate-1, decided: Who can join? Anyone." in what
     assert bench.go().step.name == "gate-2"
     assert rule not in bench.plan().message
 

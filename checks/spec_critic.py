@@ -22,6 +22,7 @@ from factory.documents import (
     requirements,
     said,
     table_rows,
+    targets,
     was_replaced,
 )
 from factory.pages import read_report
@@ -89,6 +90,7 @@ def _of_requirements(given: CheckInput) -> Iterator[str]:
     covered = {i for issue in issues if issue.must_be_fixed for i in issue.ids}
     yield from _table(part(text, "Scope") or "", "requirement", names, covered)
     yield from _form(given.answer, issues)
+    yield from _decide(given.answer, prd, ())
 
 
 def _of_prototype(given: CheckInput) -> Iterator[str]:
@@ -105,6 +107,7 @@ def _of_prototype(given: CheckInput) -> Iterator[str]:
     covered = {i for issue in issues if issue.must_be_fixed for i in issue.screens}
     yield from _table(part(text, "Screens") or "", "screen", names, covered)
     yield from _form(given.answer, issues)
+    yield from _decide(given.answer, prd, names)
 
 
 def _text(path: Path, table: str) -> Generator[str, None, str | None]:
@@ -205,6 +208,39 @@ def _table(
             yield f"{name} needs a scope (in, out or unclear) and a reason."
         elif scope.lower() != "in" and name not in covered:
             yield f'{name} is "{scope}", so it needs a blocker or a "should fix".'
+
+
+def _decide(
+    answer: Mapping[str, Any], prd: str, screens: Sequence[str]
+) -> Iterator[str]:
+    """What goes to a person at the gate is about something that is really there."""
+    if "decide" not in answer:
+        yield (
+            "`decide` is missing in your form. List what needs a person's judgement, "
+            "or give an empty list if nothing does."
+        )
+    known = {item.name for item in requirements(prd)}
+    topics = {row.topic for row in targets(prd)}
+    for number, one in enumerate(answer.get("decide") or [], 1):
+        for place in one["about"]:
+            if place not in known | topics and part(prd, place) is None:
+                yield (
+                    f'Decision {number}: "{place}" is neither a requirement, nor a '
+                    f"topic under Targets, nor a heading in {PRD}."
+                )
+        screen = one.get("screen")
+        if screen and screen not in screens:
+            yield (
+                f'Decision {number}: there is no screen with the id "{screen}". Leave '
+                "`screen` out if none fits."
+            )
+    themes = answer.get("themes") or []
+    named = [name for theme in themes for name in theme["requirements"]]
+    for name in sorted(set(named) - known):
+        yield f"{name} is in a theme, but there is no such requirement."
+    for name, count in sorted(Counter(named).items()):
+        if count > 1:
+            yield f"{name} is in {count} themes, not in one."
 
 
 def _form(answer: Mapping[str, Any], issues: Sequence[Issue]) -> Iterator[str]:

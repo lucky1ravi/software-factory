@@ -7,17 +7,16 @@ import { when } from "../../format";
 
 const PLACES = { staging: "Staging", production: "Production" };
 const RESULTS = { released: "Released", failed: "Failed", "not released": "Not released", "under way": "Under way" };
-const link = "underline underline-offset-4";
 
 const columns = (repo: string): Column<PastRelease>[] => [
-  { key: "at", title: "When", sort: (one) => one.at, show: (one) => when(one.at) },
+  { key: "at", title: "When", short: true, sort: (one) => one.at, show: (one) => when(one.at) },
   { key: "environment", title: "Where", sort: (one) => one.environment, text: (one) => PLACES[one.environment], show: (one) => PLACES[one.environment] },
   {
     key: "version",
     title: "Version",
     text: (one) => one.sha,
     show: (one) => (
-      <a href={`https://github.com/${repo}/commit/${one.sha}`} target="_blank" rel="noreferrer" className={link}>
+      <a href={`https://github.com/${repo}/commit/${one.sha}`} target="_blank" rel="noreferrer" className="link">
         {one.version}
       </a>
     ),
@@ -36,7 +35,7 @@ const columns = (repo: string): Column<PastRelease>[] => [
     text: (one) => one.url,
     show: (one) =>
       one.url ? (
-        <a href={one.url} target="_blank" rel="noreferrer" className={link}>
+        <a href={one.url} target="_blank" rel="noreferrer" className="link">
           Open on GitHub
         </a>
       ) : (

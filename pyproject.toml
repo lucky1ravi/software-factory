@@ -62,7 +62,7 @@ line-length = 88
 src = ["src", "checks", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "B", "UP", "SIM", "RET", "ARG", "PTH", "T20", "BLE", "TRY"]
+select = ["E", "F", "B", "UP", "SIM", "RET", "ARG", "PTH", "T20", "BLE", "TRY", "PLE"]
 ignore = ["TRY003"]
 
 [tool.ruff.lint.per-file-ignores]

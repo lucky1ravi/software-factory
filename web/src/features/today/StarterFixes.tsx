@@ -16,7 +16,7 @@ export default function StarterFixes({ app }: { app: string }) {
   }
   return (
     <p className="text-sm">
-      <button type="button" disabled={ask.isPending} onClick={() => ask.mutate(undefined)} className="underline underline-offset-4">
+      <button type="button" disabled={ask.isPending} onClick={() => ask.mutate(undefined)} className="link">
         Get starter fixes<span className="sr-only"> for {app}</span>
       </button>
       {ask.error && <span role="alert" className="ml-2 text-warn">{ask.error.message}</span>}

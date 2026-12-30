@@ -33,7 +33,7 @@ from factory.web.demo import BRANCH, VIEWER, FakeRemote, demo_service
 from factory.web.known import settings
 from factory.web.reading import ROOT, Reader, Run
 from factory.web.remote import AppRun, GitHub, Remote, RemoteError, _why
-from factory.web.service import Conflict, NotFound, Service
+from factory.web.service import FACTORY_LOGIN, Conflict, NotFound, Service
 from factory.web.views import documents, task_names, title_of
 
 HOME = Path(__file__).resolve().parents[2]
@@ -41,6 +41,7 @@ HOST = "127.0.0.1:8765"
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 SCOPE = "0012-let-customers-move-their-token-to-later"
 TODO = "0018-a-to-do-list-for-the-team"
+PAPER = "0019-print-the-token-on-paper"
 ASK = "0014-send-a-reminder-before-an-appointment"
 FIX = "0015-wrong-waiting-time-after-a-break"
 STOPPED = "0011-rating-stars-on-the-board"
@@ -79,8 +80,9 @@ def post(client: TestClient, path: str, body: dict[str, Any]) -> Any:
 
 def test_home_shows_first_what_waits_for_a_person(client: TestClient) -> None:
     home = client.get("/api/home").json()
-    assert [r["id"] for r in home["runs"][:3]] == [ASK, TODO, SCOPE]
-    assert [r["id"] for r in home["runs"] if r["needs_you"]] == [ASK, TODO, SCOPE]
+    waits = [ASK, TODO, SCOPE, PAPER]
+    assert [r["id"] for r in home["runs"][:4]] == waits
+    assert [r["id"] for r in home["runs"] if r["needs_you"]] == waits
     assert [s["issue"] for s in home["starting"]] == [16]
     assert home["busy"] == [15, 17]
     assert home["me"]["login"] == VIEWER and home["me"]["approver"]
@@ -113,7 +115,7 @@ def test_each_product_is_summed_up(client: TestClient) -> None:
     (product,) = client.get("/api/products").json()
     every = client.get("/api/runs?size=100").json()["rows"]
     assert product["name"] == "smart-queue"
-    assert product["needsYou"] == 2 and product["next"]["id"] in (ASK, SCOPE)
+    assert product["needsYou"] == 3 and product["next"]["id"] == PAPER
     assert product["spentUsd"] == pytest.approx(
         sum(r["spent_usd"] for r in every if r["app"] == "smart-queue"), abs=0.01
     )
@@ -153,12 +155,23 @@ def test_a_gate_offers_to_approve_and_to_send_back(service: Service) -> None:
         ("07-held-out.patch", "Held-back tests (code)"),
         ("tasks/T-002/10-verification.yaml", "T-002: Independent check"),
         ("tasks/T-002/09-change.patch", "T-002: Code change"),
+        ("11-change.patch", "Code change for the release"),
         ("merged/T-001.patch", "T-001: Merged code"),
         ("adr/1-keep-reasons-apart.md", "Decision 1: Keep reasons apart"),
         ("lessons/product-analyst.md", "Lessons for the Product analyst"),
         ("prototype/pictures/phone-ask-late.png", "Phone: ask late"),
         ("prototype/pictures/overview-2.png", "Overview 2"),
+        ("tasks/T-1/screens/today-s-rooms-phone.png", "T-1: Today's rooms: on a phone"),
         ("industry.md", "Industry duties"),
+        ("workflow.yaml", "Steps, limits and gates"),
+        ("07-put-off.yaml", "Held-back tests for a later task"),
+        ("12-change.patch", "Change of the app's own documents"),
+        ("comments/gate-1-1.md", "1. Sent back at Gate 1"),
+        ("comments/again-2.md", "2. Advice for the agent"),
+        ("comments/change-3.md", "3. Change of the request"),
+        ("earlier-work.md", "What was built before"),
+        ("runs/0186-a-bench/02-prd.md", "Request 186: Requirements"),
+        ("runs/0186-a-bench/T-001.patch", "Request 186: T-001: Merged code"),
         ("something-new.txt", "something-new.txt"),
     ],
 )
@@ -190,6 +203,15 @@ def test_a_finished_run_offers_nothing(service: Service) -> None:
     assert actions.approve is None and not actions.stop and not actions.limit
 
 
+def test_what_was_decided_goes_along_with_an_approval(
+    service: Service, remote: FakeRemote
+) -> None:
+    text = "Who can join?\nAnyone."
+    seen = service.run(SCOPE)["detail"].seen
+    service.decide(SCOPE, Decision("approve", text, gate="gate-1"), seen)
+    assert sent(remote, 12) == ["/approve gate-1 Who can join? Anyone."]
+
+
 def test_approve_is_sent_once(service: Service, remote: FakeRemote) -> None:
     decision = Decision("approve", gate="gate-1")
     mark = seen(service, SCOPE)
@@ -197,6 +219,77 @@ def test_approve_is_sent_once(service: Service, remote: FakeRemote) -> None:
     with pytest.raises(Conflict, match="already"):
         service.decide(SCOPE, decision, mark)
     assert sent(remote, 12) == ["/approve gate-1"]
+
+
+def test_what_the_factory_refused_can_be_sent_again(
+    service: Service, remote: FakeRemote
+) -> None:
+    decision = Decision("approve", gate="gate-1")
+    mark = seen(service, SCOPE)
+    service.decide(SCOPE, decision, mark)
+    remote.say(12, FACTORY_LOGIN, "There is no pull request yet.", NOW.isoformat())
+    service.decide(SCOPE, decision, mark)
+    assert sent(remote, 12) == ["/approve gate-1"] * 2
+    with pytest.raises(Conflict, match="already"):
+        service.decide(SCOPE, decision, mark)
+
+
+def test_a_gate_approved_in_the_review_is_not_approved_again(
+    service: Service, remote: FakeRemote
+) -> None:
+    mark = seen(service, SCOPE)
+    service.decide(SCOPE, Decision("approve", "decided: x", gate="gate-1"), mark)
+    with pytest.raises(Conflict, match="already"):
+        service.decide(SCOPE, Decision("approve", gate="gate-1"), mark)
+    assert sent(remote, 12) == ["/approve gate-1 decided: x"]
+
+
+@pytest.mark.parametrize(
+    ("note", "headline"),
+    [
+        ("1. How long?\n2. How? (suggested: Email)", "Has 2 questions for you"),
+        ("1. How long?", "Has a question for you"),
+        ("Tell me more about it.", "Has a question for you"),
+    ],
+)
+def test_a_run_says_how_many_questions_it_has(
+    service: Service, remote: FakeRemote, note: str, headline: str
+) -> None:
+    path = f"{ROOT}{ASK}/state.json"
+    state = json.loads(remote.files[path])
+    state["waiting"]["note"] = note
+    remote.files[path] = json.dumps(state).encode()
+    service.reader.snapshot(fresh=True)
+    assert service.run(ASK)["detail"].summary.headline == headline
+
+
+def test_a_gate_can_be_approved_again_after_its_merge_failed(
+    service: Service, remote: FakeRemote
+) -> None:
+    first = Decision("approve", "decided: x", gate="gate-3")
+    service.decide(PAPER, first, seen(service, PAPER))
+    path = f"{ROOT}{PAPER}/state.json"
+    state = json.loads(remote.files[path])
+    later = (NOW + timedelta(minutes=1)).isoformat()
+    state["waiting"] |= {"since": later, "note": "GitHub refused it."}
+    remote.files[path] = json.dumps(state).encode()
+    service.reader.snapshot(fresh=True)
+    found = service.run(PAPER)["detail"]
+    assert found.question == "GitHub refused it."
+    assert found.summary.headline.startswith("The merge didn't work")
+    service.decide(PAPER, Decision("approve", gate="gate-3"), found.seen)
+    assert sent(remote, 19) == ["/approve gate-3 decided: x", "/approve gate-3"]
+
+
+def test_a_later_gate_shows_what_is_new_there(service: Service) -> None:
+    detail = service.run(PAPER)["detail"]
+    # A person approved with the first two, in the design and in task 1.
+    faults = detail.review.faults
+    assert [one.new for one in faults] == [False, False, True, True]
+    # Two agents reported the third one, and a person sees the words of both.
+    assert [len(one.texts) for one in faults] == [1, 1, 2, 1]
+    assert faults[2].also[0].startswith("If a service has a long name")
+    assert detail.pull.endswith("/pull/42") and len(detail.pulls) == 2
 
 
 def test_a_decision_on_an_old_picture_is_refused(
@@ -757,6 +850,7 @@ def test_documents_are_grouped_by_stage(in_tasks: bool, release_check: str) -> N
     )
     stages = {
         "00-request.md": "Scope",
+        "00-answers.md": "Scope",
         "02-prd.md": "Scope",
         "sources/1.md": "Scope",
         "04-prototype-notes.md": "Design",
@@ -772,6 +866,8 @@ def test_documents_are_grouped_by_stage(in_tasks: bool, release_check: str) -> N
     assert groups == stages | (
         {"tasks/T-001/09-build-log.md": "Build"} if in_tasks else {}
     )
+    # The request came before the answers, whatever the alphabet says.
+    assert list(groups)[:3] == ["00-request.md", "00-answers.md", "02-prd.md"]
 
 
 def test_an_app_that_the_factory_added_shows_before_an_update(

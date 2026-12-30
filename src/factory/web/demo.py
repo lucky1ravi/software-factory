@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import struct
+import zlib
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta
 
 from factory.lessons import LESSONS_FILE, Lesson
+from factory.review import as_notes
 from factory.routes import RouteStep
 from factory.state import (
     Approval,
@@ -121,11 +125,11 @@ class FakeRemote:
         data = {"lessons": [asdict(lesson) for lesson in lessons]}
         self.files[ROOT + LESSONS_FILE] = json.dumps(data).encode()
 
-    def put(self, state: RunState, files: Mapping[str, str]) -> None:
+    def put(self, state: RunState, files: Mapping[str, str | bytes]) -> None:
         """Keep one run with its files."""
         folder = f"{ROOT}{state.run_id}/"
-        for name, text in files.items():
-            self.files[folder + name] = text.encode()
+        for name, data in files.items():
+            self.files[folder + name] = data.encode() if isinstance(data, str) else data
         self.files[folder + "state.json"] = json.dumps(state.to_json()).encode()
 
 
@@ -199,10 +203,63 @@ _TARGETS = (
     "every screen is opened in both)",
 )
 _ASSUMPTIONS = (
-    "Assumption: Speed: a page opens within 2 seconds. You accepted the suggestion.",
-    "Assumption: Downtime: at most 4 hours in a month. You accepted the suggestion.",
+    "Assumption: Speed: a page opens within 2 seconds, also on a phone on the way.",
+    "Assumption: Downtime: at most 4 hours in a month.",
     "Assumption: REQ-1, Add a task: the newest task comes first",
+    "Assumption: REQ-2, Sign in: a password has at least 8 characters; after 5 wrong "
+    "tries the person waits 15 minutes",
+    "Assumption: The app is in English.",
 )
+_DECIDE = [
+    {
+        "title": "Who can join?",
+        "now": "Anyone who opens the app can create an account.",
+        "why": "You said 12 people of one team, but nothing stops anyone else.",
+        "choices": [
+            {"choice": "Anyone can join", "means": "As it is now", "change": ""},
+            {
+                "choice": "Only people I add",
+                "means": "You enter their email address first",
+                "change": "Only people whose email address the owner added can create "
+                "an account.",
+            },
+            {
+                "choice": "Everyone at our company",
+                "means": "By the ending of their email address",
+                "change": "Only people with an email address of our company can create "
+                "an account.",
+            },
+        ],
+        "about": ["Users"],
+        "screen": "signup",
+    },
+    {
+        "title": "How long may it be down?",
+        "now": "At most 4 hours in a month.",
+        "why": "Nobody sees their tasks while it is down. Nobody asked you about it.",
+        "choices": [
+            {"choice": "4 hours a month", "means": "As it is now", "change": ""},
+            {
+                "choice": "1 hour a month",
+                "means": "Costs more to run",
+                "change": "The app may be down for at most 1 hour in a month.",
+            },
+        ],
+        "about": ["Downtime"],
+    },
+]
+_THEMES = [
+    {
+        "title": "Tasks",
+        "about": "The order of the list.",
+        "requirements": ["REQ-1"],
+    },
+    {
+        "title": "Signing in",
+        "about": "Passwords and wrong tries.",
+        "requirements": ["REQ-2"],
+    },
+]
 
 # A big change in the middle of its building.
 TASK_TITLES = (
@@ -216,14 +273,9 @@ TASK_TITLES = (
 )
 
 
-def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -> None:
-    """Task 1 is merged, and the Builder writes task 2."""
-    state.position = next(
-        i
-        for i, step in enumerate(state.route)
-        if step.name == "builder" and step.task == "T-002"
-    )
-    state.attempts = [
+def _passed(state: RunState, ago: Callable[[float], str]) -> list[Attempt]:
+    """A finished try of every agent before the step that the run has reached."""
+    return [
         Attempt(
             agent=step.name,
             position=position,
@@ -239,6 +291,18 @@ def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) 
         for position, step in enumerate(state.route[: state.position])
         if step.kind == "agent"
     ]
+
+
+def _place(state: RunState, name: str, task: str) -> int:
+    """Where this step of a task is on the route."""
+    steps = enumerate(state.route)
+    return next(i for i, step in steps if (step.name, step.task) == (name, task))
+
+
+def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -> None:
+    """Task 1 is merged, and the Builder writes task 2."""
+    state.position = _place(state, "builder", "T-002")
+    state.attempts = _passed(state, ago)
     working = replace(state.attempts[-1], agent="builder", position=state.position)
     working.task, working.started_at = "T-002", ago(4)
     working.ended_at, working.outcome = None, None
@@ -257,6 +321,75 @@ def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) 
         },
     )
     remote.busy.add(17)
+
+
+def _picture(width: int, height: int, *stripes: tuple[int, int, int]) -> bytes:
+    """A small picture with stripes, so that no file is needed for a made-up screen."""
+    high = height // len(stripes)
+    rows = b"".join((b"\0" + bytes(stripe) * width) * high for stripe in stripes)
+    size = struct.pack(">2I5B", width, high * len(stripes), 8, 2, 0, 0, 0)
+    parts = ((b"IHDR", size), (b"IDAT", zlib.compress(rows)), (b"IEND", b""))
+    return b"\x89PNG\r\n\x1a\n" + b"".join(
+        struct.pack(">I", len(data))
+        + kind
+        + data
+        + struct.pack(">I", zlib.crc32(kind + data))
+        for kind, data in parts
+    )
+
+
+def _merging(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -> None:
+    """Task 1 is merged, and task 2 waits for the same decision."""
+    state.position = _place(state, "gate-3", "T-002")
+    state.attempts = _passed(state, ago)
+    state.approvals = [
+        Approval(step.name, VIEWER, ago(90 - position), step.task, {})
+        for position, step in enumerate(state.route[: state.position])
+        if step.kind == "gate"
+    ]
+    built = {(one.agent, one.task): one for one in state.attempts}
+    built["architect", None].left = [
+        "A token that couldn't be printed isn't printed later. The printer was off."
+    ]
+    built["verifier", "T-001"].left = [
+        "T-001: On old printers the number is pale. People may not read it."
+    ]
+    built["builder", "T-002"].left = [
+        "T-002: A long name of a service runs over the edge of the paper. More than 24 "
+        "letters don't fit."
+    ]
+    built["verifier", "T-002"].left = [
+        # The same fault as the Builder's, in other words.
+        "T-002: If a service has a long name, it runs over the edge of the paper on "
+        "the small printer.",
+        "T-002: No test used a real printer. Print one token before you release.",
+    ]
+    dark, light, white = (15, 118, 110), (238, 244, 243), (255, 255, 255)
+    fresh: dict[str, str | bytes] = {
+        "09-test-results.md": "# Test results\n\n58 of 58 tests passed.\n",
+        "10-verification.yaml": "verdict: pass\n",
+        **{
+            f"screens/{name}{size}.png": _picture(width, 800, dark, light, white, light)
+            for name in ("", "print-a-token-", "settings-")
+            for size, width in (("desktop", 1280), ("phone", 390))
+        },
+    }
+    fresh = {f"tasks/T-002/{name}": data for name, data in fresh.items()}
+    built["builder", "T-002"].files = {name: "1" for name in fresh}
+    pulls = "https://github.com/example/smart-queue/pull"
+    state.pulls = {"T-001": f"{pulls}/41", "T-002": f"{pulls}/42"}
+    state.app_tests = dict.fromkeys(state.pulls.values(), "passed")
+    state.status, state.waiting = "waiting", Waiting("gate", "gate-3", ago(50))
+    remote.put(
+        state,
+        {
+            REQUEST_FILE: "# Print the token on paper\n\nSome people have no phone.\n",
+            "01-intake.yaml": "type: change\nsize: M\napp: smart-queue\n",
+            "08-tasks.yaml": "tasks:\n  - id: T-001\n    title: Print one token\n"
+            "  - id: T-002\n    title: Choose the printer\n",
+            **fresh,
+        },
+    )
 
 
 def _fill(remote: FakeRemote, known: Settings) -> None:
@@ -354,6 +487,14 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
         tried("prototype-builder", 3, 35, 1.08, ("prototype/index.html",)),
     ]
     fresh.attempts[1].notes = [*_TARGETS, *_ASSUMPTIONS]
+    fresh.attempts[2].notes = [*as_notes({"decide": _DECIDE, "themes": _THEMES})]
+    fresh.attempts[3].left = [
+        "REQ-2; signup: The field for the password shows what somebody types."
+    ]
+    fresh.open_points = [
+        "REQ-1; list: The page promises something that isn't true yet. Without "
+        "internet it says that a task was saved. Say that it is saved later."
+    ]
     fresh.position = next(
         i for i, step in enumerate(fresh.route) if step.name == "gate-1"
     )
@@ -367,10 +508,9 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
             "01-intake.yaml": "type: new_product\nsize: M\napp: null\n",
             "02-brief.md": "# A to-do list\n\n## Goal\nEach person sees what is left "
             "to do.\n",
-            "02-prd.md": "# A to-do list\n\n## Goal\nEach person sees what is left to "
-            "do.\n",
+            "02-prd.md": _TODO_REQUIREMENTS,
             "03-spec-review.md": "# Review of the requirements\n\n## Issues\nNone\n",
-            "prototype/index.html": _SCREEN,
+            "prototype/index.html": _TODO_SCREENS,
         },
     )
 
@@ -474,6 +614,7 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
     )
 
     _building(remote, run(17, "Home loan calculator", "change", 95, 7), ago)
+    _merging(remote, run(19, "Print the token on paper", "change", 95, 2), ago)
 
     remote.lessons(
         [
@@ -560,4 +701,114 @@ _SCREEN = """<!doctype html>
   <button onclick="document.getElementById('place').textContent=
     'Moved. 6 people are ahead of you.';this.disabled=true">Move me later</button>
 </div>
+"""
+
+_ROWS = "\n".join(
+    f"| {topic} | {target} | {measured} | {'Assumed' if left else 'Your request'} |"
+    for topic, target, measured, left in re.findall(
+        r"Target: (.+?): (.+) \(measured: (.+)\)(.*)", "\n".join(_TARGETS)
+    )
+)
+# As long as a real document, so that one can see how it reads.
+_TODO_REQUIREMENTS = f"""# A to-do list for the team
+
+## Goal
+
+Each of the 12 people in the team sees what is left to do, on a laptop at the office and
+on a phone on the way. Nobody has to ask around in the morning who takes care of what.
+
+## Users
+
+- Team member: adds tasks, ticks them off and deletes them. What somebody ticks off on
+  the phone is ticked off on their laptop too, within a few seconds.
+- Owner: does the same, and also adds people and takes them out when they leave.
+
+## Targets
+
+| Topic | Target | How it is measured | From |
+| --- | --- | --- | --- |
+{_ROWS}
+
+## Requirements
+
+### REQ-1: Add a task
+
+A person writes what has to be done and presses Add or Enter. The task is in the list at
+once, also without internet, and it is saved as soon as there is a connection again.
+
+- Suggested: the newest task comes first
+- REQ-1.a: Given an empty list, when a person adds "Order the new chairs", then it is
+  the only task in the list, and the field is empty again for the next one.
+- REQ-1.b: Given no internet, when a person adds a task, then the page says that it is
+  saved later, and the task is still there when the app is opened again.
+
+### REQ-2: Sign in
+
+A person signs in with their email address and a password, and stays signed in for 30
+days on this device, or until they sign out.
+
+- Suggested: a password has at least 8 characters
+- Suggested: after 5 wrong tries the person waits 15 minutes
+- REQ-2.a: Given a person who signed in on a laptop, when they sign in on a phone too,
+  then both show the same tasks.
+
+### REQ-3: Tick off and delete
+
+A task that is ticked off goes to the end of the list, where everybody still sees that
+it is done. A deleted task is gone for everybody, after one question whether that is
+right.
+
+- REQ-3.a: Given a task, when somebody ticks it off, then the others see it as done
+  within 5 seconds, without loading the page again.
+
+## Not included
+
+- Due dates and reminders. The team decides about them after the first month.
+"""
+
+# Like a real prototype, it opens each screen by its name after the #.
+_TODO_SCREENS = """<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>To-do list</title>
+<style>
+ body{font:18px/1.45 system-ui;margin:0;background:#f7f7fb;color:#1d2440}
+ header{background:#3b3f8f;color:#fff;padding:20px;font-size:22px;font-weight:600}
+ main{padding:20px}
+ ul{list-style:none;margin:20px 0;padding:0}
+ li{background:#fff;border-radius:10px;padding:14px;margin:0 0 10px}
+ label.field{display:block;margin-bottom:14px}
+ .field input{box-sizing:border-box;width:100%;font:inherit;padding:12px;
+              border:1px solid #747a9c;border-radius:8px}
+ button{font:inherit;padding:12px 18px;border:0;border-radius:8px;
+        background:#3b3f8f;color:#fff;cursor:pointer}
+</style>
+<body></body>
+<script>
+ const task = (name, done) => `<li><label><input type="checkbox" ${done || ''}>
+   <span>${name}</span></label></li>`;
+ const screens = {
+   list: `<header>My tasks</header><main>
+     <label class="field">New task <input></label>
+     <button onclick="add()">Add</button>
+     <ul>${task('Order the new chairs')}${task('Call the printer')}
+     ${task('Send the March report', 'checked')}</ul></main>`,
+   signup: `<header>Create your account</header><main>
+     <label class="field">Email address <input></label>
+     <label class="field">Password <input></label>
+     <button onclick="location.hash = 'list'">Create account</button></main>`,
+ };
+ const add = () => {
+   const field = document.querySelector('.field input');
+   const line = document.querySelector('li').cloneNode(true);
+   line.querySelector('span').textContent = field.value;
+   document.querySelector('ul').prepend(line);
+   field.value = '';
+ };
+ const draw = () => {
+   document.body.innerHTML = screens[location.hash.slice(1)] || screens.list;
+ };
+ addEventListener('hashchange', draw);
+ draw();
+</script>
 """

@@ -20,6 +20,8 @@ Press **New request** in the app, or open **Issues → New issue → Request**, 
 
 If the work has screens, agent 4 builds a clickable prototype with sample data. A program opens it in a real browser, clicks every button and takes pictures, and agent 3 compares it with the requirements. At Gate 1 you see the targets and how each is measured, everything that nobody said, the pictures of all screens, how to open the prototype on your own computer, and what is still open after the second look.
 
+In the app, **Start the review** takes you through a gate one thing at a time. First you try the prototype. Then come the decisions: agent 3 picks at most eight points that you could regret later, says what follows from each, and offers choices. After them come the numbers, the known faults, and the small rules sorted by theme. There you change only what is wrong. Faults that you knew when you approved the last gate are folded away. The last page shows everything you chose. You can send it back with your changes, approve it, copy it, save it as a file or a PDF, or leave it for later. The later gates have the same review, but no agent picks decisions for them yet.
+
 After Gate 1, agent 5 designs how to build it: the tools, the parts, the calls, the data and the monthly cost. It writes a decision record for every big choice. It uses what the app already has, and anything new is shown to you at Gate 2 with the reason. Agent 6 then looks for ways to attack or misuse the design, and agent 5 closes the holes. What is still open after the second look comes to you at Gate 2.
 
 If an app's settings have a `build` command and a `screens` folder, the machine that tests each change also builds the web page and takes a picture of it at computer and phone width. A page that stops with an error or scrolls sideways goes back to agent 9. The run's screen shows the newest pictures under **How it looks now**. They are taken without the app's server, so lists may look empty. Apps made from the two web starter kits have these settings.
@@ -56,7 +58,7 @@ You reply on the issue:
 | `/lesson approve L1` or `/lesson reject L1` | Decides about a lesson | Approvers |
 | `/known off K5` or `/known on K5` | Stops agents reading one known mistake, or starts again. It counts in every run from the next step on | Approvers |
 
-In the app, each question has its own answer: the suggestion is already chosen, and you change only what you disagree with.
+In the app you get one question at a time. The suggestion is already chosen, so you change only what you disagree with. **Look something up** opens the numbers, the rules and the documents beside the question. The last page shows all your answers, and only there you send them. If you agree with every suggestion, one button on the request's page accepts them all.
 
 A reply counts only when it starts with the command.
 
@@ -152,13 +154,13 @@ After the apps are merged, you can try them against each other: on GitHub, open 
 
 ## Changed your mind?
 
-While a run waits for you, write `/change what you want different` on its issue, or use **Change what you want** on the run's page. The requirements change first, then everything after them is done again, with the earlier documents as a start. Every gate asks again. What is already merged into the app stays.
+While a run waits for you, write `/change what you want different` on its issue, or choose **Change the request** behind the three dots on the request's page. The requirements change first, then everything after them is done again, with the earlier documents as a start. Every gate asks again. What is already merged into the app stays.
 
 ## Lessons: the same mistake only once
 
 When you approve a lesson, you can also say what the agent's work must **never** contain or must **always** contain. A program then checks it at every step, so the same mistake can't get through again. On a run's issue: put `never: TODO` or `always: Out of scope` on the lines under `/lesson approve L1`.
 
-When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.
+When you send work back, answer a question, write `/again` with advice or `/wrong`, the factory notes a lesson. What you only choose in a review is none, because it says how this app should be. Your own words there are one. The same happens when a checking agent finds a fault, and when the program's own check fails in a second run. The agent that corrects its work words the lesson as a general rule. `/good` notes what to keep doing.
 
 It also learns from three more places:
 

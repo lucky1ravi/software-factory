@@ -1,14 +1,17 @@
 import type { Detail, Step } from "../../api/types";
 import Card from "../../components/Card";
+import Icon, { type IconName } from "../../components/Icon";
 import { phasesOf, stateOf, type Phase, type PhaseState } from "../../components/phases";
+import Tag, { type Tone } from "../../components/Tag";
 import { when } from "../../format";
 
-const HERE = ["waiting", "working", "ready", "stopped"];
+const HERE = ["waiting", "sent", "working", "ready", "stopped"];
 
 const WORD: Record<string, string> = {
   done: "done",
   later: "not started",
   waiting: "waits for you",
+  sent: "your decision is sent",
   working: "working",
   ready: "next",
   stopped: "stopped",
@@ -18,19 +21,25 @@ const WORD: Record<string, string> = {
 const DOT: Record<string, string> = {
   done: "border-primary bg-primary text-primaryink",
   waiting: "border-attn bg-attn text-attnink",
+  sent: "border-primary text-primary",
   working: "border-primary",
   ready: "border-primary",
   stopped: "border-warn bg-warnsoft text-warn",
-  later: "border-rule",
+  later: "border-edge/50",
   skipped: "border-transparent text-mute",
 };
 
-const SIGN: Record<string, string> = { done: "✓", waiting: "!", stopped: "×", skipped: "–" };
+const SIGN: Record<string, IconName> = { done: "check", sent: "send", stopped: "close" };
 
 // A column of the task table says what happens, not who does it.
 const COLUMN: Record<string, string> = { Builder: "Build", Verifier: "Check", "Security Reviewer": "Security" };
 
-const PHASE: Record<PhaseState, string> = { done: "Done", later: "Not started", waiting: "Waits for you", now: "Under way" };
+const PHASE: Record<PhaseState, { word: string; tone: Tone }> = {
+  done: { word: "Done", tone: "ok" },
+  later: { word: "Not started", tone: "quiet" },
+  waiting: { word: "Waits for you", tone: "attnsoft" },
+  now: { word: "Under way", tone: "info" },
+};
 
 /** An agent that the route passed by without any work wasn't needed for this change. */
 function stateFor(step: Step): string {
@@ -44,9 +53,11 @@ const full = (step: Step) => (step.kind === "gate" ? `Gate ${step.number}: ${ste
 function Dot({ step }: { step: Step }) {
   const state = stateFor(step);
   return (
-    <span className={`relative grid size-6 shrink-0 place-items-center border-2 text-xs font-bold leading-none ${step.kind === "gate" ? "rounded" : "rounded-full"} ${DOT[state] ?? DOT.later}`}>
-      <span aria-hidden="true">{SIGN[state]}</span>
-      {state === "working" && <span aria-hidden="true" className="absolute size-2.5 animate-pulse rounded-full bg-primary" />}
+    <span className={`relative grid size-5 shrink-0 place-items-center border-[1.5px] text-xs leading-none font-bold ${step.kind === "gate" ? "rounded-[5px]" : "rounded-full"} ${DOT[state] ?? DOT.later}`}>
+      {SIGN[state] && <Icon name={SIGN[state]} size={12} />}
+      {state === "waiting" && <span aria-hidden="true">!</span>}
+      {state === "skipped" && <span aria-hidden="true">–</span>}
+      {state === "working" && <span aria-hidden="true" className="absolute size-2 animate-pulse rounded-full bg-primary" />}
       <span className="sr-only">{WORD[state] ?? state}</span>
     </span>
   );
@@ -69,12 +80,14 @@ function Now({ detail }: { detail: Detail }) {
   const tasks = tasksOf(detail.steps.filter((step) => step.app === here.app));
   const gate = detail.steps.findIndex((step, index) => index > at && step.kind === "gate");
   const after = gate < 0 ? [] : detail.steps.slice(at + 1, gate + 1);
-  const next = after.map((step) => (step.kind === "gate" ? `you decide at Gate ${step.number}` : step.label));
+  // What follows a decision depends on it, and the factory hasn't read it yet.
+  const next = here.state === "sent" ? [] : after.map((step) => (step.kind === "gate" ? `you decide at Gate ${step.number}` : step.label));
   const line =
     here.state === "working" ? `${here.label} is working`
     : here.state === "ready" ? `Next: ${full(here)}`
     : here.state === "stopped" ? `Stopped at ${full(here)}`
-    : here.kind === "gate" ? `Waits for you at ${full(here)}`
+    : here.state === "sent" ? (here.kind === "gate" ? `Your decision at Gate ${here.number} is sent` : `Your answer to the ${here.label} is sent`)
+    : here.kind === "gate" ? `Waits at ${full(here)}`
     : `${here.label} waits`;
   const facts = [
     here.since ? `Started ${when(here.since)}.` : "",
@@ -82,16 +95,19 @@ function Now({ detail }: { detail: Detail }) {
     next.length ? `After this: ${next.join(", then ")}.` : "",
   ].filter(Boolean);
   return (
-    <div className={`mb-4 rounded-lg p-3 ${here.state === "waiting" ? "border border-attn" : "bg-soft"}`}>
-      <p className="font-head text-xl font-semibold leading-tight">{line}</p>
-      {here.app && <p>App: <b>{here.app}</b></p>}
-      {here.task && (
-        <p>
-          Task {tasks.indexOf(keyOf(here)) + 1} of {tasks.length}
-          {title && <>: <b>{title}</b></>}
-        </p>
-      )}
-      {facts.length > 0 && <p className="text-sm text-mute">{facts.join(" ")}</p>}
+    <div className="flex gap-3">
+      <span className="mt-0.5"><Dot step={here} /></span>
+      <div>
+        <p className="text-base leading-snug font-semibold">{line}</p>
+        {here.app && <p>App: <b className="font-semibold">{here.app}</b></p>}
+        {here.task && (
+          <p>
+            Task {tasks.indexOf(keyOf(here)) + 1} of {tasks.length}
+            {title && <>: <b className="font-semibold">{title}</b></>}
+          </p>
+        )}
+        {facts.length > 0 && <p className="text-mute">{facts.join(" ")}</p>}
+      </div>
     </div>
   );
 }
@@ -103,7 +119,7 @@ function Steps({ steps }: { steps: Step[] }) {
         <li key={index} aria-current={HERE.includes(step.state) ? "step" : undefined} className="flex items-center gap-2">
           <Dot step={step} />
           <span>
-            <span className={step.state === "later" ? "text-mute" : "font-semibold"}>{full(step)}</span>
+            <span className={step.state === "later" ? "text-mute" : "font-medium"}>{full(step)}</span>
             {step.tries > 1 && <span className="ml-1.5 text-sm text-mute">{step.tries} tries</span>}
           </span>
         </li>
@@ -130,7 +146,7 @@ function Tasks({ detail, steps, tasks }: { detail: Detail; steps: Step[]; tasks:
           const later = own.every((step) => step.state === "later");
           return (
             <tr key={task} aria-current={current ? "step" : undefined} className={`border-t border-rule ${current ? "bg-soft" : ""}`}>
-              <th scope="row" className={`px-2 py-2 font-normal ${current ? "font-semibold" : ""} ${later ? "text-mute" : ""}`}>
+              <th scope="row" className={`px-2 py-2 ${current ? "font-semibold" : "font-normal"} ${later ? "text-mute" : ""}`}>
                 <span className="mr-2 text-mute">{index + 1}</span>
                 {(own[0] && titleOf(detail, own[0])) ?? own[0]?.task}
               </th>
@@ -176,25 +192,23 @@ export default function Progress({ detail }: { detail: Detail }) {
   return (
     <Card title="Progress">
       <Now detail={detail} />
-      <ul className="divide-y divide-rule">
+      <ul className="mt-3 divide-y divide-rule border-t border-rule">
         {phases.map((phase) => {
           const all = phase.gate ? [...phase.steps, phase.gate] : phase.steps;
-          const state = stateOf(phase);
+          const { word, tone } = PHASE[stateOf(phase)];
           const inTasks = all.filter((step) => step.task);
           const rest = all.filter((step) => !step.task);
           const tasks = tasksOf(inTasks);
           const through = tasks.filter((task) => inTasks.filter((step) => keyOf(step) === task).every((step) => step.state === "done"));
           return (
             <li key={phase.name}>
-              <details className="group" open={phase === current}>
-                <summary className="flex flex-wrap items-baseline gap-x-3 py-2">
-                  <span aria-hidden="true" className="w-3 text-mute transition-transform group-open:rotate-90">›</span>
-                  <h3 className={state === "later" ? "text-mute" : ""}>{phase.name}</h3>
-                  <span className={`text-sm ${state === "waiting" ? "font-semibold text-attn" : "text-mute"}`}>
-                    {inTasks.length ? `${through.length} of ${tasks.length} tasks done` : PHASE[state]}
-                  </span>
+              {/* What needs you has its own card, so then the steps stay closed. */}
+              <details open={phase === current && !detail.summary.needs_you}>
+                <summary className="flex min-h-11 items-center hover:text-primary">
+                  <h3 className="flex-1">{phase.name}</h3>
+                  <Tag tone={tone}>{inTasks.length ? `${through.length} of ${tasks.length} tasks done` : word}</Tag>
                 </summary>
-                <div className="space-y-3 pb-3">
+                <div className="space-y-3 pt-1 pb-4">
                   {rest.length > 0 && <Steps steps={rest} />}
                   {inTasks.length > 0 && <Tasks detail={detail} steps={inTasks} tasks={tasks} />}
                 </div>

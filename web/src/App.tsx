@@ -1,6 +1,6 @@
 import { useSetup } from "./api/queries";
 import ErrorNote from "./components/ErrorNote";
-import Nav from "./components/Nav";
+import Shell from "./components/Shell";
 import AlertsPage from "./features/alerts/AlertsPage";
 import ConnectPage from "./features/connect/ConnectPage";
 import FactoryPage from "./features/factory/FactoryPage";
@@ -21,7 +21,10 @@ import { useRoute, type Route } from "./router";
 function page(route: Route) {
   switch (route.page) {
     case "run":
-      return <RunPage key={route.id} id={route.id} file={route.file} />;
+    case "documents":
+    case "questions":
+    case "review":
+      return <RunPage key={route.id} route={route} />;
     case "products":
       return <ProductsPage />;
     case "product":
@@ -57,10 +60,5 @@ export default function App() {
   if (setup.error) return <ErrorNote error={setup.error} />;
   if (!setup.data) return null;
   if (!setup.data.ready) return <SignInPage problem={setup.data.problem} web={setup.data.web} />;
-  return (
-    <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] print:block">
-      <Nav current={route.page} web={setup.data.web} />
-      <main className="min-w-0">{page(route)}</main>
-    </div>
-  );
+  return <Shell route={route} web={setup.data.web}>{page(route)}</Shell>;
 }

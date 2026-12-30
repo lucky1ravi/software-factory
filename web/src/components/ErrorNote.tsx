@@ -1,12 +1,9 @@
+import Note from "./Note";
+
 interface Props {
   error: Error | null;
 }
 
 export default function ErrorNote({ error }: Props) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="rounded-lg bg-warnsoft px-4 py-3 font-medium text-warn">
-      {error.message}
-    </p>
-  );
+  return error && <Note tone="warn" role="alert"><p className="font-medium">{error.message}</p></Note>;
 }

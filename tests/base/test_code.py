@@ -459,8 +459,14 @@ def test_a_merge_that_fails_brings_the_run_back_to_the_gate(small: Bench) -> Non
     small.go()
     small.people.approve(RUN, "gate-3", RAVI)
     assert small.state().to_merge == f"{PULL}1"
+    before = seen(small.state())
+    small.clock.forward(minutes=1)
     said = small.people.merged(RUN, "GitHub refused it.")
     state = small.state()
+    # The app counts it as a new wait, so the second approval isn't refused.
+    assert seen(state) != before
+    assert state.waiting and state.waiting.since == small.clock().isoformat()
+    assert "GitHub refused it." in small.engine.messages.now(state)
     assert "GitHub refused it." in said
     assert (state.status, state.step.name) == ("waiting", "gate-3")
     assert (state.approvals, state.to_merge) == ([], None)

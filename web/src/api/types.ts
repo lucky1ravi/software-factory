@@ -145,7 +145,65 @@ export interface Why {
   routine: boolean;
 }
 
+/** A point that needs a person's judgement. The first choice keeps it as it is. */
+export interface DecisionPoint {
+  title: string;
+  now: string;
+  why: string;
+  choices: { choice: string; means: string; change: string }[];
+  about: string[];
+  screen?: string;
+}
+
+export interface Target {
+  topic: string;
+  target: string;
+  measured: string;
+  assumed: boolean;
+  /** What the agents assumed here, unless the target says the same word for word. */
+  note: string;
+}
+
+/** A small rule that an agent filled in. `text` is the whole of it. */
+export interface Rule {
+  text: string;
+  title: string;
+  parts: string[];
+}
+
+export interface Theme {
+  title: string;
+  about: string;
+  rules: Rule[];
+  /** Points that nobody decided, and not small rules. */
+  undecided: boolean;
+}
+
+/** Something that is wrong and still in, with every report of it. */
+export interface Fault {
+  texts: string[];
+  title: string;
+  more: string;
+  /** The sentences that only the other reports of it have. */
+  also: string[];
+  /** The reviewer asked for it to be put right. */
+  open: boolean;
+  /** The screen of the prototype that shows it, or empty if it isn't about one. */
+  screen: string;
+  /** Nobody had seen it when a gate was approved the last time. */
+  new: boolean;
+}
+
+/** What to look at before a gate, sorted by how much it needs a person. */
+export interface Review {
+  decisions: DecisionPoint[];
+  targets: Target[];
+  faults: Fault[];
+  themes: Theme[];
+}
+
 export interface Detail {
+  review: Review;
   why?: Why | null;
   /** The app that the request form asked for, while there is none yet. */
   new_app?: { name: string; kind: string; private?: boolean } | null;
@@ -163,6 +221,10 @@ export interface Detail {
   open_points: string[];
   left_over: string[];
   pulls: Record<string, string>;
+  /** The one of them that this decision is about, or empty. */
+  pull: string;
+  /** The folder of the app in hand, for a run that changes several. */
+  part: string;
   app_tests: { result: string; text: string } | null;
   minutes_used: number;
   minutes_limit: number;

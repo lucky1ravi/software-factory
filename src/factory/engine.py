@@ -16,7 +16,9 @@ from typing import Any
 
 import yaml
 
-from factory import ahead, asking, creating, earlier, limits, milestones, several
+from factory import ahead, asking, creating, earlier, limits, milestones
+from factory import review as reviewing
+from factory import several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import Code, CodeOrder, by_file, new_file
 from factory.config import AgentSpec, App, form_problems, read_yaml
@@ -942,6 +944,7 @@ class Engine:
             found = _hand_over_findings(spec, step, folder, answer)
         if not any(finding.kind == "fix" for finding in found):
             found += [Finding("left", text) for text in answer.get("noticed", [])]
+            found += [Finding("note", text) for text in reviewing.as_notes(answer)]
         # A page that doesn't fit a phone goes back like a failed test.
         looked = folder.screens()
         if looked and answer.get("status") == "done":
@@ -1080,7 +1083,7 @@ class Engine:
                 )
             return f"{done}\n\n{summary}"
         written = self.messages.files(state, attempt.files)
-        notes = [self.messages.notes(attempt.notes)] if attempt.notes else []
+        notes = [self.messages.noted(attempt.notes)] if attempt.notes else []
         report = [self.messages.report(answer)] if spec.form == REPORT_FORM else []
         left = [self.messages.left(attempt.left)] if attempt.left else []
         said = f"{done} {answer['summary']}"
@@ -1267,7 +1270,7 @@ class Engine:
         spent = state.rounds[pair] >= step.rounds
         back = self.flow.last_step_of(state, maker, step.task)
         if spent and step.after_rounds == "next_gate":
-            state.open_points += issues
+            state.open_points += [reviewing.open_point(i) for i in answer["issues"]]
             self.flow.go_to(state, state.position + 1, run_folder)
             return f"The {step.rounds} rounds are used. The open points go to the gate."
         repeated = step.after_rounds == "ask" and self._seen_before(
@@ -1425,6 +1428,7 @@ def _hand_over_findings(
         findings.append(Finding("fix", "A review must end with a verdict."))
     if answer.get("verdict") == "fix" and not answer.get("issues"):
         findings.append(Finding("fix", 'A "fix" verdict must list the issues.'))
+    findings += [Finding("fix", text) for text in reviewing.problems(answer)]
     return findings
 
 
