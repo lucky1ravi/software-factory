@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1321,15 +1321,34 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-30T09:19:17+00:00",
+   "usd": 0.697443,
+   "turns": 25,
+   "session": "f476a124-77c2-4669-9b2e-dbdc78e75799",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "Decision: {\"title\": \"Is being down for a whole day acceptable?\", \"now\": \"The app may be unavailable for at most 1 day at a time.\", \"why\": \"This was accepted when the app was a simple list. It now sends reminders and takes monthly payments, so a day offline means missed reminders and unhappy paying users.\", \"choices\": [{\"choice\": \"Up to 1 day\", \"means\": \"Reminders due during an outage may be late.\", \"change\": \"\"}, {\"choice\": \"Up to 1 hour\", \"means\": \"Fewer missed reminders; costs more to run.\", \"change\": \"Change the Downtime target and the matching assumption to: unavailable for at most 1 hour at a time.\"}], \"about\": [\"Downtime\"], \"screen\": \"\"}",
+    "Decision: {\"title\": \"Is a notification enough as an alarm?\", \"now\": \"The alarm is a notification with the device's usual sound. On an iPhone the app may first need adding to the home screen.\", \"why\": \"You asked for alarms. This will not ring like a clock, and a silent phone stays silent.\", \"choices\": [{\"choice\": \"Notification only\", \"means\": \"No ringing; the phone's sound settings apply.\", \"change\": \"\"}, {\"choice\": \"Also ring while the app is open\", \"means\": \"Rings only while the app is on screen; otherwise a notification.\", \"change\": \"In REQ-21, add that while the app is open, a due reminder also plays a ringing sound until the person closes it, subject to the device's sound settings. Add a check for it.\"}], \"about\": [\"REQ-21\"], \"screen\": \"settings\"}",
+    "Decision: {\"title\": \"Is a password enough to protect your admin account?\", \"now\": \"You sign in with email and password only. A code by email is listed for later.\", \"why\": \"You chose this. Your account can read every user's task wording and delete accounts, so a stolen password would expose all of it.\", \"choices\": [{\"choice\": \"Password only\", \"means\": \"Quick sign-in; the password alone protects everything.\", \"change\": \"\"}, {\"choice\": \"Password and emailed code\", \"means\": \"One more step each time you sign in.\", \"change\": \"In REQ-32, require a one-time code sent to the super admin's email after the password, valid for 10 minutes and one use. Add checks, and remove the code by email from Later and from Out of scope.\"}], \"about\": [\"REQ-32\", \"Later\", \"Out of scope\"], \"screen\": \"a-signin\"}",
+    "Decision: {\"title\": \"No money back when a user upgrades or deletes?\", \"now\": \"Moving to another paid plan charges its full price at once and ends the old one without refund. Deleting an account stops renewal with no refund of the running month.\", \"why\": \"It affects what users pay and may lead to complaints. A lawyer should confirm that it is allowed.\", \"choices\": [{\"choice\": \"No refund\", \"means\": \"Simplest; a user can pay twice in one month when changing plan.\", \"change\": \"\"}, {\"choice\": \"Change plan at next renewal\", \"means\": \"A paying user's new plan starts when the paid month ends; deleting still gives no refund.\", \"change\": \"In REQ-42, a move from one paid plan to another takes effect at the end of the paid month, and the new price is first charged then; nothing is charged at once. Keep REQ-28 as it is. Add a check.\"}], \"about\": [\"REQ-42\", \"REQ-28\"], \"screen\": \"plans\"}",
+    "Decision: {\"title\": \"Follow only India's privacy law?\", \"now\": \"Only India's DPDP law is followed, not Europe's GDPR, although people may be in any country.\", \"why\": \"You said people can be in any country. Users in Europe may bring other duties; a lawyer should confirm this.\", \"choices\": [{\"choice\": \"India's law only\", \"means\": \"A lawyer should check the risk for users abroad.\", \"change\": \"\"}, {\"choice\": \"Also follow GDPR\", \"means\": \"More work on the notice and data rights; costs more.\", \"change\": \"Change the Laws target and the assumptions to DPDP and GDPR, remove GDPR from Out of scope, and add the duties GDPR requires to REQ-26 to REQ-28, with checks, for a lawyer to confirm.\"}], \"about\": [\"Laws\", \"REQ-26\", \"Out of scope\"], \"screen\": \"privacy\"}",
+    "Decision: {\"title\": \"Is a simple receipt enough for payments?\", \"now\": \"Each payment gets a receipt by email that is not a GST invoice.\", \"why\": \"You will take money from users. Ask an accountant whether you must issue GST invoices.\", \"choices\": [{\"choice\": \"Simple receipt\", \"means\": \"No GST invoice is produced.\", \"change\": \"\"}, {\"choice\": \"GST invoice\", \"means\": \"Needs your GST number and the tax details an accountant names.\", \"change\": \"In REQ-46, send a GST invoice instead of the simple receipt, with your GST number set by the super admin and the details an accountant confirms; lift the limit of 6 details and remove GST invoices from Out of scope. Add checks.\"}], \"about\": [\"REQ-46\", \"Out of scope\"]}",
+    "Theme: {\"title\": \"Accounts and signing in\", \"about\": \"Creating, securing, changing and deleting a user's account.\", \"requirements\": [\"REQ-1\", \"REQ-2\", \"REQ-3\", \"REQ-4\", \"REQ-27\", \"REQ-28\"]}",
+    "Theme: {\"title\": \"Tasks and dates\", \"about\": \"How tasks are listed, added, dated and marked overdue.\", \"requirements\": [\"REQ-5\", \"REQ-6\", \"REQ-10\", \"REQ-11\"]}",
+    "Theme: {\"title\": \"Sharing\", \"about\": \"Who can see or change a shared task, and what happens when it ends.\", \"requirements\": [\"REQ-12\", \"REQ-13\", \"REQ-15\", \"REQ-16\", \"REQ-17\"]}",
+    "Theme: {\"title\": \"Reminders\", \"about\": \"Setting and sending reminders, phone numbers and daily limits.\", \"requirements\": [\"REQ-18\", \"REQ-19\", \"REQ-20\", \"REQ-21\", \"REQ-22\", \"REQ-23\", \"REQ-24\"]}",
+    "Theme: {\"title\": \"Offline and several devices\", \"about\": \"Working without internet and keeping copies in step.\", \"requirements\": [\"REQ-29\", \"REQ-30\"]}",
+    "Theme: {\"title\": \"Plans and payments\", \"about\": \"Plan limits, buying, renewing, refunds and coupons.\", \"requirements\": [\"REQ-40\", \"REQ-41\", \"REQ-42\", \"REQ-43\", \"REQ-44\", \"REQ-45\", \"REQ-46\", \"REQ-47\", \"REQ-48\", \"REQ-50\"]}",
+    "Theme: {\"title\": \"Your admin area\", \"about\": \"Your sign-in, totals, users, settings, notices and failed messages.\", \"requirements\": [\"REQ-32\", \"REQ-33\", \"REQ-34\", \"REQ-35\", \"REQ-36\", \"REQ-37\", \"REQ-38\", \"REQ-39\", \"REQ-49\", \"REQ-51\", \"REQ-52\"]}",
+    "Theme: {\"title\": \"Privacy\", \"about\": \"The privacy contact and the privacy notice.\", \"requirements\": [\"REQ-25\", \"REQ-26\"]}"
+   ],
+   "left": [
+    "In the sample history on the \"One user\" screen, one user changes reminder settings two minutes after signing out."
+   ],
+   "files": {
+    "04-prototype-review.md": "14f276e34269b2960d8f113187cf4cd5a3ba264812ee51e408c2228a2277092d"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -1338,12 +1357,16 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 2
+  "product-analyst and spec-critic": 2,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {
   "product-analyst: req-# says \"simple\". say how much, with a number.": 1
  },
- "to_fix": [],
+ "to_fix": [
+  "REQ-40, REQ-49, REQ-51; a-plans, a-settings, a-messages, plans, settings, list, account: Picking another screen starts again with fresh sample data, so your comment that users use these settings can't be seen; the account page and the notification box also ignore which reminder ways are offered. Keep the super admin's changes when the screen or role is switched, and leave ways that aren't offered out of those two places.",
+  "REQ-34; a-users, a-user: The bold address breaks before \"org\" in the user list, and the single-user heading uses the same bold style (lessons L55, L90). Give it a line that fits on a 375 px phone, for example in normal weight as in the failed messages list."
+ ],
  "open_points": [
   "REQ-28, REQ-23, REQ-52: The rules disagree on what is left after someone deletes their account. REQ-28.a says only payment records remain, but the day's count of phone codes keeps the number and the failed-message list holds the email for 30 days. Name the code count as an exception in REQ-28.a and under \"Kept for\", and add a \"Suggested\" line that deleting an account removes its failed messages."
  ],
@@ -1358,7 +1381,9 @@
   "L18",
   "L37"
  ],
- "learning": [],
+ "learning": [
+  "L114"
+ ],
  "warned": [],
  "log": [
   {

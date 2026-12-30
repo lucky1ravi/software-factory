@@ -3050,6 +3050,33 @@
    "case": "lesson-tests/L113",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L114",
+   "agent": "prototype-builder",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-40, REQ-49, REQ-51; a-plans, a-settings, a-messages, plans, settings, list, account: Picking another screen starts again with fresh sample data, so your comment that users use these settings can't be seen; the account page and the notification box also ignore which reminder ways are offered. Keep the super admin's changes when the screen or role is switched, and leave ways that aren't offered out of those two places.",
+   "said": "REQ-40, REQ-49, REQ-51; a-plans, a-settings, a-messages, plans, settings, list, account: Picking another screen starts again with fresh sample data, so your comment that users use these settings can't be seen; the account page and the notification box also ignore which reminder ways are offered. Keep the super admin's changes when the screen or role is switched, and leave ways that aren't offered out of those two places.",
+   "by": "spec-critic",
+   "at": "2026-12-30T09:19:17+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, req-#, req-#; a-plans, a-settings, a-messages, plans, settings, list, account: picking another screen starts again with fresh sample data, so your comment that users use these settings can't be",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L114",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
