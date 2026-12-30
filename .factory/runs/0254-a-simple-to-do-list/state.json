@@ -228,8 +228,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1217,15 +1217,33 @@
    "limit_usd": 2,
    "limit_seconds": 1200,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-30T09:08:33+00:00",
+   "usd": 0.3793594,
+   "turns": 13,
+   "session": "c6b64c56-1234-483e-942a-dc12b04066b9",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "Decision: {\"title\": \"How well is your own sign-in protected?\", \"now\": \"You sign in with email and password only, and your account can read the wording of every user's tasks.\", \"why\": \"You chose both. Together they mean that anyone who gets your password can read what all your users wrote, and can also block or delete them.\", \"choices\": [{\"choice\": \"Password only\", \"means\": \"Quickest sign-in; a stolen password opens everything\", \"change\": \"\"}, {\"choice\": \"Add a code by email\", \"means\": \"Each sign-in also needs a code sent to your email\", \"change\": \"REQ-32: the super admin signs in with email, password and a one-time code sent to that email (6 digits, 10 minutes, 5 tries, never logged), with checks. Remove the code by email from 'Out of scope' and 'Later'.\"}, {\"choice\": \"Don't show me task wording\", \"means\": \"You still see counts, plans, payments and history, but not what tasks say\", \"change\": \"Remove REQ-35 and every mention that the super admin can read task wording (goal, users, REQ-5, REQ-26, targets, assumptions, later). Add reading task wording to 'Out of scope'.\"}], \"about\": [\"REQ-32\", \"REQ-35\"]}",
+    "Decision: {\"title\": \"Are notifications enough as \\\"alarms\\\"?\", \"now\": \"An alarm is a notification with the device's usual sound. It doesn't ring on, and a silent phone stays silent. On an iPhone the app may first need adding to the home screen.\", \"why\": \"You asked for alarms and did not answer the question about what that means, so the suggestion was used. You may expect something that rings like a clock.\", \"choices\": [{\"choice\": \"Notification only\", \"means\": \"One short sound, subject to the phone's settings\", \"change\": \"\"}, {\"choice\": \"Also ring while the app is open\", \"means\": \"A ringing sound only while the app is open; when closed, just the notification\", \"change\": \"REQ-21: while the app is open, a due reminder also plays a ringing sound until the person stops it, subject to the device's sound settings. Add a check.\"}, {\"choice\": \"True alarm in a phone app\", \"means\": \"Rings when closed; needs an installed Android and iPhone app, much more work\", \"change\": \"REQ-21: add an installed Android and iPhone app whose reminder alarm rings when the app is closed, with checks. Remove that from 'Out of scope' and update 'Devices and browsers'.\"}], \"about\": [\"REQ-21\"]}",
+    "Decision: {\"title\": \"How long may the app be down?\", \"now\": \"Up to 1 day at a time. Nothing says whether reminders that fell due during an outage are sent afterwards.\", \"why\": \"You accepted this before reminders and paid plans were settled. A day's outage can now mean missed reminders for people who pay for them.\", \"choices\": [{\"choice\": \"Up to 1 day, as written\", \"means\": \"Reminders due during an outage may be lost\", \"change\": \"\"}, {\"choice\": \"1 day, send missed ones late\", \"means\": \"A reminder can arrive up to a day late instead of being lost\", \"change\": \"REQ-19: add a 'Suggested' line and a check: a reminder that fell due while the app was unavailable is sent once when it is back, unless its task was ticked or deleted or the reminder removed.\"}, {\"choice\": \"1 hour, send missed ones late\", \"means\": \"Costs more to run; missed reminders arrive late, once\", \"change\": \"Targets, Downtime: at most 1 hour at a time (also in Assumptions). REQ-19: add a 'Suggested' line and a check: a reminder that fell due during an outage is sent once when the app is back, unless its task was ticked or deleted or the reminder removed.\"}], \"about\": [\"Downtime\", \"REQ-19\"]}",
+    "Decision: {\"title\": \"Who can join, and how many?\", \"now\": \"Anyone who opens the app can create an account. It is planned and tested for 100 people at once, growing to 200.\", \"why\": \"Strangers can sign up and buy plans, so there may be far more than 200. Planning for more, or changing who gets in, is harder once the app is in use.\", \"choices\": [{\"choice\": \"Open, planned for 200\", \"means\": \"Anyone can join; speed is only tested up to 200 people\", \"change\": \"\"}, {\"choice\": \"Open, planned for 1,000\", \"means\": \"Anyone can join; more testing and likely higher running costs\", \"change\": \"Targets and Assumptions, Growth: up to 1,000 people with 1,000 tasks each within two years.\"}, {\"choice\": \"Only people you add\", \"means\": \"You enter each email before that person can sign up\", \"change\": \"REQ-1: only an email that the super admin has added can sign up. Add a screen in the super admin area to add and remove allowed emails (removing one keeps an existing account), with checks.\"}], \"about\": [\"REQ-1\", \"Growth\"]}",
+    "Decision: {\"title\": \"What if someone changes paid plans mid-month?\", \"now\": \"Moving to another paid plan charges its full price at once and ends the old one without a refund.\", \"why\": \"This was only suggested. A person loses the days they already paid for, which can lead to complaints and refund requests.\", \"choices\": [{\"choice\": \"Charge in full at once\", \"means\": \"New limits at once; unused days of the old plan are lost\", \"change\": \"\"}, {\"choice\": \"Switch at the next month\", \"means\": \"The old plan runs to the paid date, then the new one is charged\", \"change\": \"REQ-42 and REQ-43: a move from one paid plan to another takes effect when the paid month ends; nothing is charged before that, and the new price is charged then. Add checks.\"}], \"about\": [\"REQ-42\", \"REQ-43\"]}",
+    "Decision: {\"title\": \"Keep unused accounts forever?\", \"now\": \"Unused accounts and their data are kept until the person deletes them.\", \"why\": \"You accepted this. It is personal data that piles up, and a lawyer should confirm that the privacy law allows keeping it without limit.\", \"choices\": [{\"choice\": \"Keep them\", \"means\": \"Nothing is ever erased unless someone asks\", \"change\": \"\"}, {\"choice\": \"Erase free ones after 1 year\", \"means\": \"Email warning 30 days before; paying users and payment records are kept\", \"change\": \"REQ-28 and Targets 'Kept for': an account on no paid plan with no sign-in or task change for 1 year is erased as a deleted account, after an email warning 30 days before. Payment records stay. Add checks and put it in the privacy notice.\"}], \"about\": [\"REQ-28\", \"Kept for\"]}",
+    "Decision: {\"title\": \"Is a simple receipt enough?\", \"now\": \"Each payment gets a simple receipt by email. It is not a GST tax invoice.\", \"why\": \"You accepted this. If your business is registered for GST, you may have to issue tax invoices; an accountant should confirm.\", \"choices\": [{\"choice\": \"Simple receipt\", \"means\": \"No GST number or tax lines on it\", \"change\": \"\"}, {\"choice\": \"GST invoice\", \"means\": \"Needs your GST number before launch; an accountant checks its contents\", \"change\": \"REQ-46: each payment gets a GST invoice by email with your GST number, supplied before launch, and the details an accountant confirms, replacing the 6-detail limit. Remove GST invoices from 'Out of scope'.\"}], \"about\": [\"REQ-46\"]}",
+    "Theme: {\"title\": \"Accounts and signing in\", \"about\": \"Signing up, signing in, passwords, your account page and deleting it.\", \"requirements\": [\"REQ-1\", \"REQ-2\", \"REQ-3\", \"REQ-4\", \"REQ-27\", \"REQ-28\"]}",
+    "Theme: {\"title\": \"Tasks and due dates\", \"about\": \"The list, adding tasks, due dates, working offline and keeping devices in step.\", \"requirements\": [\"REQ-5\", \"REQ-6\", \"REQ-10\", \"REQ-11\", \"REQ-29\", \"REQ-30\"]}",
+    "Theme: {\"title\": \"Sharing\", \"about\": \"Who sees a shared task, what they may do and what they are told.\", \"requirements\": [\"REQ-12\", \"REQ-13\", \"REQ-15\", \"REQ-16\", \"REQ-17\"]}",
+    "Theme: {\"title\": \"Reminders and messages\", \"about\": \"When reminders go out, by which ways, to which phone numbers and how many.\", \"requirements\": [\"REQ-18\", \"REQ-19\", \"REQ-20\", \"REQ-21\", \"REQ-22\", \"REQ-23\", \"REQ-24\"]}",
+    "Theme: {\"title\": \"Plans and payments\", \"about\": \"Plan limits, paying, renewing, missed payments, refunds and receipts.\", \"requirements\": [\"REQ-40\", \"REQ-41\", \"REQ-42\", \"REQ-43\", \"REQ-44\", \"REQ-45\", \"REQ-46\", \"REQ-50\"]}",
+    "Theme: {\"title\": \"Coupons\", \"about\": \"Making coupons and using them.\", \"requirements\": [\"REQ-47\", \"REQ-48\"]}",
+    "Theme: {\"title\": \"Your admin area\", \"about\": \"Your sign-in, totals, users, settings, notices and failed messages.\", \"requirements\": [\"REQ-32\", \"REQ-33\", \"REQ-34\", \"REQ-35\", \"REQ-36\", \"REQ-37\", \"REQ-38\", \"REQ-39\", \"REQ-49\", \"REQ-51\", \"REQ-52\"]}",
+    "Theme: {\"title\": \"Privacy\", \"about\": \"The privacy contact and the privacy notice.\", \"requirements\": [\"REQ-25\", \"REQ-26\"]}"
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "a166f477cc429d235a6282841f0dc8964ecb953d157eed7bd2094e830a56ae0f"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -1234,13 +1252,15 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 1
+  "product-analyst and spec-critic": 2
  },
  "failures": {
   "product-analyst: req-# says \"simple\". say how much, with a number.": 1
  },
  "to_fix": [],
- "open_points": [],
+ "open_points": [
+  "REQ-28, REQ-23, REQ-52: The rules disagree on what is left after someone deletes their account. REQ-28.a says only payment records remain, but the day's count of phone codes keeps the number and the failed-message list holds the email for 30 days. Name the code count as an exception in REQ-28.a and under \"Kept for\", and add a \"Suggested\" line that deleting an account removes its failed messages."
+ ],
  "broke": [
   "L17",
   "L89",

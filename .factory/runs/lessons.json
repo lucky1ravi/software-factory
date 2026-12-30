@@ -3023,6 +3023,33 @@
    "case": "lesson-tests/L112",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L113",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-28, REQ-23, REQ-52: REQ-28.a says only payment records remain, but the day's count of phone codes keeps the number and the failed-message list holds the email for 30 days. Name the code count as an exception in REQ-28.a and under \"Kept for\", and add a \"Suggested\" line that deleting an account removes its failed messages.",
+   "said": "REQ-28, REQ-23, REQ-52: REQ-28.a says only payment records remain, but the day's count of phone codes keeps the number and the failed-message list holds the email for 30 days. Name the code count as an exception in REQ-28.a and under \"Kept for\", and add a \"Suggested\" line that deleting an account removes its failed messages.",
+   "by": "spec-critic",
+   "at": "2026-12-30T09:08:33+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, req-#, req-#: req-#.a says only payment records remain, but the day's count of phone codes keeps the number and the failed-message list holds the email for # days. name the code count as an exc",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L113",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

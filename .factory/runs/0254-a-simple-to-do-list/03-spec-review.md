@@ -2,49 +2,12 @@
 
 ## Issues
 
-### 1. Should fix: A forged payment or refund message is not refused
-- About: REQ-42, REQ-45
-- Line: 02-prd.md, "the plan starts when the service confirms payment"
-- Problem: No rule says that the app checks that a payment or refund message really comes from the payment service, so anyone who sends one could get a paid plan free or move another user to Free (lesson L17).
-- Fix: On a "Suggested" line, require that a payment or refund changes a plan only after it is verified as coming from the payment service for that user and amount, with a check that a forged message changes nothing.
-
-### 2. Should fix: One person could end up with two monthly renewals
-- About: REQ-42, REQ-43
-- Line: 02-prd.md, "a second press never charges twice"
-- Problem: The rule covers only a second press, not buying from two devices or tabs, or buying again while a payment is still unconfirmed, so a person could be charged twice every month, and no check tests either case (lesson L17).
-- Fix: On a "Suggested" line, require that an account never has more than one running renewal or unfinished payment, with a check that buys from two devices at once and sees one charge.
-
-### 3. Should fix: A payment that arrives too late has no rule
-- About: REQ-44, REQ-28, REQ-37
-- Line: 02-prd.md, "When a paid month ends without a new payment, the user moves to Free at once"
-- Line: 02-prd.md, "the user is told by email, and the renewal ends"
-- Problem: Nothing says that the renewal is also stopped at the payment service, or what happens when the service still charges after the month ended, or for a blocked or deleted account, so money could be taken with no plan in return (lesson L17).
-- Fix: On a "Suggested" line, require that ending a renewal cancels it at the payment service, and say the simplest rule for a late charge (it shows to the super admin as a payment to refund), with a check.
-
-### 4. Should fix: Prices with paise and rounding after a discount are not decided
-- About: REQ-40, REQ-47, REQ-48
-- Line: 02-prd.md, "you add paid plans with a name and a monthly price"
-- Line: 02-prd.md, "percentages are whole numbers 1 to 100"
-- Problem: Nothing says which price entries are accepted (99, 99.50, "₹99", "1,000"), and 15% off ₹99 gives ₹84.15 with no rounding rule, so the amount charged is a guess (lesson L3).
-- Fix: On a "Suggested" line, say that prices are whole rupees typed in digits, say how a discounted price is rounded, and check 15% off ₹99 with the exact amount.
-
-### 5. Should fix: A first month at ₹0 may never start a monthly renewal
-- About: REQ-48, REQ-43
-- Line: 02-prd.md, "a price never goes below ₹0, and at ₹0 nothing is charged that month"
-- Problem: With a coupon that brings the first payment to ₹0, nobody can tell whether the person gives payment details and is charged from the next month, or moves to Free when the month ends.
-- Fix: On a "Suggested" line, choose one (simplest: the plan lasts one month and ends on Free with no renewal), show it before the person confirms, and add a check.
-
-### 6. Should fix: Two plans can have the same name
-- About: REQ-40, REQ-33, REQ-34
-- Line: 02-prd.md, "there is one Free plan, and you add paid plans with a name and a monthly price"
-- Problem: A withdrawn "Pro" and a new "Pro" would look alike in the totals, on a user's page and in receipts, and nothing says how to tell them apart (lesson L89).
-- Fix: On a "Suggested" line, require a plan name that no other plan has, withdrawn ones included and whatever the letter case, and check that a repeat is refused.
-
-### 7. Suggestion: Refunds of an earlier month are unclear
-- About: REQ-33, REQ-45
-- Line: 02-prd.md, "money is this calendar month's successful payments in India time, less refunds"
-- Problem: It is open whether refunding last month's payment lowers this month's total, and whether it moves a user who has paid this month to Free.
-- Fix: Say which month a refund counts in, and that only a refund of the running month's payment changes the plan.
+### 1. Should fix: The account deletion check says more is erased than other rules allow
+- About: REQ-28, REQ-23, REQ-52
+- Line: 02-prd.md, "history and unshared tasks are erased, leaving only the payment records."
+- Line: 02-prd.md, "the count for a number is kept until that day ends, not linked to any account, even if an account that asked is deleted"
+- Problem: The new rule for phone codes keeps a deleted person's number until the day ends, and the list of failed messages holds their email for 30 days, so one tester would fail REQ-28.a and another would pass it.
+- Fix: Name the day's code count as an exception in REQ-28.a and under "Kept for", and say on a "Suggested" line that deleting an account also removes its entries from the failed messages.
 
 ## Scope
 
