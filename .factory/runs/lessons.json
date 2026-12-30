@@ -2969,6 +2969,33 @@
    "case": "lesson-tests/L110",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L111",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "Asked: 1. What plans should exist at launch, with what price and limits? (suggested: Free with no SMS or WhatsApp; Pro at \u20b999 a month with up to 10 of each a day) 2. What may differ between plans? (suggested: SMS and WhatsApp reminders a day) 5. Does a paid plan renew by itself? (suggested: No, each payment buys one month and the person pays again) 11. What can a coupon give? (suggested: A percentage off one payment) 12. What may you see about each user? The suggestion shows no task wording. (suggested Answer: 1: Admin will decide it 2: My choice: SMS and WhatsApp reminders a day; People one t",
+   "said": "Asked: 1. What plans should exist at launch, with what price and limits? (suggested: Free with no SMS or WhatsApp; Pro at \u20b999 a month with up to 10 of each a day) 2. What may differ between plans? (suggested: SMS and WhatsApp reminders a day) 5. Does a paid plan renew by itself? (suggested: No, each payment buys one month and the person pays again) 11. What can a coupon give? (suggested: A percentage off one payment) 12. What may you see about each user? The suggestion shows no task wording. (suggested Answer: 1: Admin will decide it\n2: My choice: SMS and WhatsApp reminders a day; People one task can be shared with; Number of tasks a person can have\n5: My choice: Yes, monthly until the person cancels\n11: My choice: A percentage off one payment; A fixed amount off one payment; Free days on a paid plan\n12: My choice: Email; Sign-up date and last sign-in; Number of tasks; Plan and payments; A history of each action; The wording of their tasks\n13: option to configure both the above options\n14: My choice: Block and unblock it; Give it a paid plan free; Delete it\n15: My choice: Registered users; Users on each plan; Money received this month; Users active in the last 7 days\n17: My choice: Send a notice to all users; See messages that failed to send\n18: My choice: Email and password only",
+   "by": "lucky1ravi",
+   "at": "2026-12-30T08:51:18+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L111",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

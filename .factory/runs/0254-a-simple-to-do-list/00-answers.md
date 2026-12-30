@@ -162,3 +162,52 @@ Answer: 1: It depends on the mode in which it is shared, like edit, update, view
 Answer: 5: The others can still see the task, but in an archived state. They can't change anything
 6: There is no limit
 
+## 2026-12-30T08:51:18+00:00, lucky1ravi
+
+1. What plans should exist at launch, with what price and limits? (suggested: Free with no SMS or WhatsApp; Pro at ₹99 a month with up to 10 of each a day)
+2. What may differ between plans? (suggested: SMS and WhatsApp reminders a day)
+   - Choose any: SMS and WhatsApp reminders a day | People one task can be shared with | Number of tasks a person can have
+3. You said there is no limit on a person's daily SMS and WhatsApp number. May a plan now set a highest number? (suggested: Yes, the plan sets the highest, and each person chooses up to it)
+   - Choose one: Yes, the plan sets the highest, and each person chooses up to it | No, there stays no highest number
+4. How do users pay? (suggested: Online in the app, through a payment service that you open an account with)
+   - Choose one: Online in the app, through a payment service that you open an account with | Outside the app, and you mark them as paid
+5. Does a paid plan renew by itself? (suggested: No, each payment buys one month and the person pays again)
+   - Choose one: No, each payment buys one month and the person pays again | Yes, monthly until the person cancels
+6. In which money do they pay? (suggested: Indian rupees only)
+   - Choose one: Indian rupees only | Rupees and US dollars
+7. What happens when a paid month ends without a new payment? (suggested: The person moves to Free at once, and nothing is deleted)
+   - Choose one: The person moves to Free at once, and nothing is deleted | The person keeps the paid plan for 7 more days, then moves to Free
+8. How are refunds made? (suggested: In the payment service's own site; the app then shows the payment as refunded and moves the person to Free)
+   - Choose one: In the payment service's own site; the app then shows the payment as refunded and moves the person to Free | With a refund button in your admin area | There are no refunds
+9. What proof of payment does a user get? A tax invoice needs your GST number. (suggested: A simple receipt by email)
+   - Choose one: A simple receipt by email | A GST invoice with your GST number
+10. If you change a plan's price or limits, what about people who already paid? (suggested: They keep what they bought until it ends)
+   - Choose one: They keep what they bought until it ends | The new limits apply to them at once
+11. What can a coupon give? (suggested: A percentage off one payment)
+   - Choose any: A percentage off one payment | A fixed amount off one payment | Free days on a paid plan
+12. What may you see about each user? The suggestion shows no task wording. (suggested: Email; Sign-up date and last sign-in; Number of tasks; Plan and payments)
+   - Choose any: Email | Sign-up date and last sign-in | Number of tasks | Plan and payments | A history of each action | The wording of their tasks
+13. What limits a coupon? (suggested: You set its end date and total uses; each person can use it once)
+   - Choose one: You set its end date and total uses; each person can use it once | No limits until you switch it off
+14. What can you do to a user's account? (suggested: Block and unblock it)
+   - Choose any: Block and unblock it | Give it a paid plan free | Delete it | Nothing, only look
+15. Which totals should your first screen show? (suggested: Registered users; Users on each plan; Money received this month)
+   - Choose any: Registered users | Users on each plan | Money received this month | Users active in the last 7 days
+16. Which settings do you change for all users? (suggested: Privacy contact; Which reminder ways are offered; Daily SMS and WhatsApp number before a person changes it)
+   - Choose any: Privacy contact | Which reminder ways are offered | Daily SMS and WhatsApp number before a person changes it | Longest task wording | Privacy notice text
+17. What else do you need to maintain the product? (suggested: Nothing else)
+   - Choose any: Nothing else | Send a notice to all users | See messages that failed to send
+18. How do you sign in as super admin, on your separate page? (suggested: Password and a code sent to your email)
+   - Choose one: Password and a code sent to your email | Email and password only
+
+Answer: 1: Admin will decide it
+2: My choice: SMS and WhatsApp reminders a day; People one task can be shared with; Number of tasks a person can have
+5: My choice: Yes, monthly until the person cancels
+11: My choice: A percentage off one payment; A fixed amount off one payment; Free days on a paid plan
+12: My choice: Email; Sign-up date and last sign-in; Number of tasks; Plan and payments; A history of each action; The wording of their tasks
+13: option to configure both the above options
+14: My choice: Block and unblock it; Give it a paid plan free; Delete it
+15: My choice: Registered users; Users on each plan; Money received this month; Users active in the last 7 days
+17: My choice: Send a notice to all users; See messages that failed to send
+18: My choice: Email and password only
+
