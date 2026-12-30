@@ -211,3 +211,12 @@ Answer: 1: Admin will decide it
 17: My choice: Send a notice to all users; See messages that failed to send
 18: My choice: Email and password only
 
+## 2026-12-30T08:56:15+00:00, lucky1ravi
+
+1. When an account is deleted, what happens to the records of its payments? You accepted earlier that deleting erases all data, but you may need these records for your accounts. (suggested: Keep each payment's email, plan, amount, date and receipt number; erase everything else)
+   - Choose one: Keep each payment's email, plan, amount, date and receipt number; erase everything else | Erase them too; only the payment service keeps its own records
+2. If you raise a plan's price, what does someone who already renews monthly pay? (suggested: The old price until they cancel)
+   - Choose one: The old price until they cancel | The new price from their next month, after an email 7 days before
+
+Answer: Use your suggested answers.
+
