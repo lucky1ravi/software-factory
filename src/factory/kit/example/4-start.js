@@ -10,7 +10,7 @@ function bookForm(id, forOwner, want) {
       ...(bikes.length ? [{ name: "bike", title: "Bike", type: "select", options: [...bikes, ANOTHER] }] : []), { name: "other", title: "Which bike", like: "Such as “City bike, blue”", when: (v) => v.bike === ANOTHER },
       { name: "service", title: "Work", type: "options", options: d.services.filter((s) => s.on).map((s) => [s.id, s.name, `${money(s.price)}, ${s.minutes} minutes`]) },
       { name: "day", title: "Day", type: "options", options: days.map((x) => [x.id, x.title, x.text, x.off]) },
-      { name: "time", title: "Time", type: "options", options: times(1).map((x) => [x.id, x.title]), check: (v, all) => (clock(all).off ? `${clock(all).title} is taken on this day. Choose another time.` : "") },
+      { name: "time", title: "Time", type: "options", options: (v) => times(v.day).map((x) => [x.id, x.title, x.off ? "Taken" : "Free", x.off]), check: (v, all) => (clock(all).off ? `${clock(all).title} is taken on this day. Choose another time.` : "") },
     ],
     after: (v) => kit.facts([["Work", esc(service(v).name)], ["Day and time", `${day(v).title}, ${clock(v).title}${clock(v).off ? " (taken)" : ""}`], ["To pay when you pick it up", `<b>${money(service(v).price)}</b>`], ["Parts", "Extra, only after your yes"]]),
     save: (v) => {

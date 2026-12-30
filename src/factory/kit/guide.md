@@ -78,7 +78,7 @@ Icons: home chart people person addPerson layers ticket card message mail horn s
 
 ### `kit.form`
 
-`fields: [{ name, title, type?, like?, hint?, missing?, check?, free?, when?, before?, options? }]`. Two in an inner list stand beside each other. Types: text, email, password, date, time, number, `long`, `select` (`options: [[value, title]]`), `options` (cards: `[[value, title, small, off]]`, `off` for one that can't be chosen now), `check` (`title*`). `check: (value, all) => ""` or what is wrong. `free: true` may stay empty. `after: (values) => html` shows a preview or the button `kit.button({ title, look: "main", form: id })`. `save: (values) => { … }` gets text; return `false` to stay open.
+`fields: [{ name, title, type?, like?, hint?, missing?, check?, free?, when?, before?, options? }]`. Two in an inner list stand beside each other. Types: text, email, password, date, time, number, `long`, `select` (`options: [[value, title]]`), `options` (cards: `[[value, title, small, off]]`, `off` for one that can't be chosen now, or a function of the values that returns them), `check` (`title*`). `check: (value, all) => ""` or what is wrong. `free: true` may stay empty. `after: (values) => html` shows a preview or the button `kit.button({ title, look: "main", form: id })`. `save: (values) => { … }` gets text; return `false` to stay open.
 
 ## Small helpers
 

@@ -39,14 +39,14 @@ function overview(_, d) {
 /* One table for all repairs, and for those of one customer. */
 const repairTable = (id, rows, { view, mine, few, req } = {}) => kit.table({
   id, req, few, view, label: "Repairs", rows, search: ["number", "bike", (x) => x.customer.name], find: mine ? "Search by number or bike" : "Search by number, bike or customer", name: (x) => x.number, sort: { by: "Day", down: true },
-  views: mine === "customer" ? undefined : [...(mine ? [] : [{ title: "Today", of: (x) => kit.apart(x.at) === 0, sort: { by: "Day" } }]), ...["Booked", "In work", "Waits for a part", "Ready", "Picked up"].map((title) => ({ title, of: (x) => x.state === title, tone: title === "Waits for a part" ? "bad" : "", sort: title === "Booked" ? { by: "Day" } : undefined })), { title: "All" }],
+  views: mine ? undefined : [{ title: "Today", of: (x) => kit.apart(x.at) === 0, sort: { by: "Day" } }, ...["Booked", "In work", "Waits for a part", "Ready", "Picked up"].map((title) => ({ title, of: (x) => x.state === title, tone: title === "Waits for a part" ? "bad" : "", sort: title === "Booked" ? { by: "Day" } : undefined })), { title: "All" }],
   to: (x) => `${mine === "customer" ? "my-repair" : "repair"}/${x.id}`, empty: { title: "No repairs yet", text: "A repair shows here as soon as it's booked.", icon: "list" },
   filters: mine ? undefined : [{ title: "Work", of: (x) => x.service.name }, { title: "Time", of: (x) => { const n = kit.apart(x.at); return n >= 0 ? "Today and later" : n > -31 ? "Last 30 days" : "Older"; }, options: ["Today and later", "Last 30 days", "Older"] }],
   columns: [
     { title: "Bike", value: (x) => x.bike, show: (x) => `${esc(x.bike)}<small>${x.number}</small>` }, ...(mine ? [] : [{ title: "Customer", value: (x) => x.customer.name }]), { title: "Work", value: (x) => x.service.name },
     { title: "Day", value: (x) => +x.at, show: (x) => `${near(x.at)}, ${time(x.at)}` }, { title: "Price", right: true, value: (x) => x.price, show: (x) => money(x.price) }, { title: "State", value: (x) => STATES.indexOf(x.state), show: state },
   ],
-  ...(mine ? {} : { bulk: [{ title: "Mark as ready", icon: "check", do: "ready" }], acts: (x) => [{ title: "Open", icon: "right", to: `repair/${x.id}` }, { title: "Mark as ready", icon: "check", do: "ready", arg: x.id }, "-", { title: "Cancel the repair", icon: "block", danger: true, open: "cancel", arg: x.id }] }),
+  ...(mine ? {} : { bulk: [{ title: "Mark as ready", icon: "check", do: "ready" }], acts: (x) => [{ title: "Open", icon: "right", to: `repair/${x.id}` }, ...(NEXT[x.state] ? [{ title: NEXT[x.state][0], icon: "check", do: "move", arg: `${x.id}|${NEXT[x.state][1]}` }] : []), ...(["Booked", "In work", "Waits for a part"].includes(x.state) ? ["-", { title: "Cancel the repair", icon: "block", danger: true, open: "cancel", arg: x.id }] : [])] }),
 });
 const repairs = ([view], d) => kit.head({ title: "Repairs", text: "Every repair, from the booking to the pick-up.", acts: [{ title: "New repair", icon: "plus", look: "main", open: "repair" }] }) + repairTable("repairs", d.repairs, { view, req: "REQ-3" });
 

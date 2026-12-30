@@ -320,3 +320,4 @@ svg { display: block; flex: none; }
 }
 @media (max-width: 820px) { .k-bar { gap: 6px; padding: 0 8px; } .k-bar .k-far, .k-bar > b { display: none; } .k-bar .k-seg { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; } .k-bar .k-gap { display: none; } .k-bar label { flex: none; min-width: 0; font-size: 0; gap: 0; } .k-bar select { max-width: 25vw; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@container app (max-width: 820px) { .k-btn.small { min-height: 42px; padding-inline: 14px; } }
