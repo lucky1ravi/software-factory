@@ -229,13 +229,20 @@
   }
  ],
  "position": 1,
- "status": "working",
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
  "fresh_from": 14,
- "waiting": null,
+ "waiting": {
+  "kind": "answer",
+  "what": "product-analyst",
+  "since": "2026-12-30T03:57:14+00:00",
+  "note": "1. What plans should exist at launch, with what price and limits? (suggested: Free with no SMS or WhatsApp; Pro at \u20b999 a month with up to 10 of each a day)\n2. What may differ between plans? (suggested: SMS and WhatsApp reminders a day)\n   - Choose any: SMS and WhatsApp reminders a day | People one task can be shared with | Number of tasks a person can have\n3. You said there is no limit on a person's daily SMS and WhatsApp number. May a plan now set a highest number? (suggested: Yes, the plan sets the highest, and each person chooses up to it)\n   - Choose one: Yes, the plan sets the highest, and each person chooses up to it | No, there stays no highest number\n4. How do users pay? (suggested: Online in the app, through a payment service that you open an account with)\n   - Choose one: Online in the app, through a payment service that you open an account with | Outside the app, and you mark them as paid\n5. Does a paid plan renew by itself? (suggested: No, each payment buys one month and the person pays again)\n   - Choose one: No, each payment buys one month and the person pays again | Yes, monthly until the person cancels\n6. In which money do they pay? (suggested: Indian rupees only)\n   - Choose one: Indian rupees only | Rupees and US dollars\n7. What happens when a paid month ends without a new payment? (suggested: The person moves to Free at once, and nothing is deleted)\n   - Choose one: The person moves to Free at once, and nothing is deleted | The person keeps the paid plan for 7 more days, then moves to Free\n8. How are refunds made? (suggested: In the payment service's own site; the app then shows the payment as refunded and moves the person to Free)\n   - Choose one: In the payment service's own site; the app then shows the payment as refunded and moves the person to Free | With a refund button in your admin area | There are no refunds\n9. What proof of payment does a user get? A tax invoice needs your GST number. (suggested: A simple receipt by email)\n   - Choose one: A simple receipt by email | A GST invoice with your GST number\n10. If you change a plan's price or limits, what about people who already paid? (suggested: They keep what they bought until it ends)\n   - Choose one: They keep what they bought until it ends | The new limits apply to them at once\n11. What can a coupon give? (suggested: A percentage off one payment)\n   - Choose any: A percentage off one payment | A fixed amount off one payment | Free days on a paid plan\n12. What may you see about each user? The suggestion shows no task wording. (suggested: Email; Sign-up date and last sign-in; Number of tasks; Plan and payments)\n   - Choose any: Email | Sign-up date and last sign-in | Number of tasks | Plan and payments | A history of each action | The wording of their tasks\n13. What limits a coupon? (suggested: You set its end date and total uses; each person can use it once)\n   - Choose one: You set its end date and total uses; each person can use it once | No limits until you switch it off\n14. What can you do to a user's account? (suggested: Block and unblock it)\n   - Choose any: Block and unblock it | Give it a paid plan free | Delete it | Nothing, only look\n15. Which totals should your first screen show? (suggested: Registered users; Users on each plan; Money received this month)\n   - Choose any: Registered users | Users on each plan | Money received this month | Users active in the last 7 days\n16. Which settings do you change for all users? (suggested: Privacy contact; Which reminder ways are offered; Daily SMS and WhatsApp number before a person changes it)\n   - Choose any: Privacy contact | Which reminder ways are offered | Daily SMS and WhatsApp number before a person changes it | Longest task wording | Privacy notice text\n17. What else do you need to maintain the product? (suggested: Nothing else)\n   - Choose any: Nothing else | Send a notice to all users | See messages that failed to send\n18. How do you sign in as super admin, on your separate page? (suggested: Password and a code sent to your email)\n   - Choose one: Password and a code sent to your email | Email and password only",
+  "back_to": 1,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -825,15 +832,37 @@
    "limit_usd": 3,
    "limit_seconds": 1800,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2026-12-30T03:57:14+00:00",
+   "usd": 0.315324,
+   "turns": 23,
+   "session": "f4b8166b-1e8b-4eca-9436-1e7a6f91fae5",
+   "outcome": "asked",
+   "problems": [
+    "What plans should exist at launch, with what price and limits? (suggested: Free with no SMS or WhatsApp; Pro at \u20b999 a month with up to 10 of each a day)",
+    "What may differ between plans? (suggested: SMS and WhatsApp reminders a day)\n   - Choose any: SMS and WhatsApp reminders a day | People one task can be shared with | Number of tasks a person can have",
+    "You said there is no limit on a person's daily SMS and WhatsApp number. May a plan now set a highest number? (suggested: Yes, the plan sets the highest, and each person chooses up to it)\n   - Choose one: Yes, the plan sets the highest, and each person chooses up to it | No, there stays no highest number",
+    "How do users pay? (suggested: Online in the app, through a payment service that you open an account with)\n   - Choose one: Online in the app, through a payment service that you open an account with | Outside the app, and you mark them as paid",
+    "Does a paid plan renew by itself? (suggested: No, each payment buys one month and the person pays again)\n   - Choose one: No, each payment buys one month and the person pays again | Yes, monthly until the person cancels",
+    "In which money do they pay? (suggested: Indian rupees only)\n   - Choose one: Indian rupees only | Rupees and US dollars",
+    "What happens when a paid month ends without a new payment? (suggested: The person moves to Free at once, and nothing is deleted)\n   - Choose one: The person moves to Free at once, and nothing is deleted | The person keeps the paid plan for 7 more days, then moves to Free",
+    "How are refunds made? (suggested: In the payment service's own site; the app then shows the payment as refunded and moves the person to Free)\n   - Choose one: In the payment service's own site; the app then shows the payment as refunded and moves the person to Free | With a refund button in your admin area | There are no refunds",
+    "What proof of payment does a user get? A tax invoice needs your GST number. (suggested: A simple receipt by email)\n   - Choose one: A simple receipt by email | A GST invoice with your GST number",
+    "If you change a plan's price or limits, what about people who already paid? (suggested: They keep what they bought until it ends)\n   - Choose one: They keep what they bought until it ends | The new limits apply to them at once",
+    "What can a coupon give? (suggested: A percentage off one payment)\n   - Choose any: A percentage off one payment | A fixed amount off one payment | Free days on a paid plan",
+    "What may you see about each user? The suggestion shows no task wording. (suggested: Email; Sign-up date and last sign-in; Number of tasks; Plan and payments)\n   - Choose any: Email | Sign-up date and last sign-in | Number of tasks | Plan and payments | A history of each action | The wording of their tasks",
+    "What limits a coupon? (suggested: You set its end date and total uses; each person can use it once)\n   - Choose one: You set its end date and total uses; each person can use it once | No limits until you switch it off",
+    "What can you do to a user's account? (suggested: Block and unblock it)\n   - Choose any: Block and unblock it | Give it a paid plan free | Delete it | Nothing, only look",
+    "Which totals should your first screen show? (suggested: Registered users; Users on each plan; Money received this month)\n   - Choose any: Registered users | Users on each plan | Money received this month | Users active in the last 7 days",
+    "Which settings do you change for all users? (suggested: Privacy contact; Which reminder ways are offered; Daily SMS and WhatsApp number before a person changes it)\n   - Choose any: Privacy contact | Which reminder ways are offered | Daily SMS and WhatsApp number before a person changes it | Longest task wording | Privacy notice text",
+    "What else do you need to maintain the product? (suggested: Nothing else)\n   - Choose any: Nothing else | Send a notice to all users | See messages that failed to send",
+    "How do you sign in as super admin, on your separate page? (suggested: Password and a code sent to your email)\n   - Choose one: Password and a code sent to your email | Email and password only"
+   ],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "02-brief.md": "a98786575b404e51ecddecc1dccfcd0250bcb9593c9aa624088023bea62b9993",
+    "02-prd.md": "202ae41bcc45b3f5ab3f84b38f6fc4de557751879acfb6e9e71261f4bf5736fa"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -917,6 +946,11 @@
    "at": "2026-12-30T03:54:55+00:00",
    "by": "lucky1ravi",
    "what": "sent gate-1 back to product-analyst"
+  },
+  {
+   "at": "2026-12-30T03:57:14+00:00",
+   "by": "control program",
+   "what": "waits: answer product-analyst"
   }
  ],
  "pulls": {},

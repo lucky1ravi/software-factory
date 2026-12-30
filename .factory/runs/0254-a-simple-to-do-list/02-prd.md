@@ -143,11 +143,14 @@ A task can have a due date, with a time if wanted. Both are optional and can be 
 - Source: 00-answers.md, "Need due date, alarms, reminders, etc"
 - Source: 00-answers.md, "A date, with a time if they want one; both optional"
 - Source: 00-answers.md, "Can a due date be changed or removed later? (suggested: Yes)"
+- Source: comments/gate-1-1.md, "a task name that wraps onto two or more lines sits tight against the date line below it"
 - Suggested: dates are picked with the device's date and time pickers, shown like "5 Jan 2027, 09:00" in the viewer's local time; a date without a time stays that same date for everyone
+- Suggested: the space between a task's name and its date line is at least 4 px
 - Screen: yes
 - REQ-10.a: Given a task, when the owner sets 5 Jan 2027 at 09:00, then it shows "5 Jan 2027, 09:00".
 - REQ-10.b: Given a task with a due date, when the owner removes it, then no date and no "Overdue" mark show.
 - REQ-10.c: Given no date, when the owner tries to set only a time, then it is not saved.
+- REQ-10.d: Given a phone 375 px wide and a task with a due date whose name wraps onto two or more lines, when any task list shows it, including shared and archived tasks, then at least 4 px of space separates the last line of the name from the date line.
 
 ### REQ-11: Overdue mark
 An unticked task past its due date is marked "Overdue".
@@ -166,13 +169,16 @@ The owner shares a task by typing the email of another account. It appears in th
 - Source: 00-answers.md, "No, it appears at once, showing who shared it"
 - Source: 00-answers.md, "Up to 20"
 - Source: 00-answers.md, "No, only the owner shares"
+- Source: comments/gate-1-1.md, "Give it a wide enough line of its own, and keep it out of the running message text or show it there on its own small line."
 - Suggested: people are identified by their email; the 20 do not include the owner; only the owner sees who else is on the task
+- Suggested: an address too long even for a line of its own wraps after "@" or a dot where possible, and is never cut off
 - Screen: yes
 - REQ-12.a: Given a confirmed account, when the owner types its email and picks a mode, then the task appears in that list at once with the owner's email.
 - REQ-12.b: Given an email with no confirmed account, when the owner shares with it, then the app says so and nothing is sent.
 - REQ-12.c: Given a task shared with 20 people, when the owner adds another, then it is refused with the limit shown.
 - REQ-12.d: Given the owner's own email or one already on the task, when it is entered, then nothing is added and the page says why.
 - REQ-12.e: Given a person the task is shared with, when they try to share it, then they can't.
+- REQ-12.f: Given a phone 375 px wide, when the owner shares a task with venkatanarasimha.subramanian@example.org, then the people list shows the whole address on one line of its own, and the "Shared with" message either leaves it out or shows it on its own line in small text; in neither place is it split or cut off.
 
 ### REQ-13: Sharing modes
 For each person, the owner picks "View only", "Update" or "Edit", and can change it later. "View only" sees the task. "Update" can also tick and untick it. "Edit" can also change its wording, due date and reminder time. Only the owner deletes it.
@@ -284,13 +290,18 @@ A person can add an Indian phone number and confirms it with a code.
 - Source: 00-answers.md, "Optional, added by the person and confirmed with a code"
 - Source: 00-answers.md, "Indian numbers only"
 - Suggested: accepted are 10 digits, or +91 and 10 digits, with or without spaces; it shows as "+91 98765 43210"; it can be changed or removed
-- Suggested: the code has 6 digits, is sent by SMS, works for 10 minutes and 5 tries, and at most 5 codes a day can be asked for; codes don't count toward the message limits and are never shown in logs
+- Source: comments/gate-1-1.md, "Counting the 5 per number as well would close this."
+- Suggested: the code has 6 digits, is sent by SMS, works for 10 minutes and 5 tries; codes don't count toward the message limits and are never shown in logs
+- Suggested: at most 5 codes a day are sent for one account, and at most 5 a day to one phone number, counted across all accounts; a day is midnight to midnight, India time; a refusal says no more codes can be sent today, without saying who asked before
+- Suggested: the count for a number is kept until that day ends, not linked to any account, even if an account that asked is deleted; the privacy notice says so
 - Screen: yes
 - REQ-23.a: Given "98765 43210", when the person enters the right code, then "+91 98765 43210" shows as confirmed.
 - REQ-23.b: Given a number starting +44, or with 9 digits, when it is entered, then it is refused with a message and no code is sent.
 - REQ-23.c: Given a wrong code 5 times or a code 11 minutes old, when it is entered, then the number stays unconfirmed and a new code is needed.
 - REQ-23.d: Given a removed number, when a reminder is due, then no SMS or WhatsApp is sent.
 - REQ-23.e: Given "+91 98765 43210" or "+919876543210", when the person enters it, then it is accepted, a code is sent, and it shows as "+91 98765 43210".
+- REQ-23.f: Given 5 codes sent today to one number, asked for by two or more accounts and typed with or without +91, when any account asks for another for that number, then none is sent and the page says to try again tomorrow.
+- REQ-23.g: Given an account that has had 5 codes today, when it asks for a code for another number, then none is sent and the page says to try again tomorrow.
 
 ### REQ-24: Daily SMS and WhatsApp limit
 Each person sets how many SMS and how many WhatsApp reminders they may get in a day. There is no highest number. Before they change it, it is 5 of each.
@@ -331,12 +342,14 @@ The app shows a privacy notice, as the DPDP law requires, in English and Hindi, 
 A person sees the data held about them and can change their email. Other requests go to the privacy contact.
 - Source: 00-answers.md, "An account page shows it and lets them change their email; other requests go to the contact email"
 - Suggested: it shows email, phone number, reminder settings and whom they share tasks with; a new email takes effect after its link is opened (valid 24 hours), and the old email is told
+- Source: comments/gate-1-1.md, "In the sharing list and on the account page, a very long email address can still break mid-word on a phone"
 - Suggested: the current password is asked before an email change; a wrong one changes nothing and counts toward the 5 wrong tries of REQ-3
 - Screen: yes
 - REQ-27.a: Given a signed-in person, when they open the page, then it shows that data and the privacy contact, and nobody else's settings.
 - REQ-27.b: Given a new, unused email entered with the right current password, when its link is opened, then they sign in with it, and the old email has been told.
 - REQ-27.c: Given an email another account uses, when it is entered with the right current password, then the email stays and the person is told it can't be used.
 - REQ-27.d: Given a signed-in device, when a new email is entered with a wrong current password, then the email stays, no link is sent and the page says why.
+- REQ-27.e: Given a phone 375 px wide and the address venkatanarasimha.subramanian@example.org as the person's own email or as someone they share with, when the account page shows it, then the whole address is on one line of its own, not split or cut off.
 
 ### REQ-28: Delete the account
 A person can delete their account, which erases all their data at once. Tasks they had shared stay visible to the others as archived (REQ-17). Unused accounts are kept.
@@ -353,10 +366,13 @@ Internet is needed to open the app. Once open, a person can keep working with th
 - Source: 00-answers.md, "Internet is needed to open it; once open, it works without"
 - Suggested: without internet, a person can add, tick, edit, date and delete as their rights allow; sharing and account settings need internet; changes are saved when the connection returns
 - Suggested: unsent changes are kept on the device, also when the app is closed, and are sent at the next open with internet for the same signed-in person; if their sign-in has ended, REQ-2 applies; a tick or deletion stops a reminder only once saved online (REQ-20)
+- Source: comments/gate-1-1.md, "While offline, say it is removed on this device and may still be sent if the connection doesn't return in time."
 - Screen: yes
 - REQ-29.a: Given an open app with no internet, when a task is added and ticked, then it shows so, and reaches the other devices after the connection returns.
 - REQ-29.b: Given no internet, when the person tries to share a task, then the app says internet is needed and nothing changes.
 - REQ-29.c: Given a task added without internet, when the app is closed and later opened with internet by the same signed-in person, then the task is there and reaches their other devices.
+- REQ-29.d: Given no internet and a reminder not yet due, when the person presses "Remove reminder", then the message says it is removed on this device and may still be sent if the connection doesn't return in time, and does not say that nothing will be sent.
+- REQ-29.e: Given internet and a reminder not yet due, when its removal is saved online before the reminder time, then the message says "Reminder removed. Nothing will be sent." and nothing is sent.
 
 ### REQ-30: Copies stay in step
 Open copies of the list show each other's changes within 2 seconds while online, and deleted tasks never come back.
@@ -379,7 +395,7 @@ If a change can't be saved or saved tasks can't be read, a message says so, and 
 
 ## Out of scope
 - Changes to the existing "Todo list" app: a new app was chosen.
-- A screen for managing users.
+- Not written yet, and not left out: the super admin's sign-in and area (plans, payments, coupons, people and settings). It waits for your answers to the questions in 02-brief.md.
 - A ringing alarm, or an installed phone app.
 - Phone numbers outside India.
 - Sign-in with Google or by phone number.
@@ -401,3 +417,8 @@ If a change can't be saved or saved tasks can't be read, a message says so, and 
 - REQ-6, REQ-15, REQ-17, REQ-19: named the fields that tell tasks apart, said when two look alike, and put them in the checks.
 - REQ-1, REQ-4, REQ-19, REQ-25: added how passwords, links and service keys are handled, and that you supply the keys.
 - REQ-23: added a check that enters the number as the app shows it (check e).
+- Your point 1 and 4: a long email address now has its own line in the people list, on the account page and in or beside the "Shared with" message (REQ-12.f, REQ-27.e). This is written as a check; it has not been tried on a screen.
+- Your point 2: offline, "Remove reminder" now says the reminder may still be sent (REQ-29.d, 29.e).
+- Your point 3: the 5 codes a day are now counted for each phone number as well as for each account (REQ-23.f, 23.g).
+- Your point 5: added space between a wrapped task name and its date line (REQ-10.d).
+- Your point 6: not in the requirements yet. Plans, prices, payments, coupons and what you may see about people need your answers first. The goal, users, targets and the other requirements will be brought in line then.
