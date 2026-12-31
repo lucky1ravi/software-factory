@@ -247,16 +247,9 @@ def _look(folder: StepFolder, order: CodeOrder, copy: Path) -> ScreenLook | None
     if order.screens:
         # An app with a server is made to fail by its own tour.
         looked = photograph(copy / order.screens, storage=not order.tour)
+    ready = _made_of_parts(copy)
     if not order.tour:
-        # An app with the ready-made parts can deal with this, so the Builder has to.
-        # In an older one it is told, and nobody repairs it unasked.
-        ready = (copy / "frontend/src/kit").is_dir()
-        failed = looked.notes if ready else ()
-        return replace(
-            looked,
-            problems=(*looked.problems, *failed),
-            notes=() if ready else looked.notes,
-        )
+        return looked.judged(ready)
     with tempfile.TemporaryDirectory() as pictures:
         offered = {
             **environment(order),
@@ -264,7 +257,19 @@ def _look(folder: StepFolder, order: CodeOrder, copy: Path) -> ScreenLook | None
             "CHROMIUM_PATH": tour_browser(),
         }
         code, log = run_command(order.tour, copy, offered, TOUR_SECONDS)
-        return looked.and_tour(Path(pictures), code, log)
+        return looked.and_tour(Path(pictures), code, log).judged(ready)
+
+
+def _made_of_parts(copy: Path) -> bool:
+    """Whether the app's screens are made of its starter's ready-made parts.
+
+    Having the parts says nothing: an older app gets them with the starter's fixes,
+    and its own pages go on without them.
+    """
+    first = copy / "frontend/src/App.tsx"
+    if not first.is_file():
+        return False
+    return "./kit/" in first.read_text(encoding="utf-8", errors="replace")
 
 
 def _try_first(folder: StepFolder, order: CodeOrder, copy: Path, history: Path) -> None:

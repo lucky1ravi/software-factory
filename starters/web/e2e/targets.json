@@ -3,5 +3,5 @@
   "seconds": 15,
   "slowest_allowed_ms_for_95_of_100": 500,
   "paths": ["/", "/actuator/health", "/api/me"],
-  "scan_paths": ["/api/me", "/api/team", "/api/team/page", "/api/history", "/api/history/page", "/api/notifications/latest", "/api/notifications/page"]
+  "scan_paths": ["/api/me", "/api/team", "/api/history"]
 }

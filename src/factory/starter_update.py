@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import subprocess
 import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,7 +24,8 @@ from factory.starter_fit import put_back_what_cannot_work
 # Under it, one line `left <commit> <file>` for each fix that could not be added, with
 # the commit that the app's copy of that file still comes from. `first` stands for the
 # app's own first commit. A note without the line `complete` was written before left-out
-# fixes were kept, so everything since the app was made is looked at again.
+# fixes were kept, so everything since the app was made is looked at again. Only a file
+# that the app has as the starter had it at that commit was surely taken then.
 TAKEN = ".starter"
 COMPLETE = "complete"
 # The first commit of an app that the factory made.
@@ -54,7 +56,12 @@ def update_app(factory_home: Path, app: App, copy: Path) -> Update:
     with tempfile.TemporaryDirectory() as made:
         before, now = Path(made, "before"), Path(made, "now")
         copy_kit(factory_home / kit.folder, kit, app.name, now)
-        taken, earlier = _note(copy)
+        taken, earlier, unsure = _note(copy)
+        if unsure and _knows(factory_home, unsure):
+            then = Path(made, "then")
+            _as_given(factory_home, app.starter, app, copy, then, unsure, {})
+            same = (n for n in _files(then) if _read(then / n) == _read(copy / n))
+            earlier = dict.fromkeys(same, unsure)
         _as_given(factory_home, app.starter, app, copy, before, taken, earlier)
         done = merge(before, now, copy)
     if done.changed:
@@ -66,11 +73,14 @@ def update_app(factory_home: Path, app: App, copy: Path) -> Update:
     return done
 
 
-def _note(copy: Path) -> tuple[str, dict[str, str]]:
-    """The commit the app's files come from, and the older one of each file left out."""
+def _note(copy: Path) -> tuple[str, dict[str, str], str]:
+    """The commit the app's files come from, and the older one of each file left out.
+
+    The last word is the commit of a note that doesn't say what was left out.
+    """
     note = copy / TAKEN
     if not note.is_file():
-        return "first", {}
+        return "first", {}, ""
     taken, *others = note.read_text(encoding="utf-8").splitlines() or [""]
     earlier = {}
     for line in others:
@@ -82,7 +92,9 @@ def _note(copy: Path) -> tuple[str, dict[str, str]]:
         earlier[name] = commit
     if not _is_commit(taken.strip()):
         raise ConfigError(f"The app's {TAKEN} file doesn't name a commit.")
-    return (taken.strip() if COMPLETE in others else "first"), earlier
+    if COMPLETE not in others:
+        return "first", earlier, taken.strip()
+    return taken.strip(), earlier, ""
 
 
 def _is_commit(text: str) -> bool:
@@ -220,22 +232,39 @@ def _as_given(
 def _unpack(repo: Path, commit: str, target: Path, *paths: str) -> None:
     """Write out the files of a commit. Links and other special entries are left."""
     listed = _git(repo, "ls-tree", "-r", "-z", "--full-tree", commit, "--", *paths)
-    for entry in filter(None, listed.split(b"\0")):
-        about, name = entry.split(b"\t", 1)
-        mode, _, blob = about.split()
-        if mode not in (b"100644", b"100755"):
-            continue
-        path = target / name.decode()
+    entries = [entry.split(b"\t", 1) for entry in listed.split(b"\0") if entry]
+    files = [(about.split(), name.decode()) for about, name in entries]
+    files = [one for one in files if one[0][0] in (b"100644", b"100755")]
+    contents = _contents(repo, [about[2] for about, _ in files])
+    for (about, name), content in zip(files, contents, strict=True):
+        path = target / name
         if not path.resolve().is_relative_to(target.resolve()):
             raise ConfigError(f"A file's name leads outside the app: {name!r}")
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(_git(repo, "cat-file", "blob", blob.decode()))
-        if mode == b"100755":
+        path.write_bytes(content)
+        if about[0] == b"100755":
             path.chmod(0o755)
 
 
-def _git(repo: Path, *words: str) -> bytes:
-    done = subprocess.run(["git", "-C", str(repo), *words], capture_output=True)
+def _contents(repo: Path, blobs: list[bytes]) -> Iterator[bytes]:
+    """What stands in many files. One call of git for each would take long."""
+    told = _git(repo, "cat-file", "--batch", said=b"".join(b + b"\n" for b in blobs))
+    at = 0
+    for _ in blobs:
+        start = told.index(b"\n", at) + 1
+        end = start + int(told[at:start].split()[2])
+        yield told[start:end]
+        at = end + 1
+
+
+def _knows(repo: Path, commit: str) -> bool:
+    command = ["git", "-C", str(repo), "cat-file", "-e", f"{commit}^{{commit}}"]
+    return subprocess.run(command, capture_output=True).returncode == 0
+
+
+def _git(repo: Path, *words: str, said: bytes | None = None) -> bytes:
+    command = ["git", "-C", str(repo), *words]
+    done = subprocess.run(command, input=said, capture_output=True)
     if done.returncode:
         raise ConfigError(f"git {words[0]} failed: {done.stderr.decode().strip()}")
     return done.stdout

@@ -13,7 +13,7 @@ import os
 import re
 import shutil
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
@@ -71,6 +71,8 @@ class ScreenLook:
     notes: tuple[str, ...] = ()
     # The walks through the screens that worked, by name.
     walked: tuple[str, ...] = ()
+    # What was wrong while something failed on purpose. "judged" says who hears of it.
+    failing: tuple[str, ...] = ()
 
     def as_data(self) -> dict[str, Any]:
         """The look as plain data, for the step's file."""
@@ -87,6 +89,26 @@ class ScreenLook:
             tuple(str(text)[:300] for text in data.get("notes", ())),
             tuple(str(name)[:LONGEST_WALK] for name in data.get("walked", ())),
         )
+
+    def judged(self, ready: bool) -> ScreenLook:
+        """Decide who hears of what was wrong while something failed on purpose.
+
+        Screens of the ready-made parts can deal with it, so there the Builder has to.
+        An older app was never built for that. Its person is told, in one note, and
+        nobody repairs pages unasked.
+        """
+        if ready or not self.failing:
+            problems = (*self.problems, *self.failing)
+            return replace(self, problems=problems, failing=())
+        first, *others = self.failing
+        are = "is" if len(others) == 1 else "are"
+        more = f" There {are} {len(others)} more like this." if others else ""
+        note = (
+            "Some screens leave people alone when something fails. For example: "
+            f"{first}{more} The app is from before the factory looked at this, so "
+            "nobody was told to repair it."
+        )
+        return replace(self, notes=(*self.notes, note), failing=())
 
     def and_tour(self, folder: Path, code: int, log: str) -> ScreenLook:
         """Add what the app's own tour left in this folder.
@@ -109,6 +131,8 @@ class ScreenLook:
                 pictures[name] = base64.b64encode(data).decode()
         said = _lines(folder / "problems.txt")
         problems = [line[:300] for line in said][:MOST_PROBLEMS]
+        # The first line only counts how often the app failed on purpose.
+        failing = _lines(folder / "failed-on-purpose.txt")[1 : MOST_PROBLEMS + 1]
         walks = _lines(folder / "walked.txt")[:MOST_WALKS]
         walked = tuple(name[:LONGEST_WALK] for name in walks)
         if walked:
@@ -126,6 +150,7 @@ class ScreenLook:
             pictures or dict(self.pictures),
             tuple(notes),
             walked,
+            (*self.failing, *(line[:300] for line in failing)),
         )
 
     def write_pictures(self, folder: Path) -> list[str]:
@@ -171,8 +196,7 @@ def _picture(text: str) -> bytes | None:
 def photograph(site: Path, storage: bool = False) -> ScreenLook:
     """Open the built page in this folder at each size.
 
-    With "storage", the browser's own storage also fails on purpose. What is wrong then
-    is in the notes, because an older app may never have been built for that.
+    With "storage", the browser's own storage also fails on purpose.
     """
     from factory.browser import _browser
 
@@ -204,8 +228,8 @@ def photograph(site: Path, storage: bool = False) -> ScreenLook:
                 found, pictures[name] = _look_at(page, errors, size, width)
                 problems += [f"{words or href}: {problem}" for problem in found]
             context.close()
-        notes = _without_storage(browser, site.resolve()) if storage else []
-    return ScreenLook(tuple(dict.fromkeys(problems)), pictures, tuple(notes))
+        failing = _without_storage(browser, site.resolve()) if storage else []
+    return ScreenLook(tuple(dict.fromkeys(problems)), pictures, failing=tuple(failing))
 
 
 def _without_storage(browser: Any, site: Path) -> list[str]:
