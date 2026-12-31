@@ -318,6 +318,11 @@ prototype doesn't show.
   got 31 of 103 fixes, and some apps would not have started afterwards. Now it looks at what belongs
   together: a page and the address it asks, a class and its library, a test and what it tests.
 - A new app notes which starter it came from. So an update leaves its approved colours alone.
+- A prototype's look can only be colours, sizes, shadows and a typeface. Before, a value could name a
+  file, and a dark or commented-out block could win over the approved look.
+- When the browser that takes the pictures stops early, it says so, and what it found by then is kept.
+  One page that doesn't open no longer hides the others. After a small fix, the next run also sees
+  the newest pictures of the app, not those of the last big change.
 
 Checked with the real Claude, on a made-up product whose prototype shows only the normal way:
 
@@ -365,9 +370,8 @@ Not checked, or known to be weak:
 - "Get starter fixes" reads the code without a compiler, so it can be wrong. The app's own tests
   decide. An app with pages of its own usually keeps the old look as a whole, and the new parts lie
   ready. For Android apps there are no such rules: each file is only merged by itself.
-- Smaller things that the reviewers found are repaired next, each in a small change of its own: a
-  colour in a prototype that names a file, a picture tour that stops early without a word, pictures
-  that are older than the last small fix, and three of our own checks that miss something.
+- Three of our own checks miss something, as the reviewers found. They are repaired next, in a small
+  change of its own.
 - "Forgot password" needs a mail server, so nobody has tried it.
 - There is no part yet to choose one of very many, such as one of 2,000 people. Planned for step 9a.
 - On a phone, each entry of a list repeats the names of its columns, so only three or four fit on the

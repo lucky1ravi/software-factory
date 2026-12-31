@@ -30,7 +30,8 @@ def work(records: Records, app: str) -> str:
     # The newest work matters most, so it gets its room first.
     for state in _finished(records):
         folder = records.folder(state.run_id)
-        if not _is_about(state, folder, app):
+        # A run without requirements, such as a plan or a small fix, decided nothing.
+        if not (folder / "02-prd.md").is_file() or not _is_about(state, folder, app):
             continue
         text = _one(state, folder)
         if len(text) > room:
@@ -46,16 +47,17 @@ def screens(records: Records, app: str) -> dict[str, Path]:
     """Pictures of the app as it is, by file name. Empty if no finished run took any.
 
     The last task of a run saw the app with all changes in it, and a run's pictures
-    show every screen, so nothing older is mixed in.
+    show every screen, so nothing older is mixed in. A small fix has no tasks, and its
+    pictures are in the run's own folder.
     """
     for state in _finished(records):
         folder = records.folder(state.run_id)
         if not _is_about(state, folder, app):
             continue
         own = folder / folder_of(app)
-        tasks = (own if own.is_dir() else folder) / "tasks"
-        for task in sorted(tasks.glob("*"), reverse=True):
-            found = sorted((task / "screens").glob("*.png"))
+        place = own if own.is_dir() else folder
+        for made in (place, *sorted(place.glob("tasks/*"), reverse=True)):
+            found = sorted((made / "screens").glob("*.png"))
             if pictures := {p.name: p for p in found if not p.is_symlink()}:
                 return pictures
     return {}
@@ -75,9 +77,6 @@ def _read(path: Path) -> str:
 
 
 def _is_about(state: RunState, folder: Path, app: str) -> bool:
-    # A run that made no requirements, such as a plan, built nothing.
-    if not (folder / "02-prd.md").is_file():
-        return False
     if app == state.app or app in state.apps:
         return True
     # The run that made a new app is known by its request.

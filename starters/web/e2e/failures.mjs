@@ -3,6 +3,8 @@
  * First every screen opens while the calls for its data go wrong. Then every walk is walked
  * while the calls that change something go wrong.
  */
+import { settled } from "./pages.mjs";
+
 const HTML = { contentType: "text/html", body: "<html><h1>Bad Gateway</h1></html>" };
 const NEVER = "never";
 const LOST = "lost";
@@ -215,9 +217,12 @@ export async function failOnPurpose(context, base, screens, walks) {
       if (calls.has(path)) answers.set(path, await response.text().catch(() => ""));
     });
     // A page that only changes its "#" isn't loaded again, so each one gets a page of its own.
-    await page.goto(address, { waitUntil: "networkidle" });
-    const before = { ...(await seen(page)), answers };
+    const opens = await page.goto(address).then(() => true, () => false);
+    await settled(page);
+    const before = opens && { ...(await seen(page)), answers };
     await page.close();
+    // The tour says it when a page doesn't open at all.
+    if (!before) continue;
     READING.forEach(([what, how], turn) => {
       jobs.push([`${words}, when ${what}`, () => reading(context, address, before, how), turn + 1]);
     });

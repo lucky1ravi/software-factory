@@ -80,6 +80,22 @@ def test_the_newest_finished_pictures_show_the_app_today(tmp_path: Path) -> None
     assert earlier.screens(records, "New App") == {}
 
 
+def test_a_small_fix_shows_the_app_today_too(tmp_path: Path) -> None:
+    records = Records(tmp_path)
+    for run_id in ("0001-a", "0002-b"):
+        put(records, run_id, "done", "Bench Tracker", "# Work\n")
+        state = records.load(run_id)
+        state.started_at = f"2026-12-2{run_id[3]}T10:00:00+00:00"
+        records.save(state)
+    picture(records, "0001-a", "tasks/T-001", "home-desktop.png")
+    # It has no requirements and no tasks.
+    (records.folder("0002-b") / "02-prd.md").unlink()
+    newest = picture(records, "0002-b", ".", "home-desktop.png")
+    found = earlier.screens(records, "Bench Tracker")
+    assert found["home-desktop.png"].samefile(newest)
+    assert "0002-b" not in earlier.work(records, "Bench Tracker")
+
+
 def test_each_app_of_a_joint_run_has_its_own_pictures(tmp_path: Path) -> None:
     records = Records(tmp_path)
     put(records, "0001-a", "done", None, "# Both\n")

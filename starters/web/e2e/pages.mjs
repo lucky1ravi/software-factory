@@ -8,6 +8,10 @@ const MOST_ON_ONE_PAGE = 5;
 const kindOf = (href) =>
   href.split("?")[0].split("/").map((part) => (/\d/.test(part) ? "…" : part)).join("/");
 
+/** Waits until the page asks for nothing more, or five seconds: one with live news never gets there. */
+export const settled = (page) =>
+  page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
+
 const isBelow = (to, href) => href !== "#/" && to.startsWith(`${href.split("?")[0]}/`);
 
 /**
