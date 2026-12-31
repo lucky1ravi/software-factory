@@ -112,9 +112,8 @@ class AgentSpec:
     number: int
     title: str
     model: str
-    turns: int
+    # What a try counts as while its real cost isn't known. It stops no agent.
     usd: Mapping[str, float]
-    minutes: int
     tools: tuple[str, ...]
     needs: tuple[str, ...]
     also: tuple[str, ...]

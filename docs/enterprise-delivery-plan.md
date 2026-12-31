@@ -139,7 +139,7 @@ apps start with, on 30 December:
 - The Builder is told to make "the smallest change". Nobody reviews the code itself: the Verifier is told that style, names and other ways to write it are no issue.
 - The load test calls three addresses **without signing in**, so it mostly measures how fast the
   app says "please sign in".
-- Most agents still have tight limits on money, turns and minutes for one try. They are removed now
+- Most agents had tight limits on money, turns and minutes for one try. They are removed
   ("Limits on a run").
 - The checks look at one task at a time. Nobody looks at the finished product as a whole.
 - A new product starts with sign-in, two roles, a team page and a history. Request 254 also needs
@@ -701,20 +701,21 @@ attack test, and the final yes.
 | Question | Decision |
 | --- | --- |
 | Is step 2 done? | Yes, merged and accepted |
-| Tight limits on money, turns and time for an agent? | Removed for every agent, now |
+| Tight limits on money, turns and time for an agent? | Removed for every agent |
 | Step 9 in one piece? | No. 9a is what request 254 needs, 9b is the rest |
 | Products for several customer companies, each with its own login? | Yes, in every step |
 
 # Limits on a run
 
-**No tight limits for any agent.** This is a change of its own, made now and not step by step. It is
-not in the factory yet.
+**No tight limits for any agent.** Built on 31 December.
 
-- The limits on money, turns and minutes for one try go away for all agents, or become so wide that
-  they never cut work short. Until now only the Prototype Builder had room.
-- The limits on what an agent may say go too: 3 questions from the Architect, 10 threats from the
-  Security Reviewer, 10 issues from the Verifier. The most serious still come first.
-- A whole run already has wide limits, and they stay wide.
+- No agent has a limit of its own on money, turns or time. GitHub ends every job after six hours, so
+  one try can last 4 to 5.5 hours.
+- An agent says all that it found or needs to know: the Architect all its questions, the Security
+  Reviewer all threats, the Verifier all issues, the Task Planner all tasks. The most serious come
+  first.
+- A whole run keeps its wide limits: US$150 and 24 hours (small), US$600 and 90 hours (medium),
+  US$2,500 and 240 hours (large).
 - What stays are the guards against going round in circles: 3 tries, and the same failure twice
   stops the run.
 

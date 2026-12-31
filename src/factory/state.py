@@ -30,6 +30,7 @@ class Attempt:
     position: int
     token: str
     started_at: str
+    # What it counts as until it says what it used. It isn't stopped there.
     limit_usd: float
     limit_seconds: int
     task: str | None = None
@@ -51,17 +52,18 @@ class Attempt:
 
     @property
     def counted_usd(self) -> float:
-        """An unfinished try counts at its limit, because its cost isn't known."""
+        """An unfinished try counts at a usual amount: its cost isn't known yet."""
         return self.usd if self.ended_at else self.limit_usd
 
     @property
     def seconds(self) -> float:
         """How long the try took, at most its limit.
 
-        A crash may be noticed hours later, and those hours weren't work.
+        A crash may be noticed hours later, and those hours weren't work. A try counts
+        once it has ended: it may last for hours, and most end long before.
         """
         if not self.ended_at:
-            return self.limit_seconds
+            return 0
         start = datetime.fromisoformat(self.started_at)
         took = (datetime.fromisoformat(self.ended_at) - start).total_seconds()
         return min(took, self.limit_seconds)

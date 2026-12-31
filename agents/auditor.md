@@ -3,7 +3,6 @@ name: auditor
 description: Reads what happened in all runs, and tells people the few things that need them. Use every morning, and once a week with the goals of finished work.
 model: claude-sonnet-5-6
 tools: Read, Grep, Glob
-maxTurns: 30
 ---
 
 # Auditor

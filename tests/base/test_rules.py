@@ -112,13 +112,15 @@ def test_questions_without_a_brief_go_back_before_a_person_sees_them(
     assert bench.state().status == "ready"
 
 
-def test_every_limit_is_passed_to_the_session(bench: Bench) -> None:
+def test_a_session_gets_the_whole_runs_money_and_no_limit_of_its_own(
+    bench: Bench,
+) -> None:
     bench.start()
     bench.one_step()
     options = bench.last_seen("intake-router")["options"]
     pairs = dict(zip(options, options[1:], strict=False))
-    assert pairs["--max-turns"] == "8"
-    assert pairs["--max-budget-usd"] == "0.25"
+    assert "--max-turns" not in options
+    assert pairs["--max-budget-usd"] == "150.00"
     assert pairs["--tools"] == "Read"
     assert pairs["--permission-mode"] == "dontAsk"
     assert pairs["--permission-prompts"] == "none"

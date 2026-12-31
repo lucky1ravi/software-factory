@@ -57,7 +57,7 @@ def test_a_run_restarts_from_its_last_good_step(bench: Bench) -> None:
 def test_a_silent_crash_is_noticed_after_its_time_is_over(bench: Bench) -> None:
     bench.start()
     bench.plan()
-    bench.clock.forward(hours=1)
+    bench.clock.forward(hours=7)
     planned = bench.plan()
     assert planned.folder is not None
     assert [a.outcome for a in bench.state().attempts] == ["broken", None]

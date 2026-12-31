@@ -837,7 +837,7 @@ def _drop_unmerged(folder: Path) -> None:
 
 
 def _close_lost(state: RunState, now: str) -> None:
-    """End a try that never reported back. It counts as if it used all it could."""
+    """End a try that never reported back. It counts at a usual amount."""
     attempt = state.open_attempt
     if attempt:
         attempt.ended_at, attempt.usd = now, attempt.limit_usd

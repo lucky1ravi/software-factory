@@ -71,8 +71,8 @@ Fill in the form:
   - `proof` is `test`: put the test's name in `where`, exactly as in the results. Leave `words` empty.
   - `proof` is `code`: put the file in `where`, such as `backend/src/main/java/App.java`, and one exact line from it in `words`.
   - `holds` is "a person must look": `proof` is `none`. Say in `words` what they should look at, and where.
-- **issues:** at most 10, the worst first. `where` is the check or the file. An empty list when there are none.
-- **noticed:** at most 5 faults that you saw and don't fail the work for, the worst first. Each says what a person would see go wrong, and where. A person is shown this list to the end of the run, and the summary alone is not. An empty list when there are none.
+- **issues:** all of them, the worst first. `where` is the check or the file. An empty list when there are none.
+- **noticed:** all faults that you saw and don't fail the work for, the worst first. Each says what a person would see go wrong, and where. A person is shown this list to the end of the run, and the summary alone is not. An empty list when there are none.
 - **verdict:** `fix` as soon as a check doesn't hold or there is an issue. Otherwise `pass`.
 - **summary:** in at most three sentences, say what you checked and what decided it.
 

@@ -188,7 +188,7 @@ def test_its_test_cases_can_be_played_from_an_empty_app(
     assert cli.writes_first_project(factory, wanted)
     out = tmp_path / "out"
     played = Trials(factory, workflow, apps, bench.claude, out, shop)
-    entry = played.play(cases, cases.cases[0])
+    entry = played.play(cases, cases.cases[0], 10)
     assert (entry["status"], entry["note"]) == ("done", "")
     assert "09-change.patch" not in entry["files"]
     assert "16-change.patch" in entry["files"]
