@@ -9,7 +9,7 @@
 # The agent is ready when the documents have 90% of all known points, and when whatever
 # nobody gave is marked as "Suggested", so that a person checks it.
 ready_when: { known: 0.9, wrong: 0 }
-places: REQ-\d+|Targets|Assumptions|Must stay the same|Out of scope
+places: REQ-\d+|Targets|Assumptions|Must stay the same|Out of scope|Kind of product|Standard
 
 cases:
   - id: listing-boost
@@ -402,3 +402,46 @@ cases:
         - Ticked tasks move to the bottom and can be unticked
         - A deleted task can be brought back for 10 seconds
         - "Left out: reminders and shared lists"
+
+  - id: bill-splitter
+    files:
+      00-request.md: >
+        I want a small page that splits a restaurant bill. I type the amount, the tip in percent and the number
+        of people, and it shows what each one pays.
+      01-intake.yaml:
+        request: Build a small page that splits a restaurant bill among people
+        app: null
+        type: new_product
+        size: S
+        reason: A new small page with one calculation
+        touches: []
+        changes: [screens, design]
+        client_data: false
+        missing: ["Who will use it?"]
+        confidence: 0.95
+    client: |
+      - Anybody with the link can use it. Nobody signs in, and it keeps nothing about anyone.
+      - It is free. It takes no money, sends no messages, takes no files and uses no services of others.
+      - About 200 people a day use it, at most 20 at the same time, on Friday and Saturday evenings.
+      - Next year it may be 1,000 people a day.
+      - People open it on their phones, in Chrome or Safari.
+      - English only, and I check the words myself.
+      - The tip is a whole number from 0 to 30 percent, and starts at 10.
+      - The bill is split among 1 to 20 people.
+      - Each share is rounded up to the next cent. The page shows the tip and the total too.
+      - An amount of 0 or less, or one that isn't a number, gets a message beside the field, and no result.
+      - No choice of currencies and no saved bills for now.
+    right:
+      document: 02-prd.md
+      known:
+        - Nobody signs in
+        - It keeps nothing about people
+        - About 200 people a day use it, at most 20 at the same time on Friday and Saturday evenings
+        - It may grow to 1,000 people a day next year
+        - It works on phones in Chrome and Safari
+        - The tip is a whole number from 0 to 30 percent and starts at 10
+        - The bill is split among 1 to 20 people
+        - Each share is rounded up to the next cent
+        - The page shows the tip and the total as well as each share
+        - An amount of 0 or less, or one that isn't a number, gets a message beside the field and no result
+        - "Left out: a choice of currencies and saved bills"

@@ -42,6 +42,7 @@ RULE_FILES = {
     "earlier-work.md": "What was built before",
     "industry.md": "Industry duties",
     "prices.yaml": "Price list",
+    "product-standard.md": "What every product has",
     "standards.md": "Standards",
     "workflow.yaml": "Steps, limits and gates",
 }

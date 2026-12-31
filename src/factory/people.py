@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -24,9 +25,11 @@ from factory.pending import Pending
 from factory.records import Records, StopOrder
 from factory.review import beyond_choices
 from factory.routes import conditions, for_form
+from factory.standard import IN_A_RUN
 from factory.state import Approval, RunState, WaitKind
 
 ACCEPT_ALL = {"", "ok", "okay", "yes"}
+ANALYST = "product-analyst"
 APPROVER, BACKUP = "approver", "backup"
 
 # A job on GitHub lasts six hours at most. The five-hour limit always fits.
@@ -219,6 +222,7 @@ class People:
         if back is None:
             raise NotAllowedError(f"{agent} hasn't worked on this run.")
         self._advise(state, by, agent, advice, gate)
+        self._give_the_list(state, agent)
         words = beyond_choices(advice)
         noted = self._learn(state, by, agent, words) if words else ""
         self.flow.log(state, by, f"sent {gate} back to {agent}")
@@ -242,7 +246,7 @@ class People:
                 "Only an approver or the person who started the run can.",
             )
         self._waits_for(state, ("gate", "answer", "decision"))
-        analyst = "product-analyst"
+        analyst = ANALYST
         route = (
             for_form(self.workflow.routes[state.type], self._conditions(state))
             if state.type
@@ -258,6 +262,7 @@ class People:
             )
         redone = sum(a.usd for a in state.attempts if a.position >= start)
         self._advise(state, by, analyst, text.strip(), "change")
+        self._give_the_list(state, analyst)
         state.to_fix = [
             "The person wants a change: follow the newest comments/change file. "
             "Change the requirements it touches, keep the rest, and list under "
@@ -280,6 +285,18 @@ class People:
         chosen = [self.apps.get(name) for name in state.apps or [state.app or ""]]
         holds = conditions(form, any(a and a.security_review for a in chosen))
         return holds | {"design", "risk"} if state.apps else holds
+
+    def _give_the_list(self, state: RunState, agent: str) -> None:
+        """Give a run from before the list of what every product has.
+
+        Only the analyst settles the list. So a run keeps what it started with, until
+        a person sends its requirements back.
+        """
+        folder = self.records.folder(state.run_id)
+        for path in self.workflow.shared:
+            new = path.name == IN_A_RUN and not (folder / path.name).is_file()
+            if new and agent == ANALYST:
+                shutil.copyfile(path, folder / path.name)
 
     def _usual(self, state: RunState, gate: str) -> str:
         """Who gets the work back: the gate's usual agent, if it worked in this run."""

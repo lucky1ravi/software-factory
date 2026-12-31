@@ -1,6 +1,6 @@
 # What every product has
 
-Status: a draft of 31 December 2026. The factory's owner hasn't reviewed it yet, and no agent uses it. No lawyer or accountant has read the points about law and tax.
+Status: a draft of 31 December 2026. The factory's owner hasn't reviewed it yet. No lawyer or accountant has read the points about law and tax.
 
 Nobody asks for these things, and everybody misses them when they aren't there. So they are settled for each product, before anything is built. `screens.md` says how screens are built, `situations.md` what happens when something goes otherwise, and the packs what the law or a trade asks for. What stands there isn't repeated here.
 

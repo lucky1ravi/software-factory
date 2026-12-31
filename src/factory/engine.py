@@ -48,6 +48,7 @@ from factory.pending import MERGED, Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, folder_of, for_form
 from factory.scan import load_settings
+from factory.standard import IN_A_RUN
 from factory.state import Attempt, RunState
 from factory.stepfolder import (
     AgentResult,
@@ -583,7 +584,8 @@ class Engine:
 
         The rules that it lacks come until somebody works with the approved screens,
         the judge of the screens only before that approval. Later, nothing changes
-        under a run.
+        under a run. The list of what every product has is no such rule: the
+        requirements settle it, so it comes when a person sends those back.
         """
         names = [one.name for one in state.route]
         waits = FIRST_APPROVAL in names[state.position :]
@@ -591,7 +593,7 @@ class Engine:
             return
         folder = self.records.folder(state.run_id)
         for path in self.workflow.shared:
-            if not (folder / path.name).is_file():
+            if path.name != IN_A_RUN and not (folder / path.name).is_file():
                 shutil.copyfile(path, folder / path.name)
         if not waits:
             return

@@ -14,7 +14,7 @@ Last updated: 31 December 2026.
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
-| Review the draft of the product standard: 60 points, area by area | No agent uses the list before your yes. You get a page for it, which starts with the 8 points that need your judgement |
+| Review the draft of the product standard: 60 points, area by area | On the branch of step 4 the Product Analyst works with the draft already. In the factory itself no agent uses it before pull request 260 is merged, and that waits for your yes. You get a page for the review, which starts with the 8 points that need your judgement |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
 
@@ -403,7 +403,7 @@ small tasks, each pushed on its own:
 | --- | --- |
 | 1. The list itself | A draft, **waits for your review** |
 | 2. A program that reads the list | Done |
-| 3. The Product Analyst settles every point, and a program refuses gaps | Not started |
+| 3. The Product Analyst settles every point, and a program refuses gaps | Built. The real Claude is trying it |
 | 4. The Spec Critic checks the reasons | Not started |
 | 5. The other agents and the Product Planner get the settled list | Not started |
 | 6. Gate 1 shows one sentence and the points that need you | Not started |
@@ -412,8 +412,7 @@ small tasks, each pushed on its own:
 What is there:
 
 - `.factory/product-standard.md` is a draft with 60 points in 12 areas. 33 go in by themselves, 14
-  are offered and 13 are asked. Its first line says that it is a draft. No agent reads it, so no
-  run and no existing app changes yet.
+  are offered and 13 are asked. Its first line says that it is a draft.
 - `src/factory/standard.py` reads it and says which points count for a product. A calculator gets
   4, a to-do list with sign-in and messages 34, a product for customer companies that sells 58.
 - A product for customer companies, for one's own company or for everybody always has people who
@@ -425,13 +424,48 @@ What is there:
 - Tests keep the list in order: no sentence of it stands in `screens.md`, `situations.md` or a
   pack too, every asked point is a question, and the pack that it points to has those numbers.
 
-Checked: 31 tests of the program and the list, with the style and type checks. The review page was
-tried in Chrome at computer and phone size: 36 of 36 checks.
+How a new product settles the list (task 3):
+
+- **The kind of product comes first.** The analyst writes "Yes" or "No" for each of eight words,
+  such as "people sign in" or "takes money", with your words or the question that asks you. These
+  words decide which points count.
+- **What is "always" goes in** as a requirement with a line such as `- Standard: S-13`. Nobody is
+  asked whether a forgotten password should have a way back.
+- **What is offered is asked with choices to tick,** one question for an area. The suggestion is
+  always "None of these for now", so nothing is built because somebody skipped a question.
+- **What is asked gets its own question,** together with a topic of "Size and rules" where both
+  ask the same, such as how many people use it.
+- **A point without a requirement has a row that says why:** "Later", "Doesn't apply:" with the
+  reason, "Taken out" with your own words, or what you decided.
+- **A program sends the work back** when a point is passed over, when "Later" stands beside
+  something that every product has, when a reason is missing, when an offer is built that nobody
+  chose, or when the words that are named aren't in the file.
+- All of this stands in the brief and in the requirements themselves. The technical plan wanted a
+  file of its own for it. Every later agent reads the requirements anyway, and so do you, so
+  nothing has to be kept in step.
+
+What happens to requests and apps that are there already:
+
+| What | What happens |
+| --- | --- |
+| A new request | Gets a copy of the list at its start, and keeps it as it was then |
+| A request that is under way, such as request 254 | Goes on without the list. It gets it when you send its requirements back to the analyst, or change the request |
+| A change to an existing app | Settles nothing. The analyst names a point only where the change touches it |
+| The factory itself | Doesn't start when the list can't be read, and says which point is wrong |
+
+Checked: 31 tests of the program that reads the list, 66 of the rules for the brief and the
+requirements, and 10 of which requests get the list and when. All of the factory's Python tests
+pass with them. The review page was tried in Chrome at computer and phone size: 36 of 36 checks.
 
 Open:
 
-- You haven't reviewed the list. Kinds and wording may still change, and nothing is built on it
-  before that.
+- You haven't reviewed the list. Kinds and wording may still change. Until pull request 260 is
+  merged, only tests work with it.
+- Nobody checks a reason yet. "Doesn't apply: this is not needed" passes today. That is the Spec
+  Critic's part, task 4.
+- The other agents don't read the list yet (task 5), and Gate 1 shows these requirements like all
+  others (task 6).
+- A change to an existing app isn't held to the list by any program.
 - No lawyer or accountant has read the points about law and tax.
 - Four areas have plainer names in the list than in the plan, such as "Who may do what" for
   "Roles". Your review decides which names stay.

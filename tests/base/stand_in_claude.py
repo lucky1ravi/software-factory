@@ -474,7 +474,41 @@ def write(name: str, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def analyze(questions: list[dict[str, str]], suggested: str) -> None:
+def settle(prd: str, said: str) -> str:
+    """Settle the list of what every product has, if this run has one.
+
+    The product is none of the kinds that the list knows, and nothing applies to it.
+    """
+    path = Path("product-standard.md")
+    if not path.is_file():
+        return prd
+    words, points, table = [], [], ""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        cells = [cell.strip() for cell in line.split("|")[1:-1]]
+        if not cells:
+            table = ""
+        elif not table:
+            table = cells[0]
+        elif table == "Word" and cells[0] != "every" and cells[0].isalpha():
+            words.append(cells[0])
+        elif table == "No." and "every" in cells[2].replace(",", " ").split():
+            points.append(cells[0])
+    kind = "\n".join(f"| {word} | No | {said} |" for word in words)
+    rows = "\n".join(f"| {one} | Doesn't apply: this is a test | - |" for one in points)
+    return prd.replace(
+        "## Requirements",
+        f"## Kind of product\n| Word | Is it? | From |\n| --- | --- | --- |\n{kind}\n\n"
+        "## Requirements",
+    ).replace(
+        "## Must stay the same",
+        f"## Standard\n| Point | Settled | From |\n| --- | --- | --- |\n{rows}\n\n"
+        "## Must stay the same",
+    )
+
+
+def analyze(
+    questions: list[dict[str, str]], suggested: str, settles: bool = True
+) -> None:
     """Write what the Product Analyst's checks expect."""
     brief = "# Test\n\n## Goal\nA test.\n"
     if questions:
@@ -491,6 +525,8 @@ def analyze(questions: list[dict[str, str]], suggested: str) -> None:
         row = f'5 of them | Count them | 00-request.md, "{" ".join(words)}" |'
         rows = "\n".join(f"| {topic} | {row}" for topic in TOPICS)
         size = TARGETS.format(rows=rows)
+        if settles:
+            prd = settle(prd, f'00-request.md, "{" ".join(words)}"')
         prd = prd.replace("## Requirements", f"{size}## Requirements")
     write("02-prd.md", prd)
 
@@ -766,7 +802,11 @@ def main() -> int:
         answer["verdict"] = "pass"
     answer = move.get("answer", answer | move.get("note", {}))
     if agent == "product-analyst" and move.get("writes", True):
-        analyze(answer.get("questions", []), move.get("suggested", ""))
+        analyze(
+            answer.get("questions", []),
+            move.get("suggested", ""),
+            move.get("settles", True),
+        )
     if agent == "spec-critic" and answer["status"] == "done":
         answer.setdefault("decide", [])
     if agent == "spec-critic" and move.get("writes", True):
