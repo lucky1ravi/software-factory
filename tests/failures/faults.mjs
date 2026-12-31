@@ -1,6 +1,7 @@
 /**
  * Checks the program that makes a product fail on purpose (starters/web/e2e/failures.mjs).
- * It must find every fault that product.html can have, and nothing in the good version.
+ * It must find every fault that product.html can have, and nothing in the good version. The
+ * pages that it's tried on are found by pages.mjs, which must find each kind once.
  *
  *   node tests/failures/faults.mjs [the name of a fault, if not all]
  */
@@ -8,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { failOnPurpose } from "../../starters/web/e2e/failures.mjs";
+import { furtherPages } from "../../starters/web/e2e/pages.mjs";
 
 const e2e = createRequire(new URL("../../starters/web/e2e/package.json", import.meta.url));
 const { chromium } = e2e("@playwright/test");
@@ -77,8 +79,26 @@ async function check(fault, where, says) {
   }
 }
 
+/** The menu leads only to the list, the list to one thing, and that one to its notes. */
+async function findsPages() {
+  const page = await browser.newPage();
+  try {
+    const screens = [...LIST];
+    for (const [href, words] of screens) {
+      await page.goto(`http://127.0.0.1:${server.address().port}/good/${href}`);
+      await page.reload({ waitUntil: "networkidle" });
+      screens.push(...(await furtherPages(page, words, screens)));
+    }
+    const right = "#/things Things, #/things/7 Things, one entry, #/help Help, #/things/7/notes Things, one entry, Notes";
+    const found = screens.map((one) => one.join(" ")).join(", ");
+    return found === right ? "" : `found: ${found}`;
+  } finally {
+    await page.close();
+  }
+}
+
 const only = process.argv.slice(2);
-const all = [["good", LIST], ["good", ONE], ["good", ADD], ...FAULTS];
+const all = [["good", LIST], ["good", ONE], ["good", ADD], ["plain", LIST], ["plain", ONE], ...FAULTS];
 const jobs = all.filter(([fault]) => !only.length || only.includes(fault));
 const faults = jobs.filter(([, , says]) => says).length;
 let wrong = 0;
@@ -91,6 +111,9 @@ const worker = async () => {
   }
 };
 await Promise.all(Array.from({ length: AT_ONCE }, worker));
+const missed = await findsPages();
+if (missed) wrong += 1;
+console.log(`${missed ? "WRONG" : "right"}  the pages that no menu leads to${missed ? `: ${missed}` : ""}`);
 await browser.close();
 server.close();
 console.log(wrong ? `${wrong} are wrong.` : `All ${faults} faults found, and no false alarm.`);

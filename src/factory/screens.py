@@ -28,16 +28,28 @@ PNG = b"\x89PNG\r\n\x1a\n"
 # The first page is "desktop" and "phone". Every other screen has its name in front.
 NAME = re.compile(r"(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?(?:desktop|phone)")
 LONGEST_NAME = 60
-MOST_SCREENS = 10
+MOST_SCREENS = 31
 LARGEST = 1_500_000
 MOST_PROBLEMS = 10
-MOST_WALKS = 12
+MOST_WALKS = 40
 LONGEST_WALK = 100
-# The links of the page's own menu, which lead to its other screens.
+WALKS_NAMED = 8
+MOST_NOTES = 3
+# The links of the page's own menu, which lead to its other screens. Below a name can be
+# how many wait there.
 MENU = """() => [...document.querySelectorAll('nav a[href]')]
-  .map((a) => [a.getAttribute('href'), a.innerText.trim()])
+  .map((a) => [a.getAttribute('href'), a.innerText.trim().split('\\n')[0]])
   .filter(([href]) => /^(#|\\/(?!\\/))/.test(href))
   .filter(([href]) => !['#', '#/', '/'].includes(href))"""
+# How much wider the page is than the window, and how tall it is. Where the menu stays,
+# the page scrolls in a box of its own, and that box counts too.
+EXTENT = """() => {
+  const all = document.documentElement, box = document.querySelector('.k-scroll');
+  return [
+    Math.max(all.scrollWidth - innerWidth, box ? box.scrollWidth - box.clientWidth : 0),
+    all.scrollHeight + (box ? box.scrollHeight - box.clientHeight : 0),
+  ];
+}"""
 
 # A page without a server keeps its things in the browser. What is there may be of an
 # older version or cut off, and some browsers allow no storage at all.
@@ -136,10 +148,14 @@ class ScreenLook:
         walks = _lines(folder / "walked.txt")[:MOST_WALKS]
         walked = tuple(name[:LONGEST_WALK] for name in walks)
         if walked:
+            more = len(walked) - WALKS_NAMED
+            named = ", ".join(walked[:WALKS_NAMED]) + f" and {more} more" * (more > 0)
             notes.append(
                 "A browser went through these on the started app, with walks that the "
-                f"Builder wrote itself: {', '.join(walked)}."
+                f"Builder wrote itself: {named}."
             )
+        # What the tour had no time for.
+        notes += [line[:300] for line in _lines(folder / "notes.txt")[:MOST_NOTES]]
         if code:
             notes.append(
                 "The app couldn't be started to photograph all its screens: "
@@ -216,7 +232,7 @@ def photograph(site: Path, storage: bool = False) -> ScreenLook:
             page = context.new_page()
             errors = _errors_of(page)
             page.goto(f"http://{HOST}/", wait_until="networkidle")
-            found, shot = _look_at(page, errors, size, width)
+            found, shot = _look_at(page, errors, size)
             problems += found
             pictures[size] = shot
             for href, words in page.evaluate(MENU)[: MOST_SCREENS - 1]:
@@ -225,7 +241,7 @@ def photograph(site: Path, storage: bool = False) -> ScreenLook:
                     continue
                 errors.clear()
                 page.goto(f"http://{HOST}/{href.lstrip('/')}", wait_until="networkidle")
-                found, pictures[name] = _look_at(page, errors, size, width)
+                found, pictures[name] = _look_at(page, errors, size)
                 problems += [f"{words or href}: {problem}" for problem in found]
             context.close()
         failing = _without_storage(browser, site.resolve()) if storage else []
@@ -266,14 +282,13 @@ def _without_storage(browser: Any, site: Path) -> list[str]:
     return found
 
 
-def _look_at(
-    page: Any, errors: list[str], size: str, width: int
-) -> tuple[list[str], str]:
-    """What is wrong with the screen that is open, and a picture of it."""
+def _look_at(page: Any, errors: list[str], size: str) -> tuple[list[str], str]:
+    """What is wrong with the screen that is open, and a picture of all of it."""
+    width, height = SIZES[size]
     problems = [
         f"The page stops with an error: {text[:200]}" for text in errors[:MOST_ERRORS]
     ]
-    wider = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    wider, tall = page.evaluate(EXTENT)
     if wider > 0:
         problems.append(
             f"On a {size} screen the page is {wider} pixels too wide, so it "
@@ -281,11 +296,12 @@ def _look_at(
         )
     if not page.evaluate("document.body.innerText.trim()"):
         problems.append(f"On a {size} screen the page shows no text at all.")
-    tall = page.evaluate("document.documentElement.scrollHeight")
+    shown = min(tall, TALLEST)
+    page.set_viewport_size({"width": width, "height": max(shown, height)})
     shot = page.screenshot(
-        full_page=True,
-        clip={"x": 0, "y": 0, "width": width, "height": min(tall, TALLEST)},
+        full_page=True, clip={"x": 0, "y": 0, "width": width, "height": shown}
     )
+    page.set_viewport_size({"width": width, "height": height})
     return problems, base64.b64encode(shot).decode()
 
 

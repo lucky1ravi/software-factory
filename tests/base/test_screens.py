@@ -74,6 +74,25 @@ SILENT = "Team, when the connection is lost: it goes on loading for ever."
 EMPTY = "History, when it isn't there any more: the page is empty."
 
 
+def test_a_long_list_of_walks_is_cut_for_the_person(tmp_path: Path) -> None:
+    (tmp_path / "walked.txt").write_text("\n".join(f"Walk {n}" for n in range(1, 13)))
+
+    looked = ScreenLook().and_tour(tmp_path, 0, "")
+
+    assert len(looked.walked) == 12
+    assert looked.notes[0].endswith("Walk 7, Walk 8 and 4 more.")
+
+
+def test_what_the_tour_had_no_time_for_is_told_to_the_person(tmp_path: Path) -> None:
+    left = "Nobody has looked at these pages, because there was only time for 30: Help."
+    (tmp_path / "notes.txt").write_text(f"{left}\n")
+
+    looked = ScreenLook().and_tour(tmp_path, 0, "")
+
+    assert looked.notes == (left,)
+    assert not looked.problems
+
+
 def test_what_fails_on_purpose_goes_to_the_builder_of_a_new_app(tmp_path: Path) -> None:
     (tmp_path / "problems.txt").write_text("Team: too wide.")
     (tmp_path / "failed-on-purpose.txt").write_text(f"{FAILED}{SILENT}\n{EMPTY}")
@@ -201,6 +220,27 @@ def test_a_wide_page_and_an_error_are_problems(tmp_path: Path) -> None:
     assert "stops with an error" in found
     assert "On a phone screen" in found
     assert "On a desktop screen" not in found
+
+
+@browser
+def test_a_page_that_scrolls_inside_its_frame_is_seen_whole(tmp_path: Path) -> None:
+    """The menu of the ready-made parts stays, and the page moves in a box beside it."""
+    (tmp_path / "index.html").write_text(
+        '<!doctype html><meta name="viewport" content="width=device-width">'
+        "<style>body { margin: 0 } .k-scroll { height: 100vh; overflow: auto }</style>"
+        '<nav><a href="#/tasks">Tasks <br>3</a></nav><div class="k-scroll">'
+        '<div style="width: 900px; height: 2000px">Tasks</div></div>',
+        encoding="utf-8",
+    )
+
+    looked = photograph(tmp_path)
+
+    assert sorted(looked.pictures)[1:3] == ["phone", "tasks-desktop"]
+    picture = base64.b64decode(looked.pictures["desktop"])
+    assert int.from_bytes(picture[20:24]) > 2000
+    told = " ".join(looked.problems)
+    assert "On a phone screen the page is 540 pixels too wide" in told
+    assert "On a desktop screen" not in told
 
 
 KEEPS = """<!doctype html><meta name="viewport" content="width=device-width">

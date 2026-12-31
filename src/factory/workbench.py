@@ -48,7 +48,7 @@ log = logging.getLogger("factory")
 SET_UP_SECONDS = 900
 TEST_SECONDS = 1200
 # Starting an app and photographing its screens.
-TOUR_SECONDS = 600
+TOUR_SECONDS = 1200
 HISTORY = "history"
 # An agent that sees its page and works on it once more gets this share the first time.
 FIRST_SHARE = 0.65

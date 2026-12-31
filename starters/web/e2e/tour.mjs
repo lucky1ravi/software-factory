@@ -1,5 +1,6 @@
 /**
- * Photographs the sign-in page and every screen in the menu, on a computer and on a phone, into SCREENS_DIR.
+ * Photographs the sign-in page, every screen in the menu and the pages that they lead to, on a
+ * computer and on a phone, into SCREENS_DIR.
  * Then it goes through the walks in walks.mjs, as a person would, and makes the app fail
  * on purpose (failures.mjs).
  * The screen test on the backend (ScreenTour) starts the app and runs this.
@@ -8,6 +9,7 @@ import { createHmac } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { failOnPurpose } from "./failures.mjs";
+import { furtherPages } from "./pages.mjs";
 import { addRecords, moreScreens } from "./tour-data.mjs";
 
 const { BASE_URL, E2E_EMAIL, E2E_PASSWORD, SCREENS_DIR, CHROMIUM_PATH } = process.env;
@@ -15,8 +17,8 @@ const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 360, heig
 // The second one is the menu of products that were made before it moved to the side.
 const MENU = 'nav[aria-label="Main menu"], header nav';
 const TALLEST = 4000;
-const MOST_SCREENS = 9;
-const MOST_WALKS = 12;
+const MOST_SCREENS = 30;
+const MOST_WALKS = 40;
 // The most one walk may take, so that a stuck one doesn't use up the tour's time.
 const WALK_SECONDS = 30;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -75,6 +77,14 @@ function caller(page) {
 const slug = (words) =>
   words.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "screen";
 
+/** A name for a page's pictures. Two pages may be called the same, or in letters that no file has. */
+function fileName(words, taken) {
+  let name = slug(words);
+  for (let n = 2; taken.has(name); n += 1) name = `${slug(words).slice(0, 36)}-${n}`;
+  taken.add(name);
+  return name;
+}
+
 // Playwright colours its messages, and the person reads them as plain text.
 const inOneLine = (error) =>
   String(error.message ?? error).replace(/\u001b\[[0-9;]*m/g, "").split("\n").slice(0, 3).join(" ").slice(0, 250);
@@ -82,7 +92,7 @@ const inOneLine = (error) =>
 async function readWalks(problems) {
   try {
     const { walks = [] } = await import("./walks.mjs");
-    return walks.slice(0, MOST_WALKS);
+    return walks;
   } catch (error) {
     const missing = error.code === "ERR_MODULE_NOT_FOUND" && String(error.url ?? "").endsWith("/walks.mjs");
     if (!missing) problems.push(`e2e/walks.mjs can't be read: ${inOneLine(error)}`);
@@ -118,6 +128,8 @@ async function walkThrough(context, walks, problems) {
 
 const browser = await chromium.launch(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {});
 const problems = [];
+// For the person who approves: what there was no time for.
+const notes = [];
 try {
   const context = await browser.newContext({ viewport: SIZES.desktop, reducedMotion: "reduce" });
   const page = await context.newPage();
@@ -141,41 +153,54 @@ try {
   const menu = await page
     .locator(MENU)
     .locator("a")
-    .evaluateAll((links) => links.map((a) => [a.getAttribute("href"), a.innerText.trim()]));
-  const screens = [...menu, ...moreScreens].slice(0, MOST_SCREENS);
+    // Below its name can be how many wait there, and that is different every time.
+    .evaluateAll((links) => links.map((a) => [a.getAttribute("href"), a.innerText.trim().split("\n")[0]]));
+  const screens = [...menu, ...moreScreens];
+  const names = new Set(["sign-in"]);
+  // The list grows on the way: a list of things leads to one thing, and that one to its parts.
   for (const [href, words] of screens) {
+    if (names.size > MOST_SCREENS) break;
+    const name = fileName(words, names);
     for (const [size, viewport] of Object.entries(SIZES)) {
       errors.length = 0;
       await page.setViewportSize(viewport);
       await page.goto(new URL(href, BASE_URL).href);
       await page.reload({ waitUntil: "networkidle" });
       for (const error of errors.slice(0, 3)) problems.push(`${words}: the page stops with an error: ${error}`);
-      // The menu stays while the page scrolls in a box of its own, so that box counts too.
+      if (size === "desktop") screens.push(...(await furtherPages(page, words, screens)));
+      // Where the menu stays, the page scrolls in a box of its own, and that box counts too.
       const [wider, tall] = await page.evaluate(() => {
         const all = document.documentElement;
-        const box = document.querySelector(".k-scroll") ?? all;
+        const box = document.querySelector(".k-scroll");
         return [
-          Math.max(all.scrollWidth - innerWidth, box.scrollWidth - box.clientWidth),
-          all.scrollHeight + box.scrollHeight - box.clientHeight,
+          Math.max(all.scrollWidth - innerWidth, box ? box.scrollWidth - box.clientWidth : 0),
+          all.scrollHeight + (box ? box.scrollHeight - box.clientHeight : 0),
         ];
       });
       if (wider > 0) problems.push(`${words}: on a ${size} screen the page is ${wider} pixels too wide.`);
       await page.setViewportSize({ width: viewport.width, height: Math.min(Math.max(tall, viewport.height), TALLEST) });
       await page.screenshot({
-        path: `${SCREENS_DIR}/${slug(words)}-${size}.png`,
+        path: `${SCREENS_DIR}/${name}-${size}.png`,
         fullPage: true,
         clip: { x: 0, y: 0, width: viewport.width, height: Math.min(tall, TALLEST) },
       });
     }
   }
+  const unseen = screens.slice(MOST_SCREENS).map(([, words]) => words);
+  if (unseen.length) notes.push(`Nobody has looked at these pages, because there was only time for ${MOST_SCREENS}: ${unseen.join(", ")}.`);
   // After the pictures, so that what a walk adds is not in them. A walk may only work once
   // on the same records, so the ones where nothing is saved come first.
-  const walks = await readWalks(problems);
-  const failed = await failOnPurpose(context, BASE_URL, screens, walks);
+  const all = await readWalks(problems);
+  // The newest are at the end, and they are what this change is about.
+  const walks = all.slice(-MOST_WALKS);
+  if (all.length > MOST_WALKS) notes.push(`There was only time for the last ${MOST_WALKS} of ${all.length} walks.`);
+  const failed = await failOnPurpose(context, BASE_URL, screens.slice(0, MOST_SCREENS), walks);
+  if (failed.left) notes.push(`The pages were made to fail ${failed.done} times. There was no time for ${failed.left} more.`);
   writeFileSync(`${SCREENS_DIR}/failed-on-purpose.txt`, [failed.tried, ...failed.problems].join("\n"));
   const walked = await walkThrough(context, walks, problems);
   writeFileSync(`${SCREENS_DIR}/walked.txt`, walked.join("\n"));
   writeFileSync(`${SCREENS_DIR}/problems.txt`, [...new Set(problems)].join("\n"));
+  writeFileSync(`${SCREENS_DIR}/notes.txt`, notes.join("\n"));
 } finally {
   await browser.close();
 }

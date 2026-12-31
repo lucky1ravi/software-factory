@@ -41,7 +41,7 @@ class ScreenTour extends ApiTest {
 
         Process tour = node.start();
 
-        assertThat(tour.waitFor(9, TimeUnit.MINUTES)).as("the tour ended").isTrue();
+        assertThat(tour.waitFor(19, TimeUnit.MINUTES)).as("the tour ended").isTrue();
         assertThat(tour.exitValue()).isZero();
     }
 }

@@ -21,7 +21,10 @@ export async function addRecords(call) {
   });
 }
 
-/** Screens that the menu doesn't lead to, such as one record's own page: [address, name]. */
+/**
+ * Screens that neither the menu nor a link on another screen leads to: [address, name]. The page
+ * of the first record in each list, and the pages that it leads to, are found without this.
+ */
 export const moreScreens = [
   ["#/profile", "Your profile"],
   ["#/notifications", "Notifications"],
