@@ -210,9 +210,13 @@ def test_a_case_from_before_the_list_gets_no_list(
         files["02-prd.md"] = prd
     assert before_the_list(files) is older
     play(Case("one", files, case("one").right))
-    folder = next(tmp_path.rglob("00-request.md")).parent
-    assert (folder / "standards.md").is_file()
-    assert (folder / "product-standard.md").is_file() is not older
+    run = tmp_path / "out" / "one" / "runs" / "test-one"
+    assert (run / "standards.md").is_file()
+    assert (run / "product-standard.md").is_file() is not older
+    # And so the agent of the case sees it, or doesn't.
+    seen = tmp_path / "out" / "one" / "step" / "work"
+    assert (seen / "screens.md").is_file()
+    assert (seen / "product-standard.md").is_file() is not older
 
 
 def test_a_point_that_is_not_found_counts_as_missing(play: Play) -> None:
