@@ -2,10 +2,15 @@
 
 ## Issues
 
-### 1. Should fix: In the data file, email addresses share a line with a word in brackets
-- Screen: profile-file
-- Problem: Under "Your tasks", people stand as "rahul.nair@example.com (Edit)", with the address and what the person may do run together in small grey text. This breaks lesson L90. The line is also set never to break, so by the sizes in the code the longest sample address with "(View only)" is wider than the box on a 375 px phone and would run out of it. The pictures don't show that case, because only the first three tasks are listed. "Tasks shared with you", right below, already does it well.
-- Fix: Give each address a line of its own, without brackets or other marks. Put "Edit", "Update" or "View only" on the next line in grey, as "Tasks shared with you" does. Let one of the three tasks shown be shared with venkatanarasimha.subramanian@example.org as "View only", and look at it at 375 px: the address must stay whole and inside the box.
+### 1. Suggestion: On a phone, the list of failed messages doesn't show the email
+- Screen: messages
+- Problem: The cards on a phone show only the name. Two users can have the same name (there are two called Rohan Shetty), and for a failed email the address is what the owner wants to see. The table on a laptop shows it.
+- Fix: Put the email on a line of its own below the name, as the cards in Users and Payments do.
+
+### 2. Suggestion: The empty box at the bottom of a new Overview has no heading on a laptop
+- Screen: overview-new
+- Problem: Every other box has its heading, and on a phone this one says "Latest payments". On a laptop it is missing.
+- Fix: Show the heading "Latest payments" on a laptop too.
 
 ## Marks
 
@@ -31,7 +36,7 @@
 | tasks-unread | 4 | Calm, says that nothing is lost, and offers to try again |
 | tasks-full | 4 | "See done tasks" and "See plans" are the two right ways out |
 | tasks-ringing | 4 | Impossible to miss, with the right two buttons |
-| task | 4 | State, dates and people at a glance, all changeable in place |
+| task | 4 | State, dates and people at a glance, all changeable in place; "Also coming up" leads on to the next tasks |
 | task-share | 4 | The three modes are explained where they are chosen |
 | task-edit | 4 | Short form in a sensible order |
 | task-delete | 4 | Says exactly what happens to the others |
@@ -59,7 +64,7 @@
 | profile | 4 | Photo, name, email, password and devices are together |
 | profile-data | 4 | The download is on top, then what is held, the people and the rights |
 | profile-download | 4 | One field, with what the file is and why to keep it safe |
-| profile-file | 3 | Good to see what is inside, but addresses and modes run together in brackets |
+| profile-file | 4 | Each address has a line of its own with the mode below; the longest one stays whole on a phone |
 | profile-delete | 4 | All results are said before the button |
 | privacy | 4 | Readable, with contact and shortcuts beside it |
 | admin-sign-in | 4 | A page of its own, clearly different from the users' page |

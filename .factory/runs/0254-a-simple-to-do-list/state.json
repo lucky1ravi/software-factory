@@ -239,8 +239,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 5,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -2716,15 +2716,20 @@
    "limit_usd": 10,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-31T05:58:15+00:00",
+   "usd": 9.914503999999999,
+   "turns": 225,
+   "session": "24d71cac-a1ed-4432-9fa1-a3cb577c5142",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "On a phone, the list of failed messages shows only the person's name, not the email, although two users can have the same name.",
+    "On a laptop, the empty box at the bottom of a new Overview has no heading; on a phone it says \"Latest payments\"."
+   ],
+   "files": {
+    "04-design-review.md": "31c7fc6994ba45ba679221b2919d0b341dfc77e6455ef2e70a7bdbf996f8fb78"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
