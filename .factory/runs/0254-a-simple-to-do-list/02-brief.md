@@ -90,3 +90,8 @@ About 100 people each keep track of what is to be done, on several devices, with
 - The mode is chosen for each person, and the owner can change it later (suggestion counts).
 - After the owner deletes a shared task or account: "The others can still see the task, but in an archived state. They can't change anything".
 - Daily number before a person changes it: 5 of each (suggestion counts).
+- SMS and WhatsApp reminders for free users: "None on Free".
+- GST: "GST is inside the price".
+- Refund of an earlier month: "Keep this rule". It lowers the total of the month in which it is made and leaves the plan (suggestion counts).
+- Copy of a person's data: "A download button in the profile".
+- Overview cards: "make the cards clickable".

@@ -3164,7 +3164,7 @@
    "agent": "product-analyst",
    "app": null,
    "kind": "avoid",
-   "text": "when super admin logs in and open a menu Overview top cards are not clickable. make the cards clickable so that theygoes to respective menus/pages",
+   "text": "When a screen shows summary figures or cards, say for each one which page it opens, already limited to the entries it counts. Add a check that presses every card and compares the opened page with the figure, also when it is zero.",
    "said": "when super admin logs in and open a menu Overview top cards are not clickable. make the cards clickable so that theygoes to respective menus/pages",
    "by": "lucky1ravi",
    "at": "2026-12-31T04:30:10+00:00",

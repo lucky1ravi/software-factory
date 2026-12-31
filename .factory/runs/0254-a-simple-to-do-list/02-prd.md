@@ -285,7 +285,7 @@ Each person switches each of the four ways on or off for themselves.
 - Suggested: at first email and notification are on, SMS and WhatsApp off; SMS and WhatsApp can be switched on only with a confirmed phone number
 - Screen: yes
 - REQ-22.a: Given email switched off, when a reminder is due, then that person gets no email, and others are not affected.
-- REQ-22.b: Given no confirmed phone number, when the person tries to switch SMS or WhatsApp on, then it stays off and the page asks for a number.
+- REQ-22.b: Given a plan with SMS and WhatsApp reminders and no confirmed phone number, when the person tries to switch SMS or WhatsApp on, then it stays off and the page asks for a number.
 
 ### REQ-23: Phone number
 A person can add an Indian phone number and confirms it with a code.
@@ -306,17 +306,20 @@ A person can add an Indian phone number and confirms it with a code.
 - REQ-23.g: Given an account that has had 5 codes today, when it asks for a code for another number, then none is sent and the page says to try again tomorrow.
 
 ### REQ-24: Daily SMS and WhatsApp limit
-Each person sets how many SMS and how many WhatsApp reminders they may get in a day, up to the highest their plan allows. Before they change it, it is the number the super admin set (REQ-49), which starts at 5 of each.
+Each person sets how many SMS and how many WhatsApp reminders they may get in a day, up to the highest their plan allows. Before they change it, it is the number the super admin set (REQ-49), which starts at 5 of each. On Free, both are 0 (REQ-40).
+- Source: comments/gate-1-3.md, "show this on the plan pages, in the reminder settings and wherever Free limits are named"
 - Source: 00-answers.md, "This should be configurable by each logged-in user"
 - Source: 00-answers.md, "Yes, the plan sets the highest, and each person chooses up to it"
 - Source: 00-answers.md, "5 of each"
 - Suggested: where the plan's highest is lower than the person's number, the plan's highest applies and shows; their own number returns when the plan allows it
+- Suggested: where the plan's highest is 0, the reminder settings show "0 a day" for that way and say the plan doesn't include it; it can't be switched on, and an earlier choice returns on a plan that includes it
 - Suggested: the entry is a whole number, 0 or more, in digits; a day is midnight to midnight, India time; a message over the limit is not sent, then or later, while other ways still go
 - Screen: yes
-- REQ-24.a: Given the starting number 5 and a plan whose highest is 10, when a new account's settings open, then SMS shows 5 and WhatsApp shows 5.
+- REQ-24.a: Given the starting number 5 and a person who never changed theirs, on a plan whose highest is 10 of each, when their settings open, then SMS shows 5 and WhatsApp shows 5.
 - REQ-24.b: Given a plan whose highest SMS number is 10, when the person enters 11, then it is refused with the highest shown; 10 is saved.
 - REQ-24.c: Given -1, 2.5 or "ten", when it is entered, then it is refused and the old number stays.
-- REQ-24.d: Given an SMS limit of 2 and WhatsApp of 5, when a third reminder is due that day, then no SMS is sent, the WhatsApp is sent, and after midnight SMS are sent again.
+- REQ-24.d: Given a plan whose highest is 10 of each, and a person's own limit of 2 SMS and 5 WhatsApp, when a third reminder is due that day, then no SMS is sent, the WhatsApp is sent, and after midnight SMS are sent again.
+- REQ-24.e: Given a new user on Free with 0 of each, when their reminder settings open, then SMS and WhatsApp each show "0 a day" and that Free doesn't include them, neither can be switched on, and entering 1 is refused.
 
 ### REQ-25: Privacy contact
 Only the super admin sets the privacy contact's name and email, in the super admin area. Until it is filled in, nobody can sign up.
@@ -324,7 +327,7 @@ Only the super admin sets the privacy contact's name and email, in the super adm
 - Source: 00-answers.md, "Only one owner account, yours"
 - Source: 00-answers.md, "Nobody else can sign up until it is filled in"
 - Suggested: the contact can be changed but not emptied
-- Suggested: sign-up also stays closed until you have filled in the Free plan's limits (REQ-39)
+- Suggested: sign-up also stays closed until you have filled in the Free plan's two open limits, people per task and number of tasks (REQ-40)
 - Screen: yes
 - REQ-25.a: Given no contact yet, when someone tries to sign up, then they can't, and the page says sign-up isn't open yet.
 - REQ-25.b: Given the super admin saves a name and a valid email, when the privacy notice opens, then it shows them.
@@ -335,15 +338,18 @@ Only the super admin sets the privacy contact's name and email, in the super adm
 The app shows a privacy notice, as the DPDP law requires, in English and Hindi, with the privacy contact.
 - Source: 00-answers.md, "The DPDP law should be followed"
 - Source: 00-answers.md, "English and Hindi"
+- Source: comments/gate-1-3.md, "the Hindi button in the privacy notice shows empty boxes instead of letters"
+- Suggested: the Hindi letters also show on a device that has no Hindi letters of its own
 - Suggested: it says what is kept, why, who receives it (including the sending and payment services), that the super admin can read task wording and a history of actions, that payment records stay after an account is deleted, that shared tasks stay visible to others as archived, and how to see, correct, erase, withdraw consent and complain, including to India's Data Protection Board; you approve the text, checked by a lawyer, before launch
 - Screen: yes
 - REQ-26.a: Given someone not signed in, when they open the notice from the sign-up page, then they can read it in English or Hindi.
 - REQ-26.b: Given a signed-in person, when they open the notice, then it shows the current privacy contact.
+- REQ-26.c: Given a phone, a laptop and a computer with no Hindi font installed, when the notice opens on each and Hindi is chosen, then the Hindi button and the whole Hindi text show Hindi letters, with no empty boxes.
 
 ### REQ-27: Account page
 A person sees the data held about them and can change their email. Other requests go to the privacy contact.
 - Source: 00-answers.md, "An account page shows it and lets them change their email; other requests go to the contact email"
-- Suggested: it shows email, phone number, reminder settings, whom they share tasks with, their plan and their payments (the history of actions is asked from the privacy contact); a new email takes effect after its link is opened (valid 24 hours), and the old email is told
+- Suggested: it shows email, phone number, reminder settings, whom they share tasks with, their plan and their payments (the history of actions is in the file of REQ-53); a new email takes effect after its link is opened (valid 24 hours), and the old email is told
 - Source: comments/gate-1-1.md, "In the sharing list and on the account page, a very long email address can still break mid-word on a phone"
 - Suggested: the current password is asked before an email change; a wrong one changes nothing and counts toward the 5 wrong tries of REQ-3
 - Screen: yes
@@ -373,12 +379,15 @@ Internet is needed to open the app. Once open, a person can keep working with th
 - Suggested: without internet, a person can add, tick, edit, date and delete as their rights allow; sharing and account settings need internet; changes are saved when the connection returns
 - Suggested: unsent changes are kept on the device, also when the app is closed, and are sent at the next open with internet for the same signed-in person; if their sign-in has ended, REQ-2 applies; a tick or deletion stops a reminder only once saved online (REQ-20)
 - Source: comments/gate-1-1.md, "While offline, say it is removed on this device and may still be sent if the connection doesn't return in time."
+- Source: comments/gate-1-3.md, "look ready to press, although sharing needs internet"
+- Suggested: without internet, "Share" and "Add a person" look switched off, can't be used and have "Needs internet" beside them; the message at the top says "You're offline. Sharing needs internet.", on a phone too; both work again when the connection returns
 - Screen: yes
 - REQ-29.a: Given an open app with no internet, when a task is added and ticked, then it shows so, and reaches the other devices after the connection returns.
-- REQ-29.b: Given no internet, when the person tries to share a task, then the app says internet is needed and nothing changes.
+- REQ-29.b: Given an email typed for sharing, when the connection is lost before the person confirms, then the app says internet is needed, nothing is shared then or later by itself, and the typed email stays.
 - REQ-29.c: Given a task added without internet, when the app is closed and later opened with internet by the same signed-in person, then the task is there and reaches their other devices.
 - REQ-29.d: Given no internet and a reminder not yet due, when the person presses "Remove reminder", then the message says it is removed on this device and may still be sent if the connection doesn't return in time, and does not say that nothing will be sent.
 - REQ-29.e: Given internet and a reminder not yet due, when its removal is saved online before the reminder time, then the message says "Reminder removed. Nothing will be sent." and nothing is sent.
+- REQ-29.f: Given an own task open on a phone 375 px wide and on a computer, when the connection is lost, then on both "Share" and "Add a person" look switched off with "Needs internet" beside them, pressing them does nothing, and the message at the top says sharing needs internet; when the connection returns, both work again.
 
 ### REQ-30: Copies stay in step
 Open copies of the list show each other's changes within 2 seconds while online, and deleted tasks never come back.
@@ -409,12 +418,19 @@ The super admin signs in with email and password on a separate page. There is on
 - REQ-32.c: Given setup is done and you have signed in, when the code and the logs are looked at, then your password is in neither.
 
 ### REQ-33: Totals on the first screen
-The super admin's first screen shows registered users, users on each plan, money received this month and users active in the last 7 days.
+The super admin's first screen, "Overview", shows registered users, users on each plan, money received this month and users active in the last 7 days, each on a card. Pressing a card opens the page it is about.
+- Source: comments/gate-1-3.md, "make the cards clickable so that theygoes to respective menus/pages"
+- Source: comments/gate-1-3.md, "which month's money total it lowers"
 - Source: 00-answers.md, "Registered users; Users on each plan; Money received this month; Users active in the last 7 days"
-- Suggested: registered means confirmed and not deleted; active means signed in or changed a task; money is this calendar month's successful payments in India time, less refunds
+- Suggested: registered means confirmed and not deleted; active means signed in or changed a task; money is this calendar month's successful payments in India time, less the refunds made this month, whichever month the refunded payment is from; it can fall below ₹0
+- Suggested: "Registered users" opens Users with everyone; "Users on each plan" opens Plans, with the number of users on each; "Money received this month" opens Payments, showing this month's payments and the refunds made this month; "Active in the last 7 days" opens Users, showing only those
+- Suggested: any other card on Overview opens the page with the entries it counts; the whole card can be pressed, by mouse, touch or keyboard, and looks as if it can; going back returns to Overview
 - Screen: yes
 - REQ-33.a: Given 3 confirmed users, 2 on Free and 1 who paid ₹99 this month, 2 of them active in the last 7 days, when the screen opens, then it shows 3, Free 2, the paid plan 1, ₹99 and 2.
-- REQ-33.b: Given no users or payments, when the screen opens, then each total shows 0.
+- REQ-33.b: Given no users or payments, when the screen opens, then each total shows 0, and each card still opens its page, which says there is nothing to show.
+- REQ-33.c: Given the figures of REQ-33.a, when you press each card in turn, on a phone and on a computer, then Users opens with 3 users, Plans with Free 2 and the paid plan 1, Payments with the one ₹99 payment, and Users with the 2 active ones; going back returns to Overview each time.
+- REQ-33.d: Given three ₹99 payments this month, when you refund a ₹99 payment of last month today, then money received this month shows ₹198, and its card opens the three payments and that refund.
+- REQ-33.e: Given any card on Overview, when you reach it with the keyboard and press Enter, then the same page opens as with a click.
 
 ### REQ-34: Look up a user
 The super admin sees each user's email, sign-up date, last sign-in, number of tasks, plan and payments.
@@ -437,7 +453,7 @@ The super admin can read the wording of a user's tasks.
 The super admin sees a history of each action of a user.
 - Source: comments/gate-1-1.md, "look for user activities"
 - Source: 00-answers.md, "A history of each action"
-- Suggested: it lists, with date and time, sign-ins and sign-outs, tasks added, changed, ticked, unticked and deleted, sharing, settings changes and plan and payment events, newest first
+- Suggested: it lists, with date and time, sign-ins and sign-outs, tasks added, changed, ticked, unticked and deleted, sharing, settings changes, downloads of their data (REQ-53) and plan and payment events, newest first
 - Suggested: it holds no task wording or passwords, and is kept until the account is deleted
 - Screen: yes
 - REQ-36.a: Given a user who signs in, adds a task and ticks it, when you open their history, then the three actions show with their times, the tick at the top.
@@ -472,7 +488,12 @@ The super admin can delete a user's account.
 - REQ-39.b: Given a wrongly typed email, when you confirm, then nothing is erased.
 
 ### REQ-40: Plans and their limits
-The super admin decides the plans: their prices and, for each, the SMS and WhatsApp reminders a day, the people one task can be shared with and the number of tasks a person can have.
+The super admin decides the plans: their prices and, for each, the SMS and WhatsApp reminders a day, the people one task can be shared with and the number of tasks a person can have. The Free plan has 0 SMS and 0 WhatsApp reminders a day. Prices include GST.
+- Source: comments/gate-1-3.md, "Set the Free plan to 0 SMS and 0 WhatsApp reminders a day in the sample plans"
+- Source: comments/gate-1-3.md, "None on Free"
+- Source: comments/gate-1-3.md, "GST is inside the price"
+- Suggested: the 0 and 0 are set from the start, in the sample plans too, and you can change them later like any other limit
+- Suggested: the plan pages say "including GST" at each paid price
 - Source: 00-answers.md, "Admin will decide it"
 - Source: 00-answers.md, "SMS and WhatsApp reminders a day; People one task can be shared with; Number of tasks a person can have"
 - Source: 00-answers.md, "Indian rupees only"
@@ -486,6 +507,8 @@ The super admin decides the plans: their prices and, for each, the SMS and Whats
 - REQ-40.c: Given a withdrawn plan, when a new buyer opens the plans, then it is not offered, and those on it keep it.
 - REQ-40.d: Given a withdrawn plan "Pro", when you save a new plan named "Pro" or " pro ", then it is refused because the name is taken.
 - REQ-40.e: Given a new paid plan, when you enter the price 99, then it is saved and shows "₹99"; when you enter 99.50, ₹99 or 1,000, then it is refused with a message.
+- REQ-40.f: Given the plans as first set up, with SMS and WhatsApp offered, when a user opens the plans and you open your Plans page, then both show Free with "0 SMS and 0 WhatsApp reminders a day".
+- REQ-40.g: Given a paid plan at ₹99, when a user buys it without a coupon, then the page says "₹99 including GST" and exactly ₹99 is charged.
 
 ### REQ-41: Plan limits apply
 Each user is held to the limits of their plan. A new user is on Free.
@@ -496,6 +519,7 @@ Each user is held to the limits of their plan. A new user is on Free.
 - Screen: yes
 - REQ-41.a: Given a limit of 50 tasks and 50 owned, when the user adds one, then it is refused with the limit shown and the text stays.
 - REQ-41.b: Given 80 tasks on a paid plan, when the user moves to a Free limit of 50, then all 80 remain and no new one can be added.
+- REQ-41.c: Given a user on Free with 0 SMS and 0 WhatsApp, a confirmed phone number, and notification and email switched on, when a reminder is due, then the notification and the email are sent, and no SMS or WhatsApp.
 
 ### REQ-42: Buy a paid plan
 A user pays for a paid plan online in the app, through a payment service.
@@ -533,18 +557,22 @@ When a paid month ends without a new payment, the user moves to Free at once and
 - Suggested: a late charge (taken after its renewal ended or its payment was cancelled, or for a blocked or deleted account) gives no plan; your area lists it as "To refund" with the email, amount and date until the refund is reported; that refund changes no plan or renewal
 - Screen: yes
 - REQ-44.a: Given a failed renewal, when the paid month ends, then the user is on Free, gets an email, and all tasks remain.
-- REQ-44.b: Given such a user, when a later reminder is due, then the Free limits apply to it.
+- REQ-44.b: Given such a user, when a later reminder is due, then the Free limits apply to it: with 0 SMS and 0 WhatsApp, neither is sent, even if both were switched on before.
 - REQ-44.c: Given such a user, when you look at the payment service, then the renewal is cancelled there; if it still reports a charge, they stay on Free and your area lists the charge as "To refund".
 
 ### REQ-45: Refunds
-You refund in the payment service's own site. The app then shows the payment as refunded and moves the user to Free.
+You refund in the payment service's own site. The app then shows the payment as refunded and, if it paid for the plan month that is running now, moves the user to Free.
 - Source: 00-answers.md, "In the payment service's own site; the app then shows the payment as refunded and moves the person to Free"
-- Suggested: a full refund also stops renewal; a part refund only lowers the money total and leaves the plan (a late charge: REQ-44)
+- Source: comments/gate-1-3.md, "whether it moves a user who has paid for the current month to Free"
+- Suggested: a full refund of the payment for the running plan month also stops renewal; a part refund only lowers the money total and leaves the plan (a late charge: REQ-44)
+- Suggested: a refund of any earlier payment changes neither the plan nor the renewal
+- Suggested: every refund lowers the money total of the month in which it is made, not of the month in which the payment was made (REQ-33)
 - Suggested: a refund report changes a payment or a plan only after the app has verified that it comes from the payment service and is for that user's payment and that amount
 - Screen: yes
-- REQ-45.a: Given a paid user, when you refund the whole payment in the service, then within 5 minutes it shows "Refunded", they are on Free and nothing more is charged.
+- REQ-45.a: Given a paid user, when you refund the whole payment for their running month in the service, then within 5 minutes it shows "Refunded", they are on Free and nothing more is charged.
 - REQ-45.b: Given the same refund reported twice, when the app receives it, then it is counted once.
 - REQ-45.c: Given a paid user, when a forged message reports a refund of their payment, then the payment, their plan, their renewal and the money total stay as they were.
+- REQ-45.d: Given a user who paid ₹99 last month and ₹99 for the month running now, when you refund last month's payment in full, then within 5 minutes that payment shows "Refunded", they keep the plan and its renewal, and this month's money total is ₹99 lower.
 
 ### REQ-46: Receipt
 A user gets 1 receipt by email for each payment, with no more than 6 details.
@@ -586,7 +614,7 @@ The super admin chooses which reminder ways are offered and the daily SMS and Wh
 - Suggested: all four ways start as offered; a way not offered is hidden from users and sends no reminders, and their choice returns when it is offered again; account and sharing emails still go
 - Screen: yes
 - REQ-49.a: Given SMS switched off by you, when a reminder is due, then no SMS is sent and users see no SMS switch; other ways still go.
-- REQ-49.b: Given you change the starting number to 3, when a person who never changed theirs opens settings, then it shows 3; a person who chose 8 still has 8, within their plan.
+- REQ-49.b: Given a plan whose highest is 10 of each and you change the starting number to 3, when a person who never changed theirs opens settings, then it shows 3; a person who chose 8 still has 8, within their plan.
 
 ### REQ-50: Changes to a plan and earlier payments
 When you change a plan's price or limits, people who already paid keep what they bought until it ends.
@@ -613,6 +641,24 @@ The super admin sees the messages that failed to send.
 - Screen: yes
 - REQ-52.a: Given an SMS that failed after all tries, when you open the list, then it shows with its time, user and reason.
 - REQ-52.b: Given no failures, when you open the list, then it says there are none.
+
+### REQ-53: Download my data
+A person can download a copy of their data with the button "Download my data" on the page "Your data" in their profile. The app asks for the password first. Other requests go to the privacy contact.
+- Source: comments/gate-1-3.md, "It asks for the password and gives a file with the person's profile, own tasks, sharing, settings, plan, payments and history."
+- Source: comments/gate-1-3.md, "Other requests still go to the privacy contact."
+- Source: comments/gate-1-3.md, "A download button in the profile"
+- Suggested: "Your data" is the page that shows the data of REQ-27; the file is one file that opens on a phone and a computer without a special program
+- Suggested: own tasks come with wording, tick, due date and reminder; sharing lists the emails and modes on own tasks, and for tasks shared with the person only the owner's email and the mode, not the wording
+- Suggested: the file never holds a password, link, code or key, or another person's settings, payments or history
+- Suggested: a wrong password gives no file and counts toward the 5 wrong tries of REQ-3; during that wait the right one is refused too
+- Suggested: it needs internet and holds what is saved online at that moment
+- Screen: yes
+- REQ-53.a: Given a person with an own task "Buy milk" shared with one person on "Edit" and one ₹99 payment, when they press the button and enter the right password, then the file holds their profile, "Buy milk", that person's email with "Edit", their settings, plan, the ₹99 payment and their history.
+- REQ-53.b: Given a wrong password, when it is entered, then no file is given and the page says why; after 5 in a row, the right one is refused for 15 minutes.
+- REQ-53.c: Given a task "Call bank" that another owner shared with the person, when the file is opened, then it shows that owner's email and the mode, but not "Call bank", and no password, link, code or key.
+- REQ-53.d: Given a new account with no tasks or payments, when its file is opened, then those parts say there are none.
+- REQ-53.e: Given someone not signed in or another user, when they request a person's file, even directly, then it is refused.
+- REQ-53.f: Given no internet, when the person presses the button, then no file is given and the page says internet is needed.
 
 ## Must stay the same
 - Nothing: this is a new app. The existing "Todo list" app is not changed.
@@ -659,3 +705,11 @@ The super admin sees the messages that failed to send.
 - REQ-40, REQ-47, REQ-48: prices are whole rupees in digits and a discounted price is rounded down (REQ-40.e, 48.e). The rules are on REQ-40 and REQ-48; REQ-47 already takes whole numbers only.
 - REQ-48, REQ-43: a ₹0 price takes no payment details, gives one month, then Free, shown before confirming; only for a user on Free (REQ-48.f).
 - REQ-40, REQ-33, REQ-34: plan names are unique, withdrawn plans included (REQ-40.d).
+- Third comment, point 1: Free has 0 SMS and 0 WhatsApp reminders a day, shown on the plan pages and in the reminder settings (REQ-24.e, 40.f, 41.c, 44.b). REQ-22.b, 24.a, 24.d and 49.b now name a plan that includes these messages. REQ-25 now waits only for Free's two other limits.
+- Third comment, point 2: added REQ-53, "Download my data". REQ-27 now points to it for the history, and REQ-36 lists downloads.
+- Third comment, point 3: a refund lowers the total of the month in which it is made. Only a full refund of the running month's payment moves the user to Free (REQ-33.d, 45.a, 45.d). You wrote "Keep this rule", but my files don't hold the text of the rule you were shown, so please compare it with the "Suggested" lines of REQ-45.
+- Third comment, point 4: added a check that the Hindi button and text show Hindi letters on a phone, a laptop and a computer without a Hindi font (REQ-26.c). I have not looked at it on a device; that still has to be done.
+- Third comment, point 5: without internet, "Share" and "Add a person" look switched off, and the message at the top says sharing needs internet, on a phone too (REQ-29.b, 29.f).
+- Third comment, point 6: every card on Overview opens its page (REQ-33.b, 33.c, 33.e).
+- Third comment, decided: prices include GST (REQ-40.g).
+- Not changed: the second comment, sent to the Prototype Builder, also asks for changes to these requirements. Apart from the refund rule, they were not among the points I was asked to correct, so these are still missing here: ringing while the app is open, at most 1 hour down, GDPR, a GST invoice, a plan switch at the end of the month, what is left after an account is deleted, hiding ways that are not offered, and the new screen standard.
